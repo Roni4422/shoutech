@@ -61,11 +61,50 @@ public static class MigrationBundleReader
     // are the legacy form (one accepted checksum + content). Four or more are
     // the current form: Windows, Linux and raw checksums of the canonical
     // segment, then any historical variant checksums, then the content hash.
+    // Bundle cache: Load+ValidateManifest used to re-read, re-hash
+    // (SHA-256 per segment, ~351) and re-parse the 128 KB checksum
+    // manifest on EVERY company open / login / main-window entry.
+    // The shipped bundle cannot change inside a process (packed
+    // installs are immutable; loose dev files are stamp-checked by
+    // name+length+mtime), so verify once per stamp and reuse.
+    private static readonly ConcurrentDictionary<string, IReadOnlyList<Migration>>
+        BundleCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, byte>
+        ValidatedCache = new(StringComparer.OrdinalIgnoreCase);
+
+    private static string BundleStamp(string directory, string provider)
+    {
+        if (ProtPack.IsPresent)
+            return "pack|" + provider;
+        try
+        {
+            var parts = Directory.GetFiles(directory, "*.sql")
+                .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                .Select(f => { var i = new FileInfo(f); return $"{i.Name}:{i.Length}:{i.LastWriteTimeUtc.Ticks}"; });
+            var manifest = new FileInfo(Path.Combine(directory, "..", "checksums.json"));
+            return string.Join(";", parts) + $"|manifest:{manifest.Length}:{manifest.LastWriteTimeUtc.Ticks}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Unreadable bundle: no cache, let Load fail closed as before.
+            return Guid.NewGuid().ToString("N");
+        }
+    }
+
     private static readonly Regex BundleMarker = new(
         @"^-- @shoutech-migration (?<id>[A-Za-z0-9_.-]+) (?<hashes>[A-Fa-f0-9]{64}(?: [A-Fa-f0-9]{64})+)[ \t]*\r?$",
         RegexOptions.Multiline | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     public static IReadOnlyList<Migration> Load(string directory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
+        var provider = Path.GetFileName(directory.TrimEnd(
+            Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var key = Path.GetFullPath(directory) + "|" + BundleStamp(directory, provider);
+        return BundleCache.GetOrAdd(key, _ => LoadUncached(directory));
+    }
+
+    private static IReadOnlyList<Migration> LoadUncached(string directory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
 
@@ -216,6 +255,12 @@ public static class MigrationBundleReader
         ArgumentException.ThrowIfNullOrWhiteSpace(provider);
         ArgumentNullException.ThrowIfNull(migrations);
 
+        var cacheKey = Path.GetFullPath(directory) + "|" + provider
+            + "|" + BundleStamp(directory, provider)
+            + "|" + migrations.Count;
+        if (ValidatedCache.ContainsKey(cacheKey))
+            return;
+
         var manifestPath = Path.GetFullPath(Path.Combine(directory, "..", "checksums.json"));
         // Packed manifest (customer install) or loose file (dev);
         // when a pack is present a planted loose manifest is ignored.
@@ -297,7 +342,11 @@ public static class MigrationBundleReader
                         "Applied migrations are immutable; migrations were not applied.");
             }
         }
+
+        MarkValidated(cacheKey);
     }
+
+    private static void MarkValidated(string cacheKey) => ValidatedCache[cacheKey] = 1;
 
     /// <summary>Applied IDs that this build does not ship. A database from a
     /// newer or foreign build must never be opened as if it were current.</summary>

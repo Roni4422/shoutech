@@ -896,7 +896,7 @@ public class ManufacturingBuildTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         PointAppAt(dbPath);
         AppState.SetCompany(Company, "MFG Test Co", "MFG Test Co");
 

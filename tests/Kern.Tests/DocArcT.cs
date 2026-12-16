@@ -51,7 +51,7 @@ public sealed class DocArcT : IDisposable
             CREATE TABLE doc_archive_state (
                 archive_id TEXT NOT NULL PRIMARY KEY, company_id TEXT NOT NULL,
                 subject_table TEXT NOT NULL
-                    CHECK (subject_table IN ('sales_documents','purchase_documents','journal_entries')),
+                    CHECK (subject_table IN ('sales_documents','purchase_documents','journal_entries','cheques','mfg_orders','mfg_job_cards','hr_employees','hr_payroll_runs','hr_final_settlements','fixed_assets','crm_leads','crm_opportunities','crm_activities','crm_campaigns','crm_service_requests')),
                 subject_key TEXT NOT NULL, doc_kind TEXT NOT NULL DEFAULT '',
                 doc_no TEXT NOT NULL DEFAULT '', doc_date TEXT,
                 is_archived INTEGER NOT NULL DEFAULT 0, archived_at TEXT, archived_by TEXT,
@@ -63,7 +63,7 @@ public sealed class DocArcT : IDisposable
             CREATE TABLE doc_archive_events (
                 event_id TEXT NOT NULL PRIMARY KEY, company_id TEXT NOT NULL,
                 subject_table TEXT NOT NULL
-                    CHECK (subject_table IN ('sales_documents','purchase_documents','journal_entries')),
+                    CHECK (subject_table IN ('sales_documents','purchase_documents','journal_entries','cheques','mfg_orders','mfg_job_cards','hr_employees','hr_payroll_runs','hr_final_settlements','fixed_assets','crm_leads','crm_opportunities','crm_activities','crm_campaigns','crm_service_requests')),
                 subject_key TEXT NOT NULL, doc_kind TEXT NOT NULL DEFAULT '',
                 doc_no TEXT NOT NULL DEFAULT '',
                 action TEXT NOT NULL CHECK (action IN ('ARCHIVE','UNARCHIVE','HOLD','RELEASE')),
@@ -86,6 +86,66 @@ public sealed class DocArcT : IDisposable
             INSERT INTO purchase_documents (company_id, doc_kind, doc_no, doc_date, status, is_deleted) VALUES
                 ('C1', 'PUR', 'PUR-BIN', '2020-02-01', 'Posted', 1),
                 ('C1', 'PUR', 'PUR-BIN-NEW', '2026-12-01', 'Posted', 1);
+            CREATE TABLE cheques (
+                id TEXT PRIMARY KEY, company_id TEXT NOT NULL, direction TEXT NOT NULL,
+                cheque_no TEXT NOT NULL, issue_date TEXT, due_date TEXT,
+                status TEXT NOT NULL DEFAULT 'Issued', is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE mfg_orders (
+                id TEXT PRIMARY KEY, company_id TEXT NOT NULL, doc_no INTEGER NOT NULL,
+                doc_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Posted',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE mfg_job_cards (
+                id TEXT PRIMARY KEY, company_id TEXT NOT NULL, step_no INTEGER NOT NULL,
+                started_at TEXT, created_at TEXT, status TEXT NOT NULL DEFAULT 'Completed',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE hr_employees (
+                id TEXT PRIMARY KEY, company_id TEXT NOT NULL, employee_code TEXT NOT NULL,
+                hire_date TEXT, created_at TEXT, status TEXT NOT NULL DEFAULT 'Active',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE hr_payroll_runs (
+                id TEXT PRIMARY KEY, company_id TEXT NOT NULL, run_no TEXT NOT NULL,
+                period_to TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Posted',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE hr_final_settlements (
+                id TEXT PRIMARY KEY, company_id TEXT NOT NULL, settlement_no TEXT NOT NULL,
+                termination_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Posted',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE fixed_assets (
+                asset_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, asset_code TEXT NOT NULL,
+                purchase_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Active',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE crm_leads (
+                lead_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, lead_name TEXT NOT NULL,
+                created_at TEXT, status TEXT NOT NULL DEFAULT 'New',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE crm_opportunities (
+                opp_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, title TEXT NOT NULL,
+                expected_close_date TEXT, created_at TEXT,
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE crm_activities (
+                activity_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, subject TEXT NOT NULL,
+                due_at TEXT, created_at TEXT, status TEXT NOT NULL DEFAULT 'Planned',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE crm_campaigns (
+                campaign_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, name TEXT NOT NULL,
+                start_date TEXT, created_at TEXT, status TEXT NOT NULL DEFAULT 'Active',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE crm_service_requests (
+                request_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, request_no TEXT NOT NULL,
+                opened_date TEXT, created_at TEXT, status TEXT NOT NULL DEFAULT 'Open',
+                is_deleted INTEGER NOT NULL DEFAULT 0);
+            INSERT INTO cheques VALUES ('chq-1','C1','IN','CHQ-100','2026-01-05','2026-02-05','Issued',0);
+            INSERT INTO mfg_orders VALUES ('mfg-1','C1',7,'2026-01-06','Posted',0);
+            INSERT INTO mfg_job_cards VALUES ('job-1','C1',1,'2026-01-07','2026-01-06','Completed',0);
+            INSERT INTO hr_employees VALUES ('emp-1','C1','E-1','2020-01-01','2020-01-01','Active',0);
+            INSERT INTO hr_payroll_runs VALUES ('pay-1','C1','PAY-2026-01','2026-01-31','Posted',0);
+            INSERT INTO hr_final_settlements VALUES ('eos-1','C1','EOS-1','2026-01-31','Posted',0);
+            INSERT INTO fixed_assets VALUES ('ast-1','C1','AST-1','2024-05-01','Active',0);
+            INSERT INTO crm_leads VALUES ('lead-1','C1','Lead One','2026-01-01','New',0);
+            INSERT INTO crm_opportunities VALUES ('opp-1','C1','Big deal','2026-03-01','2026-01-01',0);
+            INSERT INTO crm_activities VALUES ('act-1','C1','Call','2026-01-10','2026-01-01','Planned',0);
+            INSERT INTO crm_campaigns VALUES ('cmp-1','C1','Launch','2026-01-01','2026-01-01','Active',0);
+            INSERT INTO crm_service_requests VALUES ('svc-1','C1','SVC-1','2026-01-08','2026-01-08','Open',0);
             INSERT INTO journal_entries VALUES
                 ('22222222-2222-2222-2222-222222222222',
                  '11111111-1111-1111-1111-111111111111', '2020-03-01', 'JV-1', 'JRN', 1, 0),
@@ -269,6 +329,77 @@ public sealed class DocArcT : IDisposable
 
         await Tx((c, tx) => DocArchive.ReleaseHoldAsync(c, tx, "SQLite", Co, Keys,
             DocArchive.PurchaseTable, "1", "legal"));
+        await repo.SoftDeleteAsync(company, attachment, "tester");
+        Assert.Null(await repo.FindAsync(company, attachment));
+    }
+
+    [Fact]
+    public async Task LegalHold_ExpandsToChequesMfgHrAssetsCrm_GuardsAndAttachment()
+    {
+        var subjects = new (string Table, string Key, string No)[]
+        {
+            (DocArchive.ChequesTable, "chq-1", "CHQ-100"),
+            (DocArchive.MfgOrdersTable, "mfg-1", "7"),
+            (DocArchive.MfgJobCardsTable, "job-1", "1"),
+            (DocArchive.HrEmployeesTable, "emp-1", "E-1"),
+            (DocArchive.HrPayrollRunsTable, "pay-1", "PAY-2026-01"),
+            (DocArchive.HrSettlementsTable, "eos-1", "EOS-1"),
+            (DocArchive.FixedAssetsTable, "ast-1", "AST-1"),
+            (DocArchive.CrmLeadsTable, "lead-1", "Lead One"),
+            (DocArchive.CrmOpportunitiesTable, "opp-1", "Big deal"),
+            (DocArchive.CrmActivitiesTable, "act-1", "Call"),
+            (DocArchive.CrmCampaignsTable, "cmp-1", "Launch"),
+            (DocArchive.CrmServiceRequestsTable, "svc-1", "SVC-1"),
+        };
+        foreach (var (table, key, no) in subjects)
+        {
+            Assert.True(DocArchive.IsSubject(table));
+            var held = await Tx((c, tx) => DocArchive.PlaceHoldAsync(c, tx, "SQLite", Co, Keys,
+                table, key, "legal", "Case 2026/200"));
+            Assert.True(held.LegalHold);
+            Assert.Equal(no, held.DocNo);
+            // Mutation, bin and purge are all refused while held.
+            var mutation = await Assert.ThrowsAsync<AppError>(() =>
+                TxRun((c, tx) =>
+                {
+                    DocArchive.GuardMutation(c, tx, "SQLite", Co, table, key);
+                    return Task.CompletedTask;
+                }));
+            Assert.Equal(ErrorCodes.LegalHoldBlocksMutation, mutation.Code);
+            var bin = await Assert.ThrowsAsync<AppError>(() =>
+                TxRun((c, tx) => DocArchive.GuardBinAsync(c, tx, "SQLite", Co, table, key)));
+            Assert.Equal(ErrorCodes.LegalHoldBlocksPurge, bin.Code);
+            var purge = await Assert.ThrowsAsync<AppError>(() =>
+                TxRun((c, tx) => DocArchive.GuardPurgeAsync(c, tx, "SQLite", Co, Keys,
+                    table, key, DocArchive.Policy.Off, new DateOnly(2026, 12, 11))));
+            Assert.Equal(ErrorCodes.LegalHoldBlocksPurge, purge.Code);
+            await Tx((c, tx) => DocArchive.ReleaseHoldAsync(c, tx, "SQLite", Co, Keys,
+                table, key, "legal", "Released"));
+            await TxRun((c, tx) =>
+            {
+                DocArchive.GuardMutation(c, tx, "SQLite", Co, table, key);
+                return Task.CompletedTask;
+            });
+        }
+
+        // Attachment of a held cheque cannot be deleted either.
+        var company = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        var attachment = Guid.Parse("55555555-5555-5555-5555-555555555555");
+        Exec($"""
+            INSERT INTO purchase_document_attachments VALUES
+                ('{attachment:D}', '{company:D}', 0, 'k2', 'cheque.pdf',
+                 'application/pdf', 10, 'def', 'tester', '2026-01-01', 0,
+                 NULL, NULL, 'CHEQUE', 'chq-1');
+            """);
+        await Tx((c, tx) => DocArchive.PlaceHoldAsync(c, tx, "SQLite", Co, Keys,
+            DocArchive.ChequesTable, "chq-1", "legal", "Audit 2026"));
+        var repo = new PurchaseDocumentAttachmentRepository("SQLite", $"Data Source={_path}");
+        Assert.True(await repo.OwnerExistsAsync(company, "CHEQUE", "chq-1"));
+        var blocked = await Assert.ThrowsAsync<AppError>(() =>
+            repo.SoftDeleteAsync(company, attachment, "tester"));
+        Assert.Equal(ErrorCodes.LegalHoldBlocksPurge, blocked.Code);
+        await Tx((c, tx) => DocArchive.ReleaseHoldAsync(c, tx, "SQLite", Co, Keys,
+            DocArchive.ChequesTable, "chq-1", "legal"));
         await repo.SoftDeleteAsync(company, attachment, "tester");
         Assert.Null(await repo.FindAsync(company, attachment));
     }

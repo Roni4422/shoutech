@@ -2,16 +2,16 @@
 
 > **Status:** comprehensive Arabic + English **draft**, not legal
 > advice and not approved for customer sale. The single canonical
-> operative draft is `packaging/EULA.txt`; the installer license page
+> operative draft is `pkg/EULA.txt`; the installer license page
 > and the in-program About → License agreement window both use that
 > same shipped file, so the texts cannot diverge. This document is
 > the audit/decision register for completing it. A customer installer
-> build fails while any bracketed item remains in `packaging/EULA.txt`
+> build fails while any bracketed item remains in `pkg/EULA.txt`
 > (`-AllowTemplateEula` is internal-test only).
 
 ## What was audited (2026-12-10)
 
-- Previous `packaging/EULA.txt`: 12 sections, fuller Arabic than this
+- Previous `pkg/EULA.txt`: 12 sections, fuller Arabic than this
   file's old text, but generic telemetry wording, trial length not
   stated, weak post-termination data wording, and missing definitions,
   metrics, audit/true-up, fees/refunds, confidentiality/privacy,
@@ -48,7 +48,7 @@
   inclusion off, no publish copy, installer ships only the publish
   folder; guarded by `tests/Kern.Tests/CfgNotT.cs`), so customers
   never receive it as the product license. The §19 notices schedule
-  now exists as shipped `packaging/THIRD-PARTY-NOTICES.txt`
+  now exists as shipped `pkg/THIRD-PARTY-NOTICES.txt`
   (resolved package inventory + MIT/Apache-2.0/PostgreSQL texts,
   runtime, SQLite, bundled PostgreSQL); lawyer to confirm it
   satisfies §19 before sale. Shipped configuration was also made
@@ -78,7 +78,7 @@ follows the layered, explicit pattern in original ShouTech wording.
 
 ## Scroll-to-bottom acceptance (owner directive 2026-12-10)
 
-- **Installer** (`packaging/ShouTech.iss`): the “I accept” radio is
+- **Installer** (`pkg/ShouTech.iss`): the “I accept” radio is
   disabled when the license page is shown and is enabled only after
   the license memo's vertical scroll position reaches the bottom
   (polled via the Windows scroll-info API while the page is active;

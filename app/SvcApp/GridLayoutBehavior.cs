@@ -50,9 +50,11 @@ public static class GridLayoutBehavior
             HookColumns(grid, state);
         };
         // Columns are often built after the grid first loads (report
-        // definitions, tab content); hook late columns for width
-        // persistence without touching layout on every pass.
-        grid.LayoutUpdated += (_, _) => HookColumns(grid, state);
+        // definitions, tab content); hook late columns when they are
+        // added. (Dec-16 regression fix: this used to subscribe to
+        // LayoutUpdated, which fires on every layout pass of every
+        // grid in every window and re-walked the column list.)
+        grid.Columns.CollectionChanged += (_, _) => HookColumns(grid, state);
         grid.ColumnReordered += (_, _) => QueueSave(grid, state);
         grid.ColumnDisplayIndexChanged += (_, _) => QueueSave(grid, state);
         grid.Unloaded += (_, _) => Save(grid, state);

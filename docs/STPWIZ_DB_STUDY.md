@@ -158,14 +158,14 @@ the Settings and Database folders ACL-hardened on Windows.
 
 ## Packaging
 
-Inno Setup remains the installer. `packaging/build-installer.ps1`
+Inno Setup remains the installer. `pkg/build-installer.ps1`
 stages the bundled PostgreSQL from the official Windows binaries zip
 (`-PostgresZip`), keeping only `bin`, `lib`, `share`, and the license
 file, and fails the build if the server executables are missing.
 PostgreSQL's license permits bundling; its license file ships in the
 `pgsql` folder. Inno compiles on Windows only, so the compile and
 the bundled-server clean-machine test stay on the Windows checklist
-in `packaging/README.md`.
+in `pkg/README.md`.
 
 ## Proof
 

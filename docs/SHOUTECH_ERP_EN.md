@@ -329,10 +329,9 @@ The software is provided **"AS IS"**. ShouTech Software does not warrant that it
 ### Building the Project
 
 ```powershell
-cd cod\app\src
-dotnet restore
-dotnet build
-dotnet run
+dotnet restore ShouTech.ERP.csproj
+dotnet build ShouTech.ERP.csproj
+dotnet run --project ShouTech.ERP.csproj
 ```
 
 ---

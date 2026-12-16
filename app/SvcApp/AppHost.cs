@@ -237,11 +237,11 @@ namespace ShouTech.App.Services
             });
             services.AddScoped<BomService>(sp => {
                 var db = GetCompanyDb(sp);
-                return new BomService(new BomRepository(db.Provider, db.Connection));
+                return new BomService(new BomRepository(db.Provider, db.Connection), Permissions.Has);
             });
             services.AddScoped<MfgOpsService>(sp => {
                 var db = GetCompanyDb(sp);
-                return new MfgOpsService(new MfgOpsRepository(db.Provider, db.Connection));
+                return new MfgOpsService(new MfgOpsRepository(db.Provider, db.Connection), Permissions.Has);
             });
             services.AddScoped<PlanningService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -393,8 +393,8 @@ namespace ShouTech.App.Services
             MasterCards = CreatePhase3Service((provider, connection) => new MasterCardService(new MasterCardRepository(provider, connection)), "Master Cards");
             Cheques = CreatePhase3Service((provider, connection) => new ChequeService(new ChequeRepository(provider, connection), JournalStore), "Cheques");
             Manufacturing = CreatePhase3Service((provider, connection) => new MfgOrderService(new MfgOrderRepository(provider, connection), Permissions.Has), "Manufacturing Orders");
-            Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection)), "Bills of Materials");
-            MfgOps = CreatePhase3Service((provider, connection) => new MfgOpsService(new MfgOpsRepository(provider, connection)), "Manufacturing Operations");
+            Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection), Permissions.Has), "Bills of Materials");
+            MfgOps = CreatePhase3Service((provider, connection) => new MfgOpsService(new MfgOpsRepository(provider, connection), Permissions.Has), "Manufacturing Operations");
             Planning = CreatePhase3Service((provider, connection) => new PlanningService(new PlanningRepository(provider, connection)), "Manufacturing Planning");
             Orders = CreatePhase3Service((provider, connection) => CreateOrderService(provider, connection), "Orders");
             PurchaseRequisitions = CreatePhase3Service((provider, connection) => new PurchaseRequisitionWorkflowService(new PurchaseRequisitionWorkflowRepository(provider, connection), Orders!, Permissions.Has), "Purchase Requisitions");
@@ -526,8 +526,8 @@ namespace ShouTech.App.Services
                 Assets = CreatePhase3Service((provider, connection) => new AssetService(new AssetRepository(provider, connection), Permissions.Has), "Fixed Assets");
                 Reconciliation = CreatePhase3Service((provider, connection) => new ReconciliationService(new ReconciliationRepository(provider, connection)), "Payment Reconciliation");
                 Manufacturing = CreatePhase3Service((provider, connection) => new MfgOrderService(new MfgOrderRepository(provider, connection), Permissions.Has), "Manufacturing Orders");
-                Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection)), "Bills of Materials");
-                MfgOps = CreatePhase3Service((provider, connection) => new MfgOpsService(new MfgOpsRepository(provider, connection)), "Manufacturing Operations");
+                Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection), Permissions.Has), "Bills of Materials");
+                MfgOps = CreatePhase3Service((provider, connection) => new MfgOpsService(new MfgOpsRepository(provider, connection), Permissions.Has), "Manufacturing Operations");
                 Planning = CreatePhase3Service((provider, connection) => new PlanningService(new PlanningRepository(provider, connection)), "Manufacturing Planning");
                 Orders = CreatePhase3Service((provider, connection) => CreateOrderService(provider, connection), "Orders");
             PurchaseRequisitions = CreatePhase3Service((provider, connection) => new PurchaseRequisitionWorkflowService(new PurchaseRequisitionWorkflowRepository(provider, connection), Orders!, Permissions.Has), "Purchase Requisitions");

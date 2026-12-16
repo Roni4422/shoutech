@@ -1471,6 +1471,14 @@
       ],
       "content": "7AEDF08535B1C1208705F283BC73ABC44B9BAB349DA48E39477B335E7A258255",
       "id": "185_pos_shift_close_gl.sql"
+    },
+    "186_warranty_parts_legal_hold.sql": {
+      "accepted": [
+        "B483BDDCDF3142F3B5E362051A87C1608B00DF3772D65C937944D1ED5960B26C",
+        "FD7048867FE1E17F590FD8BA09F87C94EBF9925382929D9D10FBA40462354239"
+      ],
+      "content": "FD7048867FE1E17F590FD8BA09F87C94EBF9925382929D9D10FBA40462354239",
+      "id": "186_warranty_parts_legal_hold.sql"
     }
   },
   "sqlite": {
@@ -2909,6 +2917,14 @@
       ],
       "content": "50DFA9DCB35B99F8F0B4FEB9521F8A5EF6C6AD71702F0C734FE61E8911A03796",
       "id": "185_pos_shift_close_gl.sql"
+    },
+    "186_warranty_parts_legal_hold.sql": {
+      "accepted": [
+        "DC211CAAC9EADC42306E59626970C0366AA0160FBFEF83AEAE0D8C77C3EBF27C",
+        "F194BDFD1C83264245C06EC210D21B80E04B4A8A3D8BD277852EE3E4F7652A51"
+      ],
+      "content": "F194BDFD1C83264245C06EC210D21B80E04B4A8A3D8BD277852EE3E4F7652A51",
+      "id": "186_warranty_parts_legal_hold.sql"
     }
   }
 }

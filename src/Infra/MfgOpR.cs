@@ -196,6 +196,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgOrdersTable, orderId.ToString("D"));
             var order = await LoadOrderHeaderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status is not (MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess))
@@ -221,6 +222,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgJobCardsTable, jobCardId.ToString("D"));
             var card = await LoadJobCardAsync(connection, transaction, companyId, jobCardId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Job card was not found for this company.");
             var order = await LoadOrderHeaderAsync(connection, transaction, companyId, card.OrderId, cancellationToken).ConfigureAwait(false)
@@ -267,6 +269,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgJobCardsTable, jobCardId.ToString("D"));
             var card = await LoadJobCardAsync(connection, transaction, companyId, jobCardId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Job card was not found for this company.");
             var order = await LoadOrderHeaderAsync(connection, transaction, companyId, card.OrderId, cancellationToken).ConfigureAwait(false)
@@ -364,6 +367,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.MfgJobCardsTable, jobCardId.ToString("D"));
             var card = await LoadJobCardAsync(connection, transaction, companyId, jobCardId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Job card was not found for this company.");
             var order = await LoadOrderHeaderAsync(connection, transaction, companyId, card.OrderId, cancellationToken).ConfigureAwait(false)

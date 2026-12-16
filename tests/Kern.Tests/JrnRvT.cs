@@ -134,49 +134,7 @@ namespace Kern.Tests
 
         private static void ApplySqliteMigrations(string databasePath)
         {
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "dba", "mig")))
-                root = root.Parent;
-
-            Assert.NotNull(root);
-            var migratorRoot = Path.Combine(root!.FullName, "tools", "SqlMigrator", "bin");
-            var migrator = Path.Combine(migratorRoot, "Release", "net10.0", "SqlMigrator.dll");
-            if (Directory.Exists(migratorRoot))
-            {
-                foreach (var candidate in Directory.EnumerateFiles(migratorRoot, "SqlMigrator.dll", SearchOption.AllDirectories))
-                {
-                    if (!File.Exists(migrator) || File.GetLastWriteTimeUtc(candidate) > File.GetLastWriteTimeUtc(migrator))
-                        migrator = candidate;
-                }
-            }
-            Assert.True(File.Exists(migrator), $"SQL migrator was not built: {migrator}");
-
-            using var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "dotnet",
-                    WorkingDirectory = root.FullName,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
-            };
-            process.StartInfo.ArgumentList.Add(migrator);
-            process.StartInfo.ArgumentList.Add("--provider");
-            process.StartInfo.ArgumentList.Add("sqlite");
-            process.StartInfo.ArgumentList.Add("--connection");
-            process.StartInfo.ArgumentList.Add($"Data Source={databasePath};");
-
-            Assert.True(process.Start(), "Could not start the DBA SQL migrator.");
-            var stdout = process.StandardOutput.ReadToEndAsync();
-            var stderr = process.StandardError.ReadToEndAsync();
-            Assert.True(process.WaitForExit(120_000), "DBA SQL migrations timed out.");
-            var output = stdout.GetAwaiter().GetResult();
-            var errors = stderr.GetAwaiter().GetResult();
-            Assert.True(process.ExitCode == 0,
-                $"Applying SQLite DBA migrations failed (exit {process.ExitCode}).\n{output}\n{errors}");
+            TstMig.ApplySqliteMigrations(databasePath);
         }
 
         private static void Cleanup(string databasePath)

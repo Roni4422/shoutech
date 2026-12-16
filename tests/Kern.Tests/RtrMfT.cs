@@ -259,7 +259,7 @@ public class RouterMfgStep11Tests
         Directory.CreateDirectory(root);
         var dbPath = Path.Combine(root, "step11.db");
         var companyId = Guid.Parse("51100000-0000-4000-8000-000000000011");
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         PointAppAt(dbPath);
         AppState.SetCompany(Company, "Step11 Co", "Step11 Co");
         var db = new TestDb { Root = root, ConnectionString = $"Data Source={dbPath};", CompanyId = companyId };

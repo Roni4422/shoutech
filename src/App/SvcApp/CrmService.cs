@@ -49,6 +49,7 @@ public sealed class CrmService
 
     public Task SaveStageAsync(string companyId, CrmStage stage, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.STAGE.EDIT");
         ArgumentNullException.ThrowIfNull(stage);
         if (string.IsNullOrWhiteSpace(stage.NameEn) && string.IsNullOrWhiteSpace(stage.NameAr))
             throw new InvalidOperationException("Stage name is required.");
@@ -61,6 +62,7 @@ public sealed class CrmService
 
     public Task DeleteStageAsync(string companyId, Guid stageId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.STAGE.EDIT");
         if (stageId == Guid.Empty) throw new ArgumentException("Stage is required.", nameof(stageId));
         return _repository.SoftDeleteStageAsync(RequireCompany(companyId), stageId, RequireUser(userId), cancellationToken);
     }
@@ -70,6 +72,7 @@ public sealed class CrmService
 
     public Task SaveLostReasonAsync(string companyId, CrmLostReason reason, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.STAGE.EDIT");
         ArgumentNullException.ThrowIfNull(reason);
         if (string.IsNullOrWhiteSpace(reason.NameEn) && string.IsNullOrWhiteSpace(reason.NameAr))
             throw new InvalidOperationException("Lost reason name is required.");
@@ -82,6 +85,7 @@ public sealed class CrmService
 
     public Task SaveCampaignAsync(string companyId, CrmCampaign campaign, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.CAMPAIGN.EDIT");
         ArgumentNullException.ThrowIfNull(campaign);
         if (string.IsNullOrWhiteSpace(campaign.Name))
             throw new InvalidOperationException("Campaign name is required.");
@@ -99,6 +103,7 @@ public sealed class CrmService
 
     public Task DeleteCampaignAsync(string companyId, Guid campaignId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.CAMPAIGN.EDIT");
         if (campaignId == Guid.Empty) throw new ArgumentException("Campaign is required.", nameof(campaignId));
         return _repository.SoftDeleteCampaignAsync(RequireCompany(companyId), campaignId, RequireUser(userId), cancellationToken);
     }
@@ -118,6 +123,7 @@ public sealed class CrmService
 
     public async Task SaveLeadAsync(string companyId, CrmLead lead, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.LEAD.EDIT");
         ArgumentNullException.ThrowIfNull(lead);
         if (string.IsNullOrWhiteSpace(lead.LeadName))
             throw new InvalidOperationException("Lead name is required.");
@@ -152,6 +158,7 @@ public sealed class CrmService
 
     public Task DeleteLeadAsync(string companyId, Guid leadId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.LEAD.EDIT");
         if (leadId == Guid.Empty) throw new ArgumentException("Lead is required.", nameof(leadId));
         return _repository.SoftDeleteLeadAsync(RequireCompany(companyId), leadId, RequireUser(userId), cancellationToken);
     }
@@ -203,6 +210,7 @@ public sealed class CrmService
 
     public Task SaveOpportunityAsync(string companyId, CrmOpportunity opportunity, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.OPP.EDIT");
         ArgumentNullException.ThrowIfNull(opportunity);
         if (string.IsNullOrWhiteSpace(opportunity.Title))
             throw new InvalidOperationException("Opportunity title is required.");
@@ -247,6 +255,7 @@ public sealed class CrmService
 
     public Task DeleteOpportunityAsync(string companyId, Guid oppId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.OPP.EDIT");
         if (oppId == Guid.Empty) throw new ArgumentException("Opportunity is required.", nameof(oppId));
         return _repository.SoftDeleteOpportunityAsync(RequireCompany(companyId), oppId, RequireUser(userId), cancellationToken);
     }
@@ -254,6 +263,7 @@ public sealed class CrmService
     public Task MoveStageAsync(string companyId, Guid oppId, Guid toStageId, decimal? probability,
         Guid? lostReasonId, string? lostNotes, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.OPP.EDIT");
         if (oppId == Guid.Empty) throw new ArgumentException("Opportunity is required.", nameof(oppId));
         if (toStageId == Guid.Empty) throw new ArgumentException("Target stage is required.", nameof(toStageId));
         if (probability is < 0m or > 100m)
@@ -298,6 +308,7 @@ public sealed class CrmService
 
     public Task LinkDocumentAsync(string companyId, Guid oppId, string linkType, long docId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.OPP.EDIT");
         if (oppId == Guid.Empty) throw new ArgumentException("Opportunity is required.", nameof(oppId));
         if (docId <= 0) throw new ArgumentException("Document is required.", nameof(docId));
         if (!CrmDocumentLinkTypes.All.Contains(linkType))
@@ -326,6 +337,7 @@ public sealed class CrmService
 
     public Task SaveActivityAsync(string companyId, CrmActivity activity, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.ACTIVITY.EDIT");
         ArgumentNullException.ThrowIfNull(activity);
         if (string.IsNullOrWhiteSpace(activity.Subject))
             throw new InvalidOperationException("Activity subject is required.");
@@ -345,12 +357,14 @@ public sealed class CrmService
 
     public Task CompleteActivityAsync(string companyId, Guid activityId, string? resultNotes, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.ACTIVITY.EDIT");
         if (activityId == Guid.Empty) throw new ArgumentException("Activity is required.", nameof(activityId));
         return _repository.CompleteActivityAsync(RequireCompany(companyId), activityId, resultNotes, RequireUser(userId), cancellationToken);
     }
 
     public Task DeleteActivityAsync(string companyId, Guid activityId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.ACTIVITY.EDIT");
         if (activityId == Guid.Empty) throw new ArgumentException("Activity is required.", nameof(activityId));
         return _repository.SoftDeleteActivityAsync(RequireCompany(companyId), activityId, RequireUser(userId), cancellationToken);
     }
@@ -361,6 +375,7 @@ public sealed class CrmService
 
     public Task SaveServiceRequestAsync(string companyId, CrmServiceRequest request, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.SERVICE.EDIT");
         ArgumentNullException.ThrowIfNull(request);
         if (request.PartyId == Guid.Empty)
             throw new AppError(ErrorCodes.CrmServiceRequestInvalid,
@@ -401,6 +416,7 @@ public sealed class CrmService
 
     public Task DeleteServiceRequestAsync(string companyId, Guid requestId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("CRM.SERVICE.EDIT");
         if (requestId == Guid.Empty) throw new ArgumentException("Service request is required.", nameof(requestId));
         return _repository.SoftDeleteServiceRequestAsync(RequireCompany(companyId), requestId, RequireUser(userId), cancellationToken);
     }

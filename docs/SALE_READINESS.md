@@ -6,11 +6,11 @@ belong to the owner.
 
 ## Built in this phase
 
-- **Installer** (`packaging/`): Inno Setup script, self-contained
+- **Installer** (`pkg/`): Inno Setup script, self-contained
   win-x64 publish profile, and a Windows build script. Upgrades
   preserve company data; uninstall asks before deleting it. The
   installer compiles on Windows only — see the checklist in
-  `packaging/README.md`.
+  `pkg/README.md`.
 - **Demo company**: **Create Demo Company** in the company window
   builds a separate, clearly-marked demo company through the real
   company-creation and posting paths (sign in as `demo` /
@@ -49,7 +49,7 @@ patterns; the strongest pattern for the user was chosen.
   single offline `setup.exe`, in-place upgrades that preserve
   company data, and an explicit uninstall data prompt — the most
   power with the least friction for this product. Details in
-  `packaging/README.md`.
+  `pkg/README.md`.
 - **First run.** ERPNext opens a setup wizard (language, country,
   currency, fiscal year, company, country chart of accounts) before
   anything else; Odoo asks language, country, and admin credentials

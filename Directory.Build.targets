@@ -1,0 +1,16 @@
+<Project>
+  <!-- Late-bound build-speed settings: these properties are only known
+       after each .csproj body has been evaluated, so they cannot live
+       in Directory.Build.props. See docs/STARTUP_PERF_STUDY.md section 7. -->
+  <PropertyGroup>
+    <!-- Debug inner loop: skip the recommended-analyzer pass over
+         ~310k lines (twice for the WPF app: wpftmp + final). Release
+         and CI builds keep analyzers on, so the 0/0 gate is unchanged
+         where it is enforced. -->
+    <RunAnalyzersDuringBuild Condition="'$(Configuration)' == 'Debug'">false</RunAnalyzersDuringBuild>
+    <!-- Reference assemblies for the plain libraries: a body-only edit
+         in Dom/App/Infra no longer forces the huge WPF app (and its
+         wpftmp pass) to recompile when the public surface is unchanged. -->
+    <ProduceReferenceAssembly Condition="'$(OutputType)' == 'Library' and '$(UseWPF)' != 'true' and '$(IsPackable)' != 'false'">true</ProduceReferenceAssembly>
+  </PropertyGroup>
+</Project>

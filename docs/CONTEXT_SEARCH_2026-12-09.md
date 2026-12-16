@@ -43,3 +43,39 @@ rep, warehouse, cost center, currency, tax, material name/code
 cells), OrdWin (party code/name, material cell), JrnWin/CshWin/
 ChqWin account cells and treasury/deposit-bank fields, CshWin party
 code/name, PosWin customer, PosReturnWin material.
+
+## Program-wide completion (2026-12-16)
+
+The designated set is no longer only the hand-wired LookupSuggest
+sites. `ContextualFieldClassifier` (app/Views/LookupSuggest.cs) is
+the central designation table: a field/cell is designated when its
+side-label localization key, XAML name, or schedule binding path
+names a customer/supplier/party/material/account/warehouse/
+sales-rep/cost-center/currency/employee reference (code, name, or
+numeric id variant as the field stores it). `BaseWin` auto-wires
+every such field on window load and every such schedule cell on
+edit (`ContextualSearchAutoWire`), unless the window already wired
+its own suggestion/pick there — registered fields are never
+double-wired, and fields whose own pick fills sibling fields
+(report material filter, barcode material pick, requisition
+supplier pick) register that pick as their F9. Combo boxes select
+the matching item from their own list; editable combos also get
+suggestions. Free-text lookalikes (bank name/account number, party
+kind, customer scope/group, supplier reference, own-card identity,
+serial-search boxes, read-only fields) are not designated.
+
+F9 routing: a designated field's contextual search wins in the
+preview tunnel; otherwise the key is not swallowed — the focused
+field's own F9 handler runs, and only an unhandled F9 opens the
+Information window (bubble). In a centrally wired schedule cell,
+Enter places a unique match or opens the search window for
+none/multiple, then the grid commits and advances horizontally;
+window-wired cells keep their commit-and-resolve Enter.
+
+Coverage is therefore every BaseWin window with a designated
+field/cell (35+ windows by label-key inventory, plus XAML-named
+fields and editable schedule columns), on top of the hand-wired
+windows above. Assets, projects and employees also gained the
+central serial number bar (search-only serial, last+1 new preview,
+first/prev-10/prev/next/next-10/last at the reading-direction
+end) via `BaseWin.CreateCardNavigator`, like the other cards.

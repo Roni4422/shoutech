@@ -473,6 +473,17 @@ public class BatchSerialEngineTests
             repairParts: new[] { new WarrantyRepairPart(73, 1, 1m, "SN-S1") });
         var partsClaim = service.ListClaims(CompanyCode, warranty.Id).Single(c => c.Id == partsClaimId);
         Assert.Equal(60m, partsClaim.RepairCost);
+        // Migration 186: the issued part line is persisted with its
+        // material snapshot, warehouse, serial and valuation cost.
+        var persistedPart = Assert.Single(service.ListClaimParts(CompanyCode, partsClaimId));
+        Assert.Equal(73, persistedPart.MaterialId);
+        Assert.Equal(1, persistedPart.WarehouseId);
+        Assert.Equal(1m, persistedPart.Qty);
+        Assert.Equal("SN-S1", persistedPart.SerialNo);
+        Assert.Equal(50m, persistedPart.TotalCost);
+        Assert.Equal(50m, persistedPart.UnitCost);
+        Assert.Contains(service.ListPartMaterials(CompanyCode), m => m.MaterialId == 73);
+        Assert.Contains(service.ListWarehouses(CompanyCode), w => w.WarehouseId == 1);
         using (var check = new SqliteConnection(db.ConnectionString))
         {
             check.Open();
@@ -582,7 +593,7 @@ public class BatchSerialEngineTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         // 054 storage exists on the migrated schema.
         using (var probe = new SqliteConnection(connectionString))
         {

@@ -62,6 +62,7 @@ public sealed class AssetRepository : IAssetRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.FixedAssetsTable, asset.Id.ToString("D"));
             await using (var dup = CreateCommand(connection, transaction,
                 $"SELECT COUNT(*) FROM fixed_assets WHERE company_id = @company AND asset_code = @code AND {NotDeleted} AND asset_id <> @id"))
             {
@@ -149,6 +150,7 @@ public sealed class AssetRepository : IAssetRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.FixedAssetsTable, assetId.ToString("D"));
             var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
             // Posted GL history must never lose its register row:
             // reverse acquisition/disposal/depreciation first.
@@ -187,6 +189,7 @@ public sealed class AssetRepository : IAssetRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.FixedAssetsTable, assetId.ToString("D"));
             var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
             var assetCode = asset.Code;
             if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase)
@@ -290,6 +293,7 @@ public sealed class AssetRepository : IAssetRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.FixedAssetsTable, assetId.ToString("D"));
             string assetCode;
             string assetStatus;
             await using (var load = CreateCommand(connection, transaction,
@@ -430,6 +434,7 @@ public sealed class AssetRepository : IAssetRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.FixedAssetsTable, assetId.ToString("D"));
             var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
             if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase)
                 || asset.DisposalJournalId is not null)
@@ -483,6 +488,7 @@ public sealed class AssetRepository : IAssetRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.FixedAssetsTable, assetId.ToString("D"));
             var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
             if (asset.AcquisitionJournalId is not Guid journalId)
                 throw new InvalidOperationException($"Asset '{asset.Code}' has no posted acquisition to reverse.");
@@ -543,6 +549,7 @@ public sealed class AssetRepository : IAssetRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.FixedAssetsTable, assetId.ToString("D"));
             var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
             if (string.Equals(asset.Status, AssetStatuses.Disposed, StringComparison.OrdinalIgnoreCase)
                 || asset.DisposalJournalId is not null)
@@ -642,6 +649,7 @@ public sealed class AssetRepository : IAssetRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.FixedAssetsTable, assetId.ToString("D"));
             var asset = await LoadAssetAsync(connection, transaction, companyId, assetId, cancellationToken).ConfigureAwait(false);
             if (asset.DisposalJournalId is not Guid journalId)
                 throw new InvalidOperationException($"Asset '{asset.Code}' has no posted disposal to reverse.");

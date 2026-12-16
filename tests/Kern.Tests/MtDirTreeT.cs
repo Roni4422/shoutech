@@ -252,7 +252,7 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
-    public void MaterialGroupsWindowHasTwoVerticalEdgeTightSections()
+    public void MaterialGroupsWindowHasTwoSideBySideColumns()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -262,20 +262,21 @@ public sealed class MaterialDirectoryTreeTests
 
         var xaml = Read("app", "Views", "MtGrW.xaml");
         var code = Read("app", "Views", "MtGrW.xaml.cs");
-        // Section 1 (groups) above section 2 (linked materials): vertical, not side by side.
-        Assert.True(xaml.IndexOf("GrpGroups", StringComparison.Ordinal)
-            < xaml.IndexOf("GrpMaterials", StringComparison.Ordinal));
-        Assert.Contains("GrpGroups\" Grid.Row=\"0\"", xaml);
-        Assert.Contains("GrpMaterials\" Grid.Row=\"1\"", xaml);
-        // Group fields and table live in section 1; search and materials table in section 2.
-        var section1 = xaml[xaml.IndexOf("GrpGroups", StringComparison.Ordinal)..xaml.IndexOf("GrpMaterials", StringComparison.Ordinal)];
-        Assert.Contains("TxtGroupName", section1);
-        Assert.Contains("GridGroups", section1);
-        var section2 = xaml[xaml.IndexOf("GrpMaterials", StringComparison.Ordinal)..];
-        Assert.Contains("TxtSearch", section2);
-        Assert.Contains("GridMaterials", section2);
-        // Tables start at the window edge and stretch full width, never centered.
-        Assert.Contains("GridGroups\" Grid.Row=\"1\"", xaml);
+        // Two vertical COLUMNS side by side, not stacked sections:
+        // fields/info at the reading start (Grid.Column 0, which WPF
+        // mirrors to the right in Arabic RTL), linked materials in
+        // column 1, both full height and tight to the window edges.
+        Assert.Contains("GrpGroups\" Grid.Column=\"0\" Grid.Row=\"0\"", xaml);
+        Assert.Contains("GrpMaterials\" Grid.Column=\"1\" Grid.Row=\"0\"", xaml);
+        Assert.DoesNotContain("GrpMaterials\" Grid.Row=\"1\"", xaml);
+        var fields = xaml[xaml.IndexOf("GrpGroups", StringComparison.Ordinal)..xaml.IndexOf("GrpMaterials", StringComparison.Ordinal)];
+        Assert.Contains("TxtGroupName", fields);
+        Assert.Contains("CmbWarehouse", fields);
+        Assert.Contains("ChkActive", fields);
+        Assert.Contains("GridGroups", fields);
+        var materials = xaml[xaml.IndexOf("GrpMaterials", StringComparison.Ordinal)..];
+        Assert.Contains("TxtSearch", materials);
+        Assert.Contains("GridMaterials", materials);
         Assert.True(xaml.Split("HorizontalAlignment=\"Stretch\" VerticalAlignment=\"Stretch\"").Length - 1 >= 4);
         // Each group loads and saves only its own linked materials.
         Assert.Contains("LoadMemberIds(groupId)", code);

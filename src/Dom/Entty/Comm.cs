@@ -67,12 +67,14 @@ public static class CommSettlementStatuses
 }
 
 /// <summary>Source document kinds stored on commission entries. SAL is a
-/// posted sales invoice (sales_documents doc_kind), SRT a posted sales
-/// return (negative adjustment), ALLOC a payment allocation
+/// posted sales invoice and POS a posted POS sale (both
+/// sales_documents doc_kind values), SRT a posted sales return
+/// (negative adjustment), ALLOC a payment allocation
 /// (payment_allocations row, identified by source_ref).</summary>
 public static class CommSourceKinds
 {
     public const string SalesInvoice = "SAL";
+    public const string PosSale = "POS";
     public const string SalesReturn = "SRT";
     public const string Allocation = "ALLOC";
     /// <summary>Chain/native invoice reversal clawback: a negative

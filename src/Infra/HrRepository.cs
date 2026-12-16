@@ -312,6 +312,7 @@ public sealed class HrRepository : IHrRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.HrEmployeesTable, employee.Id.ToString("D"));
             var existingCount = await CountAsync(connection, transaction,
                 $"SELECT COUNT(*) FROM hr_employees WHERE company_id = @company AND id = @id",
                 ("@company", companyId.Trim()), ("@id", FormatGuid(employee.Id))).ConfigureAwait(false);
@@ -2335,6 +2336,7 @@ public sealed class HrRepository : IHrRepository
                 "SELECT run_id FROM hr_payslips WHERE company_id = @company AND id = @id",
                 ("@company", companyId.Trim()), ("@id", FormatGuid(payslipId))).ConfigureAwait(false)
                 ?? throw new AppError(ErrorCodes.HrPayrollStateInvalid, "Payslip was not found for this company.");
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.HrPayrollRunsTable, runId.ToString("D"));
             var run = await LoadRunAsync(connection, transaction, companyId, runId, withPayslips: true, cancellationToken).ConfigureAwait(false)
                 ?? throw new AppError(ErrorCodes.HrPayrollStateInvalid, "The payslip's payroll run was not found.");
             if (run.Status != HrPayrollStatuses.Draft)
@@ -2405,6 +2407,7 @@ public sealed class HrRepository : IHrRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.HrPayrollRunsTable, runId.ToString("D"));
             var run = await LoadRunAsync(connection, transaction, companyId, runId, withPayslips: true, cancellationToken).ConfigureAwait(false)
                 ?? throw new AppError(ErrorCodes.HrPayrollStateInvalid, "Payroll run was not found for this company.");
             if (run.Status == HrPayrollStatuses.Posted)
@@ -2554,6 +2557,7 @@ public sealed class HrRepository : IHrRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.HrPayrollRunsTable, runId.ToString("D"));
             var run = await LoadRunAsync(connection, transaction, companyId, runId, withPayslips: false, cancellationToken).ConfigureAwait(false)
                 ?? throw new AppError(ErrorCodes.HrPayrollStateInvalid, "Payroll run was not found for this company.");
             if (run.Status != HrPayrollStatuses.Posted || run.JournalEntryId is not Guid entryId)
@@ -3027,6 +3031,7 @@ public sealed class HrRepository : IHrRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.HrSettlementsTable, settlementId.ToString("D"));
             var settlement = await LoadSettlementAsync(connection, transaction, companyId, settlementId, cancellationToken).ConfigureAwait(false)
                 ?? throw new AppError(ErrorCodes.HrSettlementStateInvalid, "The final settlement was not found for this company.");
             if (settlement.Status != HrSettlementStatuses.Draft)
@@ -3141,6 +3146,7 @@ public sealed class HrRepository : IHrRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.HrSettlementsTable, settlementId.ToString("D"));
             var settlement = await LoadSettlementAsync(connection, transaction, companyId, settlementId, cancellationToken).ConfigureAwait(false)
                 ?? throw new AppError(ErrorCodes.HrSettlementStateInvalid, "The final settlement was not found for this company.");
             if (settlement.Status != HrSettlementStatuses.Posted)
@@ -3198,6 +3204,7 @@ public sealed class HrRepository : IHrRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.HrSettlementsTable, settlementId.ToString("D"));
             var settlement = await LoadSettlementAsync(connection, transaction, companyId, settlementId, cancellationToken).ConfigureAwait(false)
                 ?? throw new AppError(ErrorCodes.HrSettlementStateInvalid, "The final settlement was not found for this company.");
             if (settlement.Status != HrSettlementStatuses.Draft)
@@ -3276,6 +3283,10 @@ public sealed class HrRepository : IHrRepository
     private async Task SoftDeleteAsync(DbConnection connection, DbTransaction transaction, string table,
         string companyId, Guid id, string userId, CancellationToken cancellationToken)
     {
+        // Legal hold (migration 186): held HR records (employee,
+        // payroll run, final settlement) cannot be binned/deleted.
+        if (DocArchive.IsSubject(table))
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, table, id.ToString("D"));
         await ExecAsync(connection, transaction,
             $"UPDATE {table} SET is_deleted = {BoolTrue}, updated_by = @actor, updated_at = {NowExpr} WHERE company_id = @company AND id = @id",
             ("@actor", (object)userId.Trim()), ("@company", companyId.Trim()), ("@id", FormatGuid(id))).ConfigureAwait(false);

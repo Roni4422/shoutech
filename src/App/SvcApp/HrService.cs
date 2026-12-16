@@ -55,6 +55,7 @@ public sealed class HrService
 
     public async Task<Guid> SaveDepartmentAsync(string companyId, HrDepartment department, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.ORG.EDIT");
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(department);
         if (string.IsNullOrWhiteSpace(department.Code))
@@ -87,6 +88,7 @@ public sealed class HrService
 
     public Task DeleteDepartmentAsync(string companyId, Guid departmentId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.ORG.EDIT");
         if (departmentId == Guid.Empty) throw new ArgumentException("Department is required.", nameof(departmentId));
         return _repository.SoftDeleteDepartmentAsync(RequireCompany(companyId), departmentId, RequireUser(userId), cancellationToken);
     }
@@ -96,6 +98,7 @@ public sealed class HrService
 
     public async Task<Guid> SaveDesignationAsync(string companyId, HrDesignation designation, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.ORG.EDIT");
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(designation);
         if (string.IsNullOrWhiteSpace(designation.Code))
@@ -109,6 +112,7 @@ public sealed class HrService
 
     public Task DeleteDesignationAsync(string companyId, Guid designationId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.ORG.EDIT");
         if (designationId == Guid.Empty) throw new ArgumentException("Designation is required.", nameof(designationId));
         return _repository.SoftDeleteDesignationAsync(RequireCompany(companyId), designationId, RequireUser(userId), cancellationToken);
     }
@@ -128,6 +132,7 @@ public sealed class HrService
 
     public async Task<Guid> SaveEmployeeAsync(string companyId, HrEmployee employee, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.EMPLOYEE.EDIT");
         RequireCompany(companyId);
         ValidateEmployee(employee);
         if (employee.ReportsToId is Guid managerId)
@@ -152,6 +157,7 @@ public sealed class HrService
 
     public Task DeleteEmployeeAsync(string companyId, Guid employeeId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.EMPLOYEE.EDIT");
         if (employeeId == Guid.Empty) throw new ArgumentException("Employee is required.", nameof(employeeId));
         return _repository.SoftDeleteEmployeeAsync(RequireCompany(companyId), employeeId, RequireUser(userId), cancellationToken);
     }
@@ -193,6 +199,7 @@ public sealed class HrService
 
     public Task SaveAttendanceBatchAsync(string companyId, IReadOnlyList<HrAttendanceRecord> records, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.ATTENDANCE.EDIT");
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(records);
         foreach (var record in records)
@@ -218,6 +225,7 @@ public sealed class HrService
 
     public async Task<Guid> SaveLeaveTypeAsync(string companyId, HrLeaveType leaveType, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.LEAVE.EDIT");
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(leaveType);
         if (string.IsNullOrWhiteSpace(leaveType.Code))
@@ -233,6 +241,7 @@ public sealed class HrService
 
     public Task DeleteLeaveTypeAsync(string companyId, Guid leaveTypeId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.LEAVE.EDIT");
         if (leaveTypeId == Guid.Empty) throw new ArgumentException("Leave type is required.", nameof(leaveTypeId));
         return _repository.SoftDeleteLeaveTypeAsync(RequireCompany(companyId), leaveTypeId, RequireUser(userId), cancellationToken);
     }
@@ -242,6 +251,7 @@ public sealed class HrService
 
     public Task AllocateLeaveAsync(string companyId, Guid employeeId, Guid leaveTypeId, int year, decimal allocatedDays, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.LEAVE.EDIT");
         RequireCompany(companyId);
         if (employeeId == Guid.Empty) throw new ArgumentException("Employee is required.", nameof(employeeId));
         if (leaveTypeId == Guid.Empty) throw new ArgumentException("Leave type is required.", nameof(leaveTypeId));
@@ -254,6 +264,7 @@ public sealed class HrService
 
     public async Task<Guid> SaveLeaveApplicationAsync(string companyId, HrLeaveApplication application, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.LEAVE.EDIT");
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(application);
         if (application.EmployeeId == Guid.Empty)
@@ -288,6 +299,7 @@ public sealed class HrService
 
     public Task CancelLeaveAsync(string companyId, Guid applicationId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.LEAVE.EDIT");
         if (applicationId == Guid.Empty) throw new ArgumentException("Application is required.", nameof(applicationId));
         return _repository.CancelLeaveAsync(RequireCompany(companyId), applicationId, RequireUser(userId), cancellationToken);
     }
@@ -298,6 +310,7 @@ public sealed class HrService
 
     public async Task<Guid> SaveComponentAsync(string companyId, HrSalaryComponent component, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(component);
         if (string.IsNullOrWhiteSpace(component.Code))
@@ -317,6 +330,7 @@ public sealed class HrService
 
     public Task DeleteComponentAsync(string companyId, Guid componentId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         if (componentId == Guid.Empty) throw new ArgumentException("Component is required.", nameof(componentId));
         return _repository.SoftDeleteComponentAsync(RequireCompany(companyId), componentId, RequireUser(userId), cancellationToken);
     }
@@ -326,6 +340,7 @@ public sealed class HrService
 
     public async Task<Guid> SaveStructureAsync(string companyId, HrSalaryStructure structure, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(structure);
         if (string.IsNullOrWhiteSpace(structure.Code))
@@ -351,6 +366,7 @@ public sealed class HrService
 
     public Task DeleteStructureAsync(string companyId, Guid structureId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         if (structureId == Guid.Empty) throw new ArgumentException("Structure is required.", nameof(structureId));
         return _repository.SoftDeleteStructureAsync(RequireCompany(companyId), structureId, RequireUser(userId), cancellationToken);
     }
@@ -360,6 +376,7 @@ public sealed class HrService
 
     public async Task<Guid> SaveAssignmentAsync(string companyId, HrSalaryAssignment assignment, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(assignment);
         if ((assignment.EmployeeId is null) == (assignment.DesignationId is null))
@@ -386,6 +403,7 @@ public sealed class HrService
 
     public Task DeactivateAssignmentAsync(string companyId, Guid assignmentId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         if (assignmentId == Guid.Empty) throw new ArgumentException("Assignment is required.", nameof(assignmentId));
         return _repository.DeactivateAssignmentAsync(RequireCompany(companyId), assignmentId, RequireUser(userId), cancellationToken);
     }
@@ -393,6 +411,7 @@ public sealed class HrService
     // ---- Payroll ---------------------------------------------------------------------------
     public Task<HrPayrollRun> GenerateRunAsync(string companyId, int year, int month, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         RequireCompany(companyId);
         if (month is < 1 or > 12) throw new InvalidOperationException("Payroll month must be between 1 and 12.");
         if (year is < 2000 or > 2100) throw new InvalidOperationException("Payroll year is out of range.");
@@ -410,6 +429,7 @@ public sealed class HrService
 
     public Task UpdatePayslipLinesAsync(string companyId, Guid payslipId, IReadOnlyList<HrPayslipLine> lines, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         RequireCompany(companyId);
         if (payslipId == Guid.Empty) throw new ArgumentException("Payslip is required.", nameof(payslipId));
         ArgumentNullException.ThrowIfNull(lines);
@@ -477,6 +497,7 @@ public sealed class HrService
     /// computed by the repository from settings tiers and stored data.</summary>
     public Task<HrFinalSettlement> CreateSettlementAsync(string companyId, HrFinalSettlement settlement, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.SETTLEMENT.EDIT");
         ArgumentNullException.ThrowIfNull(settlement);
         if (settlement.EmployeeId == Guid.Empty)
             throw new AppError(ErrorCodes.HrSettlementInvalid, "A final settlement requires an employee.");
@@ -505,6 +526,7 @@ public sealed class HrService
 
     public Task DeleteDraftSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.SETTLEMENT.EDIT");
         if (settlementId == Guid.Empty) throw new ArgumentException("Settlement is required.", nameof(settlementId));
         return _repository.DeleteDraftSettlementAsync(RequireCompany(companyId), settlementId, RequireUser(userId), cancellationToken);
     }
@@ -515,6 +537,7 @@ public sealed class HrService
 
     public Task SavePayrollSettingsAsync(string companyId, HrPayrollSettings settings, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         ArgumentNullException.ThrowIfNull(settings);
         return _repository.SavePayrollSettingsAsync(RequireCompany(companyId), settings, RequireUser(userId), cancellationToken);
     }
@@ -524,6 +547,7 @@ public sealed class HrService
 
     public Task SaveSlabTableAsync(string companyId, HrTaxSlabTable table, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         ArgumentNullException.ThrowIfNull(table);
         if (string.IsNullOrWhiteSpace(table.Code))
             throw new InvalidOperationException("A slab table code is required.");
@@ -532,6 +556,7 @@ public sealed class HrService
 
     public Task SoftDeleteSlabTableAsync(string companyId, Guid tableId, string userId, CancellationToken cancellationToken = default)
     {
+        RequirePermission("HR.PAYROLL.EDIT");
         if (tableId == Guid.Empty) throw new ArgumentException("Slab table is required.", nameof(tableId));
         return _repository.SoftDeleteSlabTableAsync(RequireCompany(companyId), tableId, RequireUser(userId), cancellationToken);
     }

@@ -18,12 +18,12 @@ public sealed class EulaTests
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "packaging", "EULA.txt")))
+            if (File.Exists(Path.Combine(dir.FullName, "pkg", "EULA.txt")))
                 return dir.FullName;
             dir = dir.Parent;
         }
         throw new DirectoryNotFoundException(
-            "Repository root (packaging/EULA.txt) not found above the test output.");
+            "Repository root (pkg/EULA.txt) not found above the test output.");
     }
 
     private static string ReadRepo(params string[] parts) =>
@@ -68,7 +68,7 @@ public sealed class EulaTests
     [Fact]
     public void ShippedEula_BilingualSectionsInParity()
     {
-        var text = ReadRepo("packaging", "EULA.txt");
+        var text = ReadRepo("pkg", "EULA.txt");
         var halves = text.Split(EulaGate.LanguageSeparator);
         Assert.Equal(2, halves.Length);
         foreach (var half in halves)
@@ -93,7 +93,7 @@ public sealed class EulaTests
     [Fact]
     public void Installer_ScrollGateContractPresent()
     {
-        var iss = ReadRepo("packaging", "ShouTech.iss");
+        var iss = ReadRepo("pkg", "ShouTech.iss");
         Assert.Contains("LicenseFile=EULA.txt", iss, StringComparison.Ordinal);
         Assert.Contains("LicenseAcceptedRadio.Enabled := False", iss,
             StringComparison.Ordinal);
@@ -112,7 +112,7 @@ public sealed class EulaTests
     [Fact]
     public void Installer_GuidanceContractPresent()
     {
-        var iss = ReadRepo("packaging", "ShouTech.iss");
+        var iss = ReadRepo("pkg", "ShouTech.iss");
         // Guided wizard: language, welcome/requirements, folder,
         // type/components, database guidance, shortcuts, ready
         // summary, and finish are all shown, never silently skipped.
@@ -267,8 +267,8 @@ public sealed class EulaTests
                  })
             files.AddRange(Directory.GetFiles(dir, "*.json"));
         files.Add(Path.Combine(root, "cfg", "appset.json"));
-        files.Add(Path.Combine(root, "packaging", "EULA.txt"));
-        files.Add(Path.Combine(root, "packaging", "ShouTech.iss"));
+        files.Add(Path.Combine(root, "pkg", "EULA.txt"));
+        files.Add(Path.Combine(root, "pkg", "ShouTech.iss"));
         files.Add(Path.Combine(root, "docs", "USER_GUIDE_EN.md"));
         files.Add(Path.Combine(root, "docs", "QUICK_START.md"));
         foreach (var file in files)

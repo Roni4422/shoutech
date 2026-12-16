@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="ShouTech.ERP.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/App/App.csproj" />
+    <Project Path="src/Dom/Dom.csproj" />
+    <Project Path="src/Infra/Infra.csproj" />
+  </Folder>
+</Solution>

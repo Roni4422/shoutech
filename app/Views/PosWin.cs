@@ -766,6 +766,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 : TaxSvc.ResolveRateForMaterial(material.Value.TaxRate, taxProgram, DateTime.Today);
             existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
+            ApplyResolvedPricing(existing);
         }
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale.");
         SelectGridRow(_grid, existing);
@@ -1112,7 +1113,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
         if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
             line.Price = resolution.Price;
-        line.DiscountPct = Math.Max(line.ManualDiscountPct, line.AutoPromotionDiscountPct);
+        line.DiscountPct = resolution?.PromotionExclusive == true ? line.AutoPromotionDiscountPct : Math.Max(line.ManualDiscountPct, line.AutoPromotionDiscountPct);
     }
 
     /// <summary>The W9 discount-authority gate, run at checkout:
@@ -1283,6 +1284,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
             existing = new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty };
             _cart.Add(existing);
+            ApplyResolvedPricing(existing);
         }
         UpdateTotals();
         SelectGridRow(_grid, existing);

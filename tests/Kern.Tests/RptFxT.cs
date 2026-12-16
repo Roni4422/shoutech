@@ -199,7 +199,7 @@ public class ReportAuditFixTests
         var root = Path.Combine(Path.GetTempPath(), "rpt-fix-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var dbPath = Path.Combine(root, "rpt.db");
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         var settings = AppCfgSvc.Current;
         settings.ConnectionStrings["Default"] = new ConnectionStringSettings
         {

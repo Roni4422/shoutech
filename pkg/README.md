@@ -71,7 +71,7 @@ existing password instead of setting one.
 
 Staging (Windows build machine): download the official PostgreSQL
 Windows x64 binaries zip (EDB portable build) and pass it to the build
-script: `-PostgresZip <path>` (or place it at `packaging\pgsql.zip`).
+script: `-PostgresZip <path>` (or place it at `pkg\pgsql.zip`).
 The script stages only `bin`, `lib`, `share`, and the PostgreSQL
 license file into `publish\pgsql` — PostgreSQL's license permits
 bundling, and its license file ships inside the `pgsql` folder. The
@@ -209,10 +209,10 @@ On a Windows machine with the .NET 10 SDK and Inno Setup 6 installed:
 
 1. Pull the release branch and rebuild:
    `dotnet build ShouTech.ERP.csproj -c Release` (0 errors, 0 warnings).
-2. Run `powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1`
+2. Run `powershell -ExecutionPolicy Bypass -File pkg\build-installer.ps1`
    (add `-Sign` once the Authenticode certificate is installed and
    `SHOUTECH_SIGN_CERT_THUMBPRINT` is set).
-3. Verify `packaging\output\ShouTech-ERP-Setup-<version>.exe` exists.
+3. Verify `pkg\output\ShouTech-ERP-Setup-<version>.exe` exists.
 4. Clean-machine test: install on a Windows 10/11 VM without the .NET
    runtime; confirm the exact wizard order (language window,
    scroll-gated EULA in that language, welcome, requirements,
@@ -273,7 +273,7 @@ On a Windows machine with the .NET 10 SDK and Inno Setup 6 installed:
 
 ## EULA and device identity
 
-The installer shows `packaging/EULA.txt` (English/Arabic), the same
+The installer shows `pkg/EULA.txt` (English/Arabic), the same
 file the program ships for About -> License agreement. It is a
 comprehensive draft template: `build-installer.ps1` fails a customer
 build while any bracketed item remains, so a lawyer-reviewed text
@@ -292,7 +292,7 @@ server phase.
 
 ## Third-party notices, updates, and support contacts
 
-`packaging/THIRD-PARTY-NOTICES.txt` ships in the publish output and
+`pkg/THIRD-PARTY-NOTICES.txt` ships in the publish output and
 installer (via `ShouTech.ERP.csproj`): the inventory of the resolved
 NuGet package graph (direct + transitive) with MIT / Apache-2.0 /
 PostgreSQL license texts, the self-contained .NET runtime, SQLite

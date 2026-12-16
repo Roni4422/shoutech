@@ -239,27 +239,33 @@ public sealed class PosRepository : IPosRepository
                         ("@qty", row.Quantity), ("@amount", row.Amount), ("@user", userId)).ConfigureAwait(false);
             }
 
-            // The terminal's separate cashbox-CLOSING account (P4):
-            // where the counted cash closes to, per the terminal
-            // definition. Recorded on the register row and, since
-            // migration 185, actually journaled (below).
-            var closingAccount = NullIfBlank(await ScalarStringAsync(connection, transaction,
-                $"SELECT closing_account_code FROM pos_terminals WHERE company_id = @company AND code = @terminal AND {NotDeleted}",
-                ("@company", companyId.Trim()), ("@terminal", session.TerminalCode)).ConfigureAwait(false));
+            // The terminal's configured drawer accounts (P4): its
+            // cash account — where the session's cash tenders and
+            // drawer movements already posted — and its separate
+            // cashbox-CLOSING account, where the counted cash closes
+            // to. A terminal configuring no cash account falls back
+            // to the canonical Cash 131 (the documented fallback the
+            // tender/drawer legs use too, so all three agree).
+            var (cashAccount, closingAccount) = await TerminalAccountsAsync(
+                connection, transaction, companyId, session.TerminalCode).ConfigureAwait(false);
 
             // Shift-close GL (migration 185), same transaction: the
-            // counted drawer must agree with the Cash account, which
-            // already carries the session's cash tenders and drawer
-            // movements. With a closing account the counted cash
-            // transfers there (Dr closing / Cr Cash expected) and the
-            // over/short leg makes the Cash credit equal the
-            // expectation; without one only the variance journals
-            // (short: Dr 518 / Cr Cash; over: Dr Cash / Cr 306) and
-            // the counted cash stays in Cash as the next float. A
-            // missing account or closed fiscal period refuses the
-            // close whole, exactly like a drawer movement.
+            // counted drawer must agree with the terminal cash
+            // account, which already carries the session's cash
+            // tenders and drawer movements. With a closing account
+            // the counted cash transfers there (Dr closing / Cr cash
+            // account expected) and the over/short leg makes the
+            // cash-account credit equal the expectation; without one
+            // only the variance journals (short: Dr 518 / Cr cash
+            // account; over: Dr cash account / Cr 306) and the
+            // counted cash stays in the cash account as the next
+            // float. A missing account or closed fiscal period
+            // refuses the close whole, exactly like a drawer
+            // movement. Reopening reverses this exact PCL entry, so
+            // the reversal mirrors whatever accounts the close used
+            // even if the terminal is reconfigured in between.
             var journalRef = await PostSessionCloseGlAsync(connection, transaction, companyId,
-                session, countedCash, z.ExpectedCash, closingAccount, userId).ConfigureAwait(false);
+                session, countedCash, z.ExpectedCash, cashAccount, closingAccount, userId).ConfigureAwait(false);
             if (journalRef is not null
                 && PartyLedger.ColumnExists(connection, transaction, _provider, "pos_sessions", "journal_ref"))
                 await ExecAsync(connection, transaction,
@@ -305,21 +311,45 @@ public sealed class PosRepository : IPosRepository
         catch { await RollbackAsync(transaction).ConfigureAwait(false); throw; }
     }
 
+    /// <summary>The terminal's configured (cash, closing) accounts;
+    /// cash falls back to the canonical Cash 131 when the terminal
+    /// configures none (or has no definition row), closing stays
+    /// null. The closing column is read only when installed
+    /// (migration 119).</summary>
+    private async Task<(string Cash, string? Closing)> TerminalAccountsAsync(
+        DbConnection connection, DbTransaction transaction, string companyId, string terminalCode)
+    {
+        var closingColumn = PartyLedger.ColumnExists(connection, transaction, _provider, "pos_terminals", "closing_account_code")
+            ? "closing_account_code" : "NULL";
+        await using var command = CreateCommand(connection, transaction, $"""
+            SELECT cash_account_code, {closingColumn} FROM pos_terminals
+            WHERE company_id = @company AND code = @terminal AND {NotDeleted}
+            """);
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@terminal", terminalCode);
+        await using var reader = await command.ExecuteReaderAsync().ConfigureAwait(false);
+        if (!await reader.ReadAsync().ConfigureAwait(false))
+            return (GlAccounts.Cash, null);
+        return (NullIfBlank(ReadString(reader, 0)) ?? GlAccounts.Cash,
+                NullIfBlank(ReadString(reader, 1)));
+    }
+
     /// <summary>Builds and posts the PCL shift-close entry, or
     /// returns null when the close needs no entry (zero variance and
     /// no closing-account transfer — the counted cash already sits
-    /// in Cash). Legs are built from 2-dp rounded counted/expected
-    /// so the entry balances exactly even when a typed float carried
-    /// more precision; the variance leg is their rounded difference.</summary>
+    /// in the terminal cash account). Legs are built from 2-dp
+    /// rounded counted/expected so the entry balances exactly even
+    /// when a typed float carried more precision; the variance leg
+    /// is their rounded difference.</summary>
     private async Task<string?> PostSessionCloseGlAsync(DbConnection connection, DbTransaction transaction,
         string companyId, PosSession session, decimal countedCash, decimal expectedCash,
-        string? closingAccount, string userId)
+        string cashAccount, string? closingAccount, string userId)
     {
         var counted = PosTenderMath.Round(countedCash);
         var expected = PosTenderMath.Round(expectedCash);
         var variance = counted - expected;
         var transfer = closingAccount is not null
-            && !string.Equals(closingAccount, GlAccounts.Cash, StringComparison.OrdinalIgnoreCase);
+            && !string.Equals(closingAccount, cashAccount, StringComparison.OrdinalIgnoreCase);
         if (!transfer && variance == 0m) return null;
         if (transfer && counted == 0m && variance == 0m) return null;
 
@@ -328,14 +358,14 @@ public sealed class PosRepository : IPosRepository
         if (transfer)
         {
             // Counted cash leaves the drawer for the closing account;
-            // Cash is credited with the EXPECTATION, so a shortage
+            // the terminal cash account is credited with the EXPECTATION, so a shortage
             // debits 518 and an overage credits 306 for the difference.
             if (counted > 0m)
                 lines.Add(new GlLineRequest(closingAccount!, counted, 0m, Note: note));
             if (expected > 0m)
-                lines.Add(new GlLineRequest(GlAccounts.Cash, 0m, expected, Note: note));
+                lines.Add(new GlLineRequest(cashAccount, 0m, expected, Note: note));
             else if (expected < 0m)
-                lines.Add(new GlLineRequest(GlAccounts.Cash, -expected, 0m, Note: note));
+                lines.Add(new GlLineRequest(cashAccount, -expected, 0m, Note: note));
             if (variance < 0m)
                 lines.Add(new GlLineRequest(GlAccounts.MiscellaneousExpenses, -variance, 0m, Note: note));
             else if (variance > 0m)
@@ -344,11 +374,11 @@ public sealed class PosRepository : IPosRepository
         else if (variance < 0m)
         {
             lines.Add(new GlLineRequest(GlAccounts.MiscellaneousExpenses, -variance, 0m, Note: note));
-            lines.Add(new GlLineRequest(GlAccounts.Cash, 0m, -variance, Note: note));
+            lines.Add(new GlLineRequest(cashAccount, 0m, -variance, Note: note));
         }
         else
         {
-            lines.Add(new GlLineRequest(GlAccounts.Cash, variance, 0m, Note: note));
+            lines.Add(new GlLineRequest(cashAccount, variance, 0m, Note: note));
             lines.Add(new GlLineRequest(GlAccounts.OtherIncome, 0m, variance, Note: note));
         }
         if (lines.Count < 2) return null;
@@ -1469,9 +1499,9 @@ public sealed class PosRepository : IPosRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            string status, sessionCurrency;
+            string status, sessionCurrency, terminalCode;
             await using (var sessionCmd = CreateCommand(connection, transaction,
-                $"SELECT status, COALESCE(currency_code, '') FROM pos_sessions WHERE company_id = @company AND id = @id AND {NotDeleted}"))
+                $"SELECT status, COALESCE(currency_code, ''), COALESCE(terminal_code, '') FROM pos_sessions WHERE company_id = @company AND id = @id AND {NotDeleted}"))
             {
                 Add(sessionCmd, "@company", companyId.Trim());
                 Add(sessionCmd, "@id", FormatGuid(sessionId));
@@ -1480,6 +1510,7 @@ public sealed class PosRepository : IPosRepository
                     throw new AppError(ErrorCodes.PosSessionStateInvalid, "The POS session was not found for this company.");
                 status = ReadString(sessionReader, 0) ?? string.Empty;
                 sessionCurrency = ReadString(sessionReader, 1) ?? string.Empty;
+                terminalCode = ReadString(sessionReader, 2) ?? string.Empty;
             }
             if (!string.Equals(status, PosSessionStatuses.Open, StringComparison.Ordinal))
                 throw new AppError(ErrorCodes.PosSessionStateInvalid, "Drawer movements can only be recorded against an open session.", status);
@@ -1511,20 +1542,23 @@ public sealed class PosRepository : IPosRepository
             // Drawer GL (migration 180), same transaction: cash that
             // leaves/enters the drawer is an accounting event, not
             // only a Z-report reconciliation line. OUT pays a till
-            // expense from cash; IN tops the float up against the
-            // drawer clearing account. A missing account or closed
-            // fiscal period refuses the movement whole.
+            // expense from the terminal's configured cash account
+            // (canonical Cash 131 fallback); IN tops the float up
+            // against the drawer clearing account. A missing account
+            // or closed fiscal period refuses the movement whole.
             var companyGuid = await RequireCompanyGuidAsync(connection, transaction, companyId).ConfigureAwait(false);
+            var (drawerCash, _) = await TerminalAccountsAsync(
+                connection, transaction, companyId, terminalCode).ConfigureAwait(false);
             var glLines = kind == PosDrawerMovementKinds.In
                 ? new List<GlLineRequest>
                   {
-                      new(GlAccounts.Cash, amount, 0m, Note: expense.Reason),
+                      new(drawerCash, amount, 0m, Note: expense.Reason),
                       new(GlAccounts.PosDrawerClearing, 0m, amount, Note: expense.Reason)
                   }
                 : new List<GlLineRequest>
                   {
                       new(GlAccounts.MiscellaneousExpenses, amount, 0m, Note: expense.Reason),
-                      new(GlAccounts.Cash, 0m, amount, Note: expense.Reason)
+                      new(drawerCash, 0m, amount, Note: expense.Reason)
                   };
             // The drawer amount is in session currency. Base-currency
             // sessions (and legacy companies with no base currency on

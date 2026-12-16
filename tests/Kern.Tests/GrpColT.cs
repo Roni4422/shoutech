@@ -1,0 +1,114 @@
+using System;
+using System.IO;
+using Xunit;
+
+namespace Kern.Tests;
+
+/// <summary>itemsGroup two-column window + central group-policy
+/// consumer guards. The WPF window cannot run on this host, so the
+/// layout contract and the central invocation points that every
+/// consumer (sales invoice, POS, sales order, purchase line,
+/// material card, reports) must go through are pinned at source
+/// level, in the FamT style.</summary>
+public sealed class GrpColT
+{
+    private static string Read(params string[] parts)
+        => File.ReadAllText(Path.Combine(FindRepoRoot(), Path.Combine(parts)))
+            .Replace("\r\n", "\n");
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        return dir!.FullName;
+    }
+
+    [Fact]
+    public void FieldsColumnAtReadingStartMaterialsBesideIt()
+    {
+        var xaml = Read("app", "Views", "MtGrW.xaml");
+        // Column 0 = reading start (right in Arabic RTL, left in LTR);
+        // WPF Grid mirrors columns with FlowDirection, so no
+        // language-specific layout code may exist.
+        Assert.Contains("<ColumnDefinition Width=\"360\"/>", xaml);
+        Assert.Contains("GrpGroups\" Grid.Column=\"0\" Grid.Row=\"0\"", xaml);
+        Assert.Contains("GrpMaterials\" Grid.Column=\"1\" Grid.Row=\"0\"", xaml);
+        Assert.Contains("Grid.ColumnSpan=\"2\"", xaml);
+        Assert.DoesNotContain("FlowDirection=\"LeftToRight\"", xaml);
+        Assert.DoesNotContain("FlowDirection=\"RightToLeft\"", xaml);
+        // Tables tight to the edges, full height, central styles only.
+        Assert.Contains("<Grid Margin=\"0\"", xaml);
+        Assert.Contains("Padding=\"0\"", xaml);
+        Assert.Contains("VisuDataGridStyle", xaml);
+        Assert.Contains("VisuComboBoxStyle", xaml);
+        Assert.Contains("VisuTextBoxStyle", xaml);
+    }
+
+    [Fact]
+    public void FieldsColumnPersistsOnlyFieldsWithRealConsumers()
+    {
+        var code = Read("app", "Views", "MtGrW.xaml.cs");
+        foreach (var field in new[]
+                 {
+                     "TxtGroupCode", "TxtGroupName", "TxtGroupNameEn",
+                     "CmbParent", "CmbWarehouse", "ChkActive", "TxtNotes",
+                     "BtnOffers", "BtnNew", "BtnSave"
+                 })
+            Assert.Contains(field, Read("app", "Views", "MtGrW.xaml"));
+        Assert.Contains("record.ParentCode = SelectedParentCode();", code);
+        Assert.Contains("record.Warehouse = SelectedWarehouseValue();", code);
+        Assert.Contains("record.Status = ChkActive.IsChecked == true ? \"Active\" : \"Inactive\";", code);
+        Assert.Contains("new GroupOfferWin(group.Id, group.DisplayName)", code);
+        // Code is search-only: Enter fetches and highlights the row.
+        Assert.Contains("TxtGroupCode_PreviewKeyDown", code);
+        Assert.Contains("GridGroups.ScrollIntoView(match);", code);
+        // Parent picker excludes self and descendants (no tree cycles).
+        Assert.Contains("excluded.Add(current.Code);", code);
+    }
+
+    [Fact]
+    public void CentralPolicyInvokedByEveryConsumer()
+    {
+        var pricing = Read("src", "Infra", "SalesPricing.cs");
+        // Inactive groups never supply offers; exclusive concurrency
+        // is reported to callers instead of being re-derived.
+        Assert.Contains("AND g.status = 'Active'", pricing);
+        Assert.Contains("promotionExclusive", pricing);
+        // Save-time gift expansion carries caller channel and the
+        // whole document, so GROUP-quantity and channel-scoped rules
+        // fire at save exactly as at line entry.
+        Assert.Contains("string channel = \"ALL\")", pricing);
+        Assert.Contains("documentLines: kept.Where", pricing);
+        Assert.Contains("channel: \"INVOICE\"", Read("app", "SvcApp", "InvRepo.cs"));
+        Assert.Contains("channel: \"INVOICE\"", Read("src", "Infra", "ComDocRepo.cs"));
+
+        var invoice = Read("app", "Views", "InvoiceWin.cs");
+        Assert.Contains("\"INVOICE\", DocumentGroupLines()", invoice);
+        Assert.Contains("resolution.PromotionExclusive", invoice);
+        // Purchase + sales lines take the group default warehouse
+        // through the central repo, never by reading group tables.
+        Assert.Contains("MatGroupRepo.DefaultWarehouseCodeFor(match.Id)", invoice);
+        Assert.Contains("public static string? DefaultWarehouseCodeFor(long materialId)",
+            Read("app", "SvcApp", "MatGroupRepo.cs"));
+
+        var order = Read("app", "Views", "OrdWin.cs");
+        Assert.Contains("documentLines: _lines.Where", order);
+        Assert.Contains("resolution.PromotionExclusive", order);
+
+        var pos = Read("app", "Views", "PosWin.cs");
+        Assert.Contains("channel: \"POS\"", pos);
+        Assert.Contains("resolution?.PromotionExclusive == true", pos);
+        // First add (scan and product button) re-resolves with the
+        // POS channel and cart, like the merge path always did.
+        Assert.True(pos.Split("ApplyResolvedPricing(existing);").Length - 1 >= 4,
+            "POS first-add paths must re-resolve pricing");
+
+        // Material card membership sync and report group filters stay
+        // on the same membership table.
+        Assert.Contains("SyncMaterialGroupMembership",
+            Read("app", "SvcApp", "Inventory.cs"));
+        Assert.Contains("material_group_items gi", Read("app", "SvcApp", "Rpt.cs"));
+    }
+}

@@ -18,6 +18,7 @@
     <Compile Include="..\..\svc\WebSig.cs" Link="WebhookSigner.cs" Condition="'$(DatabaseOnly)' != 'true'" />
     <Compile Remove="**\*.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="OpsSvT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="PermPoT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="DocSrchT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MntT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="WhWinT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
@@ -25,6 +26,8 @@
     <Compile Include="MenuSalesPosT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MenuMfgHrCrmT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MenuCrmRptToolsT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="PerfBudgetT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="WpfTmpT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ShouTech.ERP.csproj" Condition="'$(DatabaseOnly)' != 'true'" />

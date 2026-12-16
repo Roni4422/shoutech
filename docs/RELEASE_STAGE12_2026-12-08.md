@@ -123,4 +123,4 @@ dialects untouched. No posting path changed.
    (StDbConv); it must not be advertised as one-click conversion.
 5. Installer compilation is Windows-only (Inno Setup); the
    clean-machine install/upgrade/uninstall checklist in
-   `packaging/README.md` still needs its Windows run.
+   `pkg/README.md` still needs its Windows run.

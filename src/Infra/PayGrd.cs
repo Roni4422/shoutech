@@ -25,8 +25,13 @@ namespace ShouTech.Infrastructure;
 ///   + net opening-balance payable (OPN credit),
 ///   - net purchase-return debits (PRT),
 ///   - unallocated payment/installment debits already in party_ledger,
-///   - outstanding issued outgoing cheques already committed to the
-///     same supplier.
+///   - cheques already committed to the same supplier: issued AND
+///     cleared outgoing cheques, plus incoming cheques endorsed to
+///     the supplier. A cleared/endorsed cheque has already paid the
+///     supplier but writes no party-ledger row and does not reduce
+///     any invoice's open amount, so counting only Issued cheques
+///     freed the eligible room at collection and let a second payment
+///     settle a Blocked invoice with the same room.
 /// Anything above that remainder can only settle a Blocked,
 /// unevaluated, or stale-policy invoice, so it is refused with
 /// PUR-1022 before any GL or ledger write commits. An explicitly
@@ -104,7 +109,7 @@ public static class PurchaseMatchPaymentGuard
                 supplierLedgerId, currency, "PRT", creditSide: false)
             - UnallocatedPayments(connection, transaction, provider, companyCode,
                 supplierLedgerId, currency)
-            - OutstandingCheques(connection, transaction, provider, companyCode,
+            - CommittedCheques(connection, transaction, provider, companyCode,
                 companyGuid, supplierLedgerId, currency, excludeChequeId);
         if (amount > eligible + Tolerance)
             throw new AppError(ErrorCodes.PurchaseMatchPaymentBlocked,
@@ -188,6 +193,32 @@ public static class PurchaseMatchPaymentGuard
             || string.Equals(s.NameEn, name, StringComparison.OrdinalIgnoreCase)
             || string.Equals(s.NameAr, name, StringComparison.OrdinalIgnoreCase)).ToList();
         return matches.Count == 1 ? matches[0].LedgerId : null;
+    }
+
+    /// <summary>Every GL account whose debit pays a supplier: the
+    /// payable control account (2201 / PAYABLE role) plus each
+    /// supplier's configured gl_account_code. Manual journal vouchers
+    /// debiting any of these are supplier payments for guard purposes
+    /// even when they name no supplier.</summary>
+    public static HashSet<string> SupplierPaymentAccountCodes(
+        DbConnection connection, DbTransaction? transaction, string provider,
+        string companyCode, Guid companyGuid)
+    {
+        var codes = PayableAccountCodes(connection, transaction, provider, companyGuid);
+        if (PartyLedger.TableExists(connection, transaction, provider, "parties")
+            && PartyLedger.ColumnExists(connection, transaction, provider, "parties", "gl_account_code"))
+        {
+            using var command = Create(connection, transaction,
+                $"SELECT DISTINCT gl_account_code FROM parties WHERE company_id = @company AND kind = 'S' AND gl_account_code IS NOT NULL AND gl_account_code <> '' AND {PartyLedger.NotDeleted(provider)}");
+            Add(command, "@company", companyCode.Trim());
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var code = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)?.Trim();
+                if (!string.IsNullOrWhiteSpace(code)) codes.Add(code);
+            }
+        }
+        return codes;
     }
 
     private sealed record SupplierRow(long LedgerId, string Code, string? NameEn, string? NameAr);
@@ -364,22 +395,37 @@ public static class PurchaseMatchPaymentGuard
               """
             : string.Empty;
 
-    /// <summary>Issued outgoing cheques already committed to this
-    /// supplier (identified the same way as a new cheque). They debit
-    /// the payable account without a party-ledger row, so without this
-    /// term a voucher could spend room a cheque already took.</summary>
-    private static decimal OutstandingCheques(
+    /// <summary>Cheques already committed to this supplier
+    /// (identified the same way as a new cheque): outgoing cheques
+    /// that are Issued (committed, not yet collected) or Cleared
+    /// (collected — the supplier has the money), and incoming
+    /// cheques Endorsed to a supplier account. None of these writes
+    /// a party-ledger row or reduces an invoice's open amount, so
+    /// without this term the eligible room a cheque consumed would
+    /// be freed at collection/endorsement and a second payment
+    /// could spend it on a Blocked invoice. Cancelled cheques are
+    /// excluded: their issue GL was reversed, so the room is
+    /// genuinely back. The cheque being cleared right now is
+    /// excluded by id — the clearance guard re-checks its own
+    /// amount against the room left by everything else.</summary>
+    private static decimal CommittedCheques(
         DbConnection connection, DbTransaction? transaction, string provider,
         string companyCode, Guid companyGuid, long supplierLedgerId,
         string currency, Guid? excludeChequeId)
     {
         if (!PartyLedger.TableExists(connection, transaction, provider, "cheques"))
             return 0m;
+        var hasEndorsed = PartyLedger.ColumnExists(
+            connection, transaction, provider, "cheques", "endorsed_to_account_code");
         var rows = new List<(string Id, string Account, string? Name, decimal Amount)>();
         using (var command = Create(connection, transaction, $"""
-            SELECT id, party_account_code, party_name, drawer_name, amount
+            SELECT id, direction, status, party_account_code,
+                   {(hasEndorsed ? "endorsed_to_account_code" : "NULL")},
+                   party_name, drawer_name, amount
             FROM cheques
-            WHERE company_id = @company AND direction = 'OUT' AND status = 'Issued'
+            WHERE company_id = @company
+              AND ((direction = 'OUT' AND status IN ('Issued', 'Cleared'))
+                   OR (direction = 'IN' AND status = 'Endorsed'))
               AND COALESCE(currency_code, 'SAR') = @currency
               AND {PartyLedger.NotDeleted(provider)}
             """))
@@ -388,13 +434,25 @@ public static class PurchaseMatchPaymentGuard
             Add(command, "@currency", currency);
             using var reader = command.ExecuteReader();
             while (reader.Read())
+            {
+                var direction = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture);
+                // An endorsed incoming cheque pays through its
+                // endorsed-to account; its party account is the
+                // customer's receivable. The drawer name is the
+                // customer, never the supplier, so only a
+                // supplier-specific account can attribute it —
+                // the same rule the endorsement guard applies.
+                var endorsed = direction == "IN";
                 rows.Add((
                     Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
-                    reader.IsDBNull(1) ? string.Empty : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
-                    reader.IsDBNull(2)
-                        ? (reader.IsDBNull(3) ? null : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture))
-                        : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture),
-                    Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture)));
+                    reader.IsDBNull(endorsed ? 4 : 3) ? string.Empty
+                        : Convert.ToString(reader.GetValue(endorsed ? 4 : 3), CultureInfo.InvariantCulture) ?? string.Empty,
+                    endorsed ? null
+                        : reader.IsDBNull(5)
+                            ? (reader.IsDBNull(6) ? null : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture))
+                            : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture),
+                    Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture)));
+            }
         }
         var total = 0m;
         foreach (var row in rows)

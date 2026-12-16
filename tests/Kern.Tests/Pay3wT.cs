@@ -227,12 +227,15 @@ public sealed class PurchaseMatchPaymentGuardTests
         var ids = await service.SaveBatchAsync(CompanyCode, new List<Cheque> { incoming },
             "1101", Actor, new DateOnly(2026, 3, 5));
 
+        // transitionAuthorized: the caller holds VCH.SECURITY.MANAGE,
+        // so the refusal below is the matching guard (PUR-1022),
+        // not a permission denial masking it.
         var error = await Assert.ThrowsAsync<AppError>(() => service.EndorseAsync(
-            CompanyCode, ids[0], "2201", new DateOnly(2026, 3, 6), Actor));
+            CompanyCode, ids[0], "2201", new DateOnly(2026, 3, 6), Actor, transitionAuthorized: true));
         Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, error.Code);
         Assert.Equal(ChequeStatuses.InPortfolio, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
 
-        await service.EndorseAsync(CompanyCode, ids[0], "2202", new DateOnly(2026, 3, 6), Actor);
+        await service.EndorseAsync(CompanyCode, ids[0], "2202", new DateOnly(2026, 3, 6), Actor, transitionAuthorized: true);
         Assert.Equal(ChequeStatuses.Endorsed, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
     }
 
@@ -258,7 +261,7 @@ public sealed class PurchaseMatchPaymentGuardTests
                     'Blocked', '["PURCHASE_PRICE_VARIANCE_BLOCKED"]', char(123) || char(125), char(123) || char(125), '{Actor}');
             """);
         var error = await Assert.ThrowsAsync<AppError>(() => service.ClearAsync(
-            CompanyCode, ids[0], new DateOnly(2026, 3, 10), Actor, "1102"));
+            CompanyCode, ids[0], new DateOnly(2026, 3, 10), Actor, "1102", transitionAuthorized: true));
         Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, error.Code);
         Assert.Equal(ChequeStatuses.Issued, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
 
@@ -268,8 +271,120 @@ public sealed class PurchaseMatchPaymentGuardTests
             VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', {invoiceId}, '{blockedEvaluationId:D}',
                     'Blocked', 'auditor', 'Price variance accepted');
             """);
-        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 3, 10), Actor, "1102");
+        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 3, 10), Actor, "1102", transitionAuthorized: true);
         Assert.Equal(ChequeStatuses.Cleared, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
+    }
+
+    [Fact]
+    public async Task ClearedCheque_StillConsumesRoom_SecondPaymentRefused()
+    {
+        using var db = await SeededAsync();
+        var supplier = await SaveSupplierAsync(db, "SUP-1", "Mixed Supplier");
+        InsertPurchaseInvoice(db, supplier, "PUR-W1", 1000m, "Warning");
+        InsertPurchaseInvoice(db, supplier, "PUR-B1", 1000m, "Blocked");
+
+        var service = Cheques(db);
+        var ids = await service.SaveBatchAsync(CompanyCode,
+            new List<Cheque> { OutgoingCheque("7001", "Mixed Supplier", "2201", 1000m) },
+            "1101", Actor, new DateOnly(2026, 3, 5));
+        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 3, 10), Actor, "1102", transitionAuthorized: true);
+        Assert.Equal(ChequeStatuses.Cleared, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
+
+        // Collection must not free the eligible room: the cleared
+        // cheque already paid the Warning invoice's 1000, so any
+        // further payment can only settle the Blocked invoice.
+        var journal = new JournalService(new JournalRepository("SQLite", db.ConnectionString));
+        var voucher = await PaymentVoucherAsync(db, journal, supplier, "PAY-C1", 100m);
+        var voucherError = await Assert.ThrowsAsync<AppError>(() => journal.PostAsync(voucher, Actor));
+        Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, voucherError.Code);
+
+        var chequeError = await Assert.ThrowsAsync<AppError>(() => service.SaveBatchAsync(
+            CompanyCode, new List<Cheque> { OutgoingCheque("7002", "Mixed Supplier", "2201", 100m) },
+            "1101", Actor, new DateOnly(2026, 3, 11)));
+        Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, chequeError.Code);
+    }
+
+    [Fact]
+    public async Task EndorsedCheque_StillConsumesRoom()
+    {
+        using var db = await SeededAsync();
+        var supplier = await SaveSupplierAsync(db, "SUP-1", "Warning Supplier");
+        InsertPurchaseInvoice(db, supplier, "PUR-W1", 1000m, "Warning");
+        Exec(db, $"UPDATE parties SET gl_account_code = '2202' WHERE company_id = '{CompanyCode}' AND kind = 'S' AND code = 'SUP-1';");
+
+        var service = Cheques(db);
+        var incoming = new Cheque
+        {
+            Direction = ChequeDirections.In,
+            ChequeNo = "8001",
+            BankName = "Bank A",
+            DrawerName = "Customer One",
+            PartyName = "Customer One",
+            PartyAccountCode = "1201",
+            Amount = 600m,
+            CurrencyCode = "SAR",
+            ExchangeRate = 1m,
+            IssueDate = new DateOnly(2026, 3, 5),
+            DueDate = new DateOnly(2026, 4, 5)
+        };
+        var ids = await service.SaveBatchAsync(CompanyCode, new List<Cheque> { incoming },
+            "1101", Actor, new DateOnly(2026, 3, 5));
+        await service.EndorseAsync(CompanyCode, ids[0], "2202", new DateOnly(2026, 3, 6), Actor, transitionAuthorized: true);
+
+        var journal = new JournalService(new JournalRepository("SQLite", db.ConnectionString));
+        var tooMuch = await PaymentVoucherAsync(db, journal, supplier, "PAY-E1", 500m);
+        var error = await Assert.ThrowsAsync<AppError>(() => journal.PostAsync(tooMuch, Actor));
+        Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, error.Code);
+        await journal.PostAsync(await PaymentVoucherAsync(db, journal, supplier, "PAY-E2", 400m), Actor);
+    }
+
+    [Fact]
+    public async Task ManualJournal_DebitingSupplierPayable_Refused_ExpenseAndReclassAllowed()
+    {
+        using var db = await SeededAsync();
+        var supplier = await SaveSupplierAsync(db, "SUP-1", "Blocked Supplier");
+        InsertPurchaseInvoice(db, supplier, "PUR-B1", 1000m, "Blocked");
+        Exec(db, $"UPDATE parties SET gl_account_code = '2202' WHERE company_id = '{CompanyCode}' AND kind = 'S' AND code = 'SUP-1';");
+
+        var journalRepo = new JournalRepository("SQLite", db.ConnectionString);
+        var journal = new JournalService(journalRepo);
+        var payableId = await journalRepo.ResolveAccountIdAsync(db.CompanyId, "2201");
+        var supplierGlId = await journalRepo.ResolveAccountIdAsync(db.CompanyId, "2202");
+        var expenseId = await journalRepo.ResolveAccountIdAsync(db.CompanyId, "401");
+        var cashId = await journalRepo.ResolveAccountIdAsync(db.CompanyId, "131");
+
+        // A manual JV is not a way around the block: Dr payable /
+        // Cr cash pays the supplier exactly like a voucher does.
+        var manualPay = await journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 3, 5),
+            "Manual supplier payment", Actor,
+            new[] { new JournalLineRequest(payableId, 100m, 0m), new JournalLineRequest(cashId, 0m, 100m) },
+            documentNumber: "JV-9001");
+        var error = await Assert.ThrowsAsync<AppError>(() => journal.PostAsync(manualPay, Actor));
+        Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, error.Code);
+        Assert.Equal(0m, ExecScalar(db,
+            "SELECT status FROM journal_entries WHERE journal_entry_id = '" + manualPay.ToString("D") + "';"));
+
+        // The supplier's own GL account is a payable account too.
+        var manualSupplierGl = await journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 3, 5),
+            "Manual supplier GL payment", Actor,
+            new[] { new JournalLineRequest(supplierGlId, 100m, 0m), new JournalLineRequest(cashId, 0m, 100m) },
+            documentNumber: "JV-9002");
+        var glError = await Assert.ThrowsAsync<AppError>(() => journal.PostAsync(manualSupplierGl, Actor));
+        Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, glError.Code);
+
+        // Ordinary expense JV and a pure payable-to-payable
+        // reclassification (net payable debit zero) still post.
+        var rent = await journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 3, 5),
+            "Rent accrual", Actor,
+            new[] { new JournalLineRequest(expenseId, 100m, 0m), new JournalLineRequest(cashId, 0m, 100m) },
+            documentNumber: "JV-9003");
+        await journal.PostAsync(rent, Actor);
+
+        var reclass = await journal.CreateDraftAsync(db.CompanyId, new DateOnly(2026, 3, 5),
+            "Payable reclassification", Actor,
+            new[] { new JournalLineRequest(supplierGlId, 100m, 0m), new JournalLineRequest(payableId, 0m, 100m) },
+            documentNumber: "JV-9004");
+        await journal.PostAsync(reclass, Actor);
     }
 
     // ------------------------------------------------------------ helpers
@@ -424,7 +539,7 @@ public sealed class PurchaseMatchPaymentGuardTests
             var template = Path.Combine(Path.GetTempPath(),
                 "pay3way-template-" + Environment.ProcessId + ".db");
             if (File.Exists(template)) File.Delete(template);
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", template)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", template)).Success);
             using (var connection = new SqliteConnection($"Data Source={template};"))
             {
                 connection.Open();

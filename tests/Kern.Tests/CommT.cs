@@ -330,7 +330,7 @@ public sealed class CommAtomicTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
+        var migration = await TstMig.ApplyAllAsync("SQLite", dbPath);
         Assert.True(migration.Success, migration.Message);
         PointAppAt(dbPath);
         AppState.SetCompany(CompanyCode, "Commission Test Co", "Commission Test Co");

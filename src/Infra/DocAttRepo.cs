@@ -32,6 +32,25 @@ public sealed class PurchaseDocumentAttachmentRepository:IPurchaseDocumentAttach
         Add(p,"@code",code);Add(p,"@id",partyId);
         return Convert.ToInt64(await p.ExecuteScalarAsync(ct).ConfigureAwait(false),CultureInfo.InvariantCulture)>0;
     }
+    /// <summary>Live-record probe for the migration-186 attachment
+    /// owners (cheques/manufacturing/HR/assets/CRM): the subject
+    /// table and key column come from the fixed DocArchive registry
+    /// descriptors via AttachmentOwnerKind, never from caller text.
+    /// Company scope accepts the code or the Guid form.</summary>
+    public async Task<bool> OwnerExistsAsync(Guid company,string ownerKind,string ownerRef,CancellationToken ct=default)
+    {
+        var table=AttachmentOwnerKind.SubjectTableFor(ownerKind);
+        if(table is null||string.IsNullOrWhiteSpace(ownerRef))return false;
+        var keyColumn=table switch{
+            "fixed_assets"=>"asset_id","crm_leads"=>"lead_id","crm_opportunities"=>"opp_id",
+            "crm_activities"=>"activity_id","crm_campaigns"=>"campaign_id",
+            "crm_service_requests"=>"request_id",_=>"id"};
+        await using var c=Open();await c.OpenAsync(ct).ConfigureAwait(false);
+        if(!PartyLedger.TableExists(c,null,_provider,table))return false;
+        await using var q=Cmd(c,$"SELECT COUNT(*) FROM {table} WHERE CAST({keyColumn} AS TEXT)=@ref AND is_deleted="+(Pg?"false":"0")+" AND (CAST(company_id AS TEXT)=@guid OR CAST(company_id AS TEXT) IN (SELECT company_code FROM companies WHERE CAST(company_id AS TEXT)=@guid))");
+        Add(q,"@ref",ownerRef.Trim());Add(q,"@guid",company.ToString("D"));
+        return Convert.ToInt64(await q.ExecuteScalarAsync(ct).ConfigureAwait(false),CultureInfo.InvariantCulture)>0;
+    }
     public async Task SoftDeleteAsync(Guid company,Guid id,string actor,CancellationToken ct=default)
     {await using var c=Open();await c.OpenAsync(ct).ConfigureAwait(false);await GuardLegalHoldAsync(c,company,id,ct).ConfigureAwait(false);await using var q=Cmd(c,"UPDATE purchase_document_attachments SET is_deleted="+(Pg?"true":"1")+",deleted_by=@u,deleted_at="+(Pg?"now()":"datetime('now') ")+" WHERE company_id=@c AND attachment_id=@id AND is_deleted="+(Pg?"false":"0"));Add(q,"@u",actor);Add(q,"@c",Co(company));Add(q,"@id",Id(id));if(await q.ExecuteNonQueryAsync(ct).ConfigureAwait(false)!=1)throw new InvalidOperationException("Attachment is missing or already deleted.");}
     public async Task RestoreAsync(Guid company,Guid id,CancellationToken ct=default)
@@ -53,12 +72,16 @@ public sealed class PurchaseDocumentAttachmentRepository:IPurchaseDocumentAttach
     private async Task GuardLegalHoldAsync(System.Data.Common.DbConnection c,Guid company,Guid id,CancellationToken ct)
     {
         if(!PartyLedger.TableExists(c,null,_provider,"doc_archive_state"))return;
-        string? ownerKind;long documentId;
-        await using(var q=Cmd(c,"SELECT owner_kind,document_id FROM purchase_document_attachments WHERE company_id=@c AND attachment_id=@id AND is_deleted="+(Pg?"false":"0"))){Add(q,"@c",Co(company));Add(q,"@id",Id(id));await using var r=await q.ExecuteReaderAsync(ct).ConfigureAwait(false);if(!await r.ReadAsync(ct).ConfigureAwait(false))return;ownerKind=r.IsDBNull(0)?null:r.GetString(0);documentId=Convert.ToInt64(r.GetValue(1),CultureInfo.InvariantCulture);}
-        var table=ownerKind switch{AttachmentOwnerKind.SalesDocument=>"sales_documents",AttachmentOwnerKind.PurchaseDocument=>"purchase_documents",_=>null};
+        string? ownerKind,ownerRef;long documentId;
+        await using(var q=Cmd(c,"SELECT owner_kind,document_id,owner_ref FROM purchase_document_attachments WHERE company_id=@c AND attachment_id=@id AND is_deleted="+(Pg?"false":"0"))){Add(q,"@c",Co(company));Add(q,"@id",Id(id));await using var r=await q.ExecuteReaderAsync(ct).ConfigureAwait(false);if(!await r.ReadAsync(ct).ConfigureAwait(false))return;ownerKind=r.IsDBNull(0)?null:r.GetString(0);documentId=Convert.ToInt64(r.GetValue(1),CultureInfo.InvariantCulture);ownerRef=r.IsDBNull(2)?null:r.GetString(2);}
+        // Migration 186: every registry subject owner is covered, not
+        // only sales/purchase documents; owner_ref carries the subject
+        // key (legacy document owners fall back to document_id).
+        var table=AttachmentOwnerKind.SubjectTableFor(ownerKind);
         if(table is null)return;
+        var subjectKey=!string.IsNullOrWhiteSpace(ownerRef)?ownerRef.Trim():documentId.ToString(CultureInfo.InvariantCulture);
         await using var h=Cmd(c,"SELECT COUNT(*) FROM doc_archive_state WHERE subject_table=@t AND subject_key=@k AND legal_hold="+(Pg?"true":"1")+" AND (company_id=@guid OR company_id IN (SELECT company_code FROM companies WHERE CAST(company_id AS TEXT)=@guid))");
-        Add(h,"@t",table);Add(h,"@k",documentId.ToString(CultureInfo.InvariantCulture));Add(h,"@guid",company.ToString("D"));
+        Add(h,"@t",table);Add(h,"@k",subjectKey);Add(h,"@guid",company.ToString("D"));
         if(Convert.ToInt64(await h.ExecuteScalarAsync(ct).ConfigureAwait(false),CultureInfo.InvariantCulture)>0)
             throw new AppError(ErrorCodes.LegalHoldBlocksPurge,"The document is under legal hold and cannot be permanently deleted.");
     }

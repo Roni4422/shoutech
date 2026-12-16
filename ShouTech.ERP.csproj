@@ -34,17 +34,26 @@
     <ContinuousIntegrationBuild>false</ContinuousIntegrationBuild>
     <InvariantGlobalization>false</InvariantGlobalization>
     <Prefer32Bit>false</Prefer32Bit>
-    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <!-- Analyzers OFF in Debug/local, ON in Release/CI: latest-recommended
+         over this codebase took build 98s -> 699s (owner-measured
+         2026-12-16). CI builds Release -warnaserror, so the 0-warning
+         gate is unchanged where it is enforced. -->
+    <EnableNETAnalyzers Condition="'$(Configuration)' == 'Release'">true</EnableNETAnalyzers>
+    <EnableNETAnalyzers Condition="'$(Configuration)' != 'Release'">false</EnableNETAnalyzers>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Markup compile in-process: the default spawns a separate
+         AppDomain per markup pass. The XAML set is fixed and trusted
+         (our own windows), so the isolation buys nothing here. -->
+    <AlwaysCompileMarkupFilesInSeparateDomain>false</AlwaysCompileMarkupFilesInSeparateDomain>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
-    <PackageReference Include="Serilog" Version="4.3.0" />
-    <PackageReference Include="Serilog.Extensions.Hosting" Version="10.0.0" />
-    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
+    <!-- Only DI is used (AppHost.ConfigureDesktopServices); the former
+         Hosting + Serilog packages had zero code references and only
+         enlarged restore, reference resolution and copy-local. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.0" />
     <PackageReference Include="Npgsql" Version="10.0.0" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.12" />
@@ -73,8 +82,8 @@
     <None Include="app\Resources\Lang\*.json" Link="Resources\Lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="docs\USER_GUIDE_EN.md" Link="docs/USER_GUIDE_EN.md" CopyToOutputDirectory="PreserveNewest" />
     <None Include="docs\QUICK_START.md" Link="docs/QUICK_START.md" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="packaging\EULA.txt" Link="EULA.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="packaging\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="pkg\EULA.txt" Link="EULA.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="pkg\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="app\Resources\COA\**\*" Link="Resources\COA\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="app\Resources\Currencies\**\*" Link="Resources\Currencies\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Resource Include="app\Resources\Ico\**\*.png"><Link>Resources\Ico\%(RecursiveDir)%(Filename)%(Extension)</Link></Resource>
@@ -110,4 +119,36 @@
     <None Include="dba\mig\postgresql\*.sql" Link="dba/mig/postgresql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('dba\mig\postgresql')" />
     <None Include="dba\mig\checksums.json" Link="dba/mig/checksums.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('dba\mig\checksums.json')" />
   </ItemGroup>
+  <!-- WPF markup compilation generates a temporary
+       ShouTech.ERP_<hash>_wpftmp.csproj beside this project. If a
+       build is interrupted or fails after that file is created, the
+       leftover makes a bare `dotnet run` in the repository root fail
+       with "more than one project file" (owner report, 2026-12-16).
+       Delete stale temp projects before building and again after
+       markup compilation / a successful build, so the root always
+       returns to exactly one project file. The condition limits this
+       to the real project: the generated *_wpftmp project is a copy
+       of this file and must never delete itself mid-build. Deletion
+       failures are ignored because the documented run command names
+       this project explicitly and stays unambiguous either way. -->
+  <Target Name="CleanStaleWpfTempProjectBeforeBuild"
+          BeforeTargets="PrepareForBuild"
+          Condition="'$(MSBuildProjectName)' == 'ShouTech.ERP'">
+    <ItemGroup>
+      <_StaleWpfTempProject Include="$(MSBuildProjectDirectory)\*_wpftmp.csproj" />
+    </ItemGroup>
+    <Delete Files="@(_StaleWpfTempProject)"
+            Condition="'@(_StaleWpfTempProject)' != ''"
+            ContinueOnError="true" />
+  </Target>
+  <Target Name="CleanWpfTempProjectAfterMarkup"
+          AfterTargets="MarkupCompilePass1;Build"
+          Condition="'$(MSBuildProjectName)' == 'ShouTech.ERP'">
+    <ItemGroup>
+      <_WpfTempProject Include="$(MSBuildProjectDirectory)\*_wpftmp.csproj" />
+    </ItemGroup>
+    <Delete Files="@(_WpfTempProject)"
+            Condition="'@(_WpfTempProject)' != ''"
+            ContinueOnError="true" />
+  </Target>
 </Project>

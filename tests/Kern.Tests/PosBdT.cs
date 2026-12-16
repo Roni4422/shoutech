@@ -40,6 +40,13 @@ namespace Kern.Tests;
 ///     the refund, and a further return of 2 is POS-1006;
 ///   * a held bill persists and recalls with identical lines/totals,
 ///     and cannot be recalled twice (POS-1009);
+///   * a terminal's configured cash account carries its cash
+///     tenders, drawer movements and the shift-close PCL entry
+///     (canonical Cash 131 is only the unconfigured fallback), and
+///     reopening mirrors the exact accounts the close used;
+///   * a POS sale earns sales commission inside its posting
+///     transaction (net-of-tax base, document rep or the company's
+///     default-rep setting) and a POS return claws it back;
 ///   * the Z close: expected = opening + net cash tenders exactly,
 ///     variance = counted − expected, and the close journals the
 ///     over/short (PCL: short Dr 518 / over Cr 306 against Cash, or
@@ -763,6 +770,152 @@ public class PosBuildTests
     }
 
     [Fact]
+    public async Task TerminalCashAccount_SaleDrawerAndShiftClose_AllUseConfiguredAccount_ReopenMirrors()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        // A distinct drawer cash account (133), closing to Bank (132):
+        // nothing in this session may touch canonical Cash 131.
+        AccRepo.Save(null, new AccRepo.AccRec(
+            string.Empty, "133", null, "Till Cash", "Till Cash", "Postable", "Active", "Low", "Unspecified",
+            false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+            renumberDescendants: false);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var insert = connection.CreateCommand();
+            insert.CommandText = "INSERT INTO pos_terminals (id, company_id, code, name_en, warehouse_code, cash_account_code, bank_account_code, closing_account_code, is_active, is_deleted) VALUES ('terminal-cash', $company, 'T1', 'Main terminal', '1', '133', '132', '132', 1, 0);";
+            insert.Parameters.AddWithValue("$company", CompanyCode);
+            Assert.Equal(1, insert.ExecuteNonQuery());
+        }
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 200m, Actor);
+
+        // Cash tender (no payment method named): settles through the
+        // terminal cash account, stamped on the tender row and the GL.
+        var doc = BuildSale(qty: 1m, price: 100m, partyId: null);
+        var tenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m } };
+        var posted = PosPosting.CompleteSale(doc, session.Id, tenders, Actor, NoCapture);
+        Assert.Equal("133", ScalarString(db,
+            $"SELECT gl_account_code FROM pos_sale_tenders WHERE doc_id = {posted.DocId}"));
+        var saleEntry = SingleEntry(db, "POS", posted.DocId);
+        Assert.Equal(100m, Line(saleEntry, "133").Debit);
+        Assert.DoesNotContain(saleEntry.Lines, l => l.Code == "131");
+
+        // Drawer paid-out credits the same configured account.
+        await service.RecordSessionExpenseAsync(CompanyCode, session.Id, 20m, "Till supplies", null, Actor);
+        Assert.Equal(20m, ScalarDecimal(db, """
+            SELECT COALESCE(SUM(l.credit),0) FROM journal_entry_lines l
+            JOIN chart_of_accounts a ON a.account_id = l.account_id
+            JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+            WHERE a.account_code = '133' AND e.source_doc_type = 'PDR' AND e.status = 1;
+            """));
+
+        // Expected 280 (200 + 100 - 20), counted 260: Dr closing 132
+        // 260 + Dr 518 20 = Cr terminal cash 133 280; 131 untouched.
+        var z = await service.CloseSessionAsync(CompanyCode, session.Id, countedCash: 260m, Actor);
+        Assert.Equal(280m, z.ExpectedCash);
+        var entry = SingleEntry(db, "PCL", session.Id);
+        AssertBalanced(entry);
+        Assert.Equal(260m, Line(entry, "132").Debit);
+        Assert.Equal(20m, Line(entry, "518").Debit);
+        Assert.Equal(280m, Line(entry, "133").Credit);
+        Assert.DoesNotContain(entry.Lines, l => l.Code == "131");
+
+        // Reopen reverses that exact entry: PCL nets to zero on both
+        // configured accounts, even after the terminal is
+        // reconfigured to canonical Cash in between.
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var update = connection.CreateCommand();
+            update.CommandText = "UPDATE pos_terminals SET cash_account_code = '131', closing_account_code = NULL WHERE company_id = $company AND code = 'T1';";
+            update.Parameters.AddWithValue("$company", CompanyCode);
+            Assert.Equal(1, update.ExecuteNonQuery());
+        }
+        var reopened = await service.ReopenSessionAsync(CompanyCode, session.Id, "recount", Actor);
+        Assert.Equal(PosSessionStatuses.Open, reopened.Status);
+        foreach (var code in new[] { "132", "133" })
+            Assert.Equal(0m, ScalarDecimal(db, $"""
+                SELECT COALESCE(SUM(l.debit),0) - COALESCE(SUM(l.credit),0)
+                FROM journal_entry_lines l
+                JOIN chart_of_accounts a ON a.account_id = l.account_id
+                JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id
+                WHERE a.account_code = '{code}' AND e.source_doc_type = 'PCL' AND e.status IN (1, 2);
+                """));
+    }
+
+    [Fact]
+    public async Task PosSale_CommissionEarnedNetOfTaxViaDefaultRep_ReturnClawsBack()
+    {
+        using var db = await SeededAsync();
+        var repo = new PosRepository("SQLite", db.ConnectionString);
+        var service = new PosService(repo);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            void Exec(string sql)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+            Exec($"INSERT INTO sales_reps (id, company_id, code, name_en) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP-1', 'Rania');");
+            Exec($"""
+                INSERT INTO sco_commission_policies
+                    (policy_id, company_id, policy_name, basis, rate_pct, rep_scope, rep_code, created_by)
+                VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'Rep 10%', 'Sales', 10, 'SpecificRep', 'REP-1', '{Actor}');
+                """);
+        }
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 0m, Actor);
+
+        // No rep on the document and no default rep configured: a POS
+        // sale earns nothing, exactly like an invoice.
+        var noRep = BuildSale(qty: 1m, price: 50m, partyId: null);
+        PosPosting.CompleteSale(noRep, session.Id,
+            new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 50m, TenderedAmount = 50m } },
+            Actor, NoCapture);
+        Assert.Equal(0m, ScalarDecimal(db, "SELECT COUNT(*) FROM sco_commission_entries"));
+
+        // The company's default sales rep setting applies at the till.
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var insert = connection.CreateCommand();
+            insert.CommandText = $"INSERT INTO company_options (company_id, default_sales_rep_name) VALUES ('{CompanyCode}', 'REP-1');";
+            Assert.Equal(1, insert.ExecuteNonQuery());
+        }
+
+        // 2 x 50 + 15% tax = 115 collected; commission is 10% of the
+        // net-of-tax 100, generated inside the posting transaction.
+        var doc = BuildSale(qty: 2m, price: 50m, partyId: null);
+        doc.Lines[0].TaxRate = 15m;
+        var posted = PosPosting.CompleteSale(doc, session.Id,
+            new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 115m, TenderedAmount = 115m } },
+            Actor, NoCapture);
+        Assert.Equal("POS", ScalarString(db,
+            $"SELECT source_doc_kind FROM sco_commission_entries WHERE source_doc_id = {posted.DocId}"));
+        Assert.Equal(100m, ScalarDecimal(db,
+            $"SELECT basis_amount FROM sco_commission_entries WHERE source_doc_id = {posted.DocId}"));
+        Assert.Equal(10m, ScalarDecimal(db,
+            $"SELECT commission_amount FROM sco_commission_entries WHERE source_doc_id = {posted.DocId}"));
+
+        // Returning one of two claws back half, in the return's own
+        // posting transaction; regeneration afterwards is a no-op.
+        var original = await repo.GetOriginalBillAsync(CompanyCode, posted.DocNo);
+        var returned = PosPosting.CreatePosReturn(original!, new Dictionary<int, decimal> { [1] = 1m },
+            cashRefund: 57.50m, cardRefund: 0m, session.Id, "customer changed mind", Actor, NoCapture);
+        Assert.Equal(InvDocStatus.Posted, returned.Status);
+        Assert.Equal(-5m, ScalarDecimal(db,
+            $"SELECT commission_amount FROM sco_commission_entries WHERE source_doc_kind = 'SRT' AND source_doc_id = {returned.DocId}"));
+        Assert.Equal(5m, ScalarDecimal(db,
+            "SELECT COALESCE(SUM(commission_amount),0) FROM sco_commission_entries WHERE rep_code = 'REP-1'"));
+        var commissions = new CommService(new CommRepository("SQLite", db.ConnectionString),
+            new JournalRepository("SQLite", db.ConnectionString));
+        Assert.Equal(0, await commissions.GenerateForInvoiceAsync(CompanyCode, posted.DocId, Actor));
+        Assert.Equal(0, await commissions.GenerateForReturnAsync(CompanyCode, returned.DocId, Actor));
+    }
+
+    [Fact]
     public async Task ShiftClose_MissingOverAccount_RefusesWholeClose()
     {
         using var db = await SeededAsync();
@@ -1232,7 +1385,7 @@ public class PosBuildTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
+        var migration = await TstMig.ApplyAllAsync("SQLite", dbPath);
         Assert.True(migration.Success, migration.Message);
         using (var schemaProbe = new SqliteConnection(connectionString))
         {

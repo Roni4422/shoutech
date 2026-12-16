@@ -1229,9 +1229,10 @@ public sealed class InvPostCorrectnessTests
         }
 
         var reconciliation = new ReconciliationRepository("SQLite", db.ConnectionString);
-        var blocked = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var blocked = await Assert.ThrowsAsync<AppError>(() =>
             reconciliation.AllocateAsync(CompanyCode, "S", paymentLedgerId,
                 "PURCHASE", doc.DocId, 100m, Actor));
+        Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, blocked.Code);
         Assert.Contains("three-way match", blocked.Message, StringComparison.OrdinalIgnoreCase);
 
         var evaluationId = Guid.Parse(ScalarText(db,
@@ -2750,7 +2751,7 @@ public sealed class InvPostCorrectnessTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
+        var migration = await TstMig.ApplyAllAsync("SQLite", dbPath);
         Assert.True(migration.Success, migration.Message);
         using (var schemaProbe = new SqliteConnection(connectionString))
         {

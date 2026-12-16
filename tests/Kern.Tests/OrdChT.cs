@@ -2732,7 +2732,9 @@ namespace Kern.Tests
                     "SELECT discount_amount FROM purchase_documents WHERE doc_kind = 'RCV';"));
                 Assert.Equal(3m, Scalar(connectionString,
                     "SELECT extra_amount FROM purchase_documents WHERE doc_kind = 'RCV';"));
-                Assert.Equal(57m, Scalar(connectionString,
+                // Seeded balance is 1000 (100 x 10); the receipt adds
+                // its NET 57, not the gross 60.
+                Assert.Equal(1057m, Scalar(connectionString,
                     $"SELECT stock_value FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = 42;"));
                 Assert.Equal(0m, Scalar(connectionString,
                     "SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '2203';"));
@@ -2779,6 +2781,102 @@ namespace Kern.Tests
                 var reevaluated = await new PurchaseMatchPolicyRepository("SQLite", connectionString)
                     .ReevaluateLatestAsync(CompanyCode, legacyId, "reviewer-02");
                 Assert.Equal("Blocked", reevaluated.Decision);
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task PartialReceipts_HeaderTermsCumulativeRounding_SumsToPoTotal()
+        {
+            var (service, _, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                // PO 3 x 10 = 30, header discount 0.05, extra 0.04.
+                // Rounding each third independently carries 0.02+0.02+0.02
+                // discount; cumulative allocation must sum to 0.05/0.04.
+                var orderId = await service.CreateOrderAsync(
+                    new CommercialDocumentDraft(
+                        companyId, CommercialDocKinds.PurchaseOrder, "PO-PARTIAL-ROUND",
+                        new DateOnly(2026, 10, 20), 9, "Test Party", 1, "SAR", 1m, null,
+                        new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 3m, 10m) },
+                        "SUP-1", new DateOnly(2026, 11, 1), null,
+                        DiscountAmount: 0.05m, ExtraAmount: 0.04m), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+                for (var i = 0; i < 3; i++)
+                    await service.CreatePurchaseReceiptAsync(
+                        companyId, orderId, new DateOnly(2026, 11, 2 + i),
+                        new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 1m, 10m) }, Actor);
+
+                Assert.Equal(0.05m, Scalar(connectionString,
+                    "SELECT COALESCE(SUM(discount_amount),0) FROM purchase_documents WHERE doc_kind = 'RCV';"));
+                Assert.Equal(0.04m, Scalar(connectionString,
+                    "SELECT COALESCE(SUM(extra_amount),0) FROM purchase_documents WHERE doc_kind = 'RCV';"));
+                // Net 29.99 reached inventory (1000 opening) and GRNI.
+                Assert.Equal(1029.99m, BalanceValue(connectionString, 42));
+                Assert.Equal(-29.99m, Scalar(connectionString,
+                    "SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '2203';"));
+
+                var (invoiceId, _) = await service.CreatePurchaseInvoiceAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 6),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 3m, 10m) }, Actor);
+                Assert.Equal(0.05m, Scalar(connectionString,
+                    $"SELECT discount_amount FROM purchase_documents WHERE doc_id = {invoiceId};"));
+                Assert.Equal(0m, Scalar(connectionString,
+                    "SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '415';"));
+                // Rounded: SQLite SUM over REAL columns leaves ~1e-15.
+                Assert.Equal(0m, decimal.Round(Scalar(connectionString,
+                    "SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE a.account_code = '2203';"), 2));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task LegacyReceipt_HeaderTerms_AdjustInventoryNotPriceVariance()
+        {
+            var (service, _, companyId, connectionString, cleanup) = await CreateAsync();
+            try
+            {
+                // PO 5 x 12 = 60, discount 6, extra 3 -> net 57.
+                var orderId = await service.CreateOrderAsync(
+                    new CommercialDocumentDraft(
+                        companyId, CommercialDocKinds.PurchaseOrder, "PO-LEGACY-TERMS",
+                        new DateOnly(2026, 10, 20), 9, "Test Party", 1, "SAR", 1m, null,
+                        new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) },
+                        "SUP-1", new DateOnly(2026, 11, 1), null,
+                        DiscountAmount: 6m, ExtraAmount: 3m), Actor);
+                await service.PostOrderAsync(CommercialDocSide.Purchase, orderId, Actor);
+                var (receiptId, _) = await service.CreatePurchaseReceiptAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 2),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) }, Actor);
+
+                // Simulate a receipt booked before header terms were
+                // allocated at receipt: header terms absent, stock and
+                // GRNI carried the gross line value (60, not 57).
+                ExecSql(connectionString,
+                    $"UPDATE purchase_documents SET discount_amount = 0, extra_amount = 0, grand_total = 60 WHERE doc_id = {receiptId};");
+                ExecSql(connectionString,
+                    $"UPDATE material_stock_balances SET stock_value = stock_value + 3 WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = 42;");
+
+                var (invoiceId, _) = await service.CreatePurchaseInvoiceAsync(
+                    companyId, orderId, new DateOnly(2026, 11, 3),
+                    new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 5m, 12m) }, Actor);
+
+                // GRNI cleared gross (60), agreed header terms (-3)
+                // credited to Inventory, payable net (57), and nothing
+                // dumped into purchase-price variance (415).
+                var gl = GlByAccount(connectionString, "PUR", invoiceId);
+                Assert.Equal(60m, gl["2203"].Debit);
+                Assert.Equal(3m, gl["1203"].Credit);
+                Assert.Equal(57m, gl["2201"].Credit);
+                Assert.False(gl.TryGetValue("415", out var ppv) && (ppv.Debit != 0m || ppv.Credit != 0m));
+                // Stock value revalued to the net cost (1000 opening + 57).
+                Assert.Equal(1057m, BalanceValue(connectionString, 42));
             }
             finally
             {
@@ -2846,10 +2944,14 @@ namespace Kern.Tests
                 }
 
                 var reconciliation = new ReconciliationRepository("SQLite", connectionString);
-                var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                var error = await Assert.ThrowsAsync<AppError>(() =>
                     reconciliation.AllocateAsync(
                         CompanyCode, "S", paymentLedgerId, "PURCHASE", invoiceId, 1m, Actor));
 
+                // The refusal must be the matching guard itself
+                // (PUR-1022), not a permission or validation failure
+                // that happens to throw first.
+                Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, error.Code);
                 Assert.Contains("three-way match", error.Message.ToLowerInvariant());
                 Assert.Equal(0m, Scalar(connectionString,
                     $"SELECT COUNT(*) FROM payment_allocations WHERE doc_table = 'PURCHASE' AND doc_id = {invoiceId};"));
@@ -3152,49 +3254,7 @@ namespace Kern.Tests
 
         private static void ApplySqliteMigrations(string databasePath)
         {
-            var root = new DirectoryInfo(AppContext.BaseDirectory);
-            while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "dba", "mig")))
-                root = root.Parent;
-
-            Assert.NotNull(root);
-            var migratorRoot = Path.Combine(root!.FullName, "tools", "SqlMigrator", "bin");
-            var migrator = Path.Combine(migratorRoot, "Release", "net10.0", "SqlMigrator.dll");
-            if (Directory.Exists(migratorRoot))
-            {
-                foreach (var candidate in Directory.EnumerateFiles(migratorRoot, "SqlMigrator.dll", SearchOption.AllDirectories))
-                {
-                    if (!File.Exists(migrator) || File.GetLastWriteTimeUtc(candidate) > File.GetLastWriteTimeUtc(migrator))
-                        migrator = candidate;
-                }
-            }
-            Assert.True(File.Exists(migrator), $"SQL migrator was not built: {migrator}");
-
-            using var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = "dotnet",
-                    WorkingDirectory = root.FullName,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
-            };
-            process.StartInfo.ArgumentList.Add(migrator);
-            process.StartInfo.ArgumentList.Add("--provider");
-            process.StartInfo.ArgumentList.Add("sqlite");
-            process.StartInfo.ArgumentList.Add("--connection");
-            process.StartInfo.ArgumentList.Add($"Data Source={databasePath};");
-
-            Assert.True(process.Start(), "Could not start the DBA SQL migrator.");
-            var stdout = process.StandardOutput.ReadToEndAsync();
-            var stderr = process.StandardError.ReadToEndAsync();
-            Assert.True(process.WaitForExit(120_000), "DBA SQL migrations timed out.");
-            var output = stdout.GetAwaiter().GetResult();
-            var errors = stderr.GetAwaiter().GetResult();
-            Assert.True(process.ExitCode == 0,
-                $"Applying SQLite DBA migrations failed (exit {process.ExitCode}).\n{output}\n{errors}");
+            TstMig.ApplySqliteMigrations(databasePath);
         }
     }
 }

@@ -1,13 +1,12 @@
 # ShouTech ERP
 
-The Windows desktop ERP application has one startup project at the repository root. The full developer solution is kept under `build/`.
+The Windows desktop ERP application has one startup project at the repository root: `ShouTech.ERP.csproj`.
 
 ## Main entry point
 
 - Project: `ShouTech.ERP.csproj`
 - WPF application definition: `App.xaml`
 - Application bootstrap and lifecycle: `App.xaml.cs`
-- Solution: `build/ShouTech.sln` (developer/IDE solution; not required for the two daily commands)
 
 ## Repository map
 
@@ -19,16 +18,22 @@ The Windows desktop ERP application has one startup project at the repository ro
 
 ## Build and run
 
-Install the .NET 10 SDK on Windows. The desktop application, supporting .NET projects, and test project currently target .NET 10. The native security component is built separately with CMake in Windows CI. CI validates the default root entry point and the full developer solution; Windows 10/11 compatibility still requires testing on the supported operating-system matrix. The root project is the sole default entry point, so both commands work without a project or solution name:
+Install the .NET 10 SDK on Windows. The desktop application, supporting .NET projects, and test project currently target .NET 10. The native security component is built separately with CMake in Windows CI. CI validates the root entry point and the test project; Windows 10/11 compatibility still requires testing on the supported operating-system matrix.
 
 ```powershell
-dotnet build
-dotnet run
+dotnet build ShouTech.ERP.csproj
+dotnet run --project ShouTech.ERP.csproj
 
-# Full solution validation (optional)
-dotnet build build/ShouTech.sln
+# Tests
 dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release
 ```
+
+Always name the project explicitly. WPF markup compilation can leave a
+generated `ShouTech.ERP_<hash>_wpftmp.csproj` beside the real project
+after an interrupted or failed build; a bare `dotnet run` then fails
+with "more than one project file". The explicit `--project` form is
+unambiguous, the build deletes stale `*_wpftmp.csproj` files, and any
+leftover can safely be deleted by hand.
 
 The Windows background worker, SQL migration CLI, libraries, and tests remain separate supporting projects. They are not alternate startup points for the desktop ERP.
 

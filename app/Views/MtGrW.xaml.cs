@@ -44,7 +44,14 @@ public partial class MatGroupWin : BaseWin
         Title = L("Title", "Material Groups");
         GrpGroups.Header = L("SectionGroups", "Material groups");
         GrpMaterials.Header = L("SectionMaterials", "Materials linked to this group");
+        LblCode.Text = L("Code", "Code");
         LblGroup.Text = L("GroupName", "Group name");
+        LblNameEn.Text = L("EnglishName", "English name");
+        LblParent.Text = L("ParentGroup", "Parent group");
+        LblWarehouse.Text = L("DefaultWarehouse", "Default warehouse");
+        LblActive.Text = L("Active", "Active");
+        LblNotes.Text = L("Notes", "Notes");
+        BtnOffers.Content = L("Offers", "Offers");
         LblSearch.Text = L("Search", "Search");
         BtnSelectVisible.Content = L("SelectVisible", "Select visible");
         BtnClearVisible.Content = L("ClearVisible", "Clear visible");
@@ -98,6 +105,12 @@ public partial class MatGroupWin : BaseWin
                     Id = group.Id,
                     Code = group.Code,
                     DisplayName = ResolveGroupName(group),
+                    Name = group.Name ?? string.Empty,
+                    NameEn = group.NameEn ?? string.Empty,
+                    ParentCode = group.ParentCode,
+                    Warehouse = group.Warehouse,
+                    Notes = group.Notes ?? string.Empty,
+                    IsActive = string.Equals(group.Status, "Active", StringComparison.OrdinalIgnoreCase),
                     MemberCount = memberCounts.GetValueOrDefault(group.Id)
                 })
                 .OrderBy(group => group.Code, StringComparer.Ordinal)
@@ -109,7 +122,7 @@ public partial class MatGroupWin : BaseWin
                 ?? groups.FirstOrDefault();
             GridGroups.SelectedItem = selected;
             _isNewGroup = false;
-            TxtGroupName.Text = selected?.DisplayName ?? string.Empty;
+            LoadGroupFields(selected);
 
             if (selected is null)
             {
@@ -226,7 +239,7 @@ public partial class MatGroupWin : BaseWin
             return;
         }
         _isNewGroup = false;
-        TxtGroupName.Text = group.DisplayName;
+        LoadGroupFields(group);
         LoadGroupMaterials(group.Id);
     }
 
@@ -239,6 +252,7 @@ public partial class MatGroupWin : BaseWin
         _loading = false;
         _isNewGroup = true;
         _loadedGroupId = null;
+        LoadGroupFields(null);
         TxtGroupName.Clear();
         TxtSearch.Clear();
         LoadGroupMaterials(0);
@@ -311,7 +325,8 @@ public partial class MatGroupWin : BaseWin
             return;
         var group = GridGroups.SelectedItem as GroupOption;
         var groupName = LangDirSv.WesternDigits((TxtGroupName.Text ?? string.Empty).Trim());
-        if (string.IsNullOrWhiteSpace(groupName))
+        if (string.IsNullOrWhiteSpace(groupName)
+            && string.IsNullOrWhiteSpace(TxtGroupNameEn.Text))
         {
             ShowWarn(L("EnterName", "Enter the group name first."));
             TxtGroupName.Focus();
@@ -335,24 +350,32 @@ public partial class MatGroupWin : BaseWin
                 var created = MatRepo.SaveGroup(new MatRepo.MatGroupRec
                 {
                     Code = next.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    Name = groupName, NameEn = groupName, Status = "Active", IsDeleted = false
+                    Name = PrimaryName(groupName),
+                    NameEn = SecondaryName(groupName),
+                    ParentCode = SelectedParentCode(),
+                    Warehouse = SelectedWarehouseValue(),
+                    Notes = TxtNotes.Text?.Trim() ?? string.Empty,
+                    Status = ChkActive.IsChecked == true ? "Active" : "Inactive",
+                    IsDeleted = false
                 }, true);
                 groupId = created.Id;
             }
             else
             {
                 groupId = group.Id;
-                if (!string.Equals(group.DisplayName, groupName, StringComparison.Ordinal))
+                var record = MatRepo.LoadGroups().FirstOrDefault(item => item.Id == groupId);
+                if (record is not null)
                 {
-                    var record = MatRepo.LoadGroups().FirstOrDefault(item => item.Id == groupId);
-                    if (record is not null)
-                    {
-                        if ((App.CurrentLanguageCode ?? "en").StartsWith("ar", StringComparison.OrdinalIgnoreCase))
-                            record.Name = groupName;
-                        else
-                            record.NameEn = groupName;
-                        MatRepo.SaveGroup(record, false);
-                    }
+                    // Only the fields column is rewritten; specs, image
+                    // and sales-class flag owned by CatWin are preserved
+                    // on the loaded record.
+                    record.Name = PrimaryName(groupName);
+                    record.NameEn = SecondaryName(groupName);
+                    record.ParentCode = SelectedParentCode();
+                    record.Warehouse = SelectedWarehouseValue();
+                    record.Notes = TxtNotes.Text?.Trim() ?? string.Empty;
+                    record.Status = ChkActive.IsChecked == true ? "Active" : "Inactive";
+                    MatRepo.SaveGroup(record, false);
                 }
             }
             MatGroupRepo.SaveMembers(groupId, _rows.Where(row => row.IsAssigned).Select(row => row.Id));
@@ -374,6 +397,170 @@ public partial class MatGroupWin : BaseWin
             BtnSave.IsEnabled = true;
         }
     }
+
+
+    // ---- Fields column (reading-start column) ------------------------
+    // Every field here persists to material_groups and has a real
+    // consumer: code/name identify the group everywhere; parent nests
+    // it in the directory tree; default warehouse feeds invoice line
+    // defaults (MatGroupRepo.DefaultWarehouseCodeFor); Active gates
+    // MatCard assignment and group-offer resolution; notes are shown
+    // on the group card. Accounts/tax/price-list defaults are NOT
+    // shown: no schema or consumer exists for them yet, and a
+    // decorative field would silently do nothing.
+    private bool IsArabic =>
+        (App.CurrentLanguageCode ?? "en").StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+
+    // Name is the local (Arabic) name and EnglishName its Latin twin,
+    // in every UI language; filling only one mirrors it to the other
+    // so the group is never nameless in the other language.
+    private string PrimaryName(string edited)
+    {
+        var en = TxtGroupNameEn.Text?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(edited) ? en : edited;
+    }
+    private string SecondaryName(string edited)
+    {
+        var en = TxtGroupNameEn.Text?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(en) ? edited : en;
+    }
+
+    private void LoadGroupFields(GroupOption? group)
+    {
+        _loading = true;
+        try
+        {
+            TxtGroupCode.Text = group?.Code ?? string.Empty;
+            TxtGroupName.Text = group?.Name ?? string.Empty;
+            TxtGroupNameEn.Text = group?.NameEn ?? string.Empty;
+            TxtNotes.Text = group?.Notes ?? string.Empty;
+            ChkActive.IsChecked = group?.IsActive ?? true;
+            FillParentOptions(group);
+            FillWarehouseOptions(group?.Warehouse);
+            BtnOffers.IsEnabled = group is not null;
+        }
+        finally { _loading = false; }
+    }
+
+    private void FillParentOptions(GroupOption? current)
+    {
+        var options = new System.Collections.Generic.List<ParentOption>
+        {
+            new(null, L("NoParent", "(no parent)"))
+        };
+        // Exclude self and descendants: a cycle would break the tree.
+        var excluded = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (current is not null)
+        {
+            excluded.Add(current.Code);
+            var grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (var g in _groups)
+                    if (g.ParentCode is not null && excluded.Contains(g.ParentCode) && excluded.Add(g.Code))
+                        grew = true;
+            }
+        }
+        foreach (var g in _groups)
+            if (!excluded.Contains(g.Code))
+                options.Add(new ParentOption(g.Code, g.Code + " - " + g.DisplayName));
+        CmbParent.ItemsSource = options;
+        CmbParent.SelectedValue = current?.ParentCode;
+        if (CmbParent.SelectedItem is null)
+            CmbParent.SelectedIndex = 0;
+    }
+
+    private void FillWarehouseOptions(string? stored)
+    {
+        var options = new System.Collections.Generic.List<WarehouseOption>
+        {
+            new(null, L("NoDefaultWarehouse", "(document warehouse)"))
+        };
+        try
+        {
+            foreach (var w in MatRepo.LoadWarehouses())
+            {
+                if (w.IsDeleted) continue;
+                var name = IsArabic
+                    ? (string.IsNullOrWhiteSpace(w.Name) ? w.NameEn : w.Name)
+                    : (string.IsNullOrWhiteSpace(w.NameEn) ? w.Name : w.NameEn);
+                var code = w.Code.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                options.Add(new WarehouseOption(code,
+                    string.IsNullOrWhiteSpace(name) ? code : code + " - " + name));
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.FillWarehouseOptions");
+        }
+        CmbWarehouse.ItemsSource = options;
+        // Stored value is the numeric warehouse code (legacy rows may
+        // hold a name; match either, like CatWin).
+        var match = options.FirstOrDefault(o => o.Value is not null
+            && (string.Equals(o.Value, stored?.Trim(), StringComparison.OrdinalIgnoreCase)
+                || o.Display.EndsWith(" - " + (stored?.Trim() ?? ""), StringComparison.OrdinalIgnoreCase)));
+        CmbWarehouse.SelectedItem = match ?? options[0];
+    }
+
+    private string? SelectedParentCode() => (CmbParent.SelectedItem as ParentOption)?.Code;
+    private string? SelectedWarehouseValue() => (CmbWarehouse.SelectedItem as WarehouseOption)?.Value;
+
+    private void MarkFieldsDirty()
+    {
+        if (_loading) return;
+        _isDirty = true;
+        TxtStatus.Text = L("Unsaved", "You have unsaved membership changes.");
+    }
+
+    private void Field_TextChanged(object sender, TextChangedEventArgs e) => MarkFieldsDirty();
+    private void Field_SelectionChanged(object sender, SelectionChangedEventArgs e) => MarkFieldsDirty();
+    private void Field_CheckedChanged(object sender, RoutedEventArgs e) => MarkFieldsDirty();
+
+    // Code is search-only (number rule): typing a code and Enter
+    // fetches that group and highlights its row; it never edits.
+    private void TxtGroupCode_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != System.Windows.Input.Key.Enter)
+            return;
+        e.Handled = true;
+        var needle = LangDirSv.WesternDigits((TxtGroupCode.Text ?? string.Empty).Trim());
+        var match = _groups.FirstOrDefault(g =>
+            string.Equals(g.Code, needle, StringComparison.OrdinalIgnoreCase))
+            ?? _groups.FirstOrDefault(g =>
+                g.DisplayName.Contains(needle, StringComparison.OrdinalIgnoreCase));
+        if (match is null)
+            return;
+        GridGroups.SelectedItem = match;
+        GridGroups.ScrollIntoView(match);
+        GridGroups.Focus();
+    }
+
+    private void BtnOffers_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridGroups.SelectedItem is not GroupOption group || _isNewGroup)
+        {
+            ShowWarn(L("SaveBeforeOffers", "Save the material group before defining its offers."));
+            return;
+        }
+        if (!AppHost.Permissions.Has(PermCat.Sales.PromotionManage))
+        {
+            ShowWarn(T("GroupPromotions.PermissionDenied"));
+            return;
+        }
+        try
+        {
+            new GroupOfferWin(group.Id, group.DisplayName) { Owner = this }.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.BtnOffers_Click");
+            ShowError(L("LoadFailed", "Material groups could not be loaded."));
+        }
+    }
+
+    private sealed record ParentOption(string? Code, string Display);
+    private sealed record WarehouseOption(string? Value, string Display);
 
     private void UpdateSelectionCount()
     {
@@ -414,6 +601,12 @@ public partial class MatGroupWin : BaseWin
         public long Id { get; init; }
         public string Code { get; init; } = string.Empty;
         public string DisplayName { get; init; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
+        public string NameEn { get; init; } = string.Empty;
+        public string? ParentCode { get; init; }
+        public string? Warehouse { get; init; }
+        public string Notes { get; init; } = string.Empty;
+        public bool IsActive { get; init; } = true;
         public int MemberCount { get; init; }
     }
 

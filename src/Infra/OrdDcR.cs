@@ -1654,9 +1654,18 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             // lines keep the PO price, so match/return/report paths
             // re-derive the same factor from the receipt header.
             ComputeTotals(receiptDraftLines, out var receiptSubtotal, out _, out _);
-            var receiptCarryRatio = order.Subtotal > 0m ? receiptSubtotal / order.Subtotal : 0m;
-            var receiptDiscount = decimal.Round(order.DiscountAmount * receiptCarryRatio, 2, MidpointRounding.AwayFromZero);
-            var receiptExtra = decimal.Round(order.ExtraAmount * receiptCarryRatio, 2, MidpointRounding.AwayFromZero);
+            // Cumulative allocation: each partial receipt carries the
+            // increment of the rounded cumulative share, so the shares
+            // sum to the PO header total exactly when receiving
+            // completes. Rounding each partial independently left
+            // 0.01-0.02 of discount/shipping outside inventory/GRNI.
+            var priorReceiptSubtotal = await PriorLinkedSubtotalAsync(connection, transaction,
+                order.CompanyId, purchaseOrderId, CommercialDocKinds.PurchaseOrder,
+                CommercialDocKinds.PurchaseReceipt, cancellationToken).ConfigureAwait(false);
+            var receiptDiscount = CumulativeCarriedShare(order.DiscountAmount, order.Subtotal,
+                priorReceiptSubtotal, receiptSubtotal);
+            var receiptExtra = CumulativeCarriedShare(order.ExtraAmount, order.Subtotal,
+                priorReceiptSubtotal, receiptSubtotal);
             var receiptNet = decimal.Round(receiptSubtotal - receiptDiscount + receiptExtra, 2, MidpointRounding.AwayFromZero);
             var receiptNetFactor = receiptSubtotal > 0m ? receiptNet / receiptSubtotal : 1m;
             var receiptDraft = new CommercialDocumentDraft(
@@ -1695,12 +1704,14 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             {
                 // Split the NET receipt value (header terms included)
                 // between inventory and non-stock purchases in the same
-                // proportion as the line subtotals; rounding residue
-                // lands on the non-stock leg so the entry balances to
-                // the stored receipt grand total exactly.
-                var inventoryNet = receiptSubtotal > 0m
-                    ? decimal.Round(inventorySubtotal * receiptNetFactor, 2, MidpointRounding.AwayFromZero) : 0m;
-                var nonStockNet = receiptNet - inventoryNet;
+                // proportion as the line subtotals; the rounding residue
+                // lands on the INVENTORY leg (header terms are inventory
+                // cost), so the entry balances to the stored receipt
+                // grand total exactly with nothing stranded outside
+                // inventory.
+                var nonStockNet = receiptSubtotal > 0m
+                    ? decimal.Round(nonStockSubtotal * receiptNetFactor, 2, MidpointRounding.AwayFromZero) : 0m;
+                var inventoryNet = receiptNet - nonStockNet;
                 if (nonStockSubtotal == 0m) { inventoryNet = receiptNet; nonStockNet = 0m; }
                 if (inventorySubtotal == 0m) { inventoryNet = 0m; nonStockNet = receiptNet; }
                 var receiptGlLines = new List<GlLineRequest>();
@@ -1988,15 +1999,19 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             var receiptNetFactor = receipt.Subtotal > 0m
                 ? (receipt.Subtotal - receipt.DiscountAmount + receipt.ExtraAmount) / receipt.Subtotal : 1m;
             ComputeTotals(returnDraftLines, out var returnSubtotal, out _, out _);
-            var returnCarryRatio = receipt.Subtotal > 0m ? returnSubtotal / receipt.Subtotal : 0m;
+            var priorReturnSubtotal = await PriorLinkedSubtotalAsync(connection, transaction,
+                companyId, receiptId, CommercialDocKinds.PurchaseReceipt,
+                CommercialDocKinds.PurchaseReceiptReturn, cancellationToken).ConfigureAwait(false);
             var returnDraft = new CommercialDocumentDraft(
                 companyId, CommercialDocKinds.PurchaseReceiptReturn, returnDocNo.Trim(), returnDate,
                 receipt.PartyId, receipt.PartyName, receipt.WarehouseId, receipt.CurrencyCode,
                 receiptFx.Rate, $"Return against goods receipt {receipt.DocNo}. Reason: {(string.IsNullOrWhiteSpace(reason) ? "Supplier return" : reason.Trim())}",
                 returnDraftLines, receipt.PartyCode, null, null, order.CostCenter,
                 order.BranchName, order.SalesRepName, receipt.WarehouseName,
-                DiscountAmount: decimal.Round(receipt.DiscountAmount * returnCarryRatio, 2, MidpointRounding.AwayFromZero),
-                ExtraAmount: decimal.Round(receipt.ExtraAmount * returnCarryRatio, 2, MidpointRounding.AwayFromZero),
+                DiscountAmount: CumulativeCarriedShare(receipt.DiscountAmount, receipt.Subtotal,
+                    priorReturnSubtotal, returnSubtotal),
+                ExtraAmount: CumulativeCarriedShare(receipt.ExtraAmount, receipt.Subtotal,
+                    priorReturnSubtotal, returnSubtotal),
                 TaxProgramCode: receipt.TaxProgramCode);
             var returnId = await InsertDocumentAsync(connection, transaction, CommercialDocSide.Purchase,
                 returnDraft, CommercialDocumentStatus.Posted, userId, cancellationToken).ConfigureAwait(false);
@@ -2896,8 +2911,22 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             // extra), so the ledger/GL legs below — which use the
             // recomputed total — stay coherent with the stored document.
             var carryRatio = order.Subtotal > 0m ? invoiceSubtotal / order.Subtotal : 0m;
-            var carriedDiscount = decimal.Round(order.DiscountAmount * carryRatio, 2);
-            var carriedExtra = decimal.Round(order.ExtraAmount * carryRatio, 2);
+            var carriedDiscount = decimal.Round(order.DiscountAmount * carryRatio, 2, MidpointRounding.AwayFromZero);
+            var carriedExtra = decimal.Round(order.ExtraAmount * carryRatio, 2, MidpointRounding.AwayFromZero);
+            if (side == CommercialDocSide.Purchase)
+            {
+                // Same cumulative allocation as receipts: partial
+                // supplier invoices together carry the PO header total
+                // exactly, with no rounding residue dumped into the
+                // purchase-price variance at the final invoice.
+                var priorInvoiceSubtotal = await PriorLinkedSubtotalAsync(connection, transaction,
+                    order.CompanyId, orderDocId, CommercialDocKinds.PurchaseOrder,
+                    CommercialDocKinds.PurchaseInvoice, cancellationToken).ConfigureAwait(false);
+                carriedDiscount = CumulativeCarriedShare(order.DiscountAmount, order.Subtotal,
+                    priorInvoiceSubtotal, invoiceSubtotal);
+                carriedExtra = CumulativeCarriedShare(order.ExtraAmount, order.Subtotal,
+                    priorInvoiceSubtotal, invoiceSubtotal);
+            }
             var grandTotal = decimal.Round(invoiceSubtotal - carriedDiscount + invoiceTax + carriedExtra, 2);
 
             // Approval gates: a converted invoice is born Posted, so
@@ -2980,6 +3009,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
             decimal grniBaseAmount = 0m;
             decimal expectedBaseAmount = 0m;
+            decimal termsNonStockBaseAmount = 0m;
+            IReadOnlyList<(long MaterialId, long? WarehouseId, decimal BaseAdjustment, decimal MatchedBaseQty)>
+                termsStockGroups = Array.Empty<(long, long?, decimal, decimal)>();
             IReadOnlyList<long> matchedReceiptIds = Array.Empty<long>();
             if (side == CommercialDocSide.Purchase)
             {
@@ -2989,6 +3021,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 grniBaseAmount = matchResult.GrniBaseAmount;
                 expectedBaseAmount = matchResult.ExpectedBaseAmount;
                 matchedReceiptIds = matchResult.ReceiptIds;
+                termsNonStockBaseAmount = matchResult.TermsNonStockBaseAmount;
+                termsStockGroups = matchResult.TermsStockGroups;
             }
 
             // Credit-limit gate (ACC-5006): the converted invoice is created
@@ -3169,20 +3203,115 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 }
                 else
                 {
-                    // Clear GRNI at the receipt's historical base value; price
-                    // and FX differences go to the purchase variance account.
+                    // Clear GRNI at the receipt's historical base value.
+                    // The agreed PO header terms that a legacy receipt
+                    // never allocated (expected - GRNI, plus the
+                    // cumulative-rounding residue on new receipts) are
+                    // inventory cost, not price variance: revalue the
+                    // stock balance for the share still on hand, expense
+                    // the consumed share to COGS and the non-stock share
+                    // to Purchases. Only the residual (invoice cost vs
+                    // expected at PO terms: true price/FX difference)
+                    // goes to the purchase-price variance account.
                     var grniDocumentAmount = decimal.Round(grniBaseAmount / fx.Rate, 6, MidpointRounding.AwayFromZero);
+                    var expectedDocumentAmount = decimal.Round(expectedBaseAmount / fx.Rate, 6, MidpointRounding.AwayFromZero);
+                    decimal termsInventoryBase = 0m;
+                    decimal termsConsumedBase = 0m;
+                    foreach (var group in termsStockGroups)
+                    {
+                        var warehouseId = group.WarehouseId
+                            ?? await ResolveDefaultWarehouseAsync(connection, transaction, stockCompanyCode, cancellationToken).ConfigureAwait(false);
+                        long? balanceId = null;
+                        decimal availableQty = 0m, stockValue = 0m;
+                        await using (var balance = CreateCommand(connection, transaction, $"""
+                            SELECT stock_balance_id, available_qty, COALESCE(stock_value, 0)
+                            FROM material_stock_balances
+                            WHERE company_id = @company AND warehouse_id = @warehouse
+                              AND material_id = @material
+                              AND is_deleted = {(_provider == "PostgreSQL" ? "FALSE" : "0")}
+                            LIMIT 1
+                            """))
+                        {
+                            Add(balance, "@company", stockCompanyCode);
+                            Add(balance, "@warehouse", warehouseId);
+                            Add(balance, "@material", group.MaterialId);
+                            await using var reader = await balance.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                            if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                            {
+                                balanceId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                                availableQty = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+                                stockValue = Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture);
+                            }
+                        }
+                        var onHandShare = balanceId is null || availableQty <= 0m || group.MatchedBaseQty <= 0m
+                            ? 0m : Math.Min(1m, availableQty / group.MatchedBaseQty);
+                        var inventoryShare = decimal.Round(group.BaseAdjustment * onHandShare, 4, MidpointRounding.AwayFromZero);
+                        if (balanceId is long id && inventoryShare != 0m)
+                        {
+                            var newStockValue = decimal.Round(stockValue + inventoryShare, 4, MidpointRounding.AwayFromZero);
+                            if (newStockValue < 0m)
+                            {
+                                // Never drive the balance negative: the
+                                // excess is consumed cost, not inventory.
+                                inventoryShare = -stockValue;
+                                newStockValue = 0m;
+                            }
+                            await using var update = CreateCommand(connection, transaction, """
+                                UPDATE material_stock_balances
+                                SET stock_value = @value,
+                                    average_cost = CASE WHEN available_qty > 0
+                                        THEN @value / available_qty ELSE average_cost END,
+                                    last_updated = CURRENT_TIMESTAMP
+                                WHERE stock_balance_id = @id
+                                """);
+                            Add(update, "@value", newStockValue);
+                            Add(update, "@id", id);
+                            await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            inventoryShare = 0m;
+                        }
+                        termsInventoryBase += inventoryShare;
+                        termsConsumedBase += group.BaseAdjustment - inventoryShare;
+                    }
+                    var termsDocumentAmount = expectedDocumentAmount - grniDocumentAmount;
+                    var inventoryTerms = decimal.Round(termsInventoryBase / fx.Rate, 6, MidpointRounding.AwayFromZero);
+                    var consumedTerms = decimal.Round(termsConsumedBase / fx.Rate, 6, MidpointRounding.AwayFromZero);
+                    var nonStockTerms = decimal.Round(termsNonStockBaseAmount / fx.Rate, 6, MidpointRounding.AwayFromZero);
+                    // Conversion/rounding residue lands on inventory
+                    // (or purchases when no stock line carries terms).
+                    var termsResidue = termsDocumentAmount - inventoryTerms - consumedTerms - nonStockTerms;
+                    if (termsStockGroups.Count > 0) inventoryTerms += termsResidue;
+                    else nonStockTerms += termsResidue;
                     // I2: non-recoverable input tax is capitalized into
                     // the purchase cost (manual-path semantics): the
                     // cost side carries everything except the
                     // recoverable tax debited to the system's accounts.
                     var invoiceCostAmount = grandTotal - taxLeg;
-                    var purchaseVariance = invoiceCostAmount - grniDocumentAmount;
+                    var purchaseVariance = invoiceCostAmount - expectedDocumentAmount;
+                    if (purchaseVariance != 0m && Math.Abs(purchaseVariance) < 0.01m)
+                    {
+                        // Sub-cent residue from per-receipt factor
+                        // rounding is not a price difference (amounts
+                        // are cent-denominated): allocate it to
+                        // inventory cost, never to price variance.
+                        if (termsStockGroups.Count > 0) inventoryTerms += purchaseVariance;
+                        else nonStockTerms += purchaseVariance;
+                        purchaseVariance = 0m;
+                    }
                     glLines.Add(new GlLineRequest(GlAccounts.GoodsReceivedNotInvoiced, grniDocumentAmount, 0m, order.CostCenter));
-                    if (purchaseVariance > 0m)
-                        glLines.Add(new GlLineRequest(GlAccounts.PurchasePriceVariance, purchaseVariance, 0m, order.CostCenter));
-                    else if (purchaseVariance < 0m)
-                        glLines.Add(new GlLineRequest(GlAccounts.PurchasePriceVariance, 0m, -purchaseVariance, order.CostCenter));
+                    void AddSigned(string account, decimal amount)
+                    {
+                        if (amount > 0m)
+                            glLines.Add(new GlLineRequest(account, amount, 0m, order.CostCenter));
+                        else if (amount < 0m)
+                            glLines.Add(new GlLineRequest(account, 0m, -amount, order.CostCenter));
+                    }
+                    AddSigned(GlAccounts.Inventory, inventoryTerms);
+                    AddSigned(GlAccounts.Cogs, consumedTerms);
+                    AddSigned(GlAccounts.Purchases, nonStockTerms);
+                    AddSigned(GlAccounts.PurchasePriceVariance, purchaseVariance);
                     foreach (var group in chainTaxGroups)
                         glLines.Add(new GlLineRequest(group.Account, group.Amount, 0m));
                     glLines.Add(new GlLineRequest(GlAccounts.Payable, 0m, grandTotal));
@@ -3689,7 +3818,53 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             && Convert.ToBoolean(value, CultureInfo.InvariantCulture);
     }
 
-    private async Task<(decimal GrniBaseAmount, decimal ExpectedBaseAmount, IReadOnlyList<long> ReceiptIds)> MatchPurchaseInvoiceToReceiptsAsync(
+    /// <summary>
+    /// The share of a header amount (discount / extra) carried by one
+    /// partial document under CUMULATIVE allocation: the rounded
+    /// cumulative share up to and including this document minus the
+    /// rounded cumulative share before it. Partial receipts/invoices/
+    /// returns therefore sum to the header total exactly at
+    /// completion; independently rounding each partial stranded
+    /// 0.01-0.02 outside inventory/GRNI (or in price variance).
+    /// </summary>
+    private static decimal CumulativeCarriedShare(
+        decimal headerAmount, decimal sourceSubtotal, decimal priorSubtotal, decimal thisSubtotal)
+    {
+        if (headerAmount == 0m || sourceSubtotal <= 0m || thisSubtotal <= 0m) return 0m;
+        var cumulative = decimal.Round(
+            headerAmount * (priorSubtotal + thisSubtotal) / sourceSubtotal, 2, MidpointRounding.AwayFromZero);
+        var prior = decimal.Round(
+            headerAmount * priorSubtotal / sourceSubtotal, 2, MidpointRounding.AwayFromZero);
+        return cumulative - prior;
+    }
+
+    /// <summary>Subtotal already carried by posted documents of
+    /// <paramref name="targetKind"/> linked from one source document
+    /// (prior partial receipts/invoices/returns of a PO/receipt).</summary>
+    private async Task<decimal> PriorLinkedSubtotalAsync(
+        DbConnection connection, DbTransaction transaction, Guid companyId,
+        long sourceDocId, string sourceKind, string targetKind, CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction, """
+            SELECT COALESCE(SUM(d.subtotal), 0)
+            FROM document_links l
+            INNER JOIN purchase_documents d
+                ON d.doc_id = l.target_doc_id AND CAST(d.company_id AS TEXT) = l.company_id
+            WHERE l.company_id = @company AND l.source_doc_kind = @sourceKind
+              AND l.source_doc_id = @sourceId AND l.target_doc_kind = @targetKind
+              AND d.doc_kind = @targetKind AND d.status = @posted
+              AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
+            """);
+        Add(command, "@company", companyId.ToString("D"));
+        Add(command, "@sourceKind", sourceKind);
+        Add(command, "@sourceId", sourceDocId);
+        Add(command, "@targetKind", targetKind);
+        Add(command, "@posted", CommercialDocumentStatus.Posted);
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+    }
+
+    private async Task<(decimal GrniBaseAmount, decimal ExpectedBaseAmount, IReadOnlyList<long> ReceiptIds, decimal TermsNonStockBaseAmount, IReadOnlyList<(long MaterialId, long? WarehouseId, decimal BaseAdjustment, decimal MatchedBaseQty)> TermsStockGroups)> MatchPurchaseInvoiceToReceiptsAsync(
         DbConnection connection, DbTransaction transaction, CommercialDocumentSnapshot order,
         long purchaseOrderId, long invoiceId, IReadOnlyList<CommercialLineDraft> invoiceLines,
         decimal invoiceExchangeRate, string userId, CancellationToken cancellationToken)
@@ -3815,6 +3990,18 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var usedReceiptIds = new HashSet<long>();
         decimal totalGrniBase = 0m;
         decimal totalExpectedBase = 0m;
+        // Header-terms adjustment still owed to inventory cost: for
+        // legacy receipts (booked before header terms were allocated
+        // at receipt) expected - GRNI is the agreed discount/shipping
+        // that never reached stock/GRNI; for new receipts it is only
+        // the cumulative-rounding residue. Either way it belongs to
+        // inventory (stock lines) / purchases (non-stock lines), NOT
+        // to purchase-price variance at invoice time.
+        decimal termsNonStockBase = 0m;
+        var termsStockGroups = new Dictionary<(long MaterialId, long? WarehouseId),
+            (decimal BaseAdjustment, decimal MatchedBaseQty)>();
+        var stockableCache = new Dictionary<long, bool>();
+        var equivalentCache = new Dictionary<(long MaterialId, string? Unit), decimal>();
         // Expected net at the PO's agreed header terms, per matched
         // quantity. Receipts booked after the header-allocation fix
         // already carry those terms in their GRNI (receipt factor ==
@@ -3843,9 +4030,40 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         ? (receipt.Subtotal - receipt.DiscountAmount + receipt.ExtraAmount) / receipt.Subtotal : 1m;
                     var receiptUnitCost = receiptLine.UnitPrice * (1m - receiptLine.DiscountPct / 100m) * receiptNetFactor;
                     var receiptBaseAmount = decimal.Round(take * receiptUnitCost * receiptExchangeRate, 6, MidpointRounding.AwayFromZero);
-                    totalExpectedBase += decimal.Round(
+                    var expectedLineBase = decimal.Round(
                         take * receiptLine.UnitPrice * (1m - receiptLine.DiscountPct / 100m)
                         * orderNetFactor * receiptExchangeRate, 6, MidpointRounding.AwayFromZero);
+                    totalExpectedBase += expectedLineBase;
+                    var termsLineBase = expectedLineBase - receiptBaseAmount;
+                    if (termsLineBase != 0m)
+                    {
+                        if (!stockableCache.TryGetValue(invoiceLine.MaterialId, out var stockable))
+                        {
+                            stockable = await IsStockableAsync(connection, transaction,
+                                invoiceLine.MaterialId, cancellationToken).ConfigureAwait(false);
+                            stockableCache[invoiceLine.MaterialId] = stockable;
+                        }
+                        if (!stockable)
+                        {
+                            termsNonStockBase += termsLineBase;
+                        }
+                        else
+                        {
+                            var equivalentKey = (invoiceLine.MaterialId, receiptLine.Unit);
+                            if (!equivalentCache.TryGetValue(equivalentKey, out var equivalent))
+                            {
+                                equivalent = await ResolveUnitEquivalentAsync(connection, transaction,
+                                    invoiceLine.MaterialId, receiptLine.Unit, cancellationToken).ConfigureAwait(false);
+                                equivalentCache[equivalentKey] = equivalent;
+                            }
+                            var groupKey = (invoiceLine.MaterialId,
+                                receiptLine.WarehouseId ?? receipt.WarehouseId ?? order.WarehouseId);
+                            var group = termsStockGroups.GetValueOrDefault(groupKey);
+                            termsStockGroups[groupKey] = (
+                                group.BaseAdjustment + termsLineBase,
+                                group.MatchedBaseQty + take * equivalent);
+                        }
+                    }
                     var invoiceBaseAmount = decimal.Round(take * invoiceUnitCost * invoiceExchangeRate, 6, MidpointRounding.AwayFromZero);
                     var varianceBaseAmount = invoiceBaseAmount - receiptBaseAmount;
                     var matchId = Guid.NewGuid();
@@ -3895,7 +4113,10 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     $"Supplier invoice line {invoiceLine.LineNo} exceeds the remaining unbilled quantity on posted goods receipts.");
         }
 
-        return (totalGrniBase, totalExpectedBase, usedReceiptIds.OrderBy(id => id).ToArray());
+        return (totalGrniBase, totalExpectedBase, usedReceiptIds.OrderBy(id => id).ToArray(),
+            termsNonStockBase,
+            termsStockGroups.Select(g => (g.Key.MaterialId, g.Key.WarehouseId,
+                g.Value.BaseAdjustment, g.Value.MatchedBaseQty)).ToArray());
     }
 
     public async Task<IReadOnlyList<CommercialDocumentLink>> GetLinksFromAsync(Guid companyId, long sourceDocId, CancellationToken cancellationToken = default)

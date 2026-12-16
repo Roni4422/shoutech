@@ -710,6 +710,15 @@ internal static class AccRepo
     {
         if (AppState.CurrentUser is null) return;
         if (keys.Any(k => AppHost.Permissions.Has(k))) return;
+        // Administrator semantics are the full catalog minus explicit
+        // per-user denies (PermServ loader). Honour that here too: the
+        // session permission load is asynchronous at sign-in, and an
+        // administrator must not be locked out of the chart while it
+        // is still in flight or after the catalog fallback. A
+        // non-administrator without the grant is still denied below.
+        if (AppState.CurrentUser.IsAdministrator
+            && keys.Any(k => !AppHost.Permissions.IsExplicitlyDenied(k)))
+            return;
         AppHost.Permissions.Require(keys[0], "ACCOUNTING");
         throw new InvalidOperationException("Permission denied for this account operation.");
     }

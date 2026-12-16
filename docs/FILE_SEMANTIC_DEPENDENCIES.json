@@ -9048,10 +9048,10 @@
     "docs/USER_GUIDE_EN.md": [
       "ShouTech.ERP.csproj"
     ],
-    "packaging/EULA.txt": [
+    "pkg/EULA.txt": [
       "ShouTech.ERP.csproj"
     ],
-    "packaging/THIRD-PARTY-NOTICES.txt": [
+    "pkg/THIRD-PARTY-NOTICES.txt": [
       "ShouTech.ERP.csproj"
     ],
     "sec/inc/sec.h": [
@@ -11497,8 +11497,8 @@
         "dba/mig/checksums.json",
         "docs/QUICK_START.md",
         "docs/USER_GUIDE_EN.md",
-        "packaging/EULA.txt",
-        "packaging/THIRD-PARTY-NOTICES.txt"
+        "pkg/EULA.txt",
+        "pkg/THIRD-PARTY-NOTICES.txt"
       ]
     },
     "reverse_project_dependents": {

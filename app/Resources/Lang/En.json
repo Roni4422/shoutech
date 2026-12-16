@@ -3242,6 +3242,14 @@
     "Unsaved": "You have unsaved membership changes.",
     "New": "New",
     "GroupName": "Group name",
+    "ParentGroup": "Parent group",
+    "DefaultWarehouse": "Default warehouse",
+    "Active": "Active",
+    "Notes": "Notes",
+    "Offers": "Offers",
+    "NoParent": "(no parent)",
+    "NoDefaultWarehouse": "(document warehouse)",
+    "SaveBeforeOffers": "Save the material group before defining its offers.",
     "Materials": "Materials",
     "EnterName": "Enter the group name first.",
     "NewHint": "Enter the group name, select its materials, then Save."
@@ -5633,6 +5641,15 @@
     "ReplacementRequired": "Enter the replacement serial number and warehouse ID first.",
     "RepairCostInvalid": "Enter a valid non-negative repair cost.",
     "RepairAccountRequired": "Enter the repair credit account first.",
+    "PartMaterial": "Part material",
+    "PartWarehouse": "Part warehouse",
+    "PartQty": "Part qty",
+    "PartSerial": "Part serial",
+    "AddPart": "Add part",
+    "RemovePart": "Remove part",
+    "PartMaterialRequired": "Choose the repair part material first.",
+    "PartWarehouseRequired": "Choose the repair part warehouse first.",
+    "PartQtyInvalid": "Enter a positive part quantity.",
     "Col": {
       "Serial": "Serial",
       "Material": "Material",
@@ -5650,7 +5667,12 @@
       "Resolution": "Resolution",
       "Rma": "RMA",
       "Replacement": "Replacement",
-      "RepairCost": "Repair Cost"
+      "RepairCost": "Repair Cost",
+      "PartMaterial": "Part Material",
+      "PartWarehouse": "Warehouse",
+      "PartQty": "Qty",
+      "PartSerial": "Serial",
+      "PartCost": "Part Cost"
     }
   },
   "Rma": {

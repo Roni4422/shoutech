@@ -471,6 +471,8 @@ public abstract class RptBase : BaseWin
                     _ = RefreshAndSelectFirstAsync();
                 }
                 lookup.Click += (_, _) => PickAndShow();
+                ContextualSearchRegistry.Register(materialFilter,
+                    () => { PickAndShow(); return true; });
                 var picker = new DockPanel();
                 DockPanel.SetDock(lookup, Dock.Right);
                 picker.Children.Add(lookup);
@@ -704,25 +706,6 @@ public abstract class RptBase : BaseWin
 
     private Dictionary<string, bool> _visibility = new(StringComparer.Ordinal);
     private List<RptCol> _orderedAll = new();
-
-    private async Task RefreshAndSelectAsync(string code)
-    {
-        await RefreshAsync();
-        if (_data == null || string.IsNullOrWhiteSpace(code))
-            return;
-        var row = _data.Rows.FirstOrDefault(r => r.Values.Any(v =>
-            string.Equals(Convert.ToString(v, CultureInfo.InvariantCulture),
-                code, StringComparison.OrdinalIgnoreCase)));
-        if (row == null)
-            return;
-        _grid.SelectedItem = row;
-        _grid.ScrollIntoView(row);
-        var column = _grid.Columns.FirstOrDefault(
-            c => c.Visibility == Visibility.Visible);
-        if (column != null)
-            _grid.CurrentCell = new DataGridCellInfo(row, column);
-        _grid.Focus();
-    }
 
     private void BindGrid()
     {

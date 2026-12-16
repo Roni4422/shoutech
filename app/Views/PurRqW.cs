@@ -81,7 +81,10 @@ public sealed class PurchaseRequisitionWin : BaseWin
         // Enter on supplier id/name opens the supplier search window
         // and fills both fields (raw typed ids were the only route).
         foreach(var supplierField in new[]{_supplierId,_supplierName})
+        {
             supplierField.PreviewKeyDown+=(_,e)=>{if(e.Key is Key.Enter or Key.Return){e.Handled=true;PickSupplier();}};
+            ContextualSearchRegistry.Register(supplierField,()=>{PickSupplier();return true;});
+        }
         // Material code cell: type to search, Enter/unique match fills
         // the line; none/multiple opens the material search window.
         _lines.PreparingCellForEdit+=AttachMaterialSuggestions;

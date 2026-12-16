@@ -22,9 +22,9 @@ public sealed class AudChainT
         var cs = $"Data Source={dbPath};";
         try
         {
-            var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
+            var migration = await TstMig.ApplyAllAsync("SQLite", dbPath);
             Assert.True(migration.Success, migration.Message);
-            var again = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
+            var again = await TstMig.ApplyAllAsync("SQLite", dbPath);
             Assert.True(again.Success && again.AppliedCount == 0);
 
             for (var i = 1; i <= 3; i++)

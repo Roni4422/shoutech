@@ -491,7 +491,7 @@ internal static class SteiSvc
             AppState.CurrentCompanyCode, AppState.CurrentUser?.Id,
             DataExchangeGuard.CurrentUserName(), SecurityAuditLog.DataExport,
             $"operation=STEI full package | company={manifest.SourceCompanyCode} | tables={package.Tables.Count} | rows={total} | attachments={package.Attachments.Count} | redactedColumns={manifest.RedactedColumns.Count}");
-        return new SteiResult(true, false, total, 0, package.Tables.Count, 0, errors, "Export completed successfully.");
+        return new SteiResult(true, false, total, 0, package.Tables.Count, 0, errors, $"Export completed successfully. Signing key fingerprint: {manifest.SigningKeyFingerprint} (pin this fingerprint on another installation before importing there).");
     }
 
     public static async Task<SteiResult> ExportDatasetAsync(
@@ -553,7 +553,7 @@ internal static class SteiSvc
             AppState.CurrentCompanyCode, AppState.CurrentUser?.Id,
             DataExchangeGuard.CurrentUserName(), SecurityAuditLog.DataExport,
             $"operation=STEI dataset package '{datasetKey}' | company={manifest.SourceCompanyCode} | rows={tableRows.Count} | redactedColumns={manifest.RedactedColumns.Count}");
-        return new SteiResult(true, false, tableRows.Count, 0, 1, 0, Array.Empty<string>(), "Dataset export completed successfully.");
+        return new SteiResult(true, false, tableRows.Count, 0, 1, 0, Array.Empty<string>(), $"Dataset export completed successfully. Signing key fingerprint: {manifest.SigningKeyFingerprint} (pin this fingerprint on another installation before importing there).");
     }
 
     public static Task<SteiResult> ImportDatasetAsync(
@@ -959,6 +959,17 @@ internal static class SteiSvc
         var fingerprint = SteiCrypto.Fingerprint(publicKey);
         if (!string.Equals(fingerprint, manifest.SigningKeyFingerprint, StringComparison.OrdinalIgnoreCase))
             throw new CryptographicException("The STEI signing key fingerprint does not match the manifest.");
+        // Trust anchor (self-signed package refusal): the public key
+        // travels INSIDE the package, so verifying the signature
+        // with it alone proves nothing — anyone can handcraft a
+        // CompanyData package, sign it with a fresh key, and embed
+        // that key. The signing fingerprint must therefore be
+        // trusted OUTSIDE the package: this installation's own
+        // signing key, or a fingerprint an administrator pinned in
+        // the trust file after verifying it out-of-band. Checked
+        // before decryption, so an untrusted package is refused
+        // without reading its payload.
+        RequireTrustedSigningKey(fingerprint);
 
         var payload = SteiCrypto.Decrypt(container.Cipher, password, Convert.FromBase64String(manifest.Salt), Convert.FromBase64String(manifest.Nonce), container.Tag);
         var hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
@@ -999,6 +1010,19 @@ internal static class SteiSvc
         {
             throw new InvalidDataException("The encrypted package does not match the selected dataset type.");
         }
+
+        // Manifest/payload consistency: the signed manifest declares
+        // the table/row/attachment counts the exporter wrote. A
+        // payload that does not match its own signed manifest was
+        // assembled by hand or truncated, whatever its signature
+        // says. (Zero counts are a legacy manifest that declared
+        // nothing; completeness validation below still applies.)
+        var payloadRows = tables.Values.Sum(rows => (long)rows.Count);
+        if ((manifest.TableCount > 0 && manifest.TableCount != tables.Count)
+            || (manifest.RowCount > 0 && manifest.RowCount != payloadRows)
+            || (manifest.AttachmentCount > 0 && manifest.AttachmentCount != packageAttachments.Count))
+            throw new InvalidDataException(
+                $"The STEI payload does not match its signed manifest (manifest: {manifest.TableCount} tables, {manifest.RowCount} rows, {manifest.AttachmentCount} attachments; payload: {tables.Count} tables, {payloadRows} rows, {packageAttachments.Count} attachments). The package was refused.");
 
         // Step 10 (Step 2 flag F-3): govern the package against the
         // current schema. Tables dropped by the unification migrations
@@ -1119,6 +1143,36 @@ internal static class SteiSvc
             }
         }
 
+        // Completeness (full company packages): a CompanyData
+        // package is imported by direct row insertion, bypassing
+        // the posting engines, on the claim that every companion
+        // table a posting produced travels with it. That claim is
+        // now verified before anything is written: a posted
+        // invoice must carry its lines, its linked balanced
+        // journal entry, its party-ledger row, and stock movements
+        // for stocked materials — a handcrafted package of posted
+        // invoices alone (no GL, no stock, no ledger) is refused
+        // whole instead of landing unposted-in-effect documents.
+        // Simulation reports the problems as errors instead of
+        // throwing, keeping its result contract.
+        var completenessProblems = expectedDatasetKey == null
+            ? ValidateCompanyPackageCompleteness(tables)
+            : new List<string>();
+        if (completenessProblems.Count > 0 && !simulation)
+        {
+            _ = SecurityAuditLog.WriteAsync(
+                AppState.CurrentCompanyCode ?? string.Empty,
+                AppState.CurrentUser?.Id, DataExchangeGuard.CurrentUserName(),
+                SecurityAuditLog.DataImportDenied,
+                $"operation=STEI full package | sourceCompany={manifest.SourceCompanyCode} | incomplete package refused: {string.Join("; ", completenessProblems.Take(10))}");
+            throw new InvalidDataException(
+                "The STEI package is incomplete and was refused; no rows were imported. "
+                + string.Join(" ", completenessProblems.Take(10))
+                + (completenessProblems.Count > 10
+                    ? $" (+{completenessProblems.Count - 10} more problems)"
+                    : string.Empty));
+        }
+
         // Restore-drill hook: the caller measures the decrypted package
         // itself (control totals) before a single row is written, so the
         // restored database can be compared against the package, not
@@ -1136,6 +1190,11 @@ internal static class SteiSvc
 
         if (simulation)
         {
+            foreach (var problem in completenessProblems)
+            {
+                failedRows++;
+                errors.Add("Incomplete package: " + problem);
+            }
             foreach (var pair in tables)
             {
                 ct.ThrowIfCancellationRequested();
@@ -1930,6 +1989,331 @@ internal static class SteiSvc
         if (m.SchemaVersion != 1) throw new InvalidDataException($"Unsupported STEI schema version: {m.SchemaVersion}.");
         if (!string.Equals(m.EncryptionAlgorithm, "AES-256-GCM", StringComparison.Ordinal)) throw new CryptographicException("Unsupported STEI encryption.");
         if (!string.Equals(m.SignatureAlgorithm, "RSA-PSS-SHA256", StringComparison.Ordinal)) throw new CryptographicException("Unsupported STEI signature algorithm.");
+    }
+
+
+    /// <summary>Test seam: overrides the pinned-fingerprint trust
+    /// file location. Null in production.</summary>
+    internal static string? TrustedKeysPathOverride { get; set; }
+
+    internal static string TrustedKeysPath =>
+        TrustedKeysPathOverride ?? Path.Combine(AppPaths.Settings, "stei-trusted-keys.txt");
+
+    /// <summary>
+    /// The trust anchor for STEI signatures. The package carries
+    /// its own public key, so signature verification against that
+    /// key alone accepts any self-signed handcrafted package. A
+    /// package is accepted only when its signing fingerprint is
+    /// trusted outside the package: this installation's own
+    /// signing key (same-machine export/backup/restore), or a
+    /// fingerprint pinned by an administrator in
+    /// Settings/stei-trusted-keys.txt (one hex SHA-256 fingerprint
+    /// per line, '#' comments) after verifying it out-of-band
+    /// with the exporting installation. Anything else is refused
+    /// before decryption.
+    /// </summary>
+    internal static void RequireTrustedSigningKey(string fingerprint)
+    {
+        var normalized = NormalizeFingerprint(fingerprint);
+        if (normalized.Length == 0)
+            throw new CryptographicException("The STEI package carries no signing key fingerprint.");
+        if (TrustedSigningFingerprints().Contains(normalized))
+            return;
+        _ = SecurityAuditLog.WriteAsync(
+            AppState.CurrentCompanyCode ?? string.Empty,
+            AppState.CurrentUser?.Id, DataExchangeGuard.CurrentUserName(),
+            SecurityAuditLog.DataImportDenied,
+            $"operation=STEI package | untrusted signing key fingerprint={normalized} refused (self-signed packages are not accepted)");
+        throw new CryptographicException(
+            $"The STEI package was signed with an untrusted key (fingerprint {normalized}). "
+            + "A package cannot vouch for its own signing key, so self-signed packages are refused. "
+            + "Import it on the installation that exported it, or verify the fingerprint with that installation "
+            + $"out-of-band and pin it in '{TrustedKeysPath}' (one fingerprint per line), then retry.");
+    }
+
+    internal static HashSet<string> TrustedSigningFingerprints()
+    {
+        var trusted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var local = SteiCrypto.LoadSigningKey();
+            trusted.Add(NormalizeFingerprint(
+                SteiCrypto.Fingerprint(SteiCrypto.ExportPublicKey(local))));
+        }
+        catch (Exception ex)
+        {
+            // No usable local key (e.g. DPAPI unavailable): pinned
+            // fingerprints can still authorize a package; without
+            // either, import fails closed in the caller.
+            AppHost.Logging?.LogError("SteiSvc.TrustedSigningFingerprints",
+                "Local STEI signing key could not be loaded for trust verification", ex);
+        }
+        try
+        {
+            if (File.Exists(TrustedKeysPath))
+                foreach (var line in File.ReadAllLines(TrustedKeysPath))
+                {
+                    var entry = line.Split('#')[0].Trim();
+                    if (entry.Length > 0)
+                        trusted.Add(NormalizeFingerprint(entry));
+                }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Logging?.LogError("SteiSvc.TrustedSigningFingerprints",
+                "STEI trusted-keys file could not be read", ex);
+        }
+        return trusted;
+    }
+
+    private static string NormalizeFingerprint(string? fingerprint)
+        => new((fingerprint ?? string.Empty)
+            .Where(Uri.IsHexDigit).Select(char.ToLowerInvariant).ToArray());
+
+    /// <summary>
+    /// Completeness validation for a full company package, run
+    /// before any row is written. Direct row insertion bypasses
+    /// the posting engines, so the package must prove the
+    /// companions posting would have produced:
+    ///   * every posted/reversed journal entry has lines and
+    ///     balances (debit = credit &gt; 0); no orphan journal lines;
+    ///   * every posted financial document (SAL/INV/POS/SRT,
+    ///     PUR/PRT) has lines, a linked posted balanced journal
+    ///     entry, a party-ledger row on the correct side when it
+    ///     names a party, and stock movements for stocked
+    ///     materials on its lines (service/non-stock lines need
+    ///     none);
+    ///   * posted stock documents (ENT/EXT/OPN, which have no GL
+    ///     by design) have lines and stock movements.
+    /// Draft documents need no companions — posting them in the
+    /// application creates the companions through the engines.
+    /// Returns one problem string per defect; empty = complete.
+    /// </summary>
+    internal static List<string> ValidateCompanyPackageCompleteness(
+        IReadOnlyDictionary<string, List<Dictionary<string, JsonElement>>> tables)
+    {
+        var problems = new List<string>();
+        List<Dictionary<string, JsonElement>> Rows(string table) =>
+            tables.TryGetValue(table, out var rows) ? rows : new();
+
+        static JsonElement? Cell(IReadOnlyDictionary<string, JsonElement> row, string column)
+        {
+            foreach (var pair in row)
+                if (string.Equals(pair.Key, column, StringComparison.OrdinalIgnoreCase))
+                    return pair.Value;
+            return null;
+        }
+        static string? Text(IReadOnlyDictionary<string, JsonElement> row, string column)
+        {
+            var value = Cell(row, column);
+            return value is null || value.Value.ValueKind == JsonValueKind.Null
+                ? null
+                : value.Value.ValueKind == JsonValueKind.String
+                    ? value.Value.GetString()
+                    : value.Value.ToString();
+        }
+        static decimal Amount(IReadOnlyDictionary<string, JsonElement> row, string column)
+        {
+            var value = Cell(row, column);
+            if (value is null) return 0m;
+            if (value.Value.ValueKind == JsonValueKind.Number
+                && value.Value.TryGetDecimal(out var number)) return number;
+            return value.Value.ValueKind == JsonValueKind.String
+                && decimal.TryParse(value.Value.GetString(), NumberStyles.Number,
+                    CultureInfo.InvariantCulture, out var text) ? text : 0m;
+        }
+        static bool Deleted(IReadOnlyDictionary<string, JsonElement> row)
+            => Text(row, "is_deleted") is "1" or "True" or "true";
+
+        // ---- journal integrity ----------------------------------
+        var journalLines = Rows("journal_entry_lines")
+            .GroupBy(row => Text(row, "journal_entry_id") ?? string.Empty,
+                StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+        var journalById = new Dictionary<string, Dictionary<string, JsonElement>>(
+            StringComparer.OrdinalIgnoreCase);
+        var balancedPostedJournals = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in Rows("journal_entries"))
+        {
+            var id = Text(entry, "journal_entry_id") ?? string.Empty;
+            if (id.Length > 0) journalById[id] = entry;
+            var status = Text(entry, "status");
+            if (status is not ("1" or "2")) continue; // draft: no lines required yet
+            if (!journalLines.TryGetValue(id, out var lines) || lines.Count == 0)
+            {
+                problems.Add($"Journal entry '{id}' is posted but the package carries no journal_entry_lines for it.");
+                continue;
+            }
+            var debit = lines.Sum(line => Amount(line, "debit"));
+            var credit = lines.Sum(line => Amount(line, "credit"));
+            if (debit <= 0m || Math.Abs(debit - credit) > 0.005m)
+                problems.Add($"Journal entry '{id}' does not balance in the package (debit {debit:N2}, credit {credit:N2}).");
+            else if (status == "1")
+                balancedPostedJournals.Add(id);
+        }
+        foreach (var orphanId in journalLines.Keys.Where(id => !journalById.ContainsKey(id)))
+            problems.Add($"journal_entry_lines reference journal entry '{orphanId}', which is not in the package.");
+
+        bool HasLinkedJournal(string docId, string docNo, string kind, string? journalDocNo)
+        {
+            foreach (var entry in Rows("journal_entries"))
+            {
+                var id = Text(entry, "journal_entry_id") ?? string.Empty;
+                if (!balancedPostedJournals.Contains(id)) continue;
+                var sourceId = Text(entry, "source_doc_id");
+                var sourceNo = Text(entry, "source_doc_no");
+                var sourceType = Text(entry, "source_doc_type");
+                if (string.Equals(sourceId, docId, StringComparison.OrdinalIgnoreCase)
+                    && (string.Equals(sourceNo, docNo, StringComparison.OrdinalIgnoreCase)
+                        || KindAliases(kind).Contains(sourceType ?? string.Empty)))
+                    return true;
+                if (!string.IsNullOrWhiteSpace(journalDocNo)
+                    && (string.Equals(Text(entry, "document_number"), journalDocNo, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(sourceNo, journalDocNo, StringComparison.OrdinalIgnoreCase)))
+                    return true;
+            }
+            return false;
+        }
+
+        static HashSet<string> KindAliases(string kind) => kind.ToUpperInvariant() switch
+        {
+            "SAL" or "INV" => new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "SAL", "INV" },
+            _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase) { kind }
+        };
+
+        // ---- materials / stock movements ------------------------
+        var materials = new Dictionary<string, Dictionary<string, JsonElement>>(
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var material in Rows("materials"))
+        {
+            var id = Text(material, "material_id") ?? Text(material, "id");
+            if (!string.IsNullOrWhiteSpace(id)) materials[id] = material;
+        }
+        var movementDocs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var table in new[] { "material_stock_movements", "stock_movements" })
+            foreach (var movement in Rows(table))
+            {
+                if (Deleted(movement)) continue;
+                var docNo = Text(movement, "document_no");
+                if (!string.IsNullOrWhiteSpace(docNo)) movementDocs.Add(docNo);
+            }
+
+        bool LineNeedsStock(Dictionary<string, JsonElement> line, string docLabel)
+        {
+            var materialId = Text(line, "material_id");
+            if (string.IsNullOrWhiteSpace(materialId) || materialId == "0")
+                return false;
+            if (!materials.TryGetValue(materialId, out var material))
+            {
+                problems.Add($"{docLabel} references material '{materialId}', which is not in the package.");
+                return false;
+            }
+            var isService = Text(material, "is_service") is "1" or "True" or "true";
+            var isStocked = Text(material, "is_stocked");
+            return !isService && isStocked is not ("0" or "False" or "false");
+        }
+
+        // A receipt-matched purchase invoice (or delivery-matched
+        // sales invoice) does not move stock itself: the linked
+        // receipt/delivery document did, under ITS document number.
+        // Accept movements carried by a document linked to this
+        // one (document_links target, or a line's source_doc_id).
+        bool HasLinkedStockMovements(
+            string docId, string kind, List<Dictionary<string, JsonElement>> lines)
+        {
+            var docNoById = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var table in new[] { "sales_documents", "purchase_documents" })
+                foreach (var row in Rows(table))
+                {
+                    var id = Text(row, "doc_id");
+                    var no = Text(row, "doc_no");
+                    if (!string.IsNullOrWhiteSpace(id) && !string.IsNullOrWhiteSpace(no))
+                        docNoById[id] = no;
+                }
+            foreach (var link in Rows("document_links"))
+            {
+                if (!string.Equals(Text(link, "target_doc_id"), docId, StringComparison.OrdinalIgnoreCase)
+                    || !KindAliases(kind).Contains(Text(link, "target_doc_kind") ?? string.Empty))
+                    continue;
+                var sourceId = Text(link, "source_doc_id");
+                if (sourceId is not null
+                    && docNoById.TryGetValue(sourceId, out var sourceNo)
+                    && movementDocs.Contains(sourceNo))
+                    return true;
+            }
+            foreach (var line in lines)
+            {
+                var sourceId = Text(line, "source_doc_id");
+                if (!string.IsNullOrWhiteSpace(sourceId)
+                    && docNoById.TryGetValue(sourceId, out var sourceNo)
+                    && movementDocs.Contains(sourceNo))
+                    return true;
+            }
+            return false;
+        }
+
+        // ---- documents ------------------------------------------
+        void ValidateDocuments(string table, string linesTable, bool salesSide)
+        {
+            var linesByDoc = Rows(linesTable)
+                .GroupBy(row => Text(row, "doc_id") ?? string.Empty,
+                    StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+            foreach (var doc in Rows(table))
+            {
+                if (Deleted(doc)) continue;
+                if (!string.Equals(Text(doc, "status"), "Posted", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var kind = (Text(doc, "doc_kind") ?? string.Empty).Trim().ToUpperInvariant();
+                var docId = Text(doc, "doc_id") ?? string.Empty;
+                var docNo = Text(doc, "doc_no") ?? docId;
+                var label = $"Posted document '{docNo}' ({kind}) in {table}";
+                var financial = salesSide
+                    ? kind is "SAL" or "INV" or "POS" or "SRT"
+                    : kind is "PUR" or "PRT";
+                var stockOnly = kind is "ENT" or "EXT" or "OPN";
+                if (!financial && !stockOnly) continue;
+
+                if (!linesByDoc.TryGetValue(docId, out var lines) || lines.Count == 0)
+                {
+                    problems.Add($"{label} has no lines in {linesTable} in the package.");
+                    continue;
+                }
+                if (lines.Any(line => LineNeedsStock(line, label))
+                    && !movementDocs.Contains(docNo)
+                    && !HasLinkedStockMovements(docId, kind, lines))
+                    problems.Add($"{label} has stocked material lines but no stock movements in the package.");
+                if (stockOnly) continue;
+
+                // Legacy zero-total history (preserved by backup
+                // restore) may have posted with no GL entry at all;
+                // the positive-total rule now blocks creating it.
+                if (Amount(doc, "grand_total") != 0m
+                    && !HasLinkedJournal(docId, docNo, kind, Text(doc, "journal_doc_no")))
+                    problems.Add($"{label} has no linked posted balanced journal entry in the package (GL companion missing).");
+
+                var partyId = Text(doc, "party_id");
+                var grandTotal = Amount(doc, "grand_total");
+                var deliveryReturn = string.Equals(
+                    Text(doc, "return_source_kind"), "DLV", StringComparison.OrdinalIgnoreCase);
+                if (string.IsNullOrWhiteSpace(partyId) || partyId == "0"
+                    || grandTotal == 0m || deliveryReturn)
+                    continue;
+                var debitSide = kind is "SAL" or "INV" or "POS" or "PRT";
+                var expected = grandTotal - Amount(doc, "withholding_amount");
+                var ledgerOk = Rows("party_ledger").Any(row =>
+                    KindAliases(kind).Contains(Text(row, "doc_kind") ?? string.Empty)
+                    && string.Equals(Text(row, "doc_id"), docId, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(Text(row, "party_id"), partyId, StringComparison.OrdinalIgnoreCase)
+                    && Math.Abs((debitSide ? Amount(row, "debit") : Amount(row, "credit"))
+                                - expected) <= 0.01m);
+                if (!ledgerOk)
+                    problems.Add($"{label} has no party_ledger row for party '{partyId}' of {expected:N2} in the package (ledger companion missing).");
+            }
+        }
+        ValidateDocuments("sales_documents", "sales_document_lines", salesSide: true);
+        ValidateDocuments("purchase_documents", "purchase_document_lines", salesSide: false);
+        return problems;
     }
 
     private static DbConnection CreateConnection(string provider, string connectionString)

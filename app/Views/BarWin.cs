@@ -91,6 +91,10 @@ public sealed class BarWin : BaseWin
         // window (owner search rule 2026-12-16).
         AttachEnterAction(_txtItemCode, PickMaterial);
         AttachEnterAction(_txtItemName, PickMaterial);
+        ContextualSearchRegistry.Register(_txtItemCode,
+            () => { PickMaterial(); return true; });
+        ContextualSearchRegistry.Register(_txtItemName,
+            () => { PickMaterial(); return true; });
 
         _btnPick.Click += (_, _) => PickMaterial();
         _txtItemCode.PreviewKeyDown += (_, e) =>

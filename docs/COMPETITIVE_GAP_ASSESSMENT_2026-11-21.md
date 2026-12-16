@@ -1077,7 +1077,7 @@ Critical quality rule: fix and stabilize existing financial and inventory workfl
 | WhatsApp report sharing | No accepted integration evidence | User-approved share/export workflow with privacy controls; no silent transmission of financial data | P3 |
 | Pivot/aggregate/chart reports | Reporting infrastructure exists | Reusable pivot engine, saved layouts, aggregation validation, chart drill-through and permission enforcement | P1 |
 | Administrative and HR approvals | Approval foundations exist in parity inventory; coverage needs verification | Configurable approval matrices, amount thresholds, delegation, escalation, separation of duties and immutable history | P1 |
-| 64-bit and concurrency | .NET 8 build exists; packaging/runtime profile needs verification | x64 packaging, asynchronous I/O, UI-thread isolation, bounded concurrency and performance benchmarks | P2 |
+| 64-bit and concurrency | .NET 8 build exists; pkg/runtime profile needs verification | x64 packaging, asynchronous I/O, UI-thread isolation, bounded concurrency and performance benchmarks | P2 |
 | Branch synchronization | Sync foundations need end-to-end verification | Offline-first outbox/inbox, conflict policies, idempotency keys, voucher/document reconciliation and observability | P1 |
 | Print templates and attachments | Print infrastructure exists; full metadata binding needs verification | Template versioning, user/company metadata, attachment rendering, PDF preview and deterministic output tests | P2 |
 | Delivery commissions/GPS | Delivery-related foundations need verification | Commission rules, route assignments, mobile sync, consent-aware location tracking and retention controls | P3 |

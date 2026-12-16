@@ -1099,6 +1099,16 @@ public static class DataGridTableBehavior
             return;
         }
 
+        // A centrally wired contextual-search cell editor owns
+        // Enter: unique match placed in place, none/multiple opens
+        // the entity search window, then CommitAndAdvance commits
+        // and moves horizontally. Window-wired cell suggestions
+        // keep this handler's commit+resolve Enter.
+        if (effectiveKey == Key.Enter && !ctrl && !alt
+            && ShouTech.App.Views.ContextualSearchRegistry.OwnsEnter(
+                Keyboard.FocusedElement as DependencyObject))
+            return;
+
         var navigationKey = effectiveKey is Key.Left or Key.Right or Key.Up or Key.Down
             or Key.Home or Key.End or Key.PageUp or Key.PageDown or Key.Enter;
 
@@ -1377,6 +1387,18 @@ public static class DataGridTableBehavior
 
         var cell = FindParent<DataGridCell>(textBox);
         return cell != null && ReferenceEquals(FindParent<DataGrid>(cell), grid);
+    }
+
+    /// <summary>Commits the current cell/row edit and moves to the
+    /// next editable cell in reading order — the Enter advance,
+    /// exposed for centrally wired contextual-search cell editors
+    /// after a unique match or picker choice is placed.</summary>
+    public static void CommitAndAdvance(
+        DataGrid grid, object? originItem, DataGridColumn? originColumn, int direction = 1)
+    {
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+        MoveToNextEditableCell(grid, originItem, originColumn, edit: true, direction);
     }
 
     /// <summary>

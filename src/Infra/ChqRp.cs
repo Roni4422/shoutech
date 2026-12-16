@@ -137,6 +137,7 @@ public sealed class ChequeRepository : IChequeRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.ChequesTable, cheque.Id.ToString("D"));
             // Re-validate the current status inside the transaction.
             string? current;
             await using (var check = CreateCommand(connection, transaction,
@@ -357,6 +358,7 @@ public sealed class ChequeRepository : IChequeRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.ChequesTable, cheque.Id.ToString("D"));
             // Re-read the stored row inside the transaction: company
             // isolation + status/direction/amount are the database's
             // truth, never the caller's possibly stale copy.
@@ -463,6 +465,7 @@ public sealed class ChequeRepository : IChequeRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            DocArchive.GuardMutation(connection, transaction, _provider, companyId, DocArchive.ChequesTable, cheque.Id.ToString("D"));
             // Re-read the stored row inside the transaction: company
             // isolation + status/direction are the database's truth,
             // never the caller's possibly stale copy.

@@ -13,7 +13,7 @@
      in memory by the program), deletes the plaintext, strips
      symbols/source/dev artifacts, and audits fail-closed. Runs the
      licensed obfuscator when SHOUTECH_OBFUSCATOR_CMD is set.
-  4. Compiles packaging/ShouTech.iss with Inno Setup 6 (ISCC.exe).
+  4. Compiles pkg/ShouTech.iss with Inno Setup 6 (ISCC.exe).
   5. Optionally Authenticode-signs every first-party exe/dll and the
      setup exe (-Sign; requires the vendor certificate, thumbprint
      in the SHOUTECH_SIGN_CERT_THUMBPRINT environment variable).
@@ -21,7 +21,7 @@
      build cannot silently ship unprotected code.
 
   Run from the repository root on Windows:
-    powershell -ExecutionPolicy Bypass -File packaging\build-installer.ps1
+    powershell -ExecutionPolicy Bypass -File pkg\build-installer.ps1
 #>
 [CmdletBinding()]
 param(
@@ -85,11 +85,11 @@ if ($IncludeDeviceIdentity) {
 # The installer must show the EULA, and a sale build must not ship
 # the bracketed drafting template as if it were final legal text.
 $eulaPath = Join-Path $PSScriptRoot 'EULA.txt'
-if (-not (Test-Path $eulaPath)) { throw 'packaging/EULA.txt is missing; the installer license page cannot be built.' }
+if (-not (Test-Path $eulaPath)) { throw 'pkg/EULA.txt is missing; the installer license page cannot be built.' }
 $eulaText = Get-Content $eulaPath -Raw
 if ($eulaText -match '\[[^\]]+\]') {
     if (-not $AllowTemplateEula) {
-        throw 'packaging/EULA.txt still contains bracketed template items. Complete the lawyer-approved vendor/jurisdiction/commercial text before a customer build, or pass -AllowTemplateEula for an internal test build only.'
+        throw 'pkg/EULA.txt still contains bracketed template items. Complete the lawyer-approved vendor/jurisdiction/commercial text before a customer build, or pass -AllowTemplateEula for an internal test build only.'
     }
     Write-Warning 'Building with the template EULA (-AllowTemplateEula). Internal test only; not for sale or customer delivery.'
 }
@@ -222,4 +222,4 @@ if ($Sign) {
 & $iscc @isccArgs (Join-Path $PSScriptRoot 'ShouTech.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
 
-Write-Host "Installer written to packaging\output\ShouTech-ERP-Setup-$Version.exe"
+Write-Host "Installer written to pkg\output\ShouTech-ERP-Setup-$Version.exe"

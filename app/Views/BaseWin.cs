@@ -134,6 +134,7 @@ public abstract class BaseWin : Window
 
         PreviewKeyDown += OnHelpPreviewKeyDown;
         PreviewKeyDown += OnInfoPreviewKeyDown;
+        KeyDown += OnInfoKeyDown;
         PreviewKeyDown += OnShortcutPreviewKeyDown;
         ContextMenuOpening += OnCentralContextMenuOpening;
         Loaded += OnBaseLoaded;
@@ -181,13 +182,24 @@ public abstract class BaseWin : Window
         if (e.Key != Key.F9 || e.IsRepeat || this is InfoWin || this is HelpWin)
             return;
 
-        // A designated lookup field owns F9 (its contextual search);
-        // only otherwise does F9 open the Information window.
+        // A designated lookup field owns F9 (its contextual search).
         if (ContextualSearchRegistry.TryOpen(Keyboard.FocusedElement as DependencyObject))
         {
             e.Handled = true;
             return;
         }
+        // Otherwise F9 is NOT swallowed here: the tunnel continues
+        // to the focused field/cell, whose own F9 handler (barcode
+        // material pick, report material filter, grid editor) must
+        // run first. Only when nobody handled it does the bubble
+        // handler below open the Information window.
+    }
+
+    private void OnInfoKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F9 || e.IsRepeat || e.Handled
+            || this is InfoWin || this is HelpWin)
+            return;
 
         e.Handled = true;
         try
@@ -709,6 +721,7 @@ public abstract class BaseWin : Window
         var label = new TextBlock
         {
             Text = T(key),
+            Tag = key,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             Margin = FormLabelMargin
@@ -1415,6 +1428,11 @@ public abstract class BaseWin : Window
                 }
             }
 
+            // Do not descend into item containers: their rows/cells are
+            // template-generated (TemplatedParent != null, never form
+            // labels) and a realized grid can hold thousands of them.
+            if (current is DataGrid or TreeView or ListBox)
+                continue;
             var childCount = VisualTreeHelper.GetChildrenCount(current);
             for (var i = childCount - 1; i >= 0; i--)
                 pending.Push(VisualTreeHelper.GetChild(current, i));
@@ -1510,6 +1528,12 @@ public abstract class BaseWin : Window
                 ApplyTypeScale(label);
             }
 
+            // Prune item containers: everything inside a grid/tree/list
+            // is template-generated and skipped by the checks above, so
+            // walking its realized rows/cells is pure cost (Dec-16
+            // regression: central passes now run in every window).
+            if (current is DataGrid or TreeView or ListBox)
+                continue;
             var childCount = VisualTreeHelper.GetChildrenCount(current);
             for (var i = childCount - 1; i >= 0; i--)
                 pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
@@ -1813,6 +1837,10 @@ public abstract class BaseWin : Window
         AttachGridSearch(this);
         ApplyLocalizedText();
         ApplyAutomationNames(this);
+        // Contextual search in EVERY window: designated lookup
+        // fields (customer/material/account/...) that the window
+        // did not wire itself get the central F9/Enter behaviour.
+        ContextualSearchAutoWire.AttachWindow(this);
         ApplyPrimaryButtonConvention();
         EnsureBottomCloseBar();
         ApplyButtonMinimum();
@@ -1906,14 +1934,37 @@ public abstract class BaseWin : Window
             VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
             ScrollViewer.SetCanContentScroll(grid, true);
             AttachInitialRowSelection(grid);
+            // Designated schedule cells (account/material/party/
+            // warehouse columns) get contextual search centrally;
+            // a window's own cell wiring registers first and wins.
+            grid.PreparingCellForEdit -= OnGridPreparingCellForEdit;
+            grid.PreparingCellForEdit += OnGridPreparingCellForEdit;
+        }
+    }
+
+    private void OnGridPreparingCellForEdit(
+        object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        try
+        {
+            ContextualSearchAutoWire.AttachGridCell(this, (DataGrid)sender!, e);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                $"{GetType().Name}.ContextualSearchGridCell");
         }
     }
 
     private static void CollectGrids(
         DependencyObject root, List<DataGrid> grids, HashSet<DataGrid> seen, bool visual)
     {
-        if (root is DataGrid grid && seen.Add(grid))
-            grids.Add(grid);
+        if (root is DataGrid grid)
+        {
+            if (seen.Add(grid))
+                grids.Add(grid);
+            return; // never walk a grid's realized rows/cells
+        }
 
         if (visual)
         {
@@ -2069,6 +2120,8 @@ public abstract class BaseWin : Window
                 continue;
             if (node is Button button)
                 into.Add(button);
+            if (node is DataGrid or TreeView or ListBox)
+                continue;
             CollectButtons(node, into);
         }
     }

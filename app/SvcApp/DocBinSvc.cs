@@ -1093,9 +1093,9 @@ public static class DocBinSvc
         ApplyStockMirrors(c, tx, doc, kindCode, invert: true, $"BIN:NEUTRALIZE {eventId:D}", actor);
         var taxMirrorKind = MirrorTaxRows(c, tx, doc, kindCode, actor);
         // Commission mirrors in the same bin transaction: a binned
-        // invoice must not keep paying its rep, and a binned return
-        // must not keep clawing back.
-        if (kindCode is "SAL" or "SRT")
+        // invoice or POS sale must not keep paying its rep, and a
+        // binned return must not keep clawing back.
+        if (kindCode is "SAL" or "POS" or "SRT")
             CommRepository.MirrorForBinAsync(c, tx, ProviderName, Company,
                 kindCode, doc.DocId, doc.DocNo, eventId, actor).GetAwaiter().GetResult();
         return (firstClone, taxMirrorKind);
@@ -1117,7 +1117,7 @@ public static class DocBinSvc
             firstClone, $"BIN:REINSTATE {eventId:D}");
         ApplyStockMirrors(c, tx, doc, kindCode, invert: false, $"BIN:REINSTATE {eventId:D}", actor);
         ReinstateTaxRows(c, tx, doc, openEvent.Note, actor);
-        if (kindCode is "SAL" or "SRT")
+        if (kindCode is "SAL" or "POS" or "SRT")
             CommRepository.MirrorForBinRestoreAsync(c, tx, ProviderName, Company,
                 doc.DocId, doc.DocNo, openEvent.Id, actor).GetAwaiter().GetResult();
     }

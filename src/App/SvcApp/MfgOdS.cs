@@ -45,6 +45,10 @@ public sealed class MfgOrderService
 
     public async Task<Guid> SaveDraftAsync(string companyId, MfgOrder order, string userId, CancellationToken cancellationToken = default)
     {
+        // Ordinary CRUD is gated too, not only posting/execution: a new
+        // draft (no document number yet) needs ORDER.CREATE, editing an
+        // existing draft needs ORDER.UPDATE.
+        RequirePermission(order is { DocNo: > 0 } ? "MFG.ORDER.UPDATE" : "MFG.ORDER.CREATE");
         RequireCompany(companyId);
         Validate(order);
         await _repository.SaveDraftAsync(companyId, order, RequireUser(userId), cancellationToken).ConfigureAwait(false);

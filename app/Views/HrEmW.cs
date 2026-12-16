@@ -92,6 +92,7 @@ public sealed class HrEmployeeWin : BaseWin
     private readonly Button _closeButton = new();
 
     private Guid? _selectedId;
+    private CardSerialNavigator<HrEmployee>? _nav;
 
     public HrEmployeeWin()
     {
@@ -243,6 +244,34 @@ public sealed class HrEmployeeWin : BaseWin
         Grid.SetColumn(right, 1);
         content.Children.Add(right);
 
+        // Central serial number bar (owner rule): search-only
+        // serial, last+1 preview on a new employee, first/prev-10/
+        // prev/next/next-10/last arrows at the reading-direction
+        // end — the BaseWin navigator every card carries. The
+        // serial is the position in employee-code order; the
+        // employee code field itself stays the persisted identity.
+        _nav = CreateCardNavigator<HrEmployee>(
+            async () => _service is { } service
+                ? (await service.GetEmployeesAsync(CurrentCompanyCode))
+                    .OrderBy(e => e.EmployeeCode, StringComparer.OrdinalIgnoreCase).ToList()
+                : throw new InvalidOperationException(T("Hr.ServiceUnavailable")),
+            employee => employee.Id, employee => employee.EmployeeCode, () => _selectedId,
+            async employee =>
+            {
+                var row = _employees.FirstOrDefault(e => e.Id == employee.Id);
+                if (row is null)
+                {
+                    await RefreshAsync();
+                    row = _employees.FirstOrDefault(e => e.Id == employee.Id);
+                }
+                if (row is not null)
+                {
+                    _grid.SelectedItem = row;
+                    _grid.ScrollIntoView(row);
+                }
+            });
+        DockPanel.SetDock(_nav.Bar, Dock.Top);
+        root.Children.Add(_nav.Bar);
         root.Children.Add(content);
         Content = root;
         ApplyLocalizedText();
@@ -263,7 +292,7 @@ public sealed class HrEmployeeWin : BaseWin
         {
             if (_service is null) { _statusBar.Text = T("Hr.ServiceUnavailable"); return; }
             var rows = await _service.GetEmployeesAsync(CurrentCompanyCode);
-            _employees.Clear(); _employees.AddRange(rows);
+            _employees.Clear(); _employees.AddRange(rows.OrderBy(e => e.EmployeeCode, StringComparer.OrdinalIgnoreCase));
             _grid.ItemsSource = null; _grid.ItemsSource = _employees;
             _reportsTo.ItemsSource = _employees;
             var departments = await _service.GetDepartmentsAsync(CurrentCompanyCode);
@@ -276,6 +305,7 @@ public sealed class HrEmployeeWin : BaseWin
             _structures.Clear(); _structures.AddRange(structures.Where(s => s.IsActive));
             _assignStructure.ItemsSource = _structures;
             _statusBar.Text = Tf("Hr.StatusLine", _employees.Count);
+            _ = _nav?.RefreshAsync();
             if (_selectedId is Guid id && _employees.Any(e => e.Id == id))
                 await ShowAssignmentInfoAsync(id);
         }
@@ -330,6 +360,7 @@ public sealed class HrEmployeeWin : BaseWin
         _userId.Text = e.UserId ?? string.Empty;
         _notes.Text = e.Notes ?? string.Empty;
         _ = ShowAssignmentInfoAsync(e.Id);
+        _ = _nav?.RefreshAsync();
     }
 
     private void ClearEditor()
@@ -345,6 +376,7 @@ public sealed class HrEmployeeWin : BaseWin
         _dateOfBirth.SelectedDate = null; _terminationDate.SelectedDate = null;
         _hireDate.SelectedDate = DateTime.Today;
         _assignmentInfo.Text = string.Empty;
+        _ = _nav?.RefreshAsync();
         _ = PrefillNextCodeAsync();
     }
 
