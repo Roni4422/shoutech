@@ -1289,6 +1289,7 @@ public sealed class OptWin : BaseWin
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var label = new TextBlock
         {
+            Tag = key,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(2, 1, 2, 1)
         };

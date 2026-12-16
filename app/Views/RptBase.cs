@@ -471,6 +471,8 @@ public abstract class RptBase : BaseWin
                     _ = RefreshAndSelectFirstAsync();
                 }
                 lookup.Click += (_, _) => PickAndShow();
+                ContextualSearchRegistry.Register(materialFilter,
+                    () => { PickAndShow(); return true; });
                 var picker = new DockPanel();
                 DockPanel.SetDock(lookup, Dock.Right);
                 picker.Children.Add(lookup);

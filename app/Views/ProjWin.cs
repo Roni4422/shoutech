@@ -59,6 +59,7 @@ public sealed class ProjWin : BaseWin
     private readonly Button _closeButton = new();
 
     private Guid? _selectedId;
+    private CardSerialNavigator<Project>? _nav;
     private Guid? _selectedTaskId;
 
     public ProjWin()
@@ -218,6 +219,32 @@ public sealed class ProjWin : BaseWin
         Grid.SetColumnSpan(taskPanel, 2);
         content.Children.Add(taskPanel);
 
+        // Central serial number bar (owner rule): search-only
+        // serial, last+1 preview on a new project, first/prev-10/
+        // prev/next/next-10/last arrows at the reading-direction
+        // end — the BaseWin navigator every card carries.
+        _nav = CreateCardNavigator<Project>(
+            async () => _service is { } service
+                ? (await service.GetAllAsync(CurrentCompanyCode))
+                    .OrderBy(p => p.Code, StringComparer.OrdinalIgnoreCase).ToList()
+                : throw new InvalidOperationException(T("Projects.ServiceUnavailable")),
+            project => project.Id, project => project.Code, () => _selectedId,
+            async project =>
+            {
+                var row = _projects.FirstOrDefault(p => p.Id == project.Id);
+                if (row is null)
+                {
+                    await RefreshAsync();
+                    row = _projects.FirstOrDefault(p => p.Id == project.Id);
+                }
+                if (row is not null)
+                {
+                    _grid.SelectedItem = row;
+                    _grid.ScrollIntoView(row);
+                }
+            });
+        DockPanel.SetDock(_nav.Bar, Dock.Top);
+        root.Children.Add(_nav.Bar);
         root.Children.Add(content);
         Content = root;
         ApplyLocalizedText();
@@ -249,10 +276,11 @@ public sealed class ProjWin : BaseWin
             }
             var rows = await _service.GetAllAsync(CurrentCompanyCode);
             _projects.Clear();
-            _projects.AddRange(rows);
+            _projects.AddRange(rows.OrderBy(p => p.Code, StringComparer.OrdinalIgnoreCase));
             _grid.ItemsSource = null;
             _grid.ItemsSource = _projects;
             UpdateStatusBar();
+            _ = _nav?.RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -277,6 +305,7 @@ public sealed class ProjWin : BaseWin
         _notes.Text = project.Notes ?? string.Empty;
         ClearTaskEditor();
         await LoadTasksAsync();
+        _ = _nav?.RefreshAsync();
     }
 
     private async Task LoadTasksAsync()
@@ -435,6 +464,7 @@ public sealed class ProjWin : BaseWin
         _taskGrid.ItemsSource = null;
         ClearTaskEditor();
         UpdateStatusBar();
+        _ = _nav?.RefreshAsync();
     }
 
     private void ClearTaskEditor()
