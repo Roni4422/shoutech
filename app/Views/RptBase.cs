@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Input;
 using ShouTech.App.Configuration;
 using ShouTech.App.Interaction;
 using ShouTech.App.Reporting;
@@ -222,6 +223,7 @@ public abstract class RptBase : BaseWin
                 }
                 finally { extra.IsEnabled = true; }
             };
+            extra.Tag = action.LabelKey;
             _extraButtons.Add((extra, action.LabelKey));
         }
 
@@ -401,14 +403,12 @@ public abstract class RptBase : BaseWin
                     ToolTip = T("Inventory.SearchMaterial")
                 };
                 lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                lookup.Click += (_, _) =>
+                void PickAndShow()
                 {
                     var material = SerWin.PickMaterial(this, materialFilter.Text);
                     if (material == null)
                         return;
-
-                    var name = material.Name;
-                    materialFilter.Text = $"{material.Code} - {name}";
+                    materialFilter.Text = $"{material.Code} - {material.Name}";
                     materialFilter.Tag = material.Code;
                     _highlightValue = material.Code;
                     _ = RefreshAndSelectFirstAsync();
@@ -439,6 +439,18 @@ public abstract class RptBase : BaseWin
                 filterCell = picker;
             }
 
+            if (flt.Kind != RptFltKind.Material)
+            {
+                // Enter in any report filter runs the report
+                // (Business Central list-filter pattern).
+                input.PreviewKeyDown += async (_, e) =>
+                {
+                    if (e.Key != Key.Enter)
+                        return;
+                    e.Handled = true;
+                    await RefreshAsync();
+                };
+            }
             AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             AttachFilterEnter(input, flt.Kind == RptFltKind.Material);
@@ -659,6 +671,25 @@ public abstract class RptBase : BaseWin
 
     private Dictionary<string, bool> _visibility = new(StringComparer.Ordinal);
     private List<RptCol> _orderedAll = new();
+
+    private async Task RefreshAndSelectAsync(string code)
+    {
+        await RefreshAsync();
+        if (_data == null || string.IsNullOrWhiteSpace(code))
+            return;
+        var row = _data.Rows.FirstOrDefault(r => r.Values.Any(v =>
+            string.Equals(Convert.ToString(v, CultureInfo.InvariantCulture),
+                code, StringComparison.OrdinalIgnoreCase)));
+        if (row == null)
+            return;
+        _grid.SelectedItem = row;
+        _grid.ScrollIntoView(row);
+        var column = _grid.Columns.FirstOrDefault(
+            c => c.Visibility == Visibility.Visible);
+        if (column != null)
+            _grid.CurrentCell = new DataGridCellInfo(row, column);
+        _grid.Focus();
+    }
 
     private void BindGrid()
     {

@@ -107,8 +107,12 @@ public static class DlgSvc
                 ShowInTaskbar = false,
                 SizeToContent = SizeToContent.WidthAndHeight,
                 MinWidth = 360,
-                MaxWidth = 600
+                MaxWidth = 600,
+                // Dialog follows the owner's language direction
+                // (RTL Arabic mirrors buttons/glyph like Win11).
+                FlowDirection = owner?.FlowDirection ?? FlowDirection.LeftToRight
             };
+            AutomationProperties.SetName(window, title);
             window.SetResourceReference(Control.BackgroundProperty, "DialogSurfaceBrush");
             window.SetResourceReference(Control.ForegroundProperty, "TextBrush");
 
@@ -129,6 +133,7 @@ public static class DlgSvc
                 {
                     Content = T(key, fallback),
                     MinWidth = 88,
+                    MinHeight = VisuId.ControlHeight,
                     Margin = new Thickness(8, 0, 0, 0),
                     IsDefault = isDefault,
                     IsCancel = choice == Choice.Cancel ||
@@ -169,6 +174,10 @@ public static class DlgSvc
                 Kind.Warning => "WarningBrush",
                 _ => "AccentPrimary"
             });
+            // Decorative glyph: hidden from UI Automation so screen
+            // readers announce the message, not a private-use char.
+            glyph.Focusable = false;
+            AutomationProperties.SetName(glyph, string.Empty);
             body.Children.Add(glyph);
             var text = new TextBlock
             {
@@ -178,6 +187,8 @@ public static class DlgSvc
                 VerticalAlignment = VerticalAlignment.Center
             };
             text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            AutomationProperties.SetName(text, message);
+            AutomationProperties.SetLiveSetting(text, AutomationLiveSetting.Assertive);
             Grid.SetColumn(text, 1);
             body.Children.Add(text);
             root.Children.Add(body);

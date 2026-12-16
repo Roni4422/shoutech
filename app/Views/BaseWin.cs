@@ -237,6 +237,13 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 FocusNextRegion(shift);
             }
+            else if (ctrl && key == Key.W && !alt)
+            {
+                // Windows/Office window-close chord; OnClosing still
+                // runs, so the dirty-cancel confirmation is honored.
+                e.Handled = true;
+                Close();
+            }
             else if (alt && key == Key.X)
             {
                 e.Handled = true;
@@ -1641,7 +1648,8 @@ public abstract class BaseWin : Window
             // localized UI Automation name, not only buttons/menus.
             if (current is ButtonBase or MenuItem or TextBoxBase or ComboBox
                 or DatePicker or ListBox or TreeView or DataGrid or TabControl
-                or Slider or PasswordBox)
+                or Slider or PasswordBox or CheckBox or RadioButton
+                or ToggleButton or ListView)
             {
                 var existing = AutomationProperties.GetName(current);
                 var generated = current.GetValue(GeneratedAutomationNameProperty) as string;
@@ -1739,6 +1747,7 @@ public abstract class BaseWin : Window
         ApplyPrimaryButtonConvention();
         EnsureBottomCloseBar();
         ApplyButtonMinimum();
+        FocusFirstFieldIfUnfocused();
         HookLanguageChanged();
         // Owner rule (2026-11-24): a saved user geometry WINS — the
         // 50% work-area cap is the FIRST-OPEN default only, so the
@@ -1933,6 +1942,88 @@ public abstract class BaseWin : Window
             if (node is Button button)
                 into.Add(button);
             CollectButtons(node, into);
+        }
+    }
+
+    // ================================================================
+    // GUARANTEED BOTTOM CLOSE (all-menus audit 2026-12-16)
+    //
+    // Owner live-run finding: some windows (every RptBase report,
+    // BarWin, BcdDesWin, JrnWin, ...) shipped with no Close button
+    // and no basic bottom bar. Microsoft dialog/window guidance:
+    // every window carries a visible, reachable close affordance in
+    // its bottom command area, Esc cancels modal windows, and the
+    // caption X is never the only way out. Centrally: if no button
+    // already closes/cancels the window, one localized Close button
+    // joins the bottom-most action panel; a window with no action
+    // panel gets a bottom command bar wrapped under its content.
+    // ================================================================
+
+    /// <summary>True for an action key whose verb closes the window
+    /// (Common.Close, Common.Cancel, ...). Pure seam for tests.</summary>
+    internal static bool IsCloseActionKey(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return false;
+        var dot = key.LastIndexOf('.');
+        var segment = dot >= 0 ? key[(dot + 1)..] : key;
+        return segment is "Close" or "Cancel";
+    }
+
+    private bool HasCloseButton()
+    {
+        var buttons = new List<Button>();
+        CollectButtons(this, buttons);
+        var closeText = T("Common.Close");
+        var cancelText = T("Common.Cancel");
+        return buttons.Any(b => b.IsCancel
+            || IsCloseActionKey(ActionKey(b))
+            || (b.Content is string text
+                && (string.Equals(text, closeText, StringComparison.Ordinal)
+                    || string.Equals(text, cancelText, StringComparison.Ordinal))));
+    }
+
+    // Microsoft form guidance: a window opens with keyboard focus on
+    // its first input, not nowhere (Tab then starts mid-form). Only
+    // when nothing claimed focus yet, so windows that focus a field
+    // or grid themselves in their own Loaded handler still win --
+    // theirs runs after this base handler.
+    private void FocusFirstFieldIfUnfocused()
+    {
+        try
+        {
+            if (Keyboard.FocusedElement is FrameworkElement focused
+                && focused != this && IsDescendantOf(focused, this))
+                return;
+            if (Content is not DependencyObject content)
+                return;
+            UIElement? first = null;
+            var pending = new Stack<DependencyObject>();
+            pending.Push(content);
+            while (pending.Count > 0 && first == null)
+            {
+                var current = pending.Pop();
+                if (current is TextBoxBase or ComboBox or DatePicker
+                        or DataGrid or PasswordBox
+                    && current is UIElement input
+                    && input.Focusable && input.IsEnabled && input.IsVisible)
+                    first = input;
+                else
+                {
+                    var children = LogicalTreeHelper.GetChildren(current)
+                        .OfType<DependencyObject>().ToList();
+                    for (var i = children.Count - 1; i >= 0; i--)
+                        pending.Push(children[i]);
+                }
+            }
+            first?.Focus();
+            if (first is TextBox box)
+                box.SelectAll();
+        }
+        catch (Exception exFocus)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exFocus, "BaseWin.FocusFirstFieldIfUnfocused");
         }
     }
 
@@ -2324,7 +2415,10 @@ public abstract class BaseWin : Window
             ApplyAutomationNames(this);
             RelocalizeOverflowMenus();
             if (_centralCloseButton != null)
+            {
                 _centralCloseButton.Content = T("Common.Close");
+                AutomationProperties.SetName(_centralCloseButton, T("Common.Close"));
+            }
             OnLanguageChanged();
         }));
         loc.LanguageChanged += _langHandler;
