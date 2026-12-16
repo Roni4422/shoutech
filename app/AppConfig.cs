@@ -511,7 +511,10 @@ namespace ShouTech.App.Configuration
 
     public class PasswordPolicySettings
     {
-        public int MinLength { get; set; } = 8;
+        // Owner decision: a password is 4 characters, letters,
+        // digits, symbols, or any mix - the default must allow
+        // that composition (no character class required below).
+        public int MinLength { get; set; } = 4;
         public int MaxLength { get; set; } = 128;
         public bool RequireUppercase { get; set; }
         public bool RequireLowercase { get; set; }
