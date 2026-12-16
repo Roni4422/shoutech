@@ -1539,6 +1539,7 @@ public static class RptQuery
             sql = sql.Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal);
         return await QueryAsync(sql, ct,
             ("$company", Company),
+            ("$asOf", DateStart(asOf)),
             ("$asOfText", FmtDate(asOf)));
     }
 
