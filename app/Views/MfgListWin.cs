@@ -26,6 +26,8 @@ public sealed class MfgListWin : BaseWin
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
 
     private readonly DataGrid _grid = new();
+    private readonly TextBox _search = new() { Name = "OrderSearch" };
+    private readonly TextBlock _searchLabel = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _openButton = new();
     private readonly Button _newButton = new();
@@ -67,7 +69,7 @@ public sealed class MfgListWin : BaseWin
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_openButton, "MfgOrders.Open");
         StyleButton(_newButton, "Common.New");
@@ -90,6 +92,19 @@ public sealed class MfgListWin : BaseWin
         DockPanel.SetDock(barBorder, Dock.Bottom);
         root.Children.Add(barBorder);
 
+        var searchBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        _searchLabel.VerticalAlignment = VerticalAlignment.Center;
+        _searchLabel.Margin = new Thickness(0, 0, 8, 0);
+        _search.MinWidth = 240;
+        // Enter searches: next matching order row is selected and
+        // scrolled into view (selected-row color); Enter again wraps.
+        F2Ui.OnEnter(_search, () => F2Ui.JumpToMatch(_grid, _orders, _search.Text,
+            o => $"{o.DocNo} {o.ItemCode} {o.ItemName} {o.Status}"));
+        searchBar.Children.Add(_searchLabel);
+        searchBar.Children.Add(_search);
+        DockPanel.SetDock(searchBar, Dock.Top);
+        root.Children.Add(searchBar);
+
         ConfigureGrid(_grid);
         _grid.Columns.Add(TextCol("MfgOrder.OrderNo", nameof(MfgOrder.DocNo), 90, center: true));
         _grid.Columns.Add(TextCol("MfgOrder.Date", nameof(MfgOrder.DocDate), 100, center: true));
@@ -109,6 +124,7 @@ public sealed class MfgListWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("MfgOrders.ListTitle");
+        _searchLabel.Text = T("Common.Search");
         foreach (var (column, key) in _headers)
             column.Header = T(key);
         foreach (var b in new[] { _openButton, _newButton, _refreshButton, _closeButton })

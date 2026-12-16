@@ -90,7 +90,7 @@ public sealed class MfgPlanWin : BaseWin
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_runButton, "MfgPlan.Run");
         StyleButton(_convertPlannedButton, "MfgPlan.ConvertPlanned");
@@ -166,6 +166,9 @@ public sealed class MfgPlanWin : BaseWin
         feasRow.Children.Add(_feasibilityQty);
         StyleButton(_checkButton, "MfgPlan.Check");
         _checkButton.Click += async (_, _) => await CheckFeasibilityAsync();
+        // Enter in material/qty runs the feasibility check.
+        F2Ui.OnEnter(_feasibilityMaterial, () => _ = CheckFeasibilityAsync());
+        F2Ui.OnEnter(_feasibilityQty, () => _ = CheckFeasibilityAsync());
         feasRow.Children.Add(_checkButton);
         _feasibilityVerdict.Margin = new Thickness(12, 0, 0, 0);
         _feasibilityVerdict.VerticalAlignment = VerticalAlignment.Center;

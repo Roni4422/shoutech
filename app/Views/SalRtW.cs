@@ -109,6 +109,7 @@ public sealed class SalesReturnWin : BaseWin
         F2Ui.StyleButton(_postButton, "SalesReturn.PostReturn");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _loadButton.Click += (_, _) => LoadSource();
+        AttachEnterAction(_invoiceNo, LoadSource);
         _addLineButton.Click += (_, _) => AddWalkInLine();
         _inspectButton.Click += (_, _) => RecordInspection();
         _approveButton.Click += (_, _) => DecideApproval(approve: true);
@@ -298,8 +299,15 @@ public sealed class SalesReturnWin : BaseWin
         try
         {
             var lang = App.CurrentLanguageCode;
-            _reasonPicker.ItemsSource = SrtRepo.ListReasons()
+            var selectedCode = CurrentReason?.Code;
+            var items = SrtRepo.ListReasons()
                 .Select(r => new ReasonItem(r, r.DisplayName(lang))).ToList();
+            _reasonPicker.ItemsSource = items;
+            // Re-localizing must not drop the chosen reason; a new
+            // window starts on the first reason instead of none.
+            _reasonPicker.SelectedItem =
+                items.FirstOrDefault(i => i.Reason.Code == selectedCode)
+                ?? items.FirstOrDefault();
         }
         catch (Exception ex)
         {
@@ -391,6 +399,7 @@ public sealed class SalesReturnWin : BaseWin
             UpdateTotals();
             UpdateWorkflowButtons();
             _statusBar.Text = $"{_rows.Count}";
+            SelectFirstGridRow(_grid);
         }
         catch (Exception ex)
         {
@@ -435,6 +444,7 @@ public sealed class SalesReturnWin : BaseWin
             UpdateTotals();
             UpdateWorkflowButtons();
             _statusBar.Text = $"{_rows.Count}";
+            SelectFirstGridRow(_grid);
         }
         catch (Exception ex)
         {
@@ -462,11 +472,13 @@ public sealed class SalesReturnWin : BaseWin
 
     private void AddWalkInLine()
     {
-        _rows.Add(new ReturnRow
+        var row = new ReturnRow
         {
             LineNo = _rows.Count + 1,
             Condition = CurrentReason?.DefaultCondition ?? "Good"
-        });
+        };
+        _rows.Add(row);
+        SelectGridRow(_grid, row);
         UpdateWorkflowButtons();
     }
 

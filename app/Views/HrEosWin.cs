@@ -115,6 +115,8 @@ public sealed class HrEosWin : BaseWin
 
         var form = CreateFormGrid(1);
         AddFormField(_labels, form, 0, 0, "Hr.SettlementNo", _settlementNo);
+        F2Ui.OnEnter(_settlementNo, () => F2Ui.JumpToMatch(_grid, _rows, _settlementNo.Text,
+            r => $"{r.SettlementNo} {r.EmployeeName}"));
         AddFormField(_labels, form, 1, 0, "Hr.Employee", _employee);
         AddFormField(_labels, form, 2, 0, "Hr.TerminationDate", _termination);
         AddFormField(_labels, form, 3, 0, "Hr.TerminationReason", _reason);
@@ -234,6 +236,7 @@ public sealed class HrEosWin : BaseWin
             var doc = await _service.PostSettlementAsync(CurrentCompanyCode, id, CurrentUserId);
             _statusBar.Text = Tf("Hr.PostedLine", doc);
             await RefreshAsync();
+            F2Ui.SelectRow(_grid, _rows.FirstOrDefault(r => r.Id == id));
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrEosWin.PostAsync"); }
     }
@@ -248,6 +251,7 @@ public sealed class HrEosWin : BaseWin
             var doc = await _service.ReverseSettlementAsync(CurrentCompanyCode, id, CurrentUserId);
             _statusBar.Text = Tf("Hr.ReversedLine", doc);
             await RefreshAsync();
+            F2Ui.SelectRow(_grid, _rows.FirstOrDefault(r => r.Id == id));
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrEosWin.ReverseAsync"); }
     }

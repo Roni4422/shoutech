@@ -32,6 +32,7 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
     private readonly Button _btnNew = new();
     private readonly Button _btnSave = new();
     private readonly Button _btnDelete = new();
+    private readonly Button _btnClose = new();
 
     private readonly TextBlock _lblSummary = new();
 
@@ -110,13 +111,17 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         StyleButton(_btnNew, "Common.New");
         StyleButton(_btnSave, "Common.Save");
         StyleButton(_btnDelete, "Common.Delete");
+        StyleButton(_btnClose, "Common.Close");
+        _btnClose.Click += (_, _) => Close();
+        // Enter in the code field loads that rep (owner search rule).
+        AttachEnterAction(_txtCode, () => _ = LoadByCodeAsync(_txtCode.Text.Trim()));
 
         _btnLoad.Click += async (_, _) => await LoadByCodeAsync(_txtCode.Text.Trim());
         _btnNew.Click += (_, _) => ResetCard();
         _btnSave.Click += async (_, _) => await SaveAsync();
         _btnDelete.Click += async (_, _) => await DeleteAsync();
 
-        foreach (var b in new[] { _btnLoad, _btnNew, _btnSave, _btnDelete })
+        foreach (var b in new[] { _btnLoad, _btnNew, _btnSave, _btnDelete, _btnClose })
             toolbar.Children.Add(b);
 
         var actionBar = new Border
@@ -142,8 +147,10 @@ public sealed class RepCard : BaseWin, IInfoContextProvider
         _lblSummary.FontWeight = FontWeights.Bold;
 
         DockPanel.SetDock(metricsBorder, Dock.Bottom);
-        root.Children.Add(metricsBorder);
+        // Dock order: the action bar is added first so it sits at
+        // the very bottom, metrics above it (layout rule).
         root.Children.Add(actionBar);
+        root.Children.Add(metricsBorder);
 
         // One shared column grid for the whole form (3 pairs), side labels,
         // field edges aligned across rows (Phenix rule).

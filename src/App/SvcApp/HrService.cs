@@ -51,6 +51,23 @@ public sealed class HrService
             throw new InvalidOperationException("Department name is required.");
         if (department.ParentId == department.Id)
             throw new InvalidOperationException("A department cannot be its own parent.");
+        if (department.ParentId is Guid parentId)
+        {
+            // Transitive cycle: A parent B, then B parent A would make
+            // the tree un-walkable (org chart / rollups loop forever).
+            var all = await _repository.GetDepartmentsAsync(companyId, cancellationToken)
+                .ConfigureAwait(false);
+            var byId = all.ToDictionary(d => d.Id);
+            var seen = new HashSet<Guid>();
+            Guid? cursor = parentId;
+            while (cursor is Guid id && seen.Add(id))
+            {
+                if (id == department.Id)
+                    throw new InvalidOperationException(
+                        "A department cannot be a descendant of itself.");
+                cursor = byId.TryGetValue(id, out var node) ? node.ParentId : null;
+            }
+        }
         department.Code = department.Code.Trim();
         await _repository.SaveDepartmentAsync(companyId, department, RequireUser(userId), cancellationToken).ConfigureAwait(false);
         return department.Id;
@@ -101,6 +118,22 @@ public sealed class HrService
     {
         RequireCompany(companyId);
         ValidateEmployee(employee);
+        if (employee.ReportsToId is Guid managerId)
+        {
+            var all = await _repository.GetEmployeesAsync(companyId, null, cancellationToken)
+                .ConfigureAwait(false);
+            var byId = all.ToDictionary(e => e.Id);
+            var seen = new HashSet<Guid>();
+            Guid? cursor = managerId;
+            while (cursor is Guid id && seen.Add(id))
+            {
+                if (id == employee.Id)
+                    throw new AppError(ErrorCodes.HrEmployeeInvalid,
+                        "An employee cannot report to their own subordinate.",
+                        employee.EmployeeCode.Trim());
+                cursor = byId.TryGetValue(id, out var node) ? node.ReportsToId : null;
+            }
+        }
         await _repository.SaveEmployeeAsync(companyId, employee, RequireUser(userId), cancellationToken).ConfigureAwait(false);
         return employee.Id;
     }

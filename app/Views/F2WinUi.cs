@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using ShouTech.App.Interaction;
@@ -169,7 +170,9 @@ internal static class F2Ui
     {
         // End-aligned through FlowAlign so the command bar mirrors with
         // the window (physical right in LTR, physical left in RTL).
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        // WrapPanel: many-button bars (HR employee, CRM) must wrap at
+        // the <=50% first-open width, not slide buttons off-screen.
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         foreach (var b in buttons)
             bar.Children.Add(b);
@@ -231,6 +234,75 @@ internal static class F2Ui
 
     public static string? NullIfBlank(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// <summary>Enter in a search/filter field runs the field's action
+    /// (owner 2026-12-16: search Enter must work, not only the side
+    /// button). PreviewKeyDown so an editable ComboBox sees it before
+    /// it commits its own selection.</summary>
+    public static void OnEnter(Control control, Action action)
+    {
+        control.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Return) || e.IsRepeat)
+                return;
+            e.Handled = true;
+            action();
+        };
+    }
+
+    /// <summary>Index of the next row matching <paramref name="match"/>
+    /// after <paramref name="currentIndex"/>, wrapping to the start;
+    /// -1 when nothing matches. Pure, so the search-jump rule is
+    /// unit-tested without WPF.</summary>
+    public static int FindNextIndex(int count, int currentIndex, Func<int, bool> match)
+    {
+        for (var offset = 1; offset <= count; offset++)
+        {
+            var index = (currentIndex + offset) % count;
+            if (index < 0) index += count;
+            if (match(index))
+                return index;
+        }
+        return -1;
+    }
+
+    /// <summary>Selects a schedule row and scrolls it into view so the
+    /// selected-row color shows where a search landed.</summary>
+    public static void SelectRow(DataGrid grid, object? row)
+    {
+        if (row is null)
+            return;
+        grid.SelectedItem = row;
+        grid.ScrollIntoView(row);
+        grid.Focus();
+    }
+
+    /// <summary>Search-jump: Enter selects the next row whose text
+    /// contains the query (wrapping). Returns false when no row
+    /// matches, leaving the current selection untouched.</summary>
+    public static bool JumpToMatch<T>(
+        DataGrid grid, IReadOnlyList<T> rows, string? query, Func<T, string> textOf)
+        where T : class
+    {
+        var q = query?.Trim();
+        if (string.IsNullOrEmpty(q) || rows.Count == 0)
+            return false;
+        var current = grid.SelectedItem is T selected ? IndexOf(rows, selected) : -1;
+        var index = FindNextIndex(rows.Count, current,
+            i => textOf(rows[i]).Contains(q, StringComparison.CurrentCultureIgnoreCase));
+        if (index < 0)
+            return false;
+        SelectRow(grid, rows[index]);
+        return true;
+    }
+
+    private static int IndexOf<T>(IReadOnlyList<T> rows, T item) where T : class
+    {
+        for (var i = 0; i < rows.Count; i++)
+            if (ReferenceEquals(rows[i], item))
+                return i;
+        return -1;
+    }
 }
 
 /// <summary>

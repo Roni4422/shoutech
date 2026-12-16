@@ -88,6 +88,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private char? _shortcutCommand;
     private string _shortcutDigits = string.Empty;
     private readonly TextBlock _shortcutHint = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted };
+    private readonly Button _closeButton = new();
     private readonly TextBlock _statusUser = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted };
     private readonly TextBlock _statusCompany = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted };
     private readonly TextBlock _statusDatabase = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted };
@@ -291,6 +292,15 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         FlowAlign.End(readyLabel);
         shortcut.Children.Add(readyLabel);
         shortcut.Children.Add(new TextBlock { Text = "F2 Scan   ·   F12 Checkout", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, Margin = new Thickness(0, 5, 0, 0) });
+        // Basic Close lives in the bottom status bar (layout rule:
+        // action buttons at the bottom); standalone mode's
+        // unfinished-sale confirmation still runs on Closing.
+        _closeButton.Content = T("Common.Close");
+        _closeButton.Tag = "POS.CloseButton";
+        _closeButton.MinWidth = 90;
+        _closeButton.Height = 34;
+        _closeButton.Margin = new Thickness(12, 0, 0, 0);
+        _closeButton.Click += (_, _) => Close();
         Grid.SetColumn(shortcut, 2); headerGrid.Children.Add(shortcut);
         header.Child = headerGrid; Grid.SetRow(header, 0); root.Children.Add(header);
 
@@ -492,10 +502,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
         statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
         statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(_statusUser, 0); statusGrid.Children.Add(_statusUser);
         Grid.SetColumn(_statusCompany, 1); statusGrid.Children.Add(_statusCompany);
         Grid.SetColumn(_statusDatabase, 2); statusGrid.Children.Add(_statusDatabase);
         Grid.SetColumn(_statusClock, 3); statusGrid.Children.Add(_statusClock);
+        Grid.SetColumn(_closeButton, 4); statusGrid.Children.Add(_closeButton);
         statusBar.Child = statusGrid; Grid.SetRow(statusBar, 3); root.Children.Add(statusBar);
         Content = root;
         UpdateTotals();
@@ -732,7 +744,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
         }
-        _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale."); _scan.Focus();
+        _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale.");
+        SelectGridRow(_grid, existing);
+        _scan.Focus();
         _ = RefreshLineStockAsync(existing, material.Value.Id, code);
     }
 
@@ -1244,9 +1258,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // W7a: same resolver consultation as the scan path.
             var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit);
             var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
-            _cart.Add(new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty });
+            existing = new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty };
+            _cart.Add(existing);
         }
         UpdateTotals();
+        SelectGridRow(_grid, existing);
         SetStatus($"Added {product.Name} to the sale.");
         _scan.Focus();
     }
@@ -1518,6 +1534,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ["F2  Focus barcode field\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear current sale"] = Local("ShortcutDetails", "F2  Focus barcode field\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear current sale")
         };
         LocalizeTree(Content as DependencyObject, map);
+        _closeButton.Content = T("Common.Close");
         BuildTaskRail(_terminalTasks.Count > 0 ? _terminalTasks : DefaultTerminalTasks());
         UpdatePaymentButtons();
         _grid.FlowDirection = FlowDirection;

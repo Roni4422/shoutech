@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain;
@@ -48,6 +49,7 @@ public sealed class HrStructureWin : BaseWin
     private readonly TextBox _compPercent = new();
     private readonly TextBox _compFormula = new();
     private readonly ComboBox _compSlab = new();
+    private readonly Button _compNewButton = new();
     private readonly Button _compSaveButton = new();
     private readonly Button _compDeleteButton = new();
 
@@ -62,6 +64,7 @@ public sealed class HrStructureWin : BaseWin
     private readonly ComboBox _lineSlab = new();
     private readonly Button _lineAddButton = new();
     private readonly Button _lineRemoveButton = new();
+    private readonly Button _structNewButton = new();
     private readonly Button _structSaveButton = new();
     private readonly Button _structDeleteButton = new();
 
@@ -86,6 +89,7 @@ public sealed class HrStructureWin : BaseWin
     private readonly TextBox _bandRate = new();
     private readonly Button _bandAddButton = new();
     private readonly Button _bandRemoveButton = new();
+    private readonly Button _slabNewButton = new();
     private readonly Button _slabSaveButton = new();
     private readonly Button _slabDeleteButton = new();
     private readonly ComboBox _divisorMode = new();
@@ -145,16 +149,44 @@ public sealed class HrStructureWin : BaseWin
         root.Children.Add(HrWinUtil.StatusBar(_statusBar));
         foreach (var (button, key) in new[]
         {
-            (_compSaveButton, "Common.Save"), (_compDeleteButton, "Common.Delete"),
+            (_compNewButton, "Common.New"), (_compSaveButton, "Common.Save"), (_compDeleteButton, "Common.Delete"),
             (_lineAddButton, "Hr.AddLine"), (_lineRemoveButton, "Hr.RemoveLine"),
-            (_structSaveButton, "Common.Save"), (_structDeleteButton, "Common.Delete"),
+            (_structNewButton, "Common.New"), (_structSaveButton, "Common.Save"), (_structDeleteButton, "Common.Delete"),
             (_assignButton, "Hr.Assign"), (_deactivateButton, "Hr.Deactivate"),
             (_bandAddButton, "Hr.AddLine"), (_bandRemoveButton, "Hr.RemoveLine"),
-            (_slabSaveButton, "Common.Save"), (_slabDeleteButton, "Common.Delete"),
+            (_slabNewButton, "Common.New"), (_slabSaveButton, "Common.Save"), (_slabDeleteButton, "Common.Delete"),
             (_settingsSaveButton, "Hr.SaveSettings"),
             (_refreshButton, "Common.Refresh"), (_closeButton, "Common.Close")
         })
             HrWinUtil.StyleButton(button, key);
+        _compNewButton.Click += (_, _) =>
+        {
+            _selectedComponentId = null; _componentsGrid.SelectedItem = null;
+            _compCode.Text = string.Empty; _compName.Text = string.Empty;
+            _compAmount.Text = string.Empty; _compPercent.Text = string.Empty;
+            _compFormula.Text = string.Empty; _compSlab.SelectedItem = null;
+            _compCode.Focus();
+        };
+        _structNewButton.Click += (_, _) =>
+        {
+            _selectedStructureId = null; _structuresGrid.SelectedItem = null;
+            _structCode.Text = string.Empty; _structName.Text = string.Empty;
+            _editLines.Clear(); _linesGrid.ItemsSource = null; _linesGrid.ItemsSource = _editLines;
+            _structCode.Focus();
+        };
+        _slabNewButton.Click += (_, _) =>
+        {
+            _selectedSlabId = null; _slabsGrid.SelectedItem = null;
+            _slabCode.Text = string.Empty; _slabName.Text = string.Empty;
+            _editBands.Clear(); _bandsGrid.ItemsSource = null; _bandsGrid.ItemsSource = _editBands;
+            _slabCode.Focus();
+        };
+        F2Ui.OnEnter(_compCode, () => F2Ui.JumpToMatch(_componentsGrid, _components, _compCode.Text,
+            c => $"{c.Code} {c.NameEn}"));
+        F2Ui.OnEnter(_structCode, () => F2Ui.JumpToMatch(_structuresGrid, _structures, _structCode.Text,
+            s => $"{s.Code} {s.NameEn}"));
+        F2Ui.OnEnter(_slabCode, () => F2Ui.JumpToMatch(_slabsGrid, _slabs, _slabCode.Text,
+            s => $"{s.Code} {s.NameEn}"));
         _compSaveButton.Click += async (_, _) => await SaveComponentAsync();
         _compDeleteButton.Click += async (_, _) => await DeleteComponentAsync();
         _lineAddButton.Click += (_, _) => AddLine();
@@ -193,7 +225,7 @@ public sealed class HrStructureWin : BaseWin
         compBar.Children.Add(_compCode); compBar.Children.Add(_compName); compBar.Children.Add(_compKind);
         compBar.Children.Add(_compCalc); compBar.Children.Add(_compAmount); compBar.Children.Add(_compPercent);
         compBar.Children.Add(_compFormula); compBar.Children.Add(_compSlab);
-        compBar.Children.Add(_compSaveButton); compBar.Children.Add(_compDeleteButton);
+        compBar.Children.Add(_compNewButton); compBar.Children.Add(_compSaveButton); compBar.Children.Add(_compDeleteButton);
         DockPanel.SetDock(compBar, Dock.Bottom);
         compPanel.Children.Add(compBar);
         HrWinUtil.ConfigureGrid(_componentsGrid);
@@ -225,7 +257,7 @@ public sealed class HrStructureWin : BaseWin
         var structBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         _structCode.MinWidth = 90; _structName.MinWidth = 150; _structName.Margin = new Thickness(8, 0, 0, 0);
         structBar.Children.Add(_structCode); structBar.Children.Add(_structName);
-        structBar.Children.Add(_structSaveButton); structBar.Children.Add(_structDeleteButton);
+        structBar.Children.Add(_structNewButton); structBar.Children.Add(_structSaveButton); structBar.Children.Add(_structDeleteButton);
         DockPanel.SetDock(structBar, Dock.Bottom);
         structPanel.Children.Add(structBar);
         var lineBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
@@ -296,7 +328,7 @@ public sealed class HrStructureWin : BaseWin
         slabBar.Children.Add(_slabCode); slabBar.Children.Add(_slabName);
         slabBar.Children.Add(_bandFrom); slabBar.Children.Add(_bandTo); slabBar.Children.Add(_bandRate);
         slabBar.Children.Add(_bandAddButton); slabBar.Children.Add(_bandRemoveButton);
-        slabBar.Children.Add(_slabSaveButton); slabBar.Children.Add(_slabDeleteButton);
+        slabBar.Children.Add(_slabNewButton); slabBar.Children.Add(_slabSaveButton); slabBar.Children.Add(_slabDeleteButton);
         DockPanel.SetDock(slabBar, Dock.Bottom);
         slabPanel.Children.Add(slabBar);
         var slabContent = new Grid();
@@ -366,7 +398,7 @@ public sealed class HrStructureWin : BaseWin
         _eosPayableAccount.ToolTip = T("Hr.EosPayableAccount");
         _eosHint.Text = T("Hr.EosSettingsHint");
         foreach (var (column, key) in _headers) column.Header = T(key);
-        foreach (var b in new[] { _compSaveButton, _compDeleteButton, _lineAddButton, _lineRemoveButton, _structSaveButton, _structDeleteButton, _assignButton, _deactivateButton, _bandAddButton, _bandRemoveButton, _slabSaveButton, _slabDeleteButton, _settingsSaveButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _compNewButton, _compSaveButton, _compDeleteButton, _lineAddButton, _lineRemoveButton, _structNewButton, _structSaveButton, _structDeleteButton, _assignButton, _deactivateButton, _bandAddButton, _bandRemoveButton, _slabNewButton, _slabSaveButton, _slabDeleteButton, _settingsSaveButton, _refreshButton, _closeButton })
             if (b.Tag is string key) b.Content = T(key);
     }
 
@@ -527,7 +559,7 @@ public sealed class HrStructureWin : BaseWin
             var assignment = new HrSalaryAssignment
             {
                 DesignationId = designation.Id, StructureId = structure.Id,
-                BaseSalary = ParseDecimal(_assignBase.Text), CurrencyCode = "SAR",
+                BaseSalary = ParseDecimal(_assignBase.Text), CurrencyCode = ShellContext.CurrencyCode,
                 FromDate = _assignFrom.SelectedDate is DateTime d ? d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : string.Empty,
                 IsActive = true
             };

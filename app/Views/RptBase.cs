@@ -55,6 +55,9 @@ public abstract class RptBase : BaseWin
     private readonly Button _columns = new();
     private readonly Button _export = new();
     private readonly Button _print = new();
+    private readonly Button _close = new();
+    private readonly TextBox _search = new();
+    private readonly TextBlock _searchLabel = new();
     private readonly Border _filterHost = new();
     private readonly TabControl _tabs = new();
     private readonly TabItem _reportTab = new();
@@ -164,10 +167,11 @@ public abstract class RptBase : BaseWin
         _filterHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
         _filterHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         _filterHost.Child = _filterBar;
-        var toolbar = new StackPanel
+        // WrapPanel: at the <=50% first-open width the bottom commands
+        // must wrap, never slide off-screen (owner defect class).
+        var toolbar = new WrapPanel
         {
-            Orientation = Orientation.Horizontal,
-            
+            Orientation = Orientation.Horizontal
         };
         FlowAlign.End(toolbar);
         _refresh.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
@@ -181,7 +185,20 @@ public abstract class RptBase : BaseWin
         _print.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _print.Margin = new Thickness(8, 0, 0, 0);
         _print.Click += OnPrintClick;
-        foreach (var button in new[] { _refresh, _columns, _export, _print })
+        _close.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+        _close.Margin = new Thickness(8, 0, 0, 0);
+        _close.Tag = "Common.Close";
+        _close.Click += (_, _) => Close();
+        // Search (owner 2026-12-16): Enter jumps to the next matching
+        // schedule row and selects it; the selected-row color shows
+        // where it landed. Every report gets it from this base.
+        _search.Name = "ReportSearch";
+        _search.Tag = "Common.Search";
+        _search.MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium;
+        _search.Margin = new Thickness(4, 0, 0, 0);
+        F2Ui.OnEnter(_search, JumpToSearchMatch);
+        _searchLabel.VerticalAlignment = VerticalAlignment.Center;
+        foreach (var button in new[] { _refresh, _columns, _export, _print, _close })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         foreach (var action in BuildExtraActions())
         {
@@ -208,12 +225,15 @@ public abstract class RptBase : BaseWin
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(_title, 0);
         heading.Children.Add(_title);
+        toolbar.Children.Add(_searchLabel);
+        toolbar.Children.Add(_search);
         toolbar.Children.Add(_refresh);
         foreach (var (extra, _) in _extraButtons)
             toolbar.Children.Add(extra);
         toolbar.Children.Add(_columns);
         toolbar.Children.Add(_export);
         toolbar.Children.Add(_print);
+        toolbar.Children.Add(_close);
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
 
@@ -362,16 +382,7 @@ public abstract class RptBase : BaseWin
                     ToolTip = T("Inventory.SearchMaterial")
                 };
                 lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                lookup.Click += (_, _) =>
-                {
-                    var material = SerWin.PickMaterial(this, materialFilter.Text);
-                    if (material == null)
-                        return;
-
-                    var name = material.Name;
-                    materialFilter.Text = $"{material.Code} - {name}";
-                    materialFilter.Tag = material.Code;
-                };
+                lookup.Click += async (_, _) => await PickMaterialAsync(materialFilter);
                 var picker = new DockPanel();
                 DockPanel.SetDock(lookup, Dock.Right);
                 picker.Children.Add(lookup);
@@ -379,6 +390,16 @@ public abstract class RptBase : BaseWin
                 filterCell = picker;
             }
 
+            // Enter in any filter runs the report (owner search rule:
+            // Enter must search, not only the side button). The
+            // material filter's Enter opens the material search
+            // window, then refreshes and highlights the chosen row.
+            // Central helper: PreviewKeyDown, and a combo drop-down
+            // keeps its Enter-to-commit.
+            if (flt.Kind == RptFltKind.Material && input is TextBox materialBox)
+                AttachEnterAction(materialBox, () => _ = PickMaterialAsync(materialBox));
+            else
+                AttachEnterAction(input, () => _ = RefreshAsync());
             AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             index++;
@@ -402,6 +423,37 @@ public abstract class RptBase : BaseWin
         if (combo.Items.Count > 0)
             combo.SelectedIndex = 0;
         return combo;
+    }
+
+    private async Task PickMaterialAsync(TextBox materialFilter)
+    {
+        var material = SerWin.PickMaterial(this, materialFilter.Text);
+        if (material == null)
+            return;
+        materialFilter.Text = $"{material.Code} - {material.Name}";
+        materialFilter.Tag = material.Code;
+        await RefreshAsync();
+        SelectRowContaining(material.Code);
+    }
+
+    /// <summary>Moves to and highlights (selected-row colour) the
+    /// first row containing the chosen code, so choosing a material
+    /// visibly lands on its table row.</summary>
+    private void SelectRowContaining(string code)
+    {
+        if (_data == null || string.IsNullOrWhiteSpace(code))
+            return;
+        var row = _data.Rows.FirstOrDefault(r => r.Values.Any(v =>
+            string.Equals(Convert.ToString(v, CultureInfo.InvariantCulture),
+                code, StringComparison.OrdinalIgnoreCase)));
+        if (row == null)
+            return;
+        _grid.SelectedItem = row;
+        _grid.ScrollIntoView(row);
+        var column = _grid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
+        if (column != null)
+            _grid.CurrentCell = new DataGridCellInfo(row, column);
+        _grid.Focus();
     }
 
     private RptFltValues CollectFilters()
@@ -577,8 +629,22 @@ public abstract class RptBase : BaseWin
             _grid.Columns.Add(textCol);
         }
 
+        var selectedIndex = _grid.SelectedIndex;
         _grid.ItemsSource = _data?.Rows;
         ApplySavedSort();
+        // Keep the highlighted row across refresh; land on the first
+        // row when there is none, so the selected-row colour always
+        // shows where the user is.
+        if (selectedIndex >= 0 && selectedIndex < _grid.Items.Count)
+        {
+            _grid.SelectedIndex = selectedIndex;
+            _grid.ScrollIntoView(_grid.Items[selectedIndex]);
+        }
+        else if (_grid.Items.Count > 0)
+        {
+            _grid.SelectedIndex = 0;
+            _grid.ScrollIntoView(_grid.Items[0]);
+        }
         UpdateStatus();
     }
 
@@ -825,6 +891,18 @@ public abstract class RptBase : BaseWin
         XptServ.Print(this, BuildExportModel());
     }
 
+    private void JumpToSearchMatch()
+    {
+        if (_data is null || _data.Rows.Count == 0)
+            return;
+        // Rows are dictionaries; match against every cell value.
+        var found = F2Ui.JumpToMatch(_grid, _data.Rows, _search.Text,
+            row => string.Join(" ", row.Values.Select(v =>
+                Convert.ToString(v, CultureInfo.CurrentCulture) ?? string.Empty)));
+        if (!found && !string.IsNullOrWhiteSpace(_search.Text))
+            ShowInfo("Report.NoData");
+    }
+
     // ------------------------------------------------------------------
     // Localization
     // ------------------------------------------------------------------
@@ -838,6 +916,8 @@ public abstract class RptBase : BaseWin
         _columns.Content = T("Common.Columns");
         _export.Content = T("Common.Export");
         _print.Content = T("Common.Print");
+        _close.Content = T("Common.Close");
+        _searchLabel.Text = T("Common.Search");
         foreach (var (extra, labelKey) in _extraButtons)
             extra.Content = T(labelKey);
         _reportTab.Header = T("Analysis.ReportTab");

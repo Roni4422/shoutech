@@ -103,6 +103,8 @@ public sealed class HrAttendanceWin : BaseWin
         _saveButton.Click += async (_, _) => await SaveAsync();
         _refreshButton.Click += async (_, _) => await LoadMonthAsync();
         _closeButton.Click += (_, _) => Close();
+        F2Ui.OnEnter(_year, () => _ = LoadMonthAsync());
+        F2Ui.OnEnter(_month, () => _ = LoadMonthAsync());
         root.Children.Add(HrWinUtil.BottomBar(_loadButton, _saveButton, _refreshButton, _closeButton));
 
         var topBar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
@@ -137,6 +139,8 @@ public sealed class HrAttendanceWin : BaseWin
     {
         Title = T("Hr.AttendanceTitle");
         _legend.Text = T("Hr.CodesLegend");
+        _year.ToolTip = T("Hr.Filter.Year");
+        _month.ToolTip = T("Hr.Filter.Month");
         _inTime.ToolTip = T("Hr.InTime");
         _outTime.ToolTip = T("Hr.OutTime");
         _overtime.ToolTip = T("Hr.OvertimeHours");

@@ -1225,6 +1225,12 @@ namespace ShouTech.App.Views
                     };
                     grid.ItemsSource = rowsView;
                     loadedWarehouseId = selectedId;
+                    var firstRow = rowsView.Cast<StockCountRow>().FirstOrDefault();
+                    if (firstRow is not null)
+                    {
+                        grid.SelectedItem = firstRow;
+                        grid.ScrollIntoView(firstRow);
+                    }
                     UpdateSummary();
                 }
 
@@ -1384,6 +1390,23 @@ namespace ShouTech.App.Views
                 {
                     selectedMaterialId = null;
                     RefreshRowsView();
+                };
+                // Enter in the material search selects/highlights
+                // the first matching row; it must never fall through
+                // to the dialog's default Post button (owner rule
+                // 2026-12-16).
+                materialFilter.PreviewKeyDown += (_, e) =>
+                {
+                    if (e.Key is not (Key.Enter or Key.Return))
+                        return;
+                    e.Handled = true;
+                    RefreshRowsView();
+                    var first = rowsView?.Cast<StockCountRow>().FirstOrDefault();
+                    if (first is not null)
+                    {
+                        grid.SelectedItem = first;
+                        grid.ScrollIntoView(first);
+                    }
                 };
                 materialLookup.Click += (_, _) =>
                 {

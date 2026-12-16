@@ -40,6 +40,7 @@ internal sealed class GridSearchBehavior
     private readonly string? _scope;
     private readonly List<object> _matches = new();
     private readonly List<DataGridCell> _highlighted = new();
+    private readonly List<DataGridRow> _highlightedRows = new();
     private int _matchIndex = -1;
     private bool _highlightQueued;
     private readonly Popup _popup;
@@ -369,8 +370,11 @@ internal sealed class GridSearchBehavior
     private static object? ReadPath(object item, string path)
     {
         object? current = item;
-        foreach (var segment in path.Split('.'))
+        foreach (var rawSegment in path.Split('.'))
         {
+            // Report grids bind dictionary rows as "[Key]"; the
+            // indexer brackets are not part of the dictionary key.
+            var segment = rawSegment.Trim().Trim('[', ']').Trim('\'', '"');
             if (current is null)
                 return null;
             if (current is IDictionary<string, object?> dictionary)
@@ -452,6 +456,7 @@ internal sealed class GridSearchBehavior
         var item = _matches[_matchIndex];
         _grid.SelectedItem = item;
         _grid.ScrollIntoView(item);
+        HighlightCurrentRow(item);
         var column = _grid.Columns.FirstOrDefault(c => c.Visibility == Visibility.Visible);
         if (column != null)
             _grid.CurrentCell = new DataGridCellInfo(item, column);
@@ -459,11 +464,32 @@ internal sealed class GridSearchBehavior
         HighlightMatches();
     }
 
+    private void HighlightCurrentRow(object item)
+    {
+        foreach (var old in _highlightedRows)
+            old.ClearValue(Control.BackgroundProperty);
+        _highlightedRows.Clear();
+        _grid.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (_grid.ItemContainerGenerator.ContainerFromItem(item) is DataGridRow row)
+            {
+                row.SetResourceReference(Control.BackgroundProperty, "SurfaceSelectedBrush");
+                _highlightedRows.Add(row);
+            }
+        }));
+    }
+
     private void HighlightMatches()
     {
         foreach (var cell in _highlighted)
             cell.ClearValue(Control.BackgroundProperty);
         _highlighted.Clear();
+        if (string.IsNullOrWhiteSpace(_query))
+        {
+            foreach (var old in _highlightedRows)
+                old.ClearValue(Control.BackgroundProperty);
+            _highlightedRows.Clear();
+        }
         if (string.IsNullOrWhiteSpace(_query) || _highlightQueued)
             return;
         _highlightQueued = true;

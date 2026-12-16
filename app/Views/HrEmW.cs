@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain;
@@ -109,6 +110,8 @@ public sealed class HrEmployeeWin : BaseWin
             return;
         }
         await RefreshAsync();
+        // Opens as New (owner rule): next employee code prefilled.
+        ClearEditor();
     }
 
     private void BuildUi()
@@ -134,6 +137,23 @@ public sealed class HrEmployeeWin : BaseWin
         _assignButton.Click += async (_, _) => await AssignAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
+        _code.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return)) return;
+            if (_selectedId is null) return; // new card: code is the preview being created
+            e.Handled = true;
+            var typed = _code.Text.Trim();
+            var match = _employees.FirstOrDefault(x =>
+                string.Equals(x.EmployeeCode, typed, StringComparison.OrdinalIgnoreCase));
+            if (match is null)
+            {
+                _code.Text = _employees.FirstOrDefault(x => x.Id == _selectedId)?.EmployeeCode ?? typed;
+                _statusBar.Text = T("RecordNavigation.NotFound");
+                return;
+            }
+            _grid.SelectedItem = match;
+            _grid.ScrollIntoView(match);
+        };
         root.Children.Add(HrWinUtil.BottomBar(_newButton, _saveButton, _deleteButton, _prevButton, _nextButton,
             _activateButton, _suspendButton, _terminateButton, _refreshButton, _closeButton));
 
@@ -216,7 +236,9 @@ public sealed class HrEmployeeWin : BaseWin
         _reportsTo.DisplayMemberPath = nameof(HrEmployee.DisplayName);
         _hireDate.SelectedDate = DateTime.Today;
         _assignFrom.SelectedDate = DateTime.Today;
-        _currency.Text = "SAR";
+        _currency.Text = ShellContext.CurrencyCode;
+        F2Ui.OnEnter(_code, () => F2Ui.JumpToMatch(_grid, _employees, _code.Text,
+            e => $"{e.EmployeeCode} {e.FullName}"));
         right.Children.Add(new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         Grid.SetColumn(right, 1);
         content.Children.Add(right);
@@ -272,6 +294,7 @@ public sealed class HrEmployeeWin : BaseWin
         {
             _assignStructure.SelectedItem = _structures.FirstOrDefault(s => s.Id == active.StructureId);
             _assignBase.Text = active.BaseSalary.ToString(CultureInfo.InvariantCulture);
+            SetDate(_assignFrom, active.FromDate);
         }
     }
 
@@ -314,7 +337,7 @@ public sealed class HrEmployeeWin : BaseWin
         _selectedId = null; _grid.SelectedItem = null;
         foreach (var box in new[] { _code, _firstName, _middleName, _lastName, _nameAr, _gender, _nationalId, _passportNo, _socialNo, _taxId, _phone, _mobile, _personalEmail, _workEmail, _addressPresent, _addressPermanent, _emergencyName, _emergencyPhone, _branch, _costCenter, _terminationReason, _bankName, _bankAccount, _userId, _notes })
             box.Text = string.Empty;
-        _baseSalary.Text = "0"; _currency.Text = "SAR";
+        _baseSalary.Text = "0"; _currency.Text = ShellContext.CurrencyCode;
         _status.SelectedItem = HrEmployeeStatuses.Active;
         _employmentType.SelectedItem = HrEmploymentTypes.FullTime;
         _salaryMode.SelectedItem = HrSalaryModes.Bank;
@@ -347,7 +370,10 @@ public sealed class HrEmployeeWin : BaseWin
     private HrEmployee BuildEmployee()
     {
         var e = _selectedId is Guid id ? _employees.FirstOrDefault(x => x.Id == id) ?? new HrEmployee() : new HrEmployee();
-        e.EmployeeCode = _code.Text.Trim();
+        // Existing code is immutable (search-only); only a new card
+        // may carry the previewed/typed code into the save.
+        if (_selectedId is null)
+            e.EmployeeCode = _code.Text.Trim();
         e.Status = _status.SelectedItem as string ?? HrEmployeeStatuses.Active;
         e.FirstName = _firstName.Text.Trim();
         e.MiddleName = HrWinUtil.NullIfBlank(_middleName.Text);
@@ -380,7 +406,7 @@ public sealed class HrEmployeeWin : BaseWin
         e.BankName = HrWinUtil.NullIfBlank(_bankName.Text);
         e.BankAccountNo = HrWinUtil.NullIfBlank(_bankAccount.Text);
         e.BaseSalary = decimal.TryParse(_baseSalary.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var salary) ? salary : -1m;
-        e.CurrencyCode = string.IsNullOrWhiteSpace(_currency.Text) ? "SAR" : _currency.Text.Trim();
+        e.CurrencyCode = string.IsNullOrWhiteSpace(_currency.Text) ? ShellContext.CurrencyCode : _currency.Text.Trim();
         e.UserId = HrWinUtil.NullIfBlank(_userId.Text);
         e.Notes = HrWinUtil.NullIfBlank(_notes.Text);
         return e;
@@ -401,6 +427,7 @@ public sealed class HrEmployeeWin : BaseWin
             _statusBar.Text = T("Hr.Saved");
             await RefreshAsync();
             _grid.SelectedItem = _employees.FirstOrDefault(x => x.Id == e.Id);
+            if (_grid.SelectedItem is not null) _grid.ScrollIntoView(_grid.SelectedItem);
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrEmployeeWin.SaveAsync"); }
     }
@@ -443,7 +470,7 @@ public sealed class HrEmployeeWin : BaseWin
             var assignment = new HrSalaryAssignment
             {
                 EmployeeId = employeeId, StructureId = structure.Id, BaseSalary = baseSalary,
-                CurrencyCode = string.IsNullOrWhiteSpace(_currency.Text) ? "SAR" : _currency.Text.Trim(),
+                CurrencyCode = string.IsNullOrWhiteSpace(_currency.Text) ? ShellContext.CurrencyCode : _currency.Text.Trim(),
                 FromDate = GetDate(_assignFrom) ?? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 IsActive = true
             };
@@ -458,7 +485,9 @@ public sealed class HrEmployeeWin : BaseWin
     {
         if (_employees.Count == 0) return;
         var index = _selectedId is Guid id ? _employees.FindIndex(e => e.Id == id) : -1;
-        index = Math.Clamp(index + delta, 0, _employees.Count - 1);
+        index = index < 0
+            ? (delta < 0 ? _employees.Count - 1 : 0)
+            : Math.Clamp(index + delta, 0, _employees.Count - 1);
         _grid.SelectedItem = _employees[index];
         _grid.ScrollIntoView(_employees[index]);
     }

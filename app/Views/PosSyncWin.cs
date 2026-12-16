@@ -84,6 +84,7 @@ public sealed class PosSyncWin : BaseWin
         _statusFilter.Items.Add(new ComboBoxItem { Tag = "FAILED", Content = T("PosSync.Failed") });
         _statusFilter.SelectedIndex = 0;
         _statusFilter.SelectionChanged += (_, _) => ApplyFilter();
+        AttachEnterAction(_statusFilter, () => _ = RefreshAsync());
         filterStrip.Children.Add(_statusFilter);
         DockPanel.SetDock(filterStrip, Dock.Top);
         root.Children.Add(filterStrip);
@@ -144,11 +145,18 @@ public sealed class PosSyncWin : BaseWin
 
     private void ApplyFilter()
     {
+        var keepId = (_grid.SelectedItem as OutboundMessageRow)?.Id;
         var status = (_statusFilter.SelectedItem as ComboBoxItem)?.Tag as string ?? string.Empty;
-        _grid.ItemsSource = null;
-        _grid.ItemsSource = status.Length == 0
+        var visible = status.Length == 0
             ? _rows
             : _rows.Where(r => string.Equals(r.Status, status, StringComparison.OrdinalIgnoreCase)).ToList();
+        _grid.ItemsSource = null;
+        _grid.ItemsSource = visible;
+        var keep = visible.FirstOrDefault(r => r.Id == keepId);
+        if (keep is not null)
+            SelectGridRow(_grid, keep);
+        else
+            SelectFirstGridRow(_grid);
     }
 
     private void UpdateStatus()

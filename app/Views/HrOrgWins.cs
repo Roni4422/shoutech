@@ -30,7 +30,7 @@ internal static class HrWinUtil
 
     public static Border BottomBar(params Button[] buttons)
     {
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         foreach (var b in buttons) bar.Children.Add(b);
         var border = new Border
@@ -56,6 +56,36 @@ internal static class HrWinUtil
         border.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(border, Dock.Bottom);
         return border;
+    }
+
+    /// <summary>Code field of an existing record is search-only:
+    /// Enter fetches the typed code and highlights its grid row;
+    /// a miss restores the current code. New records keep typing
+    /// their code (creation), so the handler only acts when a
+    /// record is loaded.</summary>
+    public static void AttachCodeSearch<T>(
+        TextBox codeBox, DataGrid grid, Func<IReadOnlyList<T>> rows,
+        Func<T, string> codeOf, Func<Guid?> selectedId, Func<T, Guid> idOf,
+        Action<string> status, Func<string, string> t) where T : class
+    {
+        codeBox.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return)) return;
+            if (selectedId() is not Guid current) return;
+            e.Handled = true;
+            var typed = codeBox.Text.Trim();
+            var match = rows().FirstOrDefault(r =>
+                string.Equals(codeOf(r), typed, StringComparison.OrdinalIgnoreCase));
+            if (match is null)
+            {
+                codeBox.Text = rows().FirstOrDefault(r => idOf(r) == current) is { } cur
+                    ? codeOf(cur) : typed;
+                status(t("RecordNavigation.NotFound"));
+                return;
+            }
+            grid.SelectedItem = match;
+            grid.ScrollIntoView(match);
+        };
     }
 
     public static string? NullIfBlank(string? value)
@@ -132,6 +162,8 @@ public sealed class HrDeptWin : BaseWin
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
+        HrWinUtil.AttachCodeSearch(_code, _grid, () => _rows, r => r.Code,
+            () => _selectedId, r => r.Id, s => _statusBar.Text = s, T);
         root.Children.Add(HrWinUtil.BottomBar(_newButton, _saveButton, _deleteButton, _refreshButton, _closeButton));
 
         var content = new Grid();
@@ -149,6 +181,8 @@ public sealed class HrDeptWin : BaseWin
 
         var form = CreateFormGrid(1);
         AddFormField(_labels, form, 0, 0, "Hr.Code", _code);
+        F2Ui.OnEnter(_code, () => F2Ui.JumpToMatch(_grid, _rows, _code.Text,
+            d => $"{d.Code} {d.NameEn} {d.NameAr}"));
         AddFormField(_labels, form, 1, 0, "Hr.NameEn", _nameEn);
         AddFormField(_labels, form, 2, 0, "Hr.NameAr", _nameAr);
         AddFormField(_labels, form, 3, 0, "Hr.ParentDepartment", _parent);
@@ -216,7 +250,8 @@ public sealed class HrDeptWin : BaseWin
             if (_service is null) throw new InvalidOperationException(T("Hr.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Hr.OrgEdit)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
             var row = _selectedId is Guid id ? _rows.FirstOrDefault(r => r.Id == id) ?? new HrDepartment() : new HrDepartment();
-            row.Code = _code.Text.Trim(); row.NameEn = _nameEn.Text.Trim(); row.NameAr = _nameAr.Text.Trim();
+            if (_selectedId is null) row.Code = _code.Text.Trim(); // existing code: search-only, immutable
+            row.NameEn = _nameEn.Text.Trim(); row.NameAr = _nameAr.Text.Trim();
             row.ParentId = (_parent.SelectedItem as HrDepartment)?.Id;
             row.ManagerEmployeeId = (_manager.SelectedItem as HrEmployee)?.Id;
             row.CostCenter = HrWinUtil.NullIfBlank(_costCenter.Text);
@@ -225,6 +260,8 @@ public sealed class HrDeptWin : BaseWin
             _selectedId = row.Id;
             _statusBar.Text = T("Hr.Saved");
             await RefreshAsync();
+            _grid.SelectedItem = _rows.FirstOrDefault(r => r.Id == row.Id);
+            if (_grid.SelectedItem is not null) _grid.ScrollIntoView(_grid.SelectedItem);
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrDeptWin.SaveAsync"); }
     }
@@ -313,6 +350,8 @@ public sealed class HrDesigWin : BaseWin
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
+        HrWinUtil.AttachCodeSearch(_code, _grid, () => _rows, r => r.Code,
+            () => _selectedId, r => r.Id, s => _statusBar.Text = s, T);
         root.Children.Add(HrWinUtil.BottomBar(_newButton, _saveButton, _deleteButton, _refreshButton, _closeButton));
 
         var content = new Grid();
@@ -329,6 +368,8 @@ public sealed class HrDesigWin : BaseWin
 
         var form = CreateFormGrid(1);
         AddFormField(_labels, form, 0, 0, "Hr.Code", _code);
+        F2Ui.OnEnter(_code, () => F2Ui.JumpToMatch(_grid, _rows, _code.Text,
+            d => $"{d.Code} {d.NameEn} {d.NameAr}"));
         AddFormField(_labels, form, 1, 0, "Hr.NameEn", _nameEn);
         AddFormField(_labels, form, 2, 0, "Hr.NameAr", _nameAr);
         AddFormField(_labels, form, 3, 0, "Hr.Department", _department);
@@ -395,7 +436,8 @@ public sealed class HrDesigWin : BaseWin
             if (_service is null) throw new InvalidOperationException(T("Hr.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Hr.OrgEdit)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
             var row = _selectedId is Guid id ? _rows.FirstOrDefault(r => r.Id == id) ?? new HrDesignation() : new HrDesignation();
-            row.Code = _code.Text.Trim(); row.NameEn = _nameEn.Text.Trim(); row.NameAr = _nameAr.Text.Trim();
+            if (_selectedId is null) row.Code = _code.Text.Trim(); // existing code: search-only, immutable
+            row.NameEn = _nameEn.Text.Trim(); row.NameAr = _nameAr.Text.Trim();
             row.DepartmentId = (_department.SelectedItem as HrDepartment)?.Id;
             row.Description = HrWinUtil.NullIfBlank(_description.Text);
             row.IsActive = _active.IsChecked == true;
@@ -403,6 +445,8 @@ public sealed class HrDesigWin : BaseWin
             _selectedId = row.Id;
             _statusBar.Text = T("Hr.Saved");
             await RefreshAsync();
+            _grid.SelectedItem = _rows.FirstOrDefault(r => r.Id == row.Id);
+            if (_grid.SelectedItem is not null) _grid.ScrollIntoView(_grid.SelectedItem);
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrDesigWin.SaveAsync"); }
     }

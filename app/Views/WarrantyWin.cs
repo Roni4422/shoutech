@@ -121,7 +121,7 @@ public sealed class WarrantyWin : BaseWin
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_closeButton, "Common.Close");
         _closeButton.Click += (_, _) => Close();
@@ -159,6 +159,10 @@ public sealed class WarrantyWin : BaseWin
         AddActionField(actions, "Warranty.Terms", _terms, 220);
         DockPanel.SetDock(actions, Dock.Top);
         panel.Children.Add(actions);
+        // Enter searches the register and highlights the matching
+        // row; registering stays on its explicit buttons.
+        AttachEnterAction(_invoiceNo, () => FindWarrantyRow(_invoiceNo.Text, bySerial: false));
+        AttachEnterAction(_serialNo, () => FindWarrantyRow(_serialNo.Text, bySerial: true));
 
         var bar = BottomBar(_registerFromInvoiceButton, _registerManualButton, _voidButton, _refreshWarrantiesButton);
         StyleButton(_registerFromInvoiceButton, "Warranty.RegisterFromInvoice");
@@ -262,11 +266,32 @@ public sealed class WarrantyWin : BaseWin
             _warranties.AddRange(rows.Select(w => new WarrantyRow(
                 w.Id, w.SerialNo, w.MaterialCode, w.PartyName, w.SourceDocNo,
                 w.SaleDate, w.WarrantyMonths, w.ExpiryDate, w.EffectiveStatus(today))));
+            var keepId = _selectedWarranty?.Id;
             _warrantyGrid.ItemsSource = null;
             _warrantyGrid.ItemsSource = _warranties;
+            var keep = _warranties.FirstOrDefault(w => w.Id == keepId);
+            if (keep is not null)
+                SelectGridRow(_warrantyGrid, keep);
+            else
+                SelectFirstGridRow(_warrantyGrid);
             _statusBar.Text = Tf("Warranty.StatusLine", _warranties.Count);
         }
         catch (Exception ex) { Report(ex, "WarrantyWin.RefreshWarranties"); }
+    }
+
+    private void FindWarrantyRow(string query, bool bySerial)
+    {
+        var q = query.Trim();
+        if (q.Length == 0)
+            return;
+        var row = _warranties.FirstOrDefault(w => string.Equals(
+            bySerial ? w.SerialNo : w.SourceDocNo, q, StringComparison.OrdinalIgnoreCase))
+            ?? _warranties.FirstOrDefault(w => (bySerial ? w.SerialNo : w.SourceDocNo)
+                .Contains(q, StringComparison.OrdinalIgnoreCase));
+        if (row is not null)
+            SelectGridRow(_warrantyGrid, row);
+        else
+            _statusBar.Text = Tf("Warranty.StatusLine", 0);
     }
 
     private void OnWarrantySelected()
@@ -335,11 +360,16 @@ public sealed class WarrantyWin : BaseWin
                 _claimGrid.ItemsSource = _claims;
                 return;
             }
+            var keepClaimId = (_claimGrid.SelectedItem as WarrantyClaimRecord)?.Id;
             var rows = _service.ListClaims(CurrentCompanyCode, _selectedWarranty.Id);
             _claims.Clear();
             _claims.AddRange(rows);
             _claimGrid.ItemsSource = null;
             _claimGrid.ItemsSource = _claims;
+            var keepClaim = _claims.FirstOrDefault(c => c.Id == keepClaimId)
+                ?? _claims.LastOrDefault();
+            if (keepClaim is not null)
+                SelectGridRow(_claimGrid, keepClaim);
         }
         catch (Exception ex) { Report(ex, "WarrantyWin.RefreshClaims"); }
     }
@@ -470,7 +500,7 @@ public sealed class WarrantyWin : BaseWin
 
     private static Border BottomBar(params Button[] buttons)
     {
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         foreach (var button in buttons) bar.Children.Add(button);
         var border = new Border

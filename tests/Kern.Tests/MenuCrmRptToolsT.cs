@@ -1,0 +1,125 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace Kern.Tests;
+
+/// <summary>
+/// Menu audit (CRM/Services + Reports + Tools/Options tabs,
+/// 2026-12-16): every ribbon entry in scope dispatches to a real
+/// window/action, report windows carry a bottom Close button and
+/// Enter-to-search filters, and grid search reads dictionary-bound
+/// report rows ("[Key]" bindings).
+/// </summary>
+public sealed class MenuCrmRptToolsT
+{
+    private static string Root()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        return dir!.FullName;
+    }
+
+    private static string Read(params string[] parts) =>
+        File.ReadAllText(Path.Combine(new[] { Root() }.Concat(parts).ToArray()));
+
+    [Fact]
+    public void EveryScopeRibbonKeyDispatches()
+    {
+        var xaml = Read("app", "Views", "MWin.xaml");
+        var dispatch = Read("app", "SvcApp", "RibbonNav.cs")
+            + Read("app", "SvcApp", "RptNav.cs")
+            + Read("app", "Views", "MWin.xaml.cs");
+
+        string Tab(string name)
+        {
+            var match = Regex.Match(xaml,
+                $"<ribbon:RibbonTab x:Name=\"{name}\"[^>]*>(.*?)</ribbon:RibbonTab>",
+                RegexOptions.Singleline);
+            Assert.True(match.Success, name);
+            return match.Groups[1].Value;
+        }
+
+        var keys = Regex.Matches(Tab("TabReports") + Tab("TabTools"),
+                "LocProps.Key=\"([^\"]+)\" Label=")
+            .Select(m => m.Groups[1].Value)
+            .Concat(Regex.Matches(Tab("TabCustomers"),
+                    "LocProps.Key=\"((?:CRM\\.[^\"]+)|Reports\\.CrmFunnel)\" Label=")
+                .Select(m => m.Groups[1].Value))
+            .Distinct()
+            .ToList();
+
+        Assert.Equal(80, keys.Count);
+        foreach (var key in keys)
+            Assert.Contains($"\"{key}\"", dispatch);
+    }
+
+    [Fact]
+    public void ReportBaseHasBottomCloseAndEnterSearch()
+    {
+        var rptBase = Read("app", "Views", "RptBase.cs");
+        Assert.Contains("_close.Click += (_, _) => Close();", rptBase);
+        Assert.Contains("toolbar.Children.Add(_close);", rptBase);
+        Assert.Contains("_close.Content = T(\"Common.Close\");", rptBase);
+        // Enter in a filter searches; material Enter opens the picker
+        // and the chosen material's row is selected/highlighted.
+        Assert.Contains("AttachEnterAction(input", rptBase);
+        Assert.Contains("AttachEnterAction(materialBox", rptBase);
+        Assert.Contains("PickMaterialAsync(materialBox)", rptBase);
+        Assert.Contains("SelectRowContaining(material.Code)", rptBase);
+        Assert.Contains("_grid.SelectedItem = row;", rptBase);
+        Assert.Contains("_grid.ScrollIntoView(row);", rptBase);
+    }
+
+    [Fact]
+    public void GridSearchReadsDictionaryRowsAndColoursCurrentRow()
+    {
+        var search = Read("app", "SvcApp", "GridSearchBehavior.cs");
+        Assert.Contains("Trim('[', ']')", search);
+        Assert.Contains("HighlightCurrentRow(item);", search);
+        Assert.Contains("SurfaceSelectedBrush", search);
+    }
+
+    [Fact]
+    public void StatisticsIsItsOwnReportAndDeliveryCloseCashOpensSettlements()
+    {
+        var rptNav = Read("app", "SvcApp", "RptNav.cs");
+        Assert.Contains("Show(new StatisticsWin(), owner)", rptNav);
+        Assert.DoesNotContain(
+            "case \"Reports.Statistics\":\n                OpenTrialBalance", rptNav);
+        Assert.Contains("class StatisticsWin : RptBase", Read("app", "Views", "SalRpt.cs"));
+
+        var ribbonNav = Read("app", "SvcApp", "RibbonNav.cs");
+        Assert.Contains("new DeliveryDeskWin(openSettlements: true)", ribbonNav);
+        var delivery = Read("app", "Views", "DelDsW.cs");
+        Assert.Contains("_settleCloseButton.Click += (_, _) => Close();", delivery);
+        Assert.Contains("tabs.SelectedItem = _settlementsTab;", delivery);
+    }
+
+    [Fact]
+    public void VisibleSearchFieldsActOnEnter()
+    {
+        Assert.Contains("_txtSearch.PreviewKeyDown", Read("app", "Views", "ToolsWin.cs"));
+        Assert.Contains("_settingsSearch.PreviewKeyDown", Read("app", "Views", "OptWin.cs"));
+        Assert.Contains("_txtSearch.PreviewKeyDown", Read("app", "Views", "PermTplWin.cs"));
+    }
+
+    [Fact]
+    public void ScopeRibbonLabelsExistInAllLanguages()
+    {
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var json = Read("app", "Resources", "Lang", lang + ".json");
+            foreach (var key in new[]
+                     {
+                         "\"Statistics\"", "\"CustomReports\"", "\"CustomizeReports\"",
+                         "\"ReportsFinancial\"", "\"ReportsInventory\"", "\"ReportsParties\""
+                     })
+                Assert.Contains(key, json);
+        }
+    }
+}

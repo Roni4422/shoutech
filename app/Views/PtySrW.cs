@@ -160,10 +160,11 @@ public sealed class PartySearchWin : BaseWin
             _searchTimer.Stop();
             _searchTimer.Start();
         };
-        _txtQuery.KeyDown += async (_, args) =>
+        _txtQuery.PreviewKeyDown += async (_, args) =>
         {
-            if (args.Key == System.Windows.Input.Key.Enter)
+            if (args.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return)
             {
+                args.Handled = true;
                 _searchTimer.Stop();
                 await SearchAsync();
             }
@@ -178,6 +179,7 @@ public sealed class PartySearchWin : BaseWin
         _grid.Columns.Add(TextCol("CustCard.Phone", nameof(Party.Phone), 130));
         _grid.Columns.Add(TextCol("MasterCards.Active", nameof(Party.IsActive), 80, center: true));
         _grid.MouseDoubleClick += (_, _) => AcceptSelection();
+        AttachEnterAction(_grid, AcceptSelection);
         root.Children.Add(_grid);
 
         Content = root;
@@ -226,6 +228,9 @@ public sealed class PartySearchWin : BaseWin
             _results.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _results;
+            // The first match is the current row, highlighted
+            // (owner search rule 2026-12-16).
+            SelectFirstGridRow(_grid);
             _statusBar.Text = $"{_results.Count}";
         }
         catch (Exception ex)

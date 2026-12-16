@@ -77,6 +77,13 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         _btnSave.Click += async (_, _) => await SaveAsync();
         _btnDelete.Click += async (_, _) => await DeleteAsync();
         _btnClose.Click += (_, _) => Close();
+        AttachEnterAction(_txtCode, () =>
+        {
+            var row = _rows.FirstOrDefault(r => string.Equals(
+                r.Code, _txtCode.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (row is not null)
+                SelectGridRow(_grid, row);
+        });
         foreach (var b in new[] { _btnNew, _btnSave, _btnDelete, _btnClose })
             toolbar.Children.Add(b);
 
@@ -188,6 +195,11 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
                 foreach (var group in await AppHost.MasterCards.GetSalesRepGroupsAsync(CurrentCompanyCode))
                     _rows.Add(new GroupRow { Id = group.Id, Code = group.Code, NameEn = group.NameEn, NameAr = group.NameAr ?? "", IsActive = group.IsActive });
             }
+            var keep = _rows.FirstOrDefault(r => r.Id == _editingId);
+            if (keep is not null)
+                SelectGridRow(_grid, keep);
+            else
+                SelectFirstGridRow(_grid);
             _lblStatus.Text = $"{T("DocSearch.Results")}: {_rows.Count}";
         }
         catch (Exception ex)
