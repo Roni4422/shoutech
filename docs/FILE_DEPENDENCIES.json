@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ab83c9f8e79e507c91bf8cfa3e359e1518827c2f",
+  "generated_from_commit": "3d2b33b2c6b514af53be013a24ddb8f7e881fde6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2445,10 +2445,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 213395,
-      "lines": 4535,
-      "sha256": "096c5e2020c8033865e682ad57215cc98e12c533d855f845e2e405ca1ba45924",
-      "git_blob": "b304684c8ed97ce7d6491c260048230b5365ca4d",
+      "bytes": 214632,
+      "lines": 4560,
+      "sha256": "eaa020b27a4649ef6185b06ff5526e849e08fc4b972ec6c361e510946e41fe1a",
+      "git_blob": "d6d960a1fcff5e54f3aaf38044584aee79b60897",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -3515,20 +3515,20 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 130970,
-      "lines": 2866,
-      "sha256": "d98ca4c94c8c3f44ecb1310e3bc2ebbba4e44ef03a4df903dae64dd00f749bb2",
-      "git_blob": "68667c6a74967a61ddc01d82659a6bfc931c207f",
+      "bytes": 131680,
+      "lines": 2882,
+      "sha256": "5a9ebb9de6dde999285e1b183f1cf144d535eb8c0ed45d1225cf933769866312",
+      "git_blob": "ce834fc77a2bf4bb342f140258db4a154ff0dd9a",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "dba/mig/postgresql/acc.sql",
-      "bytes": 100237,
-      "lines": 1242,
-      "sha256": "1597c9e66af28b272265991e97e8d863370c519f8b83fa464fead3abd7867f2a",
-      "git_blob": "d2e472fcd4d9d1ef83306189a485155ea3950972",
+      "bytes": 103054,
+      "lines": 1284,
+      "sha256": "70c42d234a5de92d5a277854374ac1dcd7188cf6152bed211d9af358ad427670",
+      "git_blob": "97db38e34ea0fd5ab36d9e54edc2dc831cba579e",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3925,10 +3925,10 @@
     },
     {
       "path": "dba/mig/sqlite/acc.sql",
-      "bytes": 126795,
-      "lines": 1696,
-      "sha256": "e832009b03ac5ffdbc2b231b27631e1186b21e4a5b576893198bf51258c3f612",
-      "git_blob": "cd7fb4895c47c35228dc2cfb2081533ebc505426",
+      "bytes": 129616,
+      "lines": 1738,
+      "sha256": "c3896fcda8b71b59d19f8879db76194af97f5aac7ad5b2d559e982a10eb85adf",
+      "git_blob": "b92c92036d83989af606b980c7801b87f0e81bf5",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4344,6 +4344,16 @@
       "description": "Documentation: ShouTech ERP v0.4 — Cleanup Log"
     },
     {
+      "path": "docs/COA_IFRS_RESEARCH_2026-12-16.md",
+      "bytes": 4660,
+      "lines": 80,
+      "sha256": "dea92c263a463091f8b60f8bbc13ec293af618342fcc6b9e5ee612a7bb7c3676",
+      "git_blob": "1d6f6b47188de5a7e7226e1b5cd1ff8d187af739",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Chart of accounts, semantic roles, and IFRS — research and chosen model"
+    },
+    {
       "path": "docs/COA_ONE_WINDOW_STUDY.md",
       "bytes": 5070,
       "lines": 37,
@@ -4587,8 +4597,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 780695,
       "lines": 18139,
-      "sha256": "bcebf6a270cc06944d2dd903b89d4270c81c01a8cf71700458d88eb54d974178",
-      "git_blob": "f70c4ced292eaf21c37eae5314febb5e1eafd9a9",
+      "sha256": "5f95b389166705bfdb8c4fed695572ab93d8d48271c32c3660f6e65210c0c6d7",
+      "git_blob": "eec48c4a52a51ca4f78284051abccb80a73175ed",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4597,8 +4607,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "7c22c2ae2b2301c6f59547ade01c68e5647486b94a01499cab3e54be5b5b536a",
-      "git_blob": "0cfcfbe60a4b734f18e0e1b1b33f768890a182a6",
+      "sha256": "c4a2949702016a2daeb43933b3b7cd7b65d26bc2da982cc8b0ac6710fc10bd54",
+      "git_blob": "857690669603ed9a8e7a3bb97925c77d7e35558b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4607,8 +4617,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 269135,
       "lines": 1041,
-      "sha256": "7591fe32ac306c896fe282f34baed38e2f221ecc1eac1a9b6a1b592bc7bbacb1",
-      "git_blob": "226ecc59b7ee920141f3a9524f20d6cce18d9af3",
+      "sha256": "196e41ce95f43365f0efc8fc4c10f73ec1d79e54168c0833c109802c31fd11ad",
+      "git_blob": "fe7289b9febd3909ae34c809874cb94603cd9d94",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4617,8 +4627,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 419942,
       "lines": 13652,
-      "sha256": "4e4200a4263e59467b49be14f68c691502f123ec9f055478b342d368fd04f006",
-      "git_blob": "f8eae9f4b8d4a6cbf61a6b5fb8831ac7f97b1d75",
+      "sha256": "047c30a434b44c3f16c627c95d2245d73852b5e40fd5926f7695c663b28c09b3",
+      "git_blob": "8cef329eaca8d21c0d99fd8be815833bf4384bff",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7075,10 +7085,10 @@
     },
     {
       "path": "src/Infra/GlPosting.cs",
-      "bytes": 73049,
-      "lines": 1221,
-      "sha256": "d022d1563c55168b77c1bc9c2b10243a69ead40aab9797e3ecb66cc375c6c3c3",
-      "git_blob": "a80c4d3e5a950df68c9b027b3093f066905dd68b",
+      "bytes": 76400,
+      "lines": 1283,
+      "sha256": "d512364f4c3f5fdd65ebf08d0cb0f26bca0332de729a3aec966b6e35f6a951a1",
+      "git_blob": "a12a534ae51513cb59c94b26621fce49c6b9a0e7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Canonical GL account codes of the seeded chart templates (cod/app/src/Resources/COA/*.shc — every template carries these codes). Per-material acc_* columns override the inventory / sales / COGS legs when they hold an account CODE; these con"
