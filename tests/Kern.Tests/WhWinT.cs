@@ -37,7 +37,11 @@ public sealed class WhWinT
         var rpt = Read("app", "Views", "RptBase.cs");
         Assert.Contains("_close.Click += (_, _) => Close();", rpt);
         Assert.Contains("_refresh.IsDefault = true;", rpt);
-        Assert.Contains("materialFilter.PreviewKeyDown", rpt);
+        // Enter is wired centrally for every filter; material
+        // filters additionally open the material search window.
+        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Material);", rpt);
+        Assert.Contains("input.PreviewKeyDown", rpt);
+        Assert.Contains("SerWin.PickMaterial(this, materialBox.Text)", rpt);
         Assert.Contains("SerWin.PickMaterial(this, materialFilter.Text)", rpt);
         Assert.Contains("SelectionUnit = DataGridSelectionUnit.FullRow", rpt);
     }
