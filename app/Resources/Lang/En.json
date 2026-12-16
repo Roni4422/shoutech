@@ -3030,6 +3030,7 @@
       "NormalSize": "Reset table size",
       "CopyRow": "Copy row",
       "CopyCell": "Copy cell",
+      "CopySelectionTotal": "Copy selection total",
       "FillDown": "Fill down"
     }
   },

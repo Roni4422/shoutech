@@ -2341,16 +2341,21 @@
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="TextBlock.TextAlignment" Value="{DynamicResource GridCellTextAlignment}"/>
         <Style.Triggers>
+            <!-- The selected CELL carries the selection color: in
+                 CellOrRowHeader mode the row itself is not selected,
+                 so a transparent selected cell left the user with no
+                 visible selection at all. -->
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
             </Trigger>
             <Trigger Property="IsEditing" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
                 <Setter Property="BorderThickness" Value="2"/>
             </Trigger>
+            <!-- Focus adds the border only; it must not erase the
+                 selected-cell background above. -->
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
                 <Setter Property="BorderThickness" Value="2"/>
             </Trigger>

@@ -72,7 +72,8 @@ public static class DataGridTableBehavior
 
         if (e.NewValue is true)
         {
-            grid.HeadersVisibility = DataGridHeadersVisibility.All;
+            if (grid.ReadLocalValue(DataGrid.HeadersVisibilityProperty) == DependencyProperty.UnsetValue)
+                grid.HeadersVisibility = DataGridHeadersVisibility.All;
             if (double.IsNaN(grid.RowHeaderWidth) || grid.RowHeaderWidth <= 0)
                 grid.RowHeaderWidth = 36;
             grid.LoadingRow -= Grid_LoadingRowNumber;
@@ -229,8 +230,11 @@ public static class DataGridTableBehavior
             if (grid.HeadersVisibility is DataGridHeadersVisibility.All or DataGridHeadersVisibility.Row
                 && grid.RowHeaderWidth > 0)
             {
+                var gutterX = grid.FlowDirection == FlowDirection.RightToLeft
+                    ? Math.Max(0, width - grid.RowHeaderWidth)
+                    : grid.RowHeaderWidth - 1;
                 drawing.Children.Add(new GeometryDrawing(divider, null,
-                    new RectangleGeometry(new Rect(grid.RowHeaderWidth - 1, 0, 1, 2 * rowHeight))));
+                    new RectangleGeometry(new Rect(gutterX, 0, 1, 2 * rowHeight))));
             }
 
             var tileHeight = 2 * rowHeight;
@@ -406,8 +410,13 @@ public static class DataGridTableBehavior
         {
             // CellOrRowHeader preserves row-header selection while allowing
             // a real current cell. FullRow disables the Excel-like cell editor.
-            grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
-            grid.SelectionMode = DataGridSelectionMode.Extended;
+            // A window that explicitly set its selection contract locally
+            // (search/picker dialogs: FullRow + Single/Extended) keeps it:
+            // stomping it here broke their row selection and multi-pick.
+            if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
+                grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
+            if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
+                grid.SelectionMode = DataGridSelectionMode.Extended;
             grid.ContextMenuOpening -= Grid_ContextMenuOpening;
             grid.ContextMenuOpening += Grid_ContextMenuOpening;
             grid.PreviewMouseRightButtonDown -= Grid_PreviewMouseRightButtonDown;
@@ -459,6 +468,13 @@ public static class DataGridTableBehavior
             grid.AddHandler(Keyboard.PreviewKeyDownEvent,
                 new KeyEventHandler(Grid_PreviewKeyDown),
                 handledEventsToo: true);
+            // Search (Ctrl+F/F3) and the central sort contract ride
+            // the same style switch, so grids created after their
+            // window loaded (tab content, late dialogs, warehouse
+            // sub-grids) are not left without working search/sort.
+            // BaseWin later supplies the preference scope.
+            GridSearchBehavior.Attach(grid);
+            GridSortBehavior.Attach(grid);
         }
         else
         {
@@ -496,13 +512,13 @@ public static class DataGridTableBehavior
     private static void Grid_PreviewTouchDown(object? sender, TouchEventArgs e)
     {
         if (sender is DataGrid grid)
-            ActivateCell(grid, e.OriginalSource as DependencyObject);
+            ActivateCell(grid, e.OriginalSource as DependencyObject, e.GetTouchPoint(grid).Position);
     }
 
     private static void Grid_PreviewStylusDown(object sender, StylusDownEventArgs e)
     {
         if (sender is DataGrid grid)
-            ActivateCell(grid, e.OriginalSource as DependencyObject);
+            ActivateCell(grid, e.OriginalSource as DependencyObject, e.GetPosition(grid));
     }
 
     /// <summary>
@@ -513,7 +529,7 @@ public static class DataGridTableBehavior
     private static void Grid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is DataGrid grid)
-            ActivateCell(grid, e.OriginalSource as DependencyObject);
+            ActivateCell(grid, e.OriginalSource as DependencyObject, e.GetPosition(grid));
     }
 
     /// <summary>
@@ -521,7 +537,7 @@ public static class DataGridTableBehavior
     /// DataGrid still receives the input so embedded controls and selection
     /// retain their normal behavior; editing starts after selection settles.
     /// </summary>
-    private static void ActivateCell(DataGrid grid, DependencyObject? source)
+    private static void ActivateCell(DataGrid grid, DependencyObject? source, Point position)
     {
         if (grid.IsReadOnly || !grid.IsEnabled)
             return;
@@ -546,8 +562,11 @@ public static class DataGridTableBehavior
         var columns = VisibleColumns(grid);
         state.DragAnchor = new GridCellNavigator.CellPosition(
             grid.Items.IndexOf(row.Item), columns.IndexOf(cell.Column));
+        state.DragStart = position;
         state.SelectionAnchor = state.DragAnchor;
         var editToken = state.EditToken;
+        var item = row.Item;
+        var column = cell.Column;
 
         grid.Dispatcher.BeginInvoke(new Action(() =>
         {
@@ -558,10 +577,21 @@ public static class DataGridTableBehavior
             // A drag selection supersedes the first-click edit.
             if (StateOf(grid).EditToken != editToken)
                 return;
+            // Only plain text cells enter edit on first click.
+            // Template/combo/check cells keep their native click
+            // behavior; forcing BeginEdit on them stole focus and
+            // made selection appear to jump in most windows.
+            if (column is not DataGridTextColumn)
+                return;
+            // The container may have been recycled for another row
+            // while this was queued; edit by item+column, never by
+            // a captured container.
+            if (!ReferenceEquals(grid.CurrentCell.Item, item) ||
+                !ReferenceEquals(grid.CurrentCell.Column, column))
+                return;
 
-            grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column);
-            if (!cell.IsEditing)
-                grid.BeginEdit();
+            grid.CurrentCell = new DataGridCellInfo(item, column);
+            grid.BeginEdit();
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
@@ -581,6 +611,7 @@ public static class DataGridTableBehavior
     {
         public GridCellNavigator.CellPosition? SelectionAnchor;
         public GridCellNavigator.CellPosition? DragAnchor;
+        public Point DragStart;
         public int EditToken;
     }
 
@@ -816,6 +847,14 @@ public static class DataGridTableBehavior
         if (cell == null || row?.Item == null)
             return;
 
+        // A click is not a drag: require real movement past the
+        // system drag threshold before cancelling the edit and
+        // starting a range selection.
+        var position = e.GetPosition(grid);
+        if (Math.Abs(position.X - state.DragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(position.Y - state.DragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+
         var columns = VisibleColumns(grid);
         var pos = new GridCellNavigator.CellPosition(
             grid.Items.IndexOf(row.Item), columns.IndexOf(cell.Column));
@@ -842,38 +881,135 @@ public static class DataGridTableBehavior
             StateOf(grid).DragAnchor = null;
     }
 
+    // ------------------------------------------------------------------
+    // Binding-target resolution shared by copy/paste/clear/fill.
+    // Columns bind through plain properties, nested paths, dictionary
+    // indexers ("[Code]", "Values[Name]"), combo selected-value and
+    // template ClipboardContentBinding/SortMemberPath hooks. The old
+    // resolver understood only a first-segment property of a bound
+    // column, so copy produced blanks and paste/clear aborted in
+    // report, search-dialog and template-column warehouse windows.
+    // ------------------------------------------------------------------
+
+    private sealed record BindingTarget(
+        object Owner, PropertyInfo? Property, string? IndexerKey, Type ValueType)
+    {
+        public object? Get() => IndexerKey is not null
+            ? ((IDictionary)Owner).Contains(IndexerKey) ? ((IDictionary)Owner)[IndexerKey] : null
+            : Property!.GetValue(Owner);
+
+        public void Set(object? value)
+        {
+            if (IndexerKey is not null)
+                ((IDictionary)Owner)[IndexerKey] = value;
+            else
+                Property!.SetValue(Owner, value);
+        }
+    }
+
+    private static string? ColumnBindingPath(DataGridColumn column)
+        => GridSearchBehavior.ColumnPath(column);
+
+    private static object? ReadSegment(object current, GridBindingPath.Segment segment)
+    {
+        if (segment.IsIndexer)
+        {
+            if (current is IDictionary<string, object?> map)
+                return map.TryGetValue(segment.Name, out var value) ? value : null;
+            if (current is IDictionary dictionary)
+                return dictionary.Contains(segment.Name) ? dictionary[segment.Name] : null;
+            return null;
+        }
+        if (current is IDictionary<string, object?> named)
+            return named.TryGetValue(segment.Name, out var namedValue) ? namedValue : null;
+        if (current is IDictionary plain)
+            return plain.Contains(segment.Name) ? plain[segment.Name] : null;
+        var property = current.GetType().GetProperty(segment.Name,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+        return property is { } readable && readable.GetIndexParameters().Length == 0
+            ? readable.GetValue(current)
+            : null;
+    }
+
+    private static object? ReadColumnValue(DataGridColumn column, object item)
+    {
+        var path = ColumnBindingPath(column);
+        if (string.IsNullOrWhiteSpace(path))
+            return null;
+        object? current = item;
+        foreach (var segment in GridBindingPath.Parse(path))
+        {
+            if (current is null)
+                return null;
+            current = ReadSegment(current, segment);
+        }
+        return current;
+    }
+
+    private static BindingTarget? ResolveTarget(DataGridColumn column, object item)
+    {
+        var path = ColumnBindingPath(column);
+        if (string.IsNullOrWhiteSpace(path))
+            return null;
+        var segments = GridBindingPath.Parse(path);
+        if (segments.Count == 0)
+            return null;
+
+        object? owner = item;
+        for (var i = 0; i < segments.Count - 1; i++)
+        {
+            if (owner is null)
+                return null;
+            owner = ReadSegment(owner, segments[i]);
+        }
+        if (owner is null)
+            return null;
+
+        var last = segments[^1];
+        if (last.IsIndexer)
+        {
+            if (owner is not IDictionary dictionary)
+                return null;
+            var existing = dictionary.Contains(last.Name) ? dictionary[last.Name] : null;
+            return new BindingTarget(owner, null, last.Name,
+                existing?.GetType() ?? typeof(string));
+        }
+        if (owner is IDictionary)
+            return new BindingTarget(owner, null, last.Name, typeof(string));
+
+        var property = owner.GetType().GetProperty(last.Name,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+        return property is { CanWrite: true } writable &&
+               writable.GetIndexParameters().Length == 0
+            ? new BindingTarget(owner, writable, null, writable.PropertyType)
+            : null;
+    }
+
     private static void ClearSelectedCells(DataGrid grid)
     {
         var columns = VisibleColumns(grid);
         if (columns.Count == 0 || grid.Items.Count == 0)
             return;
 
-        var itemType = GetItemType(grid.ItemsSource);
-        if (itemType == null)
-        {
-            ShowPasteError(grid, "EXL-3001", "TargetTable");
-            return;
-        }
-
+        // Read-only/unwritable cells in the range are skipped, not
+        // fatal: a schedule range almost always spans a code/total
+        // column, and aborting made Delete/Ctrl+X unusable there.
         var range = SelectionRangeOf(grid, columns);
-        var staged = new List<(object item, PropertyInfo property, object? value)>();
+        var staged = new List<(BindingTarget target, object? value)>();
         foreach (var cell in GridCellNavigator.SelectionCells(range))
         {
             var column = columns[cell.Column];
-            var property = GetBindingProperty(column, itemType);
-            if (column.IsReadOnly || property == null || !property.CanWrite)
-            {
-                ShowPasteError(grid, "EXL-3003",
-                    $"row={cell.Row + 1};column={cell.Column + 1}");
-                return;
-            }
-
-            TryConvertValue(string.Empty, property.PropertyType, out var value);
-            staged.Add((grid.Items[cell.Row], property, value));
+            if (column.IsReadOnly)
+                continue;
+            var target = ResolveTarget(column, grid.Items[cell.Row]);
+            if (target is null)
+                continue;
+            TryConvertValue(string.Empty, target.ValueType, out var value);
+            staged.Add((target, value));
         }
 
-        foreach (var (item, property, value) in staged)
-            property.SetValue(item, value);
+        foreach (var (target, value) in staged)
+            target.Set(value);
     }
 
     private static void FillDown(DataGrid grid)
@@ -882,35 +1018,24 @@ public static class DataGridTableBehavior
         if (columns.Count == 0 || grid.Items.Count == 0)
             return;
 
-        var itemType = GetItemType(grid.ItemsSource);
-        if (itemType == null)
-        {
-            ShowPasteError(grid, "EXL-3001", "TargetTable");
-            return;
-        }
-
         var range = SelectionRangeOf(grid, columns);
         if (range.BottomRow <= range.TopRow)
             return;
 
-        var staged = new List<(object item, PropertyInfo property, object? value)>();
-        foreach (var (source, target) in GridCellNavigator.FillDownPlan(range))
+        var staged = new List<(BindingTarget target, object? value)>();
+        foreach (var (source, targetCell) in GridCellNavigator.FillDownPlan(range))
         {
-            var column = columns[target.Column];
-            var property = GetBindingProperty(column, itemType);
-            if (column.IsReadOnly || property == null || !property.CanWrite)
-            {
-                ShowPasteError(grid, "EXL-3003",
-                    $"row={target.Row + 1};column={target.Column + 1}");
-                return;
-            }
-
-            staged.Add((grid.Items[target.Row], property,
-                property.GetValue(grid.Items[source.Row])));
+            var column = columns[targetCell.Column];
+            if (column.IsReadOnly)
+                continue;
+            var target = ResolveTarget(column, grid.Items[targetCell.Row]);
+            if (target is null)
+                continue;
+            staged.Add((target, ReadColumnValue(column, grid.Items[source.Row])));
         }
 
-        foreach (var (item, property, value) in staged)
-            property.SetValue(item, value);
+        foreach (var (target, value) in staged)
+            target.Set(value);
     }
 
     private static void Grid_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -977,6 +1102,17 @@ public static class DataGridTableBehavior
         var navigationKey = effectiveKey is Key.Left or Key.Right or Key.Up or Key.Down
             or Key.Home or Key.End or Key.PageUp or Key.PageDown or Key.Enter;
 
+        // While a text cell is being edited, Left/Right/Home/End move
+        // the caret (Excel edit mode), not the cell. Enter/Tab commit
+        // and advance; Up/Down commit and move a row.
+        if (!grid.IsReadOnly && !ctrl && !alt && IsEditing(grid) &&
+            effectiveKey is Key.Left or Key.Right or Key.Home or Key.End &&
+            Keyboard.FocusedElement is DependencyObject editorFocus &&
+            FindParent<TextBox>(editorFocus) is { AcceptsReturn: false })
+        {
+            return;
+        }
+
         // Read-only (report/browse) grids: navigate, select, and copy —
         // never edit.
         if (grid.IsReadOnly)
@@ -1004,7 +1140,12 @@ public static class DataGridTableBehavior
                     System.Windows.Threading.DispatcherPriority.Input);
                 return;
             }
-            if (!navigationKey || (effectiveKey == Key.Enter && (ctrl || alt)))
+            // Enter in a read-only grid belongs to the window
+            // (accept the picker row, open/drill the record): the
+            // horizontal-Enter contract is for entry grids. Swallowing
+            // it here made material-search Enter jump the selection
+            // instead of opening the chosen material.
+            if (!navigationKey || effectiveKey == Key.Enter)
                 return;
 
             e.Handled = true;
@@ -1128,6 +1269,14 @@ public static class DataGridTableBehavior
 
         var originItem = grid.CurrentCell.Item ?? grid.SelectedItem;
         var originColumn = grid.CurrentCell.Column;
+        // Enter advances into edit (owner contract). Arrows/Home/End/
+        // Page move the selection only, unless the user was already
+        // editing and moves vertically; forcing BeginEdit on every
+        // arrow stole focus into combo/template cells and recolored
+        // rows while merely browsing. Typing/F2/double-click edit.
+        var wasEditing = IsEditing(grid);
+        var editOnMove = effectiveKey == Key.Enter ||
+            (wasEditing && effectiveKey is Key.Up or Key.Down or Key.PageUp or Key.PageDown);
 
         e.Handled = true;
         grid.Dispatcher.BeginInvoke(
@@ -1135,7 +1284,7 @@ public static class DataGridTableBehavior
             {
                 grid.CommitEdit(DataGridEditingUnit.Cell, true);
                 grid.CommitEdit(DataGridEditingUnit.Row, true);
-                Navigate(grid, effectiveKey, ctrl, shift, originItem, originColumn, edit: true);
+                Navigate(grid, effectiveKey, ctrl, shift, originItem, originColumn, edit: editOnMove);
                 if (effectiveKey == Key.Enter)
                 {
                     DiagEnter("moved", grid, null,
@@ -1347,17 +1496,17 @@ public static class DataGridTableBehavior
     {
         try
         {
-            grid.UpdateLayout();
-
-            // Realize the row and (with column virtualization) the column.
+            // Realize the row and (with column virtualization) the
+            // column. No forced UpdateLayout passes: they defeated
+            // virtualization and made selection jump on long grids;
+            // the caller retries at ApplicationIdle if the container
+            // is not realized yet.
             grid.ScrollIntoView(item, column);
-            grid.UpdateLayout();
 
             var row = grid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
             if (row == null)
             {
                 grid.ScrollIntoView(item);
-                grid.UpdateLayout();
                 row = grid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
             }
 
@@ -1484,7 +1633,8 @@ public static class DataGridTableBehavior
         }
 
         var errors = new List<string>();
-        var staged = new List<(object item, List<(PropertyInfo property, object? value)> values)>();
+        var staged = new List<(object item, List<(BindingTarget target, object? value)> values)>();
+        var appliedCells = 0;
 
         for (var r = 0; r < rows.Count; r++)
         {
@@ -1498,7 +1648,7 @@ public static class DataGridTableBehavior
                 continue;
             }
 
-            var values = new List<(PropertyInfo property, object? value)>();
+            var values = new List<(BindingTarget target, object? value)>();
             for (var c = 0; c < rows[r].Count; c++)
             {
                 var targetIndex = anchor + c;
@@ -1509,24 +1659,31 @@ public static class DataGridTableBehavior
                 }
 
                 var column = columns[targetIndex];
-                var property = GetBindingProperty(column, itemType);
-                if (column.IsReadOnly || property == null || !property.CanWrite)
-                {
-                    errors.Add(FormatPasteIssue("EXL-3003", $"row={r + 1};column={targetIndex + 1}"));
+                // Read-only/unwritable columns (material code, totals)
+                // are skipped so a block copied from Excel still lands
+                // in the editable columns; conversion failures in an
+                // editable column still abort the whole paste.
+                if (column.IsReadOnly)
                     continue;
-                }
+                var target = ResolveTarget(column, item);
+                if (target is null)
+                    continue;
 
-                if (!TryConvertValue(rows[r][c], property.PropertyType, out var value))
+                if (!TryConvertValue(rows[r][c], target.ValueType, out var value))
                 {
                     errors.Add(FormatPasteIssue("EXL-3004", $"row={r + 1};column={targetIndex + 1};value={rows[r][c]}"));
                     continue;
                 }
 
-                values.Add((property, value));
+                values.Add((target, value));
+                appliedCells++;
             }
 
             staged.Add((item, values));
         }
+
+        if (errors.Count == 0 && appliedCells == 0)
+            errors.Add(FormatPasteIssue("EXL-3003", "no editable target cell"));
 
         if (errors.Count > 0)
         {
@@ -1542,8 +1699,8 @@ public static class DataGridTableBehavior
                 if (!list.Contains(entry.item))
                     list.Add(entry.item);
 
-                foreach (var (property, value) in entry.values)
-                    property.SetValue(entry.item, value);
+                foreach (var (target, value) in entry.values)
+                    target.Set(value);
 
                 grid.SelectedItem = entry.item;
             }
@@ -1551,8 +1708,8 @@ public static class DataGridTableBehavior
         else
         {
             foreach (var entry in staged)
-                foreach (var (property, value) in entry.values)
-                    property.SetValue(entry.item, value);
+                foreach (var (target, value) in entry.values)
+                    target.Set(value);
         }
 
         var last = staged.LastOrDefault().item;
@@ -1596,12 +1753,8 @@ public static class DataGridTableBehavior
 
     private static string? GetBindingPropertyName(DataGridColumn column)
     {
-        if (column is not DataGridBoundColumn bound ||
-            bound.Binding is not Binding binding ||
-            binding.Path == null)
-            return null;
-
-        return binding.Path.Path.Split('.').FirstOrDefault();
+        var segments = GridBindingPath.Parse(ColumnBindingPath(column));
+        return segments.Count == 0 ? null : segments[0].Name;
     }
 
     private static string GetHeaderText(DataGridColumn column)
@@ -1624,21 +1777,6 @@ public static class DataGridTableBehavior
             .ToArray();
 
         return new string(chars).ToUpperInvariant();
-    }
-
-    private static PropertyInfo? GetBindingProperty(DataGridColumn column, Type itemType)
-    {
-        if (column is not DataGridBoundColumn bound ||
-            bound.Binding is not Binding binding ||
-            binding.Path == null ||
-            string.IsNullOrWhiteSpace(binding.Path.Path))
-            return null;
-
-        var path = binding.Path.Path.Split('.').FirstOrDefault();
-        return string.IsNullOrWhiteSpace(path)
-            ? null
-            : itemType.GetProperty(path,
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
     }
 
     private static object? CreateItem(Type itemType)
@@ -1806,6 +1944,7 @@ public static class DataGridTableBehavior
 
         Add(menu, "DataGrid.Context.CopyRow", "Copy Row", (_, _) => CopySelectedRows(grid), selectedCount > 0);
         Add(menu, "DataGrid.Context.CopyCell", "Copy Cell", (_, _) => CopyCurrentCell(grid), grid.CurrentCell.Item != null);
+        Add(menu, "DataGrid.Context.CopySelectionTotal", "Copy Selection Total", (_, _) => CopySelectionTotal(grid), grid.Items.Count > 0);
         Add(menu, "DataGrid.Context.Paste", "Paste from Excel", (_, _) => PasteClipboard(grid), canEdit && Clipboard.ContainsText());
         Add(menu, "DataGrid.Context.FillDown", "Fill down", (_, _) => FillDown(grid), canEdit && selectedCount > 0);
         Add(menu, "DataGrid.Context.FitColumns", "Fit Columns", (_, _) => FitColumns(grid), grid.Columns.Count > 0);
@@ -1944,25 +2083,52 @@ public static class DataGridTableBehavior
 
     private static string GetCellText(DataGridColumn column, object row)
     {
-        if (column is not DataGridBoundColumn bound) return string.Empty;
-        if (bound.Binding is not Binding binding || binding.Path == null) return string.Empty;
-
-        object? value = row;
-        foreach (var part in binding.Path.Path.Split('.'))
-        {
-            if (value == null) return string.Empty;
-            var property = value.GetType().GetProperty(part,
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
-            if (property == null) return string.Empty;
-            value = property.GetValue(value);
-        }
-
+        var value = ReadColumnValue(column, row);
         return value switch
         {
             null => string.Empty,
             IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty,
             _ => value.ToString() ?? string.Empty
         };
+    }
+
+    /// <summary>Excel-style selection total: sums the numeric cells of
+    /// the selected rectangle and copies the total. Returns false when
+    /// the selection holds no numeric cell.</summary>
+    private static bool CopySelectionTotal(DataGrid grid)
+    {
+        var columns = VisibleColumns(grid);
+        if (columns.Count == 0 || grid.Items.Count == 0)
+            return false;
+        var range = SelectionRangeOf(grid, columns);
+        decimal total = 0;
+        var any = false;
+        foreach (var cell in GridCellNavigator.SelectionCells(range))
+        {
+            var value = ReadColumnValue(columns[cell.Column], grid.Items[cell.Row]);
+            if (value is null or bool)
+                continue;
+            if (decimal.TryParse(
+                    Convert.ToString(value, CultureInfo.InvariantCulture),
+                    NumberStyles.Any, CultureInfo.InvariantCulture, out var number))
+            {
+                total += number;
+                any = true;
+            }
+        }
+        if (!any)
+            return false;
+        try
+        {
+            Clipboard.SetText(total.ToString("0.####", CultureInfo.InvariantCulture));
+            return true;
+        }
+        catch (Exception exTotal)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exTotal,
+                "DataGridTableBehavior.CopySelectionTotal");
+            return false;
+        }
     }
 
     private static T? FindParent<T>(DependencyObject? child) where T : DependencyObject

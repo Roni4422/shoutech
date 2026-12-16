@@ -427,10 +427,9 @@ public sealed class PriceListWin : RptBase
 
         if (search.Length > 0)
         {
-            materials = materials.Where(m =>
-                m.Code.Contains(search, StringComparison.OrdinalIgnoreCase)
-             || m.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-);
+            materials = materials.Where(m => LookupSearch.MatchScore(
+                $"{m.Code} {m.Name} {m.ShortName} {m.SearchName} {m.AltCode} {m.Gtin} {m.Unit1Barcode} {m.GroupCode}",
+                search, m.Code) > 0);
         }
 
         if (group.Length > 0)

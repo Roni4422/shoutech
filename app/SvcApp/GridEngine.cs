@@ -17,16 +17,22 @@ public static class GridEngine
         ArgumentNullException.ThrowIfNull(grid);
         grid.AutoGenerateColumns = false;
         grid.AlternationCount = 2;
-        // Tables behave like spreadsheets: cells, not entire rows, are active.
-        grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
-        grid.SelectionMode = DataGridSelectionMode.Extended;
+        // Tables behave like spreadsheets: cells, not entire rows, are
+        // active -- unless the window explicitly chose its contract
+        // locally (picker/search dialogs: FullRow), which must win.
+        if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
+        if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionMode = DataGridSelectionMode.Extended;
         grid.EnableRowVirtualization = true;
         grid.EnableColumnVirtualization = true;
         VirtualizingPanel.SetIsVirtualizing(grid, true);
         VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
         ScrollViewer.SetCanContentScroll(grid, true);
-        grid.HeadersVisibility = showRowNumbers ? DataGridHeadersVisibility.All : DataGridHeadersVisibility.Column;
-        grid.RowHeaderWidth = showRowNumbers ? 38 : 0;
+        if (grid.ReadLocalValue(DataGrid.HeadersVisibilityProperty) == DependencyProperty.UnsetValue)
+            grid.HeadersVisibility = showRowNumbers ? DataGridHeadersVisibility.All : DataGridHeadersVisibility.Column;
+        if (showRowNumbers || double.IsNaN(grid.RowHeaderWidth))
+            grid.RowHeaderWidth = showRowNumbers ? 38 : 0;
         grid.CanUserResizeRows = false;
         grid.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         grid.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;

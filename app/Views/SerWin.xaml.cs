@@ -107,6 +107,7 @@ public partial class SerWin : BaseWin
     private bool _allowMultiple;
     private bool _suppressSelectionTracking;
     private readonly HashSet<SerWinItem> _multiSelection = new();
+    private int _currentIndex = -1;
 
     // ================================================================
     //  Constructor
@@ -541,6 +542,12 @@ public partial class SerWin : BaseWin
     {
         var q = TxtSearch.Text?.Trim() ?? "";
 
+        // Preserve the user's place across keystrokes: refiltering
+        // used to clear the selection and jump back to the first row
+        // (row color jumping while typing).
+        var previousItem = _currentIndex >= 0 && _currentIndex < _view.Count
+            ? _view[_currentIndex]
+            : DgResults.SelectedItem as SerWinItem;
         _suppressSelectionTracking = true;
         try
         {
@@ -567,6 +574,9 @@ public partial class SerWin : BaseWin
             foreach (var it in src)
                 _view.Add(it);
 
+            _currentIndex = previousItem is not null ? _view.IndexOf(previousItem) : -1;
+            if (_currentIndex < 0 && _view.Count > 0)
+                _currentIndex = 0;
             if (_allowMultiple)
             {
                 foreach (var it in _view)
@@ -575,10 +585,13 @@ public partial class SerWin : BaseWin
                         DgResults.SelectedItems.Add(it);
                 }
             }
-            else if (_view.Count > 0)
+            else if (_currentIndex >= 0)
             {
-                DgResults.SelectedIndex = 0;
+                DgResults.SelectedIndex = _currentIndex;
             }
+            if (_currentIndex >= 0 && DgResults.Columns.Count > 0)
+                DgResults.CurrentCell = new DataGridCellInfo(
+                    _view[_currentIndex], DgResults.Columns[0]);
         }
         finally
         {
@@ -609,6 +622,7 @@ public partial class SerWin : BaseWin
         if (current is not DataGridRow row || row.Item is not SerWinItem)
             return;
 
+        _currentIndex = DgResults.Items.IndexOf(row.Item);
         row.IsSelected = !row.IsSelected;
         DgResults.Focus();
         e.Handled = true;
@@ -655,10 +669,36 @@ public partial class SerWin : BaseWin
             e.Handled = true;
             Accept();
         }
+        else if (e.Key == Key.Space && _allowMultiple)
+        {
+            e.Handled = true;
+            ToggleCurrent();
+        }
         else if (e.Key == Key.Escape)
         {
             e.Handled = true;
             Cancel();
+        }
+    }
+
+    private void ToggleCurrent()
+    {
+        if (_currentIndex < 0 || _currentIndex >= _view.Count)
+            return;
+        var item = _view[_currentIndex];
+        if (!_multiSelection.Remove(item))
+            _multiSelection.Add(item);
+        _suppressSelectionTracking = true;
+        try
+        {
+            DgResults.SelectedItems.Clear();
+            foreach (var it in _view)
+                if (_multiSelection.Contains(it))
+                    DgResults.SelectedItems.Add(it);
+        }
+        finally
+        {
+            _suppressSelectionTracking = false;
         }
     }
 
@@ -679,16 +719,38 @@ public partial class SerWin : BaseWin
     {
         if (_view.Count == 0) return;
 
-        var idx = DgResults.SelectedIndex;
-
+        var idx = _currentIndex;
         if (idx < 0) idx = 0;
         else idx += delta;
 
         if (idx < 0) idx = _view.Count - 1;
         if (idx >= _view.Count) idx = 0;
 
-        DgResults.SelectedIndex = idx;
+        _currentIndex = idx;
         DgResults.ScrollIntoView(_view[idx]);
+        if (DgResults.Columns.Count > 0)
+            DgResults.CurrentCell = new DataGridCellInfo(_view[idx], DgResults.Columns[0]);
+
+        if (!_allowMultiple)
+        {
+            DgResults.SelectedIndex = idx;
+            return;
+        }
+        // Multi-pick: arrowing moves the current row only. Setting
+        // SelectedIndex here used to add every row passed over to
+        // the picked set (rows changing color while navigating).
+        _suppressSelectionTracking = true;
+        try
+        {
+            DgResults.SelectedItems.Clear();
+            foreach (var it in _view)
+                if (_multiSelection.Contains(it))
+                    DgResults.SelectedItems.Add(it);
+        }
+        finally
+        {
+            _suppressSelectionTracking = false;
+        }
     }
 
     // ================================================================
@@ -702,6 +764,11 @@ public partial class SerWin : BaseWin
         if (_allowMultiple)
         {
             var selected = _multiSelection.ToList();
+            // Enter with nothing toggled yet picks the current
+            // (highlighted) material instead of doing nothing.
+            if (selected.Count == 0 &&
+                _currentIndex >= 0 && _currentIndex < _view.Count)
+                selected.Add(_view[_currentIndex]);
             if (selected.Count == 0) return;
             SelectedItems = selected;
             SelectedItem = selected[0];

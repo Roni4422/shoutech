@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using ShouTech.App.Services;
 
 namespace ShouTech.App.Views;
@@ -89,6 +90,21 @@ public sealed class PickWin : BaseWin
         DockPanel.SetDock(filterForm, Dock.Top);
         root.Children.Add(filterForm);
         _txtFilter.TextChanged += (_, _) => ApplyFilter();
+        _txtFilter.PreviewKeyDown += (_, e) =>
+        {
+            // Enter accepts the highlighted row; arrows move it
+            // without leaving the search box.
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                AcceptSelection();
+            }
+            else if (e.Key is Key.Down or Key.Up)
+            {
+                e.Handled = true;
+                MoveSelection(e.Key == Key.Down ? 1 : -1);
+            }
+        };
 
         F2Ui.ConfigureGrid(_grid);
         _grid.Columns.Add(new DataGridTextColumn
@@ -103,7 +119,18 @@ public sealed class PickWin : BaseWin
             Binding = new System.Windows.Data.Binding(nameof(CardStore.LookupRec.Name)),
             Width = new DataGridLength(1, DataGridLengthUnitType.Star)
         });
+        _grid.IsReadOnly = true;
+        _grid.SelectionMode = DataGridSelectionMode.Single;
+        _grid.SelectionUnit = DataGridSelectionUnit.FullRow;
         _grid.MouseDoubleClick += (_, _) => AcceptSelection();
+        _grid.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                AcceptSelection();
+            }
+        };
         root.Children.Add(_grid);
 
         Content = root;
@@ -112,11 +139,30 @@ public sealed class PickWin : BaseWin
     private void ApplyFilter()
     {
         var filter = _txtFilter.Text.Trim();
-        _grid.ItemsSource = LookupSearch.Rank(
+        var previous = _grid.SelectedItem as CardStore.LookupRec;
+        var ranked = LookupSearch.Rank(
             _items,
             filter,
             item => $"{item.Name} {item.SearchText}",
             item => item.Code);
+        _grid.ItemsSource = ranked;
+        // Keep the highlighted row stable across keystrokes instead
+        // of losing the selection on every character.
+        _grid.SelectedItem = previous is not null && ranked.Contains(previous)
+            ? previous
+            : ranked.Count > 0 ? ranked[0] : null;
+        if (_grid.SelectedItem is not null)
+            _grid.ScrollIntoView(_grid.SelectedItem);
+    }
+
+    private void MoveSelection(int delta)
+    {
+        if (_grid.Items.Count == 0)
+            return;
+        var index = _grid.SelectedIndex;
+        index = index < 0 ? 0 : Math.Clamp(index + delta, 0, _grid.Items.Count - 1);
+        _grid.SelectedIndex = index;
+        _grid.ScrollIntoView(_grid.Items[index]);
     }
 
     private void AcceptSelection()

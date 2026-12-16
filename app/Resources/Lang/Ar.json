@@ -3172,6 +3172,7 @@
       "NormalSize": "إعادة حجم الجدول",
       "CopyRow": "نسخ الصف",
       "CopyCell": "نسخ الخلية",
+      "CopySelectionTotal": "نسخ مجموع التحديد",
       "FillDown": "تعبئة لأسفل"
     }
   },

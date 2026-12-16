@@ -18,6 +18,16 @@ public sealed class LookupSearchTests
     }
 
     [Fact]
+    public void Normalize_FoldsArabicIndicDigitsToWestern()
+    {
+        // Stored codes/barcodes are Western digits; a search typed
+        // with Arabic-Indic digits must still match them.
+        Assert.Equal("123", LookupSearch.Normalize("\u0661\u0662\u0663"));
+        Assert.Equal("456", LookupSearch.Normalize("\u06F4\u06F5\u06F6"));
+        Assert.True(LookupSearch.MatchScore("Material 123", "\u0661\u0662\u0663") > 0);
+    }
+
+    [Fact]
     public void MatchScore_PrioritizesExactCodeThenPrefixesThenContains()
     {
         Assert.True(LookupSearch.MatchScore("Customer Al Noor", "C-10", "C-10") >
