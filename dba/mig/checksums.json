@@ -1447,6 +1447,14 @@
       ],
       "content": "178CA4C021313F226FF187E5D318DD740FB83E68FFE3F6D5D50186B9D24827B3",
       "id": "182_supplier_advances_refund.sql"
+    },
+    "183_approval_edited_action.sql": {
+      "accepted": [
+        "58457169BECAF7AA3241132F4D15118EA8CF9A35FE2A707FDF75D123CF527DDF",
+        "BF9F02B23E13875CBB66A555C2E7E8BB63D56A700840648D414D1632AD345057"
+      ],
+      "content": "BF9F02B23E13875CBB66A555C2E7E8BB63D56A700840648D414D1632AD345057",
+      "id": "183_approval_edited_action.sql"
     }
   },
   "sqlite": {
@@ -2861,6 +2869,14 @@
       ],
       "content": "166852AD4296C4B2147C087E1A7656C9413FCC6B4AD286D0F8DA1F1CF39A8F46",
       "id": "182_supplier_advances_refund.sql"
+    },
+    "183_approval_edited_action.sql": {
+      "accepted": [
+        "B8CB5D2A577E68DE70AE7BDB6703FF1913DB0E363BD24030B5541A1D935108F7",
+        "CA49C83BD03707D2DC1EFB1CA109305E21FBEF9DDE35B5A26A619714881B37FF"
+      ],
+      "content": "B8CB5D2A577E68DE70AE7BDB6703FF1913DB0E363BD24030B5541A1D935108F7",
+      "id": "183_approval_edited_action.sql"
     }
   }
 }
