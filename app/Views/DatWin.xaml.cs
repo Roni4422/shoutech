@@ -239,7 +239,13 @@ public partial class DatWin : BaseWin, IWindowMode
             {
                 new("$FullPackage", L("FullDatabasePackage", "Full database package (.stei)"), string.Empty)
             };
-            importOptions.AddRange(options.Where(x => !x.IsSystemInfo));
+            // Single-table import (Excel or .stei dataset) is master
+            // data only: transactional/balance datasets would bypass
+            // the posting engines (DATA-4006/4007) and travel only in
+            // the full company package above, so they are not offered
+            // as import targets. They remain exportable for reporting.
+            importOptions.AddRange(options.Where(x =>
+                !x.IsSystemInfo && x.Policy == DatasetImportPolicy.Master));
             ImportDatasetBox.ItemsSource = importOptions;
             ImportDatasetBox.SelectedItem = importOptions.FirstOrDefault(x => x.Key == importSelectedKey)
                 ?? importOptions[0];

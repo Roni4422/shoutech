@@ -73,6 +73,7 @@ public static class ErrorCodes
     public const string ImportPermissionDenied = "DATA-4004";
     public const string BalanceImportNotAllowed = "DATA-4005";
     public const string DocumentImportRequiresPackage = "DATA-4006";
+    public const string PostingOwnedDatasetImportNotAllowed = "DATA-4007";
 
     // ---- ACC 5000-5999 -------------------------------------------------
     public const string JournalNotBalanced = "ACC-5001";

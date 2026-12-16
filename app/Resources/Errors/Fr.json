@@ -401,14 +401,20 @@
   "DATA-4005": {
     "code": "DATA-4005",
     "name": "BalanceImportNotAllowed",
-    "message": "Les soldes et les quantités de stock ne peuvent pas être importés depuis un tableur. Ils ne changent que par des mouvements de stock comptabilisés.",
-    "hint": "Comptabilisez plutôt un document de stock initial ou d'ajustement, ou restaurez un package .stei."
+    "message": "Les soldes et les quantités de stock ne peuvent pas être importés depuis un tableur ni depuis un package de jeu de données à table unique. Ils ne changent que par des mouvements de stock comptabilisés.",
+    "hint": "Comptabilisez plutôt un document de stock initial ou d'ajustement, ou importez un package .stei complet de la société."
   },
   "DATA-4006": {
     "code": "DATA-4006",
     "name": "DocumentImportRequiresPackage",
-    "message": "Les documents et les écritures de journal ne peuvent pas être importés depuis un tableur. Échangez-les sous forme de package de données .stei chiffré.",
-    "hint": "Exportez le jeu de données en package .stei et importez ce package à la place."
+    "message": "Les documents et les écritures de journal ne peuvent pas être importés depuis un tableur ni depuis un package de jeu de données à table unique.",
+    "hint": "Comptabilisez les documents dans ShouTech, ou importez un package .stei complet de la société afin que les en-têtes, les lignes, le journal et les effets de stock arrivent ensemble."
+  },
+  "DATA-4007": {
+    "code": "DATA-4007",
+    "name": "PostingOwnedDatasetImportNotAllowed",
+    "message": "Les données transactionnelles et les soldes ne peuvent pas être importés sous forme de package de jeu de données .stei à table unique, car cela contournerait les moteurs de comptabilisation.",
+    "hint": "Importez un package .stei complet de la société, ou comptabilisez les documents dans ShouTech. Les packages à table unique sont réservés aux données de base."
   },
   "ACC-5018": {
     "code": "ACC-5018",

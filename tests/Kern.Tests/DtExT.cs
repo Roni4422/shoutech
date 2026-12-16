@@ -26,6 +26,10 @@ namespace Kern.Tests;
 ///   * an Excel import never overwrites live balances (balance columns
 ///     are stripped and reported), balance datasets refuse spreadsheet
 ///     import (DATA-4005) and document datasets refuse it too (DATA-4006);
+///   * a single-table .stei dataset import of transactional/balance
+///     data is refused (DATA-4007) — it would bypass the posting
+///     engines — while a master-data package imports with its
+///     engine-owned balance columns stripped;
 ///   * a pre-unification STEI package carrying a dropped legacy table
 ///     (accounts) imports WITHOUT recreating that table.
 /// Execution requires Windows (net8.0-windows test host, DPAPI signing
@@ -352,6 +356,154 @@ public class DataExchangeStep10Tests
                 DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode));
             Assert.Equal(ErrorCodes.DocumentImportRequiresPackage, ex.Code);
             Assert.Equal("0", db.Scalar("SELECT CAST(COUNT(*) AS TEXT) FROM sales_documents"));
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
+    // ------------------------------------------ single-table .stei posting
+
+    [Fact]
+    public void Catalog_MasterDatasets_MatchSingleTableAllowlist()
+    {
+        var catalogField = typeof(DataExportSvc).GetField("Catalog", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var seeds = ((IEnumerable)catalogField.GetValue(null)!).Cast<object>().ToList();
+        foreach (var seed in seeds)
+        {
+            var key = (string)seed.GetType().GetProperty("Key")!.GetValue(seed)!;
+            var candidates = (string[])seed.GetType().GetProperty("TableCandidates")!.GetValue(seed)!;
+            var policy = (DatasetImportPolicy)seed.GetType().GetProperty("Policy")!.GetValue(seed)!;
+            foreach (var table in candidates)
+                Assert.True(
+                    DataExchangeGuard.IsSingleTableImportAllowed(table) == (policy == DatasetImportPolicy.Master),
+                    $"Dataset '{key}' -> '{table}' policy {policy} disagrees with the single-table allowlist.");
+        }
+    }
+
+    [Theory]
+    [InlineData("Sales", "sales_documents", DataExportFilter.SalesDocuments)]
+    [InlineData("SalesLines", "sales_document_lines", DataExportFilter.SalesLines)]
+    [InlineData("Purchases", "purchase_documents", DataExportFilter.PurchaseDocuments)]
+    [InlineData("StockMovements", "material_stock_movements", DataExportFilter.None)]
+    [InlineData("OpeningStock", "material_stock_balances", DataExportFilter.None)]
+    [InlineData("CostLayers", "stock_cost_layers", DataExportFilter.None)]
+    [InlineData("ProductionOrders", "mfg_orders", DataExportFilter.None)]
+    [InlineData("JournalEntries", "journal_entries", DataExportFilter.None)]
+    [InlineData("JournalEntryLines", "journal_entry_lines", DataExportFilter.JournalEntryLines)]
+    [InlineData("Cheques", "cheques", DataExportFilter.None)]
+    [InlineData("Company", "companies", DataExportFilter.None)]
+    public async Task SteiDatasetImport_PostingOwnedDataset_RefusedWithData4007_EvenIfCallerClaimsMaster(
+        string key, string table, DataExportFilter filter)
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        // Policy deliberately left at its Master default: the catalog
+        // seed, not the caller, decides. The file does not exist —
+        // refusal must happen before the package is even opened.
+        var option = new DataExportOption(key, key, table, filter);
+        try
+        {
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
+
+            var before = db.Scalar($"SELECT CAST(COUNT(*) AS TEXT) FROM {table}");
+            var ex = await Assert.ThrowsAsync<AppError>(() =>
+                DataExportSvc.ImportDatasetPackageAsync(
+                    Path.Combine(db.Root, "missing.stei"), "password123", option));
+            Assert.Equal(ErrorCodes.PostingOwnedDatasetImportNotAllowed, ex.Code);
+            Assert.Equal(before, db.Scalar($"SELECT CAST(COUNT(*) AS TEXT) FROM {table}"));
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
+    [Fact]
+    public async Task SteiDatasetImport_DirectEngineCall_TransactionalTable_RefusedWithData4007()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        try
+        {
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
+
+            // Bypassing DataExportSvc entirely must not help, and a
+            // simulation must not report that the import would succeed.
+            var ex = await Assert.ThrowsAsync<AppError>(() =>
+                SteiSvc.ImportDatasetAsync(
+                    Path.Combine(db.Root, "missing.stei"), "password123",
+                    "JournalEntries", "journal_entries", simulation: true));
+            Assert.Equal(ErrorCodes.PostingOwnedDatasetImportNotAllowed, ex.Code);
+            Assert.Equal("0", db.Scalar("SELECT CAST(COUNT(*) AS TEXT) FROM journal_entries"));
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
+    [Fact]
+    public async Task SteiDatasetExport_PostingOwnedDataset_RefusedWithData4007()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        try
+        {
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
+
+            var ex = await Assert.ThrowsAsync<AppError>(() =>
+                SteiSvc.ExportDatasetAsync(
+                    Path.Combine(db.Root, "sales.stei"), "password123",
+                    "Sales", "sales_documents",
+                    [new Dictionary<string, object?> { ["doc_id"] = 1L }],
+                    ["doc_id"]));
+            Assert.Equal(ErrorCodes.PostingOwnedDatasetImportNotAllowed, ex.Code);
+            Assert.False(File.Exists(Path.Combine(db.Root, "sales.stei")));
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
+    [Fact]
+    public async Task SteiDatasetImport_MasterDataset_ImportsWithBalanceColumnsStripped()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        var pkg = Path.Combine(db.Root, "products.stei");
+        try
+        {
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
+
+            var fields = new[] { "material_id", "company_id", "code", "name", "qty_on_hand", "avg_cost", "is_deleted" };
+            var rows = new IReadOnlyDictionary<string, object?>[]
+            {
+                new Dictionary<string, object?>
+                {
+                    ["material_id"] = 2L, ["company_id"] = CompanyCode,
+                    ["code"] = "MAT-2", ["name"] = "Imported Widget",
+                    ["qty_on_hand"] = 9999m, ["avg_cost"] = 999m, ["is_deleted"] = 0L
+                }
+            };
+            var exported = await SteiSvc.ExportDatasetAsync(pkg, "password123", "Products", "materials", rows, fields);
+            Assert.True(exported.Success, exported.Message);
+
+            var option = new DataExportOption("Products", "Product cards and directory", "materials");
+            var result = await DataExportSvc.ImportDatasetPackageAsync(pkg, "password123", option);
+            Assert.True(result.Success, result.Message + " | " + string.Join(" ; ", result.Errors));
+            Assert.Equal(1, result.Rows);
+            Assert.Contains("qty_on_hand", result.Message);
+            Assert.Equal("Imported Widget", db.Scalar("SELECT name FROM materials WHERE material_id = 2"));
+            // The package claimed 9999 on hand at 999: neither may land.
+            // Stock and valuation change only through posted movements.
+            Assert.Equal("0", db.Scalar("SELECT CAST(qty_on_hand AS TEXT) FROM materials WHERE material_id = 2"));
+            Assert.Equal("0", db.Scalar("SELECT CAST(avg_cost AS TEXT) FROM materials WHERE material_id = 2"));
+            var details = db.Scalar("SELECT details FROM security_audit_log WHERE event_type = 'DATA_IMPORT' ORDER BY security_audit_id DESC LIMIT 1");
+            Assert.Contains("strippedEngineColumns", details);
+            Assert.Contains("materials.qty_on_hand", details);
         }
         finally { AppHost.Permissions.Clear(); }
     }
