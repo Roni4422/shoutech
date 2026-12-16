@@ -95,7 +95,10 @@ public sealed class ReconciliationRepository : IReconciliationRepository
     // sales/purchase_documents.is_deleted is INTEGER on BOTH providers
     // (vch.sql), unlike materials' BOOLEAN: "= false" crashes on PG.
     // The CAST form also tolerates a boolean column if one ever lands.
-    private string NotDeleted => "CAST(is_deleted AS TEXT) IN ('0', 'false')";
+    // The alias goes INSIDE the CAST: "d.CAST(...)" is a syntax error
+    // on both providers, so callers must pass it here, never prefix it.
+    private static string NotDeleted(string? alias = null) =>
+        $"CAST({(alias is null ? string.Empty : alias + ".")}is_deleted AS TEXT) IN ('0', 'false')";
 
     /// <summary>Predicate on party_ledger alias <c>l</c>: an SRT credit
     /// note is an allocation source only while its sales return is
@@ -164,7 +167,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                    {withholdingExpr} AS withholding_amount
             FROM {table} d
             WHERE CAST(d.company_id AS TEXT) IN (@company, @documentCompany)
-              AND d.{NotDeleted} AND d.status = 'Posted' AND d.party_id IS NOT NULL
+              AND {NotDeleted("d")} AND d.status = 'Posted' AND d.party_id IS NOT NULL
               AND {kindFilter} AND d.grand_total - {withholdingExpr} - d.paid_amount > 0.005
             ORDER BY {dueExpr}, d.doc_id
             """);
@@ -559,7 +562,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             var hasDocWithholding = docTable == "PURCHASE"
                 && PartyLedger.ColumnExists(connection, transaction, _provider, table, "withholding_amount");
             await using (var doc = CreateCommand(connection, transaction,
-                $"SELECT CAST(company_id AS TEXT), doc_no, party_id, grand_total, paid_amount, status, COALESCE(currency_code, 'SAR'), doc_kind, COALESCE(exchange_rate, 0){(hasDocWithholding ? ", COALESCE(withholding_amount, 0)" : "")} FROM {table} WHERE CAST(company_id AS TEXT) IN (@company, @documentCompany) AND doc_id = @doc AND {invoiceKindFilter} AND {NotDeleted}"
+                $"SELECT CAST(company_id AS TEXT), doc_no, party_id, grand_total, paid_amount, status, COALESCE(currency_code, 'SAR'), doc_kind, COALESCE(exchange_rate, 0){(hasDocWithholding ? ", COALESCE(withholding_amount, 0)" : "")} FROM {table} WHERE CAST(company_id AS TEXT) IN (@company, @documentCompany) AND doc_id = @doc AND {invoiceKindFilter} AND {NotDeleted()}"
                 + (_provider == "PostgreSQL" ? " FOR UPDATE" : "")))
             {
                 Add(doc, "@company", companyId.Trim());
@@ -983,7 +986,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
             }
 
             await using (var settle = CreateCommand(connection, transaction,
-                $"UPDATE {table} SET paid_amount = paid_amount + @amount WHERE CAST(company_id AS TEXT) = @documentCompany AND doc_id = @doc AND {NotDeleted}"))
+                $"UPDATE {table} SET paid_amount = paid_amount + @amount WHERE CAST(company_id AS TEXT) = @documentCompany AND doc_id = @doc AND {NotDeleted()}"))
             {
                 Add(settle, "@amount", settledDoc + discountAmount);
                 Add(settle, "@documentCompany", actualDocumentCompanyKey);
@@ -1133,7 +1136,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
         var documentCompany = allocDocumentCompany ?? allocCompany;
         decimal currentPaid;
         await using (var inspect = CreateCommand(connection, transaction,
-            $"SELECT paid_amount FROM {table} WHERE CAST(company_id AS TEXT) IN (@documentCompany, @company) AND doc_id = @doc AND {NotDeleted}"))
+            $"SELECT paid_amount FROM {table} WHERE CAST(company_id AS TEXT) IN (@documentCompany, @company) AND doc_id = @doc AND {NotDeleted()}"))
         {
             Add(inspect, "@documentCompany", documentCompany);
             Add(inspect, "@company", allocCompany);
@@ -1179,7 +1182,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 WHEN CAST(paid_amount AS NUMERIC) <= CAST(@amount AS NUMERIC) + 0.005 THEN 0
                 ELSE CAST(paid_amount AS NUMERIC) - CAST(@amount AS NUMERIC)
             END
-            WHERE CAST(company_id AS TEXT) = @documentCompany AND doc_id = @doc AND {NotDeleted}
+            WHERE CAST(company_id AS TEXT) = @documentCompany AND doc_id = @doc AND {NotDeleted()}
             """))
         {
             Add(release, "@amount", allocSettled);
