@@ -30,6 +30,12 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 {
     protected override string? ScheduleTintName => "Mint";
 
+    // Bottom-bar essentials stay visible; the rest overflow to More.
+    protected override string[]? EssentialActionKeys => new[]
+    {
+        "Common.New", "Common.Save", "Invoice.Post", "Invoice.Print", "Common.Close"
+    };
+
     private readonly InvDoc _doc;
     private readonly ObservableCollection<LineVm> _lines = new();
 
@@ -148,6 +154,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     // ---- Notes / grid / actions ----
     private readonly TextBox _txtNotes = new() { AcceptsReturn = true };
     private readonly DataGrid _grid = new();
+    private readonly Button _btnNew = new();
+    private readonly Button _btnClose = new();
     private readonly Button _btnSave = new();
     private readonly Button _btnPost = new();
     private readonly Button _btnReverse = new();
@@ -157,7 +165,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly Button _btnAddLine = new();
     private readonly Button _btnRemoveLine = new();
     private readonly Button _btnFindMaterial = new();
-    private readonly Button _btnCloseWindow = new();
     /// <summary>Phenix "voucher" - journal voucher after post.</summary>
     private readonly Button _btnVoucher = new();
     /// <summary>Phenix "original" - original invoice when opened from a linked document.</summary>
@@ -890,6 +897,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             Margin = new Thickness(0)
         };
         FlowAlign.End(toolbar);
+        StyleButton(_btnNew, "Common.New");
+        StyleButton(_btnClose, "Common.Close");
+        _btnNew.Click += (_, _) => OpenNewDocument();
+        _btnClose.Click += (_, _) =>
+        {
+            if (ConfirmDiscardEdits())
+                Close();
+        };
         StyleButton(_btnSave, "Common.Save");
         StyleButton(_btnPost, "Invoice.Post");
         StyleButton(_btnReverse, "Invoice.Reverse");
@@ -903,8 +918,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
         StyleButton(_btnFindMaterial, "Invoice.FindMaterial");
-        StyleButton(_btnCloseWindow, "Common.Close");
-        _btnCloseWindow.Click += (_, _) => Close();
         StyleButton(_btnCollect, "Invoice.Collect");
         _btnCollect.Click += (_, _) => OpenCollect();
         StyleButton(_btnSubmitApproval, "SalesDoc.SubmitApproval");
@@ -921,7 +934,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnAddLine.Click += (_, _) => AddInvoiceLine();
         _btnRemoveLine.Click += (_, _) => RemoveSelectedInvoiceLine();
         _btnFindMaterial.Click += (_, _) => PickMaterial();
-        foreach (var b in new[] { _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnCloseWindow })
+        foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnClose })
             toolbar.Children.Add(b);
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
@@ -3500,6 +3513,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
     }
 
+    /// <summary>Basic bottom-bar New (owner rule 2026-12-16):
+    /// a fresh document of the same kind replaces this window,
+    /// after the same discard-edits confirmation navigation uses.</summary>
+    private void OpenNewDocument()
+    {
+        if (!ConfirmDiscardEdits())
+            return;
+        var win = new InvoiceWin(_doc.Kind) { Owner = Owner };
+        win.Show();
+        Close();
+    }
+
     private void NavigateDocuments(int offset)
     {
         try
@@ -4325,7 +4350,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _ => "Invoice.SalesTitle"
         }, WindowTitleFor(_doc.Kind));
 
-        foreach (var btn in new[] { _btnSave, _btnPost, _btnReverse, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv, _btnCloseWindow })
+        foreach (var btn in new[] { _btnNew, _btnClose, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv })
         {
             if (btn.Tag is string key)
                 btn.Content = Tf(key, btn.Content?.ToString());

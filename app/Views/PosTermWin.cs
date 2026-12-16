@@ -95,6 +95,14 @@ public sealed class PosTermWin : BaseWin
         _deleteButton.Click += (_, _) => DeleteRecord();
         _refreshButton.Click += (_, _) => RefreshList();
         _closeButton.Click += (_, _) => Close();
+        // Enter in the terminal code loads that terminal's row.
+        AttachEnterAction(_code, () =>
+        {
+            var row = _terminals.FirstOrDefault(x => string.Equals(
+                x.Code, _code.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (row is not null)
+                SelectGridRow(_grid, row);
+        });
         root.Children.Add(F2Ui.BottomBar(_newButton, _saveButton, _deleteButton, _refreshButton, _closeButton));
 
         var content = new DockPanel();
@@ -201,6 +209,13 @@ public sealed class PosTermWin : BaseWin
             _terminals = PosTermRepo.LoadAll();
             _grid.ItemsSource = null;
             _grid.ItemsSource = _terminals;
+            var keep = _current is null
+                ? null
+                : _terminals.FirstOrDefault(t => t.Id == _current.Id);
+            if (keep is not null)
+                SelectGridRow(_grid, keep);
+            else
+                SelectFirstGridRow(_grid);
             _statusBar.Text = _terminals.Count.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
             _warehouse.ItemsSource = MatRepo.LoadAllWarehouses()

@@ -84,7 +84,7 @@ public sealed class WcWin : BaseWin
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_newButton, "Common.New");
         StyleButton(_saveButton, "Common.Save");
@@ -125,6 +125,8 @@ public sealed class WcWin : BaseWin
 
         var form = CreateFormGrid(1);
         AddFormField(_labels, form, 0, 0, "MfgOps.Code", _code);
+        F2Ui.OnEnter(_code, () => F2Ui.JumpToMatch(_grid, _centers, _code.Text,
+            c => $"{c.Code} {c.Name}"));
         AddFormField(_labels, form, 1, 0, "MfgOps.Name", _name);
         AddFormField(_labels, form, 2, 0, "MfgOps.HourlyRate", _rate);
         AddFormField(_labels, form, 3, 0, "Vouchers.Memo", _notes);
@@ -352,7 +354,7 @@ public sealed class JobCardWin : BaseWin
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_generateButton, "MfgOps.Generate");
         StyleButton(_startButton, "MfgOps.Start");
@@ -470,8 +472,13 @@ public sealed class JobCardWin : BaseWin
             var rows = await _service.GetJobCardsAsync(CurrentCompanyCode, order.Id);
             _cards.Clear();
             _cards.AddRange(rows);
+            var selectedCardId = SelectedCard?.Id;
             _grid.ItemsSource = null;
             _grid.ItemsSource = _cards;
+            // Keep the acted-on card selected (row color) after
+            // start / record-time / complete refreshes.
+            if (selectedCardId is Guid cardId)
+                F2Ui.SelectRow(_grid, _cards.FirstOrDefault(c => c.Id == cardId));
             _statusBar.Text = _cards.Count == 0 ? T("MfgOps.NoCards") : Tf("MfgOps.CardsLine", _cards.Count);
         }
         catch (Exception ex)

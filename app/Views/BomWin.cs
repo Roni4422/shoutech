@@ -108,7 +108,7 @@ public sealed class BomWin : BaseWin
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_newButton, "Common.New");
         StyleButton(_saveButton, "Common.Save");
@@ -176,6 +176,15 @@ public sealed class BomWin : BaseWin
         AddFormElement(form, 3, 0, _isActive);
         AddFormElement(form, 3, 1, _isDefault);
         _material.SelectionChanged += (_, _) => SyncMaterialName();
+        // Enter in the material field selects the matching BOM row in
+        // the schedule (row color shows it) and loads it.
+        F2Ui.OnEnter(_material, () =>
+        {
+            SyncMaterialName();
+            F2Ui.JumpToMatch(_grid, _boms, _material.Text,
+                b => $"{b.MaterialCode} {b.MaterialName}");
+        });
+        F2Ui.OnEnter(_explodeQty, () => _ = ExplodeAsync());
         _outputUnit.ItemsSource = new[] { "PCS", "KG", "G", "L", "M", "BOX" };
         _outputUnit.Text = "PCS";
         Grid.SetRow(form, 0);

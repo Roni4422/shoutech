@@ -158,8 +158,11 @@ public sealed class HrPayslipWin : RptBase
             if (header is not null)
             {
                 var run = await service.GetRunAsync(CurrentCompanyCode, header.Id, ct);
+                // Opening from the ribbon has no employee yet: show an
+                // empty slip (type the code, Enter) instead of an
+                // error dialog on open.
                 if (string.IsNullOrWhiteSpace(employeeCode))
-                    throw new InvalidOperationException(T("Hr.Filter.EmployeeRequired"));
+                    run = null;
                 var slip = run?.Payslips.FirstOrDefault(p =>
                     string.Equals(p.EmployeeCode, employeeCode, StringComparison.OrdinalIgnoreCase));
                 if (slip is not null)

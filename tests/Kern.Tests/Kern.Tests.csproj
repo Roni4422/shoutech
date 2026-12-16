@@ -21,6 +21,10 @@
     <Compile Include="DocSrchT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="MntT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
     <Compile Include="WhWinT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <!-- Source guards only (no WPF): run in the Linux database job too. -->
+    <Compile Include="MenuSalesPosT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="MenuMfgHrCrmT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
+    <Compile Include="MenuCrmRptToolsT.cs" Condition="'$(DatabaseOnly)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\ShouTech.ERP.csproj" Condition="'$(DatabaseOnly)' != 'true'" />

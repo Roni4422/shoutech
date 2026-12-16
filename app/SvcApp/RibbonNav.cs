@@ -184,7 +184,7 @@ public static class RibbonNav
             case "Manufacturing.ManufacturedMaterialCostVariance": Show(new MfgVarianceWin("Finished"), owner); return true;
             case "Manufacturing.ManufacturedMaterialCosts": Show(new MfgCostsWin(), owner); return true;
             case "Manufacturing.ManufacturingFeasibility": Show(new MfgFeasibilityWin(), owner); return true;
-            case "Manufacturing.RepostManufacturing": Show(new RepostWin(), owner); return true;
+            case "Manufacturing.RepostManufacturing": Show(new RepostWin("mfg"), owner); return true;
             case "Manufacturing.WorkCenters": Show(new WcWin(), owner); return true;
             case "Manufacturing.JobCards": Show(new JobCardWin(), owner); return true;
             case "Manufacturing.OperationsReport": Show(new MfgOpsRptWin(), owner); return true;
@@ -240,8 +240,8 @@ public static class RibbonNav
             case "OtherTools.DriverCard": ShowDef(DefSets.Drivers, owner); return true;
             case "OtherTools.DeliveryPrices": ShowDef(DefSets.DeliveryPrices, owner); return true;
             case "OtherTools.PickupRequests":
-            case "OtherTools.SearchDelivery":
-            case "OtherTools.CloseDriverCash": Show(new DeliveryDeskWin(), owner); return true;
+            case "OtherTools.SearchDelivery": Show(new DeliveryDeskWin(), owner); return true;
+            case "OtherTools.CloseDriverCash": Show(new DeliveryDeskWin(openSettlements: true), owner); return true;
 
             // ------------------------------------------------ View
             case "View.ChartOfAccounts": Show(CoaWin.CreateDirectory(), owner); return true;

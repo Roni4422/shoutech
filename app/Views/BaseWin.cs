@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Collections.Concurrent;
+using System.Collections.Specialized;
 using System.Globalization;
 using System.Text;
 using System.Threading.Tasks;
@@ -854,6 +855,58 @@ public abstract class BaseWin : Window
             _ = FetchTypedAsync();
         };
         numberBox.LostFocus += (_, _) => _ = FetchTypedAsync();
+    }
+
+    /// <summary>
+    /// Owner search rule (2026-12-16): pressing Enter in a search /
+    /// lookup field runs the search (or opens the search window) —
+    /// the side button is never the only way. PreviewKeyDown so a
+    /// dialog's default button cannot steal the Enter first.
+    /// </summary>
+    protected static void AttachEnterAction(Control field, Action action)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(action);
+        field.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Return) || e.IsRepeat)
+                return;
+            // A combo box uses Enter to commit its drop-down choice;
+            // only run the action when the drop-down is closed.
+            if (field is ComboBox { IsDropDownOpen: true })
+                return;
+            e.Handled = true;
+            action();
+        };
+    }
+
+    /// <summary>
+    /// Owner search rule (2026-12-16): choosing / finding a record
+    /// moves to its table row and highlights it (the central
+    /// TableSelectedBrush row/cell styles carry the colour). Sets
+    /// the selected item, the current cell and scrolls the row into
+    /// view without stealing keyboard focus from the search field.
+    /// </summary>
+    protected static void SelectGridRow(DataGrid grid, object? item)
+    {
+        if (item is null)
+            return;
+        grid.SelectedItem = item;
+        if (grid.Columns.Count > 0)
+            grid.CurrentCell = new DataGridCellInfo(item, grid.Columns[0]);
+        grid.ScrollIntoView(item);
+    }
+
+    /// <summary>Selects the first real row of a grid, if any.</summary>
+    protected static void SelectFirstGridRow(DataGrid grid)
+    {
+        foreach (var item in grid.Items)
+        {
+            if (item is null || item == CollectionView.NewItemPlaceholder)
+                continue;
+            SelectGridRow(grid, item);
+            return;
+        }
     }
 
     /// <summary>Next serial preview: last saved number plus one.</summary>
@@ -1772,6 +1825,51 @@ public abstract class BaseWin : Window
             ClampToWorkArea();
     }
 
+    // Grids whose first real row has already been highlighted once
+    // (owner rule 2026-12-16: a table opens with its current row
+    // coloured, never with no row chosen). Once per grid only, so a
+    // later New/Clear (SelectedItem = null) or a refresh after Save
+    // never yanks the editor back to the first row.
+    private readonly HashSet<DataGrid> _initialRowSelectionDone = new();
+    private readonly List<(DataGrid Grid, NotifyCollectionChangedEventHandler Handler)> _initialRowHandlers = new();
+
+    private void AttachInitialRowSelection(DataGrid grid)
+    {
+        if (_initialRowHandlers.Any(h => ReferenceEquals(h.Grid, grid)))
+            return;
+        NotifyCollectionChangedEventHandler handler = (_, _) => QueueInitialRowSelection(grid);
+        ((INotifyCollectionChanged)grid.Items).CollectionChanged += handler;
+        _initialRowHandlers.Add((grid, handler));
+        QueueInitialRowSelection(grid);
+    }
+
+    private void QueueInitialRowSelection(DataGrid grid)
+    {
+        if (_initialRowSelectionDone.Contains(grid))
+            return;
+        // Deferred: the window's own Loaded/refresh code runs after
+        // the central pass and may set its own selection (saved row,
+        // preselected document); that choice must win.
+        grid.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_initialRowSelectionDone.Contains(grid))
+                return;
+            if (grid.SelectedItem is not null)
+            {
+                _initialRowSelectionDone.Add(grid);
+                return;
+            }
+            foreach (var item in grid.Items)
+            {
+                if (item is null || item == CollectionView.NewItemPlaceholder)
+                    continue;
+                _initialRowSelectionDone.Add(grid);
+                SelectGridRow(grid, item);
+                return;
+            }
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     private void AttachGridSearch(DependencyObject root)
     {
         // Visual tree alone misses grids on unselected tabs (a
@@ -1807,6 +1905,7 @@ public abstract class BaseWin : Window
             VirtualizingPanel.SetIsVirtualizing(grid, true);
             VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
             ScrollViewer.SetCanContentScroll(grid, true);
+            AttachInitialRowSelection(grid);
         }
     }
 
@@ -2489,6 +2588,10 @@ public abstract class BaseWin : Window
         // Child forms must return activation to the shell instead of leaving
         // the entire ERP window group behind unrelated desktop applications.
         WindowActivator.RestoreOwnerAfterClose(this);
+
+        foreach (var (grid, handler) in _initialRowHandlers)
+            ((INotifyCollectionChanged)grid.Items).CollectionChanged -= handler;
+        _initialRowHandlers.Clear();
 
         if (LocSvc != null && _langHandler != null)
             LocSvc.LanguageChanged -= _langHandler;

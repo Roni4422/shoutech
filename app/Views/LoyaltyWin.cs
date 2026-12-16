@@ -91,6 +91,14 @@ public sealed class LoyaltyWin : BaseWin
         _redeemButton.Click += async (_, _) => await AdjustAsync(earn: false);
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
+        // Enter in the party field moves to that account's row.
+        AttachEnterAction(_party, () =>
+        {
+            var row = _accounts.FirstOrDefault(a => string.Equals(
+                a.PartyCode, _party.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (row is not null)
+                SelectGridRow(_grid, row);
+        });
         foreach (var b in new[] { _earnButton, _redeemButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
@@ -185,6 +193,11 @@ public sealed class LoyaltyWin : BaseWin
             _accounts.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _accounts;
+            var keep = _accounts.FirstOrDefault(a => a.Id == _selectedAccountId);
+            if (keep is not null)
+                SelectGridRow(_grid, keep);
+            else
+                SelectFirstGridRow(_grid);
             UpdateStatusBar();
         }
         catch (Exception ex)

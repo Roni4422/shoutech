@@ -76,11 +76,15 @@ public sealed class DeliveryDeskWin : BaseWin
     private readonly Button _closeCashButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
+    private readonly Button _settleRefreshButton = new();
+    private readonly Button _settleCloseButton = new();
+    private readonly bool _openSettlements;
 
     private string? _selectedRequestId;
 
-    public DeliveryDeskWin()
+    public DeliveryDeskWin(bool openSettlements = false)
     {
+        _openSettlements = openSettlements;
         _service = AppHost.Definitions;
         Width = 1180;
         Height = 740;
@@ -119,7 +123,7 @@ public sealed class DeliveryDeskWin : BaseWin
 
         // ------------------------------------------------------- Requests tab
         var requestsRoot = new DockPanel { Margin = new Thickness(8) };
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_newButton, "Common.New");
         StyleButton(_saveButton, "Common.Save");
@@ -141,7 +145,7 @@ public sealed class DeliveryDeskWin : BaseWin
         _returnButton.Click += async (_, _) => await ReturnedAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _assignButton, _deliverButton, _cancelButton, _fromDeliveryButton, _returnButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _assignButton, _deliverButton, _cancelButton, _fromDeliveryButton, _returnButton, _refreshButton, _closeButton, _settleRefreshButton, _settleCloseButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -203,8 +207,14 @@ public sealed class DeliveryDeskWin : BaseWin
         var settleBar = new StackPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(settleBar);
         StyleButton(_closeCashButton, "Delivery.CloseCash");
+        StyleButton(_settleRefreshButton, "Common.Refresh");
+        StyleButton(_settleCloseButton, "Common.Close");
         _closeCashButton.Click += async (_, _) => await CloseCashAsync();
+        _settleRefreshButton.Click += async (_, _) => await RefreshAsync();
+        _settleCloseButton.Click += (_, _) => Close();
         settleBar.Children.Add(_closeCashButton);
+        settleBar.Children.Add(_settleRefreshButton);
+        settleBar.Children.Add(_settleCloseButton);
         var settleBarBorder = new Border
         {
             Child = settleBar,
@@ -247,6 +257,8 @@ public sealed class DeliveryDeskWin : BaseWin
         _settlementsTab.Content = settleRoot;
         tabs.Items.Add(_settlementsTab);
 
+        if (_openSettlements)
+            tabs.SelectedItem = _settlementsTab;
         root.Children.Add(tabs);
         Content = root;
         ApplyLocalizedText();

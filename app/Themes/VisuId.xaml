@@ -102,7 +102,7 @@
     <!-- Accent-tinted selection wash. Services/VisuId.cs refreshes
          this brush (and AccentSubtleBrush / FocusRingBrush /
          FieldBorderFocusBrush) whenever the accent changes. -->
-    <SolidColorBrush x:Key="SurfaceSelectedBrush" Color="#2651708E"/>
+    <SolidColorBrush x:Key="SurfaceSelectedBrush" Color="#6651708E"/>
     <SolidColorBrush x:Key="AccentSubtleBrush" Color="#2651708E"/>
 
     <!-- ===== Layer 2: semantic text tokens ===== -->
@@ -571,7 +571,7 @@
 
     <SolidColorBrush
         x:Key="TableSelectedBrush"
-        Color="#2651708E"/>
+        Color="#6651708E"/>
 
     <SolidColorBrush
         x:Key="TableSelectedBorderBrush"
@@ -2324,12 +2324,11 @@
             <!-- Selection is carried by the background and the
                  focused-cell border, not a physical side bar: a
                  left border does not mirror in RTL
-                 (UI_UPGRADE_STUDY finding 3). -->
-            <!-- Entry grids select CELLS (Excel policy), so IsSelected
-                 alone never coloured the row the user is working in.
-                 The row containing the focused cell takes the same
-                 selected-row colour, so choosing/typing a material
-                 visibly moves the highlight to its row. -->
+                 (UI_UPGRADE_STUDY finding 3). Schedules select by
+                 cell (CellOrRowHeader), so the row holding the
+                 current cell must change colour as a whole row —
+                 owner rule 2026-12-16: choosing a record moves to
+                 its row and the row colour changes. -->
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
             </Trigger>
@@ -2357,14 +2356,19 @@
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
             </Trigger>
-            <Trigger Property="IsEditing" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
                 <Setter Property="BorderThickness" Value="2"/>
             </Trigger>
             <!-- Focus adds the border only; it must not erase the
                  selected-cell background above. -->
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
+                <Setter Property="BorderThickness" Value="2"/>
+            </Trigger>
+            <Trigger Property="IsEditing" Value="True">
+                <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource TableSelectedBorderBrush}"/>
                 <Setter Property="BorderThickness" Value="2"/>
             </Trigger>

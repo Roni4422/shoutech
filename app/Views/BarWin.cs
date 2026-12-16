@@ -44,6 +44,7 @@ public sealed class BarWin : BaseWin
     }
     private readonly ObservableCollection<PrintRow> _schedule = new();
     private readonly DataGrid _scheduleGrid = new();
+    private readonly Button _btnClose = new();
 
     // The material the barcode/price belong to (set by the picker; a typed
     // code is re-resolved at save time so the save never targets a stale pick).
@@ -76,11 +77,20 @@ public sealed class BarWin : BaseWin
         // 1. Toolbar
         var toolbar = new WrapPanel { Margin = new Thickness(0) };
         FlowAlign.End(toolbar);
+        // Keys, not localized text: StyleButton stores the key in
+        // Tag for live re-localization (passing T(key) froze the
+        // buttons in the language the window first opened in).
         StyleButton(_btnPick, "Invoice.FindMaterial");
         StyleButton(_btnGen, "Common.New");
         StyleButton(_btnSave, "BarcodeTool.SaveToMaterial");
         StyleButton(_btnPrint, "BarcodeTool.Print");
         StyleButton(_btnAddSchedule, "BarcodeTool.AddToSchedule");
+        StyleButton(_btnClose, "Common.Close");
+        _btnClose.Click += (_, _) => Close();
+        // Enter in the material code/name opens the material search
+        // window (owner search rule 2026-12-16).
+        AttachEnterAction(_txtItemCode, PickMaterial);
+        AttachEnterAction(_txtItemName, PickMaterial);
 
         _btnPick.Click += (_, _) => PickMaterial();
         _txtItemCode.PreviewKeyDown += (_, e) =>
@@ -109,6 +119,7 @@ public sealed class BarWin : BaseWin
         toolbar.Children.Add(_btnPrint);
         toolbar.Children.Add(_btnAddSchedule);
         _btnAddSchedule.Click += (_, _) => AddToSchedule();
+        toolbar.Children.Add(_btnClose);
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
         {

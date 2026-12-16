@@ -453,6 +453,8 @@ internal sealed class GridSearchBehavior
         object? current = item;
         foreach (var segment in GridBindingPath.Parse(path))
         {
+            // Report grids bind dictionary rows as "[Key]";
+            // GridBindingPath.Parse marks those indexer segments.
             if (current is null)
                 return null;
             if (segment.IsIndexer)

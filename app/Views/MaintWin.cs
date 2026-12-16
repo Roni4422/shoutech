@@ -33,6 +33,7 @@ public sealed class MaintenanceWin : BaseWin
     private readonly Button _runButton = new();
     private readonly Button _recalcButton = new();
     private readonly Button _postButton = new();
+    private readonly Button _closeButton = new();
     private readonly DatePicker _recalcFrom = new();
     private readonly TextBlock _recalcFromLabel = new();
     private readonly DatePicker _recalcTo = new();
@@ -101,12 +102,14 @@ public sealed class MaintenanceWin : BaseWin
         F2Ui.StyleButton(_runButton, "Maintenance.RunChecks");
         F2Ui.StyleButton(_recalcButton, "Maintenance.RecalculateCosts");
         F2Ui.StyleButton(_postButton, "Maintenance.RecalcPostAdjustments");
+        F2Ui.StyleButton(_closeButton, "Common.Close");
+        _closeButton.Click += (_, _) => Close();
         _postButton.IsEnabled = false;
         _runButton.Click += async (_, _) => await ConfirmBackupAndRunAsync();
         _recalcButton.Click += async (_, _) => await RecalculateCostsAsync();
         _postButton.Click += async (_, _) => await PostAdjustmentsAsync();
-        var bottomBar = F2Ui.BottomBar(_runButton, _recalcButton, _postButton);
-        if (bottomBar.Child is StackPanel commands)
+        var bottomBar = F2Ui.BottomBar(_runButton, _recalcButton, _postButton, _closeButton);
+        if (bottomBar.Child is Panel commands)
         {
             // Options -> Display: progress window visibility.
             var progressVisibility = Configuration.UsrPref.Load().ShowProgressWindow
@@ -208,7 +211,7 @@ public sealed class MaintenanceWin : BaseWin
         _changesTitle.Text = T("Maintenance.RecalcChangesTitle");
         _adjustmentsTitle.Text = T("Maintenance.RecalcAdjustmentsTitle");
         F2Ui.ApplyTexts(new List<(TextBlock Label, string Key)>(),
-            _gridHeaders, new List<Button> { _runButton, _recalcButton, _postButton }, T);
+            _gridHeaders, new List<Button> { _runButton, _recalcButton, _postButton, _closeButton }, T);
         _progressText.Text = Tf("Maintenance.ChecksProgress", (int)_progress.Value);
     }
 

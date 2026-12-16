@@ -333,6 +333,16 @@ public sealed class ToolsWin : BaseWin
 
         AddField(grid, "ToolsWin.SearchLabel", _txtSearch);
         _txtSearch.TextChanged += (_, _) => RefreshSearch();
+        _txtSearch.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Return))
+                return;
+            e.Handled = true;
+            RefreshSearch();
+            if (_searchResults.SelectedItem == null && _searchResults.Items.Count > 0)
+                _searchResults.SelectedIndex = 0;
+            OpenSearchSelection();
+        };
 
         var row = grid.RowDefinitions.Count;
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -503,6 +513,12 @@ public sealed class ToolsWin : BaseWin
                 desc.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
                 entry.Keywords.Contains(query, StringComparison.OrdinalIgnoreCase))
                 _searchResults.Items.Add(new ListBoxItem { Content = name, Tag = entry });
+        }
+        // Highlight the first match so Enter's target is visible.
+        if (_searchResults.Items.Count > 0)
+        {
+            _searchResults.SelectedIndex = 0;
+            _searchResults.ScrollIntoView(_searchResults.Items[0]);
         }
     }
 

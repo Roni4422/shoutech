@@ -486,3 +486,61 @@ public sealed class CustCollectionsWin : RptBase
         return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "PartyName", "CollectionPct") };
     }
 }
+
+/// <summary>Statistics (Reports tab): one summary table over the
+/// posted sales/purchase period aggregates and party balances for
+/// the chosen period — not an alias of the trial balance.</summary>
+public sealed class StatisticsWin : RptBase
+{
+    protected override RptDef BuildDefinition() => new()
+    {
+        ReportKey = "Reports.Statistics",
+        TitleTextKey = "Reports.Statistics",
+        Columns = new RptCol[]
+        {
+            new() { Key = "Section", HeaderTextKey = "Reports.Col.Section", Type = RptColType.Text, Width = 220 },
+            new() { Key = "Period", HeaderTextKey = "Reports.Col.Period", Type = RptColType.Text, Width = 120 },
+            new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 100 },
+            new() { Key = "Invoiced", HeaderTextKey = "Reports.Col.Invoiced", Type = RptColType.Money, Width = 140, Format = "N2" },
+            new() { Key = "Returns", HeaderTextKey = "Reports.Col.Returns", Type = RptColType.Money, Width = 130, Format = "N2" },
+            new() { Key = "Net", HeaderTextKey = "Reports.Col.Net", Type = RptColType.Money, Width = 140, Format = "N2" },
+        },
+        Filters = SalRptUtil.DateFilters()
+    };
+
+    protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
+    {
+        var (from, to) = SalRptUtil.Dates(filters);
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        void Add(string sectionKey, IReadOnlyList<IReadOnlyDictionary<string, object?>> raw)
+        {
+            foreach (var r in raw)
+                rows.Add(new Dictionary<string, object?>
+                {
+                    ["Section"] = T(sectionKey),
+                    ["Period"] = Convert.ToString(r.GetValueOrDefault("Period"), CultureInfo.InvariantCulture) ?? string.Empty,
+                    ["DocCount"] = RptWinUtil.Dec(r.GetValueOrDefault("DocCount")),
+                    ["Invoiced"] = RptWinUtil.Dec(r.GetValueOrDefault("Invoiced")),
+                    ["Returns"] = RptWinUtil.Dec(r.GetValueOrDefault("Returns")),
+                    ["Net"] = RptWinUtil.Dec(r.GetValueOrDefault("Net")),
+                });
+        }
+        Add("Reports.SalesByPeriod", await RptQuery.SalesByPeriodAsync(from, to, "Month", ct));
+        Add("Reports.PurchasesByPeriod", await RptQuery.PurchasesByPeriodAsync(from, to, "Month", ct));
+        var customers = await RptQuery.CustomerBalancesAsync(ct);
+        var suppliers = await RptQuery.SupplierBalancesAsync(ct);
+        rows.Add(new Dictionary<string, object?>
+        {
+            ["Section"] = T("Customers.CustomerBalance"), ["Period"] = string.Empty,
+            ["DocCount"] = (decimal)customers.Count,
+            ["Net"] = customers.Sum(r => RptWinUtil.Dec(r.GetValueOrDefault("Balance"))),
+        });
+        rows.Add(new Dictionary<string, object?>
+        {
+            ["Section"] = T("Reports.SupplierBalances"), ["Period"] = string.Empty,
+            ["DocCount"] = (decimal)suppliers.Count,
+            ["Net"] = suppliers.Sum(r => RptWinUtil.Dec(r.GetValueOrDefault("Balance"))),
+        });
+        return new RptData { Columns = BuildDefinition().Columns, Rows = rows };
+    }
+}

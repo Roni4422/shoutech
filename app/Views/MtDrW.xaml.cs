@@ -233,6 +233,9 @@ private void ApplyDirection()
 
     Title = T("Inventory.MaterialTree", "Material Directory");
     BtnSearch.Content = T("Buttons.Search", "Search");
+    BtnOpen.Content = T("Inventory.MaterialTreeTexts.OpenCard", "Open");
+    BtnRefresh.Content = T("Buttons.Refresh", "Refresh");
+    BtnClose.Content = T("Common.Close", "Close");
     RbSearchMaterial.Content = T("Inventory.MaterialTreeTexts.SearchMaterial", "Material");
     RbSearchCategory.Content = T("Inventory.MaterialTreeTexts.SearchCategory", "Category");
 
@@ -465,12 +468,43 @@ private void ApplyFilter(bool loadSelection = true)
     if (!loadSelection)
         return;
 
-    var target = _loadedSelection.HasValue
-        ? FindNode(_loadedSelection.Value.Kind, _loadedSelection.Value.Id)
-        : null;
+    // Searching moves to the first matching row and highlights it
+    // (owner rule 2026-12-16); without a query the loaded record
+    // (or the first root) stays selected as before.
+    MatDirNode? target = null;
+    if (!string.IsNullOrEmpty(q))
+        target = FindFirstMatch();
+    if (target is null && _loadedSelection.HasValue)
+        target = FindNode(_loadedSelection.Value.Kind, _loadedSelection.Value.Id);
     target ??= _roots.FirstOrDefault();
     if (target is not null)
         SelectNodeInternal(target);
+}
+
+private MatDirNode? FindFirstMatch()
+{
+    var categorySearch = RbSearchCategory.IsChecked == true;
+    foreach (var root in _roots)
+    {
+        var found = FindFirstMatch(root, categorySearch);
+        if (found is not null)
+            return found;
+    }
+    return null;
+}
+
+private MatDirNode? FindFirstMatch(MatDirNode node, bool categorySearch)
+{
+    var q = TxtSearch.Text?.Trim() ?? "";
+    if (node.IsGroup == categorySearch && Matches(node.Item, q))
+        return node;
+    foreach (var child in node.Children)
+    {
+        var found = FindFirstMatch(child, categorySearch);
+        if (found is not null)
+            return found;
+    }
+    return null;
 }
 
 /// <summary>Returns the node to keep under a search filter (the
@@ -558,7 +592,27 @@ private bool SelectNodeInternal(MatDirNode node)
 
     _loadedNode = node;
     _loadedSelection = (node.Item.ItemKind, node.Item.Id);
+    // Scroll the highlighted row into view once its container
+    // exists (containers are generated after layout).
+    Dispatcher.BeginInvoke(new Action(() =>
+    {
+        if (FindTreeViewItem(TvItems, node) is { } item)
+            item.BringIntoView();
+    }), System.Windows.Threading.DispatcherPriority.Background);
     return true;
+}
+
+private static TreeViewItem? FindTreeViewItem(ItemsControl parent, MatDirNode node)
+{
+    if (parent.ItemContainerGenerator.ContainerFromItem(node) is TreeViewItem direct)
+        return direct;
+    foreach (var child in parent.Items)
+    {
+        if (parent.ItemContainerGenerator.ContainerFromItem(child) is TreeViewItem container
+            && FindTreeViewItem(container, node) is { } found)
+            return found;
+    }
+    return null;
 }
 
 private void Tv_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)

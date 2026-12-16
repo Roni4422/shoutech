@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using ShouTech.App.Configuration;
 using ShouTech.App.Reporting.Invoices;
@@ -670,6 +671,17 @@ public sealed class OptWin : BaseWin
         searchPanel.Children.Add(_settingsSearchLabel);
         _settingsSearch.MinWidth = 260;
         _settingsSearch.TextChanged += (_, _) => FilterSettings();
+        _settingsSearch.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return)) return;
+            e.Handled = true;
+            FilterSettings();
+            if (_rail.SelectedItem is ListBoxItem match)
+            {
+                _rail.ScrollIntoView(match);
+                match.Focus();
+            }
+        };
         searchPanel.Children.Add(_settingsSearch);
         DockPanel.SetDock(searchPanel, Dock.Top);
         root.Children.Add(searchPanel);

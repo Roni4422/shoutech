@@ -98,7 +98,7 @@ public sealed class CrmPipelineWin : BaseWin
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_regressButton, "Crm.Regress");
         StyleButton(_advanceButton, "Crm.Advance");

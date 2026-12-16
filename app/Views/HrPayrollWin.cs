@@ -110,6 +110,16 @@ public sealed class HrPayrollWin : BaseWin
         _lineSaveButton.Click += async (_, _) => await SaveLinesAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
+        // Enter in year/month selects that period's run row.
+        void SelectPeriodRun()
+        {
+            var year = int.TryParse(_year.Text, out var y) ? y : DateTime.Today.Year;
+            var month = int.TryParse(_month.Text, out var m) ? Math.Clamp(m, 1, 12) : DateTime.Today.Month;
+            F2Ui.SelectRow(_runsGrid, _runs.FirstOrDefault(
+                r => r.PeriodYear == year && r.PeriodMonth == month));
+        }
+        F2Ui.OnEnter(_year, SelectPeriodRun);
+        F2Ui.OnEnter(_month, SelectPeriodRun);
         root.Children.Add(HrWinUtil.BottomBar(_generateButton, _postButton, _reverseButton, _payButton, _printButton, _bankButton, _refreshButton, _closeButton));
 
         var sections = new Grid();
@@ -317,9 +327,11 @@ public sealed class HrPayrollWin : BaseWin
         {
             if (_service is null || _selectedRun is null) throw new InvalidOperationException(T("Hr.SelectRecord"));
             if (!AppHost.Permissions.Has(PermCat.Hr.PayrollPost)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
-            var doc = await _service.PostRunAsync(CurrentCompanyCode, _selectedRun.Id, CurrentUserId);
+            var runId = _selectedRun.Id;
+            var doc = await _service.PostRunAsync(CurrentCompanyCode, runId, CurrentUserId);
             _statusBar.Text = Tf("Hr.PostedLine", doc);
             await RefreshAsync();
+            F2Ui.SelectRow(_runsGrid, _runs.FirstOrDefault(r => r.Id == runId));
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrPayrollWin.PostAsync"); }
     }
@@ -330,9 +342,11 @@ public sealed class HrPayrollWin : BaseWin
         {
             if (_service is null || _selectedRun is null) throw new InvalidOperationException(T("Hr.SelectRecord"));
             if (!AppHost.Permissions.Has(PermCat.Hr.PayrollPost)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
-            var doc = await _service.ReverseRunAsync(CurrentCompanyCode, _selectedRun.Id, CurrentUserId);
+            var runId = _selectedRun.Id;
+            var doc = await _service.ReverseRunAsync(CurrentCompanyCode, runId, CurrentUserId);
             _statusBar.Text = Tf("Hr.ReversedLine", doc);
             await RefreshAsync();
+            F2Ui.SelectRow(_runsGrid, _runs.FirstOrDefault(r => r.Id == runId));
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrPayrollWin.ReverseAsync"); }
     }

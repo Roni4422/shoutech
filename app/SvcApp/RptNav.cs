@@ -256,7 +256,7 @@ public static class RptNav
             case "Reports.CurrencyBalances":
                 Show(new CurrencyBalWin(), owner); return true;
             case "Reports.Statistics":
-                OpenTrialBalance(owner); return true;
+                Show(new StatisticsWin(), owner); return true;
             default:
                 return false;
         }

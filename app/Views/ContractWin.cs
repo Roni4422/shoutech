@@ -134,6 +134,13 @@ public sealed class ContractWin : BaseWin
         _expiringButton.Click += async (_, _) => await ShowExpiringAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
+        AttachEnterAction(_partyCode, () =>
+        {
+            var row = _contracts.FirstOrDefault(c => string.Equals(
+                c.PartyCode, _partyCode.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (row is not null)
+                SelectGridRow(_contractGrid, row);
+        });
         DockPanel.SetDock(bar, Dock.Bottom);
         root.Children.Add(bar);
 
@@ -230,6 +237,11 @@ public sealed class ContractWin : BaseWin
             _contracts.AddRange(rows);
             _contractGrid.ItemsSource = null;
             _contractGrid.ItemsSource = _contracts;
+            var keep = _contracts.FirstOrDefault(c => c.Id == _selectedId);
+            if (keep is not null)
+                SelectGridRow(_contractGrid, keep);
+            else
+                SelectFirstGridRow(_contractGrid);
             _statusBar.Text = Tf("Contract.StatusCount", _contracts.Count);
         }
         catch (Exception ex) { Report(ex, "ContractWin.RefreshAsync"); }
