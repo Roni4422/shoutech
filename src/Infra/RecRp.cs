@@ -711,12 +711,14 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                     }
 
                     if (string.IsNullOrWhiteSpace(evaluationId))
-                        throw new InvalidOperationException(
-                            "This supplier invoice has no three-way match evaluation. Evaluate it against a posted purchase order and goods receipt before allocating payment.");
+                        throw new AppError(ErrorCodes.PurchaseMatchPaymentBlocked,
+                            "This supplier invoice has no three-way match evaluation. Evaluate it against a posted purchase order and goods receipt before allocating payment.",
+                            docId.ToString(CultureInfo.InvariantCulture), "0", "0", string.Empty);
 
                     if (evaluationPolicyVersion != currentPolicyVersion)
-                        throw new InvalidOperationException(
-                            "The purchase match policy changed after this invoice was evaluated. Re-evaluate the invoice under the current policy before allocating payment.");
+                        throw new AppError(ErrorCodes.PurchaseMatchPaymentBlocked,
+                            "The purchase match policy changed after this invoice was evaluated. Re-evaluate the invoice under the current policy before allocating payment.",
+                            docId.ToString(CultureInfo.InvariantCulture), "0", "0", string.Empty);
 
                     if (string.Equals(decision, "Blocked", StringComparison.Ordinal))
                     {
@@ -733,14 +735,16 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                         Add(release, "@evaluation", evaluationId);
                         var hasRelease = await release.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
                         if (hasRelease is null or DBNull)
-                            throw new InvalidOperationException(
-                                "This supplier invoice is blocked by the purchase three-way match control and requires an authorized, audited release before payment allocation.");
+                            throw new AppError(ErrorCodes.PurchaseMatchPaymentBlocked,
+                                "This supplier invoice is blocked by the purchase three-way match control and requires an authorized, audited release before payment allocation.",
+                                docId.ToString(CultureInfo.InvariantCulture), "0", "0", string.Empty);
                     }
                     else if (!string.Equals(decision, "Pass", StringComparison.Ordinal) &&
                              !string.Equals(decision, "Warning", StringComparison.Ordinal))
                     {
-                        throw new InvalidOperationException(
-                            "The supplier invoice has an invalid three-way match decision and cannot be paid until it is re-evaluated.");
+                        throw new AppError(ErrorCodes.PurchaseMatchPaymentBlocked,
+                            "The supplier invoice has an invalid three-way match decision and cannot be paid until it is re-evaluated.",
+                            docId.ToString(CultureInfo.InvariantCulture), "0", "0", string.Empty);
                     }
                 }
             }

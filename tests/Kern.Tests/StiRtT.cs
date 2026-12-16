@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using ShouTech.App;
@@ -304,8 +307,8 @@ public class SteiRoundTripTests : IDisposable
             Assert.True(drill.TempCleanedUp);
             Assert.Equal(1, drill.Restored.JournalEntries);
             Assert.Equal(2, drill.Restored.JournalLines);
-            Assert.Equal(500.25m, drill.Restored.JournalDebit);
-            Assert.Equal(500.25m, drill.Restored.JournalCredit);
+            Assert.Equal(109.25m, drill.Restored.JournalDebit);
+            Assert.Equal(109.25m, drill.Restored.JournalCredit);
             Assert.Equal(1, drill.Restored.SalesDocuments);
             Assert.Equal(109.25m, drill.Restored.SalesTotal);
             Assert.Equal(0, drill.Restored.PurchaseDocuments);
@@ -434,6 +437,130 @@ public class SteiRoundTripTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// A handcrafted CompanyData package of posted invoices alone
+    /// (no GL, no party ledger, no stock) must never land: first
+    /// because it is self-signed with a fresh key the package
+    /// itself carries (trust must come from outside the package),
+    /// and — even after an administrator pins that fingerprint —
+    /// because completeness validation refuses posted documents
+    /// without their posting companions.
+    /// </summary>
+    [Fact]
+    public async Task HandcraftedPostedInvoicesOnly_SelfSignedRefused_ThenIncompleteRefused()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "stei-handcrafted-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var dstPath = Path.Combine(root, "dst.db");
+        var pkgPath = Path.Combine(root, "handcrafted.stei");
+        var trustPath = Path.Combine(root, "stei-trusted-keys.txt");
+        var previousUser = AppState.CurrentUser;
+        var previousCompany = AppState.CurrentCompanyCode;
+        try
+        {
+            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dstPath)).Success);
+            using (var dst = Open(dstPath))
+                Exec(dst, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+                          "VALUES ('C1','C1','Sham Trading Co','Sham Trading Co','SAR','en',1,0,'2026-01-01T00:00:00')");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1" };
+            AppState.SetCompany("C1", "Sham Trading Co", "Sham Trading Co");
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            PointAppAt(dstPath);
+
+            var fingerprint = WriteHandcraftedPackage(pkgPath);
+            SteiSvc.TrustedKeysPathOverride = trustPath; // empty trust file: nothing pinned
+
+            var untrusted = await Assert.ThrowsAsync<CryptographicException>(
+                () => SteiSvc.ImportAsync(pkgPath, "password123", simulation: false));
+            Assert.Contains("untrusted", untrusted.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(fingerprint, untrusted.Message, StringComparison.OrdinalIgnoreCase);
+
+            // Pinning the fingerprint (the out-of-band trust step)
+            // gets past signature trust — completeness still refuses.
+            await File.WriteAllTextAsync(trustPath, "# pinned after out-of-band verification\n" + fingerprint + "\n");
+            var incomplete = await Assert.ThrowsAsync<InvalidDataException>(
+                () => SteiSvc.ImportAsync(pkgPath, "password123", simulation: false));
+            Assert.Contains("incomplete", incomplete.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("journal", incomplete.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("party_ledger", incomplete.Message, StringComparison.OrdinalIgnoreCase);
+
+            using var check = Open(dstPath);
+            Assert.Equal("0", Scalar(check, "SELECT CAST(COUNT(*) AS TEXT) FROM sales_documents"));
+        }
+        finally
+        {
+            SteiSvc.TrustedKeysPathOverride = null;
+            AppHost.Permissions.Clear();
+            AppState.CurrentUser = previousUser;
+            AppState.CurrentCompanyCode = previousCompany;
+            SqliteConnection.ClearAllPools();
+            try { Directory.Delete(root, recursive: true); } catch (Exception cleanupEx) { Console.WriteLine($"Temp cleanup failed: {cleanupEx.Message}"); }
+        }
+    }
+
+    /// <summary>Builds a genuine STEI container signed with a FRESH
+    /// RSA key (self-signed: the key travels inside the package)
+    /// whose payload is one posted sales invoice + its line, with
+    /// no journal, party-ledger, or stock companions. Returns the
+    /// signing key fingerprint.</summary>
+    private static string WriteHandcraftedPackage(string path)
+    {
+        Dictionary<string, JsonElement> Row(params (string Key, object? Value)[] cells)
+            => cells.ToDictionary(c => c.Key,
+                c => JsonSerializer.SerializeToElement(c.Value), StringComparer.OrdinalIgnoreCase);
+        var tables = new Dictionary<string, List<Dictionary<string, JsonElement>>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["sales_documents"] = [Row(
+                ("doc_id", 1L), ("company_id", "C1"), ("doc_kind", "SAL"),
+                ("doc_no", "SAL-1"), ("doc_date", "2026-01-15"), ("party_id", 7L),
+                ("currency_code", "SAR"), ("exchange_rate", 1.0), ("subtotal", 1000.0),
+                ("discount_amount", 0.0), ("tax_amount", 0.0), ("grand_total", 1000.0),
+                ("paid_amount", 0.0), ("status", "Posted"), ("is_deleted", 0L))],
+            ["sales_document_lines"] = [Row(
+                ("line_id", 1L), ("doc_id", 1L), ("line_no", 1L),
+                ("description", "Handcrafted line"), ("qty", 1.0), ("unit_price", 1000.0),
+                ("discount_pct", 0.0), ("tax_rate", 0.0), ("line_subtotal", 1000.0),
+                ("line_tax", 0.0), ("line_total", 1000.0))]
+        };
+        var payload = SteiCrypto.Serialize(new { tables, attachments = Array.Empty<object>() });
+        var manifest = new SteiManifest
+        {
+            DataScope = "CompanyData",
+            TableCount = tables.Count,
+            RowCount = 2,
+            PayloadHash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant(),
+            SourceCompanyId = "C1",
+            SourceCompanyCode = "C1",
+            SourceDatabaseProvider = "SQLite"
+        };
+        using var signingKey = RSA.Create(3072);
+        var publicKey = SteiCrypto.ExportPublicKey(signingKey);
+        manifest.SigningKeyFingerprint = SteiCrypto.Fingerprint(publicKey);
+        var encrypted = SteiCrypto.Encrypt(payload, "password123");
+        manifest.Salt = Convert.ToBase64String(encrypted.Salt);
+        manifest.Nonce = Convert.ToBase64String(encrypted.Nonce);
+        manifest.Iterations = 310_000;
+        manifest.Signature = "";
+        var manifestJson = SteiCrypto.Serialize(manifest);
+        var signatureData = SHA256.HashData(manifestJson.Concat(SHA256.HashData(payload)).ToArray());
+        manifest.Signature = Convert.ToBase64String(SteiCrypto.Sign(signingKey, signatureData));
+
+        using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+        using var zip = new ZipArchive(fs, ZipArchiveMode.Create);
+        void Entry(string name, byte[] data)
+        {
+            var e = zip.CreateEntry(name, CompressionLevel.Optimal);
+            using var stream = e.Open();
+            stream.Write(data, 0, data.Length);
+        }
+        Entry("manifest.json", JsonSerializer.SerializeToUtf8Bytes(manifest, new JsonSerializerOptions { WriteIndented = true }));
+        Entry("payload.bin", encrypted.Cipher);
+        Entry("payload.tag", encrypted.Tag);
+        Entry("signing-public.key", publicKey);
+        Entry("format.txt", Encoding.UTF8.GetBytes("SHOUTECH-STEI\n"));
+        return manifest.SigningKeyFingerprint;
+    }
+
     // ------------------------------------------------------------------
 
     private static void PointAppAt(string sqlitePath)
@@ -504,10 +631,16 @@ public class SteiRoundTripTests : IDisposable
                  "VALUES (1,1,1,'وصف عربي للبند الأول',2.0,50.00,0.0,15.0,100.00,15.00,115.00)");
         // Posted journal entry, created the only way the triggers allow:
         // draft -> lines -> post.
-        Exec(db, "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, created_at, currency_code, exchange_rate, fiscal_period_id) " +
-                 "VALUES ('JE-1','C1','2026-01-15','قيد مبيعات افتتاحي',0,'admin','2026-01-15T11:00:00','SAR',1.0,'P2026-01')");
+        // The journal is the invoice's GL companion: linked to the
+        // document (source SAL/1/INV-001) and balanced at its total,
+        // exactly as posting writes it — a complete company package
+        // must carry it (completeness validation refuses posted
+        // invoices without GL/ledger/stock companions).
+        Exec(db, "UPDATE sales_documents SET journal_doc_no='JV-1' WHERE doc_id=1");
+        Exec(db, "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, created_at, currency_code, exchange_rate, fiscal_period_id, document_number, source_doc_type, source_doc_id, source_doc_no) " +
+                 "VALUES ('JE-1','C1','2026-01-15','قيد مبيعات افتتاحي',0,'admin','2026-01-15T11:00:00','SAR',1.0,'P2026-01','JV-1','SAL','1','INV-001')");
         Exec(db, "INSERT INTO journal_entry_lines (journal_entry_line_id, journal_entry_id, line_number, account_id, debit, credit, note) " +
-                 "VALUES (1,'JE-1',1,'A110',500.25,0,'مدين'),(2,'JE-1',2,'A400',0,500.25,'دائن')");
+                 "VALUES (1,'JE-1',1,'A110',109.25,0,'مدين'),(2,'JE-1',2,'A400',0,109.25,'دائن')");
         Exec(db, "UPDATE journal_entries SET status=1, posted_by='admin', posted_at='2026-01-15T11:05:00' WHERE journal_entry_id='JE-1'");
     }
 }

@@ -1106,23 +1106,30 @@ public sealed partial class JournalRepository : IJournalRepository
                 }
             }
 
-            // Anonymous supplier payment (PUR-1022): a PAY voucher
-            // with no party link that still debits the payable
-            // account pays *some* supplier while naming none, so the
-            // three-way-match block cannot be verified — fail closed
-            // while the policy is enabled. PAY vouchers debiting
+            // Anonymous supplier payment (PUR-1022): a manual journal
+            // (JV), payment voucher (PAY), or receipt voucher (RCV)
+            // with no party link that still net-debits a supplier
+            // payable account (control, PAYABLE role, or a supplier's
+            // own GL account) pays *some* supplier while naming none,
+            // so the three-way-match block cannot be verified — fail
+            // closed while the policy is enabled. Guarding only PAY
+            // left the manual JV as an unchecked supplier-payment
+            // path: Dr 2201 / Cr cash in a JV settled a Blocked
+            // invoice in the GL with no guard at all. Net debit, so a
+            // pure reclassification between payable accounts (Dr one,
+            // Cr another) still posts; entries debiting only
             // expense/bank accounts (rent, salaries) are untouched.
-            if (!hasPartyLink && sourceSeries == "PAY")
+            // A linked PAY voucher was already guarded by supplier
+            // and amount above, with exact control-account validation.
+            if (!hasPartyLink)
             {
-                var payableCodes = new List<string> { GlAccounts.Payable };
-                var roleCode = GlPosting.TryResolveAccountCodeByRole(
-                    connection, transaction, _provider, companyId, GlPosting.Roles.Payable);
-                if (!string.IsNullOrWhiteSpace(roleCode)
-                    && !payableCodes.Contains(roleCode.Trim(), StringComparer.OrdinalIgnoreCase))
-                    payableCodes.Add(roleCode.Trim());
-                decimal payableDebit;
+                var companyCode = PartyLedger.ResolveCompanyCode(
+                    connection, transaction, _provider, companyId.ToString("D"));
+                var payableCodes = PurchaseMatchPaymentGuard.SupplierPaymentAccountCodes(
+                    connection, transaction, _provider, companyCode, companyId).ToList();
+                decimal payableNetDebit;
                 await using (var payable = CreateCommand(connection, transaction, $"""
-                    SELECT COALESCE(SUM(l.debit), 0)
+                    SELECT COALESCE(SUM(l.debit - l.credit), 0)
                     FROM journal_entry_lines l
                     INNER JOIN chart_of_accounts a
                         ON a.account_id = l.account_id AND a.company_id = @company
@@ -1134,22 +1141,18 @@ public sealed partial class JournalRepository : IJournalRepository
                     Add(payable, "@journal", FormatGuid(journalEntryId));
                     for (var i = 0; i < payableCodes.Count; i++)
                         Add(payable, "@payable" + i, payableCodes[i]);
-                    payableDebit = Convert.ToDecimal(
+                    payableNetDebit = Convert.ToDecimal(
                         await payable.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
                         CultureInfo.InvariantCulture);
                 }
-                if (payableDebit > 0.005m)
-                {
-                    var companyCode = PartyLedger.ResolveCompanyCode(
-                        connection, transaction, _provider, companyId.ToString("D"));
-                    if (PurchaseMatchPaymentGuard.PolicyEnabled(
-                            connection, transaction, _provider, companyCode))
-                        throw new AppError(ErrorCodes.PurchaseMatchPaymentBlocked,
-                            $"Payment voucher '{sourceDocumentNumber}' debits the supplier payable account by {payableDebit:N2} {entryCurrency} without naming a supplier, so the three-way-match payment block cannot be verified. Link the voucher to its supplier before posting.",
-                            sourceDocumentNumber ?? "PAY",
-                            payableDebit.ToString("N2", CultureInfo.InvariantCulture),
-                            "0", entryCurrency);
-                }
+                if (payableNetDebit > 0.005m
+                    && PurchaseMatchPaymentGuard.PolicyEnabled(
+                        connection, transaction, _provider, companyCode))
+                    throw new AppError(ErrorCodes.PurchaseMatchPaymentBlocked,
+                        $"Manual journal '{sourceDocumentNumber}' debits a supplier payable account by {payableNetDebit:N2} {entryCurrency} without naming a supplier, so the three-way-match payment block cannot be verified. Pay through a payment voucher linked to its supplier, or obtain an authorized release and disable the match policy for this adjustment before posting.",
+                        sourceDocumentNumber ?? sourceSeries ?? "JV",
+                        payableNetDebit.ToString("N2", CultureInfo.InvariantCulture),
+                        "0", entryCurrency);
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
