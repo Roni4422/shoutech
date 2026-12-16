@@ -1950,7 +1950,7 @@
     "NameEn": "Nom latin",
     "Status": "Statut",
     "Type": "Type",
-    "Group": "Groupe",
+    "Group": "Groupe d'articles",
     "CostMethod": "Méthode de coût",
     "Origin": "Pays d'origine",
     "Barcode": "Code-barres",
@@ -2029,7 +2029,7 @@
     "BarcodePrint": "Imprimer le code-barres",
     "EditMaterial": "Modifier l’article",
     "Brand": "Marque",
-    "Category": "Catégorie",
+    "Category": "Classe",
     "Color": "Couleur",
     "Color.Gray": "Gris",
     "CostMethod.FIFO": "PEPS (FIFO)",
@@ -2119,7 +2119,11 @@
     "Color.Orange": "Orange",
     "Color.Brown": "Marron",
     "Color.Silver": "Argent",
-    "Color.Gold": "Or"
+    "Color.Gold": "Or",
+    "GroupSearchHint": "Rechercher un groupe d'articles par une partie du nom",
+    "SearchGroup": "Rechercher des groupes d'articles",
+    "SelectMaterialGroup": "Sélectionner un groupe d'articles",
+    "GroupInactive": "Inactif"
   },
   "CatWin": {
     "Title": "Fiche catégorie",

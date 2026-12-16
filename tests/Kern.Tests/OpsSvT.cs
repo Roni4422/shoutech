@@ -381,6 +381,15 @@ public class OperationsServiceTests : IDisposable
         Assert.Contains("revenue/expense", uncleared.Message);
         Assert.Equal(0, Scalar("SELECT is_closed FROM fiscal_years WHERE fiscal_year_id = 1"));
 
+        // Deactivating the revenue account must not let its balance
+        // escape the close guard.
+        Exec($"UPDATE chart_of_accounts SET is_active = 0 WHERE account_id = '{revenueId:D}'");
+        var inactiveEscape = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.CloseFiscalYearAsync("YC1", 1, "u1"));
+        Assert.Contains("revenue/expense", inactiveEscape.Message);
+        Assert.Equal(0, Scalar("SELECT is_closed FROM fiscal_years WHERE fiscal_year_id = 1"));
+        Exec($"UPDATE chart_of_accounts SET is_active = 1 WHERE account_id = '{revenueId:D}'");
+
         // Posted closing entry clears P&L into retained earnings: closes.
         var closingId = Guid.NewGuid();
         Exec($"""
@@ -424,7 +433,8 @@ public class OperationsServiceTests : IDisposable
             CREATE TABLE journal_entry_lines (
                 journal_entry_line_id INTEGER PRIMARY KEY AUTOINCREMENT, journal_entry_id TEXT NOT NULL,
                 line_number INTEGER NOT NULL, account_id TEXT NOT NULL,
-                debit NUMERIC NOT NULL DEFAULT 0, credit NUMERIC NOT NULL DEFAULT 0, note TEXT);
+                debit NUMERIC NOT NULL DEFAULT 0, credit NUMERIC NOT NULL DEFAULT 0, note TEXT,
+                base_debit NUMERIC, base_credit NUMERIC);
             CREATE TABLE bank_reconciliation_marks (
                 id TEXT PRIMARY KEY, company_id TEXT NOT NULL, journal_entry_id TEXT NOT NULL,
                 journal_line_key TEXT NOT NULL, account_code TEXT NOT NULL, statement_date TEXT NOT NULL,

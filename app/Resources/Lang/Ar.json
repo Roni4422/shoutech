@@ -2104,7 +2104,7 @@
     "Status": "الحالة",
     "StatusLabel": "الحالة",
     "Type": "النوع",
-    "Group": "المجموعة",
+    "Group": "مجموعات المواد",
     "CostMethod": "طريقة الكلفة",
     "Origin": "بلد المنشأ",
     "Barcode": "الباركود",
@@ -2257,7 +2257,11 @@
     "Color.Silver": "فضي",
     "Color.Gold": "ذهبي",
     "ExcelImport": "استيراد Excel",
-    "ExcelExport": "تصدير Excel"
+    "ExcelExport": "تصدير Excel",
+    "GroupSearchHint": "ابحث في مجموعات المواد بجزء من الاسم",
+    "SearchGroup": "بحث مجموعات المواد",
+    "SelectMaterialGroup": "اختيار مجموعة مواد",
+    "GroupInactive": "غير نشطة"
   },
   "CatWin": {
     "Title": "بطاقة الصنف",

@@ -1950,7 +1950,7 @@
     "NameEn": "Latin adı",
     "Status": "Durum",
     "Type": "Tür",
-    "Group": "Grup",
+    "Group": "Ürün grubu",
     "CostMethod": "Maliyet yöntemi",
     "Origin": "Menşe ülke",
     "Barcode": "Barkod",
@@ -2029,7 +2029,7 @@
     "BarcodePrint": "Barkod Yazdır",
     "EditMaterial": "Malzemeyi Düzenle",
     "Brand": "Marka",
-    "Category": "Kategori",
+    "Category": "Sınıf",
     "Color": "Renk",
     "Color.Gray": "Gri",
     "CostMethod.FIFO": "İlk Giren İlk Çıkar",
@@ -2119,7 +2119,11 @@
     "Color.Orange": "Turuncu",
     "Color.Brown": "Kahverengi",
     "Color.Silver": "Gümüş",
-    "Color.Gold": "Altın"
+    "Color.Gold": "Altın",
+    "GroupSearchHint": "Ürün grubunu adın bir parçasıyla arayın",
+    "SearchGroup": "Ürün gruplarını ara",
+    "SelectMaterialGroup": "Ürün grubu seçin",
+    "GroupInactive": "Pasif"
   },
   "CatWin": {
     "Title": "Kategori Kartı",

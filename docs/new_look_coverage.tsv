@@ -161,7 +161,7 @@ plain Window dialog DlgSvc.cs:99	Window	app/SvcApp/DlgSvc.cs	Global VisuId Loade
 plain Window dialog DocSearchWin.cs:730	Window	app/Views/DocSearchWin.cs	Global VisuId Loaded coverage
 plain Window dialog InvoiceWin.cs:2415	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
 plain Window dialog InvoiceWin.cs:3787	Window	app/Views/InvoiceWin.cs	Global VisuId Loaded coverage
-plain Window dialog MatCard.xaml.cs:872	Window	app/Views/MatCard.xaml.cs	Global VisuId Loaded coverage
+plain Window dialog MatCard.xaml.cs:914	Window	app/Views/MatCard.xaml.cs	Global VisuId Loaded coverage
 plain Window dialog MWin.xaml.cs:1136	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
 plain Window dialog MWin.xaml.cs:397	Window	app/Views/MWin.xaml.cs	Global VisuId Loaded coverage
 plain Window dialog OrdWin.cs:1407	Window	app/Views/OrdWin.cs	Global VisuId Loaded coverage

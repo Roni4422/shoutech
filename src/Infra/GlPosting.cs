@@ -781,6 +781,68 @@ public static class GlPosting
         catch (AppError ex) when (ex.Code == ErrorCodes.DocumentPostingAccountMissing) { return null; }
     }
 
+    /// <summary>Operational account roles (migration 183). Meaning lives
+    /// in the role, not the number: a renumbered chart keeps posting to
+    /// the account that carries the role.</summary>
+    public static class Roles
+    {
+        public const string Cash = "CASH";
+        public const string Bank = "BANK";
+        public const string Receivable = "RECEIVABLE";
+        public const string Inventory = "INVENTORY";
+        public const string DeliveredNotBilled = "DELIVERED_NOT_BILLED";
+        public const string SupplierAdvances = "SUPPLIER_ADVANCES";
+        public const string WorkInProgress = "WORK_IN_PROGRESS";
+        public const string FinishedGoods = "FINISHED_GOODS";
+        public const string Payable = "PAYABLE";
+        public const string Grni = "GRNI";
+        public const string CustomerAdvances = "CUSTOMER_ADVANCES";
+        public const string RetainedEarnings = "RETAINED_EARNINGS";
+        public const string SalesRevenue = "SALES_REVENUE";
+        public const string Cogs = "COGS";
+    }
+
+    /// <summary>Resolves an operational role to the postable account
+    /// code carrying it. Duplicate live roles are a hard error (meaning
+    /// must be unique); no role row returns null so callers fall back
+    /// to the legacy canonical code. Pre-183 databases (no column)
+    /// also return null.</summary>
+    public static string? TryResolveAccountCodeByRole(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string role)
+    {
+        var prov = NormalizeProvider(provider);
+        if (!PartyLedger.ColumnExists(connection, transaction, prov, "chart_of_accounts", "account_role"))
+            return null;
+        var activePredicate = prov == "PostgreSQL"
+            ? "is_active=true AND is_deleted=false AND is_postable=true"
+            : "is_active=1 AND is_deleted=0 AND is_postable=1";
+        using var command = CreateCommand(connection, transaction,
+            $"SELECT account_code FROM chart_of_accounts WHERE company_id=@company AND account_role=@role AND {activePredicate}");
+        Add(command, "@company", FormatGuid(prov, companyId));
+        Add(command, "@role", role.Trim());
+        using var reader = command.ExecuteReader();
+        string? found = null;
+        while (reader.Read())
+        {
+            var code = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
+            if (found is not null)
+                throw new AppError(ErrorCodes.DocumentPostingAccountMissing,
+                    $"Operational account role '{role.Trim()}' is carried by more than one postable account ('{found}', '{code}'); assign the role to exactly one account.", role.Trim());
+            found = code;
+        }
+        return found;
+    }
+
+    /// <summary>Role-first code resolution with legacy numeric fallback:
+    /// the role wins when assigned; otherwise the canonical template
+    /// code is used exactly as before migration 183.</summary>
+    public static string ResolveAccountCodeByRole(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string role, string legacyCode)
+        => TryResolveAccountCodeByRole(connection, transaction, provider, companyId, role)
+           ?? legacyCode;
+
     /// <summary>
     /// Resolves the opening-balance equity (retained earnings) account
     /// for a company: an explicitly configured code when one is given

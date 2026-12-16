@@ -706,7 +706,6 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBox x:Name="TxtGroupName"
                                          Style="{StaticResource FieldBox}"
-                                         IsReadOnly="True"
                                          loc:LocProps.ToolTipKey="MatCard.GroupSearchHint"/>
                                 <Button Grid.Column="1"
                                         Width="34"
