@@ -1499,12 +1499,11 @@ public static class RptQuery
     /// layer consumption, standard-cost variance behavior and landed-cost
     /// revaluation. Quantity multiplied by unit_cost remains only as a
     /// compatibility fallback for legacy rows without cost_amount.
-    /// The GL control set is selected by the account's explicit
-    /// account_role classification. chart_of_accounts has no card_type
-    /// column; AccountRole is the persisted, company-editable classification
-    /// available to identify inventory control accounts across chart layouts.
-    /// Accounts participating in this reconciliation must use the
-    /// INVENTORY or INVENTORY_CONTROL role.
+    /// The GL control set is selected from the inventory class's inherited
+    /// SYSTEM_CLASS_INVENTORY role. Templates persist that role on the inventory
+    /// grouping account, so the query expands it to all descendants. Explicit
+    /// inventory-related account_role values are also accepted for custom charts.
+    /// chart_of_accounts has no card_type column.
     /// </summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> InventoryReconciliationAsync(
         DateTime asOf, CancellationToken ct)
