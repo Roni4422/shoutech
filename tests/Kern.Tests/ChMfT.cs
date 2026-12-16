@@ -126,41 +126,44 @@ public class ChequeMfgServiceTests
         var today = new DateOnly(2026, 11, 18);
 
         // Clear directly from InPortfolio is illegal (must Deposit first).
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ClearAsync(Company, id, today, "tester"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ClearAsync(Company, id, today, "tester", transitionAuthorized: true));
+        // Service-layer permission: unauthorized transitions are refused.
+        var denied = await Assert.ThrowsAsync<AppError>(() =>
+            service.DepositAsync(Company, id, "1102", today, "tester"));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
         // Endorse is legal from InPortfolio, but then Deposit is not.
         Assert.True(ChequeService.CanTransition(ChequeDirections.In, ChequeStatuses.InPortfolio, ChequeStatuses.Endorsed));
         Assert.False(ChequeService.CanTransition(ChequeDirections.In, ChequeStatuses.Endorsed, ChequeStatuses.Deposited));
         Assert.False(ChequeService.CanTransition(ChequeDirections.Out, ChequeStatuses.Issued, ChequeStatuses.Bounced));
 
-        await service.DepositAsync(Company, id, "1102", today, "tester");
+        await service.DepositAsync(Company, id, "1102", today, "tester", transitionAuthorized: true);
         var deposited = await service.GetByIdAsync(Company, id);
         Assert.Equal(ChequeStatuses.Deposited, deposited!.Status);
         Assert.Equal("1102", deposited.DepositBankAccountCode);
 
         // Deposit twice is illegal.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.DepositAsync(Company, id, "1102", today, "tester"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.DepositAsync(Company, id, "1102", today, "tester", transitionAuthorized: true));
 
-        await service.ClearAsync(Company, id, today, "tester");
-        var cleared = await service.GetByIdAsync(Company, id);
-        Assert.Equal(ChequeStatuses.Cleared, cleared!.Status);
-        Assert.Equal(today, cleared.ClearanceDate);
-        // Clear posted Dr Bank / Cr Portfolio as the cheque's OWN
-        // entry through the journal double.
-        Assert.Equal(2, journal.DocumentPostings.Count);
-        var clearPosting = journal.DocumentPostings[1];
-        Assert.Equal(ChequeSourceTypes.Clear, clearPosting.Request.SourceDocType);
-        Assert.Equal(250m, clearPosting.Request.Lines.Sum(l => l.Debit));
-        Assert.Equal(250m, clearPosting.Request.Lines.Sum(l => l.Credit));
+        // Atomic clear: status + CHQ-CLEAR GL + audit are ONE
+        // transaction over the real GL (the bounce twin). This
+        // fixture has no journal tables and the double posted no
+        // real GL, so the clear must fail WHOLE — the cheque stays
+        // Deposited with no clearance date, never stranded Cleared
+        // without its GL. The successful atomic clear (Dr Bank /
+        // Cr Portfolio + audit) is proven against the real journal
+        // in P1BankChequeTests / ChequeBankRecStep8Tests.
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            service.ClearAsync(Company, id, today, "tester", transitionAuthorized: true));
+        var uncleared = await service.GetByIdAsync(Company, id);
+        Assert.Equal(ChequeStatuses.Deposited, uncleared!.Status);
+        Assert.Null(uncleared.ClearanceDate);
+        Assert.Single(journal.DocumentPostings);
 
-        // P1: a collected cheque MAY bounce (bank clawback), but only
-        // against its posted clearance entry. This double posted no
-        // real GL, so the atomic bounce refuses whole (ACC-5035) and
-        // the cheque stays Cleared — no stranded status.
+        // A collected cheque MAY bounce (bank clawback) — legality
+        // only; the real clawback is proven in P1BankChequeTests.
         Assert.True(ChequeService.CanTransition(ChequeDirections.In, ChequeStatuses.Cleared, ChequeStatuses.Bounced));
-        var bounceError = await Assert.ThrowsAsync<AppError>(() =>
-            service.BounceAsync(Company, id, today, "late", 0m, "tester", bounceAuthorized: true));
-        Assert.Equal(ErrorCodes.ChequeBounceInvalid, bounceError.Code);
-        Assert.Equal(ChequeStatuses.Cleared, (await service.GetByIdAsync(Company, id))!.Status);
     }
 
     [Fact]
@@ -190,7 +193,7 @@ public class ChequeMfgServiceTests
     }
 
     [Fact]
-    public async Task Cheque_Outgoing_IssuedThenCancel_ReversesPayment()
+    public async Task Cheque_Outgoing_CancelAtomicFailure_LeavesIssued()
     {
         using var db = new TempDb(withCheques: true, withStock: false);
         var journal = new FakeJournalRepository();
@@ -210,9 +213,24 @@ public class ChequeMfgServiceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             service.BounceAsync(Company, ids[0], new DateOnly(2026, 11, 18), "n/a", 0m, "tester", bounceAuthorized: true));
 
-        await service.CancelOutgoingAsync(Company, ids[0], "tester");
-        Assert.Equal(ChequeStatuses.Cancelled, (await service.GetByIdAsync(Company, ids[0]))!.Status);
-        Assert.Contains(entry.EntryId, journal.Reversed);
+        // Service-layer permission: unauthorized cancel is refused.
+        var denied = await Assert.ThrowsAsync<AppError>(() =>
+            service.CancelOutgoingAsync(Company, ids[0], "tester"));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
+
+        // Atomic cancel: status + issue-entry reversal + audit are
+        // ONE transaction over the real GL. This double's entry does
+        // not exist in the database, so the cancel must fail WHOLE —
+        // the cheque stays Issued, nothing reversed through the
+        // double. The successful atomic cancel (reversal /
+        // shared-entry compensation + audit) is proven against the
+        // real journal in P1BankChequeTests.
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            service.CancelOutgoingAsync(Company, ids[0], "tester", transitionAuthorized: true));
+        var unchanged = await service.GetByIdAsync(Company, ids[0]);
+        Assert.Equal(ChequeStatuses.Issued, unchanged!.Status);
+        Assert.Null(unchanged.CancelReason);
+        Assert.DoesNotContain(entry.EntryId, journal.Reversed);
     }
 
     [Fact]

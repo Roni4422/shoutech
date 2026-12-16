@@ -146,6 +146,16 @@ public interface IChequeRepository
     /// failure rolls the whole bounce back. Company isolation is
     /// re-checked inside the transaction.</summary>
     Task BounceAtomicAsync(string companyId, Cheque cheque, ChequeBouncePlan plan, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Executes a collect/clear, endorse or cancel transition
+    /// atomically in ONE transaction (the bounce twin): status CAS
+    /// (expected -> target, transition fields persisted), the GL
+    /// effect (planned entries through GlPosting, and/or the issue
+    /// entry reversal — for cancel the shared-entry decision is
+    /// re-read inside the transaction), and the audit row. Any
+    /// failure rolls the whole transition back. Company isolation and
+    /// transition legality are re-checked inside the transaction.</summary>
+    Task TransitionAtomicAsync(string companyId, Cheque cheque, ChequeTransitionPlan plan, string userId, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IBudgetRepository.cs ----

@@ -241,7 +241,7 @@ public sealed class ChqListWin : BaseWin
             var input = PromptDialog.Show(this, T("Cheques.Deposit"),
                 (T("Cheques.DepositBankAccount"), row.Cheque.DepositBankAccountCode ?? string.Empty));
             if (input is null) return;
-            await AppHost.Cheques!.DepositAsync(CurrentCompanyCode, row.Id, input[0], DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+            await AppHost.Cheques!.DepositAsync(CurrentCompanyCode, row.Id, input[0], DateOnly.FromDateTime(DateTime.Today), CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Lifecycle", ex); }
@@ -262,7 +262,7 @@ public sealed class ChqListWin : BaseWin
                 if (input is null) return;
                 bankCode = input[0];
             }
-            await AppHost.Cheques!.ClearAsync(CurrentCompanyCode, row.Id, DateOnly.FromDateTime(DateTime.Today), CurrentUserId, bankCode);
+            await AppHost.Cheques!.ClearAsync(CurrentCompanyCode, row.Id, DateOnly.FromDateTime(DateTime.Today), CurrentUserId, bankCode, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Lifecycle", ex); }
@@ -296,7 +296,7 @@ public sealed class ChqListWin : BaseWin
             var input = PromptDialog.Show(this, T("Cheques.Endorse"),
                 (T("Cheques.EndorsedToAccount"), row.Cheque.EndorsedToAccountCode ?? string.Empty));
             if (input is null) return;
-            await AppHost.Cheques!.EndorseAsync(CurrentCompanyCode, row.Id, input[0], DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+            await AppHost.Cheques!.EndorseAsync(CurrentCompanyCode, row.Id, input[0], DateOnly.FromDateTime(DateTime.Today), CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Lifecycle", ex); }
@@ -312,7 +312,7 @@ public sealed class ChqListWin : BaseWin
                 (T("Cheques.CancelReason"), string.Empty));
             if (input is null) return;
             await AppHost.Cheques!.CancelOutgoingAsync(CurrentCompanyCode, row.Id, CurrentUserId,
-                string.IsNullOrWhiteSpace(input[0]) ? null : input[0], DateOnly.FromDateTime(DateTime.Today));
+                string.IsNullOrWhiteSpace(input[0]) ? null : input[0], DateOnly.FromDateTime(DateTime.Today), transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Cancel", ex); }

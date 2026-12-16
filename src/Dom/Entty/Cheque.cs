@@ -98,3 +98,35 @@ public sealed record ChequeBouncePlan(
     Guid? ReverseEntryId,
     string? ReversalDetails,
     IReadOnlyList<GlDocumentRequest> Entries);
+
+/// <summary>
+/// One atomic cheque-transition unit of work (collect/clear, endorse,
+/// cancel — the bounce twin), planned by ChequeService and executed by
+/// the repository in ONE database transaction: the cheque status
+/// compare-and-swap (with the transition fields), the GL effect and
+/// the audit row commit or roll back together — a crash or GL failure
+/// can never strand a Cleared/Endorsed/Cancelled cheque without its GL
+/// (or GL without the status), and no compensating status rollback is
+/// ever needed.
+///
+/// GL semantics: when <see cref="ReverseEntryId"/> is set and
+/// <see cref="ReverseOnlyIfUnshared"/> is false, that entry is
+/// reversed and every entry in <see cref="Entries"/> is posted. When
+/// <see cref="ReverseOnlyIfUnshared"/> is true (cancel), the sharing
+/// count is re-read INSIDE the transaction: an entry referenced by
+/// this cheque alone is reversed outright and <see cref="Entries"/>
+/// is skipped; a historical batch entry shared with siblings is left
+/// untouched and <see cref="Entries"/> carries the per-cheque
+/// compensating entry instead. With no <see cref="ReverseEntryId"/>
+/// (clear/endorse) <see cref="Entries"/> is simply posted.
+/// </summary>
+public sealed record ChequeTransitionPlan(
+    Guid CompanyGuid,
+    string ExpectedStatus,
+    string TargetStatus,
+    Guid? ReverseEntryId,
+    bool ReverseOnlyIfUnshared,
+    string? ReversalDetails,
+    IReadOnlyList<GlDocumentRequest> Entries,
+    string AuditAction,
+    string AuditDetails);

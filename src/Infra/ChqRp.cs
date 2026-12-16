@@ -357,6 +357,128 @@ public sealed class ChequeRepository : IChequeRepository
         }
     }
 
+    /// <summary>Atomic collect/endorse/cancel (the bounce twin):
+    /// status CAS + GL effect + audit row in ONE transaction. There
+    /// is no claim-then-post window: the CAS runs first inside the
+    /// transaction, so a concurrent transition loses before any GL
+    /// posts, and a GL failure (unpostable account, closed period,
+    /// already-reversed issue entry) rolls the status back with it.
+    /// For cancel, whether the issue entry is the cheque's own or a
+    /// historical entry shared with siblings is re-read inside the
+    /// transaction — a shared entry is never reversed for one cheque;
+    /// the planned compensating entry posts instead.</summary>
+    public async Task TransitionAtomicAsync(string companyId, Cheque cheque, ChequeTransitionPlan plan, string userId, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        ArgumentNullException.ThrowIfNull(cheque);
+        ArgumentNullException.ThrowIfNull(plan);
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new InvalidOperationException("A current user is required for audited writes.");
+        if (plan.ReverseOnlyIfUnshared && plan.Entries.Count == 0)
+            throw new InvalidOperationException(
+                "A shared-entry transition plan must carry a compensating entry; without one a shared issue entry would lose this cheque's GL.");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // Re-read the stored row inside the transaction: company
+            // isolation + status/direction are the database's truth,
+            // never the caller's possibly stale copy.
+            string? currentStatus = null, direction = null;
+            await using (var check = CreateCommand(connection, transaction,
+                $"SELECT status, direction FROM cheques WHERE company_id = @company AND id = @id AND {NotDeleted}"))
+            {
+                Add(check, "@company", companyId.Trim());
+                Add(check, "@id", FormatGuid(cheque.Id));
+                await using var reader = await check.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    currentStatus = ReadString(reader, 0);
+                    direction = ReadString(reader, 1);
+                }
+            }
+            if (currentStatus is null)
+                throw new InvalidOperationException("Cheque was not found for this company.");
+            if (!string.Equals(currentStatus, plan.ExpectedStatus, StringComparison.Ordinal))
+                throw new InvalidOperationException(
+                    $"Cheque status changed: expected '{plan.ExpectedStatus}' but the stored status is '{currentStatus}'. Refresh and retry.");
+            if (!IsLegalAtomicTransition(direction, plan.ExpectedStatus, plan.TargetStatus))
+                throw new InvalidOperationException(
+                    $"Cheque in status '{plan.ExpectedStatus}' ({direction}) cannot move to '{plan.TargetStatus}'.");
+
+            // Status CAS first: a concurrent transition loses here and
+            // its GL never posts. Only the transition fields are
+            // written; bounce/fee/journal/notes are never touched.
+            await using (var update = CreateCommand(connection, transaction,
+                $"UPDATE cheques SET status = @status, deposit_bank_account_code = @depositBank, deposit_date = @depositDate, " +
+                $"clearance_date = @clearance, endorsed_to_account_code = @endorsed, cancel_reason = @cancelReason, " +
+                $"updated_by = @user, updated_at = {NowExpr} " +
+                $"WHERE company_id = @company AND id = @id AND status = @expected AND {NotDeleted}"))
+            {
+                Add(update, "@status", plan.TargetStatus);
+                Add(update, "@depositBank", (object?)NullIfBlank(cheque.DepositBankAccountCode) ?? DBNull.Value);
+                Add(update, "@depositDate", (object?)FormatDate(cheque.DepositDate) ?? DBNull.Value);
+                Add(update, "@clearance", (object?)FormatDate(cheque.ClearanceDate) ?? DBNull.Value);
+                Add(update, "@endorsed", (object?)NullIfBlank(cheque.EndorsedToAccountCode) ?? DBNull.Value);
+                Add(update, "@cancelReason", (object?)NullIfBlank(cheque.CancelReason) ?? DBNull.Value);
+                Add(update, "@user", userId);
+                Add(update, "@company", companyId.Trim());
+                Add(update, "@id", FormatGuid(cheque.Id));
+                Add(update, "@expected", plan.ExpectedStatus);
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Cheque could not be updated (missing, deleted, or status changed).");
+            }
+
+            var postPlannedEntries = true;
+            if (plan.ReverseEntryId is Guid reverseId)
+            {
+                var shared = false;
+                if (plan.ReverseOnlyIfUnshared)
+                {
+                    await using var sharing = CreateCommand(connection, transaction,
+                        $"SELECT COUNT(*) FROM cheques WHERE company_id = @company AND journal_entry_id = @journal AND {NotDeleted}");
+                    Add(sharing, "@company", companyId.Trim());
+                    Add(sharing, "@journal", reverseId.ToString("D"));
+                    shared = Convert.ToInt64(await sharing.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 1;
+                }
+                if (!shared)
+                {
+                    GlPosting.ReverseInTransaction(connection, transaction, _provider, reverseId, userId, plan.ReversalDetails);
+                    // The reversal IS the GL effect; the planned
+                    // entries are the shared-entry compensation and
+                    // must not also post (that would double-count).
+                    postPlannedEntries = !plan.ReverseOnlyIfUnshared;
+                }
+            }
+            if (postPlannedEntries)
+                foreach (var entry in plan.Entries)
+                    GlPosting.PostInTransaction(connection, transaction, _provider, entry, userId);
+
+            await AuditTx.WriteAsync(connection, transaction, _provider, companyId, userId,
+                plan.AuditAction, plan.AuditDetails, cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>The transitions TransitionAtomicAsync may execute.
+    /// Deposit (no GL) and bounce (its own atomic path) are excluded
+    /// so this executor can never be used to bypass their rules.</summary>
+    private static bool IsLegalAtomicTransition(string? direction, string fromStatus, string toStatus) =>
+        (direction, fromStatus, toStatus) switch
+        {
+            (ChequeDirections.In, ChequeStatuses.Deposited, ChequeStatuses.Cleared) => true,
+            (ChequeDirections.In, ChequeStatuses.InPortfolio, ChequeStatuses.Endorsed) => true,
+            (ChequeDirections.Out, ChequeStatuses.Issued, ChequeStatuses.Cleared) => true,
+            (ChequeDirections.Out, ChequeStatuses.Issued, ChequeStatuses.Cancelled) => true,
+            _ => false
+        };
+
     private static Cheque ReadCheque(DbDataReader reader) => new()
     {
         Id = ReadGuid(reader, 0),
