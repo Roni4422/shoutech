@@ -58,13 +58,13 @@ jobs:
           dotnet restore ShouTech.ERP.csproj
           dotnet restore tests/Kern.Tests/Kern.Tests.csproj
 
-      - name: Verify root project build
+      - name: Verify default root project build
         run: dotnet build ShouTech.ERP.csproj --no-restore -warnaserror
 
-      - name: Smoke-test root dotnet run (explicit project)
+      - name: Smoke-test default root dotnet run
         shell: pwsh
         run: |
-          $run = Start-Process -FilePath dotnet -ArgumentList 'run','--project','ShouTech.ERP.csproj' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
+          $run = Start-Process -FilePath dotnet -ArgumentList 'run' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
           $deadline = (Get-Date).AddSeconds(90)
           $app = $null
           while ((Get-Date) -lt $deadline) {
