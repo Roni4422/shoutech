@@ -1530,7 +1530,7 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 WHERE co.company_code = $company
-                  AND UPPER(TRIM(COALESCE(a.account_role, ''))) IN ('INVENTORY', 'INVENTORY_CONTROL')
+                  AND UPPER(TRIM(COALESCE(a.account_role, ''))) IN ('INVENTORY', 'INVENTORY_CONTROL', 'WORK_IN_PROGRESS', 'FINISHED_GOODS')
                   AND j.status IN (1, 2)
                   AND j.entry_date <= $asOf
             )
