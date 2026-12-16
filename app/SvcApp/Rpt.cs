@@ -759,7 +759,7 @@ public static class RptQuery
                   )
             """;
         if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal);
+            sql = sql.Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal);
         // Step 6: a STOCK report excludes service and non-stocked
         // materials (sweep finding — they inflated the stock value).
         sql += DatabaseRuntime.IsPostgreSql()
@@ -1492,17 +1492,16 @@ public static class RptQuery
     }
 
     /// <summary>
-    /// W8 reconciliation (b): the StockValuationEngine's valuation total
-    /// against the inventory control accounts in the GL. The valuation
-    /// side is the engine-maintained cls_stock_balances snapshot
-    /// (stock_value, falling back to qty x average_cost exactly as the
-    /// stock reports compute Value) — a CURRENT snapshot, so the AsOf
-    /// filter applies to the GL side and the report is exact when run
-    /// as of today. The GL account set is the 1203 family the valuation
-    /// code posts to: 1203 Inventory, 1211 WIP, 1212 Finished Goods and
-    /// 1215 Stock Delivered But Not Billed (migration 094: a posted
-    /// delivery debits 1215 while the goods still sit in the balances
-    /// until invoiced, so 1215 belongs to the control total).
+    /// W8 reconciliation: compare the stock subledger's signed movement
+    /// valuation through the requested date with the inventory control
+    /// accounts in the GL. cost_amount is authoritative because the
+    /// valuation engine records the exact signed value after FIFO/LIFO
+    /// layer consumption, standard-cost variance behavior and landed-cost
+    /// revaluation. Quantity multiplied by unit_cost remains only as a
+    /// compatibility fallback for legacy rows without cost_amount.
+    /// The GL account set is the 1203 family used by current posting
+    /// templates: 1203 Inventory, 1211 WIP, 1212 Finished Goods and
+    /// 1215 Stock Delivered But Not Billed (migration 094).
     /// </summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> InventoryReconciliationAsync(
         DateTime asOf, CancellationToken ct)
@@ -1513,7 +1512,7 @@ public static class RptQuery
                 -- As-of valuation from the movement ledger, not the
                 -- current balance snapshot: a past as-of date must
                 -- value the stock that existed then.
-                SELECT COALESCE(SUM((COALESCE(m.qty_in, 0) - COALESCE(m.qty_out, 0)) * COALESCE(m.unit_cost, 0)), 0) AS ValuationBase
+                SELECT COALESCE(SUM(COALESCE(m.cost_amount, (COALESCE(m.qty_in, 0) - COALESCE(m.qty_out, 0)) * COALESCE(m.unit_cost, 0))), 0) AS ValuationBase
                 FROM cls_stock_movements m
                 WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
                   AND CAST(m.movement_date AS TEXT) <= $asOfText
@@ -1540,7 +1539,7 @@ public static class RptQuery
             sql = sql.Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal);
         return await QueryAsync(sql, ct,
             ("$company", Company),
-            ("$asOf", DateStart(asOf)));
+            ("$asOfText", FmtDate(asOf)));
     }
 
     /// <summary>

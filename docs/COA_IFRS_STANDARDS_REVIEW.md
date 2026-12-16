@@ -159,3 +159,11 @@ Al-Ameen's ready continuous-inventory chart is a useful benchmark because its re
 - [IAS 12 — Income Taxes](https://www.ifrs.org/issued-standards/list-of-standards/ias-12-income-taxes/)
 - [IAS 7 — Statement of Cash Flows](https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/)
 - [IAS 19 — Employee Benefits](https://www.ifrs.org/issued-standards/list-of-standards/ias-19-employee-benefits/)
+
+
+## Inventory reconciliation correction (2026-12-16)
+
+- The `GL.INVENTORY_RECONCILIATION` query now binds its as-of date using the `$asOfText` parameter referenced by the movement query. This removes a runtime missing-parameter failure.
+- The stock-subledger total now sums the signed `cls_stock_movements.cost_amount` written by `StockValuationEngine`. This is the authoritative movement value used by the stock-balance invariant; quantity multiplied by unit cost remains only as a compatibility fallback for legacy rows where `cost_amount` is null.
+- The PostgreSQL soft-delete predicate now rewrites the correct `m` alias.
+- This fixes the reconciliation query only. It does not add periodic inventory accounting or prove that the GL control-account set is correctly mapped for every customized chart. Those remain separate acceptance items.
