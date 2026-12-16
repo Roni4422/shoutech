@@ -27,6 +27,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Validate error catalog and localized index
+        run: python tools/erridx.py
+
+      - name: Audit centralized error reporting coverage
+        run: python tools/errcheck.py
+
       - name: Validate repository index generator
         shell: pwsh
         run: |
