@@ -46,6 +46,18 @@ public static class WarehouseBins
     public const string ReservationConsumed = "Consumed";
     public const string ReservationReleased = "Released";
 
+    // The warehouses master is dual-keyed: company creation stamps
+    // company_id with the company Guid, other writers use the company
+    // code, and bin callers pass either shape. A warehouse lookup must
+    // accept both keys of the SAME company (the DocArchive pattern) —
+    // matching only the caller's shape made a Guid-keyed warehouse
+    // "not found" for code-keyed reservation sync, and silently
+    // bypassed bin-mandatory for the opposite shape.
+    private const string WarehouseCompanyPredicate =
+        "(company_id = @c" +
+        " OR company_id IN (SELECT company_code FROM companies WHERE CAST(company_id AS TEXT) = @c)" +
+        " OR company_id IN (SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @c))";
+
     /// <summary>One FEFO slice taken by a directed pick.</summary>
     public sealed record PickAllocation(long BinId, string BinCode, string BatchNo,
         string? ExpiryDate, decimal Qty);
@@ -131,7 +143,7 @@ public static class WarehouseBins
     {
         var isPg = IsPg(provider);
         var value = await ScalarAsync(connection, transaction,
-            $"SELECT bin_mandatory FROM warehouses WHERE company_id = @c AND warehouse_id = @w AND is_deleted = {(isPg ? "FALSE" : "0")}",
+            $"SELECT bin_mandatory FROM warehouses WHERE {WarehouseCompanyPredicate} AND warehouse_id = @w AND is_deleted = {(isPg ? "FALSE" : "0")}",
             cancellationToken, ("@c", companyId), ("@w", warehouseId)).ConfigureAwait(false);
         return value is not null and not DBNull
             && Convert.ToBoolean(value, CultureInfo.InvariantCulture);
@@ -1260,7 +1272,7 @@ public static class WarehouseBins
         string companyId, long warehouseId, CancellationToken cancellationToken)
     {
         var value = await ScalarAsync(connection, transaction,
-            $"SELECT warehouse_id FROM warehouses WHERE company_id = @c AND warehouse_id = @w AND is_deleted = {(isPg ? "FALSE" : "0")}",
+            $"SELECT warehouse_id FROM warehouses WHERE {WarehouseCompanyPredicate} AND warehouse_id = @w AND is_deleted = {(isPg ? "FALSE" : "0")}",
             cancellationToken, ("@c", companyId), ("@w", warehouseId)).ConfigureAwait(false);
         if (value is null or DBNull)
             throw new AppError(ErrorCodes.BinInvalid,

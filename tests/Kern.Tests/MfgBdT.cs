@@ -67,8 +67,9 @@ public class ManufacturingBuildTests
         };
         await boms.SaveAsync(Company, subBom, Actor);
         // Snapshot: engine base rate 0.01/G x KG equivalent 1000 = 10/KG.
+        // Rolled standard is scrap-inclusive (P1): 0.5 KG x 1.10 x 10.
         Assert.Equal(10m, subBom.Lines[0].StandardUnitCost);
-        Assert.Equal(5m, subBom.StandardUnitCost);
+        Assert.Equal(5.5m, subBom.StandardUnitCost);
 
         var finBom = new Bom
         {
@@ -81,10 +82,10 @@ public class ManufacturingBuildTests
             }
         };
         await boms.SaveAsync(Company, finBom, Actor);
-        // P1 rolled standard: SUB rolls from its own BOM (5.00, scrap
-        // included), not its 99 card rate: (3 x 5 + 1 KG x 10) / 2.
-        Assert.Equal(12.5m, finBom.StandardUnitCost);
-        Assert.Equal(12.5m, Scalar(db, "SELECT standard_cost FROM materials WHERE material_id = 3"));
+        // P1 rolled standard: SUB rolls from its own BOM (5.50, scrap
+        // included), not its 99 card rate: (3 x 5.5 + 1 KG x 10) / 2.
+        Assert.Equal(13.25m, finBom.StandardUnitCost);
+        Assert.Equal(13.25m, Scalar(db, "SELECT standard_cost FROM materials WHERE material_id = 3"));
 
         var explosion = await boms.ExplodeAsync(Company, finBom.Id, 4m);
         var leaf = Assert.Single(explosion.Requirements);

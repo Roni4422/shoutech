@@ -2817,7 +2817,10 @@ public sealed class InvPostCorrectnessTests
             }
             Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            // stock_value is engine-maintained (qty x average); seed it
+            // consistently or a zero-delta count (no movement, hence no
+            // engine recompute) would appear to wipe the value.
+            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost, stock_value) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40, 40000);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };
