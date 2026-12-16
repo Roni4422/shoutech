@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2c88dd6bbe3b99b0a593707edc3786edf1cb32cb",
+  "generated_from_commit": "9b4c47bf1044ca3addb0fe4d5e0492c565ea3768",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1067,8 +1067,8 @@
       "path": "app/SvcApp/Inventory.cs",
       "bytes": 174321,
       "lines": 3601,
-      "sha256": "c7758144cdfc8ccfbd8b812ef317d5e95e0d6c836fffd9a8614af3a5b4922fc1",
-      "git_blob": "a7c042854c41c1515daea89c4215aaaf32988d11",
+      "sha256": "e0adc599986fdc68720a51b9000e0a1f902d375d97223f829946b798a09ebc10",
+      "git_blob": "6b96a0d24e78edb683205c3b946c295bd54db402",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -4615,10 +4615,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 781414,
-      "lines": 18155,
-      "sha256": "c25c19921ea6b22e829be845dba411930aa654cc31486a1345d338b983566f89",
-      "git_blob": "08938f47da73b35d026b23d74478ea0d17cafb50",
+      "bytes": 782341,
+      "lines": 18175,
+      "sha256": "d7b200e348a80bfd85be208d7aabc1c5134c4cc2c4169965605c0f242375b3da",
+      "git_blob": "571b77ffb12f76592f2f816ee321ad1e04cf26ae",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4627,18 +4627,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "b3381ca3d9858975634efa86fc7081d23bd6f57a65d70f474b8eeaaa35eb1431",
-      "git_blob": "aebafeb09fcf7c7f516cfb7e0c08b530df3e1a90",
+      "sha256": "0a9be1e2151ae5a8f5b70753a13fb810e964499e2aa3026adcf30e608bd1f44c",
+      "git_blob": "6eccc781dbfc14054bcd4020c94c8206dcc67d1a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 269383,
-      "lines": 1042,
-      "sha256": "a984fdde1491beb80741ed26a3a2b0244d6814205cc865612cf0806e5e3af22c",
-      "git_blob": "fe881ab5510084ce9a7d4cb178b092d3a8407289",
+      "bytes": 269798,
+      "lines": 1044,
+      "sha256": "529b1b6eab97c96b7588e57fa08fcb58b99fb22e7e1af2a3ba543adb32c31956",
+      "git_blob": "479f7b4c183276e0faa199acb5510bf93035c2b0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4647,8 +4647,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 420122,
       "lines": 13658,
-      "sha256": "ea2bfe1f49d7b8cf532ebed0cee9b6f635b5429aefb67d57b9a3803c2710ff65",
-      "git_blob": "ceb2183eee107f248781b65d41bff2b989078ef1",
+      "sha256": "3e2d1d07a0654daac1f144c1ba8a4f1129fd58ff02b379fb81063b60aff8a2a3",
+      "git_blob": "a2ca2e5ff8ee78f45b7c7912ea8b45c7a2d26f92",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10288,6 +10288,8 @@
       "dba/mig/source/180_pos_drawer_gl.sqlite.sql",
       "dba/mig/source/182_supplier_advances_refund.postgresql.sql",
       "dba/mig/source/182_supplier_advances_refund.sqlite.sql",
+      "dba/mig/source/184_approval_edited_action.postgresql.sql",
+      "dba/mig/source/184_approval_edited_action.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11228,6 +11230,8 @@
       "dba/mig/source/180_pos_drawer_gl.sqlite.sql",
       "dba/mig/source/182_supplier_advances_refund.postgresql.sql",
       "dba/mig/source/182_supplier_advances_refund.sqlite.sql",
+      "dba/mig/source/184_approval_edited_action.postgresql.sql",
+      "dba/mig/source/184_approval_edited_action.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -15196,6 +15200,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/182_supplier_advances_refund.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/184_approval_edited_action.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/184_approval_edited_action.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
