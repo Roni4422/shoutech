@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a6532b5c9df7db8eda9cd81de56cec356f3ca3a0",
+  "generated_from_commit": "999a501ea9b3ae8eb33e799a52b6f35b3172a4e7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3395,10 +3395,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 107175,
-      "lines": 2380,
-      "sha256": "08b04d82cb1ccd61da991b7138b662de17340751222e6e7c3975ced0c75d9fd5",
-      "git_blob": "9768d092bac26a439d806719eb95c1e79104ac67",
+      "bytes": 107313,
+      "lines": 2382,
+      "sha256": "8fdce617c6106fbc84b8f7cb34538869c49c2b1981240ed718b25b0189ca8006",
+      "git_blob": "f44d1c34334290ebb5f09f90f4bcbafa983a2adb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4645,10 +4645,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 798439,
-      "lines": 18511,
-      "sha256": "a22362a01e816d7d07c3810e1c068e933f1c2186da7a4f226e7148c99273d8c2",
-      "git_blob": "4cfdb3e96b4e799cc4e45e418c0d929c7b596ef1",
+      "bytes": 803465,
+      "lines": 18613,
+      "sha256": "afd9a062d24d76780419b93eebce2d66e488d454fc096beb160d4951877bd494",
+      "git_blob": "c353242e6c702dbd7bea3c3cdc866ee55f42360b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4657,28 +4657,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "e0eb0aa0f40c3e166562edf5c82785701890863636f37773e2093ba4f80bf7d8",
-      "git_blob": "375904ec607a523af66a4a746b43e16a01e1cdc7",
+      "sha256": "e1328a5dfa30b60163be7d57196defb4d37a2685531c658b5b1a6d16c0c1bf09",
+      "git_blob": "cce18410fee463e7914b9ee078c11cb80b844d3a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 276291,
-      "lines": 1064,
-      "sha256": "21265337d39b244bf031fd537b07f45db8ec27f9d363a8d70da7f0e4809d7df0",
-      "git_blob": "473fa4f9a040b79d6a0c9796256234c38a2c9db1",
+      "bytes": 278229,
+      "lines": 1069,
+      "sha256": "787bec48045ff1e784cd63ff1e4a3f20747465f4e544e46de78c9c5f096fdfff",
+      "git_blob": "667bf96bd0955ae8d48d2dac0a745c248ad143c9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 426143,
-      "lines": 13846,
-      "sha256": "6f847035acdfc5f9a3ed6072034c2645a813bab787d7b033dd6950246ecd43b9",
-      "git_blob": "e6bb1a5a87aca836be3a279cf743df64ceabdb98",
+      "bytes": 427313,
+      "lines": 13882,
+      "sha256": "b797b5c7e8b4070828784860b83632b343947375361732b8f27d0ae10bda6258",
+      "git_blob": "eaaa02cf8e70e2de4cd6fdad763eb5b0018746ba",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8615,10 +8615,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 9754,
-      "lines": 198,
-      "sha256": "e051aa13ad9c09184d8d516fe4993f5289a608ed4c469061b4d57a2b4947ca4f",
-      "git_blob": "9b22b2fded2177367525f9f508d907523d163da3",
+      "bytes": 10879,
+      "lines": 214,
+      "sha256": "851aabe566827ffe87bb5cc63204dcf9fbe2544ce7c6ee27999aa28b36be68b3",
+      "git_blob": "85007ed37bdaf3bd866b0171842e8d304a625db6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; material search Enter must search/open; selection must change the table row color). Source-level guards in t"
@@ -10635,6 +10635,7 @@
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
       "docs/MENU_FINANCE_AUDIT.md",
       "docs/MENU_PURCHASES_AUDIT.md",
+      "docs/MENU_SALES_MFG_CRM_AUDIT_2026-12-16.md",
       "docs/MERGE_BATCH1_FOUNDATION.md",
       "docs/MFG_OPS_STUDY.md",
       "docs/MFG_STAGE6_2026-12-08.md",
@@ -10944,7 +10945,11 @@
       "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/LookupSearchTests.cs",
+      "tests/Kern.Tests/MenuCrmRptToolsT.cs",
+      "tests/Kern.Tests/MenuMfgHrCrmT.cs",
+      "tests/Kern.Tests/MenuSalesPosT.cs",
       "tests/Kern.Tests/MfgBdT.cs",
+      "tests/Kern.Tests/MfgHrMenuT.cs",
       "tests/Kern.Tests/MfgOpT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MsFormT.cs",
@@ -11597,6 +11602,7 @@
       "docs/MATDIR_ONE_WINDOW_STUDY.md",
       "docs/MENU_FINANCE_AUDIT.md",
       "docs/MENU_PURCHASES_AUDIT.md",
+      "docs/MENU_SALES_MFG_CRM_AUDIT_2026-12-16.md",
       "docs/MERGE_BATCH1_FOUNDATION.md",
       "docs/MFG_OPS_STUDY.md",
       "docs/MFG_STAGE6_2026-12-08.md",
@@ -11906,7 +11912,11 @@
       "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/LookupSearchTests.cs",
+      "tests/Kern.Tests/MenuCrmRptToolsT.cs",
+      "tests/Kern.Tests/MenuMfgHrCrmT.cs",
+      "tests/Kern.Tests/MenuSalesPosT.cs",
       "tests/Kern.Tests/MfgBdT.cs",
+      "tests/Kern.Tests/MfgHrMenuT.cs",
       "tests/Kern.Tests/MfgOpT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MsFormT.cs",
@@ -12572,6 +12582,7 @@
       "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/LookupSearchTests.cs",
       "tests/Kern.Tests/MfgBdT.cs",
+      "tests/Kern.Tests/MfgHrMenuT.cs",
       "tests/Kern.Tests/MfgOpT.cs",
       "tests/Kern.Tests/MntT.cs",
       "tests/Kern.Tests/MsFormT.cs",
@@ -16055,6 +16066,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/MENU_SALES_MFG_CRM_AUDIT_2026-12-16.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/MERGE_BATCH1_FOUNDATION.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -17793,8 +17808,25 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "tests/Kern.Tests/MenuCrmRptToolsT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "tests/Kern.Tests/MenuMfgHrCrmT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "tests/Kern.Tests/MenuSalesPosT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "tests/Kern.Tests/MfgBdT.cs": [
       "docs/FILE_ABBR.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/MfgHrMenuT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
