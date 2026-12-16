@@ -179,3 +179,10 @@ The source review shows why a company-level mode cannot safely be implemented as
 - Delivery notes, stock returns, landed-cost allocations, opening stock, counts, transfers, and reversals also affect either the inventory subledger or control accounts and must be included in the same policy matrix.
 
 Implementation gate: first define and enforce one company-scoped posting policy for every document family on both SQLite and PostgreSQL, including the exact purchase/GRNI and manufacturing treatment. Only then add the period-end COGS calculation and idempotent adjustment. Until that matrix exists, the existing movement valuation and the P&L posting path must not be relabelled as a selectable periodic/perpetual mode.
+
+
+## Inventory control-account classification correction (2026-12-16)
+
+The reconciliation report must not query `chart_of_accounts.card_type`: neither provider migration defines that column. The canonical account model exposes `account_role` (ensured by `AccRepo.EnsureSchema`) and persists it with each account. The report now selects only accounts explicitly classified as `INVENTORY` or `INVENTORY_CONTROL`, and ensures the role columns exist before querying. This removes the invalid-column failure and avoids hard-coded account numbers.
+
+Operational prerequisite: inventory control accounts in each company chart must carry one of these roles. Existing accounts are not automatically reclassified by this report; confirm the role assignment in the account card before relying on the reconciliation total. The report still requires SQLite/PostgreSQL runtime verification and a customized-chart acceptance test.

@@ -1499,15 +1499,17 @@ public static class RptQuery
     /// layer consumption, standard-cost variance behavior and landed-cost
     /// revaluation. Quantity multiplied by unit_cost remains only as a
     /// compatibility fallback for legacy rows without cost_amount.
-    /// The GL control set is selected by the chart's Inventory card
-    /// type, not hard-coded account numbers. This keeps the reconciliation
-    /// compatible with the simple, perpetual, and industrial chart
-    /// templates, whose inventory control codes and subaccount layouts
-    /// differ while inventory accounts retain the Inventory card type.
+    /// The GL control set is selected by the account's explicit
+    /// account_role classification. chart_of_accounts has no card_type
+    /// column; AccountRole is the persisted, company-editable classification
+    /// available to identify inventory control accounts across chart layouts.
+    /// Accounts participating in this reconciliation must use the
+    /// INVENTORY or INVENTORY_CONTROL role.
     /// </summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> InventoryReconciliationAsync(
         DateTime asOf, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
         var sql = """
             WITH valuation AS (
@@ -1528,7 +1530,7 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 WHERE co.company_code = $company
-                  AND a.card_type = 'Inventory'
+                  AND UPPER(TRIM(COALESCE(a.account_role, ''))) IN ('INVENTORY', 'INVENTORY_CONTROL')
                   AND j.status IN (1, 2)
                   AND j.entry_date <= $asOf
             )
