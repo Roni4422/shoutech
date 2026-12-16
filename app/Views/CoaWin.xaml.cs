@@ -28,6 +28,8 @@ namespace ShouTech.App.Views;
 /// </summary>
 public partial class CoaWin : BaseWin, IInfoContextProvider
 {
+    protected override bool WorkAreaCapExempt => !_pickerMode && !_directoryMode;
+
     protected override string? ScheduleTintName => "Lavender";
 
         private static bool IsGroupMode(string? postingMode)

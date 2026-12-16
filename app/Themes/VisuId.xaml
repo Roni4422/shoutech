@@ -2341,8 +2341,13 @@
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="TextBlock.TextAlignment" Value="{DynamicResource GridCellTextAlignment}"/>
         <Style.Triggers>
+            <!-- Selected cell carries the selected-row color itself:
+                 DataGrid RowBackground/AlternatingRowBackground are
+                 local values that override the row style trigger, so
+                 a transparent selected cell meant NO visible row
+                 color change on selection (owner defect 2026-12-16). -->
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
             </Trigger>
             <Trigger Property="IsEditing" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>

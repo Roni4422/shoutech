@@ -1369,8 +1369,9 @@ namespace ShouTech.App.Views
                 {
                     Content = T("Inventory.StockCountPost"),
                     MinWidth = ShouTech.App.Services.VisuId.PrimaryButtonMinWidth,
-                    Margin = new Thickness(0, 0, 4, 0),
-                    IsDefault = true
+                    Margin = new Thickness(0, 0, 4, 0)
+                    // Not IsDefault: Enter in the material search
+                    // field must search, not post the count.
                 };
                 post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
                 var cancel = new Button
@@ -1401,6 +1402,30 @@ namespace ShouTech.App.Views
                         grid.SelectedItem = row;
                         grid.ScrollIntoView(row);
                     }
+                };
+                // Enter in material search = search/open (2026-12-16):
+                // unique typed match selects its row in place,
+                // otherwise the material search window opens.
+                materialFilter.PreviewKeyDown += (_, e) =>
+                {
+                    if (e.Key != System.Windows.Input.Key.Enter)
+                        return;
+                    e.Handled = true;
+                    var query = materialFilter.Text.Trim();
+                    var matches = rows.Where(x =>
+                        x.Code.Equals(query, StringComparison.OrdinalIgnoreCase) ||
+                        x.Name.Equals(query, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (matches.Count == 1)
+                    {
+                        selectedMaterialId = matches[0].MaterialId;
+                        RefreshRowsView();
+                        grid.SelectedItem = matches[0];
+                        grid.ScrollIntoView(matches[0]);
+                        grid.Focus();
+                        return;
+                    }
+                    materialLookup.RaiseEvent(
+                        new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, materialLookup));
                 };
                 grid.CellEditEnding += (_, _) => dialog.Dispatcher.BeginInvoke(
                     new Action(() =>
@@ -1857,7 +1882,8 @@ namespace ShouTech.App.Views
                         _post.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _post.Margin = new Thickness(0, 0, 4, 0);
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
-                        _post.IsDefault = true;
+                        // Not IsDefault: Enter in a material field
+                        // must search/open, not move history.
                         _post.Click += MoveHistory_Click;
                         _cancel.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
@@ -1870,6 +1896,18 @@ namespace ShouTech.App.Views
 
                         _sourceMaterial.TextChanged += (_, _) => _sourceMaterialId = null;
                         _targetMaterial.TextChanged += (_, _) => _targetMaterialId = null;
+                        _sourceMaterial.PreviewKeyDown += (_, e) =>
+                        {
+                            if (e.Key != System.Windows.Input.Key.Enter) return;
+                            e.Handled = true;
+                            ResolveMaterialId(_sourceMaterial, true);
+                        };
+                        _targetMaterial.PreviewKeyDown += (_, e) =>
+                        {
+                            if (e.Key != System.Windows.Input.Key.Enter) return;
+                            e.Handled = true;
+                            ResolveMaterialId(_targetMaterial, false);
+                        };
                         Content = root;
                     }
 

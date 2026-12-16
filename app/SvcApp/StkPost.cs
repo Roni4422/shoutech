@@ -72,9 +72,12 @@ public static class StkPost
         var value = cmd.ExecuteScalar();
         if (value is null || value is DBNull)
             return;
-        var companyId = value is Guid parsed
-            ? parsed
-            : Guid.Parse(Convert.ToString(value, CultureInfo.InvariantCulture)!);
+        // companies.company_id is not a Guid in every company
+        // database (legacy integer/code ids): Guid.Parse threw
+        // FormatException out of the settlement/count posting and
+        // surfaced as dispatcher SYS-0002 (owner defect 2026-12-16).
+        if (!Guid.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out var companyId))
+            return;
         GlPosting.EnsureOpenPeriodForDate(
             connection, tx, ProviderName, companyId, DateOnly.FromDateTime(date));
     }

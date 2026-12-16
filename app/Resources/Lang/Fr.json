@@ -175,6 +175,7 @@
     "SerialNumbers": "Numéros de Série",
     "SerialNumbersReport": "Rapport des Numéros de Série",
     "EditSerialNumber": "Modifier le Numéro de Série",
+    "SerialEditDuplicate": "Ce numéro de série est vide ou déjà utilisé pour cet article.",
     "BranchMaterials": "Matières des Succursales",
     "CategoryCard": "Fiche Catégorie",
     "SalesReport": "Rapport de Ventes",
@@ -1368,6 +1369,7 @@
     "Preview": "Aperçu",
     "Refresh": "Actualiser",
     "Close": "Fermer",
+    "Open": "Ouvrir",
     "Yes": "Oui",
     "No": "Non",
     "OK": "OK",
@@ -2759,6 +2761,17 @@
     "EXL-3012": "Catalogue d'Erreurs Indisponible"
   },
   "BarcodeDesign": {
+    "ShowCompanyName": "Nom de l'entreprise",
+    "ShowPhone": "Téléphone",
+    "ShowAddress": "Adresse",
+    "ShowItemCode": "Code article",
+    "ShowUnit": "Unité",
+    "ShowWholesalePrice": "Prix de gros",
+    "ShowCategory": "Catégorie",
+    "ShowBrand": "Marque",
+    "ShowExpiryDate": "Date d'expiration",
+    "ShowProductionDate": "Date de production",
+    "ShowPrintDate": "Date d'impression",
     "SaveDesign": "Enregistrer la conception",
     "RollSize": "Taille du rouleau (mm) :",
     "CustomSize": "Taille personnalisée (mm) :",
@@ -2802,6 +2815,7 @@
     "Copies": "Copies :",
     "Preview": "Aperçu",
     "Saved": "Enregistré",
+    "SaveFailed": "Échec de l'enregistrement",
     "SelectedSummary": "Sélectionnés : {0}."
   },
   "Vouchers": {
@@ -4357,6 +4371,7 @@
     "ConfirmDelete": "Supprimer cette fiche ? Elle sera placée dans la corbeille."
   },
   "BarcodeTool": {
+    "AddToSchedule": "Ajouter au planning d'impression",
     "Title": "Générateur et concepteur de codes-barres",
     "Material": "Article",
     "Type": "Type de code-barres",

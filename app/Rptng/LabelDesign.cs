@@ -70,6 +70,18 @@ public sealed class LabelDesign
     public bool ShowName { get; set; } = true;
     public bool ShowPrice { get; set; } = true;
     public bool ShowCode { get; set; } = true;
+    // All item/company label data (owner 2026-12-16).
+    public bool ShowCompanyName { get; set; }
+    public bool ShowPhone { get; set; }
+    public bool ShowAddress { get; set; }
+    public bool ShowItemCode { get; set; }
+    public bool ShowUnit { get; set; }
+    public bool ShowWholesalePrice { get; set; }
+    public bool ShowCategory { get; set; }
+    public bool ShowBrand { get; set; }
+    public bool ShowExpiryDate { get; set; }
+    public bool ShowProductionDate { get; set; }
+    public bool ShowPrintDate { get; set; }
 
     /// <summary>Adhesive-roll layout (unified print designer):
     /// labels across the roll, gap between labels, and whether
@@ -125,7 +137,18 @@ public sealed class LabelDesign
         Bold = Bold,
         ShowName = ShowName,
         ShowPrice = ShowPrice,
-        ShowCode = ShowCode
+        ShowCode = ShowCode,
+        ShowCompanyName = ShowCompanyName,
+        ShowPhone = ShowPhone,
+        ShowAddress = ShowAddress,
+        ShowItemCode = ShowItemCode,
+        ShowUnit = ShowUnit,
+        ShowWholesalePrice = ShowWholesalePrice,
+        ShowCategory = ShowCategory,
+        ShowBrand = ShowBrand,
+        ShowExpiryDate = ShowExpiryDate,
+        ShowProductionDate = ShowProductionDate,
+        ShowPrintDate = ShowPrintDate
         };
     }
 

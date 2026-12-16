@@ -42,8 +42,11 @@ public static class RibbonNav
             case "Inventory.BranchMaterials": Show(new BranchMatWin(), owner); return true;
             case "Inventory.MaterialDiscounts": ShowDef(DefSets.MaterialDiscounts, owner); return true;
             case "Inventory.EditMaterialSpecs": ShowDef(DefSets.MaterialSpecs, owner); return true;
-            case "Inventory.SerialNumbersReport":
-            case "Inventory.EditSerialNumber": Show(new SerWin(), owner); return true;
+            // Serial report = the real serial-movement report;
+            // edit = the standalone serial editor. Both used to
+            // open an empty, unconfigured SerWin picker.
+            case "Inventory.SerialNumbersReport": Show(new SerialMoveWin(), owner); return true;
+            case "Inventory.EditSerialNumber": Show(SerWin.CreateSerialEditor(), owner); return true;
             case "Inventory.QualityInspections": Show(new QcInspectWin(), owner); return true;
             case "Inventory.QualityTemplates": Show(new QcTemplateWin(), owner); return true;
             case "Inventory.QualityAlerts": Show(new QcAlertWin(), owner); return true;

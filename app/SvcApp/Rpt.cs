@@ -493,10 +493,12 @@ public static class RptQuery
         var sql = """
             SELECT COALESCE(w.warehouse_code, '') AS Warehouse,
                    m.code AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
-                   COALESCE(m.default_unit, '') AS Unit,
+                   COALESCE(NULLIF(m.name,''), NULLIF(m.name_ar,''), NULLIF(m.name_en,''), m.code) AS MaterialName,
+                   COALESCE(NULLIF(m.default_unit,''), m.unit1, '') AS Unit,
                    COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) AS AvailableQty,
-                   COALESCE(m.min_qty, 0) AS MinQty,
+                   CASE WHEN COALESCE(m.min_qty, 0) > 0 THEN m.min_qty
+                        WHEN COALESCE(m.safety_stock, 0) > 0 THEN m.safety_stock
+                        ELSE COALESCE(m.reorder_qty, 0) END AS MinQty,
                    COALESCE(s.average_cost, m.avg_cost, 0) AS AvgCost
             FROM materials m
             LEFT JOIN material_stock_balances s
@@ -505,8 +507,17 @@ public static class RptQuery
             LEFT JOIN warehouses w
               ON w.company_id = s.company_id AND w.warehouse_id = s.warehouse_id
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
-              AND COALESCE(m.min_qty, 0) > 0
-              AND COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) <= COALESCE(m.min_qty, 0)
+              -- Material planning must not be empty just because
+              -- no minimum was set (owner 2026-12-16): every
+              -- stocked material is a planning row; Needed is
+              -- computed against min/safety/reorder threshold.
+              AND (CASE WHEN COALESCE(m.min_qty, 0) > 0 THEN m.min_qty
+                        WHEN COALESCE(m.safety_stock, 0) > 0 THEN m.safety_stock
+                        ELSE COALESCE(m.reorder_qty, 0) END = 0
+                   OR COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) <=
+                      CASE WHEN COALESCE(m.min_qty, 0) > 0 THEN m.min_qty
+                           WHEN COALESCE(m.safety_stock, 0) > 0 THEN m.safety_stock
+                           ELSE COALESCE(m.reorder_qty, 0) END)
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
               AND ($group = '' OR COALESCE(m.group_code, '') = $group)
@@ -1901,22 +1912,36 @@ public static class RptQuery
         DateTime asOf, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
+        // Every stocked material appears (owner 2026-12-16:
+        // year-end inventory missing items): materials with no
+        // movement yet were dropped by the movements-only FROM.
+        // They show with their card quantity/cost as the balance.
         var sql = PgBoolFix("""
-            SELECT COALESCE(w.warehouse_code, CAST(sm.warehouse_id AS TEXT)) AS Warehouse,
+            SELECT COALESCE(w.warehouse_code, CAST(agg.warehouse_id AS TEXT), '') AS Warehouse,
                    COALESCE(m.code, '') AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
-                   COALESCE(m.default_unit, '') AS Unit,
-                   COALESCE(SUM(sm.qty_in), 0) AS QtyIn,
-                   COALESCE(SUM(sm.qty_out), 0) AS QtyOut,
-                   COALESCE(SUM(sm.qty_in - sm.qty_out), 0) AS Balance,
-                   CASE WHEN SUM(sm.qty_in - sm.qty_out) = 0 THEN 0
-                        ELSE SUM(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost)) / SUM(sm.qty_in - sm.qty_out) END AS AvgCost,
-                   COALESCE(SUM(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost)), 0) AS Value
-            FROM material_stock_movements sm
-            LEFT JOIN materials m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
-            LEFT JOIN warehouses w ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
-            WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false') AND sm.movement_date < $asof
-            GROUP BY sm.warehouse_id, w.warehouse_code, m.code, m.name, m.default_unit
+                   COALESCE(NULLIF(m.name,''), NULLIF(m.name_ar,''), NULLIF(m.name_en,''), m.code) AS MaterialName,
+                   COALESCE(NULLIF(m.default_unit,''), m.unit1, '') AS Unit,
+                   COALESCE(agg.QtyIn, 0) AS QtyIn,
+                   COALESCE(agg.QtyOut, 0) AS QtyOut,
+                   COALESCE(agg.Balance, m.qty_on_hand, 0) AS Balance,
+                   COALESCE(agg.AvgCost, m.avg_cost, m.cost, 0) AS AvgCost,
+                   COALESCE(agg.Value, COALESCE(m.qty_on_hand, 0) * COALESCE(m.avg_cost, m.cost, 0)) AS Value
+            FROM materials m
+            LEFT JOIN (
+                SELECT sm.material_id, sm.warehouse_id,
+                       SUM(sm.qty_in) AS QtyIn, SUM(sm.qty_out) AS QtyOut,
+                       SUM(sm.qty_in - sm.qty_out) AS Balance,
+                       CASE WHEN SUM(sm.qty_in - sm.qty_out) = 0 THEN 0
+                            ELSE SUM(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost)) / SUM(sm.qty_in - sm.qty_out) END AS AvgCost,
+                       SUM(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost)) AS Value
+                FROM material_stock_movements sm
+                WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false') AND sm.movement_date < $asof
+                GROUP BY sm.material_id, sm.warehouse_id
+            ) agg ON agg.material_id = m.material_id
+            LEFT JOIN warehouses w ON w.company_id = m.company_id AND w.warehouse_id = agg.warehouse_id
+            WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
+              AND CAST(m.is_service AS TEXT) IN ('0', 'false')
+              AND CAST(m.is_stocked AS TEXT) IN ('1', 'true')
             ORDER BY Warehouse, MaterialCode;
             """);
         // Step 6: Value is the sum of the engine's signed cost_amount

@@ -55,6 +55,7 @@ public abstract class RptBase : BaseWin
     private readonly Button _columns = new();
     private readonly Button _export = new();
     private readonly Button _print = new();
+    private readonly Button _close = new();
     private readonly Border _filterHost = new();
     private readonly TabControl _tabs = new();
     private readonly TabItem _reportTab = new();
@@ -181,7 +182,21 @@ public abstract class RptBase : BaseWin
         _print.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _print.Margin = new Thickness(8, 0, 0, 0);
         _print.Click += OnPrintClick;
-        foreach (var button in new[] { _refresh, _columns, _export, _print })
+        // Every report window carries a visible Close in its bottom
+        // bar (owner defect 2026-12-16: warehouse reports had none);
+        // Esc closes too. Refresh is the default button so Enter in
+        // any filter field searches instead of doing nothing.
+        _close.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+        _close.Margin = new Thickness(8, 0, 0, 0);
+        _close.Tag = "Common.Close";
+        _close.IsCancel = true;
+        _close.Click += (_, _) => Close();
+        _refresh.Tag = "Common.Refresh";
+        _columns.Tag = "Common.Columns";
+        _export.Tag = "Common.Export";
+        _print.Tag = "Common.Print";
+        _refresh.IsDefault = true;
+        foreach (var button in new[] { _refresh, _columns, _export, _print, _close })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         foreach (var action in BuildExtraActions())
         {
@@ -214,6 +229,7 @@ public abstract class RptBase : BaseWin
         toolbar.Children.Add(_columns);
         toolbar.Children.Add(_export);
         toolbar.Children.Add(_print);
+        toolbar.Children.Add(_close);
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
 
@@ -281,6 +297,12 @@ public abstract class RptBase : BaseWin
         // headers on every report grid — one central switch here
         // covers all 71 RptBase-derived report windows.
         GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        // Report grids select the WHOLE row and paint it with the
+        // selected-row color; cell-only selection left the row
+        // color unchanged and the selection appeared to jump
+        // (owner defect 2026-12-16).
+        _grid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        _grid.SelectionMode = DataGridSelectionMode.Single;
         _grid.AlternationCount = 2;
         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
@@ -371,6 +393,25 @@ public abstract class RptBase : BaseWin
                     var name = material.Name;
                     materialFilter.Text = $"{material.Code} - {name}";
                     materialFilter.Tag = material.Code;
+                };
+                // Enter in the material search field must search/open
+                // (owner directive 2026-12-16), not fall through to
+                // the default Refresh with unresolved free text:
+                // open the material search on the typed text, place
+                // the pick, and re-run the report on it. Cancelling
+                // the picker still searches the typed text.
+                materialFilter.PreviewKeyDown += async (_, e) =>
+                {
+                    if (e.Key != System.Windows.Input.Key.Enter)
+                        return;
+                    e.Handled = true;
+                    var picked = SerWin.PickMaterial(this, materialFilter.Text);
+                    if (picked != null)
+                    {
+                        materialFilter.Text = $"{picked.Code} - {picked.Name}";
+                        materialFilter.Tag = picked.Code;
+                    }
+                    await RefreshAsync();
                 };
                 var picker = new DockPanel();
                 DockPanel.SetDock(lookup, Dock.Right);
@@ -838,6 +879,7 @@ public abstract class RptBase : BaseWin
         _columns.Content = T("Common.Columns");
         _export.Content = T("Common.Export");
         _print.Content = T("Common.Print");
+        _close.Content = T("Common.Close");
         foreach (var (extra, labelKey) in _extraButtons)
             extra.Content = T(labelKey);
         _reportTab.Header = T("Analysis.ReportTab");
