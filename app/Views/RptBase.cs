@@ -173,10 +173,11 @@ public abstract class RptBase : BaseWin
         _filterHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
         _filterHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         _filterHost.Child = _filterBar;
-        var toolbar = new StackPanel
+        // WrapPanel: at the <=50% first-open width the bottom commands
+        // must wrap, never slide off-screen (owner defect class).
+        var toolbar = new WrapPanel
         {
-            Orientation = Orientation.Horizontal,
-            
+            Orientation = Orientation.Horizontal
         };
         FlowAlign.End(toolbar);
         _refresh.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
@@ -233,7 +234,6 @@ public abstract class RptBase : BaseWin
         Grid.SetColumn(_title, 0);
         heading.Children.Add(_title);
         toolbar.Children.Add(_refresh);
-        toolbar.Children.Add(_search);
         foreach (var (extra, _) in _extraButtons)
             toolbar.Children.Add(extra);
         toolbar.Children.Add(_columns);
@@ -471,25 +471,6 @@ public abstract class RptBase : BaseWin
                     _ = RefreshAndSelectFirstAsync();
                 }
                 lookup.Click += (_, _) => PickAndShow();
-                // Enter in the material search field must search/open
-                // (owner directive 2026-12-16), not fall through to
-                // the default Refresh with unresolved free text:
-                // open the material search on the typed text, place
-                // the pick, and re-run the report on it. Cancelling
-                // the picker still searches the typed text.
-                materialFilter.PreviewKeyDown += async (_, e) =>
-                {
-                    if (e.Key != System.Windows.Input.Key.Enter)
-                        return;
-                    e.Handled = true;
-                    var picked = SerWin.PickMaterial(this, materialFilter.Text);
-                    if (picked != null)
-                    {
-                        materialFilter.Text = $"{picked.Code} - {picked.Name}";
-                        materialFilter.Tag = picked.Code;
-                    }
-                    await RefreshAsync();
-                };
                 var picker = new DockPanel();
                 DockPanel.SetDock(lookup, Dock.Right);
                 picker.Children.Add(lookup);
@@ -497,22 +478,11 @@ public abstract class RptBase : BaseWin
                 filterCell = picker;
             }
 
-            if (flt.Kind != RptFltKind.Material)
-            {
-                // Enter in any other filter runs the search and
-                // jumps to the first row.
-                input.PreviewKeyDown += async (_, e) =>
-                {
-                    if (e.Key != System.Windows.Input.Key.Enter)
-                        return;
-                    if (input is ComboBox { IsDropDownOpen: true })
-                        return;
-                    e.Handled = true;
-                    await RefreshAsync();
-                    JumpToFirstRow();
-                };
-            }
-
+            // Enter in any filter is wired once, centrally, by
+            // AttachFilterEnter below (owner search rule 2026-12-16:
+            // Enter searches / opens the material search window and
+            // highlights the chosen row; never a dead key and never
+            // a second handler double-firing the picker/refresh).
             AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             AttachFilterEnter(input, flt.Kind == RptFltKind.Material);
@@ -538,6 +508,7 @@ public abstract class RptBase : BaseWin
             combo.SelectedIndex = 0;
         return combo;
     }
+
 
     private RptFltValues CollectFilters()
     {
@@ -801,8 +772,22 @@ public abstract class RptBase : BaseWin
             _grid.Columns.Add(textCol);
         }
 
+        var selectedIndex = _grid.SelectedIndex;
         _grid.ItemsSource = _data?.Rows;
         ApplySavedSort();
+        // Keep the highlighted row across refresh; land on the first
+        // row when there is none, so the selected-row colour always
+        // shows where the user is.
+        if (selectedIndex >= 0 && selectedIndex < _grid.Items.Count)
+        {
+            _grid.SelectedIndex = selectedIndex;
+            _grid.ScrollIntoView(_grid.Items[selectedIndex]);
+        }
+        else if (_grid.Items.Count > 0)
+        {
+            _grid.SelectedIndex = 0;
+            _grid.ScrollIntoView(_grid.Items[0]);
+        }
         UpdateStatus();
     }
 
@@ -1056,6 +1041,7 @@ public abstract class RptBase : BaseWin
         }
         XptServ.Print(this, BuildExportModel());
     }
+
 
     // ------------------------------------------------------------------
     // Localization

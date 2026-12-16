@@ -88,8 +88,10 @@ public sealed class RmaWin : BaseWin
             Close();
             return;
         }
-        _reason.ItemsSource = SrtRepo.ListReasons();
-        _reason.DisplayMemberPath = "Code";
+        var reasons = SrtRepo.ListReasons();
+        _reason.ItemsSource = reasons
+            .Select(r => new ReasonItem(r, r.DisplayName(App.CurrentLanguageCode))).ToList();
+        _reason.SelectedIndex = reasons.Count > 0 ? 0 : -1;
         Refresh();
     }
 
@@ -107,7 +109,7 @@ public sealed class RmaWin : BaseWin
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_createButton, "Rma.Create");
         StyleButton(_approveButton, "Rma.Approve");
@@ -177,6 +179,7 @@ public sealed class RmaWin : BaseWin
         FlowAlign.End(formBar);
         StyleButton(_loadSourceButton, "Rma.LoadSource");
         _loadSourceButton.Click += (_, _) => LoadSource();
+        AttachEnterAction(_sourceDocNo, LoadSource);
         formBar.Children.Add(_loadSourceButton);
         var formDock = new DockPanel();
         DockPanel.SetDock(form, Dock.Top);
@@ -218,15 +221,29 @@ public sealed class RmaWin : BaseWin
     // ------------------------------------------------------------------
     // Data + actions
     // ------------------------------------------------------------------
-    private void Refresh()
+    private sealed record ReasonItem(SrtRepo.SrtReason Reason, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
+    private SrtRepo.SrtReason? CurrentReason
+        => (_reason.SelectedItem as ReasonItem)?.Reason;
+
+    private void Refresh(long? selectId = null)
     {
         try
         {
+            var keepId = selectId ?? (_grid.SelectedItem as SrtRepo.RmaRequest)?.RmaId;
             var rows = SrtRepo.ListRma(NullIfBlank(_statusFilter.SelectedItem as string));
             _requests.Clear();
             _requests.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _requests;
+            var keep = _requests.FirstOrDefault(r => r.RmaId == keepId);
+            if (keep is not null)
+                SelectGridRow(_grid, keep);
+            else
+                SelectFirstGridRow(_grid);
             _statusBar.Text = Tf("Rma.StatusLine", _requests.Count);
         }
         catch (Exception ex) { Report(ex, "RmaWin.Refresh"); }
@@ -287,6 +304,7 @@ public sealed class RmaWin : BaseWin
             }
             _loadedSourceKind = kind;
             _statusBar.Text = Tf("Rma.SourceLoadedStatus", _editLines.Count);
+            SelectFirstGridRow(_lineGrid);
         }
         catch (Exception ex) { Report(ex, "RmaWin.LoadSource"); }
     }
@@ -300,7 +318,7 @@ public sealed class RmaWin : BaseWin
             var kind = _sourceKind.SelectedItem as string ?? "INV";
             if (kind != "NONE" && _loadedSourceKind != kind)
                 throw new InvalidOperationException(T("Rma.LoadSourceFirst"));
-            if (_reason.SelectedItem is not SrtRepo.SrtReason reason)
+            if (CurrentReason is not { } reason)
                 throw new InvalidOperationException(T("Rma.ReasonRequired"));
             _lineGrid.CommitEdit(DataGridEditingUnit.Cell, true);
             _lineGrid.CommitEdit(DataGridEditingUnit.Row, true);
@@ -316,7 +334,7 @@ public sealed class RmaWin : BaseWin
             _statusBar.Text = Tf("Rma.CreatedStatus", $"RMA-{id}");
             _editLines.Clear();
             _loadedSourceKind = string.Empty;
-            Refresh();
+            Refresh(id);
         }
         catch (Exception ex) { Report(ex, "RmaWin.Create"); }
     }
@@ -328,7 +346,7 @@ public sealed class RmaWin : BaseWin
             if (_grid.SelectedItem is not SrtRepo.RmaRequest rma)
                 throw new InvalidOperationException(T("Rma.SelectRequest"));
             SrtRepo.DecideRma(rma.RmaId, approve, CurrentUserId, NullIfBlank(_notes.Text));
-            Refresh();
+            Refresh(rma.RmaId);
         }
         catch (Exception ex) { Report(ex, "RmaWin.Decide"); }
     }
@@ -341,7 +359,7 @@ public sealed class RmaWin : BaseWin
                 throw new InvalidOperationException(T("Rma.SelectRequest"));
             var docId = SrtRepo.ConvertRma(rma.RmaId, CurrentUserId);
             _statusBar.Text = Tf("Rma.ConvertedStatus", rma.RmaNo, docId);
-            Refresh();
+            Refresh(rma.RmaId);
         }
         catch (Exception ex) { Report(ex, "RmaWin.Convert"); }
     }

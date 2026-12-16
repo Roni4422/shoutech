@@ -46,6 +46,7 @@ public sealed class HrLeaveWin : BaseWin
     private readonly TextBox _typeName = new();
     private readonly TextBox _typeDays = new();
     private readonly CheckBox _typePaid = new() { IsChecked = true };
+    private readonly Button _typeNewButton = new();
     private readonly Button _typeSaveButton = new();
     private readonly Button _typeDeleteButton = new();
 
@@ -61,6 +62,7 @@ public sealed class HrLeaveWin : BaseWin
     private readonly DatePicker _appTo = new();
     private readonly CheckBox _appHalfDay = new();
     private readonly TextBox _appReason = new();
+    private readonly Button _appNewButton = new();
     private readonly Button _appSaveButton = new();
     private readonly Button _approveButton = new();
     private readonly Button _rejectButton = new();
@@ -99,12 +101,28 @@ public sealed class HrLeaveWin : BaseWin
         root.Children.Add(HrWinUtil.StatusBar(_statusBar));
         foreach (var (button, key) in new[]
         {
-            (_typeSaveButton, "Common.Save"), (_typeDeleteButton, "Common.Delete"),
-            (_allocateButton, "Hr.Allocate"), (_appSaveButton, "Common.Save"),
+            (_typeNewButton, "Common.New"), (_typeSaveButton, "Common.Save"), (_typeDeleteButton, "Common.Delete"),
+            (_allocateButton, "Hr.Allocate"), (_appNewButton, "Common.New"), (_appSaveButton, "Common.Save"),
             (_approveButton, "Hr.Approve"), (_rejectButton, "Hr.Reject"), (_cancelButton, "Hr.Cancel"),
             (_refreshButton, "Common.Refresh"), (_closeButton, "Common.Close")
         })
             HrWinUtil.StyleButton(button, key);
+        _typeNewButton.Click += (_, _) =>
+        {
+            _selectedTypeId = null; _typesGrid.SelectedItem = null;
+            _typeCode.Text = string.Empty; _typeName.Text = string.Empty;
+            _typeDays.Text = string.Empty; _typePaid.IsChecked = true;
+            _typeCode.Focus();
+        };
+        F2Ui.OnEnter(_typeCode, () => F2Ui.JumpToMatch(_typesGrid, _types, _typeCode.Text,
+            t => $"{t.Code} {t.NameEn}"));
+        _appNewButton.Click += (_, _) =>
+        {
+            _selectedAppId = null; _appsGrid.SelectedItem = null;
+            _appEmployee.SelectedItem = null; _appType.SelectedItem = null;
+            _appFrom.SelectedDate = DateTime.Today; _appTo.SelectedDate = DateTime.Today;
+            _appHalfDay.IsChecked = false; _appReason.Text = string.Empty;
+        };
         _typeSaveButton.Click += async (_, _) => await SaveTypeAsync();
         _typeDeleteButton.Click += async (_, _) => await DeleteTypeAsync();
         _allocateButton.Click += async (_, _) => await AllocateAsync();
@@ -131,7 +149,7 @@ public sealed class HrLeaveWin : BaseWin
         _typeDays.MinWidth = 60; _typeDays.Margin = new Thickness(8, 0, 0, 0);
         _typePaid.Margin = new Thickness(8, 4, 0, 0);
         typeBar.Children.Add(_typeCode); typeBar.Children.Add(_typeName); typeBar.Children.Add(_typeDays);
-        typeBar.Children.Add(_typePaid); typeBar.Children.Add(_typeSaveButton); typeBar.Children.Add(_typeDeleteButton);
+        typeBar.Children.Add(_typePaid); typeBar.Children.Add(_typeNewButton); typeBar.Children.Add(_typeSaveButton); typeBar.Children.Add(_typeDeleteButton);
         DockPanel.SetDock(typeBar, Dock.Bottom);
         typesPanel.Children.Add(typeBar);
         HrWinUtil.ConfigureGrid(_typesGrid);
@@ -192,7 +210,7 @@ public sealed class HrLeaveWin : BaseWin
         _appReason.MinWidth = 140; _appReason.Margin = new Thickness(8, 0, 0, 0);
         appBar.Children.Add(_appEmployee); appBar.Children.Add(_appType); appBar.Children.Add(_appFrom);
         appBar.Children.Add(_appTo); appBar.Children.Add(_appHalfDay); appBar.Children.Add(_appReason);
-        appBar.Children.Add(_appSaveButton); appBar.Children.Add(_approveButton);
+        appBar.Children.Add(_appNewButton); appBar.Children.Add(_appSaveButton); appBar.Children.Add(_approveButton);
         appBar.Children.Add(_rejectButton); appBar.Children.Add(_cancelButton);
         DockPanel.SetDock(appBar, Dock.Bottom);
         appsPanel.Children.Add(appBar);
@@ -233,7 +251,7 @@ public sealed class HrLeaveWin : BaseWin
         _appHalfDay.Content = T("Hr.HalfDay");
         foreach (var (label, key) in _labels) label.Text = T(key);
         foreach (var (column, key) in _headers) column.Header = T(key);
-        foreach (var b in new[] { _typeSaveButton, _typeDeleteButton, _allocateButton, _appSaveButton, _approveButton, _rejectButton, _cancelButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _typeNewButton, _typeSaveButton, _typeDeleteButton, _allocateButton, _appNewButton, _appSaveButton, _approveButton, _rejectButton, _cancelButton, _refreshButton, _closeButton })
             if (b.Tag is string key) b.Content = T(key);
     }
 

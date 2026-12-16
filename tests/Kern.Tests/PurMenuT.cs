@@ -71,12 +71,15 @@ public sealed class PurMenuT
     [Fact]
     public void InvoiceAndOrderWindowsHaveWindowCloseButton()
     {
-        // OrdWin's _btnClose closes the order document; both windows
-        // also need a basic window Close in the bottom bar.
+        // OrdWin's _btnClose closes the order document, so it also
+        // needs a basic window Close in the bottom bar. InvoiceWin's
+        // single _btnClose is the window Close (with discard-edits
+        // confirmation); a second duplicate Close was removed in
+        // the 2026-12-16 merge deduplication.
         Assert.Contains("_btnCloseWindow", View("OrdWin.cs"));
         Assert.Contains("StyleButton(_btnCloseWindow, \"Common.Close\");", View("OrdWin.cs"));
-        Assert.Contains("_btnCloseWindow", View("InvoiceWin.cs"));
-        Assert.Contains("StyleButton(_btnCloseWindow, \"Common.Close\");", View("InvoiceWin.cs"));
+        Assert.Contains("StyleButton(_btnClose, \"Common.Close\");", View("InvoiceWin.cs"));
+        Assert.Contains("ConfirmDiscardEdits()", View("InvoiceWin.cs"));
     }
 
     [Fact]

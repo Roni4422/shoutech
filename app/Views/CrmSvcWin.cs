@@ -91,7 +91,7 @@ public sealed class CrmSvcWin : BaseWin
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_newButton, "Common.New");
         StyleButton(_saveButton, "Common.Save");
@@ -103,6 +103,23 @@ public sealed class CrmSvcWin : BaseWin
         _deleteButton.Click += async (_, _) => await DeleteAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
+        _requestNo.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return)) return;
+            if (_selectedId is not Guid current) return;
+            e.Handled = true;
+            var typed = _requestNo.Text.Trim();
+            var match = _rows.FirstOrDefault(r =>
+                string.Equals(r.RequestNo, typed, StringComparison.OrdinalIgnoreCase));
+            if (match is null)
+            {
+                _requestNo.Text = _rows.FirstOrDefault(r => r.Id == current)?.RequestNo ?? typed;
+                _statusBar.Text = T("RecordNavigation.NotFound");
+                return;
+            }
+            _grid.SelectedItem = match;
+            _grid.ScrollIntoView(match);
+        };
         foreach (var b in new[] { _newButton, _saveButton, _deleteButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
@@ -269,7 +286,7 @@ public sealed class CrmSvcWin : BaseWin
                 throw new InvalidOperationException(T("Crm.SelectParty"));
             var request = (_selectedId is Guid id ? _rows.FirstOrDefault(r => r.Id == id) : null)
                 ?? new CrmServiceRequest();
-            request.RequestNo = _requestNo.Text.Trim();
+            if (_selectedId is null) request.RequestNo = _requestNo.Text.Trim(); // existing no.: search-only
             request.PartyId = party.Id;
             request.Subject = _subject.Text.Trim();
             request.Description = NullIfBlank(_description.Text);
@@ -291,6 +308,8 @@ public sealed class CrmSvcWin : BaseWin
             _requestNo.Text = request.RequestNo;
             _statusBar.Text = T("Crm.ServiceSaved");
             await RefreshAsync();
+            _grid.SelectedItem = _rows.FirstOrDefault(r => r.Id == request.Id);
+            if (_grid.SelectedItem is not null) _grid.ScrollIntoView(_grid.SelectedItem);
         }
         catch (Exception ex) { Report(ex, "CrmSvcWin.SaveAsync"); }
     }

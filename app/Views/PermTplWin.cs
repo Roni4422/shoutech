@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
@@ -569,6 +570,18 @@ public sealed class PermTplWin : BaseWin
         grantsPanel.Children.Add(grantsSplit);
         _txtSearch.Margin = new Thickness(0, 4, 0, 4);
         _txtSearch.TextChanged += (_, _) => { if (!_loading) RefreshFamilyPanel(); };
+        _txtSearch.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return)) return;
+            e.Handled = true;
+            if (!_loading) RefreshFamilyPanel();
+            // Land on (and scroll to) the first matching grant row.
+            if (_grantList.Children.OfType<CheckBox>().FirstOrDefault() is { } first)
+            {
+                first.BringIntoView();
+                first.Focus();
+            }
+        };
         Grid.SetRow(_txtSearch, 1);
         grantsPanel.Children.Add(_txtSearch);
         Grid.SetColumn(grantsPanel, 0);

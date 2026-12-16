@@ -120,7 +120,7 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
         DockPanel.SetDock(statusBorder, Dock.Bottom);
         root.Children.Add(statusBorder);
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal };
+        var bar = new WrapPanel { Orientation = Orientation.Horizontal };
         FlowAlign.End(bar);
         StyleButton(_newButton, "Common.New");
         StyleButton(_saveButton, "Common.Save");
@@ -199,6 +199,21 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
             };
             _editors.Add((column, editor));
             AddFormField(_labels, _editorPanel, editorRow++, 0, $"Definitions.Field.{column.Name}", editor);
+            // Enter in the first (code/key) field loads that record's
+            // row (owner search rule 2026-12-16), like PosTermWin code.
+            if (editorRow == 1 && editor is TextBox keyBox)
+            {
+                var keyColumn = column.Name;
+                AttachEnterAction(keyBox, () =>
+                {
+                    var q = keyBox.Text.Trim();
+                    var row = _rows.FirstOrDefault(r => string.Equals(
+                        Convert.ToString(r.Values.GetValueOrDefault(keyColumn), CultureInfo.InvariantCulture),
+                        q, StringComparison.OrdinalIgnoreCase));
+                    if (row is not null)
+                        SelectGridRow(_grid, row);
+                });
+            }
         }
         if (_set.HasActive)
         {
@@ -242,6 +257,11 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
             _rows.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _rows;
+            var keep = _rows.FirstOrDefault(r => r.Id == _selectedId);
+            if (keep is not null)
+                SelectGridRow(_grid, keep);
+            else
+                SelectFirstGridRow(_grid);
             UpdateStatusBar();
         }
         catch (Exception ex)

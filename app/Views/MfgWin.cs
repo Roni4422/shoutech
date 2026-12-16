@@ -37,6 +37,10 @@ public sealed class MfgWin : BaseWin
 {
     protected override string? ScheduleTintName => "Green";
 
+    // Basic verbs stay visible in the bottom bar; stage actions overflow.
+    protected override string[]? EssentialActionKeys =>
+        new[] { "Common.New", "Common.Save", "Vouchers.Post", "Common.Close", "Invoice.Print" };
+
     private readonly TextBox _txtDocNo = new();
     private readonly DatePicker _dtDate = new() { SelectedDate = DateTime.Today };
     private readonly ComboBox _txtItem = new() { IsEditable = true };
@@ -70,7 +74,8 @@ public sealed class MfgWin : BaseWin
     private readonly Button _btnIssue = new();
     private readonly Button _btnReturn = new();
     private readonly Button _btnFinish = new();
-    private readonly Button _btnCloseOrder = new();
+    private readonly Button _btnCloseWindowOrder = new();
+    private readonly Button _btnCloseWindow = new();
 
     private readonly List<Bom> _bomOptions = new();
     private readonly List<MfgMaterialOption> _materialOptions = new();
@@ -317,7 +322,8 @@ public sealed class MfgWin : BaseWin
         StyleButton(_btnIssue, "MfgOrder.Issue");
         StyleButton(_btnReturn, "MfgOrder.ReturnMaterials");
         StyleButton(_btnFinish, "MfgOrder.Finish");
-        StyleButton(_btnCloseOrder, "MfgOrder.CloseOrder");
+        StyleButton(_btnCloseWindowOrder, "MfgOrder.CloseOrder");
+        StyleButton(_btnCloseWindow, "Common.Close");
 
         _btnNew.Click += (_, _) =>
         {
@@ -334,7 +340,16 @@ public sealed class MfgWin : BaseWin
         _btnIssue.Click += async (_, _) => await IssueOrderAsync();
         _btnReturn.Click += async (_, _) => await ReturnOrderAsync();
         _btnFinish.Click += async (_, _) => await FinishOrderAsync();
-        _btnCloseOrder.Click += async (_, _) => await CloseOrderAsync();
+        _btnCloseWindowOrder.Click += async (_, _) => await CloseOrderAsync();
+        _btnCloseWindow.Click += (_, _) => { if (ConfirmDiscardEdits()) Close(); };
+        // Enter in the material field selects the matching schedule
+        // row (row color shows it); no match just syncs the name.
+        F2Ui.OnEnter(_txtItem, () =>
+        {
+            SyncFinishedItemName();
+            F2Ui.JumpToMatch(_grid, _items.ToList(), _txtItem.Text,
+                i => $"{i.ItemCode} {i.ItemName}");
+        });
         _btnAddItem.Click += (_, _) =>
         {
             var item = new MfgItemVm { LineNo = _items.Count + 1, Unit = "KG", Qty = 1, UnitCost = 0 };
@@ -353,7 +368,7 @@ public sealed class MfgWin : BaseWin
             }
         };
 
-        foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnCancelOrder, _btnAddItem, _btnRemItem, _btnPrint, _btnFetchBom, _btnConfirm, _btnIssue, _btnReturn, _btnFinish, _btnCloseOrder })
+        foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnCancelOrder, _btnAddItem, _btnRemItem, _btnPrint, _btnFetchBom, _btnConfirm, _btnIssue, _btnReturn, _btnFinish, _btnCloseWindowOrder, _btnCloseWindow })
             toolbar.Children.Add(b);
 
         var actionBar = new Border
@@ -526,7 +541,7 @@ public sealed class MfgWin : BaseWin
         _btnFinish.IsEnabled = inProcess;
         _btnAddItem.IsEnabled = editable;
         _btnRemItem.IsEnabled = editable;
-        _btnCloseOrder.IsEnabled = string.Equals(_status, MfgOrderStatuses.Completed, StringComparison.OrdinalIgnoreCase);
+        _btnCloseWindowOrder.IsEnabled = string.Equals(_status, MfgOrderStatuses.Completed, StringComparison.OrdinalIgnoreCase);
         _btnCancelOrder.IsEnabled = _currentId.HasValue
             && !string.Equals(_status, MfgOrderStatuses.Cancelled, StringComparison.OrdinalIgnoreCase)
             && !string.Equals(_status, MfgOrderStatuses.Closed, StringComparison.OrdinalIgnoreCase);

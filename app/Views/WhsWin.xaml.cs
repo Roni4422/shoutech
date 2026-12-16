@@ -1225,6 +1225,12 @@ namespace ShouTech.App.Views
                     };
                     grid.ItemsSource = rowsView;
                     loadedWarehouseId = selectedId;
+                    var firstRow = rowsView.Cast<StockCountRow>().FirstOrDefault();
+                    if (firstRow is not null)
+                    {
+                        grid.SelectedItem = firstRow;
+                        grid.ScrollIntoView(firstRow);
+                    }
                     UpdateSummary();
                 }
 
@@ -1386,15 +1392,6 @@ namespace ShouTech.App.Views
                     selectedMaterialId = null;
                     RefreshRowsView();
                 };
-                materialFilter.PreviewKeyDown += (_, e) =>
-                {
-                    if (e.Key is Key.Enter or Key.F9)
-                    {
-                        e.Handled = true;
-                        materialLookup.RaiseEvent(new RoutedEventArgs(
-                            System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                    }
-                };
                 materialLookup.Click += (_, _) =>
                 {
                     var material = SerWin.PickMaterial(dialog, materialFilter.Text);
@@ -1417,10 +1414,13 @@ namespace ShouTech.App.Views
                 // otherwise the material search window opens.
                 materialFilter.PreviewKeyDown += (_, e) =>
                 {
-                    if (e.Key != System.Windows.Input.Key.Enter)
+                    if (e.Key is not (System.Windows.Input.Key.Enter
+                            or System.Windows.Input.Key.F9))
                         return;
                     e.Handled = true;
-                    var query = materialFilter.Text.Trim();
+                    var query = e.Key == System.Windows.Input.Key.F9
+                        ? string.Empty
+                        : materialFilter.Text.Trim();
                     var matches = rows.Where(x =>
                         x.Code.Equals(query, StringComparison.OrdinalIgnoreCase) ||
                         x.Name.Equals(query, StringComparison.OrdinalIgnoreCase)).ToList();

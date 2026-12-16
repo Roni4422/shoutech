@@ -90,6 +90,7 @@ public sealed class PosSessionWin : BaseWin
         _xButton.Click += async (_, _) => await ShowXReportAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
+        AttachEnterAction(_terminal, () => _ = RefreshAsync());
         root.Children.Add(F2Ui.BottomBar(_openButton, _closeSessionButton, _reopenButton, _xButton, _paidOutButton, _refreshButton, _closeButton));
 
         var content = new DockPanel();
@@ -173,6 +174,13 @@ public sealed class PosSessionWin : BaseWin
             _sessions.AddRange(rows);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _sessions;
+            var current = _open is not null
+                ? _sessions.FirstOrDefault(s => s.Id == _open.Id)
+                : null;
+            if (current is not null)
+                SelectGridRow(_grid, current);
+            else
+                SelectFirstGridRow(_grid);
             if (_open is not null)
             {
                 // Blind count: the live line shows activity, not the

@@ -175,15 +175,13 @@ public sealed class PosSalesWin : BaseWin
             _rows = session is null ? new List<SaleRow>() : LoadSales(session.Id);
             _grid.ItemsSource = null;
             _grid.ItemsSource = _rows;
-            if (_preselectDocId is { } preselectId)
-            {
-                var row = _rows.FirstOrDefault(r => r.DocId == preselectId);
-                if (row is not null)
-                {
-                    _grid.SelectedItem = row;
-                    _grid.ScrollIntoView(row);
-                }
-            }
+            var preselectRow = _preselectDocId is { } preselectId
+                ? _rows.FirstOrDefault(r => r.DocId == preselectId)
+                : null;
+            if (preselectRow is not null)
+                SelectGridRow(_grid, preselectRow);
+            else
+                SelectFirstGridRow(_grid);
 
             var sales = _rows.Where(r => r.Kind == "POS").Sum(r => r.Total);
             var returns = _rows.Where(r => r.Kind == "SRT").Sum(r => r.Total);

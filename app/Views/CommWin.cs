@@ -253,6 +253,7 @@ public sealed class CommWin : BaseWin
         StyleButton(_entryApprove, "Comm.Approve");
         StyleButton(_entryReject, "Comm.Reject");
         _entryRefresh.Click += async (_, _) => await RefreshEntriesAsync();
+        AttachEnterAction(_entryRep, () => _ = RefreshEntriesAsync());
         _entryGenerate.Click += async (_, _) => await GenerateCollectionAsync();
         _entryApprove.Click += async (_, _) => await SetSelectedEntriesAsync(approve: true);
         _entryReject.Click += async (_, _) => await SetSelectedEntriesAsync(approve: false);
@@ -298,6 +299,7 @@ public sealed class CommWin : BaseWin
         _settlementApprove.Click += async (_, _) => await ApproveSettlementAsync();
         _settlementPay.Click += async (_, _) => await PaySettlementAsync();
         _settlementRefresh.Click += async (_, _) => await RefreshSettlementsAsync();
+        AttachEnterAction(_settlementRep, () => _ = RefreshSettlementsAsync());
         DockPanel.SetDock(bar, Dock.Bottom);
         panel.Children.Add(bar);
 
@@ -353,6 +355,11 @@ public sealed class CommWin : BaseWin
             _policies.AddRange(rows);
             _policyGrid.ItemsSource = null;
             _policyGrid.ItemsSource = _policies;
+            var keepPolicy = _policies.FirstOrDefault(x => x.Id == _selectedPolicyId);
+            if (keepPolicy is not null)
+                SelectGridRow(_policyGrid, keepPolicy);
+            else
+                SelectFirstGridRow(_policyGrid);
             _statusBar.Text = Tf("Comm.PoliciesStatus", _policies.Count);
         }
         catch (Exception ex) { Report(ex, "CommWin.RefreshPoliciesAsync"); }
@@ -366,10 +373,16 @@ public sealed class CommWin : BaseWin
             var rows = await _service.GetEntriesAsync(CurrentCompanyCode,
                 NullIfBlank(_entryRep.Text), NullIfBlank(_entryStatus.SelectedItem as string),
                 DateText(_entryFrom), DateText(_entryTo));
+            var keepEntryId = (_entryGrid.SelectedItem as CommEntry)?.Id;
             _entries.Clear();
             _entries.AddRange(rows);
             _entryGrid.ItemsSource = null;
             _entryGrid.ItemsSource = _entries;
+            var keepEntry = _entries.FirstOrDefault(x => x.Id == keepEntryId);
+            if (keepEntry is not null)
+                SelectGridRow(_entryGrid, keepEntry);
+            else
+                SelectFirstGridRow(_entryGrid);
             _statusBar.Text = Tf("Comm.EntriesStatus", _entries.Count, _entries.Sum(e => e.CommissionAmount));
         }
         catch (Exception ex) { Report(ex, "CommWin.RefreshEntriesAsync"); }
@@ -381,10 +394,16 @@ public sealed class CommWin : BaseWin
         {
             if (_service is null) { _statusBar.Text = T("Comm.ServiceUnavailable"); return; }
             var rows = await _service.GetSettlementsAsync(CurrentCompanyCode, NullIfBlank(_settlementRep.Text));
+            var keepSettlementId = (_settlementGrid.SelectedItem as CommSettlement)?.Id;
             _settlements.Clear();
             _settlements.AddRange(rows);
             _settlementGrid.ItemsSource = null;
             _settlementGrid.ItemsSource = _settlements;
+            var keepSettlement = _settlements.FirstOrDefault(x => x.Id == keepSettlementId);
+            if (keepSettlement is not null)
+                SelectGridRow(_settlementGrid, keepSettlement);
+            else
+                SelectFirstGridRow(_settlementGrid);
         }
         catch (Exception ex) { Report(ex, "CommWin.RefreshSettlementsAsync"); }
     }

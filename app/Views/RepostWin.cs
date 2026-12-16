@@ -35,8 +35,14 @@ public sealed class RepostWin : BaseWin
     private DocumentTotalsRow? _loaded;
     private bool _loadedIsMfg;
 
-    public RepostWin()
+    private readonly string _defaultEntity;
+
+    /// <param name="defaultEntity">sales | purchase | mfg — the
+    /// Manufacturing ribbon entry must open on manufacturing orders,
+    /// not sales invoices.</param>
+    public RepostWin(string defaultEntity = "sales")
     {
+        _defaultEntity = defaultEntity is "purchase" or "mfg" ? defaultEntity : "sales";
         _service = AppHost.Operations;
         Width = 720;
         Height = 520;
@@ -54,7 +60,7 @@ public sealed class RepostWin : BaseWin
             Close();
             return;
         }
-        _entity.SelectedIndex = 0;
+        _entity.SelectedIndex = _defaultEntity switch { "purchase" => 1, "mfg" => 2, _ => 0 };
     }
 
     private void BuildUi()
@@ -68,6 +74,8 @@ public sealed class RepostWin : BaseWin
         _loadButton.Click += async (_, _) => await LoadAsync();
         _applyButton.Click += async (_, _) => await ApplyAsync();
         _closeButton.Click += (_, _) => Close();
+        // Enter in the document number loads it (search Enter).
+        F2Ui.OnEnter(_docNo, () => _ = LoadAsync());
         _applyButton.IsEnabled = false;
         root.Children.Add(F2Ui.BottomBar(_loadButton, _applyButton, _closeButton));
 

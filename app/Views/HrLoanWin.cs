@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
 using ShouTech.Domain.Entities;
@@ -41,7 +42,7 @@ public sealed class HrLoanWin : BaseWin
     private readonly DatePicker _firstRecovery = new();
     private readonly TextBox _receivable = new() { Text = HrGlAccounts.EmployeeAdvances };
     private readonly TextBox _payment = new() { Text = HrGlAccounts.Cash };
-    private readonly TextBox _currency = new() { Text = "SAR" };
+    private readonly TextBox _currency = new();
     private readonly TextBox _notes = new();
     private readonly Button _newButton = new();
     private readonly Button _disburseButton = new();
@@ -55,6 +56,7 @@ public sealed class HrLoanWin : BaseWin
         _service = AppHost.Hr;
         Width = 1080; Height = 600; MinWidth = 640; MinHeight = 360;
         BuildUi();
+        _currency.Text = ShellContext.CurrencyCode;
         Loaded += OnLoaded;
     }
 
@@ -104,7 +106,10 @@ public sealed class HrLoanWin : BaseWin
         content.Children.Add(listPanel);
 
         var form = CreateFormGrid(1);
+        _currency.Text = UsrPref.Load().CurrencyCode;
         AddFormField(_labels, form, 0, 0, "Hr.LoanNo", _loanNo);
+        F2Ui.OnEnter(_loanNo, () => F2Ui.JumpToMatch(_grid, _rows, _loanNo.Text,
+            r => $"{r.LoanNo} {r.EmployeeName}"));
         AddFormField(_labels, form, 1, 0, "Hr.Employee", _employee);
         AddFormField(_labels, form, 2, 0, "Hr.Kind", _kind);
         AddFormField(_labels, form, 3, 0, "Hr.Principal", _principal);
@@ -187,7 +192,7 @@ public sealed class HrLoanWin : BaseWin
         _firstRecovery.SelectedDate = DateTime.Today;
         _receivable.Text = HrGlAccounts.EmployeeAdvances;
         _payment.Text = HrGlAccounts.Cash;
-        _currency.Text = "SAR";
+        _currency.Text = ShellContext.CurrencyCode;
         _notes.Text = string.Empty;
     }
 
@@ -216,6 +221,7 @@ public sealed class HrLoanWin : BaseWin
             var doc = await _service.CreateLoanAsync(CurrentCompanyCode, loan, CurrentUserId);
             _statusBar.Text = Tf("Hr.PostedLine", doc);
             await RefreshAsync();
+            F2Ui.SelectRow(_grid, _rows.FirstOrDefault(r => r.Id == loan.Id));
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrLoanWin.DisburseAsync"); }
     }
@@ -229,8 +235,8 @@ public sealed class HrLoanWin : BaseWin
             if (!AppHost.Permissions.Has(PermCat.Hr.LoanEdit)) throw new InvalidOperationException(T("Hr.PermissionDenied"));
             var doc = await _service.CancelLoanAsync(CurrentCompanyCode, id, CurrentUserId);
             _statusBar.Text = Tf("Hr.ReversedLine", doc);
-            ClearEditor();
             await RefreshAsync();
+            F2Ui.SelectRow(_grid, _rows.FirstOrDefault(r => r.Id == id));
         }
         catch (Exception ex) { HrWinUtil.ReportError(this, ex, "HrLoanWin.CancelAsync"); }
     }
