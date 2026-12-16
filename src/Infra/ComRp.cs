@@ -522,10 +522,11 @@ public sealed class CommRepository : ICommRepository
         }
     }
 
-    /// <summary>Atomic seam for posting paths (native InvRepo.Post,
-    /// chain PostSalesAsync incl. recurring auto-post, order-to-invoice
-    /// conversion): generates inside the caller's posting transaction.
-    /// The document must already read Posted inside that transaction.</summary>
+    /// <summary>Atomic seam for posting paths (native InvRepo.Post —
+    /// sales invoices and POS sales alike — chain PostSalesAsync incl.
+    /// recurring auto-post, order-to-invoice conversion): generates
+    /// inside the caller's posting transaction. The document must
+    /// already read Posted inside that transaction.</summary>
     public static Task<int> GenerateForInvoiceInTransactionAsync(
         DbConnection connection, DbTransaction transaction, string provider,
         long docId, string userId, CancellationToken cancellationToken = default)
@@ -540,10 +541,21 @@ public sealed class CommRepository : ICommRepository
             return 0;
         {
             var doc = await ReadSalesDocAsync(connection, transaction, docId, cancellationToken).ConfigureAwait(false);
-            if (doc is null || doc.DocKind != "SAL" || doc.Status != "Posted")
+            // A POS sale earns exactly like a sales invoice (same
+            // net-of-tax, base-currency bases and policy resolution);
+            // only the stored source kind differs (POS, not SAL).
+            if (doc is null || doc.DocKind is not ("SAL" or "POS") || doc.Status != "Posted")
                 return 0;
             var company = await PartyLedger.ResolveCompanyCodeAsync(connection, transaction, _provider, doc.CompanyKey, cancellationToken).ConfigureAwait(false);
-            var repCode = await ResolveRepCodeAsync(connection, transaction, company, doc.RepName, cancellationToken).ConfigureAwait(false);
+            // The till stamps no rep on the document, so a POS sale
+            // with no rep of its own falls back to the company's
+            // configured default sales rep (company_options, the
+            // setting InvoiceWin pre-fills from). No rep anywhere
+            // means no commission, exactly like an invoice.
+            var repName = doc.RepName;
+            if (string.IsNullOrWhiteSpace(repName) && doc.DocKind == "POS")
+                repName = await ResolveDefaultRepNameAsync(connection, transaction, company, cancellationToken).ConfigureAwait(false);
+            var repCode = await ResolveRepCodeAsync(connection, transaction, company, repName, cancellationToken).ConfigureAwait(false);
             if (repCode is null)
                 return 0;
             var lines = await ReadDocLinesAsync(connection, transaction, docId, cancellationToken).ConfigureAwait(false);
@@ -580,7 +592,7 @@ public sealed class CommRepository : ICommRepository
                 {
                     PolicyId = policy.Id,
                     RepCode = repCode,
-                    SourceDocKind = CommSourceKinds.SalesInvoice,
+                    SourceDocKind = doc.DocKind,
                     SourceDocId = docId,
                     SourceDocNo = doc.DocNo,
                     PartyId = doc.PartyId,
@@ -629,7 +641,7 @@ public sealed class CommRepository : ICommRepository
                     {
                         PolicyId = policy.Id,
                         RepCode = repCode,
-                        SourceDocKind = CommSourceKinds.SalesInvoice,
+                        SourceDocKind = doc.DocKind,
                         SourceDocId = docId,
                         SourceDocNo = doc.DocNo,
                         PartyId = doc.PartyId,
@@ -739,7 +751,7 @@ public sealed class CommRepository : ICommRepository
             // already earned claw back proportionally too — returned
             // goods refund/credit the collection they were paid from.
             var repaired = 0;
-            if (repairLinked && original.DocKind == "SAL" && original.Status == "Posted")
+            if (repairLinked && original.DocKind is "SAL" or "POS" && original.Status == "Posted")
                 repaired = await GenerateForInvoiceCoreAsync(connection, transaction,
                     ret.OriginalDocId.Value, userId, repairLinked: false, cancellationToken).ConfigureAwait(false);
             var originals = new List<CommEntry>();
@@ -748,7 +760,7 @@ public sealed class CommRepository : ICommRepository
                        party_id, party_name, basis, basis_amount, rate_pct, commission_amount, status,
                        period_date, settlement_id, notes
                 FROM sco_commission_entries
-                WHERE company_id = @c AND source_doc_kind IN ('SAL', 'ALLOC') AND source_doc_id = @doc
+                WHERE company_id = @c AND source_doc_kind IN ('SAL', 'POS', 'ALLOC') AND source_doc_id = @doc
                   AND status <> 'Rejected' AND {NotDeleted}
                 """))
             {
@@ -956,10 +968,10 @@ public sealed class CommRepository : ICommRepository
                    basis, basis_amount, rate_pct, commission_amount
             FROM sco_commission_entries
             WHERE company_id = @c AND status <> 'Rejected' AND {notDeleted}
-              AND ((source_doc_kind IN ('SAL', 'ALLOC') AND source_doc_id = @doc)
+              AND ((source_doc_kind IN ('SAL', 'POS', 'ALLOC') AND source_doc_id = @doc)
                    OR (source_doc_kind = 'SRT' AND source_ref IN (
                        SELECT CAST(entry_id AS TEXT) FROM sco_commission_entries
-                       WHERE company_id = @c AND source_doc_kind IN ('SAL', 'ALLOC') AND source_doc_id = @doc)))
+                       WHERE company_id = @c AND source_doc_kind IN ('SAL', 'POS', 'ALLOC') AND source_doc_id = @doc)))
             """))
         {
             Add(command, "@c", companyCode);
@@ -1089,10 +1101,10 @@ public sealed class CommRepository : ICommRepository
             $"Recycle bin neutralization of {docNo}",
             docKind == "SRT"
                 ? "source_doc_kind = 'SRT' AND source_doc_id = @doc"
-                : "(source_doc_kind IN ('SAL', 'ALLOC', 'SREV') AND source_doc_id = @doc)"
+                : "(source_doc_kind IN ('SAL', 'POS', 'ALLOC', 'SREV') AND source_doc_id = @doc)"
                   + " OR (source_doc_kind = 'SRT' AND source_ref IN ("
                   + "SELECT CAST(entry_id AS TEXT) FROM sco_commission_entries"
-                  + " WHERE company_id = @c AND source_doc_kind IN ('SAL', 'ALLOC') AND source_doc_id = @doc))",
+                  + " WHERE company_id = @c AND source_doc_kind IN ('SAL', 'POS', 'ALLOC') AND source_doc_id = @doc))",
             actor, cancellationToken);
 
     /// <summary>Restore counterpart of <see cref="MirrorForBinAsync"/>:
@@ -1338,6 +1350,23 @@ public sealed class CommRepository : ICommRepository
             }
         }
         return result;
+    }
+
+    /// <summary>The company's configured default sales rep
+    /// (company_options.default_sales_rep_name, migration 144), or
+    /// null when the setting/table is absent — a POS sale then earns
+    /// nothing rather than commissioning an invented rep.</summary>
+    private async Task<string?> ResolveDefaultRepNameAsync(DbConnection connection, DbTransaction transaction, string companyCode, CancellationToken cancellationToken)
+    {
+        if (!PartyLedger.TableExists(connection, transaction, _provider, "company_options")
+            || !PartyLedger.ColumnExists(connection, transaction, _provider, "company_options", "default_sales_rep_name"))
+            return null;
+        await using var command = CreateCommand(connection, transaction,
+            "SELECT default_sales_rep_name FROM company_options WHERE company_id = @c LIMIT 1");
+        Add(command, "@c", companyCode);
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        var name = value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture)?.Trim();
+        return string.IsNullOrWhiteSpace(name) ? null : name;
     }
 
     private async Task<string?> ResolveRepCodeAsync(DbConnection connection, DbTransaction transaction, string companyCode, string? repName, CancellationToken cancellationToken)
