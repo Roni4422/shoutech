@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a15aeb2077bbf8bded3ab63d6aa110b0fa709ef7",
+  "generated_from_commit": "2c88dd6bbe3b99b0a593707edc3786edf1cb32cb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -105,10 +105,10 @@
     },
     {
       "path": "app/AppConfig.cs",
-      "bytes": 27982,
-      "lines": 671,
-      "sha256": "b484b12ce04937c5823f7c40e99a005fdcdc8bb32414ed9b96b6eb2dd58c2c9f",
-      "git_blob": "558baf4b4b9f3685b92618d9e9771c85d333a349",
+      "bytes": 28178,
+      "lines": 674,
+      "sha256": "935bc066e83753f899f96c56a4361dae8615d6a0ce7846ec8ac6539c5c13fbd3",
+      "git_blob": "8c431d40f1691a5fcb2ed15efd38c0f75aff33a2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Development-mode license grant fence. Honored ONLY by Debug builds; Release ignores it entirely."
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 147423,
-      "lines": 2970,
-      "sha256": "9b41fe308d7322c052d1406106e87c00024d3b500d39814541c62027bfde56be",
-      "git_blob": "1b09b421238a83077fa4ffc4b268802efc97efbf",
+      "bytes": 151136,
+      "lines": 3039,
+      "sha256": "2260637770775590003aa648b7015ce7127ae861dfd4ce05dc88dfb9a7f28760",
+      "git_blob": "b35e5520860c4e3cb624979ecaf3df764acf119f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -3515,10 +3515,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 131680,
-      "lines": 2882,
-      "sha256": "5a9ebb9de6dde999285e1b183f1cf144d535eb8c0ed45d1225cf933769866312",
-      "git_blob": "ce834fc77a2bf4bb342f140258db4a154ff0dd9a",
+      "bytes": 132410,
+      "lines": 2898,
+      "sha256": "522554609e722feb843e065238aeec069c08520b91fb2b67092cdd4ef7499638",
+      "git_blob": "0aa082515b1d648e7d5222221e63f51e2bf72050",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3595,10 +3595,10 @@
     },
     {
       "path": "dba/mig/postgresql/sal_crm.sql",
-      "bytes": 80893,
-      "lines": 1195,
-      "sha256": "9b54e6b67a785515e007dceb847aa186e9f5873a8ad26b94a940e6e6a1bf27a4",
-      "git_blob": "d967ebf48438364a9f7a2ba08cb91449afbacb7e",
+      "bytes": 82793,
+      "lines": 1238,
+      "sha256": "a7022ab75aa49f30e6c0298146245d41fdb516b469c2f9376144dca559ef6b6f",
+      "git_blob": "90aa500f167ad8530f5168318c984e0d8dd2ea29",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3924,6 +3924,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/184_approval_edited_action.postgresql.sql",
+      "bytes": 1586,
+      "lines": 42,
+      "sha256": "bf9f02b23e13875cbb66a555c2e7e8bb63d56a700840648d414d1632ad345057",
+      "git_blob": "5cb1115a39c500e4dc883757ee273fefe59494c0",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/184_approval_edited_action.sqlite.sql",
+      "bytes": 1947,
+      "lines": 45,
+      "sha256": "b8cb5d2a577e68de70ae7bdb6703ff1913db0e363bd24030b5541a1d935108f7",
+      "git_blob": "c6b7104a2885d98f4272aaffe85dce8b83484663",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 129616,
       "lines": 1738,
@@ -3995,10 +4015,10 @@
     },
     {
       "path": "dba/mig/sqlite/sal_crm.sql",
-      "bytes": 95954,
-      "lines": 1512,
-      "sha256": "dae9b45b80fc9282b3956a31b1584fae32ae4574614df5cb3c12291b52061fa1",
-      "git_blob": "654db55310f83bbe076529259c9d87d58aa54b37",
+      "bytes": 98215,
+      "lines": 1558,
+      "sha256": "5aa7463c5d94864bb91f3f28e2a95226c71d3187dcf1babbff47ca44dd7e915b",
+      "git_blob": "c8b32d9e272ae3554a88ac1d2e75749b9be01be7",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4595,10 +4615,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 781199,
-      "lines": 18149,
-      "sha256": "920f9405a6515a58c96367f91768ac4fd3e0be51823147b47dda4efba04be166",
-      "git_blob": "5c8c22b4e0654750d70112c1139fd4193929a650",
+      "bytes": 781414,
+      "lines": 18155,
+      "sha256": "c25c19921ea6b22e829be845dba411930aa654cc31486a1345d338b983566f89",
+      "git_blob": "08938f47da73b35d026b23d74478ea0d17cafb50",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4607,8 +4627,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "d35eb43d8b3d50ee3d6dc4abd42763004b7daf258019d10294a91c3805f1ca82",
-      "git_blob": "44b8389afca98b0fc6fa07a3868ff57a0389acc1",
+      "sha256": "b3381ca3d9858975634efa86fc7081d23bd6f57a65d70f474b8eeaaa35eb1431",
+      "git_blob": "aebafeb09fcf7c7f516cfb7e0c08b530df3e1a90",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4617,18 +4637,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 269383,
       "lines": 1042,
-      "sha256": "0bedc05a2be1a44aec0bacd076b5559cc68b96048c0f2eef0873709623048af4",
-      "git_blob": "2d141f1110b411ae01d941944f01e40aea1904db",
+      "sha256": "a984fdde1491beb80741ed26a3a2b0244d6814205cc865612cf0806e5e3af22c",
+      "git_blob": "fe881ab5510084ce9a7d4cb178b092d3a8407289",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 419942,
-      "lines": 13652,
-      "sha256": "149ff53b788ad26dd5fea8de38e9d6b10e0ea185cfb29909df4232b6efb431b1",
-      "git_blob": "61f92ea55285fba5e3d5adff09463d8ff6dcbc12",
+      "bytes": 420122,
+      "lines": 13658,
+      "sha256": "ea2bfe1f49d7b8cf532ebed0cee9b6f635b5429aefb67d57b9a3803c2710ff65",
+      "git_blob": "ceb2183eee107f248781b65d41bff2b989078ef1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6915,10 +6935,10 @@
     },
     {
       "path": "src/Infra/BinSvc.cs",
-      "bytes": 80783,
-      "lines": 1333,
-      "sha256": "d45f5b4ea13aec6035fb272d78542bbe73c304e22d6b34b05a19c21b83176779",
-      "git_blob": "a6b1972b18583f84239325daac847284ad17f7a5",
+      "bytes": 81579,
+      "lines": 1345,
+      "sha256": "9349c795e7a8cd532945d99b6fca503f75804277bc7a131a59d93eee783b53fa",
+      "git_blob": "e97afc8e2f7bdac85f553cb1b572a0b444f3f5ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Warehouse bins, putaway rules and goods in transit (migration 166, Microsoft-friend review item 5). Compared Dynamics 365 Business Central (bins optional per location, bin-mandatory tier, in-transit buffer that cannot be sold), ERPNext (put"
@@ -7035,10 +7055,10 @@
     },
     {
       "path": "src/Infra/DocArc.cs",
-      "bytes": 40196,
-      "lines": 733,
-      "sha256": "033471b43b39b8f983809ab7f2dc38c44953877b4bfedf11bf5b86e2b4c564e1",
-      "git_blob": "ee99b065e424819081b8de50049dce2ea16fefc9",
+      "bytes": 40723,
+      "lines": 741,
+      "sha256": "f08c2f89d9016f3a66572c99c788725c59151ac34a7f5fa9cb24099b7b704678",
+      "git_blob": "e91faf051e3e35d05500128b679206b4b6fba9ca",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Document archiving, retention policy and legal hold (migration 170). Compared Microsoft Purview / Dynamics 365 retention labels and legal hold (a hold suspends disposition regardless of the retention schedule; release is a separate audited "
@@ -7055,10 +7075,10 @@
     },
     {
       "path": "src/Infra/DocEvents.cs",
-      "bytes": 9768,
-      "lines": 189,
-      "sha256": "963f79d2176aa7028f7fbda013b514bda6b0f707b2d4d53a602f99493b247e53",
-      "git_blob": "b7a02e800941f878927ff4cdf4951302e07fde90",
+      "bytes": 10185,
+      "lines": 195,
+      "sha256": "635b9869e7a4ffcccc6f49521b3620f3e8b5e60e0e9c46ef2a32135b825663f3",
+      "git_blob": "2e0c7d8de2c3357e5cf82c6a73fb97b9abcda351",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Event types recorded in sau_document_events (migration 103). The set mirrors the table's CHECK constraint exactly."
@@ -7315,10 +7335,10 @@
     },
     {
       "path": "src/Infra/RecRp.cs",
-      "bytes": 104950,
-      "lines": 1674,
-      "sha256": "ff6bd5e0183b7b4ec78055927b85277db42195b36c26e6e064605949d7a0abca",
-      "git_blob": "ae88963586a552bfac71ee67cc86205babea8d49",
+      "bytes": 105192,
+      "lines": 1677,
+      "sha256": "1d71c25ff7866e57d39e54aea9f3809e3ad6ddbab8e963afc681a43c960f3628",
+      "git_blob": "c5916aed9c215893677406563d76a9235ed21a3f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Payment Reconciliation persistence (SQLite + PostgreSQL). Model: posting a sales document writes a DEBIT to party_ledger for the customer; posting a purchase document writes a CREDIT for the supplier. Money received from a "
@@ -7695,10 +7715,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 6916,
-      "lines": 145,
-      "sha256": "504a8a96b9d766f3363308d7e09fdfca8c067b6e4464bd802e1b0a80acb80ffa",
-      "git_blob": "512f8dfbdabb803f000e480e605a9de6d85c6e8b",
+      "bytes": 7118,
+      "lines": 149,
+      "sha256": "71513d451c5e9c10cb6be2e4920f4e6be3a5c4b04b7bf2335f03433f70aedc77",
+      "git_blob": "b08d8a2a00263c73f3bc55ee6068d5e3987b5386",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
@@ -7775,10 +7795,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvPcT.cs",
-      "bytes": 149155,
-      "lines": 2837,
-      "sha256": "60d84e5cb6553b001521df2935cefdf126f76b279ad41130771e143eab4e641e",
-      "git_blob": "51f1ed1fc24f2827bb3ccdcb90c8ac337b75cc8f",
+      "bytes": 149389,
+      "lines": 2840,
+      "sha256": "0f4c1af00daf3bb7cf0f28f923e1a593c94e5ce4c2126ee55df7a879928691f3",
+      "git_blob": "1cb61898830418a532ee6bc32fe67472ebf6a009",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 5 — InvRepo.Post correctness (sweep I-1 / I-2 and the §2 reversal defects, plus Step 4 owner flag 3): * (a) the sweep's exact case — lines 1,000 + tax 150 − header discount 100 stores 1,050 and posts EXACTLY 1,050 to the GL a"
@@ -7875,10 +7895,10 @@
     },
     {
       "path": "tests/Kern.Tests/MfgBdT.cs",
-      "bytes": 47580,
-      "lines": 888,
-      "sha256": "ea1418cb74face1a4ab84d36ddb7c51b0dec08d0911fa8b05a3a8748af924e25",
-      "git_blob": "4a4e8a097ce925057d04e4956aadfd93ab36b56b",
+      "bytes": 47659,
+      "lines": 889,
+      "sha256": "2bb382d3436bab0bd3c978728cc1f8e5be60c29dd401f1cec02a94f443a17e35",
+      "git_blob": "39fe2bba55c2b5520e4b3f3a42b60260dd13eadd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD Manufacturing (migration 058) — pins, against real migrated SQLite databases: * BOM explosion over two levels is exact (quantities x scrap, unit-converted to base), and a self-referencing BOM (direct or transitive) is refused at save "
@@ -7975,10 +7995,10 @@
     },
     {
       "path": "tests/Kern.Tests/OrdChT.cs",
-      "bytes": 187927,
-      "lines": 3183,
-      "sha256": "8e66b43b2eddfeabc83d068fb1deffd346b470958fb09030bc75637e262d8ee6",
-      "git_blob": "80205b602887835503bfb1b2d587778a91d3e910",
+      "bytes": 188351,
+      "lines": 3189,
+      "sha256": "190394da3bce0429f12864cd596e3ff596c3f9f1253da192b58b55bc52e34311",
+      "git_blob": "fc0c62f32387afb075e2e1ba5afab51cb3b5d918",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 9 — order-chain wiring + DocSearch open: (a) DocSearch's load path returns THE stored document (id + totals) for order and invoice kinds, and search matches both company keys the document tables carry (Guid for the order/chai"
@@ -8115,10 +8135,10 @@
     },
     {
       "path": "tests/Kern.Tests/PtyUnT.cs",
-      "bytes": 73314,
-      "lines": 1192,
-      "sha256": "abc39ac18d80752aa4309c36c5fbffef272ba2447322ebce663543e1da80b28b",
-      "git_blob": "d55d1119914920800286fa677814063acea43a5f",
+      "bytes": 73369,
+      "lines": 1193,
+      "sha256": "7230b816f15f391b63af8f33295a2675166cba0f20ea57ae2ac223b8731a4ac0",
+      "git_blob": "22e35d897f4565baa598f04cbaf4f254f8940f23",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 4 (party unification + settlement chain, migration 061): - a customer created in the card's store (parties) resolves in the operational invoice lookup (TaxSvc) — the scenario that failed while two party masters existed (sweep"
@@ -8185,10 +8205,10 @@
     },
     {
       "path": "tests/Kern.Tests/RptFxT.cs",
-      "bytes": 13240,
-      "lines": 257,
-      "sha256": "2d5bbf09bb63f59a5d2ae6e8cff271169d6a46dbd722d63061ae8df3a3276cff",
-      "git_blob": "5d78dd491515be6e2d6af4058bd78c07750ba44a",
+      "bytes": 15251,
+      "lines": 286,
+      "sha256": "33cc733e60c739256b6d51073ef7035d505dc26bbd02325fcea1937e9e0c5255",
+      "git_blob": "1df34fa467c6676ce744a7baca13b70f70fc1d9b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Report audit fixes (RptQuery): * sales reports scope DUAL-KEY -- chain documents carry the company Guid, manual documents the company code, and both must appear (the SalWhere rep subquery keys on the code-keyed sales_reps master); * AR reco"
