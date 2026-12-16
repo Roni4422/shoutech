@@ -46,8 +46,11 @@ public sealed class WhWinT
     public void ReadOnlyGridsSelectWholeRowAndCellPaintsSelected()
     {
         var engine = Read("app", "SvcApp", "GridEngine.cs");
-        Assert.Contains("if (grid.IsReadOnly)", engine);
-        Assert.Contains("grid.SelectionUnit = DataGridSelectionUnit.FullRow;", engine);
+        // Merged GridEngine form: read-only grids get FullRow,
+        // editable grids keep cell selection (ternary, not if).
+        Assert.Contains("grid.SelectionUnit = grid.IsReadOnly", engine);
+        Assert.Contains("? DataGridSelectionUnit.FullRow", engine);
+        Assert.Contains(": DataGridSelectionUnit.CellOrRowHeader;", engine);
         var theme = Read("app", "Themes", "VisuId.xaml");
         var cell = theme.IndexOf("VisuDataGridCellStyle", StringComparison.Ordinal);
         var selected = theme.IndexOf("IsSelected", cell, StringComparison.Ordinal);
@@ -125,7 +128,20 @@ public sealed class WhWinT
         // 1 CatWin: no local nav alignment fighting central RTL
         // mirroring; schedule fills from the top; full-row select.
         var cat = Read("app", "Views", "CatWin.xaml");
-        Assert.DoesNotContain("AncestorType={x:Type Window}", cat);
+        // The nav-arrow bar must not bind alignment/direction to
+        // the Window ancestor (that fought central RTL mirroring
+        // and flipped the arrows). The one legitimate Window-
+        // ancestor use left in the file is the material-picker
+        // ItemsSource reaching MaterialSuggestions from inside a
+        // cell DataTemplate, whose DataContext is the row.
+        var navStart = cat.IndexOf("RecordNavigationBar", StringComparison.Ordinal);
+        var navEnd = cat.IndexOf("BtnNavLast", navStart, StringComparison.Ordinal);
+        Assert.True(navStart >= 0 && navEnd > navStart, "CatWin nav bar not found");
+        Assert.DoesNotContain("AncestorType", cat.Substring(navStart, navEnd - navStart));
+        Assert.Contains(
+            "ItemsSource=\"{Binding MaterialSuggestions, RelativeSource={RelativeSource AncestorType={x:Type Window}}}\"",
+            cat);
+        Assert.Equal(1, cat.Split("AncestorType={x:Type Window}").Length - 1);
         Assert.Contains("<Grid Grid.Row=\"1\" Margin=\"0\">", cat);
         Assert.Contains("SelectionUnit=\"FullRow\"", cat);
 
