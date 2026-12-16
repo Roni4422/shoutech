@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "c8fc2213424282e89f7eaa5c56a03fea8993fad8",
+  "generated_from_commit": "f217b584a1c66ef5dc14cdc33bed0fd927197fd0",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 539,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 653713,
+    "resolved_symbol_nodes": 654210,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4237,6 +4237,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Backup.cs",
+      "app/SvcApp/DtExG.cs",
       "app/SvcApp/DtExS.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/SchMig.cs",
@@ -6586,7 +6587,8 @@
     ],
     "app/SvcApp/DtExG.cs": [
       "app/SvcApp/Backup.cs",
-      "app/SvcApp/DtExS.cs"
+      "app/SvcApp/DtExS.cs",
+      "tests/Kern.Tests/DtExT.cs"
     ],
     "app/SvcApp/DtExS.cs": [
       "app/Views/DatWin.xaml.cs",
