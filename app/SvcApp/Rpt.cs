@@ -991,7 +991,7 @@ public static class RptQuery
                         ELSE 0 END AS RemainingQty,
                    CASE WHEN l.qty > 0 AND
                        l.qty - COALESCE(m.MatchedQty, 0) - COALESCE(rt.ReturnedQty, 0) > 0
-                       THEN l.line_subtotal * r.exchange_rate *
+                       THEN l.line_subtotal * r.exchange_rate * CASE WHEN r.subtotal > 0 THEN (r.subtotal - COALESCE(r.discount_amount, 0) + COALESCE(r.extra_amount, 0)) * 1.0 / r.subtotal ELSE 1 END *
                            (l.qty - COALESCE(m.MatchedQty, 0) - COALESCE(rt.ReturnedQty, 0)) * 1.0 / l.qty
                        ELSE 0 END AS RemainingBaseAmount
             FROM purchase_documents r
@@ -1077,7 +1077,7 @@ public static class RptQuery
         var glFrom = from.HasValue ? "AND j.entry_date >= $from" : string.Empty;
         var sql = $"""
             WITH open_receipt_lines AS (
-                SELECT l.line_subtotal * r.exchange_rate *
+                SELECT l.line_subtotal * r.exchange_rate * CASE WHEN r.subtotal > 0 THEN (r.subtotal - COALESCE(r.discount_amount, 0) + COALESCE(r.extra_amount, 0)) * 1.0 / r.subtotal ELSE 1 END *
                     CASE WHEN l.qty > 0 AND l.qty - COALESCE(m.MatchedQty, 0) - COALESCE(rt.ReturnedQty, 0) > 0
                          THEN (l.qty - COALESCE(m.MatchedQty, 0) - COALESCE(rt.ReturnedQty, 0)) * 1.0 / l.qty
                          ELSE 0 END AS OpenBaseAmount
@@ -1182,7 +1182,7 @@ public static class RptQuery
         var sql = $"""
             WITH open_receipt_lines AS (
                 SELECT substr(CAST(r.doc_date AS TEXT), 1, 7) AS Period,
-                       l.line_subtotal * r.exchange_rate *
+                       l.line_subtotal * r.exchange_rate * CASE WHEN r.subtotal > 0 THEN (r.subtotal - COALESCE(r.discount_amount, 0) + COALESCE(r.extra_amount, 0)) * 1.0 / r.subtotal ELSE 1 END *
                        CASE WHEN l.qty > 0 AND l.qty - COALESCE(m.MatchedQty, 0) - COALESCE(rt.ReturnedQty, 0) > 0
                             THEN (l.qty - COALESCE(m.MatchedQty, 0) - COALESCE(rt.ReturnedQty, 0)) * 1.0 / l.qty
                             ELSE 0 END AS OpenBaseAmount

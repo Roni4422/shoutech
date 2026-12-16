@@ -1645,20 +1645,37 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             if (receiptDraftLines.Count == 0 || requestedToAllocate.Values.Any(qty => qty > 0m))
                 throw new InvalidOperationException("The requested receipt quantities could not be matched to the remaining purchase-order lines.");
 
+            // Header terms belong to inventory cost / GRNI, not to
+            // purchase-price variance at invoice time (BC item-charge /
+            // SAP condition allocation pattern): the PO's header
+            // discount/extra is carried pro-rata onto this receipt,
+            // stored on the receipt header, and folded into the stock
+            // unit cost + GRNI below through the net factor. The stored
+            // lines keep the PO price, so match/return/report paths
+            // re-derive the same factor from the receipt header.
+            ComputeTotals(receiptDraftLines, out var receiptSubtotal, out _, out _);
+            var receiptCarryRatio = order.Subtotal > 0m ? receiptSubtotal / order.Subtotal : 0m;
+            var receiptDiscount = decimal.Round(order.DiscountAmount * receiptCarryRatio, 2, MidpointRounding.AwayFromZero);
+            var receiptExtra = decimal.Round(order.ExtraAmount * receiptCarryRatio, 2, MidpointRounding.AwayFromZero);
+            var receiptNet = decimal.Round(receiptSubtotal - receiptDiscount + receiptExtra, 2, MidpointRounding.AwayFromZero);
+            var receiptNetFactor = receiptSubtotal > 0m ? receiptNet / receiptSubtotal : 1m;
             var receiptDraft = new CommercialDocumentDraft(
                 order.CompanyId, CommercialDocKinds.PurchaseReceipt, receiptDocNo.Trim(), receiptDate,
                 order.PartyId, order.PartyName, order.WarehouseId, order.CurrencyCode, order.ExchangeRate,
                 $"Goods receipt against purchase order {order.DocNo}",
                 receiptDraftLines, order.PartyCode, null, null, order.CostCenter,
                 order.BranchName, order.SalesRepName, order.WarehouseName,
+                DiscountAmount: receiptDiscount, ExtraAmount: receiptExtra,
                 DeliveryNoteNo: string.IsNullOrWhiteSpace(deliveryNoteNo) ? null : deliveryNoteNo.Trim(),
                 TaxProgramCode: order.TaxProgramCode);
             var receiptId = await InsertDocumentAsync(connection, transaction, CommercialDocSide.Purchase,
                 receiptDraft, CommercialDocumentStatus.Posted, userId, cancellationToken).ConfigureAwait(false);
-            ComputeTotals(receiptDraftLines, out var receiptSubtotal, out _, out _);
 
+            var stockLines = receiptNetFactor == 1m
+                ? receiptDraftLines
+                : receiptDraftLines.Select(line => line with { UnitPrice = line.UnitPrice * receiptNetFactor }).ToList();
             _ = await PostConversionStockAsync(
-                connection, transaction, CommercialDocSide.Purchase, order, receiptDraftLines,
+                connection, transaction, CommercialDocSide.Purchase, order, stockLines,
                 receiptDocNo.Trim(), receiptDate, cancellationToken, CommercialDocKinds.PurchaseReceipt, userId, sourceDocumentId: receiptId).ConfigureAwait(false);
 
             var fx = FxRates.Resolve(connection, transaction, _provider,
@@ -1674,14 +1691,24 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 else
                     nonStockSubtotal += lineSubtotal;
             }
-            if (receiptSubtotal > 0m)
+            if (receiptNet > 0m)
             {
+                // Split the NET receipt value (header terms included)
+                // between inventory and non-stock purchases in the same
+                // proportion as the line subtotals; rounding residue
+                // lands on the non-stock leg so the entry balances to
+                // the stored receipt grand total exactly.
+                var inventoryNet = receiptSubtotal > 0m
+                    ? decimal.Round(inventorySubtotal * receiptNetFactor, 2, MidpointRounding.AwayFromZero) : 0m;
+                var nonStockNet = receiptNet - inventoryNet;
+                if (nonStockSubtotal == 0m) { inventoryNet = receiptNet; nonStockNet = 0m; }
+                if (inventorySubtotal == 0m) { inventoryNet = 0m; nonStockNet = receiptNet; }
                 var receiptGlLines = new List<GlLineRequest>();
-                if (inventorySubtotal > 0m)
-                    receiptGlLines.Add(new GlLineRequest(GlAccounts.Inventory, inventorySubtotal, 0m, order.CostCenter));
-                if (nonStockSubtotal > 0m)
-                    receiptGlLines.Add(new GlLineRequest(GlAccounts.Purchases, nonStockSubtotal, 0m, order.CostCenter));
-                receiptGlLines.Add(new GlLineRequest(GlAccounts.GoodsReceivedNotInvoiced, 0m, receiptSubtotal));
+                if (inventoryNet > 0m)
+                    receiptGlLines.Add(new GlLineRequest(GlAccounts.Inventory, inventoryNet, 0m, order.CostCenter));
+                if (nonStockNet > 0m)
+                    receiptGlLines.Add(new GlLineRequest(GlAccounts.Purchases, nonStockNet, 0m, order.CostCenter));
+                receiptGlLines.Add(new GlLineRequest(GlAccounts.GoodsReceivedNotInvoiced, 0m, receiptNet));
                 GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(order.CompanyId, receiptDate,
                         $"Goods receipt {receiptDocNo.Trim()} against {order.DocNo}",
@@ -1954,12 +1981,22 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
             var receiptFx = FxRates.Resolve(connection, transaction, _provider,
                 companyId, receipt.CurrencyCode, receipt.DocDate, receipt.ExchangeRate);
+            // The return unwinds GRNI at the receipt's NET value
+            // (header terms allocated at receipt), and carries its
+            // pro-rata share of those terms on its own header so its
+            // stored grand total is the same net amount.
+            var receiptNetFactor = receipt.Subtotal > 0m
+                ? (receipt.Subtotal - receipt.DiscountAmount + receipt.ExtraAmount) / receipt.Subtotal : 1m;
+            ComputeTotals(returnDraftLines, out var returnSubtotal, out _, out _);
+            var returnCarryRatio = receipt.Subtotal > 0m ? returnSubtotal / receipt.Subtotal : 0m;
             var returnDraft = new CommercialDocumentDraft(
                 companyId, CommercialDocKinds.PurchaseReceiptReturn, returnDocNo.Trim(), returnDate,
                 receipt.PartyId, receipt.PartyName, receipt.WarehouseId, receipt.CurrencyCode,
                 receiptFx.Rate, $"Return against goods receipt {receipt.DocNo}. Reason: {(string.IsNullOrWhiteSpace(reason) ? "Supplier return" : reason.Trim())}",
                 returnDraftLines, receipt.PartyCode, null, null, order.CostCenter,
                 order.BranchName, order.SalesRepName, receipt.WarehouseName,
+                DiscountAmount: decimal.Round(receipt.DiscountAmount * returnCarryRatio, 2, MidpointRounding.AwayFromZero),
+                ExtraAmount: decimal.Round(receipt.ExtraAmount * returnCarryRatio, 2, MidpointRounding.AwayFromZero),
                 TaxProgramCode: receipt.TaxProgramCode);
             var returnId = await InsertDocumentAsync(connection, transaction, CommercialDocSide.Purchase,
                 returnDraft, CommercialDocumentStatus.Posted, userId, cancellationToken).ConfigureAwait(false);
@@ -2013,7 +2050,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 var line = returnDraftLines[returnLineIndex];
                 var sourceLineNo = returnSourceLineNumbers[returnLineIndex];
                 var sourceLine = receiptLines[sourceLineNo];
-                var discountedUnitCost = sourceLine.UnitPrice * (1m - sourceLine.DiscountPct / 100m);
+                var discountedUnitCost = sourceLine.UnitPrice * (1m - sourceLine.DiscountPct / 100m) * receiptNetFactor;
                 var baseAmount = decimal.Round(line.Qty * discountedUnitCost * receiptFx.Rate, 6, MidpointRounding.AwayFromZero);
                 grniBase += baseAmount;
                 if (line.MaterialId is not long materialId ||
@@ -2942,6 +2979,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 order.CompanyId, order.CurrencyCode, invoiceDate, order.ExchangeRate);
 
             decimal grniBaseAmount = 0m;
+            decimal expectedBaseAmount = 0m;
             IReadOnlyList<long> matchedReceiptIds = Array.Empty<long>();
             if (side == CommercialDocSide.Purchase)
             {
@@ -2949,6 +2987,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     connection, transaction, order, orderDocId, invoiceId, invoiceLines,
                     fx.Rate, userId, cancellationToken).ConfigureAwait(false);
                 grniBaseAmount = matchResult.GrniBaseAmount;
+                expectedBaseAmount = matchResult.ExpectedBaseAmount;
                 matchedReceiptIds = matchResult.ReceiptIds;
             }
 
@@ -3021,7 +3060,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 await PersistPurchaseMatchEvaluationAsync(
                     connection, transaction, order, invoiceId, invoiceLines, stockCompanyCode,
                     invoiceSubtotal, invoiceTax, grniBaseAmount, fx.Rate, userId, cancellationToken,
-                    carriedDiscount, carriedExtra).ConfigureAwait(false);
+                    carriedDiscount, carriedExtra, expectedBaseAmount).ConfigureAwait(false);
             }
             var cogsAmount = 0m;
             if (side == CommercialDocSide.Sales)
@@ -3643,7 +3682,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             && Convert.ToBoolean(value, CultureInfo.InvariantCulture);
     }
 
-    private async Task<(decimal GrniBaseAmount, IReadOnlyList<long> ReceiptIds)> MatchPurchaseInvoiceToReceiptsAsync(
+    private async Task<(decimal GrniBaseAmount, decimal ExpectedBaseAmount, IReadOnlyList<long> ReceiptIds)> MatchPurchaseInvoiceToReceiptsAsync(
         DbConnection connection, DbTransaction transaction, CommercialDocumentSnapshot order,
         long purchaseOrderId, long invoiceId, IReadOnlyList<CommercialLineDraft> invoiceLines,
         decimal invoiceExchangeRate, string userId, CancellationToken cancellationToken)
@@ -3768,6 +3807,16 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         var usedReceiptIds = new HashSet<long>();
         decimal totalGrniBase = 0m;
+        decimal totalExpectedBase = 0m;
+        // Expected net at the PO's agreed header terms, per matched
+        // quantity. Receipts booked after the header-allocation fix
+        // already carry those terms in their GRNI (receipt factor ==
+        // order factor, expected == GRNI); legacy receipts carry line
+        // amounts only, so expected re-applies the order factor. The
+        // three-way evaluation consumes this instead of scaling the
+        // aggregate GRNI, which would double-count new receipts.
+        var orderNetFactor = order.Subtotal > 0m
+            ? (order.Subtotal - order.DiscountAmount + order.ExtraAmount) / order.Subtotal : 1m;
         for (var invoiceIndex = 0; invoiceIndex < persistedInvoiceLines.Count; invoiceIndex++)
         {
             var invoiceLine = persistedInvoiceLines[invoiceIndex];
@@ -3783,8 +3832,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     var take = Math.Min(invoiceRemaining, receiptRemaining);
                     if (take <= 0m) continue;
 
-                    var receiptUnitCost = receiptLine.UnitPrice * (1m - receiptLine.DiscountPct / 100m);
+                    var receiptNetFactor = receipt.Subtotal > 0m
+                        ? (receipt.Subtotal - receipt.DiscountAmount + receipt.ExtraAmount) / receipt.Subtotal : 1m;
+                    var receiptUnitCost = receiptLine.UnitPrice * (1m - receiptLine.DiscountPct / 100m) * receiptNetFactor;
                     var receiptBaseAmount = decimal.Round(take * receiptUnitCost * receiptExchangeRate, 6, MidpointRounding.AwayFromZero);
+                    totalExpectedBase += decimal.Round(
+                        take * receiptLine.UnitPrice * (1m - receiptLine.DiscountPct / 100m)
+                        * orderNetFactor * receiptExchangeRate, 6, MidpointRounding.AwayFromZero);
                     var invoiceBaseAmount = decimal.Round(take * invoiceUnitCost * invoiceExchangeRate, 6, MidpointRounding.AwayFromZero);
                     var varianceBaseAmount = invoiceBaseAmount - receiptBaseAmount;
                     var matchId = Guid.NewGuid();
@@ -3834,7 +3888,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     $"Supplier invoice line {invoiceLine.LineNo} exceeds the remaining unbilled quantity on posted goods receipts.");
         }
 
-        return (totalGrniBase, usedReceiptIds.OrderBy(id => id).ToArray());
+        return (totalGrniBase, totalExpectedBase, usedReceiptIds.OrderBy(id => id).ToArray());
     }
 
     public async Task<IReadOnlyList<CommercialDocumentLink>> GetLinksFromAsync(Guid companyId, long sourceDocId, CancellationToken cancellationToken = default)
@@ -4176,7 +4230,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         string userId,
         CancellationToken cancellationToken,
         decimal headerDiscount = 0m,
-        decimal headerExtra = 0m)
+        decimal headerExtra = 0m,
+        decimal? expectedBaseAmount = null)
     {
         // Absence of a stored row is the owner-approved mandatory
         // default, never a silent opt-out.
@@ -4248,16 +4303,18 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var invoiceNetAmount = decimal.Round(invoiceSubtotal - headerDiscount + headerExtra, 2, MidpointRounding.AwayFromZero);
         var invoiceBaseAmount = decimal.Round(invoiceNetAmount * exchangeRate, 6, MidpointRounding.AwayFromZero);
         // The expected side carries the PO's own header terms for the
-        // matched quantity (GRNI itself is booked on line amounts):
-        // an agreed PO discount/extra is not a variance, while a
-        // supplier header charge beyond the PO terms is.
-        var expectedBaseAmount = order.Subtotal > 0m
+        // matched quantity, computed per matched receipt line by the
+        // matcher (new receipts already book those terms into GRNI;
+        // legacy receipts do not). An agreed PO discount/extra is not
+        // a variance, while a supplier header charge beyond the PO
+        // terms is.
+        var expectedBase = expectedBaseAmount ?? (order.Subtotal > 0m
             ? decimal.Round(grniBaseAmount * (order.Subtotal - order.DiscountAmount + order.ExtraAmount) / order.Subtotal, 6, MidpointRounding.AwayFromZero)
-            : grniBaseAmount;
-        var priceVariancePercent = expectedBaseAmount == 0m
+            : grniBaseAmount);
+        var priceVariancePercent = expectedBase == 0m
             ? (invoiceBaseAmount == 0m ? 0m : decimal.MaxValue)
-            : decimal.Round(Math.Abs(invoiceBaseAmount - expectedBaseAmount) / Math.Abs(expectedBaseAmount) * 100m, 6, MidpointRounding.AwayFromZero);
-        var absoluteBaseVariance = Math.Abs(invoiceBaseAmount - expectedBaseAmount);
+            : decimal.Round(Math.Abs(invoiceBaseAmount - expectedBase) / Math.Abs(expectedBase) * 100m, 6, MidpointRounding.AwayFromZero);
+        var absoluteBaseVariance = Math.Abs(invoiceBaseAmount - expectedBase);
 
         var evaluation = PurchaseMatchPolicyEvaluator.Evaluate(
             policy,
@@ -4352,7 +4409,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         {
             priceVariancePercent, taxVariancePercent, absoluteBaseVariance,
             grniBaseAmount, invoiceBaseAmount, invoiceTax, expectedTax,
-            invoiceSubtotal, headerDiscount, headerExtra, invoiceNetAmount, expectedBaseAmount,
+            invoiceSubtotal, headerDiscount, headerExtra, invoiceNetAmount, expectedBaseAmount = expectedBase,
             matchDetails,
             lineVariance,
             evaluation.Decision, evaluation.ReasonCodes
