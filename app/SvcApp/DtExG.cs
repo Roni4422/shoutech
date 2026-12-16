@@ -30,6 +30,19 @@
 //     suppliers, bank_accounts). Those tables must never be recreated
 //     by an import; the STEI engine skips them and names them in the
 //     import audit details (Step 2 flag F-3).
+//
+//   * Posting ownership: a single-table (.stei dataset) import inserts
+//     rows directly, so it can never carry a document together with its
+//     lines, journal entry and stock movements. Landing one of those
+//     tables alone would create headers without lines, journals without
+//     documents, movements without balances — facts the posting engines
+//     never validated or effected. Single-table import is therefore an
+//     ALLOWLIST of master-data tables (DATA-4007 for everything else,
+//     including tables added later); transactional and balance data
+//     travel only in a full company package / restore, where every
+//     companion table arrives in the same transaction, or are posted
+//     through the application. Engine-owned balance columns on the
+//     allowed master tables are stripped, never written.
 // ========================================================================
 
 #nullable enable
@@ -62,6 +75,76 @@ public static class DataExchangeGuard
 
     public static bool IsLegacyDroppedTable(string tableName)
         => !string.IsNullOrWhiteSpace(tableName) && LegacyDroppedTables.Contains(tableName.Trim());
+
+    /// <summary>
+    /// The ONLY tables a single-table dataset import may land: master
+    /// data with no posting effects of its own. This mirrors the Master
+    /// datasets in the DataExportSvc catalog; keep the two in step (a
+    /// catalog test pins them together). An allowlist, not a denylist,
+    /// so a future posting/balance table is refused by default instead
+    /// of silently becoming importable.
+    /// </summary>
+    public static readonly IReadOnlySet<string> SingleTableImportTables =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "chart_of_accounts", "materials", "product_categories", "brands",
+            "material_attributes", "material_suppliers", "material_extra_barcodes",
+            "parties", "party_groups", "sales_reps", "sales_rep_targets",
+            "warehouses", "units_of_measure", "fiscal_years", "currencies",
+            "currency_rates", "banks", "pos_terminals"
+        };
+
+    public static bool IsSingleTableImportAllowed(string? tableName)
+        => !string.IsNullOrWhiteSpace(tableName)
+           && SingleTableImportTables.Contains(tableName.Trim());
+
+    /// <summary>
+    /// Live balance / engine-owned columns on otherwise importable
+    /// master tables. Every single-table import path (Excel, .shx and
+    /// .stei dataset alike) strips these and reports them instead of
+    /// writing them: a material's on-hand quantity and average cost, a
+    /// sales rep's actuals, and a party's opening-balance marker (which
+    /// is only meaningful together with its opening journal entry)
+    /// change only through posting. Full-package import / restore does
+    /// NOT strip them — there the companion journal/stock tables land
+    /// in the same transaction, so the values are already-posted facts.
+    /// chart_of_accounts needs no entry: its cached balance columns
+    /// were dropped (migration 059); balances are computed from posted
+    /// journal lines.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string[]> EngineOwnedColumnsByTable =
+        new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["materials"] = ["qty_on_hand", "avg_cost"],
+            ["sales_rep_targets"] = ["actual_sales", "commission_earned"],
+            ["parties"] = ["opening_balance_amount", "opening_balance_date", "opening_journal_id"]
+        };
+
+    /// <summary>
+    /// The posting-ownership gate for single-table dataset packages.
+    /// Throws <see cref="AppError"/> DATA-4007 — reported and
+    /// audit-logged as DATA_IMPORT_DENIED — when the table is not
+    /// master data. Runs before the package is opened, so a refused
+    /// import reads nothing and writes nothing.
+    /// </summary>
+    public static void RequireSingleTableImportAllowed(string datasetKey, string? tableName, string operation = "STEI dataset package")
+    {
+        if (IsSingleTableImportAllowed(tableName))
+            return;
+
+        var user = CurrentUserName();
+        var company = AppState.CurrentCompanyCode ?? string.Empty;
+        AppHost.Errors.Report(
+            ErrorCodes.PostingOwnedDatasetImportNotAllowed, null,
+            $"DataExchangeGuard.RequireSingleTableImportAllowed | dataset={datasetKey} | table={tableName} | user={user}");
+        _ = SecurityAuditLog.WriteAsync(
+            company, AppState.CurrentUser?.Id, user,
+            SecurityAuditLog.DataImportDenied,
+            $"operation={operation} '{datasetKey}' | table={tableName} | single-table package of posting-owned data refused (DATA-4007)");
+        throw new AppError(
+            ErrorCodes.PostingOwnedDatasetImportNotAllowed,
+            "Transactional and balance data cannot be imported as a single-table .stei dataset package, because that would bypass the posting engines. Import a full company .stei package, or post the documents in ShouTech. Single-table dataset packages are for master data only.");
+    }
 
     /// <summary>
     /// The DATA.IMPORT gate. Throws <see cref="AppError"/> DATA-4004 when

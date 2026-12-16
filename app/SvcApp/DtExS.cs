@@ -33,12 +33,17 @@ public sealed record DataExportOption(
 /// live balance columns are stripped and reported, never written.</item>
 /// <item><see cref="PackageOnly"/> — transactional data (documents,
 /// journal entries, movements, cheques, production orders): Excel
-/// import refused with DATA-4006; exchange happens through the .stei
-/// dataset package, whose insert-ignore semantics never overwrite.</item>
+/// import refused with DATA-4006 and single-table .stei dataset
+/// import/export refused with DATA-4007. One table alone cannot carry
+/// a document with its lines, journal and stock effects, so landing
+/// it directly would bypass every posting engine; these datasets are
+/// exportable for reporting (Excel/PDF) and travel for import only
+/// inside a full company .stei package, or are posted in the app.</item>
 /// <item><see cref="EngineOwned"/> — balance/layer state owned by the
-/// stock valuation engine: Excel import refused with DATA-4005;
-/// balances change only through posted movements. A .stei package
-/// restore (insert-ignore) remains allowed.</item>
+/// stock valuation engine: Excel import refused with DATA-4005 and
+/// single-table .stei dataset import/export refused with DATA-4007;
+/// balances change only through posted movements, or arrive with
+/// their movements in a full company package / restore.</item>
 /// </list>
 /// </summary>
 public enum DatasetImportPolicy
@@ -220,21 +225,28 @@ public static class DataExportSvc
     ];
 
     /// <summary>
-    /// Live balance columns per table (Step 10): values the posting /
-    /// valuation engines own. An Excel import of a Master dataset has
-    /// these columns stripped and reported — the workbook may carry
-    /// them (exports do), but importing never writes them, so a stale
-    /// spreadsheet cannot overwrite a live balance (sweep DX-04).
-    /// chart_of_accounts needs no entry: migration 059 dropped the
-    /// cached balance/debit/credit columns — balances are computed
-    /// from posted journal lines and exist nowhere as stored columns.
+    /// The catalog seed for an option, or null when the option is not a
+    /// catalog dataset. Import policy is ALWAYS read from this seed,
+    /// never from <see cref="DataExportOption.Policy"/>: that property
+    /// is caller-supplied (it defaults to Master), so trusting it would
+    /// let a caller re-label a transactional dataset as master data and
+    /// walk it past every posting-ownership refusal.
     /// </summary>
-    private static readonly Dictionary<string, string[]> BalanceColumnsByTable =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["materials"] = ["qty_on_hand", "avg_cost"],
-            ["sales_rep_targets"] = ["actual_sales", "commission_earned"]
-        };
+    private static DatasetSeed? FindSeed(DataExportOption option)
+        => Catalog.FirstOrDefault(x => x.Key == option.Key && x.Filter == option.Filter &&
+            x.TableCandidates.Contains(option.TableName, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Live balance columns per table (Step 10): values the posting /
+    /// valuation engines own. A single-table import of a Master dataset
+    /// has these columns stripped and reported — the file may carry
+    /// them (exports do), but importing never writes them, so a stale
+    /// file cannot overwrite a live balance (sweep DX-04).
+    /// </summary>
+    // One definition for every single-table import path (Excel, .shx,
+    // .stei dataset): DataExchangeGuard.EngineOwnedColumnsByTable.
+    private static IReadOnlyDictionary<string, string[]> BalanceColumnsByTable
+        => DataExchangeGuard.EngineOwnedColumnsByTable;
 
     /// <summary>
     /// Tables whose company_id stores the company's internal Guid
@@ -337,8 +349,7 @@ public static class DataExportSvc
         if (option.IsSystemInfo)
             return BuildSystemInfoModel(option, companyCode, companyName, generatedBy);
 
-        if (!Catalog.Any(x => x.Key == option.Key && x.Filter == option.Filter &&
-            x.TableCandidates.Contains(option.TableName, StringComparer.OrdinalIgnoreCase)))
+        if (FindSeed(option) == null)
             throw new InvalidOperationException("The selected dataset is not in the export catalog.");
 
         await using var connection = CreateConnection();
@@ -539,8 +550,7 @@ public static class DataExportSvc
         DataExchangeGuard.RequireImportPermission("Excel dataset import");
         try
         {
-            if (option.IsSystemInfo || !Catalog.Any(x => x.Key == option.Key && x.Filter == option.Filter &&
-                    x.TableCandidates.Contains(option.TableName, StringComparer.OrdinalIgnoreCase)))
+            if (option.IsSystemInfo || FindSeed(option) == null)
                 throw new InvalidOperationException("The selected dataset cannot be imported.");
 
             var selectedKey = option.Key;
@@ -626,8 +636,7 @@ public static class DataExportSvc
         // Step 10 (DX-03): the .shx path is an import like any other —
         // same DATA.IMPORT gate, same dataset policy, same audit.
         DataExchangeGuard.RequireImportPermission("Encrypted dataset import");
-        if (option.IsSystemInfo || !Catalog.Any(x => x.Key == option.Key && x.Filter == option.Filter &&
-                x.TableCandidates.Contains(option.TableName, StringComparer.OrdinalIgnoreCase)))
+        if (option.IsSystemInfo || FindSeed(option) == null)
             throw new InvalidOperationException("The selected dataset cannot be imported.");
 
         if (!string.Equals(Path.GetExtension(path), ".shx", StringComparison.OrdinalIgnoreCase))
@@ -681,9 +690,15 @@ public static class DataExportSvc
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(option);
-        if (option.IsSystemInfo || !Catalog.Any(x => x.Key == option.Key && x.Filter == option.Filter &&
-                x.TableCandidates.Contains(option.TableName, StringComparer.OrdinalIgnoreCase)))
+        var seed = FindSeed(option);
+        if (option.IsSystemInfo || seed == null)
             throw new InvalidOperationException("The selected dataset cannot be exported as an importable package.");
+        // A single-table package of transactional/balance data could
+        // never be imported (DATA-4007) — do not mint a dead-end file
+        // that looks like an exchange package. Excel/PDF reporting
+        // export and the full company package remain available.
+        if (seed.Policy != DatasetImportPolicy.Master)
+            DataExchangeGuard.RequireSingleTableImportAllowed(option.Key, option.TableName, "STEI dataset export");
 
         var fields = model.Columns.Select(column => column.HeaderTextKey).ToArray();
         var rows = model.Rows.Select(row => (IReadOnlyDictionary<string, object?>)fields
@@ -705,9 +720,14 @@ public static class DataExportSvc
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(option);
-        if (option.IsSystemInfo || !Catalog.Any(x => x.Key == option.Key && x.Filter == option.Filter &&
-                x.TableCandidates.Contains(option.TableName, StringComparer.OrdinalIgnoreCase)))
+        var seed = FindSeed(option);
+        if (option.IsSystemInfo || seed == null)
             throw new InvalidOperationException("The selected dataset cannot be imported from a package.");
+        // Posting ownership (DATA-4007): policy from the catalog seed,
+        // not the caller-supplied option. SteiSvc re-checks the table
+        // against the master-data allowlist as defense in depth.
+        if (seed.Policy != DatasetImportPolicy.Master)
+            DataExchangeGuard.RequireSingleTableImportAllowed(option.Key, option.TableName);
         return SteiSvc.ImportDatasetAsync(
             path, password, option.Key, option.TableName, simulation, progress, ct);
     }
@@ -740,27 +760,30 @@ public static class DataExportSvc
         // Step 10 dataset policy — the single choke point every
         // spreadsheet import flows through (Excel and .shx alike), so a
         // workbook whose identity redirects to another dataset cannot
-        // bypass it. Transactional datasets exchange as .stei packages
-        // (DATA-4006); engine-owned balance state changes only through
-        // posted movements (DATA-4005). Replace mode inherits the same
+        // bypass it. Transactional datasets refuse spreadsheet import
+        // (DATA-4006) and single-table .stei import (DATA-4007);
+        // engine-owned balance state changes only through posted
+        // movements (DATA-4005). Replace mode inherits the same
         // rule: it is only ever offered to Master datasets.
-        if (option.Policy == DatasetImportPolicy.PackageOnly)
+        var policy = FindSeed(option)?.Policy
+            ?? throw new InvalidOperationException("The selected dataset cannot be imported.");
+        if (policy == DatasetImportPolicy.PackageOnly)
         {
             AppHost.Errors.Report(ErrorCodes.DocumentImportRequiresPackage, null,
                 $"DataExportSvc.ImportRowsAsync | dataset={option.Key} | table={option.TableName}");
             throw new AppError(
                 ErrorCodes.DocumentImportRequiresPackage,
-                "Documents and journal entries cannot be imported from a spreadsheet. Exchange them as an encrypted .stei dataset package.");
+                "Documents and journal entries cannot be imported from a spreadsheet or a single-table dataset package. Post the documents in ShouTech, or import a full company .stei package.");
         }
-        if (option.Policy == DatasetImportPolicy.EngineOwned)
+        if (policy == DatasetImportPolicy.EngineOwned)
         {
             AppHost.Errors.Report(ErrorCodes.BalanceImportNotAllowed, null,
                 $"DataExportSvc.ImportRowsAsync | dataset={option.Key} | table={option.TableName}");
             throw new AppError(
                 ErrorCodes.BalanceImportNotAllowed,
-                "Balances and stock quantities cannot be imported from a spreadsheet. They change only through posted stock movements.");
+                "Balances and stock quantities cannot be imported from a spreadsheet or a single-table dataset package. They change only through posted stock movements.");
         }
-        if (replaceMode && option.Policy != DatasetImportPolicy.Master)
+        if (replaceMode && policy != DatasetImportPolicy.Master)
             throw new InvalidOperationException("Replace mode is only available for master-data datasets.");
 
         if (identity.Headers.Length == 0 ||

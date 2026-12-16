@@ -401,14 +401,20 @@
   "DATA-4005": {
     "code": "DATA-4005",
     "name": "BalanceImportNotAllowed",
-    "message": "Balances and stock quantities cannot be imported from a spreadsheet. They change only through posted stock movements.",
-    "hint": "Post an opening-stock or adjustment document instead, or restore a .stei package."
+    "message": "Balances and stock quantities cannot be imported from a spreadsheet or a single-table dataset package. They change only through posted stock movements.",
+    "hint": "Post an opening-stock or adjustment document instead, or import a full company .stei package."
   },
   "DATA-4006": {
     "code": "DATA-4006",
     "name": "DocumentImportRequiresPackage",
-    "message": "Documents and journal entries cannot be imported from a spreadsheet. Exchange them as an encrypted .stei dataset package.",
-    "hint": "Export the dataset as a .stei package and import that package instead."
+    "message": "Documents and journal entries cannot be imported from a spreadsheet or a single-table dataset package.",
+    "hint": "Post the documents in ShouTech, or import a full company .stei package so headers, lines, journal and stock effects arrive together."
+  },
+  "DATA-4007": {
+    "code": "DATA-4007",
+    "name": "PostingOwnedDatasetImportNotAllowed",
+    "message": "Transactional and balance data cannot be imported as a single-table .stei dataset package, because that would bypass the posting engines.",
+    "hint": "Import a full company .stei package, or post the documents in ShouTech. Single-table dataset packages are for master data only."
   },
   "ACC-5018": {
     "code": "ACC-5018",

@@ -401,14 +401,20 @@
   "DATA-4005": {
     "code": "DATA-4005",
     "name": "BalanceImportNotAllowed",
-    "message": "Bakiyeler ve stok miktarları bir elektronik tablodan içe aktarılamaz. Yalnızca muhasebeleştirilmiş stok hareketleriyle değişirler.",
-    "hint": "Bunun yerine bir açılış stoğu veya düzeltme belgesi muhasebeleştirin ya da bir .stei paketini geri yükleyin."
+    "message": "Bakiyeler ve stok miktarları bir elektronik tablodan veya tek tablolu bir veri kümesi paketinden içe aktarılamaz. Yalnızca muhasebeleştirilmiş stok hareketleriyle değişirler.",
+    "hint": "Bunun yerine bir açılış stoğu veya düzeltme belgesi muhasebeleştirin ya da şirketin tam .stei paketini içe aktarın."
   },
   "DATA-4006": {
     "code": "DATA-4006",
     "name": "DocumentImportRequiresPackage",
-    "message": "Belgeler ve yevmiye kayıtları bir elektronik tablodan içe aktarılamaz. Bunları şifreli bir .stei veri paketi olarak değişin.",
-    "hint": "Veri kümesini .stei paketi olarak dışa aktarın ve onun yerine o paketi içe aktarın."
+    "message": "Belgeler ve yevmiye kayıtları bir elektronik tablodan veya tek tablolu bir veri kümesi paketinden içe aktarılamaz.",
+    "hint": "Belgeleri ShouTech içinde muhasebeleştirin ya da başlıklar, satırlar, yevmiye ve stok etkileri birlikte gelsin diye şirketin tam .stei paketini içe aktarın."
+  },
+  "DATA-4007": {
+    "code": "DATA-4007",
+    "name": "PostingOwnedDatasetImportNotAllowed",
+    "message": "İşlemsel veriler ve bakiyeler tek tablolu bir .stei veri kümesi paketi olarak içe aktarılamaz, çünkü bu muhasebeleştirme motorlarını atlar.",
+    "hint": "Şirketin tam .stei paketini içe aktarın ya da belgeleri ShouTech içinde muhasebeleştirin. Tek tablolu veri kümesi paketleri yalnızca ana veriler içindir."
   },
   "ACC-5018": {
     "code": "ACC-5018",
