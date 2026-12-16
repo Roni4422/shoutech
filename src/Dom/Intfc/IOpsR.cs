@@ -479,7 +479,14 @@ public interface IPosRepository
     /// <summary>Closes a session: expected cash and the variance are
     /// computed from the session's real tenders inside the closing
     /// transaction, stored on the session, mirrored to the legacy
-    /// pos_cash_closings register, and returned as the Z report.</summary>
+    /// pos_cash_closings register, and returned as the Z report.
+    /// The same transaction journals the drawer result (PCL,
+    /// migration 185): counted cash transfers to the terminal's
+    /// closing account when one is defined, and the over/short
+    /// variance posts to Other Income (306) / Miscellaneous
+    /// Expenses (518) against Cash (131), so the Cash account
+    /// always agrees with the counted drawer. A missing account or
+    /// closed fiscal period refuses the close whole.</summary>
     Task<PosZReport> CloseSessionAsync(string companyId, Guid sessionId, decimal countedCash, string userId, CancellationToken cancellationToken = default);
     /// <summary>Closes a session by denomination count (migration
     /// 138): counted cash is the denomination total, the rows persist
@@ -487,6 +494,14 @@ public interface IPosRepository
     /// them back.</summary>
     Task<PosZReport> CloseSessionWithDenominationsAsync(string companyId, Guid sessionId,
         IReadOnlyList<PosCashDenomination> denominations, string userId, CancellationToken cancellationToken = default);
+    /// <summary>Reverses a shift close (reopen, POS.SESSION.REOPEN):
+    /// the PCL close GL entry is reversed as a linked compensating
+    /// journal and the session returns to Open with its counted /
+    /// expected / variance cleared, in ONE transaction. Refused
+    /// (POS-1003) when the session is not Closed, and POS-1002 when
+    /// another session is already open on the terminal. A mandatory
+    /// reason rides the reversal journal and the closings register.</summary>
+    Task<PosSession> ReopenSessionAsync(string companyId, Guid sessionId, string reason, string userId, CancellationToken cancellationToken = default);
 
     // ---- Settings ---------------------------------------------------------
     Task<PosSettings> GetSettingsAsync(string companyId, CancellationToken cancellationToken = default);

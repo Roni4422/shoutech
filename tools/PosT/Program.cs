@@ -112,7 +112,9 @@ foreach (var (code, name, type) in new[]
 {
     ("131", "Cash", "ASSET"), ("132", "Bank", "ASSET"), ("1201", "Receivable", "ASSET"), ("1203", "Inventory", "ASSET"),
     ("2205", "Output VAT", "LIABILITY"), ("301", "Sales", "REVENUE"), ("302", "Sales Returns", "REVENUE"),
-    ("305", "Sales Discounts", "REVENUE"), ("401", "COGS", "EXPENSE"), ("416", "Card Commission", "EXPENSE")
+    ("305", "Sales Discounts", "REVENUE"), ("306", "Other Income", "REVENUE"),
+    ("401", "COGS", "EXPENSE"), ("416", "Card Commission", "EXPENSE"),
+    ("518", "Miscellaneous Expenses", "EXPENSE"), ("1217", "POS Drawer Clearing", "ASSET")
 })
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
 
@@ -326,6 +328,11 @@ var z = await pos.CloseSessionWithDenominationsAsync(CompanyCode, session.Id, ne
 Check("J3 Z close: kind Z, counted 230 from denominations, variance 30",
     z.ReportKind == PosReportKinds.Z && z.CountedCash == 230m && z.Variance == 30m,
     $"counted={z.CountedCash} var={z.Variance}");
+Check("J3b shift-close GL: overage Dr Cash 30 / Cr Other Income 30 (PCL), journal stamped",
+    !string.IsNullOrWhiteSpace(z.JournalRef)
+    && Scalar($"SELECT COALESCE(SUM(l.debit),0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id=l.account_id JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.source_doc_type='PCL' AND e.source_doc_id='{session.Id:D}' AND e.status=1 AND a.account_code='131'") == 30m
+    && Scalar($"SELECT COALESCE(SUM(l.credit),0) FROM journal_entry_lines l JOIN chart_of_accounts a ON a.account_id=l.account_id JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.source_doc_type='PCL' AND e.source_doc_id='{session.Id:D}' AND e.status=1 AND a.account_code='306'") == 30m,
+    $"journal={z.JournalRef}");
 Check("J4 denomination rows persisted and session closed",
     Scalar($"SELECT COUNT(*) FROM pos_session_denominations WHERE session_id='{session.Id:D}'") == 3
     && (await pos.GetSessionAsync(CompanyCode, session.Id))?.Status == PosSessionStatuses.Closed);

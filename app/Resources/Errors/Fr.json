@@ -401,14 +401,20 @@
   "DATA-4005": {
     "code": "DATA-4005",
     "name": "BalanceImportNotAllowed",
-    "message": "Les soldes et les quantités de stock ne peuvent pas être importés depuis un tableur. Ils ne changent que par des mouvements de stock comptabilisés.",
-    "hint": "Comptabilisez plutôt un document de stock initial ou d'ajustement, ou restaurez un package .stei."
+    "message": "Les soldes et les quantités de stock ne peuvent pas être importés depuis un tableur ni depuis un package de jeu de données à table unique. Ils ne changent que par des mouvements de stock comptabilisés.",
+    "hint": "Comptabilisez plutôt un document de stock initial ou d'ajustement, ou importez un package .stei complet de la société."
   },
   "DATA-4006": {
     "code": "DATA-4006",
     "name": "DocumentImportRequiresPackage",
-    "message": "Les documents et les écritures de journal ne peuvent pas être importés depuis un tableur. Échangez-les sous forme de package de données .stei chiffré.",
-    "hint": "Exportez le jeu de données en package .stei et importez ce package à la place."
+    "message": "Les documents et les écritures de journal ne peuvent pas être importés depuis un tableur ni depuis un package de jeu de données à table unique.",
+    "hint": "Comptabilisez les documents dans ShouTech, ou importez un package .stei complet de la société afin que les en-têtes, les lignes, le journal et les effets de stock arrivent ensemble."
+  },
+  "DATA-4007": {
+    "code": "DATA-4007",
+    "name": "PostingOwnedDatasetImportNotAllowed",
+    "message": "Les données transactionnelles et les soldes ne peuvent pas être importés sous forme de package de jeu de données .stei à table unique, car cela contournerait les moteurs de comptabilisation.",
+    "hint": "Importez un package .stei complet de la société, ou comptabilisez les documents dans ShouTech. Les packages à table unique sont réservés aux données de base."
   },
   "ACC-5018": {
     "code": "ACC-5018",
@@ -1636,6 +1642,12 @@
     "message": "Reservation d'emplacement invalide : {0}",
     "hint": "Nommez un proprietaire, un article stockable et une quantite positive."
   },
+  "INV-6031": {
+    "code": "INV-6031",
+    "name": "MaterialLevelsInvalid",
+    "message": "Les niveaux de stock de l'article sont invalides : {0}",
+    "hint": "Les niveaux ne peuvent pas être négatifs et le maximum ne peut pas être inférieur au minimum, au seuil de commande ou au stock de sécurité."
+  },
   "APR-8701": {
     "code": "APR-8701",
     "name": "ApprovalRequired",
@@ -1707,6 +1719,12 @@
     "name": "PurchaseOrderCancelBlockedByAdvance",
     "message": "La commande d'achat '{0}' ne peut pas être annulée tant qu'une avance fournisseur reste non appliquée.",
     "hint": "Remboursez ou appliquez d'abord l'avance fournisseur, puis annulez la commande."
+  },
+  "PUR-1022": {
+    "code": "PUR-1022",
+    "name": "PurchaseMatchPaymentBlocked",
+    "message": "Le paiement fournisseur '{0}' de {1} {3} dépasse les {2} {3} encore payables sur des factures conformes au contrôle trois voies. Le solde réglerait une facture bloquée, non évaluée ou sans réception.",
+    "hint": "Réévaluez la facture selon la politique actuelle ou obtenez une libération autorisée et auditée avant de payer. Les factures Pass et Warning restent payables."
   },
   "MFG-1013": {
     "code": "MFG-1013",

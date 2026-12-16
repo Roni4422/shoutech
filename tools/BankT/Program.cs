@@ -114,7 +114,7 @@ var cheque = new Cheque
     DueDate = new DateOnly(2026, 12, 17)
 };
 var chequeIds = await cheques.SaveBatchAsync(CompanyCode, new List<Cheque> { cheque }, Portfolio, Actor, new DateOnly(2026, 11, 17));
-await cheques.ClearAsync(CompanyCode, chequeIds[0], new DateOnly(2026, 11, 20), Actor, Bank);
+await cheques.ClearAsync(CompanyCode, chequeIds[0], new DateOnly(2026, 11, 20), Actor, Bank, transitionAuthorized: true);
 
 var ops = new OperationsService(new OperationsRepository("SQLite", cs));
 var bookLines = await ops.GetBankJournalLinesAsync(CompanyCode, Bank);

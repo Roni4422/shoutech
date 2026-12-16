@@ -201,7 +201,7 @@ public sealed class CcListWin : BaseWin
             {
                 Id = center.Id,
                 Code = center.Code,
-                DisplayName = new string(' ', depth * 3) + (string.IsNullOrWhiteSpace(center.NameEn) ? center.NameAr ?? center.Code : center.NameEn),
+                DisplayName = new string(' ', depth * 3) + DisplayNameFor(center),
                 ParentCode = center.ParentId.HasValue && byId.TryGetValue(center.ParentId.Value, out var parent) ? parent.Code : string.Empty,
                 IsGroup = center.IsGroup,
                 IsActive = center.IsActive,
@@ -214,6 +214,19 @@ public sealed class CcListWin : BaseWin
         foreach (var root in roots)
             Visit(root, 0);
         return rows;
+    }
+
+    /// <summary>Arabic UI shows the Arabic name first (the tree
+    /// used to prefer NameEn in every language); other languages
+    /// show NameEn first, each falling back to the other, then code.</summary>
+    private static string DisplayNameFor(CostCenter center)
+    {
+        var arabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
+        var primary = arabic ? center.NameAr : center.NameEn;
+        var fallback = arabic ? center.NameEn : center.NameAr;
+        return !string.IsNullOrWhiteSpace(primary) ? primary
+            : !string.IsNullOrWhiteSpace(fallback) ? fallback
+            : center.Code;
     }
 
     private void OpenCard(string? code, Guid? parentId)

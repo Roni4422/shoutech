@@ -4,6 +4,7 @@ using System.IO;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Data;
 using Microsoft.Win32;
 using ShouTech.App.Services;
@@ -57,6 +58,9 @@ public sealed class PurchaseAttachmentsWin : BaseWin
         foreach(var b in new[]{_upload,_open,_delete,_refresh,_close})bar.Children.Add(b);
         DockPanel.SetDock(bar,Dock.Bottom);root.Children.Add(bar);
         _grid.AutoGenerateColumns=false;_grid.IsReadOnly=true;_grid.CanUserAddRows=false;_grid.ItemsSource=_rows;
+        _grid.SelectionMode=DataGridSelectionMode.Single;_grid.SelectionUnit=DataGridSelectionUnit.FullRow;_grid.AlternationCount=2;
+        _grid.MouseDoubleClick+=async(_,_)=>await OpenAsync();
+        _grid.PreviewKeyDown+=async(_,e)=>{if(e.Key is Key.Enter or Key.Return){e.Handled=true;await OpenAsync();}};
         _grid.Columns.Add(new DataGridTextColumn{Header=T("PurchaseAttachments.FileName"),Binding=new Binding(nameof(AttachmentRow.Name)),Width=new DataGridLength(2,DataGridLengthUnitType.Star)});
         _grid.Columns.Add(new DataGridTextColumn{Header=T("PurchaseAttachments.Size"),Binding=new Binding(nameof(AttachmentRow.Size)),Width=100});
         _grid.Columns.Add(new DataGridTextColumn{Header=T("PurchaseAttachments.UploadedBy"),Binding=new Binding(nameof(AttachmentRow.UploadedBy)),Width=130});

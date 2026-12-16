@@ -27,6 +27,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Search: material/category choice plus the directory search. -->
@@ -64,7 +65,8 @@
                          VerticalContentAlignment="Center"
                          Padding="7,0"
                          Margin="0,0,5,0"
-                         TextChanged="TxtSearch_TextChanged"/>
+                         TextChanged="TxtSearch_TextChanged"
+                         PreviewKeyDown="TxtSearch_PreviewKeyDown"/>
 
                 <Button x:Name="BtnSearch"
                         Grid.Column="2"
@@ -212,5 +214,27 @@
             </Border>
 
         </Grid>
+
+        <!-- Bottom basic buttons (owner defect 2026-12-16: this
+             window had no close/basic buttons at all). -->
+        <Border Grid.Row="2" Padding="8,6"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,1,0,0">
+            <StackPanel Orientation="Horizontal" local:FlowAlign.AlignEnd="True">
+                <Button x:Name="BtnOpen" Content="Open" loc:LocProps.Key="Buttons.Open"
+                        MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
+                        Style="{DynamicResource VisuAccentButtonStyle}" Click="Open_Click"/>
+                <Button x:Name="BtnEdit" Content="Edit" loc:LocProps.Key="Buttons.Edit"
+                        MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
+                        Style="{DynamicResource VisuButtonStyle}" Click="Edit_Click"/>
+                <Button x:Name="BtnRefresh" Content="Refresh" loc:LocProps.Key="Buttons.Refresh"
+                        MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
+                        Style="{DynamicResource VisuButtonStyle}" Click="Refresh_Click"/>
+                <Button x:Name="BtnClose" Content="Close" loc:LocProps.Key="Buttons.Close"
+                        MinWidth="{StaticResource ButtonMinWidth}"
+                        Style="{DynamicResource VisuButtonStyle}" IsCancel="True" Click="Close_Click"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </local:BaseWin>

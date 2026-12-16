@@ -54,15 +54,16 @@
                   PreviewMouseLeftButtonDown="DgResults_PreviewMouseLeftButtonDown"
                   SelectionChanged="DgResults_SelectionChanged"
                   KeyDown="DgResults_KeyDown">
+            <!-- BasedOn the central row style so banding/hover survive;
+                 the selected row carries the central selection brush
+                 (AccentLight was nearly invisible, so the chosen
+                 material row looked unselected). -->
             <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource VisuDataGridRowStyle}">
                     <Style.Triggers>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource AccentLight}"/>
+                            <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-                            <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
                         </Trigger>
                     </Style.Triggers>
                 </Style>

@@ -965,9 +965,25 @@ public sealed class SupBalWin : RptBase
 /// <summary>Supplier ledger statement with base-currency opening and running balances.</summary>
 public sealed class SupStatementWin : RptBase
 {
-    /// <summary>Optional pre-filter (a party code) applied ahead of the
-    /// filter bar's Search value (W1: CstCard's Statement button).</summary>
-    public string? InitialSearch { get; set; }
+    private string? _initialSearch;
+    private bool _initialSearchPending;
+
+    /// <summary>Optional pre-filter (a party code) for the FIRST load
+    /// (W1: CstCard's Statement button / purchases-by-supplier drill).
+    /// It must not override the user's own Search text forever.</summary>
+    public string? InitialSearch
+    {
+        get => _initialSearch;
+        set { _initialSearch = value; _initialSearchPending = !string.IsNullOrWhiteSpace(value); }
+    }
+
+    /// <summary>Re-target an already-open statement window (the
+    /// WindowActivator dedupe would otherwise discard the drill).</summary>
+    public async Task ApplyInitialSearchAsync(string? code)
+    {
+        InitialSearch = code;
+        await RefreshReportAsync();
+    }
 
     protected override RptDef BuildDefinition() => new()
     {
@@ -1002,7 +1018,8 @@ public sealed class SupStatementWin : RptBase
         if (from.Date > to.Date)
             throw new ArgumentException("The start date must not be after the end date.");
 
-        var search = string.IsNullOrWhiteSpace(InitialSearch) ? filters.GetString("Search") : InitialSearch;
+        var search = _initialSearchPending ? InitialSearch : filters.GetString("Search");
+        _initialSearchPending = false;
         var raw = await RptQuery.SupplierStatementAsync(from, to, search, ct);
         var rows = RptWinUtil.Map(raw, BuildDefinition().Columns);
         var openingBySupplier = rows

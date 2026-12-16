@@ -165,6 +165,12 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         _cmbScope.SelectedIndex = 0;
         AddFormField(filters, 0, 0, "DocSearch.Scope", _cmbScope);
         AddFormField(filters, 0, 1, "DocSearch.Search", _txtSearch);
+        // Enter in the search field searches (not only the Search button).
+        _txtSearch.PreviewKeyDown += async (_, e) =>
+        {
+            if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return)
+            { e.Handled = true; _offset = 0; await SearchAsync(); }
+        };
         AddFormField(filters, 0, 2, "DocSearch.Status", _cmbStatus);
         AddFormField(filters, 0, 3, "DocSearch.From", _dtFrom);
         AddFormField(filters, 1, 3, "DocSearch.To", _dtTo);
@@ -172,6 +178,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         body.Children.Add(filters);
 
         _grid.AutoGenerateColumns = false;
+        _grid.SelectionMode = DataGridSelectionMode.Single;
+        _grid.SelectionUnit = DataGridSelectionUnit.FullRow;
         _grid.SelectionChanged += (_, _) => PublishInfoSelection();
         _grid.CanUserAddRows = false;
         _grid.IsReadOnly = true;
@@ -203,6 +211,11 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.Columns.Add(TextCol(nameof(DocRow.DeliveryText), 110));
         _grid.Columns.Add(TextCol(nameof(DocRow.DetailText), 220));
         _grid.MouseDoubleClick += (_, _) => OpenSelected();
+        _grid.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return)
+            { e.Handled = true; OpenSelected(); }
+        };
         Grid.SetRow(_grid, 1);
         body.Children.Add(_grid);
 
@@ -210,6 +223,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         // 103) for the selected document — a read-only history strip
         // under the results grid, filled on demand by the Events button.
         _eventsGrid.AutoGenerateColumns = false;
+        _eventsGrid.SelectionMode = DataGridSelectionMode.Single;
+        _eventsGrid.SelectionUnit = DataGridSelectionUnit.FullRow;
         _eventsGrid.CanUserAddRows = false;
         _eventsGrid.IsReadOnly = true;
         _eventsGrid.AlternationCount = 2;
@@ -402,6 +417,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                     DetailText = doc.Detail
                 });
             }
+            if (_rows.Count > 0) { _grid.SelectedItem = _rows[0]; _grid.ScrollIntoView(_rows[0]); }
             _hasMore = page.HasMore;
             _btnPrev.IsEnabled = _offset > 0;
             _btnNext.IsEnabled = _hasMore;
@@ -675,21 +691,10 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                 if (!AppHost.Permissions.Require(PermCat.Sales.ReturnPost,
                         "SALES", row.DocKind, row.DocId, row.DocNo))
                     return;
-                var reversalId = InvRepo.ReversePostedInvoice(
+                // Re-invoice commission entries generate atomically
+                // inside the reversal document's posting transaction.
+                InvRepo.ReversePostedInvoice(
                     row.DocId, InvDocKind.SalesReturn, input[0], CurrentUserId);
-                // Re-invoice commission entries, fail-soft (InvoiceWin
-                // pattern): a commission failure never breaks reversal.
-                try
-                {
-                    if (AppHost.Commissions is not null)
-                        await AppHost.Commissions.GenerateForInvoiceAsync(
-                            CurrentCompanyCode, reversalId, CurrentUserId);
-                }
-                catch (Exception ex)
-                {
-                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
-                        "DocSearchWin.Reverse.GenerateCommissions");
-                }
             }
             else if (row.Side == CommercialDocSide.Sales &&
                      row.DocKind == CommercialDocKinds.SalesInvoice && AppHost.Orders is not null)

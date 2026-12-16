@@ -684,6 +684,58 @@ public class ManufacturingBuildTests
         Assert.Equal(1000m, PurchaseOrderLineQty(db, docId, "LEAF"));
     }
 
+    [Fact]
+    public async Task Planning_Reorder_UsesProjectedQty_SafetyMaxLot_AndSkipsService()
+    {
+        using var db = await SeededAsync();
+        // A: min 100, safety 120 (effective level), max 200. Free stock
+        // 50 - 20 reserved = 30; PO 100 with 40 received leaves 60
+        // ordered. Projected 90 reaches the level; needed to max = 110.
+        // Gross on-hand (50) or full-PO netting (100) would both give a
+        // different, wrong suggestion.
+        SeedMaterial(db, 1, "OPS-A", "PCS", 1m, null, 0m, minQty: 100m);
+        Exec(db, "UPDATE materials SET safety_stock = 120, max_qty = 200 WHERE material_id = 1;");
+        SeedBalance(db, materialId: 1, qty: 50m, avg: 1m);
+        Exec(db, $"UPDATE material_stock_balances SET reserved_qty = 20 WHERE company_id = '{Company}' AND material_id = 1;");
+        Exec(db, $"""
+            INSERT INTO purchase_documents (company_id, doc_kind, doc_no, doc_date, status)
+            VALUES ('{db.CompanyId:D}', 'PO', 'PO-A', '2026-03-10', 'Posted');
+            INSERT INTO purchase_document_lines (doc_id, line_no, material_id, material_code, description, unit, qty)
+            VALUES ((SELECT doc_id FROM purchase_documents WHERE doc_no = 'PO-A'), 1, 1, 'OPS-A', 'OPS-A', 'PCS', 100);
+            INSERT INTO purchase_documents (company_id, doc_kind, doc_no, doc_date, status)
+            VALUES ('{db.CompanyId:D}', 'RCV', 'RCV-A', '2026-03-11', 'Posted');
+            INSERT INTO purchase_document_lines (doc_id, line_no, material_id, material_code, description, unit, qty)
+            VALUES ((SELECT doc_id FROM purchase_documents WHERE doc_no = 'RCV-A'), 1, 1, 'OPS-A', 'OPS-A', 'PCS', 40);
+            INSERT INTO document_links (company_id, source_doc_kind, source_doc_id, target_doc_kind, target_doc_id)
+            VALUES ('{db.CompanyId:D}', 'PO',
+                    (SELECT doc_id FROM purchase_documents WHERE doc_no = 'PO-A'), 'RCV',
+                    (SELECT doc_id FROM purchase_documents WHERE doc_no = 'RCV-A'));
+            """);
+        // B: service material with a minimum never enters reorder demand.
+        SeedMaterial(db, 2, "OPS-SVC", "PCS", 1m, null, 0m, minQty: 100m);
+        Exec(db, "UPDATE materials SET is_service = 1, is_stocked = 0, item_type = 'Service' WHERE material_id = 2;");
+        // C: planned production covers the level (5 free + 50 planned
+        // against min 10), so no suggestion.
+        SeedMaterial(db, 3, "OPS-C", "PCS", 1m, null, 0m, minQty: 10m);
+        SeedBalance(db, materialId: 3, qty: 5m, avg: 1m);
+        Exec(db, $"""
+            INSERT INTO mfg_orders (id, company_id, doc_no, doc_date, item_code, qty, unit_code, status, produced_qty, is_deleted)
+            VALUES ('{Guid.NewGuid():D}', '{Company}', 9001, '2026-03-10', 'OPS-C', 50, 'PCS', 'Confirmed', 0, 0);
+            """);
+        // D: lot size rounds the needed quantity up (shortfall 10 -> 25).
+        SeedMaterial(db, 4, "OPS-D", "PCS", 1m, null, 0m, minQty: 100m);
+        Exec(db, "UPDATE materials SET lot_size = 25 WHERE material_id = 4;");
+        SeedBalance(db, materialId: 4, qty: 90m, avg: 1m);
+
+        var planning = new PlanningRepository("SQLite", db.ConnectionString);
+        var run = await planning.RunPlanningAsync(Company, Actor);
+
+        Assert.Equal(110m, run.Suggestions.Single(s => s.MaterialCode == "OPS-A").Qty);
+        Assert.DoesNotContain(run.Suggestions, s => s.MaterialCode == "OPS-SVC");
+        Assert.DoesNotContain(run.Suggestions, s => s.MaterialCode == "OPS-C");
+        Assert.Equal(25m, run.Suggestions.Single(s => s.MaterialCode == "OPS-D").Qty);
+    }
+
     // ------------------------------------------------------------------
     // Fixtures + helpers
     // ------------------------------------------------------------------

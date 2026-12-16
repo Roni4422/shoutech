@@ -71,6 +71,11 @@ public abstract class BaseWin : Window
     /// </summary>
     protected virtual bool ButtonMinimumExempt => false;
 
+    /// <summary>Exempts the window from the 50% work-area first-open
+    /// cap. Reserved for wide working surfaces the owner asked to
+    /// open large (chart of accounts, 2026-12-16: "COA small").</summary>
+    protected virtual bool WorkAreaCapExempt => false;
+
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
     protected virtual bool PersistGeometry => true;
 
@@ -232,10 +237,25 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 FocusNextRegion(shift);
             }
+            else if (ctrl && key == Key.W && !alt)
+            {
+                // Windows/Office window-close chord; OnClosing still
+                // runs, so the dirty-cancel confirmation is honored.
+                e.Handled = true;
+                Close();
+            }
             else if (alt && key == Key.X)
             {
                 e.Handled = true;
                 (WpfApp.Current.MainWindow as Window)?.Close();
+            }
+            else if (key == Key.F3 && !shift && !ctrl && !alt)
+            {
+                // F3 quick search (established meaning): same central
+                // table/field search as Ctrl+F, from anywhere in the
+                // window, not only when focus is already in a grid.
+                e.Handled = true;
+                OpenWindowSearch();
             }
             else if (shift && key == Key.F3 && this is not OptWin)
             {
@@ -892,11 +912,11 @@ public abstract class BaseWin : Window
         var bar = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            FlowDirection = FlowDirection,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0),
             Tag = "RecordNavigationBar"
         };
+        FlowAlign.SetLtrContent(bar, true);
         FlowAlign.End(bar);
         if (includeLabel)
         {
@@ -911,9 +931,9 @@ public abstract class BaseWin : Window
             bar.Children.Add(label);
         }
         // One central order in every window: first, previous 10,
-        // previous, number, next, next 10, last. The panel mirrors
-        // as a whole under RTL and each chevron points with the
-        // reading direction.
+        // previous, number, next, next 10, last, physically
+        // left-to-right in every language (see
+        // ApplyRecordNavigationBar).
         bar.Children.Add(CreateNavArrowButton(int.MinValue, navigate));
         bar.Children.Add(CreateNavArrowButton(-10, navigate));
         bar.Children.Add(CreateNavArrowButton(-1, navigate));
@@ -1116,7 +1136,7 @@ public abstract class BaseWin : Window
     /// central NavChevron geometries (single = step 1, double =
     /// step 10, chevron-with-bar = first/last), 22px button,
     /// mirrored with the window direction.</summary>
-    protected Button CreateNavArrowButton(int offset, Action<int> navigate)
+    protected static Button CreateNavArrowButton(int offset, Action<int> navigate)
     {
         var button = new Button { Tag = NavArrowKey(offset), Focusable = true };
         StyleNavArrowButton(button, offset);
@@ -1149,7 +1169,7 @@ public abstract class BaseWin : Window
     /// <summary>Restyles any navigation button (central bar, XAML
     /// card, invoice strip) to the shared arrow shape for the
     /// current direction. Idempotent; safe on every language switch.</summary>
-    protected void StyleNavArrowButton(Button button, int offset)
+    protected static void StyleNavArrowButton(Button button, int offset)
     {
         var key = NavArrowKey(offset);
         button.Tag = key;
@@ -1179,9 +1199,13 @@ public abstract class BaseWin : Window
         {
             RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(Button), 1)
         });
-        // Geometries point right; previous-side arrows point to the
-        // reading start (left in LTR, right in RTL).
-        var pointRight = (offset < 0) == (FlowDirection == FlowDirection.RightToLeft);
+        // Geometries point right. Record-navigation arrows keep
+        // their physical meaning in every language (previous/first
+        // point left, next/last point right, as in Al-Ameen/Phenix):
+        // mirroring the chevrons with RTL made CatWin/MatCard arrows
+        // read opposite to the record movement (owner defect).
+        // Only the strip's position mirrors (reading-direction end).
+        var pointRight = offset > 0;
         path.RenderTransformOrigin = new Point(0.5, 0.5);
         path.RenderTransform = pointRight ? Transform.Identity : new ScaleTransform(-1, 1);
         button.Content = path;
@@ -1242,7 +1266,11 @@ public abstract class BaseWin : Window
 
     private void ApplyRecordNavigationBar(StackPanel panel)
     {
-        panel.FlowDirection = FlowDirection;
+        // Physical left-to-right strip in every language: first,
+        // previous, number, next, last. Mirroring the strip itself
+        // reversed the arrows against their movement; the strip as
+        // a whole still pins to the reading-direction end below.
+        FlowAlign.SetLtrContent(panel, true);
         // Serial group at reading-direction END in every window:
         // right in LTR, left in RTL, live on language switch.
         FlowAlign.End(panel);
@@ -1636,7 +1664,8 @@ public abstract class BaseWin : Window
             // localized UI Automation name, not only buttons/menus.
             if (current is ButtonBase or MenuItem or TextBoxBase or ComboBox
                 or DatePicker or ListBox or TreeView or DataGrid or TabControl
-                or Slider or PasswordBox)
+                or Slider or PasswordBox or CheckBox or RadioButton
+                or ToggleButton or ListView)
             {
                 var existing = AutomationProperties.GetName(current);
                 var generated = current.GetValue(GeneratedAutomationNameProperty) as string;
@@ -1732,37 +1761,72 @@ public abstract class BaseWin : Window
         ApplyLocalizedText();
         ApplyAutomationNames(this);
         ApplyPrimaryButtonConvention();
+        EnsureBottomCloseBar();
         ApplyButtonMinimum();
+        FocusFirstFieldIfUnfocused();
         HookLanguageChanged();
         // Owner rule (2026-11-24): a saved user geometry WINS — the
         // 50% work-area cap is the FIRST-OPEN default only, so the
         // clamp runs solely when no saved geometry was restored.
-        if (!_geometryRestored)
+        if (!_geometryRestored && !WorkAreaCapExempt)
             ClampToWorkArea();
     }
 
     private void AttachGridSearch(DependencyObject root)
     {
-        var ordinal = 0;
-        AttachGridBehaviors(root, this, ref ordinal);
-    }
-
-    private static void AttachGridBehaviors(DependencyObject root, BaseWin owner, ref int ordinal)
-    {
-        if (root is DataGrid grid)
+        // Visual tree alone misses grids on unselected tabs (a
+        // TabControl realizes only the selected tab), so those tables
+        // never got Ctrl+F search, layout persistence, or the Excel
+        // cell contract. Walk the logical tree as well and attach to
+        // every distinct grid exactly once, in encounter order.
+        var grids = new List<DataGrid>();
+        var seen = new HashSet<DataGrid>();
+        CollectGrids(root, grids, seen, visual: true);
+        CollectGrids(root, grids, seen, visual: false);
+        for (var ordinal = 0; ordinal < grids.Count; ordinal++)
         {
+            var grid = grids[ordinal];
             GridSearchBehavior.Attach(grid,
-                $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{owner.GetType().Name}-Grid{ordinal}");
-            GridLayoutBehavior.Attach(grid, owner, ordinal++);
+                $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{GetType().Name}-Grid{ordinal}");
+            GridLayoutBehavior.Attach(grid, this, ordinal);
             // Every grid gets the Excel cell contract + standard
             // right-click menu centrally, not only windows that call
             // GridEngine.ApplyStandard (neighbour audit 2026-12-16).
             ShouTech.App.Interaction.DataGridTableBehavior.SetEnableCellInteraction(grid, true);
             ShouTech.App.Interaction.DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
+            GridSortBehavior.Attach(grid);
+            // Recycling virtualization for every schedule, not only
+            // GridEngine windows: long warehouse/report grids must
+            // scroll without realizing every row.
+            if (grid.ReadLocalValue(DataGrid.EnableRowVirtualizationProperty) ==
+                    DependencyProperty.UnsetValue)
+                grid.EnableRowVirtualization = true;
+            if (grid.ReadLocalValue(DataGrid.EnableColumnVirtualizationProperty) ==
+                    DependencyProperty.UnsetValue)
+                grid.EnableColumnVirtualization = true;
+            VirtualizingPanel.SetIsVirtualizing(grid, true);
+            VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
+            ScrollViewer.SetCanContentScroll(grid, true);
         }
+    }
 
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-            AttachGridBehaviors(VisualTreeHelper.GetChild(root, index), owner, ref ordinal);
+    private static void CollectGrids(
+        DependencyObject root, List<DataGrid> grids, HashSet<DataGrid> seen, bool visual)
+    {
+        if (root is DataGrid grid && seen.Add(grid))
+            grids.Add(grid);
+
+        if (visual)
+        {
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+                CollectGrids(VisualTreeHelper.GetChild(root, index), grids, seen, visual);
+        }
+        else
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(root))
+                if (child is DependencyObject dependency)
+                    CollectGrids(dependency, grids, seen, visual);
+        }
     }
 
     /// <summary>True when WinPref restored a saved geometry for
@@ -1911,6 +1975,75 @@ public abstract class BaseWin : Window
     }
 
     // ================================================================
+    // GUARANTEED BOTTOM CLOSE (all-menus audit 2026-12-16)
+    //
+    // Owner live-run finding: some windows (every RptBase report,
+    // BarWin, BcdDesWin, JrnWin, ...) shipped with no Close button
+    // and no basic bottom bar. Microsoft dialog/window guidance:
+    // every window carries a visible, reachable close affordance in
+    // its bottom command area, Esc cancels modal windows, and the
+    // caption X is never the only way out. Centrally: if no button
+    // already closes/cancels the window, one localized Close button
+    // joins the bottom-most action panel; a window with no action
+    // panel gets a bottom command bar wrapped under its content.
+    // ================================================================
+
+    /// <summary>True for an action key whose verb closes the window
+    /// (Common.Close, Common.Cancel, ...). Pure seam for tests.</summary>
+    internal static bool IsCloseActionKey(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return false;
+        var dot = key.LastIndexOf('.');
+        var segment = dot >= 0 ? key[(dot + 1)..] : key;
+        return segment is "Close" or "Cancel";
+    }
+
+    // Microsoft form guidance: a window opens with keyboard focus on
+    // its first input, not nowhere (Tab then starts mid-form). Only
+    // when nothing claimed focus yet, so windows that focus a field
+    // or grid themselves in their own Loaded handler still win --
+    // theirs runs after this base handler.
+    private void FocusFirstFieldIfUnfocused()
+    {
+        try
+        {
+            if (Keyboard.FocusedElement is FrameworkElement focused
+                && focused != this && IsDescendantOf(focused, this))
+                return;
+            if (Content is not DependencyObject content)
+                return;
+            UIElement? first = null;
+            var pending = new Stack<DependencyObject>();
+            pending.Push(content);
+            while (pending.Count > 0 && first == null)
+            {
+                var current = pending.Pop();
+                if (current is TextBoxBase or ComboBox or DatePicker
+                        or DataGrid or PasswordBox
+                    && current is UIElement input
+                    && input.Focusable && input.IsEnabled && input.IsVisible)
+                    first = input;
+                else
+                {
+                    var children = LogicalTreeHelper.GetChildren(current)
+                        .OfType<DependencyObject>().ToList();
+                    for (var i = children.Count - 1; i >= 0; i--)
+                        pending.Push(children[i]);
+                }
+            }
+            first?.Focus();
+            if (first is TextBox box)
+                box.SelectAll();
+        }
+        catch (Exception exFocus)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed,
+                exFocus, "BaseWin.FocusFirstFieldIfUnfocused");
+        }
+    }
+
+    // ================================================================
     // BUTTON-MINIMUM CONVENTION (owner directive 2026-12-01,
     // docs/BUTTON_MINIMUM_STUDY.md)
     //
@@ -1928,8 +2061,11 @@ public abstract class BaseWin : Window
 
     private static readonly string[] EssentialSegmentPriority =
     {
-        "Post", "Save", "New", "Add", "Create", "Delete", "Print",
-        "Collect", "Approve", "Close", "Cancel", "OK", "Refresh",
+        // Close/Cancel rank directly after Save/Post: the owner
+        // found warehouse windows with no visible close button
+        // because overflow buried it behind More (2026-12-16).
+        "Post", "Save", "Close", "Cancel", "New", "Add", "Create",
+        "Delete", "Print", "Collect", "Approve", "OK", "Refresh",
         "Search", "Edit", "Open"
     };
 
@@ -1950,6 +2086,107 @@ public abstract class BaseWin : Window
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exMin, "BaseWin.ApplyButtonMinimum");
         }
+    }
+
+
+    // ================================================================
+    // BOTTOM CLOSE-BAR GUARANTEE (owner defect 2026-12-16: warehouse
+    // menu windows "almost all do not work, no close/basic buttons,
+    // chaos"). Button-minimum only capped bars that already existed;
+    // a window that shipped without a Close/Cancel button (every
+    // RptBase report, material directory, barcode create/design, ...)
+    // stayed without one. Centrally: if no visible Close/Cancel/OK
+    // action exists anywhere in the window, wrap the content and add
+    // a bottom command bar carrying Close (Esc = IsCancel). Windows
+    // that already have one keep theirs untouched, except Esc is
+    // wired to it when nothing else claims IsCancel. Exempt:
+    // surfaces whose buttons ARE the interface
+    // (ButtonMinimumExempt, e.g. POS touch screen).
+    // ================================================================
+
+    private Button? _centralCloseButton;
+    private bool _ensuringCloseBar;
+
+    private void EnsureBottomCloseBar()
+    {
+        if (_ensuringCloseBar || ButtonMinimumExempt)
+            return;
+        try
+        {
+            var buttons = new List<Button>();
+            CollectButtons(this, buttons);
+            var existing = buttons.FirstOrDefault(IsCloseAction);
+            if (existing != null)
+            {
+                // Esc only ever closes: never wire it to an OK
+                // button, whose click may save/confirm.
+                if (!buttons.Any(b => b.IsCancel)
+                    && PrimarySegment(existing) is "Close" or "Cancel")
+                    existing.IsCancel = true;
+                return;
+            }
+            if (Content is not UIElement content)
+                return;
+
+            _ensuringCloseBar = true;
+            try
+            {
+                Content = null;
+                var close = new Button
+                {
+                    Content = T("Common.Close"),
+                    Tag = "Common.Close",
+                    MinWidth = VisuId.ButtonMinWidth,
+                    MinHeight = VisuId.ControlHeight,
+                    Padding = new Thickness(14, 0, 14, 0),
+                    IsCancel = true
+                };
+                close.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                close.Click += (_, _) => Close();
+                _centralCloseButton = close;
+
+                var bar = new StackPanel { Orientation = Orientation.Horizontal };
+                FlowAlign.End(bar);
+                bar.Children.Add(close);
+                var host = new Border
+                {
+                    Child = bar,
+                    BorderThickness = new Thickness(0, 1, 0, 0),
+                    Padding = new Thickness(8, 6, 8, 6)
+                };
+                host.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+                host.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+
+                var root = new Grid();
+                root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                Grid.SetRow(content, 0);
+                Grid.SetRow(host, 1);
+                root.Children.Add(content);
+                root.Children.Add(host);
+                Content = root;
+            }
+            finally
+            {
+                _ensuringCloseBar = false;
+            }
+        }
+        catch (Exception exClose)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exClose, "BaseWin.EnsureBottomCloseBar");
+        }
+    }
+
+    private static bool IsCloseAction(Button button)
+    {
+        if (button.Visibility != Visibility.Visible)
+            return false;
+        var segment = PrimarySegment(button);
+        if (segment is "Close" or "Cancel" or "OK")
+            return true;
+        // Code-built windows that never stored a key: fall back to
+        // the control name every card family already uses.
+        return button.Name is "BtnClose" or "CloseBtn" or "BtnCancel" or "BtnOk";
     }
 
     private void MinimizePanel(Panel panel)
@@ -2193,6 +2430,11 @@ public abstract class BaseWin : Window
             ApplyLocalizedText();
             ApplyAutomationNames(this);
             RelocalizeOverflowMenus();
+            if (_centralCloseButton != null)
+            {
+                _centralCloseButton.Content = T("Common.Close");
+                AutomationProperties.SetName(_centralCloseButton, T("Common.Close"));
+            }
             OnLanguageChanged();
         }));
         loc.LanguageChanged += _langHandler;

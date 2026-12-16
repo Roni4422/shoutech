@@ -146,6 +146,35 @@ public interface IChequeRepository
     /// failure rolls the whole bounce back. Company isolation is
     /// re-checked inside the transaction.</summary>
     Task BounceAtomicAsync(string companyId, Cheque cheque, ChequeBouncePlan plan, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Executes a collect/clear, endorse or cancel transition
+    /// atomically in ONE transaction (the bounce twin): status CAS
+    /// (expected -> target, transition fields persisted), the GL
+    /// effect (planned entries through GlPosting, and/or the issue
+    /// entry reversal — for cancel the shared-entry decision is
+    /// re-read inside the transaction), and the audit row. Any
+    /// failure rolls the whole transition back. Company isolation and
+    /// transition legality are re-checked inside the transaction.</summary>
+    Task TransitionAtomicAsync(string companyId, Cheque cheque, ChequeTransitionPlan plan, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Three-way-match payment guard (PUR-1022) for a batch
+    /// of outgoing cheques, checked BEFORE any GL is posted: a cheque
+    /// debiting the supplier payable account (or a supplier's GL
+    /// account) may not exceed that supplier's eligible
+    /// (Pass/Warning/released) payable room. Non-supplier cheques and
+    /// an explicitly disabled policy pass untouched.</summary>
+    Task EnsureChequePaymentsAllowedAsync(string companyId, IReadOnlyList<Cheque> cheques, CancellationToken cancellationToken = default);
+
+    /// <summary>Same guard for endorsing a received cheque to a
+    /// supplier account: endorsement is payment to that supplier.</summary>
+    Task EnsureChequeEndorsementAllowedAsync(string companyId, Cheque cheque, string endorsedToAccountCode, CancellationToken cancellationToken = default);
+
+    /// <summary>Same guard re-checked when an outgoing supplier
+    /// cheque clears: the bank pays out at clearance, so a cheque
+    /// issued while eligible must not clear after its invoice became
+    /// Blocked. The cheque itself is excluded from the outstanding
+    /// commitments it is measured against.</summary>
+    Task EnsureChequeClearanceAllowedAsync(string companyId, Cheque cheque, CancellationToken cancellationToken = default);
 }
 
 // ---- merged from src/Domain/Interfaces/IBudgetRepository.cs ----

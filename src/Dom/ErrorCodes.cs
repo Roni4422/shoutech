@@ -73,6 +73,7 @@ public static class ErrorCodes
     public const string ImportPermissionDenied = "DATA-4004";
     public const string BalanceImportNotAllowed = "DATA-4005";
     public const string DocumentImportRequiresPackage = "DATA-4006";
+    public const string PostingOwnedDatasetImportNotAllowed = "DATA-4007";
 
     // ---- ACC 5000-5999 -------------------------------------------------
     public const string JournalNotBalanced = "ACC-5001";
@@ -190,6 +191,9 @@ public static class ErrorCodes
     // (no owner, non-positive quantity, storage unavailable).
     public const string BinReserved = "INV-6029";
     public const string BinReservationInvalid = "INV-6030";
+    // Material replenishment levels invalid (negative level, or
+    // maximum below the effective reorder level).
+    public const string MaterialLevelsInvalid = "INV-6031";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";
@@ -342,6 +346,10 @@ public static class ErrorCodes
     public const string SupplierAdvanceInvalid = "PUR-1019";
     public const string SupplierAdvanceRefundExceedsAvailable = "PUR-1020";
     public const string PurchaseOrderCancelBlockedByAdvance = "PUR-1021";
+    // Three-way-match payment guard: a supplier payment voucher or
+    // cheque that would settle a Blocked / unevaluated / no-receipt
+    // invoice (allocation alone was already guarded in RecRp).
+    public const string PurchaseMatchPaymentBlocked = "PUR-1022";
 
     // ---- DSG 8101-8199 (designer template files, reduce services phase)
     // Encrypted proprietary design files (.strd/.stid/.stld): the file

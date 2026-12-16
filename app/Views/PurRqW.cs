@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -28,6 +29,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
     private readonly DatePicker _requiredBy=new();
     private readonly ComboBox _requestType=new();
     private readonly DataGrid _lines=new(),_approvals=new();
+    private LookupSuggest<MatRepo.MatLookupRec>? _materialSuggest;
     private readonly ObservableCollection<LineVm> _lineRows=new();
     private readonly ObservableCollection<ApprovalVm> _approvalRows=new();
     private readonly TextBlock _status=new();
@@ -72,6 +74,21 @@ public sealed class PurchaseRequisitionWin : BaseWin
         // status line stay visible regardless.
         var bodyScroll=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
         root.Children.Add(bodyScroll);Content=root;ApplyLocalizedText();
+        // Approvals are a read-only decision list: full-row colour,
+        // no add/delete rows (ConfigureGrid is the entry policy).
+        _approvals.IsReadOnly=true;_approvals.CanUserAddRows=false;_approvals.CanUserDeleteRows=false;
+        _approvals.SelectionMode=DataGridSelectionMode.Single;_approvals.SelectionUnit=DataGridSelectionUnit.FullRow;
+        // Enter on supplier id/name opens the supplier search window
+        // and fills both fields (raw typed ids were the only route).
+        foreach(var supplierField in new[]{_supplierId,_supplierName})
+            supplierField.PreviewKeyDown+=(_,e)=>{if(e.Key is Key.Enter or Key.Return){e.Handled=true;PickSupplier();}};
+        // Material code cell: type to search, Enter/unique match fills
+        // the line; none/multiple opens the material search window.
+        _lines.PreparingCellForEdit+=AttachMaterialSuggestions;
+        _lines.CellEditEnding+=(_,e)=>{
+            if(e.Row.Item is LineVm line&&e.Column is DataGridTextColumn col&&col.Binding is Binding binding&&binding.Path?.Path==nameof(LineVm.MaterialCode))
+                ResolveMaterial(line);
+        };
     }
     private static void RelocalizeLabels(DependencyObject parent)
     {
@@ -179,6 +196,39 @@ public sealed class PurchaseRequisitionWin : BaseWin
     private CommercialDocumentDraft BuildDraft(){var currency=_currency.Text.Trim().ToUpperInvariant();if(!decimal.TryParse(_rate.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var rate)||rate<=0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));var lines=_lineRows.Where(x=>!string.IsNullOrWhiteSpace(x.Description)).Select((x,i)=>new CommercialLineDraft(ParseLong(x.MaterialId),x.MaterialCode,x.Description,x.Unit,ParseDecimal(x.Quantity),ParseDecimal(x.EstimatedPrice),0,0,ParseLong(_warehouse.Text),i+1)).ToArray();if(lines.Length==0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));DateOnly? requiredBy=_requiredBy.SelectedDate is { } day?DateOnly.FromDateTime(day):null;var department=string.IsNullOrWhiteSpace(_department.Text)?null:_department.Text.Trim();return new(_companyId,CommercialDocKinds.PurchaseRequisition,_storedNumber,DateOnly.FromDateTime(_date.SelectedDate??DateTime.Today),null,null,ParseLong(_warehouse.Text),currency,rate,_notes.Text,lines,DeliveryDate:requiredBy,RequiredByDate:requiredBy,RequestType:SelectedRequestType(),Department:department);}
     private async Task SaveAsync(){if(!AppHost.Permissions.Has("PUR.REQ.EDIT")){MessageBox.Show(this,T("PurchaseRequisition.PermissionDenied"),Title);return;}try{var draft=BuildDraft();if(_documentId is null){_documentId=await AppHost.PurchaseRequisitions!.CreateDraftAsync(draft,CurrentUserId);var saved=await AppHost.Orders!.FindByIdAsync(CommercialDocSide.Purchase,_documentId.Value);if(saved is not null){_storedNumber=LangDirSv.WesternDigits(saved.DocNo);_number.Text=_storedNumber;}}else await AppHost.PurchaseRequisitions!.UpdateDraftAsync(_companyId,_documentId.Value,draft,CurrentUserId);_status.Text=T("PurchaseRequisition.Saved");_attachments.IsEnabled=_documentId is not null;WarnDirty=false;_editSnapshot=CaptureEditState();}catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}}
     private async Task LoadAsync()=>await FetchTypedNumberAsync(LangDirSv.WesternDigits(_number.Text.Trim()));
+    private void PickSupplier()
+    {
+        var query=string.IsNullOrWhiteSpace(_supplierName.Text)?_supplierId.Text.Trim():_supplierName.Text.Trim();
+        var picked=PartySearchWin.ShowPicker(this,PartyKinds.Supplier,query);
+        if(picked is null)return;
+        _supplierId.Text=picked.LedgerId.ToString(CultureInfo.InvariantCulture);
+        _supplierName.Text=string.Equals(App.CurrentLanguageCode,"ar",StringComparison.OrdinalIgnoreCase)&&!string.IsNullOrWhiteSpace(picked.NameAr)?picked.NameAr:picked.NameEn;
+    }
+    private void AttachMaterialSuggestions(object? sender,DataGridPreparingCellForEditEventArgs e)
+    {
+        if(e.Column is not DataGridBoundColumn bound||bound.Binding is not Binding binding||binding.Path?.Path!=nameof(LineVm.MaterialCode)||e.EditingElement is not TextBox editor||e.Row.Item is not LineVm line)return;
+        _materialSuggest?.Detach();
+        _materialSuggest=new LookupSuggest<MatRepo.MatLookupRec>(
+            editor,
+            query=>Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(()=>MatRepo.SearchLookup(query,8)),
+            material=>$"{material.Name}  |  {material.Code}  |  {material.Gtin}",
+            selected=>{line.MaterialCode=selected.Code;editor.Text=selected.Code;ResolveMaterial(line);_lines.Items.Refresh();_lines.SelectedItem=line;_lines.ScrollIntoView(line);},
+            query=>ContextSearch.Material(this,query,picked=>{
+                line.MaterialCode=picked[0].Code;line.Description=picked[0].Name;editor.Text=picked[0].Code;
+                ResolveMaterial(line);_lines.Items.Refresh();_lines.SelectedItem=line;_lines.ScrollIntoView(line);
+            }));
+    }
+    private void ResolveMaterial(LineVm line)
+    {
+        if(string.IsNullOrWhiteSpace(line.MaterialCode))return;
+        var match=TaxSvc.MatchMaterial(line.MaterialCode.Trim(),TaxSvc.GetDefaultProgramCode(),_date.SelectedDate??DateTime.Today);
+        if(match is not {Kind:TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial}){line.MaterialId="";return;}
+        line.MaterialId=match.Id.ToString(CultureInfo.InvariantCulture);
+        line.MaterialCode=match.Code;
+        if(string.IsNullOrWhiteSpace(line.Description))line.Description=match.Name;
+        if(string.IsNullOrWhiteSpace(line.Unit))line.Unit=match.Unit;
+        if(ParseDecimal(line.EstimatedPrice)<=0m)line.EstimatedPrice=match.Price.ToString(CultureInfo.InvariantCulture);
+    }
     private void OpenAttachments()
     {
         if (_documentId is not long documentId || _companyId == Guid.Empty)

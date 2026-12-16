@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
 using ShouTech.Application.Services;
@@ -187,6 +188,29 @@ public sealed class AssetWin : BaseWin
         AddFormField(_labels, editor, 13, 0, "Assets.AcquisitionAccount", _acquisitionAccount);
         AddFormField(_labels, editor, 14, 0, "Assets.DisposalProceeds", _disposalProceeds);
         AddFormField(_labels, editor, 15, 0, "Assets.DisposalAccount", _disposalAccount);
+        // Enter in the code field searches the register: a matching
+        // asset row is selected/highlighted and loaded; no match
+        // leaves the typed code for a new asset.
+        _code.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Return))
+                return;
+            var query = _code.Text.Trim();
+            if (query.Length == 0)
+                return;
+            var match = _assets.FirstOrDefault(a =>
+                    string.Equals(a.Code, query, StringComparison.OrdinalIgnoreCase))
+                ?? _assets.FirstOrDefault(a =>
+                    LookupSearch.MatchScore($"{a.Code} {a.Name}", query, a.Code) > 0);
+            if (match == null)
+                return;
+            e.Handled = true;
+            _grid.SelectedItem = match;
+            _grid.ScrollIntoView(match);
+            if (_grid.Columns.Count > 0)
+                _grid.CurrentCell = new DataGridCellInfo(match, _grid.Columns[0]);
+            _grid.Focus();
+        };
         _accumulated.IsReadOnly = true;
         _bookValue.IsReadOnly = true;
         _method.ItemsSource = DepreciationMethods.All;

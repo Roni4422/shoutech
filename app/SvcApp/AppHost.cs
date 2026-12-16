@@ -183,7 +183,7 @@ namespace ShouTech.App.Services
             });
             services.AddScoped<CrmService>(sp => {
                 var db = GetCompanyDb(sp);
-                return new CrmService(new CrmRepository(db.Provider, db.Connection));
+                return new CrmService(new CrmRepository(db.Provider, db.Connection), Permissions.Has);
             });
             services.AddScoped<WarrantyService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -205,7 +205,7 @@ namespace ShouTech.App.Services
             });
             services.AddScoped<HrService>(sp => {
                 var db = GetCompanyDb(sp);
-                return new HrService(new HrRepository(db.Provider, db.Connection));
+                return new HrService(new HrRepository(db.Provider, db.Connection), Permissions.Has);
             });
             services.AddScoped<PosService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -233,7 +233,7 @@ namespace ShouTech.App.Services
             });
             services.AddScoped<MfgOrderService>(sp => {
                 var db = GetCompanyDb(sp);
-                return new MfgOrderService(new MfgOrderRepository(db.Provider, db.Connection));
+                return new MfgOrderService(new MfgOrderRepository(db.Provider, db.Connection), Permissions.Has);
             });
             services.AddScoped<BomService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -249,19 +249,11 @@ namespace ShouTech.App.Services
             });
             services.AddScoped<OrderService>(sp => {
                 var db = GetCompanyDb(sp);
-                var orders = new OrderService(
+                // Commissions generate inside the posting transactions
+                // themselves; no post-commit hook to wire (or lose).
+                return new OrderService(
                     new OrderDocumentRepository(db.Provider, db.Connection),
                     new CommercialDocumentRepository(db.Provider, db.Connection), Permissions.Has);
-                orders.CommissionHook = async (companyKey, docId, userId, cancellationToken) => {
-                    try {
-                        await sp.GetRequiredService<CommService>()
-                            .GenerateForInvoiceAsync(companyKey, docId, userId, cancellationToken);
-                    }
-                    catch (Exception ex) {
-                        Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AppHost.CommissionHook");
-                    }
-                };
-                return orders;
             });
             services.AddScoped<PurchaseRequisitionWorkflowService>(sp => {
                 var db = GetCompanyDb(sp);
@@ -388,19 +380,19 @@ namespace ShouTech.App.Services
             Journal = CreateJournalService();
             Budgets = CreatePhase3Service((provider, connection) => new BudgetService(new BudgetRepository(provider, connection), Permissions.Has), "Budgets");
             Quality = CreatePhase3Service((provider, connection) => new QualityService(new QualityRepository(provider, connection)), "Quality");
-            Crm = CreatePhase3Service((provider, connection) => new CrmService(new CrmRepository(provider, connection)), "CRM");
+            Crm = CreatePhase3Service((provider, connection) => new CrmService(new CrmRepository(provider, connection), Permissions.Has), "CRM");
             Warranties = CreatePhase3Service((provider, connection) => new WarrantyService(provider, connection), "Warranties");
             Commissions = CreatePhase3Service((provider, connection) => new CommService(new CommRepository(provider, connection), JournalStore), "Commissions");
             Contracts = CreatePhase3Service((provider, connection) => new ContractService(new ContractRepository(provider, connection)), "Contracts");
             Recurring = CreatePhase3Service((provider, connection) => new RecurService(new RecurRepository(provider, connection), new CommercialDocumentRepository(provider, connection), new OrderDocumentRepository(provider, connection)), "Recurring Sales");
-            Hr = CreatePhase3Service((provider, connection) => new HrService(new HrRepository(provider, connection)), "HR");
+            Hr = CreatePhase3Service((provider, connection) => new HrService(new HrRepository(provider, connection), Permissions.Has), "HR");
             Pos = CreatePhase3Service((provider, connection) => new PosService(new PosRepository(provider, connection), Permissions.Has), "POS");
             Projects = CreatePhase3Service((provider, connection) => new ProjectService(new ProjectRepository(provider, connection)), "Projects");
             Assets = CreatePhase3Service((provider, connection) => new AssetService(new AssetRepository(provider, connection), Permissions.Has), "Fixed Assets");
             Reconciliation = CreatePhase3Service((provider, connection) => new ReconciliationService(new ReconciliationRepository(provider, connection)), "Payment Reconciliation");
             MasterCards = CreatePhase3Service((provider, connection) => new MasterCardService(new MasterCardRepository(provider, connection)), "Master Cards");
             Cheques = CreatePhase3Service((provider, connection) => new ChequeService(new ChequeRepository(provider, connection), JournalStore), "Cheques");
-            Manufacturing = CreatePhase3Service((provider, connection) => new MfgOrderService(new MfgOrderRepository(provider, connection)), "Manufacturing Orders");
+            Manufacturing = CreatePhase3Service((provider, connection) => new MfgOrderService(new MfgOrderRepository(provider, connection), Permissions.Has), "Manufacturing Orders");
             Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection)), "Bills of Materials");
             MfgOps = CreatePhase3Service((provider, connection) => new MfgOpsService(new MfgOpsRepository(provider, connection)), "Manufacturing Operations");
             Planning = CreatePhase3Service((provider, connection) => new PlanningService(new PlanningRepository(provider, connection)), "Manufacturing Planning");
@@ -523,17 +515,17 @@ namespace ShouTech.App.Services
                 Journal = CreateJournalService();
                 Budgets = CreatePhase3Service((provider, connection) => new BudgetService(new BudgetRepository(provider, connection), Permissions.Has), "Budgets");
                 Quality = CreatePhase3Service((provider, connection) => new QualityService(new QualityRepository(provider, connection)), "Quality");
-                Crm = CreatePhase3Service((provider, connection) => new CrmService(new CrmRepository(provider, connection)), "CRM");
+                Crm = CreatePhase3Service((provider, connection) => new CrmService(new CrmRepository(provider, connection), Permissions.Has), "CRM");
             Warranties = CreatePhase3Service((provider, connection) => new WarrantyService(provider, connection), "Warranties");
             Commissions = CreatePhase3Service((provider, connection) => new CommService(new CommRepository(provider, connection), JournalStore), "Commissions");
             Contracts = CreatePhase3Service((provider, connection) => new ContractService(new ContractRepository(provider, connection)), "Contracts");
             Recurring = CreatePhase3Service((provider, connection) => new RecurService(new RecurRepository(provider, connection), new CommercialDocumentRepository(provider, connection), new OrderDocumentRepository(provider, connection)), "Recurring Sales");
-            Hr = CreatePhase3Service((provider, connection) => new HrService(new HrRepository(provider, connection)), "HR");
+            Hr = CreatePhase3Service((provider, connection) => new HrService(new HrRepository(provider, connection), Permissions.Has), "HR");
             Pos = CreatePhase3Service((provider, connection) => new PosService(new PosRepository(provider, connection), Permissions.Has), "POS");
                 Projects = CreatePhase3Service((provider, connection) => new ProjectService(new ProjectRepository(provider, connection)), "Projects");
                 Assets = CreatePhase3Service((provider, connection) => new AssetService(new AssetRepository(provider, connection), Permissions.Has), "Fixed Assets");
                 Reconciliation = CreatePhase3Service((provider, connection) => new ReconciliationService(new ReconciliationRepository(provider, connection)), "Payment Reconciliation");
-                Manufacturing = CreatePhase3Service((provider, connection) => new MfgOrderService(new MfgOrderRepository(provider, connection)), "Manufacturing Orders");
+                Manufacturing = CreatePhase3Service((provider, connection) => new MfgOrderService(new MfgOrderRepository(provider, connection), Permissions.Has), "Manufacturing Orders");
                 Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection)), "Bills of Materials");
                 MfgOps = CreatePhase3Service((provider, connection) => new MfgOpsService(new MfgOpsRepository(provider, connection)), "Manufacturing Operations");
                 Planning = CreatePhase3Service((provider, connection) => new PlanningService(new PlanningRepository(provider, connection)), "Manufacturing Planning");
@@ -748,32 +740,11 @@ namespace ShouTech.App.Services
             }
         }
 
-        /// <summary>
-        /// OrderService factory with the Phase 09 commission hook wired:
-        /// after a chain sales invoice posts, commission entries are
-        /// generated through CommService. FAIL-SOFT by design — the hook
-        /// catches and reports every failure itself, because a commission
-        /// problem must never break invoice posting.
-        /// </summary>
+        /// <summary>OrderService factory. Sales commissions generate
+        /// inside the posting transactions, so no hook is wired here.</summary>
         private static OrderService CreateOrderService(string provider, string connection)
-        {
-            var orders = new OrderService(
-                new OrderDocumentRepository(provider, connection),
+            => new(new OrderDocumentRepository(provider, connection),
                 new CommercialDocumentRepository(provider, connection), Permissions.Has);
-            orders.CommissionHook = async (companyKey, docId, userId, cancellationToken) =>
-            {
-                try
-                {
-                    if (Commissions is not null)
-                        await Commissions.GenerateForInvoiceAsync(companyKey, docId, userId, cancellationToken);
-                }
-                catch (System.Exception ex)
-                {
-                    Errors.Report(ErrorCodes.WindowOperationFailed, ex, "AppHost.CommissionHook");
-                }
-            };
-            return orders;
-        }
 
         /// <summary>
         /// Shared factory for the Phase 3 module services (Projects, Fixed

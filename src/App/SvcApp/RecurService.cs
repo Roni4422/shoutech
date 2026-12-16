@@ -28,7 +28,9 @@ namespace ShouTech.Application.Services;
 ///
 /// AUTO-POST goes through the normal post path
 /// (<see cref="ICommercialDocumentRepository.PostSalesAsync"/>), so every
-/// posting guard — credit, pricing, approval policy — applies unchanged.
+/// posting guard — credit, pricing, approval policy — applies unchanged,
+/// and sales commissions generate atomically inside that posting
+/// transaction (a recurring invoice earns exactly like a manual one).
 /// A failed post leaves the draft in place and records the failure on the
 /// run and on the schedule's last-run status; nothing fails silently.
 ///

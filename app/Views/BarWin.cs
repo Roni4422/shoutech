@@ -1,5 +1,7 @@
 using System;
+using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -29,6 +31,19 @@ public sealed class BarWin : BaseWin
     private readonly Button _btnPrint = new();
     private readonly Button _btnPick = new();
     private readonly Button _btnSave = new();
+    private readonly Button _btnAddSchedule = new();
+    // Essential print schedule (owner 2026-12-16): queue many
+    // materials/copies, then print the whole schedule at once.
+    public sealed class PrintRow
+    {
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Barcode { get; set; } = string.Empty;
+        public string Price { get; set; } = string.Empty;
+        public int Copies { get; set; } = 1;
+    }
+    private readonly ObservableCollection<PrintRow> _schedule = new();
+    private readonly DataGrid _scheduleGrid = new();
 
     // The material the barcode/price belong to (set by the picker; a typed
     // code is re-resolved at save time so the save never targets a stale pick).
@@ -61,12 +76,21 @@ public sealed class BarWin : BaseWin
         // 1. Toolbar
         var toolbar = new WrapPanel { Margin = new Thickness(0) };
         FlowAlign.End(toolbar);
-        StyleButton(_btnPick, T("Invoice.FindMaterial"));
-        StyleButton(_btnGen, T("Common.New"));
-        StyleButton(_btnSave, T("BarcodeTool.SaveToMaterial"));
-        StyleButton(_btnPrint, T("BarcodeTool.Print"));
+        StyleButton(_btnPick, "Invoice.FindMaterial");
+        StyleButton(_btnGen, "Common.New");
+        StyleButton(_btnSave, "BarcodeTool.SaveToMaterial");
+        StyleButton(_btnPrint, "BarcodeTool.Print");
+        StyleButton(_btnAddSchedule, "BarcodeTool.AddToSchedule");
 
         _btnPick.Click += (_, _) => PickMaterial();
+        _txtItemCode.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.F9)
+            {
+                e.Handled = true;
+                PickMaterial();
+            }
+        };
         _btnSave.Click += (_, _) => SaveToMaterial();
         _btnPrint.Click += (_, _) => PrintCopies();
         _btnGen.Click += (_, _) =>
@@ -83,6 +107,8 @@ public sealed class BarWin : BaseWin
         toolbar.Children.Add(_btnGen);
         toolbar.Children.Add(_btnSave);
         toolbar.Children.Add(_btnPrint);
+        toolbar.Children.Add(_btnAddSchedule);
+        _btnAddSchedule.Click += (_, _) => AddToSchedule();
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
         {
@@ -94,6 +120,26 @@ public sealed class BarWin : BaseWin
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(actionBar, Dock.Bottom);
         root.Children.Add(actionBar);
+
+        // Print schedule table (essential): docked above the
+        // bottom command bar, full width from the window edge.
+        _scheduleGrid.AutoGenerateColumns = false;
+        _scheduleGrid.CanUserAddRows = false;
+        _scheduleGrid.CanUserDeleteRows = true;
+        _scheduleGrid.IsReadOnly = false;
+        _scheduleGrid.Height = 130;
+        _scheduleGrid.Margin = new Thickness(0, 8, 0, 0);
+        _scheduleGrid.ItemsSource = _schedule;
+        _scheduleGrid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
+        _scheduleGrid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
+        _scheduleGrid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
+        _scheduleGrid.Columns.Add(new DataGridTextColumn { Header = T("Invoice.Col.Code"), Binding = new System.Windows.Data.Binding(nameof(PrintRow.Code)), Width = 110 });
+        _scheduleGrid.Columns.Add(new DataGridTextColumn { Header = T("MatCard.Name"), Binding = new System.Windows.Data.Binding(nameof(PrintRow.Name)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
+        _scheduleGrid.Columns.Add(new DataGridTextColumn { Header = T("BarcodeTool.Value"), Binding = new System.Windows.Data.Binding(nameof(PrintRow.Barcode)), Width = 150 });
+        _scheduleGrid.Columns.Add(new DataGridTextColumn { Header = T("Invoice.Col.SalePrice"), Binding = new System.Windows.Data.Binding(nameof(PrintRow.Price)), Width = 90 });
+        _scheduleGrid.Columns.Add(new DataGridTextColumn { Header = T("BarcodeTool.Copies"), Binding = new System.Windows.Data.Binding(nameof(PrintRow.Copies)), Width = 80 });
+        DockPanel.SetDock(_scheduleGrid, Dock.Bottom);
+        root.Children.Add(_scheduleGrid);
 
         // 2. Main split layout
         var splitGrid = new Grid();
@@ -117,6 +163,15 @@ public sealed class BarWin : BaseWin
         AddFormElement(formPanel, 6, 0, _chkIncludePrice);
         AddFormField(formPanel, 7, 0, "BarcodeTool.Copies", _txtCopies);
 
+        // Enter in the material code/name field searches/opens
+        // the material search (owner directive 2026-12-16).
+        foreach (var field in new[] { _txtItemCode, _txtItemName })
+            field.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Enter) return;
+                e.Handled = true;
+                PickMaterial();
+            };
         _txtItemName.TextChanged += (_, _) => UpdatePreview();
         _txtBarcode.TextChanged += (_, _) => UpdatePreview();
         _txtPrice.TextChanged += (_, _) => UpdatePreview();
@@ -263,17 +318,14 @@ public sealed class BarWin : BaseWin
 
         try
         {
-            var full = MatRepo.LoadById(id.Value, includeChildren: true);
-            if (full is null)
+            if (!MatRepo.SaveBarcode(id.Value,
+                    string.IsNullOrWhiteSpace(_txtBarcode.Text) ? null : _txtBarcode.Text.Trim(), price))
             {
                 ShowWarn("Cards.NotFound");
                 return;
             }
-            full.Unit1Barcode = string.IsNullOrWhiteSpace(_txtBarcode.Text) ? null : _txtBarcode.Text.Trim();
-            full.PriceRetail = price;
-            MatRepo.Save(full, isNew: false);
-            _materialId = full.Id;
-            _pickedCode = full.Code;
+            _materialId = id.Value;
+            _pickedCode = code;
             ShowInfo("BarcodeTool.SavedToMaterial");
         }
         catch (Exception ex)
@@ -309,8 +361,41 @@ public sealed class BarWin : BaseWin
     // Printing
     // ------------------------------------------------------------------
 
+    private void AddToSchedule()
+    {
+        var barcode = (_txtBarcode.Text ?? string.Empty).Trim();
+        if (barcode.Length == 0)
+        {
+            MessageBox.Show(this, T("Messages.InvalidInput"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        _ = int.TryParse(_txtCopies.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var copies);
+        _schedule.Add(new PrintRow
+        {
+            Code = _txtItemCode.Text.Trim(),
+            Name = _txtItemName.Text.Trim(),
+            Barcode = barcode,
+            Price = _chkIncludePrice.IsChecked == true ? _txtPrice.Text.Trim() : string.Empty,
+            Copies = Math.Clamp(copies, 1, 500)
+        });
+        _scheduleGrid.SelectedItem = _schedule[^1];
+        _scheduleGrid.ScrollIntoView(_schedule[^1]);
+    }
+
     private void PrintCopies()
     {
+        if (_schedule.Count > 0)
+        {
+            var printedSchedule = BarcodeLabelPrinter.PrintSchedule(
+                this, T("BarcodeTool.Print"),
+                _schedule.Select(r => (r.Name, r.Barcode,
+                    string.IsNullOrWhiteSpace(r.Price) ? null : r.Price,
+                    r.Copies, (LabelStyle?)null)).ToList());
+            if (printedSchedule)
+                MessageBox.Show(this, T("BarcodeTool.PrintSuccess"), T("BarcodeTool.Print"),
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         var code = (_txtBarcode.Text ?? string.Empty).Trim();
         if (code.Length == 0)
         {

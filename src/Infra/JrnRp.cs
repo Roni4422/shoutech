@@ -905,6 +905,7 @@ public sealed partial class JournalRepository : IJournalRepository
             // entry INSIDE this transaction — credit for a customer, debit
             // for a supplier — linked back to this journal entry so the
             // shared reversal core can mirror it symmetrically.
+            var hasPartyLink = false;
             if (PartyLedger.TableExists(connection, transaction, _provider, "voucher_party_links"))
             {
                 string? linkCompany = null, linkKind = null, linkDocKind = null, linkDocNo = null, linkCurrency = null;
@@ -942,6 +943,7 @@ public sealed partial class JournalRepository : IJournalRepository
 
                 if (linkCompany is not null && linkKind is not null && linkAmount > 0)
                 {
+                    hasPartyLink = true;
                     await using (var companyCheck = CreateCommand(connection, transaction,
                         "SELECT company_id FROM companies WHERE company_code = @code"))
                     {
@@ -1059,6 +1061,21 @@ public sealed partial class JournalRepository : IJournalRepository
                         controlCredit = Convert.ToDecimal(controlReader.GetValue(3), CultureInfo.InvariantCulture);
                     }
 
+                    // Three-way-match payment guard (PUR-1022): a
+                    // supplier payment voucher puts cash in the
+                    // supplier's hands before any allocation exists,
+                    // so allocation-time blocking alone was bypassed
+                    // by paying first. Refuse, inside this posting
+                    // transaction, any amount beyond the supplier's
+                    // eligible (Pass/Warning/released) payable room.
+                    // Advances are exempt: prepayment asset, guarded
+                    // when applied to an invoice.
+                    if (linkDocKind == "PAY" && linkKind == "S" && !linkIsAdvance)
+                        PurchaseMatchPaymentGuard.EnsureSupplierPaymentAllowed(
+                            connection, transaction, _provider,
+                            linkCompany, companyId, linkParty, linkAmount,
+                            linkCurrency ?? entryCurrency, linkDocNo ?? sourceDocumentNumber ?? "PAY");
+
                     var controlAmount = linkKind == "S" ? controlDebit : controlCredit;
                     var wrongSideAmount = linkKind == "S" ? controlCredit : controlDebit;
                     var voucherAmount = linkKind == "S" ? totalDebit : totalCredit;
@@ -1086,6 +1103,52 @@ public sealed partial class JournalRepository : IJournalRepository
                             : linkIsAdvance ? "Supplier advance" : "Cash voucher settlement",
                         journalEntryId.ToString("D"),
                         exchangeRate: entryRate);
+                }
+            }
+
+            // Anonymous supplier payment (PUR-1022): a PAY voucher
+            // with no party link that still debits the payable
+            // account pays *some* supplier while naming none, so the
+            // three-way-match block cannot be verified — fail closed
+            // while the policy is enabled. PAY vouchers debiting
+            // expense/bank accounts (rent, salaries) are untouched.
+            if (!hasPartyLink && sourceSeries == "PAY")
+            {
+                var payableCodes = new List<string> { GlAccounts.Payable };
+                var roleCode = GlPosting.TryResolveAccountCodeByRole(
+                    connection, transaction, _provider, companyId, GlPosting.Roles.Payable);
+                if (!string.IsNullOrWhiteSpace(roleCode)
+                    && !payableCodes.Contains(roleCode.Trim(), StringComparer.OrdinalIgnoreCase))
+                    payableCodes.Add(roleCode.Trim());
+                decimal payableDebit;
+                await using (var payable = CreateCommand(connection, transaction, $"""
+                    SELECT COALESCE(SUM(l.debit), 0)
+                    FROM journal_entry_lines l
+                    INNER JOIN chart_of_accounts a
+                        ON a.account_id = l.account_id AND a.company_id = @company
+                    WHERE l.journal_entry_id = @journal
+                      AND a.account_code IN ({string.Join(", ", payableCodes.Select((_, i) => "@payable" + i))})
+                    """))
+                {
+                    Add(payable, "@company", FormatGuid(companyId));
+                    Add(payable, "@journal", FormatGuid(journalEntryId));
+                    for (var i = 0; i < payableCodes.Count; i++)
+                        Add(payable, "@payable" + i, payableCodes[i]);
+                    payableDebit = Convert.ToDecimal(
+                        await payable.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+                        CultureInfo.InvariantCulture);
+                }
+                if (payableDebit > 0.005m)
+                {
+                    var companyCode = PartyLedger.ResolveCompanyCode(
+                        connection, transaction, _provider, companyId.ToString("D"));
+                    if (PurchaseMatchPaymentGuard.PolicyEnabled(
+                            connection, transaction, _provider, companyCode))
+                        throw new AppError(ErrorCodes.PurchaseMatchPaymentBlocked,
+                            $"Payment voucher '{sourceDocumentNumber}' debits the supplier payable account by {payableDebit:N2} {entryCurrency} without naming a supplier, so the three-way-match payment block cannot be verified. Link the voucher to its supplier before posting.",
+                            sourceDocumentNumber ?? "PAY",
+                            payableDebit.ToString("N2", CultureInfo.InvariantCulture),
+                            "0", entryCurrency);
                 }
             }
 

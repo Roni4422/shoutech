@@ -512,6 +512,9 @@ internal static class SteiSvc
             throw new ArgumentException("A dataset key and table name are required.");
         if (rows.Count == 0 || fields.Count == 0)
             throw new InvalidOperationException("The selected dataset has no exportable records.");
+        // Symmetric with the import gate: never mint a single-table
+        // package of posting-owned data that import must refuse.
+        DataExchangeGuard.RequireSingleTableImportAllowed(datasetKey, tableName, "STEI dataset export");
 
         var provider = DatabaseRuntime.GetProvider();
         var manifest = BuildManifest(provider);
@@ -934,6 +937,18 @@ internal static class SteiSvc
         if (!simulation && enforceImportGate)
             DataExchangeGuard.RequireImportPermission(
                 expectedDatasetKey == null ? "STEI full package" : $"STEI dataset package '{expectedDatasetKey}'");
+        // Posting ownership (DATA-4007): a single-table dataset package
+        // inserts rows directly, with none of the companion tables a
+        // posting needs (lines, journal, stock movements/balances), so
+        // only master-data tables may land this way — checked against
+        // the allowlist here, in the engine, so no caller can bypass it
+        // by naming a transactional table directly. Full-package import
+        // and backup restore (expectedDatasetKey == null) carry every
+        // companion table in one transaction and are unaffected. A
+        // simulation of a refused import refuses too, rather than
+        // reporting that it would succeed.
+        if (expectedDatasetKey != null)
+            DataExchangeGuard.RequireSingleTableImportAllowed(expectedDatasetKey, expectedTableName);
         var container = await ReadContainerAsync(inputPath, ct, allowTemporaryExtension);
         var manifest = container.Manifest;
         ValidateManifest(manifest);
@@ -1074,12 +1089,34 @@ internal static class SteiSvc
                 droppedForeignRows += before - packageAttachments.Count;
             }
         }
-        else
+        var strippedEngineColumns = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (expectedDatasetKey != null)
         {
-            foreach (var rows in tables.Values)
-                foreach (var row in rows)
+            foreach (var pair in tables)
+            {
+                // Engine-owned balance columns on a master table (a
+                // material's qty_on_hand/avg_cost, a party's opening-
+                // balance marker, ...) are stripped, never written:
+                // they change only through posting, and a single-table
+                // package carries no journal/stock facts to justify
+                // them. The stripped names are reported in the result
+                // message and the import audit row. A full package
+                // keeps them — its companion tables land with them.
+                var engineColumns = DataExchangeGuard.EngineOwnedColumnsByTable
+                    .TryGetValue(pair.Key, out var cols) ? cols : [];
+                foreach (var row in pair.Value)
+                {
                     foreach (var column in row.Keys.Where(IsSecretColumn).ToList())
                         row[column] = RedactedValue;
+                    foreach (var column in row.Keys
+                                 .Where(k => engineColumns.Contains(k, StringComparer.OrdinalIgnoreCase))
+                                 .ToList())
+                    {
+                        row.Remove(column);
+                        strippedEngineColumns.Add(pair.Key + "." + column);
+                    }
+                }
+            }
         }
 
         // Restore-drill hook: the caller measures the decrypted package
@@ -1149,6 +1186,8 @@ internal static class SteiSvc
                 simMessage += $" Legacy tables skipped (dropped by the current schema): {string.Join(", ", skippedLegacyTables)}.";
             if (skippedExcludedTables.Count > 0)
                 simMessage += $" Identity/engine tables skipped (never imported): {string.Join(", ", skippedExcludedTables)}.";
+            if (strippedEngineColumns.Count > 0)
+                simMessage += $" Engine-owned balance columns stripped (never imported): {string.Join(", ", strippedEngineColumns)}.";
             return new SteiResult(!partialSim, partialSim, total, failedRows, tables.Count, failedTables, errors, simMessage);
         }
 
@@ -1419,11 +1458,13 @@ internal static class SteiSvc
             message += $" Identity/engine tables skipped (never imported): {string.Join(", ", skippedExcludedTables)}.";
         if (droppedForeignRows > 0)
             message += $" {droppedForeignRows} foreign-company row(s)/attachment(s) in the package were dropped, not imported.";
+        if (strippedEngineColumns.Count > 0)
+            message += $" Engine-owned balance columns stripped (never imported): {string.Join(", ", strippedEngineColumns)}.";
         // Step 10 (DX-06): durable security-audit row for every import —
         // who, which package scope, honest counts, legacy skips.
         if (writeImportAudit)
         await DataExchangeGuard.WriteImportAuditAsync(
-            $"operation={(expectedDatasetKey == null ? "STEI full package" : $"STEI dataset package '{expectedDatasetKey}'")} | sourceCompany={manifest.SourceCompanyCode} | tables={tables.Count} | inserted={(partial ? 0 : insertedRows)} | skippedDuplicates={skippedDuplicates} | failedRows={failedRows} | failedTables={failedTables} | legacySkipped={(skippedLegacyTables.Count == 0 ? "-" : string.Join(", ", skippedLegacyTables))} | excludedSkipped={(skippedExcludedTables.Count == 0 ? "-" : string.Join(", ", skippedExcludedTables))} | droppedForeign={droppedForeignRows} | partial={partial}");
+            $"operation={(expectedDatasetKey == null ? "STEI full package" : $"STEI dataset package '{expectedDatasetKey}'")} | sourceCompany={manifest.SourceCompanyCode} | tables={tables.Count} | inserted={(partial ? 0 : insertedRows)} | skippedDuplicates={skippedDuplicates} | failedRows={failedRows} | failedTables={failedTables} | legacySkipped={(skippedLegacyTables.Count == 0 ? "-" : string.Join(", ", skippedLegacyTables))} | excludedSkipped={(skippedExcludedTables.Count == 0 ? "-" : string.Join(", ", skippedExcludedTables))} | droppedForeign={droppedForeignRows} | strippedEngineColumns={(strippedEngineColumns.Count == 0 ? "-" : string.Join(", ", strippedEngineColumns))} | partial={partial}");
         // Rows reports rows actually inserted by THIS import (0 when the
         // transaction rolled back) — never the package's row count.
         return new SteiResult(!partial, partial, partial ? 0 : insertedRows, failedRows, tables.Count, failedTables, errors, message, skippedDuplicates);

@@ -29,7 +29,7 @@ public sealed class JrnWin : BaseWin
 
     // Voucher family: purpose verbs stay visible, the rest overflow.
     protected override string[]? EssentialActionKeys => new[]
-        { "Common.New", "Common.Save", "Vouchers.Post", "Vouchers.Reverse", "Invoice.Print" };
+        { "Common.New", "Common.Save", "Vouchers.Post", "Vouchers.Reverse", "Common.Close" };
 
     private readonly JournalService _journal;
     private readonly JournalRepository _store;
@@ -60,6 +60,7 @@ public sealed class JrnWin : BaseWin
     private readonly Button _btnAddLine = new();
     private readonly Button _btnRemoveLine = new();
     private readonly Button _btnAutoBal = new();
+    private readonly Button _btnClose = new();
 
     private readonly TextBlock _lblTotDr = new();
     private readonly TextBlock _lblTotCr = new();
@@ -132,6 +133,7 @@ public sealed class JrnWin : BaseWin
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
         StyleButton(_btnAutoBal, "Vouchers.AutoBalance");
+        StyleButton(_btnClose, "Common.Close");
 
         // Options -> Warnings: confirm when the voucher date
         // change moves the equivalence rate.
@@ -180,8 +182,9 @@ public sealed class JrnWin : BaseWin
             }
         };
         _btnAutoBal.Click += (_, _) => AutoBalance();
+        _btnClose.Click += (_, _) => Close();
 
-        foreach (var b in new[] { _btnNew, _btnLoad, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnAddLine, _btnRemoveLine, _btnAutoBal })
+        foreach (var b in new[] { _btnNew, _btnLoad, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnAddLine, _btnRemoveLine, _btnAutoBal, _btnClose })
             toolbar.Children.Add(b);
 
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.

@@ -36,6 +36,7 @@ public sealed class BnkCard : BaseWin
     private readonly Button _btnNew = new();
     private readonly Button _btnSave = new();
     private readonly Button _btnDelete = new();
+    private readonly Button _btnClose = new();
 
     private Guid? _loadedId;
     private CardSerialNavigator<Bank>? _nav;
@@ -101,13 +102,15 @@ public sealed class BnkCard : BaseWin
         StyleButton(_btnNew, "Common.New");
         StyleButton(_btnSave, "Common.Save");
         StyleButton(_btnDelete, "Common.Delete");
+        StyleButton(_btnClose, "Common.Close");
 
         _btnLoad.Click += async (_, _) => await LoadByCodeAsync(_txtCode.Text.Trim());
         _btnNew.Click += (_, _) => ResetCard();
         _btnSave.Click += async (_, _) => await SaveAsync();
         _btnDelete.Click += async (_, _) => await DeleteAsync();
+        _btnClose.Click += (_, _) => Close();
 
-        foreach (var b in new[] { _btnLoad, _btnNew, _btnSave, _btnDelete })
+        foreach (var b in new[] { _btnLoad, _btnNew, _btnSave, _btnDelete, _btnClose })
             toolbar.Children.Add(b);
 
         var actionBar = new Border

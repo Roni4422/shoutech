@@ -31,10 +31,15 @@ public static class LookupSearch
                 || ch == '\u0640')
                 continue;
 
+            // Arabic-Indic and Eastern Arabic digits fold to Western
+            // digits: stored codes/barcodes are Western (owner rule),
+            // so a search typed with Arabic digits must still match.
             var normalized = ch switch
             {
                 '\u0622' or '\u0623' or '\u0625' or '\u0671' => '\u0627',
                 '\u0649' => '\u064A',
+                >= '\u0660' and <= '\u0669' => (char)('0' + (ch - '\u0660')),
+                >= '\u06F0' and <= '\u06F9' => (char)('0' + (ch - '\u06F0')),
                 _ => char.ToLowerInvariant(ch)
             };
 

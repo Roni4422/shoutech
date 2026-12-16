@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
+using System.Windows.Input;
 using ShouTech.App.Configuration;
 using ShouTech.App.Interaction;
 using ShouTech.App.Reporting;
@@ -41,6 +42,11 @@ public abstract class RptBase : BaseWin
     // from the entry windows they summarize.
     protected override string? ScheduleTintName => "Silver";
 
+    // Report family bottom bar: Refresh/Search/Print/Close always stay
+    // visible; Columns/Export (and any report extra) overflow first.
+    protected override string[]? EssentialActionKeys => new[]
+        { "Common.Refresh", "Common.Search", "Common.Print", "Common.Close" };
+
     private static readonly ConcurrentDictionary<string, CompositeFormat> StatusFormats = new(StringComparer.Ordinal);
     private readonly Grid _root = new();
     // Report filter scheme: ONE 3-pair form grid for every report — side
@@ -55,6 +61,8 @@ public abstract class RptBase : BaseWin
     private readonly Button _columns = new();
     private readonly Button _export = new();
     private readonly Button _print = new();
+    private readonly Button _search = new();
+    private readonly Button _close = new();
     private readonly Border _filterHost = new();
     private readonly TabControl _tabs = new();
     private readonly TabItem _reportTab = new();
@@ -65,6 +73,7 @@ public abstract class RptBase : BaseWin
     private readonly Dictionary<string, Control> _filterControls = new(StringComparer.Ordinal);
     private RptDef? _def;
     private RptData? _data;
+    private string? _highlightValue;
     private List<RptCol> _activeColumns = new();
 
     /// <summary>Builds the static definition (columns + filters) of the report.</summary>
@@ -181,7 +190,21 @@ public abstract class RptBase : BaseWin
         _print.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _print.Margin = new Thickness(8, 0, 0, 0);
         _print.Click += OnPrintClick;
-        foreach (var button in new[] { _refresh, _columns, _export, _print })
+        _search.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+        _search.Margin = new Thickness(8, 0, 0, 0);
+        _search.Tag = "Common.Search";
+        _search.Click += (_, _) => OpenGridSearch();
+        _close.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+        _close.Margin = new Thickness(8, 0, 0, 0);
+        _close.Tag = "Common.Close";
+        _close.IsCancel = true;
+        _close.Click += (_, _) => Close();
+        _refresh.Tag = "Common.Refresh";
+        _columns.Tag = "Common.Columns";
+        _export.Tag = "Common.Export";
+        _print.Tag = "Common.Print";
+        _refresh.IsDefault = true;
+        foreach (var button in new[] { _refresh, _columns, _export, _print, _search, _close })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         foreach (var action in BuildExtraActions())
         {
@@ -200,6 +223,7 @@ public abstract class RptBase : BaseWin
                 }
                 finally { extra.IsEnabled = true; }
             };
+            extra.Tag = action.LabelKey;
             _extraButtons.Add((extra, action.LabelKey));
         }
 
@@ -209,11 +233,14 @@ public abstract class RptBase : BaseWin
         Grid.SetColumn(_title, 0);
         heading.Children.Add(_title);
         toolbar.Children.Add(_refresh);
+        toolbar.Children.Add(_search);
         foreach (var (extra, _) in _extraButtons)
             toolbar.Children.Add(extra);
         toolbar.Children.Add(_columns);
         toolbar.Children.Add(_export);
         toolbar.Children.Add(_print);
+        toolbar.Children.Add(_search);
+        toolbar.Children.Add(_close);
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
 
@@ -275,12 +302,16 @@ public abstract class RptBase : BaseWin
         _grid.CanUserResizeColumns = true;
         _grid.CanUserReorderColumns = true;
         _grid.CanUserSortColumns = true;
-        _grid.SelectionMode = DataGridSelectionMode.Single;
-        _grid.SelectionUnit = DataGridSelectionUnit.FullRow;
         // Excel-like grids (owner spec item 1): numbered row
         // headers on every report grid — one central switch here
         // covers all 71 RptBase-derived report windows.
         GridEngine.ApplyStandard(_grid, "TableSurfaceBrush", "TableAlternateRowBrush");
+        // ApplyStandard is the entry-grid (cell) policy; a report is a
+        // read-only list, so restore full-row selection AFTER it or the
+        // selected row never takes the TableSelectedBrush row colour
+        // and SelectedRow/extra actions (GRNI approve) see no row.
+        _grid.SelectionMode = DataGridSelectionMode.Single;
+        _grid.SelectionUnit = DataGridSelectionUnit.FullRow;
         _grid.AlternationCount = 2;
         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
@@ -293,8 +324,75 @@ public abstract class RptBase : BaseWin
             if (SelectedRow is { } row)
                 OnRowDrill(row);
         };
+        // Enter opens/drills the selected row (read-only grid Enter
+        // bubbles here from the central behavior); with no selection
+        // it jumps to the first row instead of doing nothing.
+        _grid.KeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter)
+                return;
+            e.Handled = true;
+            if (SelectedRow is { } row)
+                OnRowDrill(row);
+            else
+                JumpToFirstRow();
+        };
         _grid.EnableRowVirtualization = true;
         _grid.EnableColumnVirtualization = true;
+        // Totals follow the rows actually shown: central grid search
+        // filtering must re-total, not leave full-report sums under
+        // a filtered table.
+        ((System.Collections.Specialized.INotifyCollectionChanged)_grid.Items)
+            .CollectionChanged += (_, _) => RenderTotals();
+    }
+
+    private void JumpToFirstRow()
+    {
+        if (_grid.Items.Count == 0)
+            return;
+        _grid.SelectedIndex = 0;
+        _grid.ScrollIntoView(_grid.Items[0]);
+        if (_grid.Columns.Count > 0)
+            _grid.CurrentCell = new DataGridCellInfo(_grid.Items[0], _grid.Columns[0]);
+        _grid.Focus();
+    }
+
+    /// <summary>Enter in a material filter first jumps to the best
+    /// matching row already in the table (material list / price
+    /// list); only when nothing matches does the caller open the
+    /// material search window.</summary>
+    private bool TryJumpToMaterial(string query)
+    {
+        if (string.IsNullOrWhiteSpace(query) || _grid.Items.Count == 0)
+            return false;
+        object? best = null;
+        var bestScore = 0;
+        foreach (var item in _grid.Items)
+        {
+            if (item is not IReadOnlyDictionary<string, object?> row)
+                continue;
+            var text = string.Join(" ", row.Values
+                .Select(value => Convert.ToString(value, CultureInfo.InvariantCulture)));
+            var code = row.TryGetValue("Code", out var codeValue)
+                ? Convert.ToString(codeValue, CultureInfo.InvariantCulture)
+                : row.TryGetValue("MaterialCode", out var materialCode)
+                    ? Convert.ToString(materialCode, CultureInfo.InvariantCulture)
+                    : null;
+            var score = LookupSearch.MatchScore(text, query.Trim(), code);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = item;
+            }
+        }
+        if (best is null || bestScore == 0)
+            return false;
+        _grid.SelectedItem = best;
+        _grid.ScrollIntoView(best);
+        if (_grid.Columns.Count > 0)
+            _grid.CurrentCell = new DataGridCellInfo(best, _grid.Columns[0]);
+        _grid.Focus();
+        return true;
     }
 
     // ------------------------------------------------------------------
@@ -362,15 +460,35 @@ public abstract class RptBase : BaseWin
                     ToolTip = T("Inventory.SearchMaterial")
                 };
                 lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                lookup.Click += (_, _) =>
+                void PickAndShow()
                 {
                     var material = SerWin.PickMaterial(this, materialFilter.Text);
                     if (material == null)
                         return;
-
-                    var name = material.Name;
-                    materialFilter.Text = $"{material.Code} - {name}";
+                    materialFilter.Text = $"{material.Code} - {material.Name}";
                     materialFilter.Tag = material.Code;
+                    _highlightValue = material.Code;
+                    _ = RefreshAndSelectFirstAsync();
+                }
+                lookup.Click += (_, _) => PickAndShow();
+                // Enter in the material search field must search/open
+                // (owner directive 2026-12-16), not fall through to
+                // the default Refresh with unresolved free text:
+                // open the material search on the typed text, place
+                // the pick, and re-run the report on it. Cancelling
+                // the picker still searches the typed text.
+                materialFilter.PreviewKeyDown += async (_, e) =>
+                {
+                    if (e.Key != System.Windows.Input.Key.Enter)
+                        return;
+                    e.Handled = true;
+                    var picked = SerWin.PickMaterial(this, materialFilter.Text);
+                    if (picked != null)
+                    {
+                        materialFilter.Text = $"{picked.Code} - {picked.Name}";
+                        materialFilter.Tag = picked.Code;
+                    }
+                    await RefreshAsync();
                 };
                 var picker = new DockPanel();
                 DockPanel.SetDock(lookup, Dock.Right);
@@ -379,8 +497,25 @@ public abstract class RptBase : BaseWin
                 filterCell = picker;
             }
 
+            if (flt.Kind != RptFltKind.Material)
+            {
+                // Enter in any other filter runs the search and
+                // jumps to the first row.
+                input.PreviewKeyDown += async (_, e) =>
+                {
+                    if (e.Key != System.Windows.Input.Key.Enter)
+                        return;
+                    if (input is ComboBox { IsDropDownOpen: true })
+                        return;
+                    e.Handled = true;
+                    await RefreshAsync();
+                    JumpToFirstRow();
+                };
+            }
+
             AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
+            AttachFilterEnter(input, flt.Kind == RptFltKind.Material);
             index++;
         }
     }
@@ -431,6 +566,76 @@ public abstract class RptBase : BaseWin
     // ------------------------------------------------------------------
     // Data + columns
     // ------------------------------------------------------------------
+
+    /// <summary>Enter in any filter field runs the report (owner
+    /// search rule: Enter searches, it is never dead). A material
+    /// filter with no picked material yet opens the material search
+    /// window instead; picking there refreshes and highlights the
+    /// first matching row.</summary>
+    private void AttachFilterEnter(Control input, bool isMaterial)
+    {
+        input.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (System.Windows.Input.Key.Enter or System.Windows.Input.Key.Return))
+                return;
+            if (input is ComboBox combo && combo.IsDropDownOpen)
+                return; // Enter picks the highlighted choice first.
+            e.Handled = true;
+            if (isMaterial && input is TextBox materialBox && materialBox.Tag is null
+                && !string.IsNullOrWhiteSpace(materialBox.Text))
+            {
+                var material = SerWin.PickMaterial(this, materialBox.Text);
+                if (material == null)
+                    return;
+                materialBox.Text = $"{material.Code} - {material.Name}";
+                materialBox.Tag = material.Code;
+                _highlightValue = material.Code;
+            }
+            _ = RefreshAndSelectFirstAsync();
+        };
+    }
+
+    private async Task RefreshAndSelectFirstAsync()
+    {
+        await RefreshAsync();
+        SelectFirstRow();
+    }
+
+    /// <summary>Moves to and highlights (selected-row color) the
+    /// first result row after a search/refresh, so the found row is
+    /// visible without hunting through the schedule.</summary>
+    private void SelectFirstRow()
+    {
+        if (_grid.Items.Count == 0)
+            return;
+        // A searched/picked value (e.g. material code) wins over the
+        // first row: move to and highlight its row by row colour.
+        if (!string.IsNullOrWhiteSpace(_highlightValue) && _data is not null)
+        {
+            var match = _data.Rows.FirstOrDefault(row => row.Values.Any(value =>
+                string.Equals(Convert.ToString(value, CultureInfo.InvariantCulture),
+                    _highlightValue, StringComparison.OrdinalIgnoreCase)));
+            if (match is not null)
+            {
+                _grid.SelectedItem = match;
+                _grid.ScrollIntoView(match);
+                if (_grid.Columns.Count > 0)
+                    _grid.CurrentCell = new DataGridCellInfo(match, _grid.Columns[0]);
+                return;
+            }
+        }
+        var first = _grid.Items[0];
+        _grid.SelectedItem = first;
+        _grid.ScrollIntoView(first);
+        if (_grid.Columns.Count > 0)
+            _grid.CurrentCell = new DataGridCellInfo(first, _grid.Columns[0]);
+    }
+
+    private void OpenGridSearch()
+    {
+        _tabs.SelectedItem = _reportTab;
+        GridSearchBehavior.OpenSearch(_grid);
+    }
 
     private async Task RefreshAsync()
     {
@@ -528,6 +733,25 @@ public abstract class RptBase : BaseWin
 
     private Dictionary<string, bool> _visibility = new(StringComparer.Ordinal);
     private List<RptCol> _orderedAll = new();
+
+    private async Task RefreshAndSelectAsync(string code)
+    {
+        await RefreshAsync();
+        if (_data == null || string.IsNullOrWhiteSpace(code))
+            return;
+        var row = _data.Rows.FirstOrDefault(r => r.Values.Any(v =>
+            string.Equals(Convert.ToString(v, CultureInfo.InvariantCulture),
+                code, StringComparison.OrdinalIgnoreCase)));
+        if (row == null)
+            return;
+        _grid.SelectedItem = row;
+        _grid.ScrollIntoView(row);
+        var column = _grid.Columns.FirstOrDefault(
+            c => c.Visibility == Visibility.Visible);
+        if (column != null)
+            _grid.CurrentCell = new DataGridCellInfo(row, column);
+        _grid.Focus();
+    }
 
     private void BindGrid()
     {
@@ -660,16 +884,24 @@ public abstract class RptBase : BaseWin
         }
         else if (AllowComputedTotals && _data.Rows.Count > 0)
         {
-            // No totals supplied by the report: compute them from the bound
-            // rows for numeric columns only. Non-numeric or heterogeneous
-            // values are skipped cell-by-cell, never guessed.
+            // No totals supplied by the report: compute them from the
+            // rows the grid currently shows (central Ctrl+F search may
+            // have filtered them) for numeric columns only.
+            // Non-numeric or heterogeneous values are skipped
+            // cell-by-cell, never guessed.
+            var visibleRows = _grid.Items.Cast<object>()
+                .OfType<System.Collections.Generic.IReadOnlyDictionary<string, object?>>()
+                .ToList();
+            var sourceRows = visibleRows.Count > 0 || _grid.Items.Count == 0
+                ? visibleRows
+                : _data.Rows.Cast<System.Collections.Generic.IReadOnlyDictionary<string, object?>>().ToList();
             foreach (var col in _orderedAll)
             {
                 if (!_visibility.GetValueOrDefault(col.Key) || !RptRend.IsNumeric(col.Type))
                     continue;
                 decimal sum = 0;
                 var any = false;
-                foreach (var row in _data.Rows)
+                foreach (var row in sourceRows)
                 {
                     if (row.TryGetValue(col.Key, out var v) && v != null &&
                         decimal.TryParse(Convert.ToString(v, CultureInfo.InvariantCulture),
@@ -838,6 +1070,8 @@ public abstract class RptBase : BaseWin
         _columns.Content = T("Common.Columns");
         _export.Content = T("Common.Export");
         _print.Content = T("Common.Print");
+        _search.Content = T("Common.Search");
+        _close.Content = T("Common.Close");
         foreach (var (extra, labelKey) in _extraButtons)
             extra.Content = T(labelKey);
         _reportTab.Header = T("Analysis.ReportTab");

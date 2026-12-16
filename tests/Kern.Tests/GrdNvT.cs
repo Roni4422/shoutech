@@ -283,6 +283,32 @@ namespace Kern.Tests
             Assert.Equal(new[] { "x\ny", "", "z" }, parsed[1]);
         }
 
+        [Theory]
+        [InlineData("Code", new[] { "Code" }, new[] { false })]
+        [InlineData("[MaterialCode]", new[] { "MaterialCode" }, new[] { true })]
+        [InlineData("Values[Name]", new[] { "Values", "Name" }, new[] { false, true })]
+        [InlineData("Customer.Name", new[] { "Customer", "Name" }, new[] { false, false })]
+        [InlineData("Lines[0].Qty", new[] { "Lines", "0", "Qty" }, new[] { false, true, false })]
+        public void BindingPath_ParsesPropertyAndIndexerSegments(
+            string path, string[] names, bool[] indexers)
+        {
+            var segments = GridBindingPath.Parse(path);
+            Assert.Equal(names.Length, segments.Count);
+            for (var i = 0; i < names.Length; i++)
+            {
+                Assert.Equal(names[i], segments[i].Name);
+                Assert.Equal(indexers[i], segments[i].IsIndexer);
+            }
+        }
+
+        [Fact]
+        public void BindingPath_EmptyAndMalformedYieldNoSegments()
+        {
+            Assert.Empty(GridBindingPath.Parse(null));
+            Assert.Empty(GridBindingPath.Parse("  "));
+            Assert.Empty(GridBindingPath.Parse("[unclosed"));
+        }
+
         [Fact]
         public void Tsv_ParsesExcelClipboardShape()
         {

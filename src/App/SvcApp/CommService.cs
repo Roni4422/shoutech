@@ -19,12 +19,13 @@ namespace ShouTech.Application.Services;
 ///     Cr cash) BEFORE the settlement is stamped Paid, so a failed
 ///     voucher leaves the settlement Approved and retryable.
 ///
-/// FAIL-SOFT GENERATION: the Generate* methods are called from posting
-/// hooks (OrderService chain wrappers, InvoiceWin after a native post).
-/// A commission failure must never break invoice posting, so the hooks
-/// themselves catch and report; the service methods stay honest and let
-/// exceptions surface to those hooks. "No rep on the document" and "no
-/// matching policy" are normal outcomes that create zero entries.
+/// ATOMIC GENERATION: posting paths generate commissions inside the
+/// posting transaction (CommRepository.*InTransactionAsync), so a
+/// commission failure rolls the posting back instead of losing the
+/// entries after commit. The Generate* methods here are the manual
+/// regeneration/repair seam (idempotent, repair-linked). "No rep on
+/// the document" and "no matching policy" are normal outcomes that
+/// create zero entries.
 ///
 /// No entitlement gate: licensing is postponed by the owner; the module
 /// runs under the SALES.COMMISSION.* RBAC permissions only.
@@ -131,7 +132,7 @@ public sealed class CommService
         }
     }
 
-    // ---- Generation (fail-soft hooks call these) ---------------------------
+    // ---- Generation (manual regeneration / repair) -----------------------
     /// <summary>Sales/Profit entries for a posted invoice. The company
     /// key may be the document's Guid key or the company code — the
     /// repository resolves it. Safe to call twice (idempotent).</summary>

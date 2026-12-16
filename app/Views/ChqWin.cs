@@ -44,7 +44,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
 
     // Voucher family: purpose verbs stay visible, the rest overflow.
     protected override string[]? EssentialActionKeys => new[]
-        { "Common.New", "Common.Save", "Cheques.Deposit", "Cheques.Clear", "Invoice.Print" };
+        { "Common.New", "Common.Save", "Cheques.Deposit", "Cheques.Clear", "Common.Close" };
 
     private readonly ChqKind _kind;
 
@@ -67,6 +67,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private readonly Button _btnEndorse = new();
     private readonly Button _btnCancelChq = new();
     private readonly Button _btnPrint = new();
+    private readonly Button _btnClose = new();
 
     private readonly TextBlock _lblTotCount = new();
     private readonly TextBlock _lblTotAmount = new();
@@ -162,6 +163,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         StyleButton(_btnEndorse, "Cheques.Endorse");
         StyleButton(_btnCancelChq, "Cheques.CancelCheque");
         StyleButton(_btnPrint, "Invoice.Print");
+        StyleButton(_btnClose, "Common.Close");
 
         _btnNew.Click += (_, _) =>
         {
@@ -169,6 +171,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         };
         _btnSave.Click += async (_, _) => await SaveBatchAsync();
         _btnPrint.Click += (_, _) => PrintRegister();
+        _btnClose.Click += (_, _) => Close();
         _btnDeposit.Click += async (_, _) => await LifecycleAsync("Deposit");
         _btnClear.Click += async (_, _) => await LifecycleAsync("Clear");
         _btnBounce.Click += async (_, _) => await LifecycleAsync("Bounce");
@@ -193,7 +196,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
             }
         };
 
-        foreach (var b in new[] { _btnNew, _btnSave, _btnAddChq, _btnRemChq, _btnDeposit, _btnClear, _btnBounce, _btnEndorse, _btnCancelChq, _btnPrint })
+        foreach (var b in new[] { _btnNew, _btnSave, _btnAddChq, _btnRemChq, _btnDeposit, _btnClear, _btnBounce, _btnEndorse, _btnCancelChq, _btnPrint, _btnClose })
             toolbar.Children.Add(b);
 
         var actionBar = new Border
@@ -604,7 +607,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                 case "Deposit":
                     if (string.IsNullOrWhiteSpace(_txtDepositBank.Text))
                         throw new InvalidOperationException(T("Cheques.DepositBankRequired"));
-                    await service.DepositAsync(CurrentCompanyCode, row.EntityId.Value, _txtDepositBank.Text.Trim(), today, CurrentUserId);
+                    await service.DepositAsync(CurrentCompanyCode, row.EntityId.Value, _txtDepositBank.Text.Trim(), today, CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
                     row.Status = ChequeStatuses.Deposited;
                     break;
                 case "Clear":
@@ -612,7 +615,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     // in the header (CHQ-04); incoming ignores it and
                     // uses the recorded deposit bank.
                     await service.ClearAsync(CurrentCompanyCode, row.EntityId.Value, today, CurrentUserId,
-                        string.IsNullOrWhiteSpace(_txtDepositBank.Text) ? null : _txtDepositBank.Text.Trim());
+                        string.IsNullOrWhiteSpace(_txtDepositBank.Text) ? null : _txtDepositBank.Text.Trim(), transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
                     row.Status = ChequeStatuses.Cleared;
                     break;
                 case "Bounce":
@@ -630,13 +633,13 @@ public sealed class ChqWin : BaseWin, IWindowMode
                 case "Endorse":
                     if (string.IsNullOrWhiteSpace(_txtEndorseTo.Text))
                         throw new InvalidOperationException(T("Cheques.EndorseToRequired"));
-                    await service.EndorseAsync(CurrentCompanyCode, row.EntityId.Value, _txtEndorseTo.Text.Trim(), today, CurrentUserId);
+                    await service.EndorseAsync(CurrentCompanyCode, row.EntityId.Value, _txtEndorseTo.Text.Trim(), today, CurrentUserId, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
                     row.Status = ChequeStatuses.Endorsed;
                     break;
                 case "Cancel":
                     // The header memo doubles as the stop-payment note.
                     await service.CancelOutgoingAsync(CurrentCompanyCode, row.EntityId.Value, CurrentUserId,
-                        string.IsNullOrWhiteSpace(_txtMemo.Text) ? null : _txtMemo.Text.Trim(), today);
+                        string.IsNullOrWhiteSpace(_txtMemo.Text) ? null : _txtMemo.Text.Trim(), today, transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
                     row.Status = ChequeStatuses.Cancelled;
                     break;
             }

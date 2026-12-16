@@ -17,16 +17,29 @@ public static class GridEngine
         ArgumentNullException.ThrowIfNull(grid);
         grid.AutoGenerateColumns = false;
         grid.AlternationCount = 2;
-        // Tables behave like spreadsheets: cells, not entire rows, are active.
-        grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
-        grid.SelectionMode = DataGridSelectionMode.Extended;
+        // Editable tables behave like spreadsheets: cells, not
+        // entire rows, are active. READ-ONLY tables (reports,
+        // search results) select the whole row so the selected
+        // row visibly changes color. A window that explicitly
+        // chose its contract locally (picker/search: FullRow)
+        // always wins over both defaults.
+        if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionUnit = grid.IsReadOnly
+                ? DataGridSelectionUnit.FullRow
+                : DataGridSelectionUnit.CellOrRowHeader;
+        if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionMode = grid.IsReadOnly
+                ? DataGridSelectionMode.Single
+                : DataGridSelectionMode.Extended;
         grid.EnableRowVirtualization = true;
         grid.EnableColumnVirtualization = true;
         VirtualizingPanel.SetIsVirtualizing(grid, true);
         VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
         ScrollViewer.SetCanContentScroll(grid, true);
-        grid.HeadersVisibility = showRowNumbers ? DataGridHeadersVisibility.All : DataGridHeadersVisibility.Column;
-        grid.RowHeaderWidth = showRowNumbers ? 38 : 0;
+        if (grid.ReadLocalValue(DataGrid.HeadersVisibilityProperty) == DependencyProperty.UnsetValue)
+            grid.HeadersVisibility = showRowNumbers ? DataGridHeadersVisibility.All : DataGridHeadersVisibility.Column;
+        if (showRowNumbers || double.IsNaN(grid.RowHeaderWidth))
+            grid.RowHeaderWidth = showRowNumbers ? 38 : 0;
         grid.CanUserResizeRows = false;
         grid.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         grid.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;

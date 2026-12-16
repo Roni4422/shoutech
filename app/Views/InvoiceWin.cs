@@ -157,6 +157,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly Button _btnAddLine = new();
     private readonly Button _btnRemoveLine = new();
     private readonly Button _btnFindMaterial = new();
+    private readonly Button _btnCloseWindow = new();
     /// <summary>Phenix "voucher" - journal voucher after post.</summary>
     private readonly Button _btnVoucher = new();
     /// <summary>Phenix "original" - original invoice when opened from a linked document.</summary>
@@ -902,6 +903,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
         StyleButton(_btnFindMaterial, "Invoice.FindMaterial");
+        StyleButton(_btnCloseWindow, "Common.Close");
+        _btnCloseWindow.Click += (_, _) => Close();
         StyleButton(_btnCollect, "Invoice.Collect");
         _btnCollect.Click += (_, _) => OpenCollect();
         StyleButton(_btnSubmitApproval, "SalesDoc.SubmitApproval");
@@ -918,7 +921,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnAddLine.Click += (_, _) => AddInvoiceLine();
         _btnRemoveLine.Click += (_, _) => RemoveSelectedInvoiceLine();
         _btnFindMaterial.Click += (_, _) => PickMaterial();
-        foreach (var b in new[] { _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc })
+        foreach (var b in new[] { _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnCloseWindow })
             toolbar.Children.Add(b);
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
@@ -3719,35 +3722,6 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtGoodsAccount.IsEnabled = allowed;
     }
 
-    /// <summary>
-    /// Phase 09 (W7b) commission generation for the NATIVE posting path:
-    /// InvRepo is application code with no service-level post-posting
-    /// event, so the window — which already calls services after a
-    /// successful post — is the least invasive seam. Sales invoices
-    /// generate Sales/Profit entries; sales returns generate the
-    /// negative adjustments. FAIL-SOFT by design: generation runs after
-    /// the post has committed, catches everything, and reports through
-    /// the error catalog — a commission failure never breaks posting.
-    /// Generation is idempotent, so a repost/retry cannot double-pay.
-    /// </summary>
-    private static async void GenerateCommissionsFailSoft(long docId, InvDocKind kind)
-    {
-        try
-        {
-            var service = AppHost.Commissions;
-            if (service is null) return;
-            var user = AppState.CurrentUser?.Username ?? Environment.UserName;
-            if (kind == InvDocKind.SalesInvoice)
-                await service.GenerateForInvoiceAsync(CurrentCompanyCode, docId, user);
-            else if (kind == InvDocKind.SalesReturn)
-                await service.GenerateForReturnAsync(CurrentCompanyCode, docId, user);
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.GenerateCommissionsFailSoft");
-        }
-    }
-
     private void SaveDraft()
     {
         if (!EnsureDocPermission(_doc.DocId > 0 ? "update" : "create", "SaveDraft")) return;
@@ -3851,9 +3825,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             var requirements = WarnGate.InvoiceRequirements(doc);
             if (requirements.Count > 0) { ShowRequirements(requirements); return; }
             if (!ConfirmWarnings(WarnGate.InvoiceWarnings(doc))) return;
+            // Commissions generate inside InvRepo.Post's transaction.
             InvRepo.Post(doc.DocId, doc.Kind, AppState.CurrentUser?.Username ?? Environment.UserName, captures, creditOverride: creditOverride);
             doc.Status = InvDocStatus.Posted;
-            GenerateCommissionsFailSoft(doc.DocId, doc.Kind);
             // Reload so JournalDocNo assigned during post is visible to the voucher button.
             var reloaded = InvRepo.Load(doc.DocId, doc.Kind);
             if (reloaded is not null)
@@ -3938,22 +3912,16 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             var reason = Tf("Invoice.ReverseReason", "User requested reversal from invoice window");
-            var reversalId = InvRepo.ReversePostedInvoice(
+            InvRepo.ReversePostedInvoice(
                 _doc.DocId,
                 _doc.Kind,
                 reason,
                 AppState.CurrentUser?.Username ?? Environment.UserName,
                 AppHost.Permissions.Has);
-            // The reversal document earns its own commission effects
-            // (negative adjustment for a generated sales return,
-            // positive entries for the re-invoice reversing one),
-            // fail-soft exactly like a normal post.
-            if (_doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale or InvDocKind.SalesReturn)
-                GenerateCommissionsFailSoft(reversalId, _doc.Kind switch
-                {
-                    InvDocKind.SalesInvoice or InvDocKind.PosSale => InvDocKind.SalesReturn,
-                    _ => InvDocKind.SalesInvoice
-                });
+            // The reversal document's commission effects (clawback
+            // adjustment for a generated sales return, positive
+            // entries for the re-invoice reversing one) were generated
+            // atomically inside the reversal document's posting.
             ShowInfo("Invoice.Reversed");
             _btnReverse.IsEnabled = false;
         }
@@ -4357,7 +4325,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _ => "Invoice.SalesTitle"
         }, WindowTitleFor(_doc.Kind));
 
-        foreach (var btn in new[] { _btnSave, _btnPost, _btnReverse, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv })
+        foreach (var btn in new[] { _btnSave, _btnPost, _btnReverse, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv, _btnCloseWindow })
         {
             if (btn.Tag is string key)
                 btn.Content = Tf(key, btn.Content?.ToString());

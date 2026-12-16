@@ -38,8 +38,8 @@ public class P1BankChequeTests
         var service = db.Cheques();
         var ids = await service.SaveBatchAsync(CompanyCode,
             new List<Cheque> { NewCheque("8001", 500m) }, Portfolio, Actor, new DateOnly(2026, 11, 17));
-        await service.DepositAsync(CompanyCode, ids[0], Bank, new DateOnly(2026, 11, 18), Actor);
-        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 19), Actor);
+        await service.DepositAsync(CompanyCode, ids[0], Bank, new DateOnly(2026, 11, 18), Actor, transitionAuthorized: true);
+        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 19), Actor, transitionAuthorized: true);
         Assert.Equal(500m, db.AccountNetDebit(Bank));
         Assert.Equal(0m, db.AccountNetDebit(Portfolio));
         Assert.Equal(-500m, db.AccountNetDebit(Party));
@@ -86,7 +86,7 @@ public class P1BankChequeTests
         var service = db.Cheques();
         var ids = await service.SaveBatchAsync(CompanyCode,
             new List<Cheque> { NewCheque("8002", 300m) }, Portfolio, Actor, new DateOnly(2026, 11, 17));
-        await service.DepositAsync(CompanyCode, ids[0], Bank, new DateOnly(2026, 11, 18), Actor);
+        await service.DepositAsync(CompanyCode, ids[0], Bank, new DateOnly(2026, 11, 18), Actor, transitionAuthorized: true);
         // The fee leg credits the deposit bank; make it unpostable so
         // the fee entry fails AFTER the reversal inside the bounce
         // transaction. Atomicity: everything must roll back.
@@ -105,6 +105,182 @@ public class P1BankChequeTests
         Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'CHQ-FEE'"));
         Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_BOUNCE'"));
         Assert.Equal(300m, db.AccountNetDebit(Portfolio));
+    }
+
+    [Fact]
+    public async Task Clear_GlPostingFails_RollsBackStatusAndAudit()
+    {
+        using var db = await SeededAsync();
+        var service = db.Cheques();
+        var ids = await service.SaveBatchAsync(CompanyCode,
+            new List<Cheque> { NewCheque("8003", 300m) }, Portfolio, Actor, new DateOnly(2026, 11, 17));
+        await service.DepositAsync(CompanyCode, ids[0], Bank, new DateOnly(2026, 11, 18), Actor, transitionAuthorized: true);
+
+        // Service-layer permission: unauthorized clear is refused.
+        var denied = await Assert.ThrowsAsync<AppError>(() =>
+            service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 19), Actor));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
+        Assert.Equal(ChequeStatuses.Deposited, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
+
+        // The CHQ-CLEAR leg debits the deposit bank; make it
+        // unpostable so the GL entry fails inside the clear
+        // transaction. Atomicity: status, clearance date and audit
+        // must roll back with it — no Cleared cheque without GL.
+        db.Exec($"UPDATE chart_of_accounts SET is_postable = 0 WHERE account_code = '{Bank}'");
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 19), Actor, transitionAuthorized: true));
+
+        var cheque = await service.GetByIdAsync(CompanyCode, ids[0]);
+        Assert.Equal(ChequeStatuses.Deposited, cheque!.Status);
+        Assert.Null(cheque.ClearanceDate);
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'CHQ-CLEAR'"));
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_CLEARED'"));
+        Assert.Equal(300m, db.AccountNetDebit(Portfolio));
+        Assert.Equal(0m, db.AccountNetDebit(Bank));
+
+        // Retry once the bank is postable again: one entry, one audit.
+        db.Exec($"UPDATE chart_of_accounts SET is_postable = 1 WHERE account_code = '{Bank}'");
+        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 19), Actor, transitionAuthorized: true);
+        Assert.Equal(ChequeStatuses.Cleared, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
+        Assert.Equal(300m, db.AccountNetDebit(Bank));
+        Assert.Equal(0m, db.AccountNetDebit(Portfolio));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE status = 1 AND source_doc_type = 'CHQ-CLEAR'"));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_CLEARED'"));
+    }
+
+    [Fact]
+    public async Task Endorse_GlPostingFails_RollsBackStatusAndAudit()
+    {
+        using var db = await SeededAsync();
+        var service = db.Cheques();
+        var ids = await service.SaveBatchAsync(CompanyCode,
+            new List<Cheque> { NewCheque("8004", 200m) }, Portfolio, Actor, new DateOnly(2026, 11, 17));
+
+        // Service-layer permission: unauthorized endorse is refused.
+        var denied = await Assert.ThrowsAsync<AppError>(() =>
+            service.EndorseAsync(CompanyCode, ids[0], Bank, new DateOnly(2026, 11, 19), Actor));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
+
+        // Endorse to a nonexistent account: the CHQ-ENDORSE entry
+        // fails inside the transaction, so the status and the
+        // endorsed-to field roll back with it.
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            service.EndorseAsync(CompanyCode, ids[0], "9999", new DateOnly(2026, 11, 19), Actor, transitionAuthorized: true));
+
+        var cheque = await service.GetByIdAsync(CompanyCode, ids[0]);
+        Assert.Equal(ChequeStatuses.InPortfolio, cheque!.Status);
+        Assert.Null(cheque.EndorsedToAccountCode);
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'CHQ-ENDORSE'"));
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_ENDORSED'"));
+        Assert.Equal(200m, db.AccountNetDebit(Portfolio));
+
+        // Endorse to a real account: Dr Endorsed-To / Cr Portfolio,
+        // status + GL + audit together.
+        await service.EndorseAsync(CompanyCode, ids[0], Bank, new DateOnly(2026, 11, 19), Actor, transitionAuthorized: true);
+        var endorsed = await service.GetByIdAsync(CompanyCode, ids[0]);
+        Assert.Equal(ChequeStatuses.Endorsed, endorsed!.Status);
+        Assert.Equal(Bank, endorsed.EndorsedToAccountCode);
+        Assert.Equal(200m, db.AccountNetDebit(Bank));
+        Assert.Equal(0m, db.AccountNetDebit(Portfolio));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE status = 1 AND source_doc_type = 'CHQ-ENDORSE'"));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_ENDORSED'"));
+    }
+
+    [Fact]
+    public async Task Cancel_ReversalFails_RollsBackStatusAndAudit_ThenOwnEntryCancelSucceeds()
+    {
+        using var db = await SeededAsync();
+        var service = db.Cheques();
+        var outgoing = NewCheque("8005", 400m);
+        outgoing.Direction = ChequeDirections.Out;
+        var ids = await service.SaveBatchAsync(CompanyCode,
+            new List<Cheque> { outgoing }, Portfolio, Actor, new DateOnly(2026, 11, 17));
+        Assert.Equal(400m, db.AccountNetDebit(Party));
+        Assert.Equal(-400m, db.AccountNetDebit(Portfolio));
+
+        // Service-layer permission: unauthorized cancel is refused.
+        var denied = await Assert.ThrowsAsync<AppError>(() =>
+            service.CancelOutgoingAsync(CompanyCode, ids[0], Actor));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
+        Assert.Equal(ChequeStatuses.Issued, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
+
+        // Reverse the issue entry behind the cheque's back: the
+        // cancel's in-transaction reversal now fails, so the status
+        // and stop-payment note must roll back with it.
+        var issued = await service.GetByIdAsync(CompanyCode, ids[0]);
+        await db.Journal().ReverseAsync(issued!.JournalEntryId!.Value, Actor, "Manual reversal");
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            service.CancelOutgoingAsync(CompanyCode, ids[0], Actor, "Stop payment",
+                new DateOnly(2026, 11, 20), transitionAuthorized: true));
+
+        var cheque = await service.GetByIdAsync(CompanyCode, ids[0]);
+        Assert.Equal(ChequeStatuses.Issued, cheque!.Status);
+        Assert.Null(cheque.CancelReason);
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_CANCELLED'"));
+
+        // A healthy outgoing cheque cancels atomically: its own
+        // issue entry is reversed (no compensating CHQ-CANCEL entry),
+        // balances unwind to zero, one audit row.
+        var second = NewCheque("8006", 150m);
+        second.Direction = ChequeDirections.Out;
+        var secondIds = await service.SaveBatchAsync(CompanyCode,
+            new List<Cheque> { second }, Portfolio, Actor, new DateOnly(2026, 11, 17));
+        await service.CancelOutgoingAsync(CompanyCode, secondIds[0], Actor, "Stop payment",
+            new DateOnly(2026, 11, 20), transitionAuthorized: true);
+
+        var cancelled = await service.GetByIdAsync(CompanyCode, secondIds[0]);
+        Assert.Equal(ChequeStatuses.Cancelled, cancelled!.Status);
+        Assert.Equal("Stop payment", cancelled.CancelReason);
+        Assert.Equal(0m, db.AccountNetDebit(Party));
+        Assert.Equal(0m, db.AccountNetDebit(Portfolio));
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'CHQ-CANCEL'"));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_CANCELLED'"));
+    }
+
+    [Fact]
+    public async Task Cancel_LegacySharedBatchEntry_CompensatesOnlyThatCheque()
+    {
+        using var db = await SeededAsync();
+        var journal = db.Journal();
+        var companyGuid = await db.ChequeRepo().ResolveCompanyGuidAsync(CompanyCode);
+        // Simulate pre-Step-8 data: ONE posted entry shared by two
+        // outgoing cheques (200 + 300 = Dr Party 500 / Cr Portfolio 500).
+        var shared = await journal.PostDocumentAsync(new GlDocumentRequest(
+            companyGuid, new DateOnly(2026, 11, 10), "Legacy cheque batch",
+            "LEGACY-BATCH", "legacy-out-1", "LEGACY-OUT-1", "SAR", 1m,
+            new[]
+            {
+                new GlLineRequest(Party, 500m, 0m),
+                new GlLineRequest(Portfolio, 0m, 500m)
+            }), Actor);
+        var first = NewCheque("8007", 200m);
+        var second = NewCheque("8008", 300m);
+        foreach (var cheque in new[] { first, second })
+        {
+            cheque.Direction = ChequeDirections.Out;
+            cheque.JournalEntryId = shared.JournalEntryId;
+            cheque.PortfolioAccountCode = Portfolio;
+            cheque.Status = ChequeStatuses.Issued;
+        }
+        await db.ChequeRepo().InsertBatchAsync(CompanyCode, new List<Cheque> { first, second }, Actor);
+
+        var service = db.Cheques();
+        await service.CancelOutgoingAsync(CompanyCode, first.Id, Actor, "Stop payment",
+            new DateOnly(2026, 11, 20), transitionAuthorized: true);
+
+        // The shared entry is STILL POSTED (never reversed for one
+        // cheque — the sharing decision is re-read inside the cancel
+        // transaction), a per-cheque CHQ-CANCEL compensation of
+        // exactly 200 exists, and the sibling's 300 remains exact.
+        Assert.Equal(ChequeStatuses.Cancelled, (await service.GetByIdAsync(CompanyCode, first.Id))!.Status);
+        Assert.Equal(ChequeStatuses.Issued, (await service.GetByIdAsync(CompanyCode, second.Id))!.Status);
+        Assert.Equal(0L, db.ScalarLong(
+            $"SELECT COUNT(*) FROM journal_entries WHERE status = 2 AND journal_entry_id = '{shared.JournalEntryId:D}'"));
+        Assert.Equal(1L, db.ScalarLong(
+            "SELECT COUNT(*) FROM journal_entries WHERE status = 1 AND source_doc_type = 'CHQ-CANCEL'"));
+        Assert.Equal(300m, db.AccountNetDebit(Party));
+        Assert.Equal(-300m, db.AccountNetDebit(Portfolio));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_CANCELLED'"));
     }
 
     [Fact]

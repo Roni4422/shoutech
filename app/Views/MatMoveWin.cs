@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 
 namespace ShouTech.App.Views.Reports;
 
@@ -339,10 +340,9 @@ public sealed class MatListWin : RptBase
 
         if (search.Length > 0)
         {
-            materials = materials.Where(m =>
-                m.Code.Contains(search, StringComparison.OrdinalIgnoreCase)
-             || m.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-             || (m.SearchName ?? string.Empty).Contains(search, StringComparison.OrdinalIgnoreCase));
+            materials = materials.Where(m => LookupSearch.MatchScore(
+                $"{m.Code} {m.Name} {m.ShortName} {m.SearchName} {m.AltCode} {m.Gtin} {m.Unit1Barcode} {m.GroupCode}",
+                search, m.Code) > 0);
         }
 
         if (group.Length > 0)
@@ -945,30 +945,37 @@ public sealed class ShortListWin : RptBase
         // with a minimum but no balance row.
         var raw = await RptQuery.ShortagesAsync(wh, material, group, ct);
 
+        // Needed quantity comes from the one replenishment evaluator
+        // (effective level, max target, EOQ, lot/multiple rounding),
+        // the same rule planning uses — never a local min-minus-hand.
         var rows = raw
-            .Select(r => new
+            .Select(r =>
             {
-                Warehouse = r.GetValueOrDefault("Warehouse"),
-                MaterialCode = r.GetValueOrDefault("MaterialCode"),
-                MaterialName = r.GetValueOrDefault("MaterialName"),
-                Unit = r.GetValueOrDefault("Unit"),
-                OnHand = ToDec(r.GetValueOrDefault("AvailableQty")),
-                MinQty = ToDec(r.GetValueOrDefault("MinQty")),
-                AvgCost = ToDec(r.GetValueOrDefault("AvgCost")),
+                var onHand = ToDec(r.GetValueOrDefault("AvailableQty"));
+                var levels = new MaterialLevels(
+                    ToDec(r.GetValueOrDefault("MinQty")),
+                    ToDec(r.GetValueOrDefault("MaxQty")),
+                    ToDec(r.GetValueOrDefault("ReorderPoint")),
+                    ToDec(r.GetValueOrDefault("SafetyStock")),
+                    ToDec(r.GetValueOrDefault("EconomicOrderQty")),
+                    ToDec(r.GetValueOrDefault("LotSize")),
+                    ToDec(r.GetValueOrDefault("OrderMultiple")));
+                var result = ReplenishEval.Evaluate(levels, onHand);
+                var avgCost = ToDec(r.GetValueOrDefault("AvgCost"));
+                return (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+                {
+                    ["Warehouse"] = r.GetValueOrDefault("Warehouse"),
+                    ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
+                    ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+                    ["Unit"] = r.GetValueOrDefault("Unit"),
+                    ["OnHand"] = onHand,
+                    ["MinQty"] = result.EffectiveLevel,
+                    ["Needed"] = result.NeededQty,
+                    ["AvgCost"] = avgCost,
+                    ["NeededValue"] = result.NeededQty * avgCost,
+                };
             })
-            .OrderBy(x => x.MaterialCode)
-            .Select(x => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
-            {
-                ["Warehouse"] = x.Warehouse,
-                ["MaterialCode"] = x.MaterialCode,
-                ["MaterialName"] = x.MaterialName,
-                ["Unit"] = x.Unit,
-                ["OnHand"] = x.OnHand,
-                ["MinQty"] = x.MinQty,
-                ["Needed"] = Math.Max(0m, x.MinQty - x.OnHand),
-                ["AvgCost"] = x.AvgCost,
-                ["NeededValue"] = Math.Max(0m, x.MinQty - x.OnHand) * x.AvgCost,
-            })
+            .OrderBy(x => x["MaterialCode"])
             .ToList();
 
         return new RptData

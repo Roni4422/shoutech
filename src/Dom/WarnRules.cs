@@ -63,7 +63,9 @@ public sealed record StockLineFact(
  decimal MinQty,
  decimal MaxQty,
  decimal ReorderQty,
- bool IsStocked);
+ bool IsStocked,
+ decimal SafetyStock = 0m,
+ bool IsStockIn = false);
 
 /// <summary>Journal-line facts for voucher warnings.</summary>
 public sealed record JournalLineFact(
@@ -117,10 +119,15 @@ public static class WarnEval
  hits.Add(new WarnHit("Warn.WarehouseEmpty", line.MaterialCode));
  if (s.NegativeStock && after < 0)
  hits.Add(new WarnHit("Warn.NegativeStock", line.MaterialCode, after));
- if (s.StockBelowMin && line.MinQty > 0 && after < line.MinQty)
+ // Below-level warnings belong to stock-out documents (Al-Ameen:
+ // minimum warning on sale); above-maximum belongs to stock-in
+ // documents (maximum warning on purchase). A purchase that is
+ // still below the minimum must not warn as if it were a sale.
+ if (!line.IsStockIn && s.StockBelowMin && line.MinQty > 0 && after < line.MinQty)
  hits.Add(new WarnHit("Warn.StockBelowMin", line.MaterialCode, after, line.MinQty));
- if (s.StockBelowReorder && line.ReorderQty > 0 && after < line.ReorderQty)
- hits.Add(new WarnHit("Warn.StockBelowReorder", line.MaterialCode, after, line.ReorderQty));
+ var reorderLevel = Math.Max(line.ReorderQty, line.SafetyStock);
+ if (!line.IsStockIn && s.StockBelowReorder && reorderLevel > 0 && after < reorderLevel)
+ hits.Add(new WarnHit("Warn.StockBelowReorder", line.MaterialCode, after, reorderLevel));
  if (s.StockAboveMax && line.MaxQty > 0 && after > line.MaxQty)
  hits.Add(new WarnHit("Warn.StockAboveMax", line.MaterialCode, after, line.MaxQty));
  }

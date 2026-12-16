@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using ShouTech.App.Reporting.Invoices;
 using ShouTech.App.Services;
 using ShouTech.Domain;
@@ -61,6 +62,12 @@ public sealed class PurchaseReturnWin : BaseWin
         _loadButton.Click += (_, _) => LoadInvoice();
         _postButton.Click += (_, _) => PostReturn();
         _closeButton.Click += (_, _) => Close();
+        // Enter in the invoice-number search field loads it (the side
+        // Load button is not the only route).
+        _invoiceNo.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Return) { e.Handled = true; LoadInvoice(); }
+        };
         root.Children.Add(F2Ui.BottomBar(_loadButton, _postButton, _closeButton));
 
         var content = new DockPanel();
@@ -139,6 +146,7 @@ public sealed class PurchaseReturnWin : BaseWin
                 });
             }
 
+            if (_rows.Count > 0) { _grid.SelectedItem = _rows[0]; _grid.ScrollIntoView(_rows[0]); }
             _invoiceInfo.Text = $"{_original.DocNo} · {_original.DocDate:d} · {_original.PartyName} · {F2Ui.Fmt(_original.GrandTotal)} {_original.CurrencyCode}";
             UpdateTotals();
             _statusBar.Text = $"{_rows.Count}";
@@ -279,7 +287,10 @@ public sealed class PurchaseReturnWin : BaseWin
             InvRepo.Post(returnDoc.DocId, InvDocKind.PurchaseReturn, CurrentUserId, captures);
 
             ShowInfo("PurchaseReturn.Posted");
-            DialogResult = true;
+            // Opened with Show() from the ribbon, not ShowDialog():
+            // setting DialogResult here threw AFTER the return had
+            // posted, showing an error and inviting a duplicate post.
+            _postButton.IsEnabled = false;
             Close();
         }
         catch (Exception ex)

@@ -401,14 +401,20 @@
   "DATA-4005": {
     "code": "DATA-4005",
     "name": "BalanceImportNotAllowed",
-    "message": "Bakiyeler ve stok miktarları bir elektronik tablodan içe aktarılamaz. Yalnızca muhasebeleştirilmiş stok hareketleriyle değişirler.",
-    "hint": "Bunun yerine bir açılış stoğu veya düzeltme belgesi muhasebeleştirin ya da bir .stei paketini geri yükleyin."
+    "message": "Bakiyeler ve stok miktarları bir elektronik tablodan veya tek tablolu bir veri kümesi paketinden içe aktarılamaz. Yalnızca muhasebeleştirilmiş stok hareketleriyle değişirler.",
+    "hint": "Bunun yerine bir açılış stoğu veya düzeltme belgesi muhasebeleştirin ya da şirketin tam .stei paketini içe aktarın."
   },
   "DATA-4006": {
     "code": "DATA-4006",
     "name": "DocumentImportRequiresPackage",
-    "message": "Belgeler ve yevmiye kayıtları bir elektronik tablodan içe aktarılamaz. Bunları şifreli bir .stei veri paketi olarak değişin.",
-    "hint": "Veri kümesini .stei paketi olarak dışa aktarın ve onun yerine o paketi içe aktarın."
+    "message": "Belgeler ve yevmiye kayıtları bir elektronik tablodan veya tek tablolu bir veri kümesi paketinden içe aktarılamaz.",
+    "hint": "Belgeleri ShouTech içinde muhasebeleştirin ya da başlıklar, satırlar, yevmiye ve stok etkileri birlikte gelsin diye şirketin tam .stei paketini içe aktarın."
+  },
+  "DATA-4007": {
+    "code": "DATA-4007",
+    "name": "PostingOwnedDatasetImportNotAllowed",
+    "message": "İşlemsel veriler ve bakiyeler tek tablolu bir .stei veri kümesi paketi olarak içe aktarılamaz, çünkü bu muhasebeleştirme motorlarını atlar.",
+    "hint": "Şirketin tam .stei paketini içe aktarın ya da belgeleri ShouTech içinde muhasebeleştirin. Tek tablolu veri kümesi paketleri yalnızca ana veriler içindir."
   },
   "ACC-5018": {
     "code": "ACC-5018",
@@ -1636,6 +1642,12 @@
     "message": "Hucre rezervasyonu gecersiz: {0}",
     "hint": "Bir sahip, stoklanabilir bir malzeme ve pozitif miktar belirtin."
   },
+  "INV-6031": {
+    "code": "INV-6031",
+    "name": "MaterialLevelsInvalid",
+    "message": "Malzeme stok seviyeleri geçersiz: {0}",
+    "hint": "Seviyeler negatif olamaz ve maksimum; minimum, sipariş noktası veya güvenlik stoğundan düşük olamaz."
+  },
   "APR-8701": {
     "code": "APR-8701",
     "name": "ApprovalRequired",
@@ -1707,6 +1719,12 @@
     "name": "PurchaseOrderCancelBlockedByAdvance",
     "message": "'{0}' satın alma siparişi, ona ait tedarikçi avansı uygulanmadan iptal edilemez.",
     "hint": "Önce tedarikçi avansını iade edin veya uygulayın, sonra siparişi iptal edin."
+  },
+  "PUR-1022": {
+    "code": "PUR-1022",
+    "name": "PurchaseMatchPaymentBlocked",
+    "message": "'{0}' tedarikçi ödemesi {1} {3}, üç yönlü eşleşen faturalarda hâlâ ödenebilir {2} {3} tutarını aşıyor. Kalan kısım engellenmiş, değerlendirilmemiş veya teslimatsız bir faturayı kapatırdı.",
+    "hint": "Ödemeden önce faturayı geçerli politikayla yeniden değerlendirin veya yetkili, denetlenebilir bir serbest bırakma alın. Pass ve Warning faturalar ödenebilir."
   },
   "MFG-1013": {
     "code": "MFG-1013",

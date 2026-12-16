@@ -28,6 +28,8 @@ namespace ShouTech.App.Views;
 /// </summary>
 public partial class CoaWin : BaseWin, IInfoContextProvider
 {
+    protected override bool WorkAreaCapExempt => !_pickerMode && !_directoryMode;
+
     protected override string? ScheduleTintName => "Lavender";
 
         private static bool IsGroupMode(string? postingMode)
@@ -176,15 +178,9 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             CardPanel.Clear();
         };
         LoadChart();
-        Loaded += (_, _) => PositionOnRightWithPadding();
-    }
-
-    private void PositionOnRightWithPadding()
-    {
-        const double padding = 20;
-        var workArea = SystemParameters.WorkArea;
-        Left = Math.Max(workArea.Left + padding, workArea.Right - ActualWidth - padding);
-        Top = workArea.Top + padding;
+        // No forced physical-right positioning: it ignored RTL,
+        // saved geometry, and the central 50% first-open cap.
+        // CenterOwner (XAML) + BaseWin geometry persistence govern.
     }
 
     private void LoadChart()
@@ -276,6 +272,59 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             CollectMatches(root, q, result);
 
         RebindTree(result.Select(ClonePath).Where(x => x != null).Cast<AccountNode>());
+    }
+
+    /// <summary>Enter in the search field searches (owner rule):
+    /// the best-matching account is selected in the tree, expanded
+    /// to, scrolled into view, and highlighted by the selected-row
+    /// color; in picker mode Enter then accepts that account.</summary>
+    private void TxtSearch_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Return))
+            return;
+        e.Handled = true;
+        var q = TxtSearch.Text.Trim();
+        if (q.Length == 0)
+            return;
+        // TextChanged already filtered the tree to matches; take the
+        // highest-scored visible match (exact code first).
+        AccountNode? best = null;
+        var bestScore = 0;
+        if (TvAccounts.ItemsSource is IEnumerable<AccountNode> roots)
+            foreach (var root in roots)
+                foreach (var node in Flatten(root))
+                {
+                    var score = LookupSearch.MatchScore(
+                        $"{node.Code} {node.Name} {node.NameEn}", q, node.Code);
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        best = node;
+                    }
+                }
+        if (best == null)
+            return;
+        SelectVisibleTreeNode(best);
+        if (_pickerMode)
+            TryAcceptPick();
+    }
+
+    /// <summary>Selects a node in the currently bound tree,
+    /// expanding ancestors and bringing the highlighted row into
+    /// view.</summary>
+    private void SelectVisibleTreeNode(AccountNode target)
+    {
+        if (TvAccounts.ItemsSource is not IEnumerable<AccountNode> roots)
+            return;
+        foreach (var root in roots)
+            if (SelectContainer(TvAccounts, root, target))
+                return;
+        // Container not realized yet (virtualization): force layout
+        // once and retry before giving up.
+        TvAccounts.UpdateLayout();
+        foreach (var root in roots)
+            if (SelectContainer(TvAccounts, root, target))
+                return;
     }
 
     private static void CollectMatches(AccountNode node, string q, List<AccountNode> result)
@@ -456,6 +505,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         if (ReferenceEquals(node, target))
         {
             item.IsSelected = true;
+            item.BringIntoView();
             item.Focus();
             return true;
         }

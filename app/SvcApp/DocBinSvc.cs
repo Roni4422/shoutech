@@ -23,9 +23,11 @@ namespace ShouTech.App.Services;
 /// so the pair nets to zero under both trial-balance conventions),
 /// additive party-ledger mirrors, inverse stock movements driven
 /// through the one StockValuationEngine from the stored original
-/// movement rows, and negated tax-register mirrors under a '-BIN'
-/// source kind. Restore writes the reinstatement set and removes the
-/// tax mirrors; purge removes only the business record (header+lines) —
+/// movement rows, negated tax-register mirrors under a '-BIN'
+/// source kind, and negated sales-commission mirrors (SBIN) for
+/// sales invoices/returns. Restore writes the reinstatement set
+/// (SBINR for commissions); purge removes only the business record
+/// (header+lines) —
 /// the ledger chain, which nets to zero, stays as the audit trail.
 /// Exactly-once is guarded by bin_posting_events, checked and written
 /// inside the same transaction as the effects.
@@ -1090,6 +1092,12 @@ public static class DocBinSvc
         MirrorPartyRowsForDocument(c, tx, doc, kindCode, firstClone, $"BIN:NEUTRALIZE {eventId:D}");
         ApplyStockMirrors(c, tx, doc, kindCode, invert: true, $"BIN:NEUTRALIZE {eventId:D}", actor);
         var taxMirrorKind = MirrorTaxRows(c, tx, doc, kindCode, actor);
+        // Commission mirrors in the same bin transaction: a binned
+        // invoice must not keep paying its rep, and a binned return
+        // must not keep clawing back.
+        if (kindCode is "SAL" or "SRT")
+            CommRepository.MirrorForBinAsync(c, tx, ProviderName, Company,
+                kindCode, doc.DocId, doc.DocNo, eventId, actor).GetAwaiter().GetResult();
         return (firstClone, taxMirrorKind);
     }
 
@@ -1109,5 +1117,8 @@ public static class DocBinSvc
             firstClone, $"BIN:REINSTATE {eventId:D}");
         ApplyStockMirrors(c, tx, doc, kindCode, invert: false, $"BIN:REINSTATE {eventId:D}", actor);
         ReinstateTaxRows(c, tx, doc, openEvent.Note, actor);
+        if (kindCode is "SAL" or "SRT")
+            CommRepository.MirrorForBinRestoreAsync(c, tx, ProviderName, Company,
+                doc.DocId, doc.DocNo, openEvent.Id, actor).GetAwaiter().GetResult();
     }
 }

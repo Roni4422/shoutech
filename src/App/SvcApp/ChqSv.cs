@@ -35,14 +35,18 @@ namespace ShouTech.Application.Services;
 ///                (historical shared batch entry: compensating
 ///                entry Dr Portfolio, Cr Party                   [CHQ-CANCEL])
 ///
-/// Atomicity (CHQ-03): a lifecycle transition first CLAIMS the new
-/// status through the repository's compare-and-swap update, then posts
-/// its GL; if the GL step fails, the status claim is rolled back with
-/// a compensating CAS update before the error propagates — a retry can
-/// never double-post, and a failed transition never strands the cheque
-/// in a terminal status without its GL (or vice versa). Batch save
-/// posts each cheque's entry, then inserts the batch; any failure
-/// reverses every entry posted so far as compensation.
+/// Atomicity: EVERY GL-moving lifecycle transition (clear/collect,
+/// endorse, cancel, bounce) is ONE repository transaction — status
+/// compare-and-swap + GL entry/reversal + audit row commit or roll
+/// back together (TransitionAtomicAsync / BounceAtomicAsync). There
+/// is no claim-then-post window a crash or GL failure could strand,
+/// and no compensating status rollback. Deposit moves no GL; its
+/// status + audit already commit in one transaction. Each transition
+/// also requires the caller's VCH.SECURITY.MANAGE authorization at
+/// the service layer (the windows check the permission and pass it
+/// in; a direct caller without it is refused). Batch save posts each
+/// cheque's entry, then inserts the batch; any failure reverses
+/// every entry posted so far as compensation.
 /// Base-currency treatment is Step 7's: each entry carries the
 /// cheque's own currency + rate and GlPosting/JournalRepository derive
 /// the dual base amounts (migration 062) — no pre-multiplication.
@@ -127,6 +131,12 @@ public sealed class ChequeService
             cheque.PortfolioAccountCode = boxAccountCode.Trim();
         }
 
+        // Three-way-match payment guard (PUR-1022) BEFORE any GL is
+        // posted: an outgoing supplier cheque is payment, and paying
+        // by cheque must not bypass the Blocked decision that
+        // allocation enforces.
+        await _repository.EnsureChequePaymentsAllowedAsync(companyId, cheques, cancellationToken).ConfigureAwait(false);
+
         var posted = new List<Guid>();
         try
         {
@@ -177,8 +187,9 @@ public sealed class ChequeService
     // ------------------------------------------------------------------
     // Lifecycle
     // ------------------------------------------------------------------
-    public async Task DepositAsync(string companyId, Guid chequeId, string depositBankAccountCode, DateOnly depositDate, string userId, CancellationToken cancellationToken = default)
+    public async Task DepositAsync(string companyId, Guid chequeId, string depositBankAccountCode, DateOnly depositDate, string userId, bool transitionAuthorized = false, CancellationToken cancellationToken = default)
     {
+        RequireTransitionAuthorized(transitionAuthorized, "Depositing");
         var cheque = await LoadAsync(companyId, chequeId, cancellationToken).ConfigureAwait(false);
         EnsureTransition(cheque, ChequeStatuses.Deposited);
         if (string.IsNullOrWhiteSpace(depositBankAccountCode))
@@ -194,15 +205,20 @@ public sealed class ChequeService
         await _repository.UpdateTransitionAsync(companyId, cheque, expected, RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task ClearAsync(string companyId, Guid chequeId, DateOnly clearanceDate, string userId, CancellationToken cancellationToken = default)
-        => await ClearAsync(companyId, chequeId, clearanceDate, userId, bankAccountCode: null, cancellationToken).ConfigureAwait(false);
+    public async Task ClearAsync(string companyId, Guid chequeId, DateOnly clearanceDate, string userId, bool transitionAuthorized = false, CancellationToken cancellationToken = default)
+        => await ClearAsync(companyId, chequeId, clearanceDate, userId, bankAccountCode: null, transitionAuthorized, cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Clears a cheque. Incoming: Dr Deposit Bank / Cr Portfolio.
+    /// <summary>Clears (collects) a cheque ATOMICALLY: status, the
+    /// CHQ-CLEAR GL entry and the audit row commit in ONE repository
+    /// transaction. Incoming: Dr Deposit Bank / Cr Portfolio.
     /// Outgoing: Dr Portfolio / Cr Paying Bank — the bank is the explicit
     /// <paramref name="bankAccountCode"/> when given, else the bank code
-    /// recorded on the cheque (deposit/paying bank field).</summary>
-    public async Task ClearAsync(string companyId, Guid chequeId, DateOnly clearanceDate, string userId, string? bankAccountCode, CancellationToken cancellationToken = default)
+    /// recorded on the cheque (deposit/paying bank field). Requires the
+    /// caller's VCH.SECURITY.MANAGE authorization.</summary>
+    public async Task ClearAsync(string companyId, Guid chequeId, DateOnly clearanceDate, string userId, string? bankAccountCode, bool transitionAuthorized = false, CancellationToken cancellationToken = default)
     {
+        RequireTransitionAuthorized(transitionAuthorized, "Clearing");
+        RequireJournal();
         var cheque = await LoadAsync(companyId, chequeId, cancellationToken).ConfigureAwait(false);
         EnsureTransition(cheque, ChequeStatuses.Cleared);
         var portfolioCode = !string.IsNullOrWhiteSpace(cheque.PortfolioAccountCode)
@@ -215,9 +231,10 @@ public sealed class ChequeService
                 : throw new InvalidOperationException(cheque.Direction == ChequeDirections.In
                     ? "Deposit the cheque before clearing it (a deposit bank account is required)."
                     : "A paying bank account is required to clear an outgoing cheque.");
+        // PUR-1022 re-check at clearance: the bank pays out now, so
+        // an invoice blocked after issue must stop the clearance.
+        await _repository.EnsureChequeClearanceAllowedAsync(companyId, cheque, cancellationToken).ConfigureAwait(false);
         var expected = cheque.Status;
-        var previousDepositBank = cheque.DepositBankAccountCode;
-        var previousDepositDate = cheque.DepositDate;
         cheque.ClearanceDate = clearanceDate;
         if (cheque.Direction == ChequeDirections.Out && string.IsNullOrWhiteSpace(cheque.DepositBankAccountCode))
         {
@@ -225,24 +242,21 @@ public sealed class ChequeService
             cheque.DepositDate = clearanceDate;
         }
         cheque.Status = ChequeStatuses.Cleared;
-        await ClaimAsync(companyId, cheque, expected, userId, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var (debit, credit) = cheque.Direction == ChequeDirections.In
-                ? (bankCode, portfolioCode)
-                : (portfolioCode, bankCode);
-            await PostChequeEntryAsync(companyId, cheque, clearanceDate, userId,
-                ChequeSourceTypes.Clear, debit, credit,
-                $"Cheque {cheque.ChequeNo} cleared", cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            cheque.ClearanceDate = null;
-            cheque.DepositBankAccountCode = previousDepositBank;
-            cheque.DepositDate = previousDepositDate;
-            await ReleaseClaimAsync(companyId, cheque, expected, userId).ConfigureAwait(false);
-            throw;
-        }
+        var (debit, credit) = cheque.Direction == ChequeDirections.In
+            ? (bankCode, portfolioCode)
+            : (portfolioCode, bankCode);
+        var companyGuid = await _repository.ResolveCompanyGuidAsync(companyId, cancellationToken).ConfigureAwait(false);
+        await _repository.TransitionAtomicAsync(companyId, cheque,
+            new ChequeTransitionPlan(companyGuid, expected, ChequeStatuses.Cleared,
+                ReverseEntryId: null, ReverseOnlyIfUnshared: false, ReversalDetails: null,
+                new[]
+                {
+                    ChequeEntry(companyGuid, cheque, clearanceDate, ChequeSourceTypes.Clear,
+                        debit, credit, $"Cheque {cheque.ChequeNo} cleared")
+                },
+                "CHEQUE_CLEARED",
+                $"Cheque {cheque.ChequeNo} ({cheque.Direction}) {expected} -> {ChequeStatuses.Cleared} for company {companyId.Trim()}, bank {bankCode}."),
+            RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Bounces an incoming cheque ATOMICALLY: the status
@@ -258,9 +272,7 @@ public sealed class ChequeService
     /// the posted CHQ-CLEAR entry.</summary>
     public async Task BounceAsync(string companyId, Guid chequeId, DateOnly bounceDate, string? reason, decimal feesAmount, string userId, bool bounceAuthorized = false, CancellationToken cancellationToken = default)
     {
-        if (!bounceAuthorized)
-            throw new AppError(ErrorCodes.PermissionDenied,
-                "Bouncing a cheque requires the VCH.SECURITY.MANAGE permission.");
+        RequireTransitionAuthorized(bounceAuthorized, "Bouncing");
         var cheque = await LoadAsync(companyId, chequeId, cancellationToken).ConfigureAwait(false);
         EnsureTransition(cheque, ChequeStatuses.Bounced);
         if (feesAmount < 0) throw new InvalidOperationException("Bounce fees cannot be negative.");
@@ -346,8 +358,14 @@ public sealed class ChequeService
             });
     }
 
-    public async Task EndorseAsync(string companyId, Guid chequeId, string endorsedToAccountCode, DateOnly endorseDate, string userId, CancellationToken cancellationToken = default)
+    /// <summary>Endorses an incoming cheque ATOMICALLY: status, the
+    /// CHQ-ENDORSE GL entry (Dr Endorsed-To / Cr Portfolio) and the
+    /// audit row commit in ONE repository transaction. Requires the
+    /// caller's VCH.SECURITY.MANAGE authorization.</summary>
+    public async Task EndorseAsync(string companyId, Guid chequeId, string endorsedToAccountCode, DateOnly endorseDate, string userId, bool transitionAuthorized = false, CancellationToken cancellationToken = default)
     {
+        RequireTransitionAuthorized(transitionAuthorized, "Endorsing");
+        RequireJournal();
         var cheque = await LoadAsync(companyId, chequeId, cancellationToken).ConfigureAwait(false);
         EnsureTransition(cheque, ChequeStatuses.Endorsed);
         if (string.IsNullOrWhiteSpace(endorsedToAccountCode))
@@ -355,34 +373,44 @@ public sealed class ChequeService
         var portfolioCode = !string.IsNullOrWhiteSpace(cheque.PortfolioAccountCode)
             ? cheque.PortfolioAccountCode!
             : throw new InvalidOperationException("The cheque has no portfolio account recorded.");
+        // PUR-1022: endorsing a received cheque to a supplier
+        // account pays that supplier; same block as issuing one.
+        await _repository.EnsureChequeEndorsementAllowedAsync(
+            companyId, cheque, endorsedToAccountCode.Trim(), cancellationToken).ConfigureAwait(false);
         var expected = cheque.Status;
         cheque.EndorsedToAccountCode = endorsedToAccountCode.Trim();
         cheque.Status = ChequeStatuses.Endorsed;
-        await ClaimAsync(companyId, cheque, expected, userId, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            await PostChequeEntryAsync(companyId, cheque, endorseDate, userId,
-                ChequeSourceTypes.Endorse, endorsedToAccountCode.Trim(), portfolioCode,
-                $"Cheque {cheque.ChequeNo} endorsed", cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            cheque.EndorsedToAccountCode = null;
-            await ReleaseClaimAsync(companyId, cheque, expected, userId).ConfigureAwait(false);
-            throw;
-        }
+        var companyGuid = await _repository.ResolveCompanyGuidAsync(companyId, cancellationToken).ConfigureAwait(false);
+        await _repository.TransitionAtomicAsync(companyId, cheque,
+            new ChequeTransitionPlan(companyGuid, expected, ChequeStatuses.Endorsed,
+                ReverseEntryId: null, ReverseOnlyIfUnshared: false, ReversalDetails: null,
+                new[]
+                {
+                    ChequeEntry(companyGuid, cheque, endorseDate, ChequeSourceTypes.Endorse,
+                        endorsedToAccountCode.Trim(), portfolioCode,
+                        $"Cheque {cheque.ChequeNo} endorsed")
+                },
+                "CHEQUE_ENDORSED",
+                $"Cheque {cheque.ChequeNo} ({cheque.Direction}) {expected} -> {ChequeStatuses.Endorsed} for company {companyId.Trim()}, endorsed to {endorsedToAccountCode.Trim()}."),
+            RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task CancelOutgoingAsync(string companyId, Guid chequeId, string userId, CancellationToken cancellationToken = default)
-        => await CancelOutgoingAsync(companyId, chequeId, userId, reason: null, cancelDate: null, cancellationToken).ConfigureAwait(false);
+    public async Task CancelOutgoingAsync(string companyId, Guid chequeId, string userId, bool transitionAuthorized = false, CancellationToken cancellationToken = default)
+        => await CancelOutgoingAsync(companyId, chequeId, userId, reason: null, cancelDate: null, transitionAuthorized, cancellationToken).ConfigureAwait(false);
 
-    /// <summary>Cancels an issued cheque, recording the stop-payment
-    /// note (<paramref name="reason"/>) on the cheque (migration 063).</summary>
-    public async Task CancelOutgoingAsync(string companyId, Guid chequeId, string userId, string? reason, DateOnly? cancelDate, CancellationToken cancellationToken = default)
+    /// <summary>Cancels an issued cheque ATOMICALLY: status, the GL
+    /// reversal (or per-cheque compensating entry for a historical
+    /// shared batch entry — decided inside the transaction) and the
+    /// audit row commit in ONE repository transaction, recording the
+    /// stop-payment note (<paramref name="reason"/>) on the cheque
+    /// (migration 063). Requires the caller's VCH.SECURITY.MANAGE
+    /// authorization.</summary>
+    public async Task CancelOutgoingAsync(string companyId, Guid chequeId, string userId, string? reason, DateOnly? cancelDate, bool transitionAuthorized = false, CancellationToken cancellationToken = default)
     {
+        RequireTransitionAuthorized(transitionAuthorized, "Cancelling");
+        RequireJournal();
         var cheque = await LoadAsync(companyId, chequeId, cancellationToken).ConfigureAwait(false);
         EnsureTransition(cheque, ChequeStatuses.Cancelled);
-        RequireJournal();
         if (string.IsNullOrWhiteSpace(cheque.PartyAccountCode) || string.IsNullOrWhiteSpace(cheque.PortfolioAccountCode))
             throw new InvalidOperationException("The cheque has no party / portfolio account recorded; its payment cannot be reversed safely.");
         if (cheque.JournalEntryId is not Guid entryId)
@@ -390,96 +418,43 @@ public sealed class ChequeService
         var expected = cheque.Status;
         cheque.CancelReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         cheque.Status = ChequeStatuses.Cancelled;
-        await ClaimAsync(companyId, cheque, expected, userId, cancellationToken).ConfigureAwait(false);
-        try
-        {
-            await ReverseOwnOrCompensateAsync(companyId, cheque, entryId, cancelDate ?? cheque.IssueDate ?? DateOnly.FromDateTime(DateTime.Today), userId,
-                ChequeSourceTypes.Cancel,
-                debitCode: cheque.PortfolioAccountCode!, creditCode: cheque.PartyAccountCode!,
-                description: $"Outgoing cheque {cheque.ChequeNo} cancelled",
-                reversalDetails: $"Outgoing cheque {cheque.ChequeNo} cancelled.", cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            cheque.CancelReason = null;
-            await ReleaseClaimAsync(companyId, cheque, expected, userId).ConfigureAwait(false);
-            throw;
-        }
+        var companyGuid = await _repository.ResolveCompanyGuidAsync(companyId, cancellationToken).ConfigureAwait(false);
+        await _repository.TransitionAtomicAsync(companyId, cheque,
+            new ChequeTransitionPlan(companyGuid, expected, ChequeStatuses.Cancelled,
+                ReverseEntryId: entryId, ReverseOnlyIfUnshared: true,
+                ReversalDetails: $"Outgoing cheque {cheque.ChequeNo} cancelled.",
+                new[]
+                {
+                    // Posted only when the issue entry turns out to be
+                    // a historical batch entry shared with siblings
+                    // (CHQ-02): Dr Portfolio / Cr Party mirror legs,
+                    // the shared entry itself is never reversed.
+                    ChequeEntry(companyGuid, cheque,
+                        cancelDate ?? cheque.IssueDate ?? DateOnly.FromDateTime(DateTime.Today),
+                        ChequeSourceTypes.Cancel,
+                        cheque.PortfolioAccountCode!, cheque.PartyAccountCode!,
+                        $"Outgoing cheque {cheque.ChequeNo} cancelled")
+                },
+                "CHEQUE_CANCELLED",
+                $"Cheque {cheque.ChequeNo} ({cheque.Direction}) {expected} -> {ChequeStatuses.Cancelled} for company {companyId.Trim()}" +
+                (string.IsNullOrWhiteSpace(cheque.CancelReason) ? "." : $": {cheque.CancelReason}")),
+            RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
 
-    /// <summary>
-    /// The Step-8 reversal rule. When the cheque's issue entry is its
-    /// OWN (the normal case from this step on: exactly one live cheque
-    /// references it), the entry is reversed outright. When the entry
-    /// is a HISTORICAL batch entry shared with siblings (pre-Step-8
-    /// data), reversing it would wipe the siblings' GL (CHQ-02), so a
-    /// per-cheque compensating entry with the mirror legs is posted
-    /// instead and the shared entry is left untouched — the siblings'
-    /// balances stay exact, and each sibling later gets its own
-    /// compensating entry (or, for the last one, the same treatment;
-    /// the shared entry itself is never split or fabricated away —
-    /// see FIX_PHASE_STEP1.md for the historical treatment).
-    /// </summary>
-    private async Task ReverseOwnOrCompensateAsync(
-        string companyId, Cheque cheque, Guid entryId, DateOnly eventDate, string userId,
-        string sourceType, string debitCode, string creditCode, string description, string reversalDetails,
-        CancellationToken cancellationToken)
+    /// <summary>Service-layer permission gate for lifecycle
+    /// transitions (the bounce rule, now uniform): the windows check
+    /// VCH.SECURITY.MANAGE through the audited permission path and
+    /// pass the result in; a direct service caller without that
+    /// authorization is refused before anything is loaded or moved.</summary>
+    private static void RequireTransitionAuthorized(bool transitionAuthorized, string action)
     {
-        var journal = RequireJournal();
-        var sharing = await _repository.CountByJournalEntryAsync(companyId, entryId, cancellationToken).ConfigureAwait(false);
-        if (sharing <= 1)
-        {
-            await journal.ReverseAsync(entryId, RequireUser(userId), reversalDetails, cancellationToken).ConfigureAwait(false);
-            return;
-        }
-        await PostChequeEntryAsync(companyId, cheque, eventDate, userId, sourceType,
-            debitCode, creditCode, description, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task PostChequeEntryAsync(
-        string companyId, Cheque cheque, DateOnly entryDate, string userId,
-        string sourceType, string debitCode, string creditCode, string description,
-        CancellationToken cancellationToken, decimal? amountOverride = null)
-    {
-        var journal = RequireJournal();
-        var companyGuid = await _repository.ResolveCompanyGuidAsync(companyId, cancellationToken).ConfigureAwait(false);
-        var amount = amountOverride ?? cheque.Amount;
-        await journal.PostDocumentAsync(new GlDocumentRequest(
-            companyGuid, entryDate, description,
-            sourceType, cheque.Id.ToString("D"), cheque.ChequeNo,
-            cheque.CurrencyCode, cheque.ExchangeRate,
-            new[]
-            {
-                new GlLineRequest(debitCode, amount, 0m, Note: description),
-                new GlLineRequest(creditCode, 0m, amount, Note: description)
-            }), RequireUser(userId), cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Claims a lifecycle status via the repository CAS update.</summary>
-    private Task ClaimAsync(string companyId, Cheque cheque, string expectedStatus, string userId, CancellationToken cancellationToken)
-        => _repository.UpdateTransitionAsync(companyId, cheque, expectedStatus, RequireUser(userId), cancellationToken);
-
-    /// <summary>Rolls a claimed status back after a GL failure: the
-    /// cheque returns to its pre-transition status/fields so the
-    /// operation can be retried cleanly (CHQ-03 compensation).</summary>
-    private async Task ReleaseClaimAsync(string companyId, Cheque cheque, string originalStatus, string userId)
-    {
-        var claimedStatus = cheque.Status;
-        cheque.Status = originalStatus;
-        try
-        {
-            await _repository.UpdateTransitionAsync(companyId, cheque, claimedStatus, RequireUser(userId), CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception rollbackEx)
-        {
-            throw new InvalidOperationException(
-                $"Cheque {cheque.ChequeNo}: the GL step failed and the status rollback also failed ({rollbackEx.Message}). " +
-                $"The cheque may be stranded in status '{claimedStatus}'; reconcile it manually before retrying.", rollbackEx);
-        }
+        if (!transitionAuthorized)
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"{action} a cheque requires the VCH.SECURITY.MANAGE permission.");
     }
 
     private async Task<Cheque> LoadAsync(string companyId, Guid chequeId, CancellationToken cancellationToken)

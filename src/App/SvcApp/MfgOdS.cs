@@ -1,3 +1,4 @@
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 using ShouTech.Domain.Interfaces;
 
@@ -12,8 +13,22 @@ namespace ShouTech.Application.Services;
 public sealed class MfgOrderService
 {
     private readonly IMfgOrderRepository _repository;
-    public MfgOrderService(IMfgOrderRepository repository)
-        => _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+    private readonly Func<string, bool>? _hasPermission;
+    public MfgOrderService(IMfgOrderRepository repository, Func<string, bool>? hasPermission = null)
+    {
+        _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    // Service-layer RBAC (AssetService pattern): posting / staged
+    // execution moves stock and GL, cancellation reverses it — gated
+    // here, not only in the windows.
+    private void RequirePermission(string permission)
+    {
+        if (_hasPermission is not null && !_hasPermission(permission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{permission}' permission.", permission);
+    }
     internal IMfgOrderRepository Repository => _repository;
 
     public Task<IReadOnlyList<MfgOrder>> GetAllAsync(string companyId, CancellationToken cancellationToken = default)
@@ -39,12 +54,14 @@ public sealed class MfgOrderService
     public Task PostAsync(string companyId, Guid orderId, string userId, CancellationToken cancellationToken = default)
     {
         if (orderId == Guid.Empty) throw new ArgumentException("Order is required.", nameof(orderId));
+        RequirePermission("MFG.PRODUCTION.EXECUTE");
         return _repository.PostAsync(RequireCompany(companyId), orderId, RequireUser(userId), cancellationToken);
     }
 
     public Task CancelAsync(string companyId, Guid orderId, string userId, CancellationToken cancellationToken = default)
     {
         if (orderId == Guid.Empty) throw new ArgumentException("Order is required.", nameof(orderId));
+        RequirePermission("MFG.ORDER.CANCEL");
         return _repository.CancelAsync(RequireCompany(companyId), orderId, RequireUser(userId), cancellationToken);
     }
 
@@ -52,6 +69,7 @@ public sealed class MfgOrderService
     public Task<MfgStageResult> ConfirmAsync(string companyId, Guid orderId, string userId, CancellationToken cancellationToken = default)
     {
         if (orderId == Guid.Empty) throw new ArgumentException("Order is required.", nameof(orderId));
+        RequirePermission("MFG.PRODUCTION.EXECUTE");
         return _repository.ConfirmAsync(RequireCompany(companyId), orderId, RequireUser(userId), cancellationToken);
     }
 
@@ -62,6 +80,7 @@ public sealed class MfgOrderService
         foreach (var issue in issues)
             if (issue.Qty <= 0)
                 throw new InvalidOperationException("Issue quantities must be greater than zero.");
+        RequirePermission("MFG.PRODUCTION.EXECUTE");
         return _repository.IssueAsync(RequireCompany(companyId), orderId, issues, RequireUser(userId), cancellationToken);
     }
 
@@ -72,6 +91,7 @@ public sealed class MfgOrderService
         foreach (var line in returns)
             if (line.Qty <= 0)
                 throw new InvalidOperationException("Return quantities must be greater than zero.");
+        RequirePermission("MFG.PRODUCTION.EXECUTE");
         return _repository.ReturnAsync(RequireCompany(companyId), orderId, returns, RequireUser(userId), cancellationToken);
     }
 
@@ -79,6 +99,7 @@ public sealed class MfgOrderService
     {
         if (orderId == Guid.Empty) throw new ArgumentException("Order is required.", nameof(orderId));
         if (finishedQty <= 0) throw new InvalidOperationException("The finished quantity must be greater than zero.");
+        RequirePermission("MFG.PRODUCTION.EXECUTE");
         return _repository.FinishAsync(RequireCompany(companyId), orderId, finishedQty,
             receipts ?? Array.Empty<MfgReceiptLine>(), RequireUser(userId), cancellationToken);
     }
@@ -86,6 +107,7 @@ public sealed class MfgOrderService
     public Task<MfgStageResult> CloseAsync(string companyId, Guid orderId, string userId, CancellationToken cancellationToken = default)
     {
         if (orderId == Guid.Empty) throw new ArgumentException("Order is required.", nameof(orderId));
+        RequirePermission("MFG.PRODUCTION.EXECUTE");
         return _repository.CloseAsync(RequireCompany(companyId), orderId, RequireUser(userId), cancellationToken);
     }
 

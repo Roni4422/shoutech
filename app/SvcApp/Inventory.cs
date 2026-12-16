@@ -856,9 +856,11 @@ internal static class MatRepo
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT m.material_id, m.code, m.name, '',
-                   COALESCE(m.default_unit, ''),
-                   COALESCE(s.available_qty, 0),
+            SELECT m.material_id, m.code,
+                   COALESCE(NULLIF(m.name,''), NULLIF(m.name_ar,''), NULLIF(m.name_en,''), NULLIF(m.short_name,''), m.code),
+                   COALESCE(NULLIF(m.name_en,''), m.short_name, ''),
+                   COALESCE(NULLIF(m.default_unit,''), m.unit1, ''),
+                   COALESCE(s.available_qty, m.qty_on_hand, 0),
                    COALESCE(s.average_cost, m.avg_cost, m.cost, 0)
             FROM materials m
             LEFT JOIN material_stock_balances s
@@ -992,6 +994,151 @@ internal static class MatRepo
         var result = new List<MatRec>();
         while (reader.Read()) result.Add(Map(reader));
         return result;
+    }
+
+    /// <summary>Narrow barcode save (owner defect 2026-12-16:
+    /// barcode generation "save fails but says saved"). The old
+    /// path re-saved the WHOLE material card, so unrelated card
+    /// validation (GL accounts, duplicate names, children) failed
+    /// the barcode write. This updates only unit1_barcode (and
+    /// optionally the retail price), then reads it back: true only
+    /// when the stored value matches what was asked.</summary>
+    public static bool SaveBarcode(long materialId, string? barcode, decimal? priceRetail = null)
+    {
+        RequireCardPermission(PermCat.Inventory.ItemUpdate, PermCat.Inventory.BarcodeGenerate);
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return false;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        using (var update = connection.CreateCommand())
+        {
+            update.Transaction = tx;
+            update.CommandText = priceRetail is null
+                ? "UPDATE materials SET unit1_barcode=$barcode, updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND material_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')"
+                : "UPDATE materials SET unit1_barcode=$barcode, price_retail=$price, updated_by=$user, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND material_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')";
+            if (DatabaseRuntime.IsPostgreSql())
+                update.CommandText = update.CommandText.Replace(
+                    "CAST(is_deleted AS TEXT) IN ('0','false')", "is_deleted = FALSE", StringComparison.Ordinal);
+            Add(update, "$barcode", string.IsNullOrWhiteSpace(barcode) ? null : barcode.Trim());
+            if (priceRetail is not null) Add(update, "$price", priceRetail.Value);
+            Add(update, "$user", AppState.CurrentUser?.Username ?? string.Empty);
+            Add(update, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+            Add(update, "$id", materialId);
+            if (update.ExecuteNonQuery() != 1)
+                return false;
+        }
+        using var read = connection.CreateCommand();
+        read.Transaction = tx;
+        read.CommandText = "SELECT unit1_barcode FROM materials WHERE company_id=$company AND material_id=$id";
+        Add(read, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        Add(read, "$id", materialId);
+        var stored = read.ExecuteScalar();
+        var storedText = stored is null or DBNull ? null : Convert.ToString(stored, CultureInfo.InvariantCulture);
+        var wanted = string.IsNullOrWhiteSpace(barcode) ? null : barcode.Trim();
+        if (!string.Equals(storedText, wanted, StringComparison.Ordinal))
+            return false;
+        tx.Commit();
+        return true;
+    }
+
+    /// <summary>One stock serial for the serial-number editor
+    /// (Inventory &gt; Edit serial number).</summary>
+    public sealed record SerialRec(
+        long SerialId, long MaterialId, string SerialNo,
+        string MaterialCode, string MaterialName,
+        string Status, string Warehouse);
+
+    /// <summary>All live stock serials of the current company,
+    /// newest first. The ribbon serial editor used to open an
+    /// empty picker because nothing ever loaded this data
+    /// (owner defect 2026-12-16).</summary>
+    public static List<SerialRec> LoadSerials()
+    {
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return new();
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT s.serial_id, s.material_id, s.serial_no, " +
+            "COALESCE(m.code,''), COALESCE(m.name,''), COALESCE(s.status,''), " +
+            "COALESCE(CAST(w.warehouse_code AS TEXT), CAST(s.current_warehouse_id AS TEXT), '') " +
+            "FROM stock_serials s " +
+            "LEFT JOIN materials m ON m.company_id=s.company_id AND m.material_id=s.material_id " +
+            "LEFT JOIN warehouses w ON w.company_id=s.company_id AND w.warehouse_id=s.current_warehouse_id " +
+            "WHERE s.company_id=$company AND CAST(s.is_deleted AS TEXT) IN ('0','false') " +
+            "ORDER BY s.serial_id DESC";
+        Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        using var reader = command.ExecuteReader();
+        var result = new List<SerialRec>();
+        while (reader.Read())
+        {
+            string Text(int i) => reader.IsDBNull(i)
+                ? string.Empty
+                : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture) ?? string.Empty;
+            result.Add(new SerialRec(
+                Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                Text(2), Text(3), Text(4), Text(5), Text(6)));
+        }
+        return result;
+    }
+
+    /// <summary>Renames one stock serial. Returns false when the
+    /// new number is empty or already used by another serial of
+    /// the same material (the UNIQUE(company, material, serial)
+    /// rule), true after the persisted update.</summary>
+    public static bool RenameSerial(long serialId, string newSerialNo)
+    {
+        var value = (newSerialNo ?? string.Empty).Trim();
+        if (value.Length == 0)
+            return false;
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return false;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var tx = connection.BeginTransaction();
+        long materialId;
+        using (var find = connection.CreateCommand())
+        {
+            find.Transaction = tx;
+            find.CommandText =
+                "SELECT material_id FROM stock_serials WHERE company_id=$company " +
+                "AND serial_id=$id AND CAST(is_deleted AS TEXT) IN ('0','false')";
+            Add(find, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+            Add(find, "$id", serialId);
+            var found = find.ExecuteScalar();
+            if (found is null or DBNull)
+                return false;
+            materialId = Convert.ToInt64(found, CultureInfo.InvariantCulture);
+        }
+        using (var dup = connection.CreateCommand())
+        {
+            dup.Transaction = tx;
+            dup.CommandText =
+                "SELECT COUNT(1) FROM stock_serials WHERE company_id=$company " +
+                "AND material_id=$material AND serial_no=$serial AND serial_id<>$id " +
+                "AND CAST(is_deleted AS TEXT) IN ('0','false')";
+            Add(dup, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+            Add(dup, "$material", materialId);
+            Add(dup, "$serial", value);
+            Add(dup, "$id", serialId);
+            if (Convert.ToInt64(dup.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+                return false;
+        }
+        using var update = connection.CreateCommand();
+        update.Transaction = tx;
+        update.CommandText =
+            "UPDATE stock_serials SET serial_no=$serial, updated_by=$user " +
+            "WHERE company_id=$company AND serial_id=$id";
+        Add(update, "$serial", value);
+        Add(update, "$user", AppState.CurrentUser?.Username ?? string.Empty);
+        Add(update, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        Add(update, "$id", serialId);
+        var changed = update.ExecuteNonQuery();
+        tx.Commit();
+        return changed == 1;
     }
 
     /// <summary>
@@ -1319,6 +1466,15 @@ internal static class MatRepo
             PermCat.Inventory.BarcodeGenerate);
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("No connection to the current company database.");
+        // Replenishment levels (Al-Ameen: maximum not below minimum;
+        // extended to reorder point / safety stock, negatives refused).
+        var levelProblems = ReplenishEval.Validate(new MaterialLevels(
+            value.MinQty, value.MaxQty, value.ReorderQty, value.SafetyStock,
+            value.EconomicOrderQty, value.LotSize, value.OrderMultiple));
+        if (levelProblems.Count > 0)
+            throw new AppError(ErrorCodes.MaterialLevelsInvalid,
+                "Material stock levels are invalid: " + string.Join(", ", levelProblems),
+                string.Join(", ", levelProblems));
         EnsureSchema();
         using var connection = Open(cs);
         using var transaction = connection.BeginTransaction();

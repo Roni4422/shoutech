@@ -400,3 +400,55 @@ public static class GridCellNavigator
         return rows;
     }
 }
+
+/// <summary>
+/// Pure parser for the binding paths grids actually use. Report and
+/// search-dialog rows are dictionary-backed, so their columns bind
+/// through indexers ("[MaterialCode]", "Values[Name]") instead of plain
+/// properties; central copy/paste/search code that split on '.' and
+/// looked up a property named "[MaterialCode]" silently produced blank
+/// cells and zero search matches in those windows. Parsing here keeps
+/// the rule in one WPF-free, unit-tested place.
+/// </summary>
+public static class GridBindingPath
+{
+    /// <summary>One path step: a property name, or an indexer key.</summary>
+    public readonly record struct Segment(string Name, bool IsIndexer);
+
+    public static IReadOnlyList<Segment> Parse(string? path)
+    {
+        var segments = new List<Segment>();
+        if (string.IsNullOrWhiteSpace(path))
+            return segments;
+
+        var i = 0;
+        while (i < path.Length)
+        {
+            var ch = path[i];
+            if (ch == '.' || ch == ' ')
+            {
+                i++;
+                continue;
+            }
+            if (ch == '[')
+            {
+                var close = path.IndexOf(']', i + 1);
+                if (close < 0)
+                    break;
+                var key = path[(i + 1)..close].Trim().Trim('\'', '"');
+                if (key.Length > 0)
+                    segments.Add(new Segment(key, true));
+                i = close + 1;
+                continue;
+            }
+
+            var start = i;
+            while (i < path.Length && path[i] != '.' && path[i] != '[')
+                i++;
+            var name = path[start..i].Trim();
+            if (name.Length > 0)
+                segments.Add(new Segment(name, false));
+        }
+        return segments;
+    }
+}

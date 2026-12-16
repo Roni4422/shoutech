@@ -16,7 +16,11 @@ namespace ShouTech.App.Views;
 /// counted opening float (POS.SESSION.OPEN), shows the open session
 /// with its live Z figures, and closes it with the counted cash —
 /// expected and variance are computed from the session's real tenders
-/// by PosRepository, never typed. Past sessions are listed below.
+/// by PosRepository, never typed, and the close journals the
+/// over/short variance (and any closing-account transfer) as PCL.
+/// A closed session selected below can be reopened
+/// (POS.SESSION.REOPEN, mandatory reason), reversing that journal
+/// and the session together. Past sessions are listed below.
 /// Sessions are the program's only cash-close path: the legacy
 /// day-close window was retired by owner decision (2026-11-24;
 /// its expected formula counted the wrong documents). Its register
@@ -48,6 +52,7 @@ public sealed class PosSessionWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly Button _openButton = new();
     private readonly Button _closeSessionButton = new();
+    private readonly Button _reopenButton = new();
     private readonly Button _paidOutButton = new();
     private readonly Button _xButton = new();
     private readonly Button _refreshButton = new();
@@ -72,18 +77,20 @@ public sealed class PosSessionWin : BaseWin
 
         F2Ui.StyleButton(_openButton, "POS.SessionOpen");
         F2Ui.StyleButton(_closeSessionButton, "POS.SessionClose");
+        F2Ui.StyleButton(_reopenButton, "POS.SessionReopen");
         F2Ui.StyleButton(_paidOutButton, "POS.PaidOut");
         F2Ui.StyleButton(_xButton, "POS.XReport");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _openButton.Click += async (_, _) => await OpenAsync();
         _closeSessionButton.Click += async (_, _) => await CloseSessionAsync();
+        _reopenButton.Click += async (_, _) => await ReopenSessionAsync();
         _paidOutButton.Click += async (_, _) => await PaidOutAsync();
         _movementKind.SelectionChanged += (_, _) => ApplyMovementKindText();
         _xButton.Click += async (_, _) => await ShowXReportAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_openButton, _closeSessionButton, _xButton, _paidOutButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_openButton, _closeSessionButton, _reopenButton, _xButton, _paidOutButton, _refreshButton, _closeButton));
 
         var content = new DockPanel();
         var form = F2Ui.CreateFormGrid(3);
@@ -140,7 +147,7 @@ public sealed class PosSessionWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("POS.SessionTitle");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _openButton, _closeSessionButton, _xButton, _paidOutButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _openButton, _closeSessionButton, _reopenButton, _xButton, _paidOutButton, _refreshButton, _closeButton }, T);
         var kindIndex = _movementKind.SelectedIndex < 0 ? 0 : _movementKind.SelectedIndex;
         _movementKind.ItemsSource = new[] { T("POS.PaidOut"), T("POS.PaidIn") };
         _movementKind.SelectedIndex = kindIndex;
@@ -200,6 +207,7 @@ public sealed class PosSessionWin : BaseWin
             : $"{T("POS.OpenSession")}: {_open.SessionNo} · {_open.TerminalCode} · {_open.Cashier} · {T("POS.OpeningCash")}: {F2Ui.Fmt(_open.OpeningCash)}";
         _openButton.IsEnabled = _open is null;
         _closeSessionButton.IsEnabled = _open is not null;
+        _reopenButton.IsEnabled = _open is null;
         _xButton.IsEnabled = _open is not null;
         _paidOutButton.IsEnabled = _open is not null;
         _denomGrid.IsEnabled = _open is not null;
@@ -335,5 +343,66 @@ public sealed class PosSessionWin : BaseWin
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSessionWin.CloseSessionAsync");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    /// <summary>Reverses the selected closed session's close
+    /// (POS.SESSION.REOPEN): mandatory reason, then the repository
+    /// reverses the PCL journal and reopens the session atomically.</summary>
+    private async Task ReopenSessionAsync()
+    {
+        try
+        {
+            if (!AppHost.Permissions.Has(PermCat.Pos.SessionReopen)) { ShowWarn("POS.PermissionDenied"); return; }
+            var service = AppHost.Pos ?? throw new InvalidOperationException(T("POS.ServiceUnavailable"));
+            if (_grid.SelectedItem is not PosSession selected
+                || !string.Equals(selected.Status, PosSessionStatuses.Closed, StringComparison.Ordinal))
+            { ShowWarn("POS.SelectClosedSession"); return; }
+            var reason = PromptReason();
+            if (string.IsNullOrWhiteSpace(reason)) return;
+            var reopened = await service.ReopenSessionAsync(CurrentCompanyCode, selected.Id, reason, CurrentUserId);
+            _terminal.Text = reopened.TerminalCode;
+            _denomTerminal = null;
+            _statusBar.Text = $"{T("POS.SessionReopened")}: {reopened.SessionNo}";
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosSessionWin.ReopenSessionAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Minimal modal prompt for the mandatory reopen
+    /// reason (AssetWin pattern); null/blank cancels.</summary>
+    private string? PromptReason()
+    {
+        var dialog = new Window
+        {
+            Title = T("POS.SessionReopen"),
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            FlowDirection = FlowDirection,
+            ResizeMode = ResizeMode.NoResize
+        };
+        var panel = new StackPanel { Margin = new Thickness(12) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = T("POS.ReopenReason"),
+            Margin = new Thickness(0, 0, 0, 4)
+        });
+        var box = new TextBox { Margin = new Thickness(0, 0, 0, 10) };
+        panel.Children.Add(box);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        FlowAlign.End(buttons);
+        var ok = new Button { Content = T("Common.OK"), MinWidth = 84, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
+        var cancel = new Button { Content = T("Common.Cancel"), MinWidth = 84, IsCancel = true };
+        ok.Click += (_, _) => dialog.DialogResult = true;
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        panel.Children.Add(buttons);
+        dialog.Content = panel;
+        return dialog.ShowDialog() == true ? box.Text.Trim() : null;
     }
 }

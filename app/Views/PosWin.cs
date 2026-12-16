@@ -226,6 +226,28 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             return;
         }
 
+        // While the cashier is typing in a text field, the editing
+        // keys belong to the text: Delete removes a character (not
+        // the cart line) and Esc clears the typed text first (not
+        // the whole sale). With the field empty both keep their
+        // till meaning below. Likewise '/' '+' '*' typed after
+        // text are characters — notably the '*' of a quantity
+        // prefix ("3*barcode", see TaxSvc.TryParseQuantityPrefix),
+        // which must reach the scan box instead of starting the
+        // set-quantity command for the selected line.
+        var editingText = Keyboard.FocusedElement is TextBox { Text.Length: > 0 } typedBox ? typedBox : null;
+        if (editingText is not null)
+        {
+            if (e.Key == Key.Escape)
+            {
+                editingText.Clear(); e.Handled = true; return;
+            }
+            if (e.Key is Key.Delete or Key.Oem2 or Key.Multiply or Key.Add
+                || (e.Key == Key.D8 && Keyboard.Modifiers == ModifierKeys.Shift)
+                || (e.Key == Key.OemPlus && Keyboard.Modifiers == ModifierKeys.Shift))
+                return;
+        }
+
         // Slash opens the unit chooser immediately. Asterisk and plus start numeric commands.
         if (e.Key == Key.Oem2 && Keyboard.Modifiers == ModifierKeys.None)
         {
@@ -273,7 +295,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         brand.Children.Add(new TextBlock { Text = "POINT OF SALE", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal, Margin = new Thickness(1, 1, 0, 0) });
         Grid.SetColumn(brand, 0); headerGrid.Children.Add(brand);
 
-        _scan.ToolTip = Local("ScanTip", "Scan barcode or enter item code or name, then press Enter (F2 to focus)");
+        _scan.ToolTip = Local("ScanTip", "Scan barcode or enter item code or name, then press Enter (F2 to focus). Tip: 3*code adds 3 at once");
         _scan.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AddScannedItem(); e.Handled = true; } };
         var scanPanel = new Grid { VerticalAlignment = VerticalAlignment.Center };
         scanPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -290,7 +312,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var readyLabel = new TextBlock { Text = "READY TO SCAN", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal };
         FlowAlign.End(readyLabel);
         shortcut.Children.Add(readyLabel);
-        shortcut.Children.Add(new TextBlock { Text = "F2 Scan   ·   F12 Checkout", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, Margin = new Thickness(0, 5, 0, 0) });
+        shortcut.Children.Add(new TextBlock { Text = "F2 Scan   ·   3*code = qty 3   ·   F12 Checkout", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, Margin = new Thickness(0, 5, 0, 0) });
         Grid.SetColumn(shortcut, 2); headerGrid.Children.Add(shortcut);
         header.Child = headerGrid; Grid.SetRow(header, 0); root.Children.Add(header);
 
@@ -475,7 +497,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
         var note = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 14, 0, 14) };
         note.Children.Add(new TextBlock { Text = "CASHIER SHORTCUTS", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal });
-        note.Children.Add(new TextBlock { Text = "F2  Focus barcode field\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear current sale", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, LineHeight = 23, Margin = new Thickness(0, 7, 0, 0) });
+        note.Children.Add(new TextBlock { Text = "F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear typed text, then current sale", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, LineHeight = 23, Margin = new Thickness(0, 7, 0, 0) });
         note.Children.Add(_shortcutHint);
         Grid.SetRow(note, 2); summaryLayout.Children.Add(note);
 
@@ -1502,7 +1524,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var map = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["POINT OF SALE"] = Local("Subtitle", "POINT OF SALE"), ["READY TO SCAN"] = Local("Ready", "READY TO SCAN"),
-            ["F2 Scan   ·   F12 Checkout"] = Local("Hotkeys", "F2 Scan   ·   F12 Checkout"),
+            ["F2 Scan   ·   3*code = qty 3   ·   F12 Checkout"] = Local("Hotkeys", "F2 Scan   ·   3*code = qty 3   ·   F12 Checkout"),
             ["Add item"] = Local("AddItem", "Add item"), ["Current sale"] = Local("CurrentSale", "Current sale"),
             ["Remove selected"] = Local("RemoveSelected", "Remove selected"), ["BARCODE"] = Local("Barcode", "BARCODE"),
             ["PRODUCT"] = Local("Product", "PRODUCT"), ["STOCK"] = Local("Stock", "STOCK"), ["QTY"] = Local("Qty", "QTY"), ["PRICE"] = Local("Price", "PRICE"),
@@ -1515,13 +1537,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ["DISC %"] = Local("DiscPct", "DISC %"), ["Bill discount"] = Local("BillDiscount", "Bill discount"), ["CUSTOMER"] = Local("Customer", "CUSTOMER"),
             ["Products"] = Local("Products", "Products"), ["Session"] = Local("Session", "Session"), ["Hold bill"] = Local("HoldBill", "Hold bill"),
             ["Recall held"] = Local("RecallHeld", "Recall held"), ["POS return"] = Local("ReturnButton", "POS return"),
-            ["F2  Focus barcode field\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear current sale"] = Local("ShortcutDetails", "F2  Focus barcode field\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear current sale")
+            ["F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear typed text, then current sale"] = Local("ShortcutDetails", "F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear typed text, then current sale")
         };
         LocalizeTree(Content as DependencyObject, map);
         BuildTaskRail(_terminalTasks.Count > 0 ? _terminalTasks : DefaultTerminalTasks());
         UpdatePaymentButtons();
         _grid.FlowDirection = FlowDirection;
-        _scan.ToolTip = Local("ScanTip", "Scan barcode or enter item code or name, then press Enter (F2 to focus)");
+        _scan.ToolTip = Local("ScanTip", "Scan barcode or enter item code or name, then press Enter (F2 to focus). Tip: 3*code adds 3 at once");
         RefreshContextStatus();
     }
 

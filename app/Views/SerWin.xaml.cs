@@ -105,8 +105,11 @@ public partial class SerWin : BaseWin
     public SerWinItem? SelectedItem { get; private set; }
     public IReadOnlyList<SerWinItem> SelectedItems { get; private set; } = Array.Empty<SerWinItem>();
     private bool _allowMultiple;
+    private bool _isModal;
+    private bool _serialEditor;
     private bool _suppressSelectionTracking;
     private readonly HashSet<SerWinItem> _multiSelection = new();
+    private int _currentIndex = -1;
 
     // ================================================================
     //  Constructor
@@ -120,6 +123,56 @@ public partial class SerWin : BaseWin
 
         Loaded  += OnLoaded;
         Closing += OnClosing;
+    }
+
+    /// <summary>Standalone serial-number editor (Inventory &gt;
+    /// Edit serial number): loads the company's stock serials,
+    /// Enter/Edit renames the selected serial and persists it,
+    /// Close closes. Before this the ribbon opened this picker
+    /// with no items and no way to edit anything (2026-12-16).</summary>
+    public static SerWin CreateSerialEditor()
+    {
+        var win = new SerWin { _serialEditor = true };
+        win.Title = Loc.Get("Inventory.EditSerialNumber", "Edit serial number");
+        return win;
+    }
+
+    private void LoadSerialEditor()
+    {
+        try
+        {
+            var serials = MatRepo.LoadSerials();
+            var items = serials.Select(serial => new SerWinItem
+            {
+                Payload = serial,
+                Id = serial.SerialId,
+                SearchText = $"{serial.SerialNo} {serial.MaterialCode} {serial.MaterialName} {serial.Status} {serial.Warehouse}",
+                Values = new Dictionary<string, object?>
+                {
+                    ["SerialNo"] = serial.SerialNo,
+                    ["MaterialCode"] = serial.MaterialCode,
+                    ["MaterialName"] = serial.MaterialName,
+                    ["Status"] = serial.Status,
+                    ["Warehouse"] = serial.Warehouse
+                }
+            }).ToList();
+            var columns = new[]
+            {
+                new SerWinColumn { Key = "SerialNo", Header = Loc.Get("Reports.Col.SerialNo", "Serial No"), Width = 170 },
+                new SerWinColumn { Key = "MaterialCode", Header = Loc.Get("Reports.Col.MaterialCode", "Material Code"), Width = 110 },
+                new SerWinColumn { Key = "MaterialName", Header = Loc.Get("Reports.Col.MaterialName", "Material Name"), Fill = true },
+                new SerWinColumn { Key = "Status", Header = Loc.Get("Reports.Col.Status", "Status"), Width = 100 },
+                new SerWinColumn { Key = "Warehouse", Header = Loc.Get("Reports.Col.Warehouse", "Warehouse"), Width = 110 }
+            };
+            Configure(items, columns, TxtSearch.Text);
+            BtnOk.Content = Loc.Get("Buttons.Edit", "Edit");
+            BtnCancel.Content = Loc.Get("Common.Close", "Close");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SerWin.LoadSerialEditor");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     // ================================================================
@@ -151,6 +204,8 @@ public partial class SerWin : BaseWin
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL136, "SerWin.xaml.OnLoaded");
             }
 
+            if (_serialEditor)
+                LoadSerialEditor();
             TxtSearch.Focus();
         }
         catch (Exception ex) { LogError(nameof(OnLoaded), ex); }
@@ -310,6 +365,7 @@ public partial class SerWin : BaseWin
 
         dlg.Title = title ?? "Search";
         dlg.Configure(items, columns, initialQuery);
+        dlg._isModal = true;
 
         var ok = dlg.ShowDialog();
 
@@ -472,6 +528,7 @@ public partial class SerWin : BaseWin
             "Click each row to select or clear it. Use OK to add all selected materials.");
         dlg.Title = title ?? "Search";
         dlg.Configure(items, columns, initialQuery);
+        dlg._isModal = true;
         return dlg.ShowDialog() == true ? dlg.SelectedItems : Array.Empty<SerWinItem>();
     }
 
@@ -541,6 +598,12 @@ public partial class SerWin : BaseWin
     {
         var q = TxtSearch.Text?.Trim() ?? "";
 
+        // Preserve the user's place across keystrokes: refiltering
+        // used to clear the selection and jump back to the first row
+        // (row color jumping while typing).
+        var previousItem = _currentIndex >= 0 && _currentIndex < _view.Count
+            ? _view[_currentIndex]
+            : DgResults.SelectedItem as SerWinItem;
         _suppressSelectionTracking = true;
         try
         {
@@ -567,6 +630,9 @@ public partial class SerWin : BaseWin
             foreach (var it in src)
                 _view.Add(it);
 
+            _currentIndex = previousItem is not null ? _view.IndexOf(previousItem) : -1;
+            if (_currentIndex < 0 && _view.Count > 0)
+                _currentIndex = 0;
             if (_allowMultiple)
             {
                 foreach (var it in _view)
@@ -575,10 +641,13 @@ public partial class SerWin : BaseWin
                         DgResults.SelectedItems.Add(it);
                 }
             }
-            else if (_view.Count > 0)
+            else if (_currentIndex >= 0)
             {
-                DgResults.SelectedIndex = 0;
+                DgResults.SelectedIndex = _currentIndex;
             }
+            if (_currentIndex >= 0 && DgResults.Columns.Count > 0)
+                DgResults.CurrentCell = new DataGridCellInfo(
+                    _view[_currentIndex], DgResults.Columns[0]);
         }
         finally
         {
@@ -609,6 +678,7 @@ public partial class SerWin : BaseWin
         if (current is not DataGridRow row || row.Item is not SerWinItem)
             return;
 
+        _currentIndex = DgResults.Items.IndexOf(row.Item);
         row.IsSelected = !row.IsSelected;
         DgResults.Focus();
         e.Handled = true;
@@ -655,10 +725,36 @@ public partial class SerWin : BaseWin
             e.Handled = true;
             Accept();
         }
+        else if (e.Key == Key.Space && _allowMultiple)
+        {
+            e.Handled = true;
+            ToggleCurrent();
+        }
         else if (e.Key == Key.Escape)
         {
             e.Handled = true;
             Cancel();
+        }
+    }
+
+    private void ToggleCurrent()
+    {
+        if (_currentIndex < 0 || _currentIndex >= _view.Count)
+            return;
+        var item = _view[_currentIndex];
+        if (!_multiSelection.Remove(item))
+            _multiSelection.Add(item);
+        _suppressSelectionTracking = true;
+        try
+        {
+            DgResults.SelectedItems.Clear();
+            foreach (var it in _view)
+                if (_multiSelection.Contains(it))
+                    DgResults.SelectedItems.Add(it);
+        }
+        finally
+        {
+            _suppressSelectionTracking = false;
         }
     }
 
@@ -679,16 +775,38 @@ public partial class SerWin : BaseWin
     {
         if (_view.Count == 0) return;
 
-        var idx = DgResults.SelectedIndex;
-
+        var idx = _currentIndex;
         if (idx < 0) idx = 0;
         else idx += delta;
 
         if (idx < 0) idx = _view.Count - 1;
         if (idx >= _view.Count) idx = 0;
 
-        DgResults.SelectedIndex = idx;
+        _currentIndex = idx;
         DgResults.ScrollIntoView(_view[idx]);
+        if (DgResults.Columns.Count > 0)
+            DgResults.CurrentCell = new DataGridCellInfo(_view[idx], DgResults.Columns[0]);
+
+        if (!_allowMultiple)
+        {
+            DgResults.SelectedIndex = idx;
+            return;
+        }
+        // Multi-pick: arrowing moves the current row only. Setting
+        // SelectedIndex here used to add every row passed over to
+        // the picked set (rows changing color while navigating).
+        _suppressSelectionTracking = true;
+        try
+        {
+            DgResults.SelectedItems.Clear();
+            foreach (var it in _view)
+                if (_multiSelection.Contains(it))
+                    DgResults.SelectedItems.Add(it);
+        }
+        finally
+        {
+            _suppressSelectionTracking = false;
+        }
     }
 
     // ================================================================
@@ -699,9 +817,19 @@ public partial class SerWin : BaseWin
 
     private void Accept()
     {
+        if (_serialEditor)
+        {
+            EditSelectedSerial();
+            return;
+        }
         if (_allowMultiple)
         {
             var selected = _multiSelection.ToList();
+            // Enter with nothing toggled yet picks the current
+            // (highlighted) material instead of doing nothing.
+            if (selected.Count == 0 &&
+                _currentIndex >= 0 && _currentIndex < _view.Count)
+                selected.Add(_view[_currentIndex]);
             if (selected.Count == 0) return;
             SelectedItems = selected;
             SelectedItem = selected[0];
@@ -713,15 +841,89 @@ public partial class SerWin : BaseWin
             SelectedItems = new[] { item };
         }
 
-        DialogResult = true;
+        // DialogResult may only be set on a modal window; the
+        // standalone ribbon window is shown non-modally and
+        // setting it threw, so Cancel/OK appeared dead.
+        if (_isModal)
+            DialogResult = true;
         Close();
     }
 
     private void Cancel()
     {
         SelectedItem = null;
-        DialogResult = false;
+        if (_isModal)
+            DialogResult = false;
         Close();
+    }
+
+    private void EditSelectedSerial()
+    {
+        if (DgResults.SelectedItem is not SerWinItem item
+            || item.Payload is not MatRepo.SerialRec serial)
+            return;
+        var input = new TextBox { Text = serial.SerialNo, MinWidth = 300 };
+        input.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+        var ok = new Button
+        {
+            Content = Loc.Get("Common.Save", "Save"),
+            MinWidth = VisuId.ButtonMinWidth,
+            Margin = new Thickness(0, 0, 6, 0),
+            IsDefault = true
+        };
+        ok.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
+        var cancel = new Button
+        {
+            Content = Loc.Get("Common.Cancel", "Cancel"),
+            MinWidth = VisuId.ButtonMinWidth,
+            IsCancel = true
+        };
+        cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        FlowAlign.End(buttons);
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        var root = new StackPanel { Margin = new Thickness(12) };
+        root.Children.Add(new TextBlock
+        {
+            Text = $"{serial.MaterialCode} - {serial.MaterialName}",
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+        root.Children.Add(input);
+        root.Children.Add(buttons);
+        var dialog = new Window
+        {
+            Owner = this,
+            Title = Loc.Get("Inventory.EditSerialNumber", "Edit serial number"),
+            Content = root,
+            Width = 380,
+            SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            FlowDirection = FlowDirection
+        };
+        VisuId.ApplyWindow(dialog);
+        ok.Click += (_, _) => { dialog.DialogResult = true; };
+        input.Focus();
+        input.SelectAll();
+        if (dialog.ShowDialog() != true)
+            return;
+        try
+        {
+            if (!MatRepo.RenameSerial(serial.SerialId, input.Text))
+            {
+                MessageBox.Show(this,
+                    Loc.Get("Inventory.SerialEditDuplicate", "That serial number is empty or already used for this material."),
+                    Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            LoadSerialEditor();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SerWin.EditSelectedSerial");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
     protected override void ApplyLocalizedText()
     {

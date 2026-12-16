@@ -21,18 +21,30 @@ namespace ShouTech.Application.Services;
 ///     calculation types with non-negative amounts; an assignment
 ///     targets exactly one employee or designation (HR-1007);
 ///   * leave APPROVAL and payroll POSTING are separate operations
-///     from editing — the windows gate them on HR.LEAVE.APPROVE /
-///     HR.PAYROLL.POST, and the negative-balance override arrives
-///     here as an explicit flag the window sets only when the caller
-///     holds HR.LEAVE.OVERRIDE.
+///     from editing — gated HERE on HR.LEAVE.APPROVE /
+///     HR.PAYROLL.POST (the AssetService predicate pattern: the
+///     composition root passes the session predicate, so a direct
+///     service caller cannot bypass the window checks), and the
+///     negative-balance override additionally requires
+///     HR.LEAVE.OVERRIDE. Loan disbursement/cancel, settlement
+///     post/reverse and the bank file are gated the same way.
 /// </summary>
 public sealed class HrService
 {
     private readonly IHrRepository _repository;
+    private readonly Func<string, bool>? _hasPermission;
 
-    public HrService(IHrRepository repository)
+    public HrService(IHrRepository repository, Func<string, bool>? hasPermission = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _hasPermission = hasPermission;
+    }
+
+    private void RequirePermission(string permission)
+    {
+        if (_hasPermission is not null && !_hasPermission(permission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{permission}' permission.", permission);
     }
 
     internal IHrRepository Repository => _repository;
@@ -229,12 +241,15 @@ public sealed class HrService
     public Task ApproveLeaveAsync(string companyId, Guid applicationId, bool allowOverride, string userId, CancellationToken cancellationToken = default)
     {
         if (applicationId == Guid.Empty) throw new ArgumentException("Application is required.", nameof(applicationId));
+        RequirePermission("HR.LEAVE.APPROVE");
+        if (allowOverride) RequirePermission("HR.LEAVE.OVERRIDE");
         return _repository.ApproveLeaveAsync(RequireCompany(companyId), applicationId, allowOverride, RequireUser(userId), cancellationToken);
     }
 
     public Task RejectLeaveAsync(string companyId, Guid applicationId, string? notes, string userId, CancellationToken cancellationToken = default)
     {
         if (applicationId == Guid.Empty) throw new ArgumentException("Application is required.", nameof(applicationId));
+        RequirePermission("HR.LEAVE.APPROVE");
         return _repository.RejectLeaveAsync(RequireCompany(companyId), applicationId, notes, RequireUser(userId), cancellationToken);
     }
 
@@ -382,12 +397,14 @@ public sealed class HrService
     public Task<string> PostRunAsync(string companyId, Guid runId, string userId, CancellationToken cancellationToken = default)
     {
         if (runId == Guid.Empty) throw new ArgumentException("Run is required.", nameof(runId));
+        RequirePermission("HR.PAYROLL.POST");
         return _repository.PostRunAsync(RequireCompany(companyId), runId, RequireUser(userId), cancellationToken);
     }
 
     public Task<string> ReverseRunAsync(string companyId, Guid runId, string userId, CancellationToken cancellationToken = default)
     {
         if (runId == Guid.Empty) throw new ArgumentException("Run is required.", nameof(runId));
+        RequirePermission("HR.PAYROLL.POST");
         return _repository.ReverseRunAsync(RequireCompany(companyId), runId, RequireUser(userId), cancellationToken);
     }
 
@@ -407,12 +424,14 @@ public sealed class HrService
     public Task<string> CreateLoanAsync(string companyId, HrEmployeeLoan loan, string userId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(loan);
+        RequirePermission("HR.LOAN.EDIT");
         return _repository.CreateLoanAsync(RequireCompany(companyId), loan, RequireUser(userId), cancellationToken);
     }
 
     public Task<string> CancelLoanAsync(string companyId, Guid loanId, string userId, CancellationToken cancellationToken = default)
     {
         if (loanId == Guid.Empty) throw new ArgumentException("Loan is required.", nameof(loanId));
+        RequirePermission("HR.LOAN.EDIT");
         return _repository.CancelLoanAsync(RequireCompany(companyId), loanId, RequireUser(userId), cancellationToken);
     }
 
@@ -440,12 +459,14 @@ public sealed class HrService
     public Task<string> PostSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default)
     {
         if (settlementId == Guid.Empty) throw new ArgumentException("Settlement is required.", nameof(settlementId));
+        RequirePermission("HR.SETTLEMENT.POST");
         return _repository.PostSettlementAsync(RequireCompany(companyId), settlementId, RequireUser(userId), cancellationToken);
     }
 
     public Task<string> ReverseSettlementAsync(string companyId, Guid settlementId, string userId, CancellationToken cancellationToken = default)
     {
         if (settlementId == Guid.Empty) throw new ArgumentException("Settlement is required.", nameof(settlementId));
+        RequirePermission("HR.SETTLEMENT.POST");
         return _repository.ReverseSettlementAsync(RequireCompany(companyId), settlementId, RequireUser(userId), cancellationToken);
     }
 
@@ -486,6 +507,7 @@ public sealed class HrService
     public async Task<string> BuildBankFileCsvAsync(string companyId, Guid runId, CancellationToken cancellationToken = default)
     {
         if (runId == Guid.Empty) throw new ArgumentException("Run is required.", nameof(runId));
+        RequirePermission("HR.PAYROLL.BANKFILE");
         var rows = await _repository.GetBankFileRowsAsync(RequireCompany(companyId), runId, cancellationToken).ConfigureAwait(false);
         return PayrollBankFile.BuildCsv(rows);
     }
