@@ -186,3 +186,12 @@ Implementation gate: first define and enforce one company-scoped posting policy 
 The reconciliation report must not query `chart_of_accounts.card_type`: neither provider migration defines that column. The canonical account model exposes `account_role` (ensured by `AccRepo.EnsureSchema`) and persists it with each account. The report now selects only accounts explicitly classified as `INVENTORY`, `INVENTORY_CONTROL`, `WORK_IN_PROGRESS`, or `FINISHED_GOODS`, and ensures the role columns exist before querying. This removes the invalid-column failure and avoids hard-coded account numbers.
 
 Operational prerequisite: inventory control accounts in each company chart must carry one of these roles. Existing accounts are not automatically reclassified by this report; confirm the role assignment in the account card before relying on the reconciliation total. The report still requires SQLite/PostgreSQL runtime verification and a customized-chart acceptance test.
+
+
+## Inventory chart-role resolution (2026-12-16)
+
+Template inspection confirmed that the chart templates do not persist a `card_type` column. They persist `SYSTEM_CLASS_INVENTORY` on the inventory grouping account (for example, the inventory class node), while descendant posting accounts may have no `account_role` at all. The company-creation path copies `systemRole` from the selected template into `chart_of_accounts.system_role`.
+
+The reconciliation query now recursively expands the company-scoped `SYSTEM_CLASS_INVENTORY` node to its descendant accounts. It also accepts explicit inventory-related `account_role` values for custom charts whose inventory accounts are outside that hierarchy. This supports simple, perpetual, industrial, and job-order template structures without fixed account codes. It deliberately does not use the generic `ASSET` role, which would incorrectly include cash, receivables, and other assets.
+
+Runtime validation is still required on SQLite and PostgreSQL, including a custom chart with explicitly tagged inventory accounts and a chart with nested inventory subgroups.

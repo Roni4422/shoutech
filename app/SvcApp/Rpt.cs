@@ -1511,8 +1511,26 @@ public static class RptQuery
     {
         AccRepo.EnsureSchema();
         DocSchema.Ensure();
-        var sql = """
-            WITH valuation AS (
+        var inventoryDeletedFilter = DatabaseRuntime.IsPostgreSql()
+            ? "is_deleted = FALSE"
+            : "CAST(is_deleted AS TEXT) IN ('0', 'false')";
+        var childInventoryDeletedFilter = DatabaseRuntime.IsPostgreSql()
+            ? "child.is_deleted = FALSE"
+            : "CAST(child.is_deleted AS TEXT) IN ('0', 'false')";
+        var sql = $"""
+            WITH RECURSIVE inventory_accounts(company_id, account_id) AS (
+                SELECT company_id, account_id
+                FROM chart_of_accounts
+                WHERE system_role = 'SYSTEM_CLASS_INVENTORY' AND {inventoryDeletedFilter}
+                UNION
+                SELECT child.company_id, child.account_id
+                FROM chart_of_accounts child
+                INNER JOIN inventory_accounts parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE {childInventoryDeletedFilter}
+            ),
+            valuation AS (
                 -- As-of valuation from the movement ledger, not the
                 -- current balance snapshot: a past as-of date must
                 -- value the stock that existed then.
@@ -1530,7 +1548,14 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 WHERE co.company_code = $company
-                  AND UPPER(TRIM(COALESCE(a.account_role, ''))) IN ('INVENTORY', 'INVENTORY_CONTROL', 'WORK_IN_PROGRESS', 'FINISHED_GOODS')
+                  AND (
+                      EXISTS (
+                          SELECT 1 FROM inventory_accounts ia
+                          WHERE ia.company_id = a.company_id AND ia.account_id = a.account_id
+                      )
+                      OR UPPER(TRIM(COALESCE(a.account_role, ''))) IN
+                          ('INVENTORY', 'INVENTORY_CONTROL', 'WORK_IN_PROGRESS', 'FINISHED_GOODS', 'PROCESS_WORK_IN_PROGRESS')
+                  )
                   AND j.status IN (1, 2)
                   AND j.entry_date <= $asOf
             )
