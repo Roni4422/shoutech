@@ -434,7 +434,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         {
             var expanded = SalesPriceResolver.Default.ExpandBonusLines(
                 connection, transaction, _provider, draft.CompanyId.ToString("D"),
-                draft.PartyCode, draft.Lines);
+                draft.PartyCode, draft.Lines, channel: "INVOICE");
             if (expanded.Count != draft.Lines.Count)
                 draft = draft with { Lines = expanded };
             SalesPriceGuard.Validate(connection, transaction, _provider,

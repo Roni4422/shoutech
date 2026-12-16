@@ -2566,7 +2566,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             {
                 if (resolution.Price > 0)
                     price = resolution.Price;
-                line.DiscountPctText = Math.Max(line.ManualDiscountPct, resolution.DiscountPct)
+                line.DiscountPctText = (resolution.PromotionExclusive ? resolution.DiscountPct : Math.Max(line.ManualDiscountPct, resolution.DiscountPct))
                     .ToString("0.##", CultureInfo.InvariantCulture);
             }
         }
@@ -2713,7 +2713,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
                                 .Replace("{0}", resolution.Price.ToString("0.####", CultureInfo.InvariantCulture))
                                 .Replace("{1}", resolution.Source);
                         }
-                        var effectiveDiscount = Math.Max(line.ManualDiscountPct, resolution.DiscountPct);
+                        var effectiveDiscount = resolution.PromotionExclusive ? resolution.DiscountPct : Math.Max(line.ManualDiscountPct, resolution.DiscountPct);
                         line.DiscountPctText = effectiveDiscount.ToString("0.##", CultureInfo.InvariantCulture);
                     }
                 }
@@ -4206,6 +4206,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // from the party's pricing (card price is its last fallback);
         // on the purchase side the governed price basis (Options
         // -> Defaults: Max/Middle/LastPurchase) picks the default.
+        // itemsGroup default warehouse (central policy): a line still
+        // carrying only the document-header warehouse takes the active
+        // group's default instead, on purchase and sales alike. A line
+        // warehouse the user changed away from the header is kept.
+        if (string.IsNullOrWhiteSpace(line.WarehouseName)
+            || string.Equals(line.WarehouseName.Trim(), _txtWarehouse.Text.Trim(),
+                StringComparison.OrdinalIgnoreCase))
+        {
+            var groupWarehouse = MatGroupRepo.DefaultWarehouseCodeFor(match.Id);
+            if (!string.IsNullOrWhiteSpace(groupWarehouse))
+                line.WarehouseName = groupWarehouse;
+        }
         if (!_doc.IsSalesSide && ParseDec(line.UnitPriceText, 0) == 0 && match.Price > 0)
             line.UnitPriceText = WarnGate.PurchaseDefaultPrice(match.Id, match.Price)
                 .ToString("0.####", CultureInfo.InvariantCulture);

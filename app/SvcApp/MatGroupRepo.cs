@@ -184,6 +184,64 @@ public static class MatGroupRepo
         }
     }
 
+    /// <summary>
+    /// Central itemsGroup default-warehouse policy, invoked by invoice
+    /// line entry (purchase and sales) instead of each window reading
+    /// group tables itself. The material's primary group
+    /// (materials.group_code, kept in sync by MatCard) wins; otherwise
+    /// the lowest-coded active group the material belongs to that
+    /// defines a warehouse. Only a warehouse that still exists and is
+    /// not deleted is returned; null means "keep the document
+    /// warehouse". Inactive groups never supply defaults.
+    /// </summary>
+    public static string? DefaultWarehouseCodeFor(long materialId)
+    {
+        if (materialId <= 0)
+            return null;
+        try
+        {
+            var company = RequireCompany();
+            using var connection = OpenConnection();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT g.warehouse
+                FROM material_group_items gi
+                INNER JOIN material_groups g
+                    ON g.company_id = gi.company_id
+                   AND g.group_id = gi.group_id
+                   AND COALESCE(g.is_deleted, 0) = 0
+                   AND g.status = 'Active'
+                INNER JOIN materials m
+                    ON m.company_id = gi.company_id
+                   AND m.material_id = gi.material_id
+                WHERE gi.company_id = @company
+                  AND gi.material_id = @materialId
+                  AND g.warehouse IS NOT NULL
+                  AND TRIM(g.warehouse) <> ''
+                  AND EXISTS (
+                      SELECT 1 FROM warehouses w
+                      WHERE w.company_id = gi.company_id
+                        AND COALESCE(w.is_deleted, 0) = 0
+                        AND (CAST(w.warehouse_code AS TEXT) = TRIM(g.warehouse)
+                             OR w.warehouse_name_ar = TRIM(g.warehouse)
+                             OR w.warehouse_name_en = TRIM(g.warehouse)))
+                ORDER BY CASE WHEN g.group_code = m.group_code THEN 0 ELSE 1 END,
+                         g.group_code
+                LIMIT 1;
+                """;
+            Add(command, "@company", company);
+            Add(command, "@materialId", materialId);
+            var value = command.ExecuteScalar()?.ToString()?.Trim();
+            return string.IsNullOrWhiteSpace(value) ? null : value;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex,
+                "MatGroupRepo.DefaultWarehouseCodeFor");
+            return null;
+        }
+    }
+
     private static string RequireCompany()
     {
         var company = AppState.CurrentCompanyCode?.Trim();
