@@ -1,10 +1,6 @@
 # File Impact Report
 
-<<<<<<< HEAD
-Generated from commit: `f1a858a4db7389436204cde881b29321e892fbe0`
-=======
-Generated from commit: `045397651bb85fec6db2b05fb5808278ddf4af52`
->>>>>>> reduce-latest-2026-12-04
+Generated from commit: `315e070aefa9461f6c53c182ce384c71d5b91ceb`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
