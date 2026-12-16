@@ -296,7 +296,9 @@ public abstract class BaseWin : Window
                 if (node is FrameworkElement fe)
                 {
                     element ??= fe;
-                    if (fe.ContextMenu != null || fe is DataGrid or TreeView)
+                    // Defer only to a real own menu; a bare grid/tree
+                    // without one still gets the central menu.
+                    if (fe.ContextMenu != null)
                         return;
                 }
             }
@@ -1752,6 +1754,11 @@ public abstract class BaseWin : Window
             GridSearchBehavior.Attach(grid,
                 $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{owner.GetType().Name}-Grid{ordinal}");
             GridLayoutBehavior.Attach(grid, owner, ordinal++);
+            // Every grid gets the Excel cell contract + standard
+            // right-click menu centrally, not only windows that call
+            // GridEngine.ApplyStandard (neighbour audit 2026-12-16).
+            ShouTech.App.Interaction.DataGridTableBehavior.SetEnableCellInteraction(grid, true);
+            ShouTech.App.Interaction.DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
         }
 
         for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)

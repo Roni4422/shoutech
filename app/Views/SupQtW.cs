@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
@@ -25,7 +26,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
     private readonly TextBox _supplierCode = new();
     private readonly TextBox _supplierName = new();
     private readonly TextBox _supplierReference = new();
-    private readonly TextBox _currency = new() { Text = "USD" };
+    private readonly TextBox _currency = new() { Text = UsrPref.Load().CurrencyCode };
     private readonly TextBox _exchangeRate = new() { Text = "1" };
     private readonly TextBox _terms = new();
     private readonly DatePicker _quotationDate = new() { SelectedDate = DateTime.Today };

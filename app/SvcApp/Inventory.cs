@@ -1301,8 +1301,22 @@ internal static class MatRepo
         insert.ExecuteNonQuery();
     }
 
+    // Interactive-session permission gate (neighbour audit 2026-12-16):
+    // card windows and BaseWin shortcuts must not bypass the ribbon.
+    // Pre-login system paths (seeding/import with no signed-in user)
+    // are unaffected; a signed-in user needs one of the named rights.
+    private static void RequireCardPermission(params string[] keys)
+    {
+        if (AppState.CurrentUser is null) return;
+        if (keys.Any(k => AppHost.Permissions.Has(k))) return;
+        AppHost.Permissions.Require(keys[0], "INVENTORY");
+        throw new InvalidOperationException("Permission denied for this card operation.");
+    }
+
     public static MatRec Save(MatRec value, bool isNew)
     {
+        RequireCardPermission(isNew ? PermCat.Inventory.ItemCreate : PermCat.Inventory.ItemUpdate,
+            PermCat.Inventory.BarcodeGenerate);
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("No connection to the current company database.");
         EnsureSchema();
@@ -1530,6 +1544,7 @@ internal static class MatRepo
 
     public static void SoftDelete(long id)
     {
+        RequireCardPermission(PermCat.Inventory.ItemDelete);
         if (id <= 0)
             throw new ArgumentOutOfRangeException(nameof(id), "Material id must be positive.");
 
@@ -2412,6 +2427,7 @@ internal static class MatRepo
 		WarehouseRec rec,
 		bool isNew)
 	{
+		RequireCardPermission(isNew ? PermCat.Inventory.WarehouseCreate : PermCat.Inventory.WarehouseUpdate);
 		ArgumentNullException.ThrowIfNull(rec);
 
 		if (rec.CardNo <= 0)
@@ -2741,6 +2757,7 @@ internal static class MatRepo
 	/// <summary>Soft-delete warehouse by id for the current company.</summary>
 	public static void SoftDeleteWarehouse(long id)
 	{
+		RequireCardPermission(PermCat.Inventory.WarehouseDelete);
 		if (id <= 0)
 			throw new InvalidOperationException("WHS-002: Warehouse id is required.");
 
@@ -3266,6 +3283,7 @@ internal static class MatRepo
 		MatGroupRec rec,
 		bool isNew)
 	{
+		RequireCardPermission(isNew ? PermCat.Inventory.CategoryCreate : PermCat.Inventory.CategoryUpdate);
 		var cs = DatabaseRuntime.GetConnectionString();
 
 		if (string.IsNullOrWhiteSpace(cs))
@@ -3519,6 +3537,7 @@ internal static class MatRepo
 
 	public static void SoftDeleteGroup(long id)
 	{
+		RequireCardPermission(PermCat.Inventory.CategoryDelete);
 		if (id <= 0)
 			throw new ArgumentOutOfRangeException(nameof(id), "Material group id must be positive.");
 

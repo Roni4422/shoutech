@@ -706,8 +706,17 @@ internal static class AccRepo
         return Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > 0;
     }
 
+    private static void RequireAccountPermission(params string[] keys)
+    {
+        if (AppState.CurrentUser is null) return;
+        if (keys.Any(k => AppHost.Permissions.Has(k))) return;
+        AppHost.Permissions.Require(keys[0], "ACCOUNTING");
+        throw new InvalidOperationException("Permission denied for this account operation.");
+    }
+
     public static string Save(AccRec? current, AccRec value, bool renumberDescendants)
     {
+        RequireAccountPermission(current is null ? PermCat.Accounting.AccountCreate : PermCat.Accounting.AccountUpdate);
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs))
             throw new InvalidOperationException("There is no connection to the current company database.");
@@ -731,6 +740,7 @@ internal static class AccRepo
     /// commits together or none does.</summary>
     public static void SaveMany(IReadOnlyList<(AccRec? Current, AccRec Value)> rows)
     {
+        RequireAccountPermission(PermCat.Accounting.AccountCreate, PermCat.Accounting.AccountUpdate);
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs))
             throw new InvalidOperationException("There is no connection to the current company database.");
@@ -896,6 +906,7 @@ internal static class AccRepo
     /// </summary>
     public static void Delete(AccRec account)
     {
+        RequireAccountPermission(PermCat.Accounting.AccountDelete);
         if (string.IsNullOrWhiteSpace(account.Id))
             throw new InvalidOperationException("The account is not eligible for deletion.");
 

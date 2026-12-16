@@ -313,6 +313,9 @@ public sealed class AssetWin : BaseWin
                 DepreciationMethod = _method.SelectedItem as string ?? DepreciationMethods.StraightLine,
                 Location = NullIfBlank(_location.Text),
                 Status = _status.SelectedItem as string ?? AssetStatuses.Active,
+                AcquisitionAccountCode = NullIfBlank(_acquisitionAccount.Text),
+                DisposalProceeds = string.IsNullOrWhiteSpace(_disposalProceeds.Text) ? null : ParseDecimal(_disposalProceeds.Text),
+                DisposalAccountCode = NullIfBlank(_disposalAccount.Text),
                 Notes = NullIfBlank(_notes.Text)
             };
             await _service.SaveAsync(CurrentCompanyCode, asset, CurrentUserId);

@@ -595,16 +595,21 @@ public static class EinvSvc
             var status = root.TryGetProperty("clearanceStatus", out var c) ? c.GetString()
                 : root.TryGetProperty("reportingStatus", out var r) ? r.GetString()
                 : null;
+            // Only an explicit authority rejection may free resubmission.
+            // A 5xx, unparseable body, or missing status is UNKNOWN: the
+            // invoice may already be cleared, so it stays "submitted"
+            // (in-flight) and blocks regeneration until reconciled.
             return status?.ToUpperInvariant() switch
             {
                 "CLEARED" => ("cleared", string.Empty),
                 "REPORTED" => ("reported", string.Empty),
-                _ => ("rejected", status ?? responseText)
+                "NOT_CLEARED" or "NOT_REPORTED" or "REJECTED" => ("rejected", status ?? responseText),
+                _ => ("submitted", status ?? responseText)
             };
         }
         catch (JsonException)
         {
-            return ("rejected", responseText);
+            return ("submitted", responseText);
         }
     }
 
