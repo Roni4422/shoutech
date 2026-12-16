@@ -32,7 +32,7 @@ public sealed class MsFormT
     public void BaseWin_GuaranteesBottomCloseAndInitialFocus()
     {
         var text = Read("app", "Views", "BaseWin.cs");
-        Assert.Contains("EnsureBottomCloseButton();", text);
+        Assert.Contains("EnsureBottomCloseBar();", text);
         Assert.Contains("FocusFirstFieldIfUnfocused();", text);
         Assert.Contains("IsCancel = true", text);
         Assert.Contains("ctrl && key == Key.W", text);
@@ -50,9 +50,11 @@ public sealed class MsFormT
         Assert.Contains("_close.Content = T(\"Common.Close\");", text);
         // Material search Enter opens the picker; choosing moves to
         // and colors the matching row.
-        Assert.Contains("materialFilter.PreviewKeyDown", text);
-        Assert.Contains("RefreshAndSelectAsync(material.Code)", text);
-        Assert.Contains("_grid.SelectedItem = row;", text);
+        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Material);", text);
+        Assert.Contains("input.PreviewKeyDown", text);
+        Assert.Contains("SerWin.PickMaterial(this, materialBox.Text)", text);
+        Assert.Contains("_highlightValue = material.Code;", text);
+        Assert.Contains("_grid.SelectedItem = match;", text);
     }
 
     [Fact]

@@ -1456,6 +1456,11 @@ internal static class MatRepo
     {
         if (AppState.CurrentUser is null) return;
         if (keys.Any(k => AppHost.Permissions.Has(k))) return;
+        // Administrator = full catalog minus explicit denies; see
+        // AccRepo.RequireAccountPermission for the session-load race.
+        if (AppState.CurrentUser.IsAdministrator
+            && keys.Any(k => !AppHost.Permissions.IsExplicitlyDenied(k)))
+            return;
         AppHost.Permissions.Require(keys[0], "INVENTORY");
         throw new InvalidOperationException("Permission denied for this card operation.");
     }

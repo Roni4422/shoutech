@@ -424,7 +424,7 @@ public sealed class PurchaseMatchPaymentGuardTests
             var template = Path.Combine(Path.GetTempPath(),
                 "pay3way-template-" + Environment.ProcessId + ".db");
             if (File.Exists(template)) File.Delete(template);
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", template)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", template)).Success);
             using (var connection = new SqliteConnection($"Data Source={template};"))
             {
                 connection.Open();

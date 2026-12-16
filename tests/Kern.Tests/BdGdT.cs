@@ -322,7 +322,7 @@ public class BudgetGuardTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         PointAppAt(dbPath);
         AppState.SetCompany(CompanyCode, "Budget Test Co", "Budget Test Co");
 

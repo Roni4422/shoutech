@@ -57,7 +57,7 @@ public sealed class CoaAccountTypeTests
             Path.GetTempPath(), $"shoutech-coa-seed-{Guid.NewGuid():N}.db");
         try
         {
-            var migration = await SchemaMigrator.ApplyAllAsync(
+            var migration = await TstMig.ApplyAllAsync(
                 "sqlite", $"Data Source={databasePath};");
             Assert.True(migration.Success, migration.Message);
 
@@ -129,7 +129,7 @@ public sealed class CoaAccountTypeTests
             Path.GetTempPath(), $"shoutech-coa-empty-{Guid.NewGuid():N}.db");
         try
         {
-            var migration = await SchemaMigrator.ApplyAllAsync(
+            var migration = await TstMig.ApplyAllAsync(
                 "sqlite", $"Data Source={databasePath};");
             Assert.True(migration.Success, migration.Message);
 
@@ -240,7 +240,7 @@ public sealed class CoaAccountTypeTests
             Path.GetTempPath(), $"shoutech-coa-175-{Guid.NewGuid():N}.db");
         try
         {
-            var migration = await SchemaMigrator.ApplyAllAsync(
+            var migration = await TstMig.ApplyAllAsync(
                 "sqlite", $"Data Source={databasePath};");
             Assert.True(migration.Success, migration.Message);
 
@@ -339,7 +339,7 @@ public sealed class CoaAccountTypeTests
         var root = Path.Combine(Path.GetTempPath(), "coa-type-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var dbPath = Path.Combine(root, "coa.db");
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         var settings = AppCfgSvc.Current;
         settings.ConnectionStrings["Default"] = new ConnectionStringSettings
         {

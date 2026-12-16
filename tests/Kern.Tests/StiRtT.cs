@@ -27,8 +27,14 @@ namespace Kern.Tests;
 /// headlessly on any OS by the STEI harness described in
 /// docs/DATWIN_ROUNDTRIP.md.
 /// </summary>
-public class SteiRoundTripTests
+public class SteiRoundTripTests : IDisposable
 {
+    public void Dispose()
+    {
+        AppHost.Permissions.Clear();
+        AppState.CurrentUser = null;
+    }
+
     [Fact]
     public void BuildManifest_SeparatesCompanyIdFromCompanyCode()
     {
@@ -85,8 +91,8 @@ public class SteiRoundTripTests
         var previousCompany = AppState.CurrentCompanyCode;
         try
         {
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", srcPath)).Success);
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dstPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", srcPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", dstPath)).Success);
 
             SeedSource(srcPath);
             using (var dst = Open(dstPath))
@@ -189,7 +195,7 @@ public class SteiRoundTripTests
         var hadConnection = settings.ConnectionStrings.TryGetValue("Default", out var previousConnection);
         try
         {
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
             SeedSource(dbPath);
             using (var db = Open(dbPath))
             {
@@ -273,7 +279,7 @@ public class SteiRoundTripTests
         var hadConnection = settings.ConnectionStrings.TryGetValue("Default", out var previousConnection);
         try
         {
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
             SeedSource(dbPath);
 
             AppState.CurrentUser = new UserInfo
@@ -373,7 +379,7 @@ public class SteiRoundTripTests
         var hadConnection = settings.ConnectionStrings.TryGetValue("Default", out var previousConnection);
         try
         {
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
             SeedSource(dbPath);
 
             AppState.CurrentUser = new UserInfo

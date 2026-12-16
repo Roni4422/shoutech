@@ -376,7 +376,7 @@ public class QualityGateTests
         Directory.CreateDirectory(root);
         var dbPath = Path.Combine(root, "quality.db");
         var cs = $"Data Source={dbPath};";
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
 
         long mainWh;
         var materials = new Dictionary<string, long>();

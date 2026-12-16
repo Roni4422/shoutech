@@ -492,7 +492,7 @@ namespace Kern.Tests
                 var connectionString = $"Data Source={databasePath};";
                 var companyId = Guid.NewGuid();
 
-                Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", databasePath)).Success);
+                Assert.True((await TstMig.ApplyAllAsync("SQLite", databasePath)).Success);
 
                 await using (var connection = new SqliteConnection(connectionString))
                 {

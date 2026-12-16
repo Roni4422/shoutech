@@ -27,8 +27,14 @@ namespace Kern.Tests;
 /// redaction, and the ZATCA submission claim that makes duplicate
 /// clearance impossible. Real migrated SQLite databases throughout.
 /// </summary>
-public class AssetBackupEInvoiceP1Tests
+public class AssetBackupEInvoiceP1Tests : IDisposable
 {
+    public void Dispose()
+    {
+        AppHost.Permissions.Clear();
+        AppState.CurrentUser = null;
+    }
+
     private const string Actor = "p1-test";
     private const string CompanyCode = "P1C";
 
@@ -134,8 +140,8 @@ public class AssetBackupEInvoiceP1Tests
         var previousCompany = AppState.CurrentCompanyCode;
         try
         {
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", srcPath)).Success);
-            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dstPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", srcPath)).Success);
+            Assert.True((await TstMig.ApplyAllAsync("SQLite", dstPath)).Success);
             using (var src = Open(srcPath))
             {
                 Exec(src, $"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) VALUES ('{companyGuid:D}','C1','C1','C1','SAR','en',1,0,'2026-01-01T00:00:00'),('{otherGuid:D}','C2','C2','C2','SAR','en',1,0,'2026-01-01T00:00:00')");
@@ -290,7 +296,7 @@ public class AssetBackupEInvoiceP1Tests
         Directory.CreateDirectory(root);
         var dbPath = Path.Combine(root, "p1.db");
         var companyId = Guid.NewGuid();
-        var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
+        var migration = await TstMig.ApplyAllAsync("SQLite", dbPath);
         Assert.True(migration.Success, migration.Message);
         PointAppAt(dbPath);
         AppState.SetCompany(CompanyCode, "P1 Co", "P1 Co");

@@ -582,7 +582,7 @@ public class BatchSerialEngineTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         // 054 storage exists on the migrated schema.
         using (var probe = new SqliteConnection(connectionString))
         {

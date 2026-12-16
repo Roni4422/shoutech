@@ -686,7 +686,7 @@ public sealed class PartyUnificationTests
         Assert.Equal(0m, ExecScalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('customers', 'suppliers');"));
         Assert.Equal(1m, ExecScalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'parties';"));
         Assert.Equal(1m, ExecScalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'voucher_party_links';"));
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", db.DbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", db.DbPath)).Success);
     }
 
     // ------------------------------------------------------------ fixture
@@ -1112,7 +1112,7 @@ public sealed class PartyUnificationTests
         var companyId = Guid.NewGuid();
         var connectionString = $"Data Source={dbPath};";
 
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
         PointAppAt(dbPath);
         AppState.SetCompany(CompanyCode, "Party Test Co", "Party Test Co");
 

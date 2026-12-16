@@ -167,7 +167,7 @@ public sealed class LoginPerformanceTests
             System.IO.Path.GetTempPath(), "login-perf-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var path = System.IO.Path.Combine(root, "login.db");
-        Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", path)).Success);
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", path)).Success);
         return new TestDb { Root = root, Path = path };
     }
 
