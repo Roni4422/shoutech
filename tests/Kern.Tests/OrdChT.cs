@@ -2846,10 +2846,14 @@ namespace Kern.Tests
                 }
 
                 var reconciliation = new ReconciliationRepository("SQLite", connectionString);
-                var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                var error = await Assert.ThrowsAsync<AppError>(() =>
                     reconciliation.AllocateAsync(
                         CompanyCode, "S", paymentLedgerId, "PURCHASE", invoiceId, 1m, Actor));
 
+                // The refusal must be the matching guard itself
+                // (PUR-1022), not a permission or validation failure
+                // that happens to throw first.
+                Assert.Equal(ErrorCodes.PurchaseMatchPaymentBlocked, error.Code);
                 Assert.Contains("three-way match", error.Message.ToLowerInvariant());
                 Assert.Equal(0m, Scalar(connectionString,
                     $"SELECT COUNT(*) FROM payment_allocations WHERE doc_table = 'PURCHASE' AND doc_id = {invoiceId};"));
