@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1712e9f7be7ca3014efa6c89e0148b30ee383d47",
+  "generated_from_commit": "c8fc2213424282e89f7eaa5c56a03fea8993fad8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1955,20 +1955,20 @@
     },
     {
       "path": "app/Views/ChqListWin.cs",
-      "bytes": 22164,
+      "bytes": 22492,
       "lines": 473,
-      "sha256": "7e6cbae51e667d4f27b943a45392515e95a8f465fa3907c42df04568dd97c13c",
-      "git_blob": "d3b084d62f9329747a2e2ef6a3e0abb0683ea0e6",
+      "sha256": "80500deb01be65af50f35303bd1bfccb90148567a11feaa880795a2c687dd7b3",
+      "git_blob": "3e7b30d6f4a56b1308c93081ae87634fc67b108b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque register (RS-4): filter by status / direction / due-soon, Al-Ameen schedule grid (Cheque No | Direction | Party/Drawer | Bank | Amount | Due | Status | Days-to-due), footer totals per status, and the lifecycle actions (Deposit, Clear"
     },
     {
       "path": "app/Views/ChqWin.cs",
-      "bytes": 43804,
+      "bytes": 44132,
       "lines": 927,
-      "sha256": "76b70df6c148f95f1d909e26fdbdad0a53b108361832629bcedea99c14cb2a61",
-      "git_blob": "d1608c327ea76934b4af1aa397b402d52f22be78",
+      "sha256": "6ab19397eaef03604989a9517bc02fd47f8353b9773d5172830e85f44b6d9e9e",
+      "git_blob": "a3c29db3ba6a62b6b77f3ef9364c1cf6284b8e66",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cheque batch window (RS-4): each grid row is an individual cheque sharing the header context (date, portfolio/box account, currency). Save inserts the batch and posts ONE receipt/payment journal entry PER CHEQUE through ChequeService (Step "
@@ -4617,8 +4617,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 782879,
       "lines": 18187,
-      "sha256": "a6ff92eb20b10a7bdd8c37c65d9c5a6ae76018610f2bb876bbe2a42accc6c599",
-      "git_blob": "e75b9a988bda1bf4a3c71cde8db77afb5e39aaed",
+      "sha256": "28c9428f1bc55fc079bcf9c138131374b44a97c3578df6ff37ff83f8fbf54af7",
+      "git_blob": "f2a4d86f726be08b4d903adf58dc15c10ef9525c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4627,8 +4627,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2663,
       "lines": 59,
-      "sha256": "cc009a27f5e0c66b2c2595d787cde16cd7488f6998fcd733da5c02da5f1d9331",
-      "git_blob": "8849d964bafb4e007d73ffcc4b2adfa06e1bc7a6",
+      "sha256": "4f34d37ff567c1911bb0f5239a54c3e511040e4cfff2c531821baee2641ade07",
+      "git_blob": "5b37e103821773e380323499b76f79b70b585825",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4637,8 +4637,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 269798,
       "lines": 1044,
-      "sha256": "a48ab5f1a335a611f3054cec8325a45182f759498a40bef5ad6f94f8ddf26c20",
-      "git_blob": "13aae267c5c18d937706fcd2e43bea1f303c1e02",
+      "sha256": "ce9c9dcc345908901c32a1b4372c310e32404dce8a8eab3d31668a86af0c63a3",
+      "git_blob": "3a7be14e3839b670f19c7a442f46ae63fea92772",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4647,8 +4647,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 420122,
       "lines": 13658,
-      "sha256": "07881aee0ada0326a51257e8073f548da36baaa66137c1806f319957733c8efb",
-      "git_blob": "5290f30f4b7c5740de4393b9772234d616a6b9c6",
+      "sha256": "917e88690197c983873af23b1c3ec0a0673a244ef7436ebfe8dab64f499d99db",
+      "git_blob": "d2ef69768282900b603ad09241fe13f7bd1ba369",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6115,10 +6115,10 @@
     },
     {
       "path": "src/App/SvcApp/ChqSv.cs",
-      "bytes": 31078,
-      "lines": 532,
-      "sha256": "063139fc12ae6e219a6c94c1bd756c3583e307432548642fa41838cc21ea3b0e",
-      "git_blob": "cf2ab6fd61e201ea6a6474526e2cfbb24f4bcdf1",
+      "bytes": 30241,
+      "lines": 494,
+      "sha256": "1e28666f76b6ea8fee7df4aa02441462ee5d53962fb120c12ecfd2c55373e8fc",
+      "git_blob": "91dadf7eae0936b90f2c4470799e759cc2ce9fe9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Application use cases and orchestration contracts",
       "description": "Cheque portfolio service: lifecycle transitions post through the Step-3 GlPosting engine (via IJournalRepository.PostDocumentAsync). Step 8 posting map — EVERY cheque event is its OWN journal entry, linked to that cheque alone (migration 06"
@@ -6405,10 +6405,10 @@
     },
     {
       "path": "src/Dom/Entty/Cheque.cs",
-      "bytes": 4601,
-      "lines": 100,
-      "sha256": "274d86a09caa6d851273899b60f3568a9a7329eb12483d806b12ab45524c8a79",
-      "git_blob": "44638f68fcf35317cc4f2bfa4f49125bc7ad319e",
+      "bytes": 6146,
+      "lines": 132,
+      "sha256": "7d47286abec422729fd9302a372a200b29f52066eacbea0686ba116295364cfc",
+      "git_blob": "1dceef74ddced4b272a5bd85b3e3c3e23d183177",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Cheque direction: IN = received into the portfolio, OUT = issued."
@@ -6815,10 +6815,10 @@
     },
     {
       "path": "src/Dom/Intfc/IReconRepo.cs",
-      "bytes": 12827,
-      "lines": 182,
-      "sha256": "296f9c9e3d1d4c705db522ce7fb85cdfc37d5ebd4f719e7f0fbaed909f040b84",
-      "git_blob": "7113e960d561a599c7f3db3c8e6a7c8978deb6dd",
+      "bytes": 13545,
+      "lines": 192,
+      "sha256": "112f7ea0f66dca04a21bf2fe5f268df0a549650a68d614b1a0a9ad16289c3d38",
+      "git_blob": "9fd69384b5794a23ffe121b7c09772c4b9a6317c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "partyKind: \"C\" = customers (sales documents), \"S\" = suppliers (purchase documents)."
@@ -6975,10 +6975,10 @@
     },
     {
       "path": "src/Infra/ChqRp.cs",
-      "bytes": 28416,
-      "lines": 458,
-      "sha256": "aebb56328fb98906a55eafc099a94806deb6e38c76807d1382d888a352ae1139",
-      "git_blob": "839c03a459f14eccf10a31325fd8ab1124f70628",
+      "bytes": 36249,
+      "lines": 580,
+      "sha256": "3b033a1d9d4fa603fd6a368899dd2aa6aa57589d5a88eadf6b09b98a53f892a4",
+      "git_blob": "9879a42a17e051324c5e44aff04fd1c2d8a3ee17",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Cheque persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Lifecycle updates are compare-and-swap on the stored status so a stale caller can never transi"
@@ -7575,20 +7575,20 @@
     },
     {
       "path": "tests/Kern.Tests/ChBkT.cs",
-      "bytes": 19755,
+      "bytes": 19783,
       "lines": 388,
-      "sha256": "7d6e66415d0a814f0c4fc09f0cf23cf5bd7bd80c6f003271cd28f3daa9267465",
-      "git_blob": "56d86d568fb51770e615dee8e2f6a8500218c754",
+      "sha256": "d555c924dd78d0a9435cb2861d7f5f64cfccf07c63d61323806c85e154182bce",
+      "git_blob": "560a7937fd7ad736652c3efe355b4cb11a8a2e4f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 8 — cheques + bank reconciliation (sweep cheques-bankrec.md). Pins, against REAL migrated SQLite databases (SchemaMigrator applies every migration including 063) with the REAL ChequeService / JournalRepository (GlPosting) and"
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 41956,
-      "lines": 714,
-      "sha256": "43984aadb0b86107044df49cfceae307c3ea20d57579de3b3644c0ce13cd1129",
-      "git_blob": "e167617935847a1a16c349444689b479b110e4bd",
+      "bytes": 42958,
+      "lines": 732,
+      "sha256": "2b5a2f174fcd7b90b129f821fc0fa2913b0f2cded1a809e0ae3e36fb5e123cbd",
+      "git_blob": "fdc50f3cfc7b1d71615ddca8a09af5a9639de446",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -8015,10 +8015,10 @@
     },
     {
       "path": "tests/Kern.Tests/P1BkT.cs",
-      "bytes": 18904,
-      "lines": 359,
-      "sha256": "178839fd66efd1b800b32c59d97fb1e54d5bd3ce19875766b2a6d9e25ea41d02",
-      "git_blob": "83621fb4003c799d8ef5ef5a10a94dba09acd202",
+      "bytes": 29580,
+      "lines": 535,
+      "sha256": "f000dac462468344e114246112546f1585e4df59ea3a1ce34f8da34e18ae7edf",
+      "git_blob": "ea07a7f7a62544ed6326ddec1d814f40318a5fc1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "P1 bank/cheque integrity (cycles audit backlog): atomic cheque bounce (status + GL reversal/clawback + fees + audit in ONE transaction), collected-cheque bounce as bank clawback, bank match stealing refused, closed statement immutable with "
@@ -8485,10 +8485,10 @@
     },
     {
       "path": "tools/BankT/Program.cs",
-      "bytes": 12695,
+      "bytes": 12723,
       "lines": 246,
-      "sha256": "a2dbd5652953d4044754c60688e9ac947897976a053f5c3ef2629225fc6acf73",
-      "git_blob": "e6fb6ffa389c2128e5dded7172ca84128d81b982",
+      "sha256": "41fd2ee57d562266188ac4f6f57fa488baa3f5d6965cf63e6d479ced4c2b169a",
+      "git_blob": "2254d3e10ecddaa808244191339232085aa559fe",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
