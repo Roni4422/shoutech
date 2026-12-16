@@ -1722,14 +1722,17 @@ public static class InvRepo
         if (doc is not null)
             BinRepo.ApplyPostingEffects(connection, tx, postProvider, Company, doc, userId);
 
-        // Sales commissions, ATOMIC with posting: a sales invoice
-        // earns its Sales/Profit entries and a sales return claws
-        // back proportionally (Sales/Profit + Collection) inside this
-        // same transaction — every native caller (InvoiceWin, the
-        // sales-return window, POS returns, reversal documents) is
-        // covered, and a commission failure rolls the posting back
-        // instead of losing the entries after commit.
-        if (kind == InvDocKind.SalesInvoice)
+        // Sales commissions, ATOMIC with posting: a sales invoice or
+        // POS sale earns its Sales/Profit entries (net-of-tax, base
+        // currency, the document rep or — POS only — the company's
+        // default rep setting) and a sales return (POS returns
+        // included) claws back proportionally (Sales/Profit +
+        // Collection) inside this same transaction — every native
+        // caller (InvoiceWin, the sales-return window, the till,
+        // reversal documents) is covered, and a commission failure
+        // rolls the posting back instead of losing the entries after
+        // commit.
+        if (kind is InvDocKind.SalesInvoice or InvDocKind.PosSale)
             CommRepository.GenerateForInvoiceInTransactionAsync(
                 connection, tx, postProvider, docId, userId).GetAwaiter().GetResult();
         else if (kind == InvDocKind.SalesReturn)
@@ -2380,16 +2383,72 @@ public static class InvRepo
         return byCode.Values.OrderBy(m => m.SortOrder).ThenBy(m => m.Code, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
+    /// <summary>The configured drawer accounts of the terminal this
+    /// posting belongs to: the session's terminal, or — session-less
+    /// selling — the POS settings' default terminal. Either account
+    /// is null when the terminal (or the column, pre-119) configures
+    /// none; callers then use the canonical Cash/Bank fallback.</summary>
+    private static (string? Cash, string? Bank) ResolveTerminalAccounts(
+        DbConnection connection, DbTransaction tx, PosPostingContext pos)
+    {
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        if (!PartyLedger.TableExists(connection, tx, provider, "pos_terminals"))
+            return (null, null);
+        string? terminalCode = null;
+        if (pos.SessionId is Guid sessionId)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "SELECT terminal_code FROM pos_sessions WHERE company_id=$company AND id=$id;";
+            Add(cmd, "$company", Company);
+            Add(cmd, "$id", sessionId.ToString("D"));
+            var value = cmd.ExecuteScalar();
+            terminalCode = value is null or DBNull
+                ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+        }
+        if (string.IsNullOrWhiteSpace(terminalCode))
+            terminalCode = ReadPosSettings(connection, tx).DefaultTerminalCode;
+        if (string.IsNullOrWhiteSpace(terminalCode))
+            return (null, null);
+        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = false" : "is_deleted = 0";
+        var bankColumn = PartyLedger.ColumnExists(connection, tx, provider, "pos_terminals", "bank_account_code")
+            ? "bank_account_code" : "NULL";
+        using var term = connection.CreateCommand();
+        term.Transaction = tx;
+        term.CommandText = $"""
+            SELECT cash_account_code, {bankColumn} FROM pos_terminals
+            WHERE company_id=$company AND code=$terminal AND {notDeleted};
+            """;
+        Add(term, "$company", Company);
+        Add(term, "$terminal", terminalCode.Trim());
+        using var reader = term.ExecuteReader();
+        if (!reader.Read()) return (null, null);
+        string? Clean(int i)
+        {
+            if (reader.IsDBNull(i)) return null;
+            var text = Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture)?.Trim();
+            return string.IsNullOrWhiteSpace(text) ? null : text;
+        }
+        return (Clean(0), Clean(1));
+    }
+
     /// <summary>L7 method resolution inside the posting transaction:
     /// every method tender must name a POS-enabled payment method of
     /// the matching tender type; the method's GL account and capped
     /// commission stamp onto the tender and the document's GL legs.
-    /// Method-less tenders keep the legacy tender-type GL fallback
-    /// (pre-136 rows and direct engine posts). A method charging
-    /// commission without a commission account fails the posting —
-    /// commission is never silently dropped.</summary>
+    /// A tender whose method names no GL account (the seeded CASH /
+    /// card methods name none) settles through the session terminal's
+    /// configured cash/bank account, and only a terminal configuring
+    /// none falls back to the canonical Cash 131 / Bank 132 — the
+    /// same account the shift close then reconciles, so the drawer
+    /// and its GL leg can never sit in different accounts. A method
+    /// charging commission without a commission account fails the
+    /// posting — commission is never silently dropped.</summary>
     private static void ResolvePosTenderMethods(DbConnection connection, DbTransaction tx, InvDoc doc, PosPostingContext pos, bool isReturn)
     {
+        var (terminalCash, terminalBank) = ResolveTerminalAccounts(connection, tx, pos);
+        doc.PosCashAccountCode = terminalCash;
+        doc.PosBankAccountCode = terminalBank;
         var methods = ReadPosPaymentMethods(connection, tx)
             .ToDictionary(m => m.Code, StringComparer.OrdinalIgnoreCase);
         var legs = new List<PosGlLeg>();
@@ -2429,8 +2488,8 @@ public static class InvRepo
 
             var fallback = tender.TenderType switch
             {
-                PosTenderTypes.Cash => GlAccounts.Cash,
-                PosTenderTypes.Card => GlAccounts.Bank,
+                PosTenderTypes.Cash => terminalCash ?? GlAccounts.Cash,
+                PosTenderTypes.Card => terminalBank ?? GlAccounts.Bank,
                 _ => GlAccounts.Receivable
             };
             var gl = string.IsNullOrWhiteSpace(method?.GlAccountCode) ? fallback : method!.GlAccountCode!.Trim();
@@ -5799,11 +5858,15 @@ public static class InvRepo
         // Settlement account for any amount paid at the document: cash
         // box for cash, bank for checks/card; a credit document is never
         // paid at posting, so its paid portion is 0 and this is unused.
+        // A POS document's single paid leg settles through its
+        // terminal's configured cash/bank account when stamped
+        // (canonical Cash 131 / Bank 132 fallback), like its tender
+        // legs; non-POS documents never carry those stamps.
         var settleAccount = doc.PaymentMethod switch
         {
-            InvPaymentMethod.Checks => headerSettleAccount ?? GlAccounts.Bank,
-            InvPaymentMethod.Card => GlAccounts.Bank,
-            _ => headerSettleAccount ?? GlAccounts.Cash
+            InvPaymentMethod.Checks => headerSettleAccount ?? doc.PosBankAccountCode ?? GlAccounts.Bank,
+            InvPaymentMethod.Card => doc.PosBankAccountCode ?? GlAccounts.Bank,
+            _ => headerSettleAccount ?? doc.PosCashAccountCode ?? GlAccounts.Cash
         };
 
         // Manual purchase legs follow the chain receipt's split
@@ -5857,14 +5920,17 @@ public static class InvRepo
                     && doc.PosCashApplied is decimal splitCash && doc.PosCardApplied is decimal splitCard)
                 {
                     // Split tender (Build POS 066): the collected part
-                    // settles through Cash 131 for the cash tender and
-                    // Bank 132 for the card tender; only the on-account
-                    // remainder rides on Receivable — the same total the
-                    // single-tender leg below carries, split honestly.
+                    // settles through the terminal's configured cash
+                    // account for the cash tender and its bank account
+                    // for the card tender (canonical Cash 131 / Bank
+                    // 132 only when the terminal configures none);
+                    // only the on-account remainder rides on
+                    // Receivable — the same total the single-tender
+                    // leg below carries, split honestly.
                     var cashLeg = Math.Min(Math.Max(splitCash, 0m), grand);
                     var cardLeg = Math.Min(Math.Max(splitCard, 0m), grand - cashLeg);
-                    Add(GlAccounts.Cash, cashLeg, 0);
-                    Add(GlAccounts.Bank, cardLeg, 0);
+                    Add(doc.PosCashAccountCode ?? GlAccounts.Cash, cashLeg, 0);
+                    Add(doc.PosBankAccountCode ?? GlAccounts.Bank, cardLeg, 0);
                     Add(GlAccounts.Receivable, grand - cashLeg - cardLeg, 0);
                 }
                 else if (doc.Kind == InvDocKind.PosSale || paid > 0)
@@ -5994,12 +6060,14 @@ public static class InvRepo
                 {
                     // POS return split refund (Build POS 066): money
                     // goes back out through the same accounts it came
-                    // in — cash refunds credit Cash, card refunds
-                    // credit Bank, the on-account part off Receivable.
+                    // in — cash refunds credit the terminal's cash
+                    // account, card refunds its bank account (canonical
+                    // Cash 131 / Bank 132 fallback), the on-account
+                    // part off Receivable.
                     var cashLeg = Math.Min(Math.Max(refundCash, 0m), grand);
                     var cardLeg = Math.Min(Math.Max(refundCard, 0m), grand - cashLeg);
-                    Add(GlAccounts.Cash, 0, cashLeg);
-                    Add(GlAccounts.Bank, 0, cardLeg);
+                    Add(doc.PosCashAccountCode ?? GlAccounts.Cash, 0, cashLeg);
+                    Add(doc.PosBankAccountCode ?? GlAccounts.Bank, 0, cardLeg);
                     Add(GlAccounts.Receivable, 0, grand - cashLeg - cardLeg);
                 }
                 else

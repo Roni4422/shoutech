@@ -296,12 +296,22 @@ public sealed class InvDoc
     // the single PaymentMethod cannot express the GL settlement legs.
     // PosPosting fills these two magnitudes (cash part / card part of
     // PaidAmount; the remainder of the total is the receivable leg) and
-    // InvRepo.BuildGlLines posts Cash 131 / Bank 132 accordingly. Null
+    // InvRepo.BuildGlLines posts them through the terminal's
+    // configured cash/bank accounts (PosCashAccountCode /
+    // PosBankAccountCode below; canonical Cash 131 / Bank 132 only as
+    // the documented fallback). Null
     // on every non-POS document and on single-tender POS documents,
     // where the legacy PaymentMethod leg is already exact.
     public decimal? PosCashApplied { get; set; }
     public decimal? PosCardApplied { get; set; }
     public decimal? PosPointsApplied { get; set; }
+    /// <summary>The session terminal's configured drawer cash / card
+    /// bank GL accounts (pos_terminals.cash_account_code /
+    /// bank_account_code), stamped by InvRepo's POS validation.
+    /// Null when the terminal configures none — BuildGlLines then
+    /// falls back to the canonical Cash 131 / Bank 132.</summary>
+    public string? PosCashAccountCode { get; set; }
+    public string? PosBankAccountCode { get; set; }
     /// <summary>Method-level GL legs stamped by InvRepo's POS
     /// validation (migration 136): settlement account + gross amount
     /// + commission account/amount per tender. When present,

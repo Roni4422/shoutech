@@ -113,14 +113,16 @@ public static class GlAccounts
     public const string OpeningBalanceEquity = RetainedEarnings;
     public const string LegacyOpeningBalanceEquity = "32";
     // POS drawer movements (migration 180): a paid-out is a till
-    // expense (Dr Miscellaneous Expenses 518 / Cr Cash 131); a
-    // paid-in float top-up debits Cash against the drawer clearing
+    // expense (Dr Miscellaneous Expenses 518 / Cr the terminal's
+    // configured cash account, canonical Cash 131 fallback); a
+    // paid-in float top-up debits that account against the drawer clearing
     // account 1217 until the float source is reconciled. Seeded by
     // migration 180 into existing companies and carried by the COA
     // templates for new ones.
     public const string PosDrawerClearing = "1217";
     // POS shift close (migration 185): the over/short variance posts
-    // against Cash — a shortage debits Miscellaneous Expenses (518,
+    // against the terminal's configured cash account (canonical
+    // Cash 131 fallback) — a shortage debits Miscellaneous Expenses (518,
     // seeded by migration 180), an overage credits Other Income
     // (306, seeded by migration 185 where missing); counted cash
     // transfers to the terminal's closing account when defined.
