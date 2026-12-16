@@ -5633,6 +5633,15 @@
     "ReplacementRequired": "Önce yedek seri numarasını ve depo ID bilgisini girin.",
     "RepairCostInvalid": "Geçerli, negatif olmayan bir onarım maliyeti girin.",
     "RepairAccountRequired": "Önce onarım alacak hesabını girin.",
+    "PartMaterial": "Parça malzemesi",
+    "PartWarehouse": "Parça deposu",
+    "PartQty": "Parça adedi",
+    "PartSerial": "Parça seri no",
+    "AddPart": "Parça ekle",
+    "RemovePart": "Parça kaldır",
+    "PartMaterialRequired": "Önce onarım parçası malzemesini seçin.",
+    "PartWarehouseRequired": "Önce onarım parçası deposunu seçin.",
+    "PartQtyInvalid": "Pozitif bir parça adedi girin.",
     "Col": {
       "Serial": "Seri",
       "Material": "Malzeme",
@@ -5650,7 +5659,12 @@
       "Resolution": "Çözüm",
       "Rma": "RMA",
       "Replacement": "Yedek",
-      "RepairCost": "Onarım Maliyeti"
+      "RepairCost": "Onarım Maliyeti",
+      "PartMaterial": "Parça Malzemesi",
+      "PartWarehouse": "Depo",
+      "PartQty": "Adet",
+      "PartSerial": "Seri No",
+      "PartCost": "Parça Maliyeti"
     }
   },
   "Rma": {

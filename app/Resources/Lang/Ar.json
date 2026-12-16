@@ -5776,6 +5776,15 @@
     "ReplacementRequired": "أدخل الرقم التسلسلي البديل ومعرف المستودع أولاً.",
     "RepairCostInvalid": "أدخل تكلفة إصلاح صحيحة غير سالبة.",
     "RepairAccountRequired": "أدخل حساب دائن الإصلاح أولاً.",
+    "PartMaterial": "مادة القطعة",
+    "PartWarehouse": "مستودع القطعة",
+    "PartQty": "كمية القطعة",
+    "PartSerial": "تسلسلي القطعة",
+    "AddPart": "إضافة قطعة",
+    "RemovePart": "إزالة قطعة",
+    "PartMaterialRequired": "اختر مادة قطعة الإصلاح أولاً.",
+    "PartWarehouseRequired": "اختر مستودع قطعة الإصلاح أولاً.",
+    "PartQtyInvalid": "أدخل كمية قطعة موجبة.",
     "Col": {
       "Serial": "التسلسلي",
       "Material": "المادة",
@@ -5793,7 +5802,12 @@
       "Resolution": "الحل",
       "Rma": "RMA",
       "Replacement": "البديل",
-      "RepairCost": "تكلفة الإصلاح"
+      "RepairCost": "تكلفة الإصلاح",
+      "PartMaterial": "مادة القطعة",
+      "PartWarehouse": "المستودع",
+      "PartQty": "الكمية",
+      "PartSerial": "التسلسلي",
+      "PartCost": "تكلفة القطعة"
     }
   },
   "Rma": {

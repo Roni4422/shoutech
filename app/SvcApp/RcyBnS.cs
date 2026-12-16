@@ -9,6 +9,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Reporting.Invoices;
 
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 namespace ShouTech.App.Services;
 
 /// <summary>
@@ -316,6 +317,32 @@ public static class RecycleBinSvc
         return result;
     }
 
+
+    /// <summary>Legal hold (migration 186): a held subject (cheques
+    /// today; any registry subject the catalog gains) can neither be
+    /// restored nor purged from the bin, and purge also honors the
+    /// retention floor. Runs inside the bin transaction.</summary>
+    private static async Task GuardLegalHoldAsync(
+        DbConnection connection, DbTransaction transaction, RecycleBinItem item,
+        bool purge, CancellationToken cancellationToken)
+    {
+        if (!DocArchive.IsSubject(item.TableName))
+            return;
+        var provider = connection is NpgsqlConnection ? "PostgreSQL" : "SQLite";
+        if (!purge)
+        {
+            DocArchive.GuardMutation(connection, transaction, provider,
+                item.CompanyCode, item.TableName, item.PrimaryKeyValue);
+            return;
+        }
+        var policy = await DocArchive.LoadPolicyAsync(connection, transaction,
+            provider, item.CompanyCode, cancellationToken).ConfigureAwait(false);
+        await DocArchive.GuardPurgeAsync(connection, transaction, provider,
+            item.CompanyCode, new[] { item.CompanyCode }, item.TableName,
+            item.PrimaryKeyValue, policy, DateOnly.FromDateTime(DateTime.UtcNow),
+            cancellationToken).ConfigureAwait(false);
+    }
+
     public static async Task<RecycleBinMutationResult> RestoreAsync(
         RecycleBinItem item,
         CancellationToken cancellationToken = default)
@@ -358,6 +385,7 @@ public static class RecycleBinSvc
             var primaryKeyColumn = ResolveExistingColumn(columns, item.PrimaryKeyColumn);
 
             await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await GuardLegalHoldAsync(connection, transaction, item, purge: false, cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
             var falseLiteral = softDeleteIsBoolean ? "FALSE" : "0";
@@ -464,6 +492,7 @@ public static class RecycleBinSvc
             var primaryKeyColumn = ResolveExistingColumn(columns, item.PrimaryKeyColumn);
 
             await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await GuardLegalHoldAsync(connection, transaction, item, purge: true, cancellationToken).ConfigureAwait(false);
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
             var predicates = new List<string>
@@ -487,6 +516,11 @@ public static class RecycleBinSvc
             if (affected <= 0)
                 return Failed(item, "No matching bin row was found to purge.");
 
+            if (DocArchive.IsSubject(item.TableName))
+                await DocArchive.RemoveStateAsync(connection, transaction,
+                    connection is NpgsqlConnection ? "PostgreSQL" : "SQLite",
+                    item.CompanyCode, item.TableName, item.PrimaryKeyValue,
+                    cancellationToken).ConfigureAwait(false);
             await WriteAuditEventAsync(connection, transaction, item, "PERMANENT_DELETE",
                 AppState.CurrentUser?.Username ?? Environment.UserName,
                 "Permanent deletion from recycle bin", cancellationToken).ConfigureAwait(false);

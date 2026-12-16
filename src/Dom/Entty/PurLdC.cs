@@ -124,6 +124,42 @@ public static class AttachmentOwnerKind
     public const string PurchaseDocument = "PURDOC";
     public const string SalesDocument = "SALDOC";
     public const string Party = "PARTY";
+    // Migration 186 legal-hold subjects: owner_ref is the subject
+    // record key (Guid text), so attachment deletion consults the
+    // same hold registry as the record itself.
+    public const string Cheque = "CHEQUE";
+    public const string MfgOrder = "MFGORD";
+    public const string JobCard = "JOBCARD";
+    public const string Employee = "EMP";
+    public const string PayrollRun = "PAYRUN";
+    public const string FinalSettlement = "EOS";
+    public const string FixedAsset = "ASSET";
+    public const string CrmLead = "LEAD";
+    public const string CrmOpportunity = "OPP";
+    public const string CrmActivity = "ACT";
+    public const string CrmCampaign = "CMP";
+    public const string CrmServiceRequest = "SVC";
+
+    /// <summary>The legal-hold registry subject table for an owner
+    /// kind, or null for owners the registry does not cover.</summary>
+    public static string? SubjectTableFor(string? ownerKind) => ownerKind switch
+    {
+        PurchaseDocument => "purchase_documents",
+        SalesDocument => "sales_documents",
+        Cheque => "cheques",
+        MfgOrder => "mfg_orders",
+        JobCard => "mfg_job_cards",
+        Employee => "hr_employees",
+        PayrollRun => "hr_payroll_runs",
+        FinalSettlement => "hr_final_settlements",
+        FixedAsset => "fixed_assets",
+        CrmLead => "crm_leads",
+        CrmOpportunity => "crm_opportunities",
+        CrmActivity => "crm_activities",
+        CrmCampaign => "crm_campaigns",
+        CrmServiceRequest => "crm_service_requests",
+        _ => null
+    };
 }
 
 /// <summary>

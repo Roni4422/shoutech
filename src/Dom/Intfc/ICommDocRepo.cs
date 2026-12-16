@@ -250,6 +250,10 @@ public interface IPurchaseDocumentAttachmentRepository
     /// <summary>True when a live party with this id exists in the company
     /// (parties are keyed by company CODE; resolved from the Guid here).</summary>
     Task<bool> PartyExistsAsync(Guid companyId,string partyId,CancellationToken ct=default);
+    /// <summary>True when a live legal-hold subject record (migration
+    /// 186 owner kinds) exists in the company. Default: unsupported.</summary>
+    Task<bool> OwnerExistsAsync(Guid companyId,string ownerKind,string ownerRef,CancellationToken ct=default)
+        => Task.FromResult(false);
 }
 
 // ---- merged from src/Domain/Interfaces/IPurchaseMatchPolicyRepository.cs ----
