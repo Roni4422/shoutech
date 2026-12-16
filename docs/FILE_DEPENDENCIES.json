@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fa229d2e27212dad6685fd99b10b8b04427cfffb",
+  "generated_from_commit": "bda7f646beedec16e7e59c9d581d2eb01907044b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1067,8 +1067,8 @@
       "path": "app/SvcApp/Inventory.cs",
       "bytes": 170720,
       "lines": 3601,
-      "sha256": "47128878a7db439395e78dbf354dc986cf22241687d7ce345f4372475bf966b9",
-      "git_blob": "a7c042854c41c1515daea89c4215aaaf32988d11",
+      "sha256": "4304b1f120aec8fc9e093cc168b960368f3b51cf690f1f7626a7709d8b04d988",
+      "git_blob": "6b96a0d24e78edb683205c3b946c295bd54db402",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -4615,30 +4615,30 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 763253,
-      "lines": 18155,
-      "sha256": "ad0873d6df36a93a4148da2e425d284dbba45ea04b5488c9f03a81cbd8067104",
-      "git_blob": "807dba9ab630a30332d47fc024e2acac6650bd72",
+      "bytes": 767767,
+      "lines": 18255,
+      "sha256": "c8d078a102dfd2181cbcb8d00dcc640ce57ebf7c7697a8903c16aa613c909e6a",
+      "git_blob": "e75b9a988bda1bf4a3c71cde8db77afb5e39aaed",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 763253,
-      "lines": 18155,
-      "sha256": "ad0873d6df36a93a4148da2e425d284dbba45ea04b5488c9f03a81cbd8067104",
-      "git_blob": "807dba9ab630a30332d47fc024e2acac6650bd72",
+      "bytes": 767767,
+      "lines": 18255,
+      "sha256": "c8d078a102dfd2181cbcb8d00dcc640ce57ebf7c7697a8903c16aa613c909e6a",
+      "git_blob": "e75b9a988bda1bf4a3c71cde8db77afb5e39aaed",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 763253,
-      "lines": 18155,
-      "sha256": "ad0873d6df36a93a4148da2e425d284dbba45ea04b5488c9f03a81cbd8067104",
-      "git_blob": "807dba9ab630a30332d47fc024e2acac6650bd72",
+      "bytes": 767767,
+      "lines": 18255,
+      "sha256": "c8d078a102dfd2181cbcb8d00dcc640ce57ebf7c7697a8903c16aa613c909e6a",
+      "git_blob": "e75b9a988bda1bf4a3c71cde8db77afb5e39aaed",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4648,7 +4648,7 @@
       "bytes": 2604,
       "lines": 59,
       "sha256": "8fcba84439a734d3709c42f48305c40a6cc069039c6f6e9a5f0e04290d83c827",
-      "git_blob": "61e2b45e1bb975ae9120c6f2712d86b0c0407ed5",
+      "git_blob": "8849d964bafb4e007d73ffcc4b2adfa06e1bc7a6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4658,7 +4658,7 @@
       "bytes": 2604,
       "lines": 59,
       "sha256": "8fcba84439a734d3709c42f48305c40a6cc069039c6f6e9a5f0e04290d83c827",
-      "git_blob": "61e2b45e1bb975ae9120c6f2712d86b0c0407ed5",
+      "git_blob": "8849d964bafb4e007d73ffcc4b2adfa06e1bc7a6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4668,37 +4668,37 @@
       "bytes": 2604,
       "lines": 59,
       "sha256": "8fcba84439a734d3709c42f48305c40a6cc069039c6f6e9a5f0e04290d83c827",
-      "git_blob": "61e2b45e1bb975ae9120c6f2712d86b0c0407ed5",
+      "git_blob": "8849d964bafb4e007d73ffcc4b2adfa06e1bc7a6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 268335,
-      "lines": 1042,
-      "sha256": "faf49ef9128cd89f022aa5f28b1c955d7b5bb586d4a480ba86744618a94d5c5e",
-      "git_blob": "8e8d83737395a6210178d8458e40ea791af3492c",
+      "bytes": 270381,
+      "lines": 1052,
+      "sha256": "29beebc7e5bb3c92c7f4a78a241e4cd1e40686acc3b220a5c8fab13e99bb76cf",
+      "git_blob": "13aae267c5c18d937706fcd2e43bea1f303c1e02",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 268335,
-      "lines": 1042,
-      "sha256": "faf49ef9128cd89f022aa5f28b1c955d7b5bb586d4a480ba86744618a94d5c5e",
-      "git_blob": "8e8d83737395a6210178d8458e40ea791af3492c",
+      "bytes": 270381,
+      "lines": 1052,
+      "sha256": "29beebc7e5bb3c92c7f4a78a241e4cd1e40686acc3b220a5c8fab13e99bb76cf",
+      "git_blob": "13aae267c5c18d937706fcd2e43bea1f303c1e02",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 268335,
-      "lines": 1042,
-      "sha256": "faf49ef9128cd89f022aa5f28b1c955d7b5bb586d4a480ba86744618a94d5c5e",
-      "git_blob": "8e8d83737395a6210178d8458e40ea791af3492c",
+      "bytes": 270381,
+      "lines": 1052,
+      "sha256": "29beebc7e5bb3c92c7f4a78a241e4cd1e40686acc3b220a5c8fab13e99bb76cf",
+      "git_blob": "13aae267c5c18d937706fcd2e43bea1f303c1e02",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4708,7 +4708,7 @@
       "bytes": 406290,
       "lines": 13652,
       "sha256": "2d1833312a658ab23a2ceba02ce5b0563a92cbb04ea9ee60cccd454f4d8c7b16",
-      "git_blob": "9dab20d7e97eaa42ca4c6ba2b1db5c0084020461",
+      "git_blob": "5290f30f4b7c5740de4393b9772234d616a6b9c6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4718,7 +4718,7 @@
       "bytes": 406290,
       "lines": 13652,
       "sha256": "2d1833312a658ab23a2ceba02ce5b0563a92cbb04ea9ee60cccd454f4d8c7b16",
-      "git_blob": "9dab20d7e97eaa42ca4c6ba2b1db5c0084020461",
+      "git_blob": "5290f30f4b7c5740de4393b9772234d616a6b9c6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4728,7 +4728,7 @@
       "bytes": 406290,
       "lines": 13652,
       "sha256": "2d1833312a658ab23a2ceba02ce5b0563a92cbb04ea9ee60cccd454f4d8c7b16",
-      "git_blob": "9dab20d7e97eaa42ca4c6ba2b1db5c0084020461",
+      "git_blob": "5290f30f4b7c5740de4393b9772234d616a6b9c6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -10368,6 +10368,8 @@
       "dba/mig/source/180_pos_drawer_gl.sqlite.sql",
       "dba/mig/source/182_supplier_advances_refund.postgresql.sql",
       "dba/mig/source/182_supplier_advances_refund.sqlite.sql",
+      "dba/mig/source/184_approval_edited_action.postgresql.sql",
+      "dba/mig/source/184_approval_edited_action.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11308,6 +11310,8 @@
       "dba/mig/source/180_pos_drawer_gl.sqlite.sql",
       "dba/mig/source/182_supplier_advances_refund.postgresql.sql",
       "dba/mig/source/182_supplier_advances_refund.sqlite.sql",
+      "dba/mig/source/184_approval_edited_action.postgresql.sql",
+      "dba/mig/source/184_approval_edited_action.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -15276,6 +15280,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/182_supplier_advances_refund.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/184_approval_edited_action.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/184_approval_edited_action.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
