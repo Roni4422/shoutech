@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "c5fee0095e3f6ce4cc072331f0a28bfc6f3d980a",
+  "generated_from_commit": "1a86c551c546f428ddaf3b6dce57f412938add43",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1305,10 +1305,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 247438,
+      "bytes": 247429,
       "lines": 4365,
-      "sha256": "45aecb4ee9a27e7c6470ed050c733f9f6b1b0054d87997715caeda784e7e90c0",
-      "git_blob": "62d01312b2e4f316ae8c066d56c735e61cf12a5f",
+      "sha256": "23fccd5328ec741f0e5c83b69820cf6962ef60710dcdcffdde697932fc881bb9",
+      "git_blob": "1c6d2e33c00996522b90070519f158c5e99e1578",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -4105,10 +4105,10 @@
     },
     {
       "path": "docs/COA_IFRS_STANDARDS_REVIEW.md",
-      "bytes": 17792,
-      "lines": 161,
-      "sha256": "864f6dfc053da8f582256e0f542372bfb5473e1fc0a4f731257a6ea28fcbc309",
-      "git_blob": "db75e2cf8f82b0edc7d452f7e0d6c07912d1271d",
+      "bytes": 20617,
+      "lines": 181,
+      "sha256": "90b8f54de0455ff72f8a95ca2be8deabcdfa04bc4b3483b132c4d7afbcc408c3",
+      "git_blob": "8b120896ad2aab7bee491e8b25cab755d07a3551",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Chart of Accounts — IFRS and ERP Benchmark Review"
@@ -4225,10 +4225,10 @@
     },
     {
       "path": "docs/DEVELOPER_ROADMAP.md",
-      "bytes": 18337,
+      "bytes": 18670,
       "lines": 218,
-      "sha256": "fa7cab6678ba7ff7bd80a0c5720fa9d2239c82b41ec12b3a390db5a19ddea01a",
-      "git_blob": "1e10481fe8e840ecf82f7c149ef429a9a597f97d",
+      "sha256": "aa10ab3ff0dde8e68456fb175eb91747c3b7eeca1667587934c00fb26302724a",
+      "git_blob": "746a92f4c47422a280becab1144d3271df3a403c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech Developer Roadmap"
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729454,
       "lines": 17015,
-      "sha256": "0c3b8b2fcae169d403f26f02b1e88797a9eff8f55737714f026bcb1c8ed2bdfc",
-      "git_blob": "796cbd07ca8e0bff14b9331155083d1003539795",
+      "sha256": "e9727c9fcf0d7796a99f94479a90f412e97250deb3208d0a31958d70d089341b",
+      "git_blob": "53552a0ee5426379d658326251273a89ad094100",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "3d1ae4715367c6ddd9120ca9ee37a2418994069b765213d7dba3d511dcfd0674",
-      "git_blob": "d96432ee77f690c99389df5070c4df5d4d27b714",
+      "sha256": "bd19fce45fd73380dd5892b0a59d3213740e255f5180ff055a3ad80f899567f2",
+      "git_blob": "7200504a858dd7b82d2fd97bbbde1b1f3a61f2fb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250485,
       "lines": 975,
-      "sha256": "b79f2f9ed7ad8e73ebcc23248fa035e40d1d10368d4064623dc766781aa87abb",
-      "git_blob": "016e300f922e43c4ce82c9775f437a92c68beef2",
+      "sha256": "1d6a2d9bfdd2020d3bd9ffffd28dd2df9ae7f96a990dfde44d15fabf22ee28b3",
+      "git_blob": "77b72fa01002fcf3d7f2617273906c34a936bf87",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403297,
       "lines": 13110,
-      "sha256": "ed379ad0ca45ab9b4d0dd56eab9c50fbefd332197e0358f7053e4868bc5c2d17",
-      "git_blob": "405f15d4e2a9906d92fbd394a5cbbbd22940ea51",
+      "sha256": "e73a7f3518f3481cc527b8696403406309d4cd092cb75ef591313973b89858b8",
+      "git_blob": "3253fc521dcd41c5f99f8b1e9945aee5b8aefa9f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
