@@ -331,6 +331,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             _units.CollectionChanged += (_, _) => RenumberUnits();
 
             InitCombos();
+            InitGroupSearch();
             EnsureUnitRows(UnitWorkspaceRows);
             ReloadCache();
 
@@ -862,6 +863,47 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         _selectedGroupCode = option.Key;
         if (TxtGroupName is not null)
             TxtGroupName.Text = option.Display;
+    }
+
+    // itemsGroup (مجموعات المواد) is distinct from class (الصنف): this
+    // field searches items groups live by any part of the name or code.
+    // Inactive groups are not offered, except the material's existing
+    // assignment, which stays visible and preserved until changed.
+    private void InitGroupSearch()
+    {
+        _ = new LookupSuggest<MatComboOption>(
+            TxtGroupName,
+            query => Task.FromResult<IReadOnlyList<MatComboOption>>(
+                _groupOptions
+                    .Where(item => _activeGroupCodes.Contains(item.Key)
+                        || string.Equals(item.Key, _selectedGroupCode, StringComparison.OrdinalIgnoreCase))
+                    .Where(item => string.IsNullOrWhiteSpace(query)
+                        || item.Display.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)
+                        || item.Key.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(item => item.Display, StringComparer.CurrentCultureIgnoreCase)
+                    .ToList()),
+            item => item.Display,
+            item => SetSelectedGroup(item.Key),
+            _ =>
+            {
+                GroupSearch_Click(this, new RoutedEventArgs());
+                return true;
+            });
+        TxtGroupName.LostFocus += (_, _) =>
+        {
+            var typed = TxtGroupName.Text?.Trim() ?? string.Empty;
+            if (typed.Length == 0)
+            {
+                SetSelectedGroup(null);
+                return;
+            }
+            var exact = _groupOptions.FirstOrDefault(item =>
+                string.Equals(item.Display, typed, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(item.Key, typed, StringComparison.OrdinalIgnoreCase));
+            // Unmatched free text never becomes a saved group: restore
+            // the current selection's display instead.
+            SetSelectedGroup(exact?.Key ?? _selectedGroupCode);
+        };
     }
 
     private void GroupSearch_Click(object sender, RoutedEventArgs e)

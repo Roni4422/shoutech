@@ -750,7 +750,7 @@
     "BarcodePrint": "Barcode Print",
     "EditMaterial": "Edit Material",
     "Brand": "Brand",
-    "Category": "Category",
+    "Category": "Class",
     "ClearImage": "Clear",
     "Code": "Code",
     "ConfirmDelete": "Deactivate / delete this material?",
@@ -781,7 +781,7 @@
     "GridSpecial": "Grid Special",
     "GridUnit": "Grid Unit",
     "GridWholesale": "Grid Wholesale",
-    "Group": "Group",
+    "Group": "Items group",
     "Gtin": "GTIN",
     "HasBatch": "Lots",
     "HasExpiry": "Expiry",
@@ -898,7 +898,11 @@
     "ItemType.Stock": "Stock",
     "ItemType.Service": "Service",
     "ItemType.NonStock": "Non-stock",
-    "ItemType.Kit": "Kit"
+    "ItemType.Kit": "Kit",
+    "GroupSearchHint": "Search items groups by part of the name",
+    "SearchGroup": "Search items groups",
+    "SelectMaterialGroup": "Select items group",
+    "GroupInactive": "Inactive"
   },
   "Menu": {
     "HR": "Human Resources",
