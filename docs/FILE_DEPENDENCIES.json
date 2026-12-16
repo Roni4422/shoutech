@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1a86c551c546f428ddaf3b6dce57f412938add43",
+  "generated_from_commit": "4dbfaad4b2ee7da7da81380481247cfd9cb5124c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1305,10 +1305,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 247429,
-      "lines": 4365,
-      "sha256": "23fccd5328ec741f0e5c83b69820cf6962ef60710dcdcffdde697932fc881bb9",
-      "git_blob": "1c6d2e33c00996522b90070519f158c5e99e1578",
+      "bytes": 247563,
+      "lines": 4367,
+      "sha256": "d2448502bf0b5849cf91254cc0df519610b0a2cc1221eeb4d69b01ff9fcf62ca",
+      "git_blob": "49eed67e49e5a7833f50a1dc196c0d02cf9271bc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -4327,8 +4327,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 729454,
       "lines": 17015,
-      "sha256": "e9727c9fcf0d7796a99f94479a90f412e97250deb3208d0a31958d70d089341b",
-      "git_blob": "53552a0ee5426379d658326251273a89ad094100",
+      "sha256": "f1d4fb5bcdaede2eb12443343fa6d0bbc7dd19be2bf6e5759bf86d3261b454d3",
+      "git_blob": "b37c4bab340fa903c645f323d896bc167f3434d3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4337,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "bd19fce45fd73380dd5892b0a59d3213740e255f5180ff055a3ad80f899567f2",
-      "git_blob": "7200504a858dd7b82d2fd97bbbde1b1f3a61f2fb",
+      "sha256": "9dd7b87a7aee8aa6e7bade7f954d59fc69863c37419d3b5f45a9ca86ec9770a9",
+      "git_blob": "5b970c6a1d31f6de2ea8d633821f2e871cbdca95",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,8 +4347,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250485,
       "lines": 975,
-      "sha256": "1d6a2d9bfdd2020d3bd9ffffd28dd2df9ae7f96a990dfde44d15fabf22ee28b3",
-      "git_blob": "77b72fa01002fcf3d7f2617273906c34a936bf87",
+      "sha256": "63f1a41429a234a18b1d716e9cf254eaf6475238d2e037978ed87b47d719eb60",
+      "git_blob": "c95eed43b7086a8b62700f8a222cc17cfb7fe1ef",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4357,8 +4357,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403297,
       "lines": 13110,
-      "sha256": "e73a7f3518f3481cc527b8696403406309d4cd092cb75ef591313973b89858b8",
-      "git_blob": "3253fc521dcd41c5f99f8b1e9945aee5b8aefa9f",
+      "sha256": "d9aa9d0f8f714ade6f69565300b892d3223c8152a0f34961528970650f0fb2bf",
+      "git_blob": "06b66b3da1dcd7067a4ec80075242e093e735799",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
