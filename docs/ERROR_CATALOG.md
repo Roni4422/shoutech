@@ -486,3 +486,159 @@ This is a permanent coding standard for ShouTech (owner directive,
   converted there / on merge, not in this branch.
 
 Coverage proof, per file, lives in `docs/ERROR_REPORTING_COVERAGE.md`.
+
+## 7. Legacy grid and spreadsheet error catalog
+
+`app/LocRes/ErrorCatalog.cs` loads `app/Resources/Errors/Errors.json`. This is a separate legacy catalog used by older grid and spreadsheet workflows; it is not loaded by `ErrorCatalogSvc`. Its codes are listed separately below and must not be silently migrated or renumbered. The four-language main catalog above remains the canonical catalog for `AppError` and `AppHost.Errors`.
+
+The legacy catalog currently contains **143 registered codes**. Its definitions include the category, stable name, default message, severity, and catalog reference where supplied.
+
+| Code | Type | Name | Message | Severity | Catalog reference |
+|---|---|---|---|---|---|
+| APP-2010 | System | WindowPersistenceUnavailable | This window does not yet support database persistence. | Error | APPLICATION.PERSISTENCE.010 |
+| APP-2011 | System | WindowOperationUnavailable | This operation is not implemented in the current window. | Error | APPLICATION.OPERATION.011 |
+| EXL-3000 | User | ClipboardDataEmpty | Clipboard Data Empty | Warning | EXCEL.CLIPBOARD.001 |
+| EXL-3001 | User | PasteRowTypeUnavailable | Paste Row Type Unavailable | Error | EXCEL.PASTE.001 |
+| EXL-3002 | User | PasteTooManyColumns | Paste Too Many Columns | Error | EXCEL.PASTE.002 |
+| EXL-3003 | User | PasteColumnReadOnly | Paste Column Read Only | Error | EXCEL.PASTE.003 |
+| EXL-3004 | User | PasteInvalidValue | Paste Invalid Value | Error | EXCEL.PASTE.004 |
+| EXL-3005 | User | PasteInsertNotSupported | Paste Insert Not Supported | Error | EXCEL.PASTE.005 |
+| EXL-3006 | User | ExcelImportFailed | Excel Import Failed | Error | EXCEL.IMPORT.001 |
+| EXL-3007 | User | ExcelMapInvalid | Excel Map Invalid | Error | EXCEL.IMPORT.002 |
+| EXL-3008 | User | ExcelFieldNotMapped | Excel Field Not Mapped | Error | EXCEL.IMPORT.003 |
+| EXL-3009 | User | ExcelCellInvalid | Excel Cell Invalid | Error | EXCEL.IMPORT.004 |
+| EXL-3010 | User | ExcelDuplicateIdentity | Excel Duplicate Identity | Error | EXCEL.IMPORT.005 |
+| EXL-3011 | System | ExcelExportFailed | Excel Export Failed | Error | EXCEL.EXPORT.001 |
+| EXL-3012 | System | ErrorCatalogUnavailable | Error Catalog Unavailable | Critical | CATALOG.001 |
+| INV-CNT-001 | User | InvalidStockCountInput | Invalid Stock Count Input | Warning | INVENTORY.COUNT.001 |
+| INV-CNT-002 | System | StockCountLoadFailed | Stock Count Load Failed | Error | INVENTORY.COUNT.002 |
+| INV-CNT-003 | System | StockCountPostingFailed | Stock Count Posting Failed | Error | INVENTORY.COUNT.003 |
+| INV-MRG-001 | User | InvalidMaterialHistoryMove | Invalid Material History Move | Warning | INVENTORY.MATERIAL_MOVE.001 |
+| INV-MRG-002 | System | MaterialHistoryMoveContextUnavailable | Material History Move Context Unavailable | Error | INVENTORY.MATERIAL_MOVE.002 |
+| INV-MRG-003 | User | MaterialHistoryUnitMismatch | Material History Unit Mismatch | Warning | INVENTORY.MATERIAL_MOVE.003 |
+| INV-MRG-004 | User | MaterialHistoryNotFound | Material History Not Found | Warning | INVENTORY.MATERIAL_MOVE.004 |
+| INV-MRG-005 | System | MaterialHistoryMoveFailed | Material History Move Failed | Error | INVENTORY.MATERIAL_MOVE.005 |
+| INV-TRF-001 | User | InvalidStockTransfer | Invalid Stock Transfer | Warning | INVENTORY.TRANSFER.001 |
+| INV-TRF-002 | System | StockTransferContextUnavailable | Stock Transfer Context Unavailable | Error | INVENTORY.TRANSFER.002 |
+| INV-TRF-003 | System | StockTransferLoadFailed | Stock Transfer Load Failed | Error | INVENTORY.TRANSFER.003 |
+| INV-TRF-004 | User | StockTransferInsufficientQuantity | Stock Transfer Insufficient Quantity | Warning | INVENTORY.TRANSFER.004 |
+| INV-TRF-005 | System | StockTransferPostingFailed | Stock Transfer Posting Failed | Error | INVENTORY.TRANSFER.005 |
+| SYS-1000 | System | UnknownSystemError | Unknown System Error | Error |  |
+| SYS-1001 | System | UnhandledException | Unhandled Exception | Error |  |
+| SYS-1002 | System | UnobservedTaskException | Unobserved Task Exception | Error |  |
+| SYS-1003 | System | DispatcherException | Dispatcher Exception | Error |  |
+| SYS-1004 | System | StartupInitializationFailed | Startup Initialization Failed | Error |  |
+| SYS-1010 | System | ConfigFileLoadFailed | Config File Load Failed | Error |  |
+| SYS-1011 | System | UserPrefFileLoadFailed | User Pref File Load Failed | Error |  |
+| SYS-1012 | System | ConfigFileWriteFailed | Config File Write Failed | Error |  |
+| SYS-1013 | System | ConfigFileCorrupted | Config File Corrupted | Error |  |
+| SYS-1014 | System | ResourceFileMissing | Resource File Missing | Error |  |
+| SYS-1020 | System | DatabaseConnectionFailed | Database Connection Failed | Error |  |
+| SYS-1021 | System | DatabaseQueryFailed | Database Query Failed | Error |  |
+| SYS-1022 | System | DatabaseIntegrityCheckFailed | Database Integrity Check Failed | Error |  |
+| SYS-1023 | System | DatabaseTimeout | Database Timeout | Error |  |
+| SYS-1024 | System | DatabaseMigrationFailed | Database Migration Failed | Error |  |
+| SYS-1030 | System | BackupFileInvalid | Backup File Invalid | Error |  |
+| SYS-1031 | System | BackupSignatureInvalid | Backup Signature Invalid | Error |  |
+| SYS-1032 | System | RestoreFailed | Restore Failed | Error |  |
+| SYS-1033 | System | ExportFailed | Export Failed | Error |  |
+| SYS-1034 | System | ImportFailed | Import Failed | Error |  |
+| SYS-1040 | System | LicenseFileInvalid | License File Invalid | Error |  |
+| SYS-1041 | System | SecurityIntegrityViolation | Security Integrity Violation | Error |  |
+| SYS-1042 | System | LicenseExpired | License Expired | Error |  |
+| SYS-1043 | System | EncryptionKeyMissing | Encryption Key Missing | Error |  |
+| SYS-1044 | System | DecryptionFailed | Decryption Failed | Error |  |
+| SYS-1050 | System | WindowLoadFailed | Window Load Failed | Error |  |
+| SYS-1051 | System | LanguageResourceLoadFailed | Language Resource Load Failed | Error |  |
+| SYS-1052 | System | ThemeResourceMissing | Theme Resource Missing | Error |  |
+| SYS-1053 | System | XamlParseFailed | Xaml Parse Failed | Error |  |
+| SYS-1054 | System | NavigationFailed | Navigation Failed | Error |  |
+| SYS-1060 | System | NetworkUnavailable | Network Unavailable | Error |  |
+| SYS-1061 | System | CloudSyncFailed | Cloud Sync Failed | Error |  |
+| SYS-1062 | System | ApiRequestFailed | Api Request Failed | Error |  |
+| SYS-1063 | System | ApiTimeout | Api Timeout | Error |  |
+| SYS-1064 | System | ServerUnreachable | Server Unreachable | Error |  |
+| SYS-1070 | System | ReportGenerationFailed | Report Generation Failed | Error |  |
+| SYS-1071 | System | ReportTemplateMissing | Report Template Missing | Error |  |
+| SYS-1072 | System | PrintSpoolerError | Print Spooler Error | Error |  |
+| SYS-1073 | System | PrinterNotFound | Printer Not Found | Error |  |
+| SYS-1074 | System | PdfExportFailed | Pdf Export Failed | Error |  |
+| SYS-1080 | System | ScheduledBackupFailed | Scheduled Backup Failed | Error |  |
+| SYS-1081 | System | RestorePointNotFound | Restore Point Not Found | Error |  |
+| SYS-1082 | System | ArchiveExtractionFailed | Archive Extraction Failed | Error |  |
+| SYS-1083 | System | BackupTargetPathUnreachable | Backup Target Path Unreachable | Error |  |
+| SYS-1084 | System | BackupCreationFailed | Backup Creation Failed | Error |  |
+| SYS-1090 | System | DependencyInjectionResolutionFailed | Dependency Injection Resolution Failed | Error |  |
+| SYS-1091 | System | ThreadingDeadlockDetected | Threading Deadlock Detected | Error |  |
+| SYS-1092 | System | DiskSpaceInsufficient | Disk Space Insufficient | Error |  |
+| SYS-1093 | System | FileAccessDenied | File Access Denied | Error |  |
+| SYS-1094 | System | TempFileCreationFailed | Temp File Creation Failed | Error |  |
+| USR-2000 | User | UnknownUserError | Unknown User Error | Error |  |
+| USR-2001 | User | InvalidLogin | Invalid Login | Error |  |
+| USR-2002 | User | SessionExpired | Session Expired | Error |  |
+| USR-2003 | User | AccountLocked | Account Locked | Error |  |
+| USR-2004 | User | PasswordExpired | Password Expired | Error |  |
+| USR-2005 | User | TooManyFailedAttempts | Too Many Failed Attempts | Error |  |
+| USR-2006 | User | UserInactive | User Inactive | Error |  |
+| USR-2007 | User | TwoFactorRequired | Two Factor Required | Error |  |
+| USR-2010 | User | RequiredFieldMissing | Required Field Missing | Error |  |
+| USR-2011 | User | InvalidFieldFormat | Invalid Field Format | Error |  |
+| USR-2012 | User | DuplicateRecord | Duplicate Record | Error |  |
+| USR-2013 | User | RecordNotFound | Record Not Found | Error |  |
+| USR-2014 | User | ValueOutOfRange | Value Out Of Range | Error |  |
+| USR-2015 | User | InvalidDateRange | Invalid Date Range | Error |  |
+| USR-2016 | User | InvalidEmailFormat | Invalid Email Format | Error |  |
+| USR-2017 | User | FieldTooLong | Field Too Long | Error |  |
+| USR-2020 | User | PermissionDenied | Permission Denied | Error |  |
+| USR-2021 | User | ActionBlockedByRole | Action Blocked By Role | Error |  |
+| USR-2022 | User | ModuleAccessDenied | Module Access Denied | Error |  |
+| USR-2023 | User | CompanyAccessDenied | Company Access Denied | Error |  |
+| USR-2024 | User | ReadOnlyModeActive | Read Only Mode Active | Error |  |
+| USR-2025 | User | CannotDeleteProtectedRecord | Cannot Delete Protected Record | Error |  |
+| USR-2026 | User | ApprovalRequired | Approval Required | Error |  |
+| USR-2030 | User | InvalidCompanySelection | Invalid Company Selection | Error |  |
+| USR-2031 | User | CompanyCodeAlreadyExists | Company Code Already Exists | Error |  |
+| USR-2032 | User | InvalidTaxNumber | Invalid Tax Number | Error |  |
+| USR-2033 | User | DatabasePathInvalid | Database Path Invalid | Error |  |
+| USR-2034 | User | AdminAccountAlreadyExists | Admin Account Already Exists | Error |  |
+| USR-2035 | User | InvalidLicenseKeyEntered | Invalid License Key Entered | Error |  |
+| USR-2040 | User | UnbalancedJournalEntry | Unbalanced Journal Entry | Error |  |
+| USR-2041 | User | FiscalPeriodClosed | Fiscal Period Closed | Error |  |
+| USR-2042 | User | AccountAlreadyExists | Account Already Exists | Error |  |
+| USR-2043 | User | NegativeBalanceNotAllowed | Negative Balance Not Allowed | Error |  |
+| USR-2044 | User | CurrencyMismatch | Currency Mismatch | Error |  |
+| USR-2045 | User | CannotDeletePostedEntry | Cannot Delete Posted Entry | Error |  |
+| USR-2046 | User | InvalidExchangeRate | Invalid Exchange Rate | Error |  |
+| USR-2050 | User | InsufficientStock | Insufficient Stock | Error |  |
+| USR-2051 | User | InvalidItemCode | Invalid Item Code | Error |  |
+| USR-2052 | User | DuplicateItemCode | Duplicate Item Code | Error |  |
+| USR-2053 | User | NegativeQuantityNotAllowed | Negative Quantity Not Allowed | Error |  |
+| USR-2054 | User | WarehouseNotSelected | Warehouse Not Selected | Error |  |
+| USR-2055 | User | UnitConversionInvalid | Unit Conversion Invalid | Error |  |
+| USR-2056 | User | BarcodeAlreadyAssigned | Barcode Already Assigned | Error |  |
+| USR-2060 | User | InvoiceAlreadyPaid | Invoice Already Paid | Error |  |
+| USR-2061 | User | InvalidDiscountValue | Invalid Discount Value | Error |  |
+| USR-2062 | User | CustomerCreditLimitExceeded | Customer Credit Limit Exceeded | Error |  |
+| USR-2063 | User | CashDrawerMismatch | Cash Drawer Mismatch | Error |  |
+| USR-2064 | User | ShiftAlreadyOpen | Shift Already Open | Error |  |
+| USR-2065 | User | ShiftNotOpen | Shift Not Open | Error |  |
+| USR-2066 | User | ReturnPeriodExpired | Return Period Expired | Error |  |
+| USR-2070 | User | SupplierNotSelected | Supplier Not Selected | Error |  |
+| USR-2071 | User | PurchaseOrderAlreadyClosed | Purchase Order Already Closed | Error |  |
+| USR-2072 | User | ReceivedQuantityMismatch | Received Quantity Mismatch | Error |  |
+| USR-2073 | User | InvalidPurchasePrice | Invalid Purchase Price | Error |  |
+| USR-2074 | User | DuplicateSupplierInvoiceNumber | Duplicate Supplier Invoice Number | Error |  |
+| USR-2080 | User | EmployeeAlreadyExists | Employee Already Exists | Error |  |
+| USR-2081 | User | InvalidNationalId | Invalid National Id | Error |  |
+| USR-2082 | User | LeaveBalanceInsufficient | Leave Balance Insufficient | Error |  |
+| USR-2083 | User | PayrollAlreadyProcessed | Payroll Already Processed | Error |  |
+| USR-2084 | User | InvalidSalaryStructure | Invalid Salary Structure | Error |  |
+| USR-2090 | User | CustomerAlreadyExists | Customer Already Exists | Error |  |
+| USR-2091 | User | LeadAlreadyConverted | Lead Already Converted | Error |  |
+| USR-2092 | User | DuplicateOpportunity | Duplicate Opportunity | Error |  |
+| USR-2100 | User | BomNotDefined | Bom Not Defined | Error |  |
+| USR-2101 | User | InsufficientRawMaterial | Insufficient Raw Material | Error |  |
+
+## 8. Runtime-discovered errors
+
+Errors that do not yet have a registered domain code can receive a fingerprint-based `AUTO-NNNNNN` identifier in `log/error-index.json` when first encountered. These entries are created from observed failures at runtime, so they cannot be exhaustively listed in this source-controlled catalog in advance. The runtime index records the technical identity and occurrence metadata; it is not a replacement for assigning a permanent domain code when the failure is understood and becomes a supported application condition.
