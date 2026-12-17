@@ -35,6 +35,8 @@ public sealed class GroupOfferWin : BaseWin
     private readonly TextBox _customer = new();
     private readonly DatePicker _from = new();
     private readonly DatePicker _to = new();
+    private readonly TextBox _fromTime = new() { Width = 86, Height = 26, Margin = new Thickness(3, 0, 8, 0), ToolTip = "Start time (HH:mm:ss)" };
+    private readonly TextBox _toTime = new() { Width = 86, Height = 26, Margin = new Thickness(3, 0, 0, 0), ToolTip = "End time (HH:mm:ss)" };
     private readonly TextBox _priority = new();
     private readonly CheckBox _active = new();
     private readonly TextBlock _status = new();
@@ -132,7 +134,9 @@ public sealed class GroupOfferWin : BaseWin
 
         var datePanel = new StackPanel { Orientation = Orientation.Horizontal };
         datePanel.Children.Add(_from);
+        datePanel.Children.Add(_fromTime);
         datePanel.Children.Add(_to);
+        datePanel.Children.Add(_toTime);
         AddFormField(_labels, form, 2, 2, "GroupPromotions.Validity", datePanel);
 
         AddFormField(_labels, form, 3, 0, "GroupPromotions.Active", _active);
@@ -211,8 +215,12 @@ public sealed class GroupOfferWin : BaseWin
         _giftMaterial.SelectedValue = row.GiftMaterialCode;
         _giftQty.Text = row.GiftQty.ToString(CultureInfo.InvariantCulture);
         _customer.Text = row.CustomerCode ?? string.Empty;
-        _from.SelectedDate = ParseDate(row.ValidFrom);
-        _to.SelectedDate = ParseDate(row.ValidTo);
+        var validFrom = ParseDateTime(row.ValidFrom);
+        var validTo = ParseDateTime(row.ValidTo);
+        _from.SelectedDate = validFrom?.Date;
+        _fromTime.Text = validFrom?.ToString("HH:mm:ss", CultureInfo.InvariantCulture) ?? string.Empty;
+        _to.SelectedDate = validTo?.Date;
+        _toTime.Text = validTo?.ToString("HH:mm:ss", CultureInfo.InvariantCulture) ?? string.Empty;
         _priority.Text = row.Priority.ToString(CultureInfo.InvariantCulture);
         _active.IsChecked = row.IsActive;
         UpdateTypeFields();
@@ -230,8 +238,12 @@ public sealed class GroupOfferWin : BaseWin
         _giftMaterial.Text = string.Empty;
         _giftQty.Text = "0";
         _customer.Clear();
-        _from.SelectedDate = null;
-        _to.SelectedDate = null;
+        var now = DateTime.Now;
+        var end = now.AddDays(1);
+        _from.SelectedDate = now.Date;
+        _fromTime.Text = now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+        _to.SelectedDate = end.Date;
+        _toTime.Text = end.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         _priority.Text = "100";
         _active.IsChecked = false;
         _status.Text = string.Empty;
@@ -259,13 +271,17 @@ public sealed class GroupOfferWin : BaseWin
             var giftCode = _materials.FirstOrDefault(m =>
                 string.Equals(m.Code, giftText, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(m.Name, giftText, StringComparison.OrdinalIgnoreCase))?.Code;
+            var validFrom = BuildDateTime(_from.SelectedDate, _fromTime.Text, T("GroupPromotions.Validity"));
+            var validTo = BuildDateTime(_to.SelectedDate, _toTime.Text, T("GroupPromotions.Validity"));
+            if (validTo <= validFrom)
+                throw new InvalidOperationException("The promotion end date and time must be later than its start date and time.");
             var row = new GroupPromotionRepo.PromotionRec(
                 _editingId ?? Guid.NewGuid().ToString("N"), _groupId, _title.Text.Trim(),
                 type, type == "DISCOUNT" ? discount : 0m, minQty,
                 type == "GIFT" ? giftCode : null, type == "GIFT" ? giftQty : 0m,
                 string.IsNullOrWhiteSpace(_customer.Text) ? null : _customer.Text.Trim(),
-                _from.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                _to.SelectedDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                validFrom.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
+                validTo.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
                 priority, _active.IsChecked == true);
             GroupPromotionRepo.Save(row);
             RefreshRows();
@@ -380,7 +396,15 @@ public sealed class GroupOfferWin : BaseWin
         throw new InvalidOperationException(fieldName + " must be a valid non-negative number.");
     }
 
-    private static DateTime? ParseDate(string? value)
-        => DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+    private static DateTime BuildDateTime(DateTime? date, string time, string fieldName)
+    {
+        if (date is null || !DateTime.TryParseExact(time?.Trim(), "HH:mm:ss",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedTime))
+            throw new InvalidOperationException(fieldName + " requires a date and a time in HH:mm:ss format.");
+        return date.Value.Date.Add(parsedTime.TimeOfDay);
+    }
+
+    private static DateTime? ParseDateTime(string? value)
+        => DateTime.TryParseExact(value, "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture,
             DateTimeStyles.None, out var date) ? date : null;
 }
