@@ -135,8 +135,14 @@ public sealed class PerfBudgetT
         var targets = File.ReadAllText(Path.Combine(root, "Directory.Build.targets"));
         Assert.Contains("RunAnalyzersDuringBuild", targets);
         Assert.Contains("ProduceReferenceAssembly", targets);
-        Assert.True(File.Exists(Path.Combine(root, "ShouTech.slnx")),
-            "Root solution file keeps dotnet run/build unambiguous when a " +
-            "wpftmp project is left behind by an interrupted markup compile.");
+        // Owner defect 2026-12-17: root ShouTech.slnx beside the
+        // csproj made plain `dotnet build` fail MSB1011 (more than
+        // one project/solution). Root must hold exactly one build
+        // entry; stale *_wpftmp cleanup in the csproj keeps it so.
+        Assert.False(File.Exists(Path.Combine(root, "ShouTech.slnx")),
+            "Root .slnx beside the .csproj makes plain dotnet build ambiguous (MSB1011).");
+        Assert.Single(Directory.GetFiles(root, "*.csproj")
+            .Concat(Directory.GetFiles(root, "*.slnx"))
+            .Concat(Directory.GetFiles(root, "*.sln")));
     }
 }

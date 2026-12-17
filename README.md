@@ -21,8 +21,8 @@ The Windows desktop ERP application has one startup project at the repository ro
 Install the .NET 10 SDK on Windows. The desktop application, supporting .NET projects, and test project currently target .NET 10. The native security component is built separately with CMake in Windows CI. CI validates the root entry point and the test project; Windows 10/11 compatibility still requires testing on the supported operating-system matrix.
 
 ```powershell
-dotnet build ShouTech.ERP.csproj
-dotnet run --project ShouTech.ERP.csproj
+dotnet build
+dotnet run
 
 # Tests
 dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release
