@@ -2209,7 +2209,17 @@ public abstract class BaseWin : Window
     {
         var key = LocProps.GetKey(button) ?? button.Tag as string;
         if (string.IsNullOrWhiteSpace(key))
+        {
+            // Owner defect 2026-12-18: windows whose buttons carry
+            // no localization key (content set in code, e.g.
+            // warehouse card BtnNew/BtnClose) were invisible to the
+            // six-button pass, which injected a duplicate bar.
+            // Fall back to the button name: BtnNew -> New.
+            var name = button.Name;
+            if (name.StartsWith("Btn", StringComparison.Ordinal) && name.Length > 3)
+                return name[3..];
             return null;
+        }
         var dot = key.LastIndexOf('.');
         return dot >= 0 ? key[(dot + 1)..] : key;
     }

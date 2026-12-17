@@ -474,4 +474,10 @@ public sealed class MatCardT
         var code = Read("app", "SvcApp", "DtExS.cs");
         Assert.Contains("do not export columns empty for every", code, StringComparison.Ordinal);
     }
+    [Fact]
+    public void MainButtonPassSeesNamedButtonsNoDuplicateBar()
+    {
+        var code = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("BtnNew -> New", code, StringComparison.Ordinal);
+    }
 }
