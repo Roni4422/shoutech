@@ -44,7 +44,7 @@ Rules are disabled by default. The manager can enable or disable a saved rule wi
 
 ## Data and migration
 
-Migration `165_group_promotion_exact_time.sql` creates `itm_grp_promo_rule` in both provider bundles. The legacy `group_promotion_rules` table from migration 159 is left untouched; this development migration does not attempt a data copy from it. SQLite and PostgreSQL use matching columns and indexes; validity values are stored as ISO `yyyy-MM-ddTHH:mm:ss` text for provider-independent lexical comparison. Migration 159's legacy table remains intact for upgrade safety. The migration also registers the dedicated permission. The active bundle and checksum manifest remain append-only.
+Migration `165_group_promotion_exact_time.sql` creates `itm_grp_promo_rule` in both provider bundles. The legacy `group_promotion_rules` table from migration 159 is left untouched; this development migration does not attempt a data copy from it. SQLite and PostgreSQL use matching columns and indexes; validity values are stored as UTC ISO `yyyy-MM-ddTHH:mm:ss` text for provider-independent lexical comparison; the editor accepts and displays the Windows local time zone. Migration 159's legacy table remains intact for upgrade safety. The migration also registers the dedicated permission. The active bundle and checksum manifest remain append-only.
 
 ## Competitive workflow review
 
