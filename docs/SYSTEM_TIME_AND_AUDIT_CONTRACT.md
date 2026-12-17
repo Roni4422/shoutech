@@ -83,3 +83,13 @@ This behavior applies to **all data-entry and transaction-entry windows**, not o
 - When a saved record is reopened, loaded from search, or navigated through previous/next controls, show its recorded event time. For edits, the status area should identify the relevant event being shown (such as last modified or posted time) and must not conflate creation time with modification time.
 - Provide consistent behavior for windows deriving from BaseWin and windows deriving directly from Window; central window activation/context wiring must cover both.
 - A window that cannot supply a trustworthy event timestamp must explicitly report that the timestamp is unavailable; it must not fall back to the business date or current workstation time as though either were the historical event time.
+
+## 10. Status-bar implementation progress (v3)
+The first shared UI layer is now present:
+- `OperationStatusContext` holds the selected record event timestamp for the foreground window and rejects updates from inactive windows.
+- The global window-loaded hook attaches activation/close tracking for both `BaseWin` windows and windows deriving directly from `Window`.
+- `BaseWin.SetStatusOperationTime` is the common entry-window API for publishing the immutable UTC event time after record load/navigation/save.
+- The main shell status bar switches between localized live-time and record-time labels; returning to the shell restores the live clock.
+- English, Arabic, French, and Turkish labels have been added.
+
+This is infrastructure, **not yet proof of complete all-window data integration**. Each entry window's load, previous/next navigation, successful save, and record switch must call the common API with the correct event timestamp. The active-window routing is centralized, but legacy screens have not all been audited and wired yet. The current formatter uses the workstation local time zone; company-specific time-zone resolution must be connected before claiming the company-time-zone requirement complete. Windows CI is required before accepting this change.
