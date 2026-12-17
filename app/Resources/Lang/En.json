@@ -5924,6 +5924,14 @@
       "Balanced": "Balanced"
     },
     "Prop": {
+      "CustomerPrice": "Customer-specific price",
+      "LastPurchaseDoc": "Last purchase document",
+      "LastPurchasePriceToSupplier": "Last purchase price from this supplier",
+      "LastPurchaseDateToSupplier": "Last purchase date from this supplier",
+      "LastPurchaseDocToSupplier": "Last purchase document from this supplier",
+      "LastSaleDoc": "Last sale document",
+      "LastSaleDateToCustomer": "Last sale date to this customer",
+      "LastSaleDocToCustomer": "Last sale document to this customer",
       "Code": "Code",
       "Name": "Name",
       "Barcode": "Barcode",
