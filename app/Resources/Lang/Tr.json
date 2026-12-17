@@ -6632,5 +6632,7 @@
   "PosLookup.PostedReadOnly": "Muhasebeleştirilmiş POS faturaları korumalıdır. Yetkili düzeltme veya ters kayıt sürecini kullanın.",
   "POS.TenderAmount": "Ödeme tutarı",
   "POS.TenderExceedsRemaining": "Bu ödeme fatura kalan tutarını aşıyor.",
-  "POS.OnAccountNeedsCustomer": "Vadeli ödeme uygulamadan önce müşteri seçin."
+  "POS.OnAccountNeedsCustomer": "Vadeli ödeme uygulamadan önce müşteri seçin.",
+  "POS.Commission": "Komisyon",
+  "POS.NetSettlement": "Net banka"
 }
