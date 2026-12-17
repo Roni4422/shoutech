@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using ShouTech.Infrastructure;
 using Xunit;
@@ -68,7 +67,7 @@ public sealed class TrustedTimeTests
         var expected = new DateTimeOffset(2030, 4, 5, 12, 0, 0, TimeSpan.Zero);
         var clock = new FakeTimeProvider();
         var online = true;
-        var service = new TrustedTimeService(clock, (_, _) =>
+        var service = new TrustedTimeService(clock, _ =>
             Task.FromResult<IReadOnlyList<TrustedTimeSample>>(online
                 ? new[] { Sample("cloudflare", expected), Sample("google", expected), Sample("microsoft", expected) }
                 : Array.Empty<TrustedTimeSample>()));
