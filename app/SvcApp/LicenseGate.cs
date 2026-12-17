@@ -8,6 +8,7 @@ using System.Windows;
 using ShouTech.App.Localization;
 using ShouTech.App.Views;
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 
 namespace ShouTech.App.Services
 {
@@ -42,6 +43,13 @@ namespace ShouTech.App.Services
             var entitlements = AppHost.Entitlements;
             if (entitlements is null)
                 return true;
+
+            var timeResult = await TrustedTimeService.Shared.SynchronizeAsync().ConfigureAwait(true);
+            if (timeResult.State is not (TrustedTimeState.Synchronized or TrustedTimeState.Holdover))
+            {
+                AppHost.Logging?.LogWarning("TrustedTime",
+                    "A trusted UTC quorum is unavailable at startup; license evaluation will use the offline rollback guard.");
+            }
 
             var snapshot = await entitlements.RefreshAsync().ConfigureAwait(true);
 
