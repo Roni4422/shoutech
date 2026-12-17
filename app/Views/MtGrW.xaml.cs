@@ -408,7 +408,7 @@ public partial class MatGroupWin : BaseWin
     // on the group card. Accounts/tax/price-list defaults are NOT
     // shown: no schema or consumer exists for them yet, and a
     // decorative field would silently do nothing.
-    private bool IsArabic =>
+    private static bool IsArabic =>
         (App.CurrentLanguageCode ?? "en").StartsWith("ar", StringComparison.OrdinalIgnoreCase);
 
     // Name is the local (Arabic) name and EnglishName its Latin twin,
