@@ -5,7 +5,8 @@ Working branch: `v3`
 
 ## Implemented in this increment
 
-- Added a six-country GCC compliance catalog for Saudi Arabia, the United Arab Emirates, Kuwait, Qatar, Bahrain and Oman.
+- Added a six-country GCC catalog whose entries are now composed from six separate national source files under `app/SvcApp/Gcc/`.
+- Kept national legal data isolated: only record construction and catalog lookup are shared. No GCC-wide law or default tax treatment is introduced.
 - Exposed the GCC catalog through the existing `TaxCountryPackCatalog`; this extends the existing tax-country registry instead of introducing a second tax engine.
 - Recorded the local currency, tax authority, labour authority, social-insurance authority, customs authority, known tax-regime families, e-invoicing track, financial-filing track and official starting sources for each country.
 - Kept tax activation disabled by default. The catalog does not activate a company tax program or infer that a company is legally liable.
