@@ -484,18 +484,50 @@ public sealed class BarWin : BaseWin
         return column;
     }
 
-    private static List<(string Unit, string Barcode)> UnitBarcodes(MatRepo.MatRec m) =>
-        new[]
+    // Barcode labels are for selling: Purchase-only units and
+    // their barcodes never appear as choices (owner unit-usage
+    // rule 2026-12-17); empty/Both/Sale units do. Units beyond
+    // the legacy five come from units_json with their usage.
+    private static List<(string Unit, string Barcode)> UnitBarcodes(MatRepo.MatRec m)
+    {
+        var rows = new List<(string Unit, string Barcode)>();
+        if (!string.IsNullOrWhiteSpace(m.UnitsJson))
         {
-            (m.Unit1, m.Unit1Barcode), (m.Unit2, m.Unit2Barcode),
-            (m.Unit3, m.Unit3Barcode), (m.Unit4, m.Unit4Barcode),
-            (m.Unit5, m.Unit5Barcode)
+            try
+            {
+                var saved = System.Text.Json.JsonSerializer
+                    .Deserialize<List<MatUnitRow>>(m.UnitsJson) ?? new();
+                rows.AddRange(saved
+                    .Where(u => !string.IsNullOrWhiteSpace(u.UnitName) && u.AllowsSale)
+                    .Select(u => (u.UnitName.Trim(), (u.Barcode ?? string.Empty).Trim())));
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                AppHost.Logging?.LogError("BarWin", "Units JSON parse failed", ex);
+            }
         }
-        .Where(u => !string.IsNullOrWhiteSpace(u.Item1))
-        .Select(u => (u.Item1!.Trim(), (u.Item2 ?? string.Empty).Trim()))
-        .ToList();
+        if (rows.Count == 0)
+            rows.AddRange(new[]
+            {
+                (m.Unit1, m.Unit1Barcode, m.Unit1Usage),
+                (m.Unit2, m.Unit2Barcode, m.Unit2Usage),
+                (m.Unit3, m.Unit3Barcode, m.Unit3Usage),
+                (m.Unit4, m.Unit4Barcode, m.Unit4Usage),
+                (m.Unit5, m.Unit5Barcode, m.Unit5Usage)
+            }
+            .Where(u => !string.IsNullOrWhiteSpace(u.Item1)
+                && MatUnitRow.Allows(u.Item3, salesSide: true))
+            .Select(u => (u.Item1!.Trim(), (u.Item2 ?? string.Empty).Trim())));
+        return rows;
+    }
 
-    private string ColorDisplay(string? color)
+    // Search still finds a material by any barcode (including a
+    // purchase unit's), but the row then offers sale units only.
+    private static bool AnyBarcode(MatRepo.MatRec m, string query) =>
+        new[] { m.Unit1Barcode, m.Unit2Barcode, m.Unit3Barcode, m.Unit4Barcode, m.Unit5Barcode, m.Gtin }
+            .Any(b => string.Equals(b?.Trim(), query, StringComparison.OrdinalIgnoreCase));
+
+    private static string ColorDisplay(string? color)
     {
         if (string.IsNullOrWhiteSpace(color)
             || string.Equals(color, "None", StringComparison.OrdinalIgnoreCase))
@@ -577,9 +609,7 @@ public sealed class BarWin : BaseWin
             var all = Materials();
             match = all.FirstOrDefault(m =>
                     string.Equals(m.Code, query, StringComparison.OrdinalIgnoreCase)
-                    || UnitBarcodes(m).Any(u => string.Equals(
-                        u.Barcode, query, StringComparison.OrdinalIgnoreCase))
-                    || string.Equals(m.Gtin, query, StringComparison.OrdinalIgnoreCase));
+                    || AnyBarcode(m, query));
             if (match == null)
             {
                 var byName = all.Where(m =>
@@ -711,8 +741,7 @@ public sealed class BarWin : BaseWin
                         var before = row.MaterialId;
                         var match = Materials().FirstOrDefault(m =>
                             string.Equals(m.Code, text, StringComparison.OrdinalIgnoreCase)
-                            || UnitBarcodes(m).Any(u => string.Equals(
-                                u.Barcode, text, StringComparison.OrdinalIgnoreCase)));
+                            || AnyBarcode(m, text));
                         if (match != null && before == null) FillRow(row, match);
                     }
                     break;

@@ -704,3 +704,21 @@ ALTER TABLE product_categories DROP COLUMN category_name_en;
 -- district; party_addresses gains both columns.
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS building_no TEXT;
 ALTER TABLE party_addresses ADD COLUMN IF NOT EXISTS district TEXT;
+-- @shoutech-migration 187_material_unit_usage.sql CA2C803D0445303422DC30E5BB782309B490D9E6746D086C742527EBCBA33ED8 00C3F31787B0C79E71A05B9AEF1DBDEE8367B06D3194090EB93092B033F58E4F 00C3F31787B0C79E71A05B9AEF1DBDEE8367B06D3194090EB93092B033F58E4F 00C3F31787B0C79E71A05B9AEF1DBDEE8367B06D3194090EB93092B033F58E4F
+-- 187 - Material unit usage flag (PostgreSQL).
+-- See the SQLite companion for the design note.
+
+ALTER TABLE materials ADD COLUMN IF NOT EXISTS unit1_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit1_usage IN ('', 'Sale', 'Purchase', 'Both'));
+
+ALTER TABLE materials ADD COLUMN IF NOT EXISTS unit2_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit2_usage IN ('', 'Sale', 'Purchase', 'Both'));
+
+ALTER TABLE materials ADD COLUMN IF NOT EXISTS unit3_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit3_usage IN ('', 'Sale', 'Purchase', 'Both'));
+
+ALTER TABLE materials ADD COLUMN IF NOT EXISTS unit4_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit4_usage IN ('', 'Sale', 'Purchase', 'Both'));
+
+ALTER TABLE materials ADD COLUMN IF NOT EXISTS unit5_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit5_usage IN ('', 'Sale', 'Purchase', 'Both'));

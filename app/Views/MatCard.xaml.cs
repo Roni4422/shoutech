@@ -36,6 +36,8 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceRetail,
         _priceSpecial, _priceExport, _priceDistributor;
     private string _barcode = "";
+    private string _usage = "";
+    private List<MatComboOption> _usageOptions = DefaultUsageOptions();
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -111,13 +113,68 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         set { var v = value ?? ""; if (_barcode == v) return; _barcode = v; Notify(nameof(Barcode)); }
     }
 
+    /// <summary>Phenix units-table last column (owner 2026-12-17):
+    /// "", "Sale", "Purchase" or "Both". Empty is the legacy
+    /// default and means the unit appears on both sides, so
+    /// existing cards keep working unchanged; "Sale" units appear
+    /// only in sales invoices/POS/barcode printing, "Purchase"
+    /// only in purchase invoices, "Both" everywhere.</summary>
+    public string Usage
+    {
+        get => _usage;
+        set
+        {
+            var v = NormalizeUsage(value);
+            if (_usage == v) return;
+            _usage = v;
+            Notify(nameof(Usage));
+        }
+    }
+
+    public static string NormalizeUsage(string? usage) =>
+        (usage ?? "").Trim() switch
+        {
+            var u when string.Equals(u, "Sale", StringComparison.OrdinalIgnoreCase) => "Sale",
+            var u when string.Equals(u, "Purchase", StringComparison.OrdinalIgnoreCase) => "Purchase",
+            var u when string.Equals(u, "Both", StringComparison.OrdinalIgnoreCase) => "Both",
+            _ => ""
+        };
+
+    public static bool Allows(string? usage, bool salesSide) =>
+        NormalizeUsage(usage) switch
+        {
+            "Sale" => salesSide,
+            "Purchase" => !salesSide,
+            _ => true // "" (legacy) and "Both"
+        };
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool AllowsSale => Allows(_usage, salesSide: true);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool AllowsPurchase => Allows(_usage, salesSide: false);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<MatComboOption> UsageOptions
+    {
+        get => _usageOptions;
+        set { _usageOptions = value; Notify(nameof(UsageOptions)); }
+    }
+
+    public static List<MatComboOption> DefaultUsageOptions() => new()
+    {
+        new("", ""), new("Sale", "Sale"),
+        new("Purchase", "Purchase"), new("Both", "Sale+Purchase")
+    };
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasContent =>
         !string.IsNullOrWhiteSpace(UnitName)
         || Factor.HasValue
         || PriceSale.HasValue || PricePurchase.HasValue || PriceWholesale.HasValue
         || PriceRetail.HasValue || PriceSpecial.HasValue || PriceExport.HasValue
-        || PriceDistributor.HasValue || !string.IsNullOrWhiteSpace(Barcode);
+        || PriceDistributor.HasValue || !string.IsNullOrWhiteSpace(Barcode)
+        || !string.IsNullOrWhiteSpace(Usage);
 
     private void Notify(string name) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
@@ -327,6 +384,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             GridEngine.ApplyStandard(DgAttributes);
             DgUnits.ItemsSource = _units;
             DgUnits.PreparingCellForEdit += DgUnits_PreparingCellForEdit;
+            DgUnits.PreviewMouseDoubleClick += DgUnits_PreviewMouseDoubleClick;
+            DgUnits.PreviewKeyDown += DgUnits_PreviewKeyDown;
             DgAttributes.ItemsSource = _attrs;
             _units.CollectionChanged += (_, _) => RenumberUnits();
 
@@ -473,7 +532,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         Title = L("Inventory.MaterialCard", "Material Card");
 
-        if (DgUnits != null && DgUnits.Columns.Count >= 11)
+        if (DgUnits != null && DgUnits.Columns.Count >= 12)
         {
             DgUnits.Columns[0].Header  = "#";
             DgUnits.Columns[1].Header  = L("MatCard.Unit",        "Unit");
@@ -486,6 +545,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgUnits.Columns[8].Header  = L("MatCard.Export",      "Export");
             DgUnits.Columns[9].Header  = L("MatCard.Distributor", "Distributor");
             DgUnits.Columns[10].Header = L("MatCard.Barcode",     "Barcode");
+            DgUnits.Columns[11].Header = L("MatCard.GridUsage",   "Usage");
+            RefreshUsageOptions();
         }
 
         if (DgAttributes != null && DgAttributes.Columns.Count >= 3)
@@ -661,6 +722,80 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.DgUnits_PreparingCellForEdit");
         }
+    }
+
+    // Usage cell (last column, owner 2026-12-17): a double mouse
+    // click or a single Enter shows the three options (Sale,
+    // Purchase, Sale+Purchase) to choose one for the row, or the
+    // empty option to leave it empty (the default).
+    private void DgUnits_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        var cell = UsageCellFrom(e.OriginalSource);
+        if (cell == null) return;
+        e.Handled = true;
+        OpenUsageDropdown(cell);
+    }
+
+    private void DgUnits_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        if (DgUnits.CurrentColumn?.DisplayIndex != 11) return;
+        if (Keyboard.FocusedElement is ComboBox { IsDropDownOpen: true }) return;
+        if (DgUnits.CurrentItem is not MatUnitRow row) return;
+        e.Handled = true;
+        DgUnits.CurrentCell = new DataGridCellInfo(row, DgUnits.Columns[11]);
+        OpenUsageDropdown(null);
+    }
+
+    private static DataGridCell? UsageCellFrom(object source)
+    {
+        var node = source as DependencyObject;
+        while (node != null && node is not DataGridCell)
+            node = System.Windows.Media.VisualTreeHelper.GetParent(node);
+        var cell = node as DataGridCell;
+        return cell?.Column.DisplayIndex == 11 ? cell : null;
+    }
+
+    private void OpenUsageDropdown(DataGridCell? cell)
+    {
+        if (cell?.DataContext is MatUnitRow row)
+        {
+            DgUnits.SelectedItem = row;
+            DgUnits.CurrentCell = new DataGridCellInfo(row, DgUnits.Columns[11]);
+        }
+        DgUnits.Focus();
+        DgUnits.BeginEdit();
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            var target = cell;
+            if (target == null && DgUnits.CurrentItem is MatUnitRow current
+                && DgUnits.ItemContainerGenerator.ContainerFromItem(current)
+                    is DataGridRow gridRow)
+            {
+                var presenter = FindVisualChild<
+                    System.Windows.Controls.Primitives.DataGridCellsPresenter>(gridRow);
+                target = presenter?.ItemContainerGenerator
+                    .ContainerFromIndex(11) as DataGridCell;
+            }
+            if (target?.Content is ComboBox combo)
+            {
+                combo.Focus();
+                combo.IsDropDownOpen = true;
+            }
+        }), DispatcherPriority.Background);
+    }
+
+    private static TChild? FindVisualChild<TChild>(DependencyObject parent)
+        where TChild : DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is TChild hit) return hit;
+            var nested = FindVisualChild<TChild>(child);
+            if (nested != null) return nested;
+        }
+        return null;
     }
 
     private void InitCategories(string? preferredValue = null)
@@ -1047,6 +1182,21 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         foreach (var key in ColorKeys)
             colorLabels[key] = L("MatCard.Color." + key, key);
         RefreshStaticCombo(CmbColor, colorLabels);
+        RefreshUsageOptions();
+    }
+
+    // Units-table last column options, localized; the empty
+    // option displays empty exactly like Phenix.
+    private void RefreshUsageOptions()
+    {
+        foreach (var row in _units)
+            row.UsageOptions = new List<MatComboOption>
+            {
+                new("", ""),
+                new("Sale", L("MatCard.UsageSale", "Sale")),
+                new("Purchase", L("MatCard.UsagePurchase", "Purchase")),
+                new("Both", L("MatCard.UsageBoth", "Sale+Purchase"))
+            };
     }
 
     private static void RefreshStaticCombo(ComboBox combo, IReadOnlyDictionary<string, string> labels)
@@ -1424,7 +1574,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             decimal? N(decimal v) => v == 0 ? (decimal?)null : v;
 
-            void AddUnit(string? name, decimal factor, string? barcode, bool first)
+            void AddUnit(string? name, decimal factor, string? barcode, string? usage, bool first)
             {
                 if (string.IsNullOrWhiteSpace(name) && !first) return;
                 _units.Add(new MatUnitRow
@@ -1432,15 +1582,16 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     LineNo = _units.Count + 1,
                     UnitName = name ?? "",
                     Factor = factor > 0 ? factor : (decimal?)null,
-                    Barcode = barcode ?? ""
+                    Barcode = barcode ?? "",
+                    Usage = usage ?? ""
                 });
             }
 
-            AddUnit(m.Unit1, m.Unit1Factor, m.Unit1Barcode, true);
-            AddUnit(m.Unit2, m.Unit2Factor, m.Unit2Barcode, false);
-            AddUnit(m.Unit3, m.Unit3Factor, m.Unit3Barcode, false);
-            AddUnit(m.Unit4, m.Unit4Factor, m.Unit4Barcode, false);
-            AddUnit(m.Unit5, m.Unit5Factor, m.Unit5Barcode, false);
+            AddUnit(m.Unit1, m.Unit1Factor, m.Unit1Barcode, m.Unit1Usage, true);
+            AddUnit(m.Unit2, m.Unit2Factor, m.Unit2Barcode, m.Unit2Usage, false);
+            AddUnit(m.Unit3, m.Unit3Factor, m.Unit3Barcode, m.Unit3Usage, false);
+            AddUnit(m.Unit4, m.Unit4Factor, m.Unit4Barcode, m.Unit4Usage, false);
+            AddUnit(m.Unit5, m.Unit5Factor, m.Unit5Barcode, m.Unit5Usage, false);
 
             // Legacy price fields map onto unit #1
             var u1 = _units.FirstOrDefault();
@@ -1694,11 +1845,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         decimal Z(decimal? v) => v ?? 0m;
 
-        m.Unit1 = u1?.UnitName ?? ""; m.Unit1Factor = Z(u1?.Factor); m.Unit1Barcode = SN(u1?.Barcode);
-		m.Unit2 = u2?.UnitName ?? ""; m.Unit2Factor = Z(u2?.Factor); m.Unit2Barcode = SN(u2?.Barcode);
-		m.Unit3 = u3?.UnitName ?? ""; m.Unit3Factor = Z(u3?.Factor); m.Unit3Barcode = SN(u3?.Barcode);
-		m.Unit4 = u4?.UnitName ?? ""; m.Unit4Factor = Z(u4?.Factor); m.Unit4Barcode = SN(u4?.Barcode);
-		m.Unit5 = u5?.UnitName ?? ""; m.Unit5Factor = Z(u5?.Factor); m.Unit5Barcode = SN(u5?.Barcode);
+        m.Unit1 = u1?.UnitName ?? ""; m.Unit1Factor = Z(u1?.Factor); m.Unit1Barcode = SN(u1?.Barcode); m.Unit1Usage = u1?.Usage ?? "";
+		m.Unit2 = u2?.UnitName ?? ""; m.Unit2Factor = Z(u2?.Factor); m.Unit2Barcode = SN(u2?.Barcode); m.Unit2Usage = u2?.Usage ?? "";
+		m.Unit3 = u3?.UnitName ?? ""; m.Unit3Factor = Z(u3?.Factor); m.Unit3Barcode = SN(u3?.Barcode); m.Unit3Usage = u3?.Usage ?? "";
+		m.Unit4 = u4?.UnitName ?? ""; m.Unit4Factor = Z(u4?.Factor); m.Unit4Barcode = SN(u4?.Barcode); m.Unit4Usage = u4?.Usage ?? "";
+		m.Unit5 = u5?.UnitName ?? ""; m.Unit5Factor = Z(u5?.Factor); m.Unit5Barcode = SN(u5?.Barcode); m.Unit5Usage = u5?.Usage ?? "";
         m.DefaultUnit = m.Unit1;
 
         m.PriceList        = Z(u1?.PriceSale);

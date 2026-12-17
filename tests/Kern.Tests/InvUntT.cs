@@ -33,4 +33,51 @@ public sealed class InvoiceUnitOptionsTests
         Assert.Equal("CRATE-1", extra.Barcode);
         Assert.Equal(480m, extra.PriceSale);
     }
+
+    [Fact]
+    public void UnitUsage_DefaultsToEmpty()
+    {
+        // Owner: last usage column default empty in the material
+        // card units table (empty appears on both sides).
+        var row = new MatUnitRow();
+        Assert.Equal("", row.Usage);
+        Assert.Equal("", row.UsageOptions[0].Key);
+        Assert.Equal("", row.UsageOptions[0].Display);
+    }
+
+    [Theory]
+    [InlineData("", true, true)]
+    [InlineData("Sale", true, false)]
+    [InlineData("Purchase", false, true)]
+    [InlineData("Both", true, true)]
+    [InlineData("sale", true, false)]
+    [InlineData("junk", true, true)]
+    public void UnitUsage_ControlsSalesAndPurchaseAppearance(
+        string usage, bool sale, bool purchase)
+    {
+        Assert.Equal(sale, MatUnitRow.Allows(usage, salesSide: true));
+        Assert.Equal(purchase, MatUnitRow.Allows(usage, salesSide: false));
+        var row = new MatUnitRow { UnitName = "BOX", Usage = usage };
+        Assert.Equal(sale, row.AllowsSale);
+        Assert.Equal(purchase, row.AllowsPurchase);
+    }
+
+    [Fact]
+    public void UnitUsage_RoundTripsThroughUnitsJson()
+    {
+        var rows = new List<MatUnitRow>
+        {
+            new() { UnitName = "PIECE", Factor = 1m, Barcode = "P-1", Usage = "Both" },
+            new() { UnitName = "BOX", Factor = 24m, Barcode = "B-24", Usage = "Purchase" }
+        };
+        var loaded = InvoiceWin.ReadMaterialUnitRows(new MatRepo.MatRec
+        {
+            UnitsJson = JsonSerializer.Serialize(rows)
+        });
+        Assert.Equal("Both", loaded[0].Usage);
+        Assert.Equal("Purchase", loaded[1].Usage);
+        Assert.True(loaded[0].AllowsSale);
+        Assert.False(loaded[1].AllowsSale);
+        Assert.True(loaded[1].AllowsPurchase);
+    }
 }

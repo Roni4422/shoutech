@@ -2263,23 +2263,43 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             : WarnGate.UnitEquivalent(material.Id, currentUnit);
         if (currentFactor <= 0) currentFactor = 1m;
 
+        // Unit usage (owner 2026-12-17): a Sale unit never appears
+        // on a purchase invoice and a Purchase unit never on a
+        // sales invoice; empty/Both appear on both. The unit
+        // already on the line is grandfathered so editing an old
+        // document never silently changes its unit.
+        bool UsageAllowed(string? unitName, string? usage) =>
+            MatUnitRow.Allows(usage, _doc.IsSalesSide)
+            || string.Equals(unitName?.Trim(), currentUnit,
+                StringComparison.OrdinalIgnoreCase);
+
         var units = new List<(string? Name, decimal Factor, string? Barcode, MatUnitRow? Row)>();
         foreach (var row in ReadMaterialUnitRows(material))
-            units.Add((row.UnitName, row.Factor ?? 0m, row.Barcode, row));
+            if (UsageAllowed(row.UnitName, row.Usage))
+                units.Add((row.UnitName, row.Factor ?? 0m, row.Barcode, row));
 
         // Keep legacy columns as a fallback for older cards whose units_json
         // has not been populated yet. JSON rows are added first so their
         // unit-specific factor, barcode and prices remain authoritative.
-        units.Add((material.Unit1, material.Unit1Factor, material.Unit1Barcode, null));
-        units.Add((material.Unit2, material.Unit2Factor, material.Unit2Barcode, null));
-        units.Add((material.Unit3, material.Unit3Factor, material.Unit3Barcode, null));
-        units.Add((material.Unit4, material.Unit4Factor, material.Unit4Barcode, null));
-        units.Add((material.Unit5, material.Unit5Factor, material.Unit5Barcode, null));
+        if (UsageAllowed(material.Unit1, material.Unit1Usage))
+            units.Add((material.Unit1, material.Unit1Factor, material.Unit1Barcode, null));
+        if (UsageAllowed(material.Unit2, material.Unit2Usage))
+            units.Add((material.Unit2, material.Unit2Factor, material.Unit2Barcode, null));
+        if (UsageAllowed(material.Unit3, material.Unit3Usage))
+            units.Add((material.Unit3, material.Unit3Factor, material.Unit3Barcode, null));
+        if (UsageAllowed(material.Unit4, material.Unit4Usage))
+            units.Add((material.Unit4, material.Unit4Factor, material.Unit4Barcode, null));
+        if (UsageAllowed(material.Unit5, material.Unit5Usage))
+            units.Add((material.Unit5, material.Unit5Factor, material.Unit5Barcode, null));
 
         var preferredUnit = _doc.IsSalesSide ? material.SalesUnit : material.PurchaseUnit;
-        if (!string.IsNullOrWhiteSpace(preferredUnit))
+        if (!string.IsNullOrWhiteSpace(preferredUnit)
+            && units.Any(u => string.Equals(u.Name?.Trim(), preferredUnit.Trim(),
+                StringComparison.OrdinalIgnoreCase)))
             units.Add((preferredUnit, 0m, null, null));
-        if (!string.IsNullOrWhiteSpace(material.DefaultUnit))
+        if (!string.IsNullOrWhiteSpace(material.DefaultUnit)
+            && units.Any(u => string.Equals(u.Name?.Trim(), material.DefaultUnit.Trim(),
+                StringComparison.OrdinalIgnoreCase)))
             units.Add((material.DefaultUnit, 0m, null, null));
         if (!string.IsNullOrWhiteSpace(currentUnit))
             units.Add((currentUnit, 0m, line.BarcodeText, null));
