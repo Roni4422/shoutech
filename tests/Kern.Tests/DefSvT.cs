@@ -245,19 +245,20 @@ public class DefinitionServiceTests
                     ("gl_account_code", "9999"), ("commission_account_code", "635")), "tester"));
 
             // Fixed + percent persist; the code is stored upper-case.
-            // Ctrl+8 is free: the till seeds claim Ctrl+5 (CASH),
-            // Ctrl+6 (KNET) and Ctrl+7 (VISA) since migration 189.
+            // Ctrl+4 is free: the till seeds claim Ctrl+5 (CASH),
+            // Ctrl+6 (KNET), Ctrl+7 (VISA), Ctrl+8 (MC), Ctrl+9
+            // (MADA) and Ctrl+0 (AMEX) since migration 189.
             var id = await service.SaveAsync(DefSets.PaymentMethods, Company, null,
                 Values(("code", "pay1"), ("name_en", "Pay One"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
                     ("commission_fixed", 0.25m), ("commission_pct", 2.5m),
-                    ("shortcut", "Ctrl + 8"), ("is_pos_enabled", true)), "tester");
+                    ("shortcut", "Ctrl + 4"), ("is_pos_enabled", true)), "tester");
             var saved = (await service.ListAsync(DefSets.PaymentMethods, Company))
                 .Single(m => m.Id == id);
             Assert.Equal("PAY1", saved.Values["code"]);
             Assert.Equal(0.25m, Convert.ToDecimal(saved.Values["commission_fixed"]));
             Assert.Equal(2.5m, Convert.ToDecimal(saved.Values["commission_pct"]));
-            Assert.Equal("Ctrl+8", saved.Values["shortcut"]);
+            Assert.Equal("Ctrl+4", saved.Values["shortcut"]);
 
             // The same shortcut on a different method is refused,
             // including a global seed's shortcut (CASH = Ctrl+5,
@@ -266,7 +267,7 @@ public class DefinitionServiceTests
                 DefSets.PaymentMethods, Company, null,
                 Values(("code", "PAY2"), ("name_en", "Pay Two"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
-                    ("shortcut", "ctrl+8")), "tester"));
+                    ("shortcut", "ctrl+4")), "tester"));
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
                 DefSets.PaymentMethods, Company, null,
                 Values(("code", "PAY2"), ("name_en", "Pay Two"), ("kind", "Card"),
@@ -290,7 +291,7 @@ public class DefinitionServiceTests
                 Values(("code", "PAY9"), ("name_en", "Pay One"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
                     ("commission_fixed", 0.25m), ("commission_pct", 2.5m),
-                    ("shortcut", "Ctrl+8"), ("is_pos_enabled", true)), "tester");
+                    ("shortcut", "Ctrl+4"), ("is_pos_enabled", true)), "tester");
 
             // An inactive chart account cannot be a deposit account.
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
@@ -304,7 +305,7 @@ public class DefinitionServiceTests
             await service.SaveAsync(DefSets.PaymentMethods, Company, visa.Id,
                 Values(("code", "VISA"), ("name_en", "Visa"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
-                    ("commission_pct", 2.5m), ("shortcut", "Ctrl+9"),
+                    ("commission_pct", 2.5m), ("shortcut", "Ctrl+3"),
                     ("is_pos_enabled", true)), "tester");
             var freedId = await service.SaveAsync(DefSets.PaymentMethods, Company, null,
                 Values(("code", "PAY4"), ("name_en", "Pay Four"), ("kind", "Card"),
