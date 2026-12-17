@@ -997,3 +997,33 @@ DELETE FROM permission_template_grants
 WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
   AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN
     ('POS.INVOICE.CORRECT','POS.INVOICE.DELETE','DOC.POS.UPDATE','DOC.POS.DELETE','DOC.POS.ACCOUNT','DOC.POS.FIELDS'));
+-- @shoutech-migration 189_pos_split_knet.sql A513C39660CA86FC90B8303D0654A340F04F276E16D07F4CE239AE6065F48AA7 A9332EE6FC21D8FF2554C5F37EDA77248B750314159502481E9ED4542BB2A9CC A9332EE6FC21D8FF2554C5F37EDA77248B750314159502481E9ED4542BB2A9CC A9332EE6FC21D8FF2554C5F37EDA77248B750314159502481E9ED4542BB2A9CC
+-- 189 - POS split payment: K-Net method + card-commission account role.
+-- The POS payment window allocates one bill across cash / K-Net /
+-- Visa / credit; K-Net was missing from the seeded methods, so a
+-- Kuwait till could not tender it (or configure its commission rate
+-- per method in Options / payment methods). Seeded POS-enabled
+-- between Cash and Visa; commission_pct stays 0 until the company
+-- sets its acquirer rate. Card commission debits the method's
+-- commission account, else the BANK_CHARGES role account (Bank
+-- Charges 508, backfilled here by code+type like migration 183) —
+-- a selling expense; revenue stays gross. commission_fixed is
+-- the fixed amount charged per payment, added to the % part.
+ALTER TABLE payment_methods ADD COLUMN IF NOT EXISTS commission_fixed NUMERIC NOT NULL DEFAULT 0 CHECK (commission_fixed >= 0);
+INSERT INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, shortcut, created_by)
+VALUES ('seed-pm-knet', '', 'KNET', 'K-Net', 'كي نت', 'Card', TRUE, 2, 'Ctrl+6', 'seed')
+ON CONFLICT DO NOTHING;
+UPDATE payment_methods SET pos_sort_order = 3
+WHERE company_id = '' AND code = 'VISA' AND pos_sort_order = 4;
+UPDATE chart_of_accounts SET account_role = 'BANK_CHARGES'
+WHERE account_role IS NULL AND account_code = '508' AND account_type = 'EXPENSE';
+-- F6 is the till Total key (opens/completes split payment) and F7
+-- the program material-card key, so the seeded Cash F6 / Visa F7
+-- shortcuts move to Ctrl+5 / Ctrl+7 (K-Net Ctrl+6 between them,
+-- credit keeps F8); only the exact seeded values move, a company
+-- shortcut choice is untouched.
+UPDATE payment_methods SET shortcut = 'Ctrl+5'
+WHERE company_id = '' AND code = 'CASH' AND shortcut = 'F6';
+UPDATE payment_methods SET shortcut = 'Ctrl+7'
+WHERE company_id = '' AND code = 'VISA' AND shortcut = 'F7';

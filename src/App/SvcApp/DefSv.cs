@@ -150,6 +150,8 @@ public sealed class DefinitionService
                 if (value < 0 || value > 100)
                     throw new InvalidOperationException($"Field '{columnName}' must be between 0 and 100.");
                 break;
+            case "commission_fixed":
+            case "commission_cap":
             case "target_amount":
             case "price":
             case "min_qty":

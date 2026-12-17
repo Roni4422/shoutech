@@ -434,12 +434,13 @@ public sealed class PosReturnWin : BaseWin
             && decimal.TryParse(_cardRefund.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var card) && card == 0m
             && decimal.TryParse(_pointsRefund.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var points) && points == 0m)
         {
+            var decimals = PosTenderMath.DecimalsForCurrency(_original.CurrencyCode);
             decimal ProRataType(string type) => _original.GrandTotal > 0
-                ? PosTenderMath.Round(_originalTenders.Where(t => t.TenderType == type).Sum(t => t.Amount) * total / _original.GrandTotal)
+                ? PosTenderMath.Round(_originalTenders.Where(t => t.TenderType == type).Sum(t => t.Amount) * total / _original.GrandTotal, decimals)
                 : 0m;
-            _cashRefund.Text = ProRataType(PosTenderTypes.Cash).ToString("N2", CultureInfo.CurrentCulture);
-            _cardRefund.Text = ProRataType(PosTenderTypes.Card).ToString("N2", CultureInfo.CurrentCulture);
-            _pointsRefund.Text = ProRataType(PosTenderTypes.Points).ToString("N2", CultureInfo.CurrentCulture);
+            _cashRefund.Text = ProRataType(PosTenderTypes.Cash).ToString("F" + decimals, CultureInfo.InvariantCulture);
+            _cardRefund.Text = ProRataType(PosTenderTypes.Card).ToString("F" + decimals, CultureInfo.InvariantCulture);
+            _pointsRefund.Text = ProRataType(PosTenderTypes.Points).ToString("F" + decimals, CultureInfo.InvariantCulture);
         }
     }
 

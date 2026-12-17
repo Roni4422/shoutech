@@ -126,6 +126,13 @@ public abstract class BaseWin : Window
     /// to login, F1 help, F9 information) keep working.</summary>
     protected virtual bool ShellShortcutsConfined => false;
 
+    /// <summary>POS Total key (video/Phenix till pattern, ShouTech
+    /// identity): a till window may claim plain F6 as its Total /
+    /// payment key instead of region cycling. Returning true marks
+    /// the key handled; Shift+F6 always keeps region cycling, and
+    /// every non-till window keeps the Outlook F6 behaviour.</summary>
+    protected virtual bool OnF6TotalKey() => false;
+
     protected BaseWin()
     {
         // Direction FIRST, before the derived constructor builds any
@@ -289,12 +296,13 @@ public abstract class BaseWin : Window
             }
             else if (key == Key.F6 && !ctrl && !alt)
             {
-                // Outlook/Windows region navigation (Microsoft phase
-                // 2026-12-09): F6 cycles the window's major regions,
-                // Shift+F6 reverses. Tab order inside a region is
-                // unchanged.
+                // Till windows claim plain F6 as Total/payment
+                // (OnF6TotalKey); otherwise Outlook/Windows region
+                // navigation (Microsoft phase 2026-12-09): F6 cycles
+                // the window's major regions, Shift+F6 reverses.
                 e.Handled = true;
-                FocusNextRegion(shift);
+                if (shift || !OnF6TotalKey())
+                    FocusNextRegion(shift);
             }
             else if (ctrl && key == Key.W && !alt)
             {

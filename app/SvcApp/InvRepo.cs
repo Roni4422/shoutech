@@ -2315,11 +2315,12 @@ public static class InvRepo
                     "No POS session is open and this company has not enabled session-less selling.");
         }
 
+        var decimals = ShouTech.Domain.Entities.PosTenderMath.DecimalsForCurrency(doc.CurrencyCode);
         if (doc.Kind == InvDocKind.PosSale)
         {
-            ShouTech.Domain.Entities.PosTenderMath.ValidateSaleTenders(doc.PostingTotal, pos.Tenders, doc.PartyId is not null, pos.ExchangeCredit);
+            ShouTech.Domain.Entities.PosTenderMath.ValidateSaleTenders(doc.PostingTotal, pos.Tenders, doc.PartyId is not null, pos.ExchangeCredit, decimals);
             var collected = ShouTech.Domain.Entities.PosTenderMath.CollectedAmount(pos.Tenders);
-            if (ShouTech.Domain.Entities.PosTenderMath.Round(doc.PaidAmount) != ShouTech.Domain.Entities.PosTenderMath.Round(collected))
+            if (ShouTech.Domain.Entities.PosTenderMath.Round(doc.PaidAmount, decimals) != ShouTech.Domain.Entities.PosTenderMath.Round(collected, decimals))
                 throw new AppError(ErrorCodes.PosTenderMismatch,
                     $"The document paid_amount {doc.PaidAmount} does not equal the collected tenders {collected} (cash + card + points).");
             doc.PosCashApplied = ShouTech.Domain.Entities.PosTenderMath.CashApplied(pos.Tenders);
@@ -2342,10 +2343,10 @@ public static class InvRepo
             var collected = -(ShouTech.Domain.Entities.PosTenderMath.CashApplied(pos.Tenders)
                 + ShouTech.Domain.Entities.PosTenderMath.CardApplied(pos.Tenders)
                 + ShouTech.Domain.Entities.PosTenderMath.PointsApplied(pos.Tenders));
-            if (ShouTech.Domain.Entities.PosTenderMath.Round(total) != ShouTech.Domain.Entities.PosTenderMath.Round(doc.PostingTotal))
+            if (ShouTech.Domain.Entities.PosTenderMath.Round(total, decimals) != ShouTech.Domain.Entities.PosTenderMath.Round(doc.PostingTotal, decimals))
                 throw new AppError(ErrorCodes.PosTenderMismatch,
                     $"Refund tenders {total} do not settle the return total {doc.PostingTotal}.");
-            if (ShouTech.Domain.Entities.PosTenderMath.Round(collected) != ShouTech.Domain.Entities.PosTenderMath.Round(doc.PaidAmount))
+            if (ShouTech.Domain.Entities.PosTenderMath.Round(collected, decimals) != ShouTech.Domain.Entities.PosTenderMath.Round(doc.PaidAmount, decimals))
                 throw new AppError(ErrorCodes.PosTenderMismatch,
                     $"The return paid_amount {doc.PaidAmount} does not equal the refunded cash + card + points {collected}.");
             doc.PosCashApplied = -ShouTech.Domain.Entities.PosTenderMath.CashApplied(pos.Tenders);
@@ -2408,7 +2409,7 @@ public static class InvRepo
         cmd.Transaction = tx;
         cmd.CommandText = $"""
             SELECT code, name_en, name_ar, kind, gl_account_code, settlement_bank_code,
-                   commission_pct, commission_cap, commission_account_code, requires_reference,
+                   commission_pct, commission_cap, commission_account_code, requires_reference, commission_fixed,
                    shortcut, pos_sort_order
             FROM payment_methods
             WHERE (company_id = '' OR company_id = $company) AND is_pos_enabled = {boolTrue} AND {notDeleted}
@@ -2430,8 +2431,9 @@ public static class InvRepo
                 CommissionCap = PosDec(reader.GetValue(7)),
                 CommissionAccountCode = reader.IsDBNull(8) ? null : Convert.ToString(reader.GetValue(8), CultureInfo.InvariantCulture),
                 RequiresReference = PosBool(reader.GetValue(9)),
-                Shortcut = reader.IsDBNull(10) ? null : Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture),
-                SortOrder = reader.IsDBNull(11) ? 0 : Convert.ToInt32(reader.GetValue(11), CultureInfo.InvariantCulture)
+                CommissionFixed = PosDec(reader.GetValue(10)),
+                Shortcut = reader.IsDBNull(11) ? null : Convert.ToString(reader.GetValue(11), CultureInfo.InvariantCulture),
+                SortOrder = reader.IsDBNull(12) ? 0 : Convert.ToInt32(reader.GetValue(12), CultureInfo.InvariantCulture)
             };
             if (method.Code.Length > 0) byCode[method.Code] = method;
         }
@@ -2496,9 +2498,10 @@ public static class InvRepo
     /// configured cash/bank account, and only a terminal configuring
     /// none falls back to the canonical Cash 131 / Bank 132 — the
     /// same account the shift close then reconciles, so the drawer
-    /// and its GL leg can never sit in different accounts. A method
-    /// charging commission without a commission account fails the
-    /// posting — commission is never silently dropped.</summary>
+    /// and its GL leg can never sit in different accounts. Commission
+    /// debits the method's commission account, else the BANK_CHARGES
+    /// role / Bank Charges 508; a chart with none fails the posting —
+    /// commission is never silently dropped.</summary>
     private static void ResolvePosTenderMethods(DbConnection connection, DbTransaction tx, InvDoc doc, PosPostingContext pos, bool isReturn)
     {
         var (terminalCash, terminalBank) = ResolveTerminalAccounts(connection, tx, pos);
@@ -2550,21 +2553,42 @@ public static class InvRepo
             var gl = string.IsNullOrWhiteSpace(method?.GlAccountCode) ? fallback : method!.GlAccountCode!.Trim();
             tender.GlAccountCode = gl;
 
-            if (method is not null && method.CommissionPct > 0 && amountAbs > 0)
+            // Commission account: the method's configured account
+            // wins; unconfigured, the BANK_CHARGES role account (else
+            // canonical Bank Charges 508) carries it — acquirer
+            // commission is a selling expense, revenue stays gross.
+            // Only a chart with neither refuses, so commission is
+            // never silently dropped or posted to a missing account.
+            var commissionAccount = string.IsNullOrWhiteSpace(method?.CommissionAccountCode)
+                ? null : method!.CommissionAccountCode!.Trim();
+            if (commissionAccount is null
+                && ((method is not null && (method.CommissionPct > 0 || method.CommissionFixed > 0)) || tender.CommissionAmount != 0m)
+                && amountAbs > 0)
             {
-                if (string.IsNullOrWhiteSpace(method.CommissionAccountCode))
+                var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+                var companyGuid = ResolveCompanyGuid(connection, tx);
+                commissionAccount = GlPosting.TryResolveAccountCodeByRole(
+                        connection, tx, provider, companyGuid, GlPosting.Roles.BankCharges)
+                    ?? (GlPosting.TryResolveAccount(connection, tx, provider, companyGuid,
+                            GlAccounts.BankCharges) is not null
+                        ? GlAccounts.BankCharges : null);
+            }
+            if (method is not null && (method.CommissionPct > 0 || method.CommissionFixed > 0) && amountAbs > 0)
+            {
+                if (commissionAccount is null)
                     throw new AppError(ErrorCodes.PosCommissionConfigInvalid,
-                        $"Payment method '{method.Code}' charges {method.CommissionPct}% commission but has no commission account.", method.Code);
+                        $"Payment method '{method.Code}' charges {method.CommissionPct}% commission but has no commission account and the chart has no Bank Charges (508) account.", method.Code);
                 // A return tender may carry the exact original
                 // commission reversal (PosPosting builds it); keep it,
                 // otherwise compute the reversal from the method.
                 if (!isReturn || tender.CommissionAmount == 0m)
-                    tender.CommissionAmount = PosPaymentMethodMath.CommissionFor(method, tender.Amount);
+                    tender.CommissionAmount = PosPaymentMethodMath.CommissionFor(method, tender.Amount,
+                        PosTenderMath.DecimalsForCurrency(doc.CurrencyCode));
             }
-            else if (tender.CommissionAmount != 0m && string.IsNullOrWhiteSpace(method?.CommissionAccountCode))
+            else if (tender.CommissionAmount != 0m && commissionAccount is null)
             {
                 throw new AppError(ErrorCodes.PosCommissionConfigInvalid,
-                    "A tender carries commission but its payment method has no commission account.");
+                    "A tender carries commission but its payment method has no commission account and the chart has no Bank Charges (508) account.");
             }
             if (Math.Abs(tender.CommissionAmount) > amountAbs && amountAbs > 0)
                 throw new AppError(ErrorCodes.PosCommissionConfigInvalid,
@@ -2572,8 +2596,7 @@ public static class InvRepo
 
             if (amountAbs > 0)
                 legs.Add(new PosGlLeg(tender.TenderType, gl, amountAbs,
-                    string.IsNullOrWhiteSpace(method?.CommissionAccountCode) ? null : method!.CommissionAccountCode!.Trim(),
-                    Math.Abs(tender.CommissionAmount)));
+                    commissionAccount, Math.Abs(tender.CommissionAmount)));
         }
         doc.PosTenderLegs = legs;
     }
@@ -2691,7 +2714,8 @@ public static class InvRepo
     private static void ApplyPosLoyaltySale(DbConnection connection, DbTransaction tx, InvDoc doc, PosPostingContext pos, PosSettings settings, string userId)
     {
         var redeem = PosTenderMath.PointsApplied(pos.Tenders);
-        var earn = PosLoyaltyMath.EarnFor(doc.PostingTotal, settings);
+        var decimals = PosTenderMath.DecimalsForCurrency(doc.CurrencyCode);
+        var earn = PosLoyaltyMath.EarnFor(doc.PostingTotal, settings, decimals);
         if (redeem <= 0 && earn <= 0) return;
         var partyCode = (doc.PartyCode ?? string.Empty).Trim();
         if (partyCode.Length == 0)
@@ -2703,8 +2727,8 @@ public static class InvRepo
         var accountId = EnsureLoyaltyAccount(connection, tx, partyCode, userId);
         if (redeem > 0)
         {
-            PosLoyaltyMath.ValidateRedeem(redeem, doc.PostingTotal, LoyaltyBalance(connection, tx, accountId), settings);
-            WriteLoyaltyMovement(connection, tx, accountId, "PosRedeem", -PosTenderMath.Round(redeem), doc, userId);
+            PosLoyaltyMath.ValidateRedeem(redeem, doc.PostingTotal, LoyaltyBalance(connection, tx, accountId), settings, decimals);
+            WriteLoyaltyMovement(connection, tx, accountId, "PosRedeem", -PosTenderMath.Round(redeem, decimals), doc, userId);
         }
         if (earn > 0)
             WriteLoyaltyMovement(connection, tx, accountId, "PosEarn", earn, doc, userId);
@@ -2767,8 +2791,9 @@ public static class InvRepo
             WHERE e.company_id=$company AND d.original_doc_id=$orig AND e.entry_kind='PosRedeemRestore';
             """, ("$company", Company), ("$orig", originalId));
 
+        var decimals = PosTenderMath.DecimalsForCurrency(doc.CurrencyCode);
         var pointsRefunded = -PosTenderMath.PointsApplied(pos.Tenders);
-        if (pointsRefunded > 0 && PosTenderMath.Round(pointsRefunded) > PosTenderMath.Round(originalRedeemed - alreadyRestored))
+        if (pointsRefunded > 0 && PosTenderMath.Round(pointsRefunded, decimals) > PosTenderMath.Round(originalRedeemed - alreadyRestored, decimals))
             throw new AppError(ErrorCodes.PosLoyaltyInvalid,
                 "The points restored by this return exceed the points redeemed on the original bill that have not already been restored.");
 
@@ -2779,10 +2804,10 @@ public static class InvRepo
                 SELECT COALESCE(SUM(grand_total),0) FROM sales_documents
                 WHERE company_id=$company AND original_doc_id=$orig AND doc_kind='SRT' AND status='Posted';
                 """, ("$company", Company), ("$orig", originalId));
-            var remaining = PosTenderMath.Round(originalEarn - alreadyReversed);
+            var remaining = PosTenderMath.Round(originalEarn - alreadyReversed, decimals);
             earnReversal = returnedBefore + doc.PostingTotal >= originalGrand - 0.005m
                 ? remaining
-                : Math.Min(remaining, PosTenderMath.Round(originalEarn * doc.PostingTotal / originalGrand));
+                : Math.Min(remaining, PosTenderMath.Round(originalEarn * doc.PostingTotal / originalGrand, decimals));
         }
         if (earnReversal <= 0 && pointsRefunded <= 0) return;
         var partyCode = (originalParty ?? doc.PartyCode ?? string.Empty).Trim();
@@ -2792,7 +2817,7 @@ public static class InvRepo
         if (earnReversal > 0)
             WriteLoyaltyMovement(connection, tx, accountId, "PosEarnReversal", -earnReversal, doc, userId);
         if (pointsRefunded > 0)
-            WriteLoyaltyMovement(connection, tx, accountId, "PosRedeemRestore", PosTenderMath.Round(pointsRefunded), doc, userId);
+            WriteLoyaltyMovement(connection, tx, accountId, "PosRedeemRestore", PosTenderMath.Round(pointsRefunded, decimals), doc, userId);
     }
 
     /// <summary>Writes the context's tender rows and the document's

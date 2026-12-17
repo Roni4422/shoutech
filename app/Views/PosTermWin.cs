@@ -372,7 +372,7 @@ public sealed class PosTermWin : BaseWin
             {
                 if (!IsValidShortcut(task.Shortcut))
                     throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
-                        $"Shortcut '{task.Shortcut}' is not usable at the till; use F6-F8 or Ctrl+digit (F1, F2, F9 and F12 are reserved).", task.Shortcut ?? string.Empty);
+                        $"Shortcut '{task.Shortcut}' is not usable at the till; use F8 or Ctrl+digit (F1, F2, F6 Total, F7, F9 and F12 are reserved).", task.Shortcut ?? string.Empty);
                 if (!IsValidColour(task.Colour))
                     throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
                         $"Colour '{task.Colour}' is not a valid colour; use a hex value such as #087F8C.", task.Colour ?? string.Empty);
@@ -444,6 +444,7 @@ public sealed class PosTermWin : BaseWin
         if (key.Length == 1 && char.IsDigit(key[0])) return parts.Length == 2;
         if (!Enum.TryParse<System.Windows.Input.Key>(key, ignoreCase: true, out var parsed)) return false;
         return parsed is not (System.Windows.Input.Key.F1 or System.Windows.Input.Key.F2
+            or System.Windows.Input.Key.F6 or System.Windows.Input.Key.F7
             or System.Windows.Input.Key.F9 or System.Windows.Input.Key.F12);
     }
 
