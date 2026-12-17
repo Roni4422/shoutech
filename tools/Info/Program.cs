@@ -213,7 +213,11 @@ Check("config: visible keys round-trip", savedKeys.SequenceEqual(new[] { "TotalB
     string.Join(",", savedKeys));
 InfoSvc.SaveVisibleKeys(InfoKind.Material, Array.Empty<string>());
 var defaultKeys = InfoSvc.LoadVisibleKeys(InfoKind.Material);
-Check("config: empty set falls back to defaults", defaultKeys.Contains("TotalBalance") && defaultKeys.Contains("AvgCost"));
+Check("config: empty selection is preserved", defaultKeys.Count == 0);
+InfoSvc.SaveVisibleKeys(InfoKind.Material, new[] { "SalePrice", "TotalBalance" });
+var orderedKeys = InfoSvc.LoadVisibleKeys(InfoKind.Material);
+Check("config: selected property order is preserved", orderedKeys.SequenceEqual(new[] { "SalePrice", "TotalBalance" }));
+InfoSvc.SaveVisibleKeys(InfoKind.Material, InfoSvc.DefaultVisibleKeys(InfoKind.Material));
 
 var notFoundCode = string.Empty;
 try { InfoSvc.Resolve(new InfoRef(InfoKind.Material, Id: 999999)); }
