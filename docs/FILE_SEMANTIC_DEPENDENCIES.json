@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "7ba15543b4544f6afc6962a47287125c6a16df93",
+  "generated_from_commit": "c6a93a8b7944e51dd03b27c649c8da8c4a1ffb87",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 560,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 676127,
+    "resolved_symbol_nodes": 676191,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -4845,7 +4845,9 @@
     ],
     "tests/Kern.Tests/PurRptT.cs": [
       "app/AppConfig.cs",
+      "app/SvcApp/AppHost.cs",
       "app/SvcApp/GrniClose.cs",
+      "app/SvcApp/Permissions.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/RptRun.cs",
       "app/SvcApp/SchMig.cs",
@@ -6469,6 +6471,7 @@
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/DtExT.cs",
+      "tests/Kern.Tests/PurRptT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tools/EinvT/Program.cs",
@@ -7493,6 +7496,7 @@
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/PosBdT.cs",
       "tests/Kern.Tests/PtyUnT.cs",
+      "tests/Kern.Tests/PurRptT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tests/Kern.Tests/StiRtT.cs",
       "tools/EinvT/Program.cs",
