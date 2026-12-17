@@ -1528,6 +1528,21 @@ public class PosBuildTests
             PosPaymentMethodMath.TenderTypeFor(new PosPaymentMethod { Code = "CREDIT", Kind = "Other" }));
         Assert.Equal(PosTenderTypes.Cash,
             PosPaymentMethodMath.TenderTypeFor(new PosPaymentMethod { Code = "CASH", Kind = "Cash" }));
+
+        // Fixed amount plus percent (owner 2026-12-17): 0.25 + 2.5% of
+        // 100 = 2.75; the cap still bounds the total; a return tender
+        // reverses the same total; a zero tender charges nothing.
+        var knet = new PosPaymentMethod
+        {
+            Code = "KNET", Kind = "Card", CommissionFixed = 0.25m, CommissionPct = 2.5m
+        };
+        Assert.Equal(2.75m, PosPaymentMethodMath.CommissionFor(knet, 100m));
+        Assert.Equal(-2.75m, PosPaymentMethodMath.CommissionFor(knet, -100m));
+        Assert.Equal(0m, PosPaymentMethodMath.CommissionFor(knet, 0m));
+        knet.CommissionCap = 2m;
+        Assert.Equal(2m, PosPaymentMethodMath.CommissionFor(knet, 100m));
+        var fixedOnly = new PosPaymentMethod { Code = "FIX", Kind = "Card", CommissionFixed = 0.5m };
+        Assert.Equal(0.5m, PosPaymentMethodMath.CommissionFor(fixedOnly, 10m));
     }
 
     [Fact]

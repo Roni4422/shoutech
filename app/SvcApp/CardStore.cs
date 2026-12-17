@@ -426,6 +426,24 @@ public static class CardStore
             $"SELECT CAST(warehouse_code AS TEXT), warehouse_name_en, warehouse_name_ar, warehouse_code FROM warehouses WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY warehouse_code;",
             "LoadWarehouseLookup");
 
+    /// <summary>Postable, active chart accounts of the company
+    /// (chart_of_accounts, keyed by the company Guid) — the search
+    /// schedule behind the Payment Methods deposit / commission
+    /// account fields. Code is the stored account_code.</summary>
+    public static IReadOnlyList<LookupRec> LoadAccounts()
+    {
+        var postable = DatabaseRuntime.IsPostgreSql() ? "is_postable = TRUE" : "is_postable = 1";
+        return LoadLookup(
+            $"""
+            SELECT a.account_code, a.account_name, a.name_ar, a.account_type
+            FROM chart_of_accounts a
+            JOIN companies c ON CAST(c.company_id AS TEXT) = CAST(a.company_id AS TEXT)
+            WHERE c.company_code = $c AND a.{LookupNotDeleted} AND a.{LookupActive} AND a.{postable}
+            ORDER BY a.account_code;
+            """,
+            "LoadAccounts");
+    }
+
     private static List<LookupRec> LoadLookup(string sql, string operation)
     {
         var list = new List<LookupRec>();

@@ -112,9 +112,12 @@ public sealed class DefinitionRepository : IDefinitionRepository
     }
 
     /// <summary>Lookup columns (IsLookup) must reference a real row:
-    /// material_id must exist in the company's materials. Free-typed
-    /// ids that match nothing are refused instead of stored.</summary>
-    private async Task CheckLookupsAsync(DefSet set, DbConnection connection, DbTransaction transaction, string companyId, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
+    /// material_id must exist in the company's materials, and a payment
+    /// method's deposit / commission accounts must be postable chart
+    /// accounts of the company (its settlement bank must be a defined
+    /// bank). Free-typed codes that match nothing are refused instead
+    /// of stored — they would post nowhere.</summary>
+    private async Task CheckLookupsAsync(DefSet set, DbConnection connection, DbTransaction transaction, string companyId, string? excludeId, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
     {
         foreach (var column in set.Columns.Where(c => c.IsLookup))
         {
@@ -129,7 +132,88 @@ public sealed class DefinitionRepository : IDefinitionRepository
                 if (Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
                     throw new InvalidOperationException($"Material '{raw}' was not found for this company.");
             }
+            else if (string.Equals(set.Key, DefSets.PaymentMethods, StringComparison.OrdinalIgnoreCase)
+                     && raw is string code && code.Trim().Length > 0)
+            {
+                if (column.Name is "gl_account_code" or "commission_account_code")
+                {
+                    // chart_of_accounts.company_id is the company Guid,
+                    // while definitions are addressed by company code.
+                    var companyGuid = await ResolveCompanyGuidTextAsync(connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+                    var postable = IsPg ? "is_postable = TRUE AND is_active = TRUE" : "is_postable = 1 AND is_active = 1";
+                    await using var check = CreateCommand(connection, transaction,
+                        $"SELECT COUNT(*) FROM chart_of_accounts WHERE CAST(company_id AS TEXT) = @companyGuid AND account_code = @code AND {postable} AND {NotDeleted}");
+                    Add(check, "@companyGuid", companyGuid);
+                    Add(check, "@code", code.Trim());
+                    if (Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
+                        throw new InvalidOperationException(
+                            $"Account '{code.Trim()}' was not found as an active postable chart account for this company.");
+                }
+                else if (string.Equals(column.Name, "settlement_bank_code", StringComparison.OrdinalIgnoreCase))
+                {
+                    var bankActive = IsPg ? "is_active = TRUE" : "is_active = 1";
+                    await using var check = CreateCommand(connection, transaction,
+                        $"SELECT COUNT(*) FROM banks WHERE company_id = @company AND code = @code AND {bankActive} AND {NotDeleted}");
+                    Add(check, "@company", companyId.Trim());
+                    Add(check, "@code", code.Trim());
+                    if (Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
+                        throw new InvalidOperationException(
+                            $"Settlement bank '{code.Trim()}' was not found for this company.");
+                }
+            }
         }
+        if (string.Equals(set.Key, DefSets.PaymentMethods, StringComparison.OrdinalIgnoreCase))
+            await CheckPaymentMethodShortcutAsync(connection, transaction, companyId, excludeId, values, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<string> ResolveCompanyGuidTextAsync(
+        DbConnection connection, DbTransaction transaction, string companyId, CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            "SELECT CAST(company_id AS TEXT) FROM companies WHERE company_code = @company LIMIT 1");
+        Add(command, "@company", companyId.Trim());
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        return value is null or DBNull
+            ? companyId.Trim()
+            : Convert.ToString(value, CultureInfo.InvariantCulture) ?? companyId.Trim();
+    }
+
+    /// <summary>A payment-method shortcut (optional) is unique across
+    /// the company's EFFECTIVE set: its own rows plus the shared
+    /// global seeds, where a company row shadows the seed of the same
+    /// code (so an override may keep its seed's shortcut, but no two
+    /// different methods may claim one key at the till).</summary>
+    private async Task CheckPaymentMethodShortcutAsync(
+        DbConnection connection, DbTransaction transaction, string companyId, string? excludeId,
+        IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
+    {
+        var shortcut = values.TryGetValue("shortcut", out var raw) ? raw as string : null;
+        if (string.IsNullOrWhiteSpace(shortcut))
+            return;
+        var code = values.TryGetValue("code", out var codeRaw) ? codeRaw as string ?? string.Empty : string.Empty;
+        // The row being saved never clashes with itself (renaming its
+        // code while keeping its shortcut), and a global seed shadowed
+        // by a company override is not part of the effective set, so
+        // its shortcut is free again.
+        await using var command = CreateCommand(connection, transaction, $"""
+            SELECT code FROM payment_methods pm
+            WHERE (pm.company_id = @company OR pm.company_id = '') AND pm.{NotDeleted}
+              AND pm.shortcut IS NOT NULL AND UPPER(pm.shortcut) = @shortcut
+              AND UPPER(pm.code) <> @code
+              AND (@excludeId IS NULL OR CAST(pm.id AS TEXT) <> @excludeId)
+              AND NOT (pm.company_id = '' AND EXISTS (
+                    SELECT 1 FROM payment_methods o
+                    WHERE o.company_id = @company AND o.{NotDeleted}
+                      AND UPPER(o.code) = UPPER(pm.code)))
+            """);
+        Add(command, "@company", companyId.Trim());
+        Add(command, "@shortcut", shortcut.Trim().ToUpperInvariant());
+        Add(command, "@code", code.Trim().ToUpperInvariant());
+        Add(command, "@excludeId", string.IsNullOrWhiteSpace(excludeId) ? DBNull.Value : excludeId.Trim());
+        var clash = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        if (clash is not null and not DBNull)
+            throw new InvalidOperationException(
+                $"Shortcut '{shortcut.Trim()}' is already used by payment method '{clash}'.");
     }
 
     public async Task<string> SaveAsync(DefSet set, string companyId, string? id, IReadOnlyDictionary<string, object?> values, string actor, CancellationToken cancellationToken = default)
@@ -166,7 +250,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
             }
 
             await CheckUniqueAsync(set, connection, transaction, companyId, effectiveId, values, cancellationToken).ConfigureAwait(false);
-            await CheckLookupsAsync(set, connection, transaction, companyId, values, cancellationToken).ConfigureAwait(false);
+            await CheckLookupsAsync(set, connection, transaction, companyId, effectiveId, values, cancellationToken).ConfigureAwait(false);
 
             // W7a price-change history: a customer_prices save records
             // old -> new in spr_price_history inside this transaction.

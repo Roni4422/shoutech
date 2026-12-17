@@ -3775,7 +3775,11 @@
     "Field.attr_key": "السمة",
     "Field.attr_value": "القيمة",
     "Field.attr_group": "مجموعة السمات",
-    "Field.sort_order": "ترتيب الفرز"
+    "Field.sort_order": "ترتيب الفرز",
+    "Field.commission_fixed": "عمولة ثابتة",
+    "Field.commission_cap": "سقف العمولة",
+    "Field.shortcut": "الاختصار",
+    "Field.name_ar": "الاسم (عربي)"
   },
   "Installments": {
     "Title": "الأقساط",
@@ -6921,5 +6925,24 @@
     "PolicySaved": "حُفظت سياسة الاعتماد.",
     "DelegationSaved": "حُفظ التفويض.",
     "Submitted": "نتيجة الإرسال: {0} ({1} خطوة)."
+  },
+  "PayMeth": {
+    "Code": "الرمز",
+    "Kind": "النوع",
+    "Name": "اسم طريقة الدفع",
+    "NameAr": "الاسم (عربي)",
+    "DepositAccount": "حساب الإيداع (البنك)",
+    "CommissionAccount": "حساب مصروف العمولة",
+    "Shortcut": "الاختصار",
+    "Fixed": "عمولة ثابتة",
+    "Pct": "نسبة العمولة %",
+    "Kind.Cash": "نقدي",
+    "Kind.Card": "بطاقة",
+    "Kind.BankTransfer": "تحويل بنكي",
+    "Kind.Cheque": "شيك",
+    "Kind.Other": "أخرى",
+    "NameRequired": "أدخل اسم طريقة الدفع.",
+    "AccountNotFound": "الحساب '{0}' غير موجود. ابحث واختر حساباً من الدليل.",
+    "PickAccount": "اختيار حساب"
   }
 }

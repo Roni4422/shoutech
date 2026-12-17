@@ -2409,9 +2409,10 @@ public static class InvRepo
         cmd.CommandText = $"""
             SELECT code, name_en, name_ar, kind, gl_account_code, settlement_bank_code,
                    commission_pct, commission_cap, commission_account_code, requires_reference,
-                   shortcut, pos_sort_order
+                   shortcut, pos_sort_order, commission_fixed
             FROM payment_methods
-            WHERE (company_id = '' OR company_id = $company) AND is_pos_enabled = {boolTrue} AND {notDeleted}
+            WHERE (company_id = '' OR company_id = $company) AND is_pos_enabled = {boolTrue}
+              AND COALESCE(is_active, {boolTrue}) = {boolTrue} AND {notDeleted}
             ORDER BY CASE WHEN company_id = '' THEN 0 ELSE 1 END, pos_sort_order, code;
             """;
         Add(cmd, "$company", Company);
@@ -2431,7 +2432,8 @@ public static class InvRepo
                 CommissionAccountCode = reader.IsDBNull(8) ? null : Convert.ToString(reader.GetValue(8), CultureInfo.InvariantCulture),
                 RequiresReference = PosBool(reader.GetValue(9)),
                 Shortcut = reader.IsDBNull(10) ? null : Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture),
-                SortOrder = reader.IsDBNull(11) ? 0 : Convert.ToInt32(reader.GetValue(11), CultureInfo.InvariantCulture)
+                SortOrder = reader.IsDBNull(11) ? 0 : Convert.ToInt32(reader.GetValue(11), CultureInfo.InvariantCulture),
+                CommissionFixed = PosDec(reader.GetValue(12))
             };
             if (method.Code.Length > 0) byCode[method.Code] = method;
         }
@@ -2550,11 +2552,11 @@ public static class InvRepo
             var gl = string.IsNullOrWhiteSpace(method?.GlAccountCode) ? fallback : method!.GlAccountCode!.Trim();
             tender.GlAccountCode = gl;
 
-            if (method is not null && method.CommissionPct > 0 && amountAbs > 0)
+            if (method is not null && (method.CommissionPct > 0 || method.CommissionFixed > 0) && amountAbs > 0)
             {
                 if (string.IsNullOrWhiteSpace(method.CommissionAccountCode))
                     throw new AppError(ErrorCodes.PosCommissionConfigInvalid,
-                        $"Payment method '{method.Code}' charges {method.CommissionPct}% commission but has no commission account.", method.Code);
+                        $"Payment method '{method.Code}' charges commission ({method.CommissionFixed} fixed + {method.CommissionPct}%) but has no commission account.", method.Code);
                 // A return tender may carry the exact original
                 // commission reversal (PosPosting builds it); keep it,
                 // otherwise compute the reversal from the method.

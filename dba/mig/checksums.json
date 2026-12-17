@@ -1511,6 +1511,14 @@
       ],
       "content": "F8989DD13A87F82F795C9F376355C0F29C238DB7F45354E97F533665A4F40094",
       "id": "188_pos_invoice_correct.sql"
+    },
+    "189_payment_method_fixed_commission.sql": {
+      "accepted": [
+        "A76A99341791362913D87E1011DDC3C423199CCF88EB5C008886EC328E4B02F8",
+        "B1100B8A6D574DDB0E65F364E9BDF78FEB60952BBD9C7A35EAA8E44923022741"
+      ],
+      "content": "B1100B8A6D574DDB0E65F364E9BDF78FEB60952BBD9C7A35EAA8E44923022741",
+      "id": "189_payment_method_fixed_commission.sql"
     }
   },
   "sqlite": {
@@ -2989,6 +2997,14 @@
       ],
       "content": "9B771BD4C592CA761504B4805836EB1C3CC28A5445C1672828EA72BAA8D46082",
       "id": "188_pos_invoice_correct.sql"
+    },
+    "189_payment_method_fixed_commission.sql": {
+      "accepted": [
+        "8E8BB0D8AF74C611BCE8EA332BB9A45276A57BFD0F9A84A52521769909EBD537",
+        "D333961BE295AB77665F6B9FD1FDA0AA2EABAD66534BCFDD086BFFCE4EE2443D"
+      ],
+      "content": "D333961BE295AB77665F6B9FD1FDA0AA2EABAD66534BCFDD086BFFCE4EE2443D",
+      "id": "189_payment_method_fixed_commission.sql"
     }
   }
 }

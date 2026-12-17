@@ -3627,7 +3627,11 @@
     "Field.attr_key": "Attribut",
     "Field.attr_value": "Valeur",
     "Field.attr_group": "Groupe d'attributs",
-    "Field.sort_order": "Ordre de tri"
+    "Field.sort_order": "Ordre de tri",
+    "Field.commission_fixed": "Commission fixe",
+    "Field.commission_cap": "Plafond de commission",
+    "Field.shortcut": "Raccourci",
+    "Field.name_ar": "Nom (arabe)"
   },
   "Installments": {
     "Title": "Échéanciers",
@@ -6790,5 +6794,24 @@
     "PolicySaved": "Politique d'approbation enregistrée.",
     "DelegationSaved": "Délégation enregistrée.",
     "Submitted": "Résultat de soumission : {0} ({1} étape(s))."
+  },
+  "PayMeth": {
+    "Code": "Code",
+    "Kind": "Type",
+    "Name": "Nom du mode de paiement",
+    "NameAr": "Nom (arabe)",
+    "DepositAccount": "Compte de dépôt (banque)",
+    "CommissionAccount": "Compte de charge de commission",
+    "Shortcut": "Raccourci",
+    "Fixed": "Commission fixe",
+    "Pct": "Commission %",
+    "Kind.Cash": "Espèces",
+    "Kind.Card": "Carte",
+    "Kind.BankTransfer": "Virement bancaire",
+    "Kind.Cheque": "Chèque",
+    "Kind.Other": "Autre",
+    "NameRequired": "Saisissez le nom du mode de paiement.",
+    "AccountNotFound": "Le compte '{0}' est introuvable. Recherchez et choisissez un compte du plan.",
+    "PickAccount": "Choisir un compte"
   }
 }

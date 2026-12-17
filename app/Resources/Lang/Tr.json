@@ -3627,7 +3627,11 @@
     "Field.attr_key": "Özellik",
     "Field.attr_value": "Değer",
     "Field.attr_group": "Özellik Grubu",
-    "Field.sort_order": "Sıralama"
+    "Field.sort_order": "Sıralama",
+    "Field.commission_fixed": "Sabit Komisyon",
+    "Field.commission_cap": "Komisyon Üst Sınırı",
+    "Field.shortcut": "Kısayol",
+    "Field.name_ar": "Ad (Arapça)"
   },
   "Installments": {
     "Title": "Taksitler",
@@ -6790,5 +6794,24 @@
     "PolicySaved": "Onay politikası kaydedildi.",
     "DelegationSaved": "Vekâlet kaydedildi.",
     "Submitted": "Gönderim sonucu: {0} ({1} adım)."
+  },
+  "PayMeth": {
+    "Code": "Kod",
+    "Kind": "Tür",
+    "Name": "Ödeme Yöntemi Adı",
+    "NameAr": "Ad (Arapça)",
+    "DepositAccount": "Yatırma Hesabı (Banka)",
+    "CommissionAccount": "Komisyon Gider Hesabı",
+    "Shortcut": "Kısayol",
+    "Fixed": "Sabit Komisyon",
+    "Pct": "Komisyon %",
+    "Kind.Cash": "Nakit",
+    "Kind.Card": "Kart",
+    "Kind.BankTransfer": "Banka Havalesi",
+    "Kind.Cheque": "Çek",
+    "Kind.Other": "Diğer",
+    "NameRequired": "Ödeme yöntemi adını girin.",
+    "AccountNotFound": "'{0}' hesabı bulunamadı. Arayıp hesap planından seçin.",
+    "PickAccount": "Hesap Seç"
   }
 }
