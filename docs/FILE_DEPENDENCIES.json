@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7ba15543b4544f6afc6962a47287125c6a16df93",
+  "generated_from_commit": "e4a73bc195d5756b02208ed44b8ce0a4e7b2b0af",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1305,10 +1305,10 @@
     },
     {
       "path": "app/SvcApp/RcyBnS.cs",
-      "bytes": 73126,
-      "lines": 1496,
-      "sha256": "1f1892dc82660ebb6c8790311183a511a4e46a39b7722fab0f0f33dc4e2e918a",
-      "git_blob": "52c8681cf6abba6f771ddf8108698e3b13a22013",
+      "bytes": 74630,
+      "lines": 1521,
+      "sha256": "a31c99c08af159832a81814ca1776bb339abd74077c1043623d9d10ff2b5d672",
+      "git_blob": "f91874bc9251d1193aa7cecd63507e84f626673e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Soft-deleted master-data row exposed by the company recycle bin. Table and column names are always resolved from a static whitelist — never from user input."
@@ -2525,10 +2525,10 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 45675,
-      "lines": 1113,
-      "sha256": "02c829ef995df01d062aae4a28b163ebc61b2adf88130f8ab5899c12dbe3ed94",
-      "git_blob": "789e077ca37a8c577a3814d9eb3fbb7ada28c6c1",
+      "bytes": 45759,
+      "lines": 1114,
+      "sha256": "381c4ff1a909562f7514807e9e4e6964e70b17e800de05c4a635b309016da18a",
+      "git_blob": "74e784a85207a319fd4007d4185f6406b67d3e26",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 812896,
       "lines": 18829,
-      "sha256": "034d6e2fa792f3a5a199e38009554d3001cc858438a7355ca20150a142e883b9",
-      "git_blob": "b95a0649bd20d0d6baf0d611c820c8ad054997b1",
+      "sha256": "a023f39af2c82822455a5cbea4f68a038c1b461a1908f44bef9adf91683860e8",
+      "git_blob": "861989237710bc113fb0aaf75a6266467b873edf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4687,8 +4687,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "27062d76d833f50a22760fd3428ae8ab4c1ab1d65c95d0a0b70eeed3ed75be69",
-      "git_blob": "bb3f8b3215cf4576980d4540ac6731a367d40de9",
+      "sha256": "91ac36cba367060562302b249be704b751bbb9c1728eaef68c4546055da62cd0",
+      "git_blob": "4bece389401998e4ea37ae8e7710fb528c98c99c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 281432,
       "lines": 1079,
-      "sha256": "32f72e787527f91fc1575aa7fb0bf063a8f2bb26133c334931eaf25e3f20d47f",
-      "git_blob": "8533050e215d776a3979db3b24ee9f02f7ca335a",
+      "sha256": "edbfac1bfa3eff3a3e411048b3591c1ec867f9f437d95447560926cf80aa5468",
+      "git_blob": "b275ded6b4634ea67887a73ce068771e5f02c6dd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 435836,
       "lines": 14125,
-      "sha256": "9ac201ad7c4924c6591882cf7eed5de5df34a937640bf50392ce7444eaea5f7f",
-      "git_blob": "15f6e4a32f0fe5f9872a195e2c1043f2e8b059f4",
+      "sha256": "f4035d571910dcd980c4212e907c1bb0667cda77c76b8c0d7f38f56dcc93f6d2",
+      "git_blob": "4cfea55ff4bbec3e2cdcfcfb0695c8ebd920dac4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7975,10 +7975,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrpColT.cs",
-      "bytes": 5688,
-      "lines": 114,
-      "sha256": "d40865db02e85884a2a140d56694840fa3d3a5264a332a251c3ab841a08d64a4",
-      "git_blob": "d44d453a3d696b8f4342acd64484f83750067ca3",
+      "bytes": 5880,
+      "lines": 117,
+      "sha256": "22d0c9a771c7057f882b29eb58ac6e0ede879d5413dbcae72c82e2aa4caa2758",
+      "git_blob": "6e23a9c7eed58571607892cf5c2a7b6c952a3944",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "itemsGroup two-column window + central group-policy consumer guards. The WPF window cannot run on this host, so the layout contract and the central invocation points that every consumer (sales invoice, POS, sales order, purchase line, mater"
@@ -8255,10 +8255,10 @@
     },
     {
       "path": "tests/Kern.Tests/OrdChT.cs",
-      "bytes": 193530,
-      "lines": 3260,
-      "sha256": "804e766fdcde777995ee3f5f2f5894f5ae7e64cbba4af93feabda52d3f8b03c4",
-      "git_blob": "c3391db5d7a9ca5c1b0461ecf8bdff65efc4b6bf",
+      "bytes": 193652,
+      "lines": 3262,
+      "sha256": "f6081fe7f59a47a888392bb73014cb0f03b0ed5d4756e5318f4d1520f599b6fc",
+      "git_blob": "e2b0b1fb125c5d125983f66dcdbe91372588ea01",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 9 — order-chain wiring + DocSearch open: (a) DocSearch's load path returns THE stored document (id + totals) for order and invoice kinds, and search matches both company keys the document tables carry (Guid for the order/chai"
@@ -8305,10 +8305,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 6369,
-      "lines": 139,
-      "sha256": "e2e7f334488af8ab160661df84d9ea279ef3e41e40e32c54dc207f9ccd354c25",
-      "git_blob": "55b54c7d52bd788b746c7c347934c7017649eeeb",
+      "bytes": 6553,
+      "lines": 142,
+      "sha256": "5e21fb585d4c28ff804d1443a0773ca75e33d26ef332198fe7c43fd9e636de1b",
+      "git_blob": "817db04803fc5c9b748dacd15a7420b0b1865b68",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -8365,10 +8365,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosBdT.cs",
-      "bytes": 85486,
+      "bytes": 85510,
       "lines": 1545,
-      "sha256": "8fe1d9d681c31a4eb8d783de1c282671aa38f9625d396050f03e260f5014a59b",
-      "git_blob": "64532e13594d41f2b63d066ee3d6c0acc91a2e33",
+      "sha256": "0466a8a59291750828b50ac772269654fddbacbef36bd20a19f03a39939a3e0d",
+      "git_blob": "357624de69ad85bed87879de05df0fbaf4ac4056",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD POS (migration 066) — pins, against real migrated SQLite databases: * the pure tender math: a 60 cash / 40 card split settles a 100 bill with no change; cash tendered 70 applied 60 gives 10 change; a mismatch is POS-1004; on-account f"
@@ -8435,20 +8435,20 @@
     },
     {
       "path": "tests/Kern.Tests/PurMenuT.cs",
-      "bytes": 5665,
-      "lines": 116,
-      "sha256": "3b27f244c6db1318dae01c96478ec7dad7459b341f53a0d53d16e6f2c8622330",
-      "git_blob": "2e13c9445d4a0a866e5de68ff4681d303c83e77e",
+      "bytes": 6089,
+      "lines": 122,
+      "sha256": "0dfd5d1c04b59ab1870270ab6503fe35cd06ac0b1ef802e6c53f68f2c6675722",
+      "git_blob": "9a998808d1cdbf026178c550b95193ecb9b1fa7d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Purchases-menu window guards (owner live-run notes applied to the purchases group): every window opens from its ribbon key, basic buttons incl. Close sit at the bottom, search fields respond to Enter (search or open the search window), list"
     },
     {
       "path": "tests/Kern.Tests/PurRptT.cs",
-      "bytes": 16669,
-      "lines": 255,
-      "sha256": "481dfcc454b9337e405a1a21782cc3f2756a44fa2821a26bd7decdd4b01e5a4b",
-      "git_blob": "1ae4fdbe9e8ea1190e176e772a9d96423cc58146",
+      "bytes": 16910,
+      "lines": 259,
+      "sha256": "b6b7ca00cd1e44d0f81df944657e4db69a0c44015a5391d574f168da745a81fe",
+      "git_blob": "a4c19ba1fdd2774e2cecdcc04c08aac30bea7a82",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "P1 purchase report catalog + GRNI closing, against a real migrated SQLite database: * by-supplier / by-material / by-period / by-warehouse / by-group all reconcile to the same net (posted PUR minus posted PRT, base currency), across BOTH pu"
@@ -8695,10 +8695,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhBinT.cs",
-      "bytes": 20308,
-      "lines": 344,
-      "sha256": "b3f87b3fd2e2a755042645372ce694c33c38ce8f21d414c50680a72f298e16c3",
-      "git_blob": "97aceaf27e5dbdbbaaeaa4806448e4132e8fdeb5",
+      "bytes": 20511,
+      "lines": 347,
+      "sha256": "b83f4aa8c6a40a8525a8a0d9c56669bdea61e80ee1a6757228cd079ff59692e2",
+      "git_blob": "be9e88d1f0fbace3523278abc1ee6432d3fb6b10",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse bins / putaway / goods in transit (migration 166, Microsoft-friend review item 5) plus FEFO lots and bin-level reservation (migration 171): specificity order, capacity and balance guards, service-material refusal, in-transit lifec"
