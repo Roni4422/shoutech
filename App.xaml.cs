@@ -25,6 +25,7 @@ using ShouTech.App.Services;
 using ShouTech.App.Views;
 
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 namespace ShouTech.App
 {
     // ========================================================================
@@ -375,6 +376,10 @@ namespace ShouTech.App
         {
             StartupTiming.Mark("OnStartup.Begin");
             base.OnStartup(e);
+
+            // Establish a quorum-based UTC reference before time-sensitive operations.
+            // The service continues from a monotonic timestamp if connectivity is lost.
+            _ = TrustedTimeService.Shared.SynchronizeAsync();
 
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
