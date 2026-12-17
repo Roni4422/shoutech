@@ -1421,7 +1421,7 @@ public class PosBuildTests
         foreach (var (code, name) in new[]
         {
             ("131", "Cash"), ("132", "Bank"), ("1201", "Receivable"), ("1203", "Inventory"),
-            ("2201", "Payable"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
+            ("2201", "Payable"), ("2205", "Output VAT"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
             ("402", "Purchases"), ("403", "Purchase Returns"),
             ("306", "Other Income"), ("518", "Miscellaneous Expenses"), ("1217", "POS Drawer Clearing")
         })

@@ -32,7 +32,10 @@ public sealed class GrpColT
         // Column 0 = reading start (right in Arabic RTL, left in LTR);
         // WPF Grid mirrors columns with FlowDirection, so no
         // language-specific layout code may exist.
-        Assert.Contains("<ColumnDefinition Width=\"360\"/>", xaml);
+        // Proportional columns so both shrink at the 660 minimum
+        // instead of clipping (screen-fit cap 684x384).
+        Assert.Contains("<ColumnDefinition Width=\"2*\"/>", xaml);
+        Assert.Contains("<ColumnDefinition Width=\"3*\"/>", xaml);
         Assert.Contains("GrpGroups\" Grid.Column=\"0\" Grid.Row=\"0\"", xaml);
         Assert.Contains("GrpMaterials\" Grid.Column=\"1\" Grid.Row=\"0\"", xaml);
         Assert.Contains("Grid.ColumnSpan=\"2\"", xaml);

@@ -2979,7 +2979,9 @@ namespace Kern.Tests
                     savedPolicy.PolicyVersion,
                     "approver-02");
 
-                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                // Policy changed after evaluation: cataloged AppError,
+                // allocation refused, no second allocation row.
+                await Assert.ThrowsAsync<AppError>(() =>
                     reconciliation.AllocateAsync(
                         CompanyCode, "S", paymentLedgerId, "PURCHASE", invoiceId, 1m, Actor));
                 Assert.Equal(1m, Scalar(connectionString,
