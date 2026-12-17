@@ -125,4 +125,20 @@ public sealed class GroupPromotionMathTests
         Assert.Contains("LoadPromotionEditor(groupId)", code);
     }
 
+    [Fact]
+    public void PosCheckout_RepricesCartImmediatelyBeforePromotionDiscountGate()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var source = File.ReadAllText(Path.Combine(
+            dir!.FullName, "app", "Views", "PosWin.cs"));
+        var checkout = source.IndexOf("private async void Checkout()", StringComparison.Ordinal);
+        Assert.True(checkout >= 0);
+        var reprice = source.IndexOf("RepriceCart();", checkout, StringComparison.Ordinal);
+        var gate = source.IndexOf("DiscountGateAsync()", checkout, StringComparison.Ordinal);
+        Assert.True(reprice > checkout && gate > reprice);
+    }
+
 }
