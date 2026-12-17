@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6f004f9975ff31fb473eed7c09c3b262af3e510b",
+  "generated_from_commit": "dd6e0db175a6b7730066bce4240982fb2de1e212",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2445,10 +2445,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 222932,
-      "lines": 4726,
-      "sha256": "0d43e02b53dfa43be200a38920030d9280d936ee77f02f68cbab6670b2304ab6",
-      "git_blob": "8f53eeeea6c4a9c2b7ffae5523eab020b4dfd3d2",
+      "bytes": 223035,
+      "lines": 4727,
+      "sha256": "da88e1dbb7d004f9f676a48d1abc3cf1e0c849e470784bf2501a3363d1a4639d",
+      "git_blob": "0b2994d52a826e6beb58f24e4d5624a84446399b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2725,10 +2725,10 @@
     },
     {
       "path": "app/Views/OrdWin.cs",
-      "bytes": 106714,
-      "lines": 2275,
-      "sha256": "5b79080b0363be369fdb3b4f482c7be14774b8c86a1b6fce44dacec9169d3c63",
-      "git_blob": "371d3136517f7b7411bc9f4d0f44795acdb2ec77",
+      "bytes": 106937,
+      "lines": 2278,
+      "sha256": "bf10e0a7071648f194fba212e5968c1febbf02da696b1d9aca26b9bafb06ab8f",
+      "git_blob": "985aa4871d302265f02ed6317eb7f94c0b7e1b3a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Sales / purchase order window (RS-5). Orders are commitment documents on the commercial-document engine (sales_documents / purchase_documents): they post no GL and no stock. Save/Post/Close/Cancel persist through OrderService; Convert creat"
@@ -2785,10 +2785,10 @@
     },
     {
       "path": "app/Views/PosReturnWin.cs",
-      "bytes": 26947,
+      "bytes": 27054,
       "lines": 503,
-      "sha256": "0ba27c1ef6bca43ade3d5e6d3b55cfb61b0c29757434815a217ad9d178249ada",
-      "git_blob": "2541b00bf73ac16663edc0d3b747028453d5e6b0",
+      "sha256": "25f5547d36a839d40bf2d3c742b02003480e226d875875d32befc35b92429f6c",
+      "git_blob": "14c1d4027cfc67e0a5b189d0d4248a7ead99d385",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS return window (Build POS 066): loads a posted POS bill by number, shows sold / already-returned / returnable per line, takes return quantities (validated against the original — POS-1006), and a refund split (cash / card; the remainder i"
@@ -2835,10 +2835,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 109485,
+      "bytes": 109592,
       "lines": 1850,
-      "sha256": "be5c06c11418e46d518fecb64ee7b550ba299925fdacf4aa5ed269cbc5606fba",
-      "git_blob": "ef1ef4055577d0bcfa69f57bc24cf776d6e87f6e",
+      "sha256": "8f8aefb43536c4a85c4153bfc16c764f4f613df5459b85df1c104b59beb59da0",
+      "git_blob": "fd20b63c441a71f56b7a0316d5c97dcf5e3d94a1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -2965,10 +2965,10 @@
     },
     {
       "path": "app/Views/PurRqW.cs",
-      "bytes": 30160,
-      "lines": 260,
-      "sha256": "5b0627f87e81b09d387031602c5f3652b36e6af48cf235cc58ddfe2f4d883608",
-      "git_blob": "fb8bdaf23c8afe92767cb534d1f7fe1311f0c463",
+      "bytes": 30274,
+      "lines": 261,
+      "sha256": "7eb4a410b756158b39b7b54282a97f4dddf3bf348a482d86726b67e0f15cee1c",
+      "git_blob": "8128f47682556908119a4b791b157b732253b5eb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Internal purchase request editor, sequential approvals, budget-checked submission, cancel/close lifecycle, and conversion to a linked purchase-order or request-for-quotation draft."
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 815198,
       "lines": 18883,
-      "sha256": "7ad606672e89ae839cc7ec94c337fa9b707d4ad4e945b1eefe5c1cbc37e0ac68",
-      "git_blob": "1e5b3992c43226195afa9d0c63e2a1adc617b615",
+      "sha256": "b9f0483d42c274d2e96650f70cefa6543be789e83a9b28c9a84d810246fdc589",
+      "git_blob": "cd6ac1785513f8158170d6634e7b94f1ee6fe645",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "dd97b8a0c0713c34583e47a99fbe3a693a5aa12e642e7dcf1f254bd408759c25",
-      "git_blob": "6e17d534690e4a484e5424dfa5c1edca85e2c39c",
+      "sha256": "6741315e1a87c5cc33b24ceb5d3447b0e326aa83ba5985cf7e4de71bd76c3353",
+      "git_blob": "6d99046176ce3abd469de843184a8a55ee8084b1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,8 +4717,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 282109,
       "lines": 1082,
-      "sha256": "b6e1070bccea7d9ff8e184323de6d9f8be3d374abf64c25c9251f15ba232c09c",
-      "git_blob": "13c0b26636999da665cb84e77895dba7cc4ee1e5",
+      "sha256": "8b2d7beeb86ed391c706fbf21badc677eaf8a0d1fa9c708bca2c89386b007513",
+      "git_blob": "484828442ee9d310adc429078c56a0ea3d34517c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4727,8 +4727,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436176,
       "lines": 14135,
-      "sha256": "05785c8255df6b38aaa9beca56bf4ac3569fe5f4dedc68c8286835c0c25bdaa9",
-      "git_blob": "568b8059cb5873177151bc5bd697134234d46286",
+      "sha256": "e5ed794956e92bbd181e66ddd7ee445c712cc912f3a7d11ebcff55982cb97cd2",
+      "git_blob": "5d9d1d022cc52dfe3f08576b02004f1e91aa37c3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
