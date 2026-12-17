@@ -132,6 +132,29 @@ public abstract class BaseWin : Window
     /// the key handled; Shift+F6 always keeps region cycling, and
     /// every non-till window keeps the Outlook F6 behaviour.</summary>
     protected virtual bool OnF6TotalKey() => false;
+    /// <summary>Confinement is inherited through the owner chain
+    /// (POS layout, 2026-12-17): a modal child opened from the
+    /// standalone till (material card, barcode printing, movement
+    /// report, customer card) is still inside the till session, so
+    /// its shell-escape chords and Options context item stay
+    /// swallowed exactly as on the till itself. Owner is assigned
+    /// after construction, so this is evaluated at event time.</summary>
+    protected bool EffectiveShellConfined
+    {
+        get
+        {
+            for (Window? window = this; window is BaseWin baseWin; window = window.Owner)
+                if (baseWin.ShellShortcutsConfined)
+                    return true;
+            return false;
+        }
+    }
+
+    /// <summary>F6 region cycling (Microsoft phase). A window whose
+    /// F6 has a stronger domain meaning (the POS Total key,
+    /// 2026-12-17) opts out here so the central handler does not
+    /// swallow the key before the window's own handler runs.</summary>
+    protected virtual bool RegionCycleKeyEnabled => true;
 
     protected BaseWin()
     {
@@ -294,7 +317,7 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 OpenWindowSearch();
             }
-            else if (key == Key.F6 && !ctrl && !alt)
+            else if (key == Key.F6 && !ctrl && !alt && RegionCycleKeyEnabled)
             {
                 // Till windows claim plain F6 as Total/payment
                 // (OnF6TotalKey); otherwise Outlook/Windows region
@@ -314,7 +337,11 @@ public abstract class BaseWin : Window
             else if (alt && key == Key.X)
             {
                 e.Handled = true;
-                (WpfApp.Current.MainWindow as Window)?.Close();
+                // A modal child of the standalone till must not
+                // close the session window behind it; on the till
+                // itself Alt+X still closes back to login.
+                if (!EffectiveShellConfined || ShellShortcutsConfined)
+                    (WpfApp.Current.MainWindow as Window)?.Close();
             }
             else if (key == Key.F3 && !shift && !ctrl && !alt)
             {
@@ -324,7 +351,7 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 OpenWindowSearch();
             }
-            else if (ShellShortcutsConfined
+            else if (EffectiveShellConfined
                      && ((shift && key == Key.F3) || key == Key.F11
                          || key == Key.F5 || key == Key.F7))
             {
@@ -462,7 +489,7 @@ public abstract class BaseWin : Window
                 AddSeparator();
             }
             Add("Common.Search", OpenWindowSearch);
-            if (this is not OptWin && !ShellShortcutsConfined)
+            if (this is not OptWin && !EffectiveShellConfined)
                 Add("Options.Title", () => new OptWin { Owner = this }.ShowDialog());
             if (this is not HelpWin && AppHost.Permissions.Has(PermCat.Help.View))
                 Add("Menu.Help", () => new HelpWin(HelpTopicKey) { Owner = this }.ShowDialog());

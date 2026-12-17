@@ -308,6 +308,15 @@ public sealed class PosTerminalTouch
     public int ProductButtonHeight { get; set; } = 96;
     public bool ShowProductImages { get; set; } = true;
     public bool ShowProductStock { get; set; } = true;
+    /// <summary>Touch product strip enabled at this point
+    /// (migration 191); off = scan/keyboard selling only.</summary>
+    public bool TouchEnabled { get; set; } = true;
+    /// <summary>Group headings over the touch strip materials.</summary>
+    public bool ShowMaterialGroups { get; set; }
+    /// <summary>POS-fields visibility (migration 191).</summary>
+    public bool ShowCustomerField { get; set; } = true;
+    public bool ShowRepField { get; set; } = true;
+    public bool ShowDiscountField { get; set; } = true;
 }
 
 /// <summary>One denomination row of a cash count (migration 138):
@@ -414,6 +423,11 @@ public sealed class PosProduct
     public string? ImagePath { get; set; }
     public bool HasBatch { get; set; }
     public bool HasSerial { get; set; }
+    /// <summary>Service / non-stock material (is_service): sellable
+    /// at the till, never stock. Drives the POS service screen.</summary>
+    public bool IsService { get; set; }
+    /// <summary>Material group code for touch-strip grouping.</summary>
+    public string? GroupCode { get; set; }
     public decimal OnHandQty { get; set; }
     public decimal ReservedQty { get; set; }
     public decimal SellableQty => Math.Max(0m, OnHandQty - ReservedQty);

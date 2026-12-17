@@ -47,11 +47,15 @@ public sealed class PosInfoT
     {
         var baseWin = Read("app", "Views", "BaseWin.cs");
         Assert.Contains("ShellShortcutsConfined", baseWin);
-        Assert.Contains("!ShellShortcutsConfined", baseWin);
+        // Confinement is inherited through the owner chain, so
+        // modal children of the standalone till stay confined too
+        // (POS layout 2026-12-17).
+        Assert.Contains("EffectiveShellConfined", baseWin);
+        Assert.Contains("!EffectiveShellConfined", baseWin);
         var pos = Read("app", "Views", "PosWin.cs");
         Assert.Contains("ShellShortcutsConfined => _standalone", pos);
-        // Side panel: only the shortcut note scrolls; totals and
-        // the checkout rail stay pinned (no whole-rail ScrollViewer).
+        // Bottom zone: only the task-rail note scrolls; totals
+        // stay pinned in the fixed bottom row.
         Assert.Contains("noteScroll", pos);
         Assert.DoesNotContain("summary.Child = new ScrollViewer", pos);
         // One hotkey hint line, not the duplicated pair.

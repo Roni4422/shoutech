@@ -374,14 +374,15 @@ public sealed class PosReturnWin : BaseWin
             _exchangeKey = null;
             _originalTenders = await service.GetTendersForDocAsync(CurrentCompanyCode, _original.DocId, "POS");
             // The exchange's new sale follows the terminal's bound
-            // sales document kind (P4): SAL terminals exchange into a
-            // sales invoice, others into a POS sale.
+            // exchange document kind (migration 190), falling back
+            // to its sales kind: SAL exchanges into a sales invoice,
+            // others into a POS sale.
             _exchangeKind = InvDocKind.PosSale;
             if (_sessionId is { } sessionId)
             {
                 var session = await service.GetSessionAsync(CurrentCompanyCode, sessionId);
                 var terminal = session is null ? null : PosTermRepo.FindByCode(session.TerminalCode);
-                if (string.Equals(terminal?.SalesDocKind, "SAL", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(terminal?.ExchangeDocKind ?? terminal?.SalesDocKind, "SAL", StringComparison.OrdinalIgnoreCase))
                     _exchangeKind = InvDocKind.SalesInvoice;
             }
             _rows.Clear();

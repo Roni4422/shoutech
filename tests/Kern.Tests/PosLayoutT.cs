@@ -1,0 +1,201 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using Xunit;
+
+namespace Kern.Tests;
+
+/// <summary>POS layout guards (owner screenshot structure,
+/// 2026-12-17): two-column command panel + bottom command stack
+/// wired to real actions, keypad payment entry, totals pinned in
+/// a fixed bottom zone, sensitive commands permission-gated,
+/// F6 = Total, standalone confinement inherited by modal
+/// children, and the K-Net/card tender + drawer-permission seeds
+/// present in both migration bundles.</summary>
+public sealed class PosLayoutT
+{
+    [Fact]
+    public void SideAndBottomCommandsAreWired()
+    {
+        var pos = Read("app", "Views", "PosWin.cs");
+        foreach (var handler in new[]
+        {
+            "InvoiceDiscountCmd", "CancelInvoiceCmd", "OpenReturn",
+            "OpenDrawerCmd", "AddCustomerCmd", "PrintPreviousCmd",
+            "InfoWindowCmd", "SwitchUserCmd", "PriceCheckCmd",
+            "EditQtyCmd", "ServiceScreenCmd", "AdvancedSearchCmd",
+            "CloseCashboxCmd", "PrintBarcodeCmd", "MaterialMovementCmd",
+            "MaterialCardCmd", "ChooseCustomerCmd", "ChooseRepCmd",
+            "SwitchMaterialCmd", "GiftInvoiceCmd", "CancelMaterialCmd",
+            "ProtectionScreenCmd", "ClassCardCmd", "ApplyDiscountPercent",
+            "RefreshCustomerMetaAsync"
+        })
+            Assert.Contains(handler, pos);
+        // Table structure: # / code / material / qty / unit / price / total.
+        Assert.Contains("nameof(PosLine.LineNo)", pos);
+        Assert.Contains("nameof(PosLine.Unit)", pos);
+        // Header invoice number previews without allocating.
+        Assert.Contains("InvRepo.PreviewDocNo", pos);
+        // Keypad + tendered amount flow into checkout.
+        Assert.Contains("KeypadPress", pos);
+        Assert.Contains("initialCashTendered", pos);
+        // Gift print shares the checkout document construction.
+        Assert.Contains("BuildCurrentDoc", pos);
+        Assert.Contains("PrintGiftReceipt", pos);
+    }
+
+    [Fact]
+    public void SensitiveCommandsArePermissionGated()
+    {
+        var pos = Read("app", "Views", "PosWin.cs");
+        Assert.Contains("PermCat.Pos.DrawerOpen", pos);
+        Assert.Contains("PermCat.Pos.SessionClose", pos);
+        Assert.Contains("PermCat.Pos.InvoiceDelete", pos);
+        Assert.Contains("PermCat.Pos.InvoiceCorrect", pos);
+        Assert.Contains("PermCat.Pos.ItemDelete", pos);
+        Assert.Contains("PermCat.Pos.QuantityOverride", pos);
+        Assert.Contains("PermCat.Customers.Create", pos);
+        // Delete key and Ctrl+/- go through the same gates as the
+        // buttons (no ungated neighbour path).
+        Assert.Contains("CancelMaterialCmd(); e.Handled = true;", pos);
+    }
+
+    [Fact]
+    public void F6IsTotalAndConfinementIsInherited()
+    {
+        var pos = Read("app", "Views", "PosWin.cs");
+        Assert.Contains("RegionCycleKeyEnabled => false", pos);
+        Assert.Contains("e.Key == Key.F6", pos);
+        Assert.Contains("ShellShortcutsConfined => _standalone", pos);
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("EffectiveShellConfined", baseWin);
+        Assert.Contains("window.Owner", baseWin);
+        Assert.Contains("RegionCycleKeyEnabled", baseWin);
+    }
+
+    [Fact]
+    public void LayoutKeysExistInAllFourLanguages()
+    {
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            using var doc = JsonDocument.Parse(
+                Read("app", "Resources", "Lang", lang + ".json"));
+            var pos = doc.RootElement.GetProperty("POS");
+            foreach (var key in new[]
+            {
+                "InvoiceNo", "CmdInvoiceDiscount", "CmdCancelInvoice",
+                "CmdOpenDrawer", "CmdCloseCashbox", "CmdChooseCustomer",
+                "CmdGiftInvoice", "CmdCancelMaterial", "TotalQty",
+                "LineDiscount", "LinesTotal", "Tendered", "TotalF6",
+                "SelectCustomerPrompt", "GiftReceiptTitle",
+                "CmdProtectionScreen", "CmdClassCard", "Balance"
+            })
+                Assert.True(pos.TryGetProperty(key, out _),
+                    $"{lang}.json POS.{key} missing");
+        }
+    }
+
+    [Fact]
+    public void Migration189SeedsTendersAndDrawerPermissionBothProviders()
+    {
+        foreach (var provider in new[] { "sqlite", "postgresql" })
+        {
+            var bundle = Read("dba", "mig", provider, "pos_tax.sql");
+            Assert.Contains("189_pos_layout_tenders_drawer.sql", bundle);
+            Assert.Contains("'KNET'", bundle);
+            Assert.Contains("'CARD'", bundle);
+            Assert.Contains("POS.DRAWER.OPEN", bundle);
+        }
+        var permissions = Read("app", "SvcApp", "Permissions.cs");
+        Assert.Contains("DrawerOpen = \"POS.DRAWER.OPEN\"", permissions);
+    }
+
+    [Fact]
+    public void GiftReceiptSuppressesPrices()
+    {
+        var prn = Read("app", "SvcApp", "InvPrn.cs");
+        Assert.Contains("PrintGiftReceipt", prn);
+        Assert.Contains("gift: true", prn);
+        Assert.Contains("GiftReceiptNote", prn);
+    }
+
+    [Fact]
+    public void SearchWindowsShowBalanceAndPrice()
+    {
+        // Material partial search: live stock balance + retail price.
+        var ser = Read("app", "Views", "SerWin.xaml.cs");
+        Assert.Contains("StockBalanceMap", ser);
+        Assert.Contains("\"Balance\"", ser);
+        Assert.Contains("PriceRetail", ser);
+        // Customer partial search: ledger balance + points + price tier.
+        var party = Read("app", "Views", "PtySrW.cs");
+        Assert.Contains("PartyBalanceMap", party);
+        Assert.Contains("PartyRow.Balance", party);
+        Assert.Contains("PartyRow.Points", party);
+        Assert.Contains("PriceTier", party);
+        // Protection screen verifies through the real login path.
+        var pos = Read("app", "Views", "PosWin.cs");
+        Assert.Contains("AppHost.Auth.LoginAsync(CurrentUserId", pos);
+        Assert.Contains("PosLoyaltyMath.EarnFor", pos);
+    }
+
+    [Fact]
+    public void TerminalDefinitionCoversLegibleVideoFields()
+    {
+        // Tabs: point options / tasks / buying & pricing; fields:
+        // sales/returns/exchange invoices, cashbox + closing
+        // account, currency, customer group, touch/protection,
+        // print (owner definition-window video, legible only).
+        var win = Read("app", "Views", "PosTermWin.cs");
+        foreach (var field in new[]
+        {
+            "PosTerm.TabOptions", "PosTerm.TabTasks", "PosTerm.TabBuyingPricing",
+            "PosTerm.SalesDocKind", "PosTerm.ReturnDocKind", "PosTerm.ExchangeDocKind",
+            "PosTerm.CashAccount", "PosTerm.ClosingAccount", "PosTerm.Currency",
+            "PosTerm.CustomerGroup", "PosTerm.TouchButtonWidth",
+            "PosTerm.ProtectionEnabled", "PosTerm.ProtectionAutoLock",
+            "PosTerm.Printer", "PosTerm.SaleDesign"
+        })
+            Assert.Contains(field, win);
+        var repo = Read("app", "SvcApp", "PosTermRepo.cs");
+        Assert.Contains("return_doc_kind", repo);
+        Assert.Contains("exchange_doc_kind", repo);
+        Assert.Contains("protection_enabled", repo);
+        foreach (var provider in new[] { "sqlite", "postgresql" })
+        {
+            var bundle = Read("dba", "mig", provider, "pos_tax.sql");
+            Assert.Contains("190_pos_term_return_exchange_protection.sql", bundle);
+            Assert.Contains("191_pos_term_touch_fields_materials.sql", bundle);
+        }
+        // Consumption: exchange kind in the return window,
+        // protection options at the till.
+        Assert.Contains("ExchangeDocKind ?? terminal?.SalesDocKind",
+            Read("app", "Views", "PosReturnWin.cs"));
+        var pos = Read("app", "Views", "PosWin.cs");
+        Assert.Contains("_protectionAutoLockMinutes", pos);
+        Assert.Contains("ProtectionEnabled", pos);
+        // Touch enable / groups / POS fields / customized
+        // materials / design button / New-Edit-Delete.
+        foreach (var field in new[]
+        {
+            "PosTerm.PatternList", "PosTerm.TouchEnabled",
+            "PosTerm.ShowMaterialGroups", "PosTerm.CustomizeMaterials",
+            "PosTerm.PosFields", "PosTerm.PosInvoiceDesign", "Common.Edit"
+        })
+            Assert.Contains(field, win);
+        Assert.Contains("LoadTerminalMaterials", repo);
+        Assert.Contains("SaveTerminalMaterials", repo);
+        Assert.Contains("_touch.TouchEnabled", pos);
+        Assert.Contains("_touch.ShowMaterialGroups", pos);
+        Assert.Contains("_assignedMaterials", pos);
+    }
+
+    private static string Read(params string[] parts)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        var root = dir?.FullName ?? throw new InvalidOperationException("repo root not found");
+        return File.ReadAllText(Path.Combine(root, Path.Combine(parts)));
+    }
+}

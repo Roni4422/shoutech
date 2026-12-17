@@ -56,6 +56,7 @@ public sealed class PosCheckoutWin : BaseWin
     private PosSettings _settings = new();
     private decimal _loyaltyBalance;
     private string _defaultTender = "Cash";
+    private readonly decimal? _initialCashTendered;
     private readonly TextBlock _change = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), FontWeight = FontWeights.Bold };
     private readonly TextBlock _remaining = new();
     private readonly Button _complete = new();
@@ -66,7 +67,7 @@ public sealed class PosCheckoutWin : BaseWin
     public decimal ChangeDue { get; private set; }
 
     public PosCheckoutWin(InvDoc doc, Guid? sessionId, string? sessionNo, string defaultTender,
-        PosDiscountApproval? discountApproval = null)
+        PosDiscountApproval? discountApproval = null, decimal? initialCashTendered = null)
     {
         _doc = doc ?? throw new ArgumentNullException(nameof(doc));
         _sessionId = sessionId;
@@ -85,6 +86,7 @@ public sealed class PosCheckoutWin : BaseWin
         _defaultTender = defaultTender;
         _allocator = new PosSplitAllocator(doc.GrandTotal,
             PosTenderMath.DecimalsForCurrency(doc.CurrencyCode), doc.PartyId is not null);
+        _initialCashTendered = initialCashTendered;
         BuildUi();
         _complete.IsEnabled = false;
         Loaded += async (_, _) => await LoadCheckoutDataAsync();
@@ -451,6 +453,10 @@ public sealed class PosCheckoutWin : BaseWin
         // Nothing is pre-allocated: the amount box carries the full
         // total, so one press on the default method settles the bill,
         // while typing a part amount and pressing methods splits it.
+        // Cash handed over at the till (layout keypad tendered box)
+        // carries into the cash-given field so change is computed.
+        if (_initialCashTendered is > 0)
+            _cashTendered.Text = Money(_initialCashTendered.Value);
         _allocateAmount.Text = Money(_doc.GrandTotal);
         _allocateAmount.Focus();
         _allocateAmount.SelectAll();

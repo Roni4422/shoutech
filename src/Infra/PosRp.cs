@@ -700,7 +700,8 @@ public sealed class PosRepository : IPosRepository
                    COALESCE((SELECT SUM(sb.reserved_qty) FROM material_stock_balances sb
                        WHERE sb.company_id = materials.company_id AND sb.material_id = materials.material_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
-                         AND {activeStockBalance}), 0)
+                         AND {activeStockBalance}), 0),
+                   COALESCE(is_service, 0), group_code
             FROM materials
             WHERE company_id = @company AND {deleted}
             """ + (text.Length == 0 ? string.Empty : $" AND ({predicates})") + $"""
@@ -730,7 +731,9 @@ public sealed class PosRepository : IPosRepository
                 HasBatch = ReadBoolValue(reader.GetValue(7)),
                 HasSerial = ReadBoolValue(reader.GetValue(8)),
                 OnHandQty = ReadDecimal(reader, 9),
-                ReservedQty = ReadDecimal(reader, 10)
+                ReservedQty = ReadDecimal(reader, 10),
+                IsService = ReadBoolValue(reader.GetValue(11)),
+                GroupCode = ReadString(reader, 12)
             });
         return result;
     }
@@ -1337,7 +1340,8 @@ public sealed class PosRepository : IPosRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT product_button_width, product_button_height, show_product_images, show_product_stock
+            SELECT product_button_width, product_button_height, show_product_images, show_product_stock,
+                   touch_enabled, show_material_groups, show_customer_field, show_rep_field, show_discount_field
             FROM pos_terminal_touch WHERE company_id = @company AND terminal_code = @terminal AND {NotDeleted}
             """);
         Add(command, "@company", companyId.Trim());
@@ -1348,6 +1352,11 @@ public sealed class PosRepository : IPosRepository
         touch.ProductButtonHeight = reader.IsDBNull(1) ? 96 : Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture);
         touch.ShowProductImages = reader.IsDBNull(2) || ReadBool(reader, 2);
         touch.ShowProductStock = reader.IsDBNull(3) || ReadBool(reader, 3);
+        touch.TouchEnabled = reader.IsDBNull(4) || ReadBool(reader, 4);
+        touch.ShowMaterialGroups = !reader.IsDBNull(5) && ReadBool(reader, 5);
+        touch.ShowCustomerField = reader.IsDBNull(6) || ReadBool(reader, 6);
+        touch.ShowRepField = reader.IsDBNull(7) || ReadBool(reader, 7);
+        touch.ShowDiscountField = reader.IsDBNull(8) || ReadBool(reader, 8);
         return touch;
     }
 
@@ -1365,23 +1374,36 @@ public sealed class PosRepository : IPosRepository
             await ExecAsync(connection, null, $"""
                 UPDATE pos_terminal_touch SET product_button_width = @w, product_button_height = @h,
                     show_product_images = @images, show_product_stock = @stock,
+                    touch_enabled = @touchEnabled, show_material_groups = @groups,
+                    show_customer_field = @showCustomer, show_rep_field = @showRep,
+                    show_discount_field = @showDiscount,
                     updated_by = @user, updated_at = {NowExpr}
                 WHERE company_id = @company AND terminal_code = @terminal
                 """,
                 ("@w", touch.ProductButtonWidth), ("@h", touch.ProductButtonHeight),
                 ("@images", Bool(touch.ShowProductImages)), ("@stock", Bool(touch.ShowProductStock)),
+                ("@touchEnabled", Bool(touch.TouchEnabled)), ("@groups", Bool(touch.ShowMaterialGroups)),
+                ("@showCustomer", Bool(touch.ShowCustomerField)), ("@showRep", Bool(touch.ShowRepField)),
+                ("@showDiscount", Bool(touch.ShowDiscountField)),
                 ("@user", userId), ("@company", companyId.Trim()), ("@terminal", touch.TerminalCode.Trim())).ConfigureAwait(false);
         else
             await ExecAsync(connection, null, $"""
                 INSERT INTO pos_terminal_touch
                     (id, company_id, terminal_code, product_button_width, product_button_height,
-                     show_product_images, show_product_stock, created_by, updated_by, updated_at)
-                VALUES (@id, @company, @terminal, @w, @h, @images, @stock, @user, @user, {NowExpr})
+                     show_product_images, show_product_stock, touch_enabled, show_material_groups,
+                     show_customer_field, show_rep_field, show_discount_field,
+                     created_by, updated_by, updated_at)
+                VALUES (@id, @company, @terminal, @w, @h, @images, @stock, @touchEnabled, @groups,
+                        @showCustomer, @showRep, @showDiscount, @user, @user, {NowExpr})
                 """,
                 ("@id", (object)FormatGuid(Guid.NewGuid())), ("@company", companyId.Trim()),
                 ("@terminal", touch.TerminalCode.Trim()), ("@w", touch.ProductButtonWidth),
                 ("@h", touch.ProductButtonHeight), ("@images", Bool(touch.ShowProductImages)),
-                ("@stock", Bool(touch.ShowProductStock)), ("@user", userId)).ConfigureAwait(false);
+                ("@stock", Bool(touch.ShowProductStock)),
+                ("@touchEnabled", Bool(touch.TouchEnabled)), ("@groups", Bool(touch.ShowMaterialGroups)),
+                ("@showCustomer", Bool(touch.ShowCustomerField)), ("@showRep", Bool(touch.ShowRepField)),
+                ("@showDiscount", Bool(touch.ShowDiscountField)),
+                ("@user", userId)).ConfigureAwait(false);
     }
 
     private async Task<PosZReport> BuildZReportAsync(DbConnection connection, DbTransaction? transaction, string companyId, Guid sessionId)

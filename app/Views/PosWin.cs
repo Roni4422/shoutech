@@ -41,12 +41,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // BaseWin swallows the shell-escape shortcuts/context items.
     protected override bool ShellShortcutsConfined => _standalone;
 
-    // F6 Total (video till pattern): opens the split-payment
-    // window, exactly like the Total/checkout button and F12.
-    protected override bool OnF6TotalKey() { Checkout(); return true; }
-
-    private bool _discountIsPercent;
-    private readonly Button _discountPercentToggle = new() { Content = "%", Width = 36, Height = 32 };
+    // F6 Total (video till pattern) is handled in this window's
+    // PreviewKeyDown (it must win over configured payment
+    // shortcuts) and RegionCycleKeyEnabled is off below, so the
+    // BaseWin F6 handler never double-fires Checkout.
     private static readonly Brush Ink = ShouTech.App.Services.VisuId.ResolveBrushResource("PosInkBrush", "#172B3A");
     private static readonly Brush Muted = ShouTech.App.Services.VisuId.ResolveBrushResource("PosMutedBrush", "#687985");
     private static readonly Brush Teal = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTealBrush", "#087F8C");
@@ -93,7 +91,6 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private readonly TextBox _customerCode = new() { MinWidth = 110, Height = 34 };
     private readonly TextBlock _customerName = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, TextWrapping = TextWrapping.Wrap };
     private readonly TextBox _billDiscount = new() { Text = "0", Width = 90, Height = 32 };
-    private readonly TextBlock _discountLabel = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(13), Foreground = Muted };
     private readonly WrapPanel _productStrip = new() { Orientation = Orientation.Horizontal };
     private readonly Border _productCard = new() { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(10), Margin = new Thickness(0, 0, 0, 14), Visibility = Visibility.Collapsed, MaxHeight = 190 };
     private char? _shortcutCommand;
@@ -116,6 +113,38 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private bool _draftReady;
     private bool _draftSaveFailed;
     private bool _draftPersisted;
+    // POS layout (2026-12-17) surface state.
+    private readonly TextBlock _companyPos = new();
+    private readonly TextBlock _invoiceNo = new();
+    private readonly TextBlock _totalQty = new();
+    private readonly TextBlock _lineDiscountTotal = new();
+    private readonly TextBlock _linesTotal = new();
+    private readonly TextBlock _customerPrompt = new();
+    private readonly TextBlock _currencyRate = new();
+    private readonly TextBlock _repLabel = new();
+    private readonly TextBox _tenderBox = new();
+    private readonly TextBlock _changePreview = new();
+    private Button _totalButton = new();
+    private TextBox? _keypadTarget;
+    private string _salesRepName = string.Empty;
+    private readonly TextBlock _customerMeta = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), FontWeight = FontWeights.Bold, Foreground = Teal, TextWrapping = TextWrapping.Wrap };
+    private ShouTech.Domain.Entities.PosSettings _settings = new();
+    private decimal _pointsBalance;
+    private decimal _customerBalance;
+    private bool _protectionEnabled = true;
+    private int _protectionAutoLockMinutes;
+    private bool _protectionRaised;
+    private DateTime _lastActivity = DateTime.Now;
+    private Button? _protectionButton;
+    private Grid? _customerRow;
+    private DockPanel? _discountRow;
+    private Button? _chooseRepButton;
+    private List<string> _assignedMaterials = new();
+    private long? _lastPostedDocId;
+
+    // F6 is the till Total key (owner screenshot), not region
+    // cycling; BaseWin leaves the key to this window.
+    protected override bool RegionCycleKeyEnabled => false;
 
 
     public PosWin(bool standalone = false, string? terminalCode = null)
@@ -150,7 +179,15 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _draftReady = true;
             _scan.Focus();
         };
-        _clockTimer.Tick += (_, _) => _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+        PreviewKeyDown += (_, _) => _lastActivity = DateTime.Now;
+        PreviewMouseDown += (_, _) => _lastActivity = DateTime.Now;
+        _clockTimer.Tick += (_, _) =>
+        {
+            _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+            if (_protectionEnabled && _protectionAutoLockMinutes > 0 && !_protectionRaised
+                && DateTime.Now - _lastActivity >= TimeSpan.FromMinutes(_protectionAutoLockMinutes))
+                ProtectionScreenCmd();
+        };
         _clockTimer.Start();
         Closed += (_, _) => _clockTimer.Stop();
     }
@@ -220,6 +257,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             return;
         }
 
+        // F6 is the Total key: it wins over a configured payment
+        // shortcut on F6 (the seeded Cash F6 predates the Total
+        // key; reassign it in payment methods if wanted).
+        if (e.Key == Key.F6 && Keyboard.Modifiers == ModifierKeys.None)
+        { Checkout(); e.Handled = true; return; }
+
         // Configured shortcuts (L6 tasks, L7 payment methods) win
         // over the built-in keys, except the reserved F1/F2/F9/F12
         // handled by BaseWin and below.
@@ -267,7 +310,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         if ((e.Key == Key.Multiply || (e.Key == Key.D8 && Keyboard.Modifiers == ModifierKeys.Shift)) && _grid.SelectedItem is PosLine)
         {
-            StartShortcutCommand('*'); e.Handled = true; return;
+            EditQtyCmd(); e.Handled = true; return;
         }
         if ((e.Key == Key.Add || e.Key == Key.OemPlus && Keyboard.Modifiers == ModifierKeys.Shift) && _grid.SelectedItem is PosLine)
         {
@@ -275,116 +318,209 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
 
         if (e.Key == Key.F2) { _scan.Focus(); _scan.SelectAll(); e.Handled = true; }
-        else if (e.Key == Key.Delete && _grid.SelectedItem is PosLine selected)
-        { _cart.Remove(selected); UpdateTotals(); e.Handled = true; }
+        else if (e.Key == Key.Delete && _grid.SelectedItem is PosLine)
+        { CancelMaterialCmd(); e.Handled = true; }
         else if (e.Key == Key.Escape && _cart.Count > 0)
-        {
-            if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
-            { _cart.Clear(); _cartKey = PosPosting.NewIdempotencyKey(); UpdateTotals(); }
-            e.Handled = true;
-        }
+        { ClearSale(); e.Handled = true; }
         else if (e.Key == Key.F12) { Checkout(); e.Handled = true; }
         else if (e.Key == Key.Add && Keyboard.Modifiers == ModifierKeys.Control) { ChangeSelectedQty(1); e.Handled = true; }
         else if (e.Key == Key.Subtract && Keyboard.Modifiers == ModifierKeys.Control) { ChangeSelectedQty(-1); e.Handled = true; }
     }
 
+    // POS layout (owner screenshot reference, 2026-12-17): the
+    // till follows the classic two-command-column structure —
+    // header (company-POS + invoice number), material table with
+    // the two-column command panel at the reading start (right in
+    // Arabic, mirrored in LTR by the whole-window FlowDirection),
+    // and a fixed bottom zone (command stack, customer/payment,
+    // numeric keypad, totals) that never scrolls away. Identity is
+    // ShouTech's own: central Win11 Fluent/Mica styles and the
+    // blue-gray slate POS brushes, no benchmark branding/colours.
+    private readonly List<Action> _localizedActions = new();
+
+    private TextBlock Lbl(string key, string fallback, double size = 13,
+        bool bold = false, Brush? brush = null)
+    {
+        var block = new TextBlock
+        {
+            Text = Local(key, fallback),
+            FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(size),
+            FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
+            Foreground = brush ?? Ink,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _localizedActions.Add(() => block.Text = Local(key, fallback));
+        return block;
+    }
+
+    private Button CmdButton(string key, string fallback, Action handler,
+        bool sensitive = false, double height = 44)
+    {
+        var button = MakeButton(Local(key, fallback),
+            sensitive
+                ? ShouTech.App.Services.VisuId.ResolveBrushResource("PosClearBackgroundBrush", "#FFF0F0")
+                : ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"),
+            sensitive
+                ? ShouTech.App.Services.VisuId.ResolveBrushResource("PosClearForegroundBrush", "#A33232")
+                : Ink,
+            double.NaN, height);
+        button.HorizontalAlignment = HorizontalAlignment.Stretch;
+        button.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(13);
+        button.Padding = new Thickness(6, 4, 6, 4);
+        button.Click += (_, _) => handler();
+        _localizedActions.Add(() => button.Content = Local(key, fallback));
+        return button;
+    }
+
     private void BuildUi()
     {
-        var root = new Grid { Margin = new Thickness(18) };
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var root = new Grid { Margin = new Thickness(12) };
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // header
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // product strip
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // table + side commands
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // bottom zone (totals always visible)
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // task rail + status
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // status bar
 
-        // Header: brand, clear instructions, and barcode-first workflow.
-        var header = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(18), Margin = new Thickness(0, 0, 0, 14) };
+        // ---- Header: brand, company-POS, invoice number, session;
+        // second row is the barcode-first scan entry.
+        var header = new Border { Background = Ink, BorderBrush = Ink, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10) };
+        var headerLayout = new StackPanel();
         var headerGrid = new Grid();
-        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // Step 12: brand sizes to content so the scan field keeps room at the minimum width
+        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var brand = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        brand.Children.Add(new TextBlock { Text = "SHOUTECH", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(22), FontWeight = FontWeights.ExtraBold, Foreground = Ink });
-        brand.Children.Add(new TextBlock { Text = "POINT OF SALE", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal, Margin = new Thickness(1, 1, 0, 0) });
+        brand.Children.Add(new TextBlock { Text = "SHOUTECH", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18), FontWeight = FontWeights.ExtraBold, Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF") });
+        brand.Children.Add(new TextBlock { Text = "POINT OF SALE", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(10), FontWeight = FontWeights.Bold, Foreground = Teal, Margin = new Thickness(1, 1, 0, 0) });
         Grid.SetColumn(brand, 0); headerGrid.Children.Add(brand);
+
+        _companyPos.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20);
+        _companyPos.FontWeight = FontWeights.Bold;
+        _companyPos.Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF");
+        _companyPos.HorizontalAlignment = HorizontalAlignment.Center;
+        _companyPos.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(_companyPos, 1); headerGrid.Children.Add(_companyPos);
+
+        var invoiceBox = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        FlowAlign.End(invoiceBox);
+        var invoiceRow = new StackPanel { Orientation = Orientation.Horizontal };
+        invoiceRow.Children.Add(Lbl("InvoiceNo", "Invoice no", 13, bold: true, brush: ShouTech.App.Services.VisuId.ResolveBrushResource("PosTotalLabelBrush", "#B9D4DC")));
+        _invoiceNo.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18);
+        _invoiceNo.FontWeight = FontWeights.Bold;
+        _invoiceNo.Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF");
+        _invoiceNo.Margin = new Thickness(8, 0, 0, 0);
+        invoiceRow.Children.Add(_invoiceNo);
+        invoiceBox.Children.Add(invoiceRow);
+        FlowAlign.End(_sessionLabel);
+        _sessionLabel.Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTotalLabelBrush", "#B9D4DC");
+        invoiceBox.Children.Add(_sessionLabel);
+        Grid.SetColumn(invoiceBox, 2); headerGrid.Children.Add(invoiceBox);
+        headerLayout.Children.Add(headerGrid);
 
         _scan.ToolTip = Local("ScanTip", "Scan barcode or enter item code or name, then press Enter (F2 to focus). Tip: 3*code adds 3 at once");
         _scan.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AddScannedItem(); e.Handled = true; } };
-        var scanPanel = new Grid { VerticalAlignment = VerticalAlignment.Center };
+        TrackKeypadTarget(_scan);
+        var scanPanel = new Grid { Margin = new Thickness(0, 8, 0, 0) };
         scanPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        scanPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         scanPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         scanPanel.Children.Add(_scan);
         var add = MakeButton("Add item", Teal, ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF"), 112, 48);
         add.Margin = new Thickness(8, 0, 0, 0); add.Click += (_, _) => AddScannedItem(); Grid.SetColumn(add, 1); scanPanel.Children.Add(add);
-        Grid.SetColumn(scanPanel, 1); headerGrid.Children.Add(scanPanel);
-
-        var shortcut = new StackPanel { Margin = new Thickness(18, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        FlowAlign.End(shortcut);
-        FlowAlign.End(_sessionLabel);
-        shortcut.Children.Add(_sessionLabel);
+        var ready = new StackPanel { Margin = new Thickness(16, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         var readyLabel = new TextBlock { Text = "READY TO SCAN", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal };
         FlowAlign.End(readyLabel);
-        shortcut.Children.Add(readyLabel);
-        shortcut.Children.Add(new TextBlock { Text = "F2 Scan   ·   3*code = qty 3   ·   F12 Checkout", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, Margin = new Thickness(0, 5, 0, 0) });
-        // Basic Close lives in the bottom status bar (layout rule:
-        // action buttons at the bottom); standalone mode's
-        // unfinished-sale confirmation still runs on Closing.
-        _closeButton.Content = T("Common.Close");
-        _closeButton.Tag = "POS.CloseButton";
-        _closeButton.MinWidth = 90;
-        _closeButton.Height = 34;
-        _closeButton.Margin = new Thickness(12, 0, 0, 0);
-        _closeButton.Click += (_, _) => Close();
-        Grid.SetColumn(shortcut, 2); headerGrid.Children.Add(shortcut);
-        header.Child = headerGrid; Grid.SetRow(header, 0); root.Children.Add(header);
+        ready.Children.Add(readyLabel);
+        ready.Children.Add(new TextBlock { Text = "F2 Scan   ·   3*code = qty 3   ·   F6 Total   ·   F12 Checkout", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTotalLabelBrush", "#B9D4DC"), Margin = new Thickness(0, 4, 0, 0) });
+        Grid.SetColumn(ready, 2); scanPanel.Children.Add(ready);
+        headerLayout.Children.Add(scanPanel);
+        header.Child = headerLayout; Grid.SetRow(header, 0); root.Children.Add(header);
 
-        // Touch product strip (Build POS 066): product buttons built
-        // from the materials' own data; shown for browsing and for
-        // name-search results, hidden while scanning.
+        // Touch product strip: product buttons built from the
+        // materials' own data; shown for browsing, name-search
+        // results and the service screen, hidden while scanning.
         _productCard.Child = new ScrollViewer { Content = _productStrip, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         Grid.SetRow(_productCard, 1); root.Children.Add(_productCard);
 
-        // Main work area: fast editable cart on the left, always-visible totals on the right.
+        // ---- Body: two-column command panel + material table.
         var body = new Grid();
-        // Step 12: star split (was a fixed 320-DIP summary rail) — the
-        // rail keeps its designed ~1/4 share at any width, MinWidth 250.
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
-        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 250 });
-        var cartCard = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(14), Margin = new Thickness(0, 0, 14, 0) };
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(304) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var sideCard = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(8), Margin = new Thickness(0, 0, 10, 0) };
+        var sidePanel = new StackPanel();
+        (string GroupKey, string GroupFallback,
+            (string Key, string Fallback, Action Handler, bool Sensitive)[] Commands)[] sideGroups =
+        {
+            ("CmdGroupSale", "Sale", new[]
+            {
+                ("CmdInvoiceDiscount", "Invoice discount", (Action)InvoiceDiscountCmd, false),
+                ("CmdEditQty", "Edit quantity", (Action)EditQtyCmd, false),
+                ("CmdPriceCheck", "Price check", (Action)PriceCheckCmd, false),
+                ("CmdAdvancedSearch", "Advanced material search", (Action)AdvancedSearchCmd, false),
+                ("CmdServiceScreen", "Service screen", (Action)ServiceScreenCmd, false),
+                ("CmdSalesReturn", "Sales return", (Action)OpenReturn, false),
+                ("CmdCancelInvoice", "Cancel invoice", (Action)CancelInvoiceCmd, true),
+                ("CmdCloseCashbox", "Close cashbox", (Action)CloseCashboxCmd, true),
+            }),
+            ("CmdGroupCustomer", "Customer & user", new[]
+            {
+                ("CmdAddCustomer", "Add customer", (Action)AddCustomerCmd, false),
+                ("CmdPrintPrevious", "Print previous invoice", (Action)PrintPreviousCmd, false),
+                ("CmdInfoWindow", "Information window", (Action)InfoWindowCmd, false),
+                ("CmdSwitchUser", "Switch user", (Action)SwitchUserCmd, false),
+            }),
+            ("CmdGroupTools", "Tools", new[]
+            {
+                ("CmdOpenDrawer", "Open drawer", (Action)OpenDrawerCmd, true),
+                ("CmdPrintBarcode", "Print barcode", (Action)PrintBarcodeCmd, false),
+                ("CmdMaterialMovement", "Material movement", (Action)MaterialMovementCmd, false),
+                ("CmdMaterialCard", "Material card", (Action)MaterialCardCmd, false),
+                ("CmdClassCard", "Class card", (Action)ClassCardCmd, false),
+                ("CmdProtectionScreen", "Protection screen", (Action)ProtectionScreenCmd, true),
+            }),
+        };
+        foreach (var (groupKey, groupFallback, commands) in sideGroups)
+        {
+            var groupLabel = Lbl(groupKey, groupFallback, 11, bold: true, brush: Teal);
+            groupLabel.Margin = new Thickness(2, sidePanel.Children.Count == 0 ? 0 : 10, 0, 6);
+            sidePanel.Children.Add(groupLabel);
+            var groupGrid = new Grid();
+            groupGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            groupGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            for (var i = 0; i < commands.Length; i++)
+            {
+                var (key, fallback, handler, sensitive) = commands[i];
+                while (groupGrid.RowDefinitions.Count <= i / 2)
+                    groupGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var button = CmdButton(key, fallback, handler, sensitive);
+                if (key == "CmdProtectionScreen") _protectionButton = button;
+                button.Margin = new Thickness(i % 2 == 0 ? 0 : 3, i < 2 ? 0 : 6, i % 2 == 0 ? 3 : 0, 0);
+                Grid.SetColumn(button, i % 2); Grid.SetRow(button, i / 2);
+                groupGrid.Children.Add(button);
+            }
+            sidePanel.Children.Add(groupGrid);
+        }
+        sideCard.Child = new ScrollViewer { Content = sidePanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Grid.SetColumn(sideCard, 0); body.Children.Add(sideCard);
+
+        var cartCard = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(12) };
         var cartLayout = new Grid();
         cartLayout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         cartLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        var cartHeader = new Grid { Margin = new Thickness(2, 0, 2, 12) };
+        var cartHeader = new Grid { Margin = new Thickness(2, 0, 2, 8) };
         cartHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         cartHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var cartTitle = new StackPanel();
-        cartTitle.Children.Add(new TextBlock { Text = "Current sale", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20), FontWeight = FontWeights.Bold, Foreground = Ink });
+        var cartTitle = new StackPanel { Orientation = Orientation.Horizontal };
+        cartTitle.Children.Add(new TextBlock { Text = "Current sale", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18), FontWeight = FontWeights.Bold, Foreground = Ink });
+        _count.Margin = new Thickness(12, 0, 0, 0);
+        _count.VerticalAlignment = VerticalAlignment.Center;
         cartTitle.Children.Add(_count);
         Grid.SetColumn(cartTitle, 0); cartHeader.Children.Add(cartTitle);
-        var remove = MakeButton("Remove selected", ShouTech.App.Services.VisuId.ResolveBrushResource("PosRemoveBackgroundBrush", "#EEF3F5"), Ink, 142, 38);
-        remove.Click += (_, _) =>
-        {
-            if (!AppHost.Permissions.Has(PermCat.Pos.ItemDelete))
-            { SetStatus(Local("StatusItemDeleteDenied", "Removing a cart line needs the POS item-delete permission."), true); return; }
-            if (_grid.SelectedItem is PosLine line) { _cart.Remove(line); UpdateTotals(); }
-            _scan.Focus();
-        };
-        // The Phenix information-window button: opens the global
-        // Information Window on the selected cart line's material,
-        // with this sale's customer + pending quantities as context
-        // (projected balance). Same surface as F9 everywhere else.
-        var infoButton = MakeButton(ShouTech.App.Localization.Loc.Get("InfoWin.Title", "Information"), ShouTech.App.Services.VisuId.ResolveBrushResource("PosRemoveBackgroundBrush", "#EEF3F5"), Ink, 142, 38);
-        infoButton.Margin = new Thickness(8, 0, 0, 0);
-        infoButton.Click += (_, _) =>
-        {
-            if (CurrentInfoRef is { } reference)
-                InfoWin.ShowFor(reference, CurrentInfoContext, this);
-            else
-                InfoWin.ShowLast(this);
-        };
-        var cartActions = new StackPanel { Orientation = Orientation.Horizontal };
-        cartActions.Children.Add(remove);
-        cartActions.Children.Add(infoButton);
-        Grid.SetColumn(cartActions, 1); cartHeader.Children.Add(cartActions);
+        cartHeader.Children.Add(_shortcutHint);
+        Grid.SetColumn(_shortcutHint, 1);
         Grid.SetRow(cartHeader, 0); cartLayout.Children.Add(cartHeader);
 
         _grid.ItemsSource = _cart;
@@ -395,24 +531,29 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
         _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
         var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
-        _grid.Columns.Add(new DataGridTextColumn { Header = "BARCODE", Binding = new System.Windows.Data.Binding(nameof(PosLine.Code)), IsReadOnly = true, Width = 110 });
+        // Screenshot column structure: # / material code / material
+        // / qty / unit / unit price / total, with the line discount
+        // and tax the posting engine needs kept visible between
+        // price and total. Stock lives in price check / info.
+        _grid.Columns.Add(new DataGridTextColumn { Header = "#", Binding = new System.Windows.Data.Binding(nameof(PosLine.LineNo)), IsReadOnly = true, Width = 40, ElementStyle = numericStyle });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "CODE", Binding = new System.Windows.Data.Binding(nameof(PosLine.Code)), IsReadOnly = true, Width = 110 });
         _grid.Columns.Add(new DataGridTextColumn { Header = "PRODUCT", Binding = new System.Windows.Data.Binding(nameof(PosLine.Name)), IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "STOCK", Binding = new System.Windows.Data.Binding(nameof(PosLine.AvailableQty)) { StringFormat = "N3", TargetNullValue = "—" }, IsReadOnly = true, Width = 78, ElementStyle = numericStyle });
         // Manual quantity edits are the sensitive override; scanning
         // still increments. Without POS.QUANTITY.OVERRIDE the column
         // is read-only.
         _grid.Columns.Add(new DataGridTextColumn { Header = "QTY", Binding = new System.Windows.Data.Binding(nameof(PosLine.Qty)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N3" }, IsReadOnly = !AppHost.Permissions.Has(PermCat.Pos.QuantityOverride), Width = 76, ElementStyle = numericStyle });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "UNIT", Binding = new System.Windows.Data.Binding(nameof(PosLine.Unit)), IsReadOnly = true, Width = 72 });
         _grid.Columns.Add(new DataGridTextColumn { Header = "PRICE", Binding = new System.Windows.Data.Binding(nameof(PosLine.Price)) { StringFormat = "N2" }, IsReadOnly = true, Width = 90, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "DISC %", Binding = new System.Windows.Data.Binding(nameof(PosLine.DiscountPct)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N2" }, Width = 70, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "TAX", Binding = new System.Windows.Data.Binding(nameof(PosLine.TaxAmount)) { StringFormat = "N2" }, IsReadOnly = true, Width = 80, ElementStyle = numericStyle });
-        _grid.Columns.Add(new DataGridTextColumn { Header = "LINE TOTAL", Binding = new System.Windows.Data.Binding(nameof(PosLine.Total)) { StringFormat = "N2" }, IsReadOnly = true, Width = 100, ElementStyle = numericStyle });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "LINE TOTAL", Binding = new System.Windows.Data.Binding(nameof(PosLine.Total)) { StringFormat = "N2" }, IsReadOnly = true, Width = 104, ElementStyle = numericStyle });
         _grid.CellEditEnding += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
         {
             if (e.Row.Item is PosLine edited)
             {
-                if (e.Column.DisplayIndex == 5)
+                if (e.Column.DisplayIndex == 6)
                     edited.ManualDiscountPct = edited.DiscountPct;
-                if (e.Column.DisplayIndex is 3 or 5)
+                if (e.Column.DisplayIndex is 3 or 6)
                     ApplyResolvedPricing(edited);
             }
             ClampDiscountValues();
@@ -421,50 +562,227 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.CurrentCellChanged += (_, _) => UpdateTotals();
         _grid.SelectionChanged += (_, _) => PublishInfoSelection();
         Grid.SetRow(_grid, 1); cartLayout.Children.Add(_grid);
-        cartCard.Child = cartLayout; Grid.SetColumn(cartCard, 0); body.Children.Add(cartCard);
+        cartCard.Child = cartLayout; Grid.SetColumn(cartCard, 1); body.Children.Add(cartCard);
+        Grid.SetRow(body, 2); root.Children.Add(body);
 
-        var summary = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(18) };
-        var summaryLayout = new Grid();
-        summaryLayout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        summaryLayout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        summaryLayout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        summaryLayout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var summaryTitle = new StackPanel { Margin = new Thickness(0, 0, 0, 18) };
-        summaryTitle.Children.Add(new TextBlock { Text = "Order summary", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20), FontWeight = FontWeights.Bold, Foreground = Ink });
-        summaryTitle.Children.Add(new TextBlock { Text = "Review totals before checkout", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, Margin = new Thickness(0, 4, 0, 0) });
-        Grid.SetRow(summaryTitle, 0); summaryLayout.Children.Add(summaryTitle);
+        // ---- Bottom zone: command stack | customer+payment |
+        // keypad | totals. Fixed height row: totals and the Total
+        // key stay visible at any window height (the table shrinks).
+        var bottom = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(10), Margin = new Thickness(0, 10, 0, 0) };
+        var bottomGrid = new Grid();
+        bottomGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(186) });
+        bottomGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 270 });
+        bottomGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(252) });
+        bottomGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(296) });
 
-        var totals = new StackPanel();
-        totals.Children.Add(TotalRow("Subtotal", _subtotal));
-        totals.Children.Add(TotalRow("Tax", _tax));
-        // Bill discount (Build POS 066): an absolute amount flowing
-        // into the document's stored discount_amount — the step-5
-        // stored totals carry it through GL, ledger and credit guard.
-        var discountRow = new DockPanel { Margin = new Thickness(0, 0, 0, 11) };
-        _discountLabel.Text = "Bill discount";
-        _discountLabel.VerticalAlignment = VerticalAlignment.Center;
-        discountRow.Children.Add(_discountLabel);
-        FlowAlign.End(_billDiscount);
-        _billDiscount.LostFocus += (_, _) => { ClampDiscountValues(); UpdateTotals(); };
-        // Keypad percent: toggle the discount box between an amount
-        // and a percent of the invoice value (subtotal + tax). The
-        // stored/posted discount stays the absolute amount, so the
-        // authority gate, draft and GL see one shape. A trailing %
-        // typed in the box means percent too.
-        _discountPercentToggle.ToolTip = Local("BillDiscountPercentTip", "Discount as percent of invoice value");
-        _discountPercentToggle.Click += (_, _) => ToggleDiscountPercent();
-        FlowAlign.End(_discountPercentToggle);
-        discountRow.Children.Add(_discountPercentToggle);
-        discountRow.Children.Add(_billDiscount);
-        totals.Children.Add(discountRow);
-        // Customer (Build POS 066): walk-in by default; a code resolves
-        // on LostFocus exactly like the invoice party pattern, and the
-        // named party is what checkout's on-account tender and the
-        // step-4 credit guard see.
-        var customerTitle = new TextBlock { Text = "CUSTOMER", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal, Margin = new Thickness(0, 4, 0, 6) };
-        totals.Children.Add(customerTitle);
+        var bottomCommands = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
+        (string Key, string Fallback, Action Handler, bool Sensitive)[] stackCommands =
+        {
+            ("CmdChooseCustomer", "Choose customer", ChooseCustomerCmd, false),
+            ("CmdChooseRep", "Choose rep", ChooseRepCmd, false),
+            ("CmdSwitchMaterial", "Switch material", SwitchMaterialCmd, false),
+            ("CmdGiftInvoice", "Print gift invoice", GiftInvoiceCmd, false),
+            ("CmdCancelMaterial", "Cancel material", CancelMaterialCmd, true),
+        };
+        foreach (var (key, fallback, handler, sensitive) in stackCommands)
+        {
+            var button = CmdButton(key, fallback, handler, sensitive, height: 40);
+            if (key == "CmdChooseRep") _chooseRepButton = button;
+            button.Margin = new Thickness(0, 0, 0, 6);
+            bottomCommands.Children.Add(button);
+        }
+        Grid.SetColumn(bottomCommands, 0); bottomGrid.Children.Add(bottomCommands);
+
+        // Customer prompt + currency/rate + payment methods +
+        // tendered amount + Total (F6).
+        var payCluster = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
+        _customerPrompt.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(14);
+        _customerPrompt.FontWeight = FontWeights.Bold;
+        _customerPrompt.Foreground = Teal;
+        payCluster.Children.Add(_customerPrompt);
+        var customerRow = _customerRow = new Grid { Margin = new Thickness(0, 4, 0, 0) };
+        customerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+        customerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         _customerCode.ToolTip = Local("CustomerCodeTip", "Customer code (blank = walk-in)");
         _customerCode.LostFocus += (_, _) => { ResolveCustomer(); PublishInfoSelection(); };
+        TrackKeypadTarget(_customerCode);
+        customerRow.Children.Add(_customerCode);
+        _customerName.Margin = new Thickness(8, 0, 0, 0);
+        _customerName.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(_customerName, 1); customerRow.Children.Add(_customerName);
+        payCluster.Children.Add(customerRow);
+        _customerMeta.Margin = new Thickness(0, 2, 0, 0);
+        payCluster.Children.Add(_customerMeta);
+        WireCustomerLookup();
+        var metaRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 6) };
+        _currencyRate.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(13);
+        _currencyRate.FontWeight = FontWeights.Bold;
+        _currencyRate.Foreground = Ink;
+        metaRow.Children.Add(_currencyRate);
+        _repLabel.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12);
+        _repLabel.Foreground = Muted;
+        _repLabel.Margin = new Thickness(14, 0, 0, 0);
+        metaRow.Children.Add(_repLabel);
+        payCluster.Children.Add(metaRow);
+        _payGrid.ColumnDefinitions.Add(new ColumnDefinition()); _payGrid.ColumnDefinitions.Add(new ColumnDefinition());
+        payCluster.Children.Add(_payGrid);
+        BuildPaymentButtons(FallbackPaymentMethods());
+        var tenderRow = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        tenderRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        tenderRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) });
+        tenderRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        tenderRow.Children.Add(Lbl("Tendered", "Tendered", 13, bold: true, brush: Muted));
+        _tenderBox.Text = "0";
+        _tenderBox.Height = 38;
+        _tenderBox.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16);
+        _tenderBox.Margin = new Thickness(8, 0, 0, 0);
+        _tenderBox.TextChanged += (_, _) => UpdateTenderPreview();
+        TrackKeypadTarget(_tenderBox);
+        Grid.SetColumn(_tenderBox, 1); tenderRow.Children.Add(_tenderBox);
+        _changePreview.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(14);
+        _changePreview.FontWeight = FontWeights.Bold;
+        _changePreview.Foreground = Teal;
+        _changePreview.Margin = new Thickness(10, 0, 0, 0);
+        _changePreview.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(_changePreview, 2); tenderRow.Children.Add(_changePreview);
+        payCluster.Children.Add(tenderRow);
+        _totalButton = MakeButton(Local("TotalF6", "Total  F6"), Teal,
+            ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF"), double.NaN, 48);
+        _totalButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _totalButton.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(17);
+        _totalButton.FontWeight = FontWeights.Bold;
+        _totalButton.Margin = new Thickness(0, 8, 0, 0);
+        _totalButton.ToolTip = Local("ReviewCheckout", "F12 — review the selected payment method and complete this POS sale.");
+        _totalButton.Click += (_, _) => Checkout();
+        _localizedActions.Add(() => _totalButton.Content = Local("TotalF6", "Total  F6"));
+        payCluster.Children.Add(_totalButton);
+        Grid.SetColumn(payCluster, 1); bottomGrid.Children.Add(payCluster);
+
+        // Numeric keypad: 7-9/C, 4-6/CA, 1-3/ENT, 0/00/./ENT.
+        // Keys write into the last focused entry (scan, customer,
+        // invoice discount, tendered); ENT acts on that entry.
+        var keypad = new Grid { Margin = new Thickness(0, 0, 10, 0) };
+        for (var c = 0; c < 4; c++) keypad.ColumnDefinitions.Add(new ColumnDefinition());
+        for (var r = 0; r < 4; r++) keypad.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        string[,] keys = { { "7", "8", "9", "C" }, { "4", "5", "6", "CA" }, { "1", "2", "3", "ENT" }, { "0", "00", ".", "" } };
+        for (var r = 0; r < 4; r++)
+            for (var c = 0; c < 4; c++)
+            {
+                var key = keys[r, c];
+                if (key.Length == 0) continue;
+                var isEnt = key == "ENT";
+                var isClear = key is "C" or "CA";
+                var button = MakeButton(key,
+                    isEnt ? Teal
+                        : isClear ? ShouTech.App.Services.VisuId.ResolveBrushResource("PosClearBackgroundBrush", "#FFF0F0")
+                        : ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"),
+                    isEnt ? ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF")
+                        : isClear ? ShouTech.App.Services.VisuId.ResolveBrushResource("PosClearForegroundBrush", "#A33232") : Ink,
+                    double.NaN, isEnt ? 98 : 46);
+                button.HorizontalAlignment = HorizontalAlignment.Stretch;
+                button.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16);
+                button.FontWeight = FontWeights.Bold;
+                button.Margin = new Thickness(c == 0 ? 0 : 3, r == 0 ? 0 : 6, c == 3 ? 0 : 3, 0);
+                var captured = key;
+                button.Click += (_, _) => KeypadPress(captured);
+                if (isEnt) Grid.SetRowSpan(button, 2);
+                Grid.SetColumn(button, c); Grid.SetRow(button, r);
+                keypad.Children.Add(button);
+            }
+        Grid.SetColumn(keypad, 2); bottomGrid.Children.Add(keypad);
+
+        // Totals block: total qty, line discount, invoice discount
+        // (editable), lines total, tax, big total + amount in words.
+        var totals = new StackPanel();
+        totals.Children.Add(TotalRow2("TotalQty", "Total quantity", _totalQty));
+        totals.Children.Add(TotalRow2("LineDiscount", "Line discount", _lineDiscountTotal));
+        var discountRow = _discountRow = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
+        discountRow.Children.Add(Lbl("BillDiscount", "Bill discount", 14, brush: Muted));
+        FlowAlign.End(_billDiscount);
+        _billDiscount.Height = 30;
+        _billDiscount.LostFocus += (_, _) => { ClampDiscountValues(); UpdateTotals(); };
+        TrackKeypadTarget(_billDiscount);
+        discountRow.Children.Add(_billDiscount);
+        var percentButton = MakeButton("%",
+            ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, 40, 30);
+        percentButton.Margin = new Thickness(6, 0, 0, 0);
+        percentButton.ToolTip = Local("DiscountPercentTip", "Treat the typed discount as a percent of the invoice value");
+        percentButton.Click += (_, _) => ApplyDiscountPercent();
+        _localizedActions.Add(() => percentButton.ToolTip =
+            Local("DiscountPercentTip", "Treat the typed discount as a percent of the invoice value"));
+        FlowAlign.End(percentButton);
+        discountRow.Children.Add(percentButton);
+        totals.Children.Add(discountRow);
+        totals.Children.Add(TotalRow2("LinesTotal", "Lines total", _linesTotal));
+        totals.Children.Add(TotalRow2("Tax", "Tax", _tax));
+        var totalPanel = new Border { Background = Ink, CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 12), Margin = new Thickness(0, 2, 0, 0) };
+        var totalLayout = new StackPanel();
+        totalLayout.Children.Add(new TextBlock { Text = "TOTAL DUE", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTotalLabelBrush", "#B9D4DC") });
+        totalLayout.Children.Add(_total);
+        totalLayout.Children.Add(_totalWords);
+        totalPanel.Child = totalLayout; totals.Children.Add(totalPanel);
+        Grid.SetColumn(totals, 3); bottomGrid.Children.Add(totals);
+
+        bottom.Child = bottomGrid; Grid.SetRow(bottom, 3); root.Children.Add(bottom);
+
+        // ---- Configured task rail (terminal tasks, L6) as the
+        // small-command cluster + live status line.
+        _actionsPanel.Orientation = Orientation.Horizontal;
+        BuildTaskRail(DefaultTerminalTasks());
+        var railRow = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+        railRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        railRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var noteScroll = new ScrollViewer { Content = _actionsPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
+        railRow.Children.Add(noteScroll);
+        _status.Margin = new Thickness(14, 0, 0, 0);
+        _status.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(_status, 1); railRow.Children.Add(_status);
+        Grid.SetRow(railRow, 4); root.Children.Add(railRow);
+
+        // ---- Status bar: user / company / database / date-time /
+        // close (action buttons at the bottom, layout rule).
+        _closeButton.Content = T("Common.Close");
+        _closeButton.Tag = "POS.CloseButton";
+        _closeButton.MinWidth = 90;
+        _closeButton.Height = 34;
+        _closeButton.Margin = new Thickness(12, 0, 0, 0);
+        _closeButton.Click += (_, _) => Close();
+        var statusBar = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 6, 10, 6), Margin = new Thickness(0, 8, 0, 0) };
+        var statusGrid = new Grid();
+        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
+        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
+        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(_statusUser, 0); statusGrid.Children.Add(_statusUser);
+        Grid.SetColumn(_statusCompany, 1); statusGrid.Children.Add(_statusCompany);
+        Grid.SetColumn(_statusDatabase, 2); statusGrid.Children.Add(_statusDatabase);
+        Grid.SetColumn(_statusClock, 3); statusGrid.Children.Add(_statusClock);
+        Grid.SetColumn(_closeButton, 4); statusGrid.Children.Add(_closeButton);
+        statusBar.Child = statusGrid; Grid.SetRow(statusBar, 5); root.Children.Add(statusBar);
+        Content = root;
+        UpdateTotals();
+        ApplyLocalizedText();
+    }
+
+    private StackPanel TotalRow2(string key, string fallback, TextBlock value)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
+        row.Children.Add(Lbl(key, fallback, 14, brush: Muted));
+        value.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(15);
+        value.Foreground = Ink;
+        FlowAlign.End(value); row.Children.Add(value);
+        return new StackPanel { Children = { row } };
+    }
+
+    private void TrackKeypadTarget(TextBox box)
+        => box.GotKeyboardFocus += (_, _) => _keypadTarget = box;
+
+    /// <summary>Customer lookup wiring (Build POS 066): code
+    /// resolves on LostFocus exactly like the invoice party pattern,
+    /// with the terminal customer-group scope applied to search.</summary>
+    private void WireCustomerLookup()
+    {
         _ = new LookupSuggest<ShouTech.Domain.Entities.Party>(
             _customerCode,
             async query =>
@@ -508,66 +826,663 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     ResolveCustomer();
                     PublishInfoSelection();
                 }));
-        totals.Children.Add(_customerCode);
-        totals.Children.Add(_customerName);
-        var rule = new Border { Height = 1, Background = PosBorderBrush, Margin = new Thickness(0, 13, 0, 13) }; totals.Children.Add(rule);
-        var totalPanel = new Border { Background = Ink, CornerRadius = new CornerRadius(10), Padding = new Thickness(15, 14, 15, 15) };
-        var totalLayout = new StackPanel();
-        totalLayout.Children.Add(new TextBlock { Text = "TOTAL DUE", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTotalLabelBrush", "#B9D4DC") });
-        totalLayout.Children.Add(_total);
-        totalLayout.Children.Add(_totalWords);
-        totalPanel.Child = totalLayout; totals.Children.Add(totalPanel);
-
-        var payTitle = new TextBlock { Text = "PAYMENT METHOD", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal, Margin = new Thickness(0, 15, 0, 8) };
-        totals.Children.Add(payTitle);
-        _payGrid.ColumnDefinitions.Add(new ColumnDefinition()); _payGrid.ColumnDefinitions.Add(new ColumnDefinition());
-        totals.Children.Add(_payGrid);
-        BuildPaymentButtons(FallbackPaymentMethods());
-        Grid.SetRow(totals, 1); summaryLayout.Children.Add(totals);
-
-        var note = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 14, 0, 14) };
-        note.Children.Add(new TextBlock { Text = "CASHIER SHORTCUTS", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal });
-        note.Children.Add(new TextBlock { Text = "F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nF6  Total / split payment\nDelete  Remove selected line\nEsc  Clear typed text, then current sale", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, LineHeight = 23, Margin = new Thickness(0, 7, 0, 0) });
-        note.Children.Add(_shortcutHint);
-        // Only the shortcut note scrolls: totals, payment buttons
-        // and the checkout task rail stay pinned visible at any
-        // height (Odoo/ERPNext keep the pay action always on
-        // screen; scrolling the whole rail hid checkout below the
-        // fold at small heights).
-        var noteScroll = new ScrollViewer { Content = note, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        Grid.SetRow(noteScroll, 2); summaryLayout.Children.Add(noteScroll);
-
-        BuildTaskRail(DefaultTerminalTasks());
-        _status.Margin = new Thickness(0, 12, 0, 0); _actionsPanel.Children.Add(_status);
-        Grid.SetRow(_actionsPanel, 3); summaryLayout.Children.Add(_actionsPanel);
-        summary.Child = summaryLayout; Grid.SetColumn(summary, 1); body.Children.Add(summary);
-
-        Grid.SetRow(body, 2); root.Children.Add(body);
-
-        var statusBar = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 12, 0, 0) };
-        var statusGrid = new Grid();
-        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
-        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
-        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        statusGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(_statusUser, 0); statusGrid.Children.Add(_statusUser);
-        Grid.SetColumn(_statusCompany, 1); statusGrid.Children.Add(_statusCompany);
-        Grid.SetColumn(_statusDatabase, 2); statusGrid.Children.Add(_statusDatabase);
-        Grid.SetColumn(_statusClock, 3); statusGrid.Children.Add(_statusClock);
-        Grid.SetColumn(_closeButton, 4); statusGrid.Children.Add(_closeButton);
-        statusBar.Child = statusGrid; Grid.SetRow(statusBar, 3); root.Children.Add(statusBar);
-        Content = root;
-        UpdateTotals();
-        ApplyLocalizedText();
     }
 
+    // ---- Command panel / bottom stack / keypad (POS layout,
+    // 2026-12-17). Every command runs a real action; sensitive
+    // ones are permission-gated and say so in the status line
+    // instead of failing silently. Child windows are modal and
+    // owned by the till, and BaseWin confinement is inherited
+    // through the owner chain, so standalone direct entry stays
+    // confined to the POS session.
+
+    private bool RequirePos(string permission, string deniedKey, string deniedFallback)
+    {
+        if (AppHost.Permissions.Has(permission)) return true;
+        SetStatus(Local(deniedKey, deniedFallback), true);
+        _scan.Focus();
+        return false;
+    }
+
+    private void InvoiceDiscountCmd()
+    {
+        _keypadTarget = _billDiscount;
+        _billDiscount.Focus();
+        _billDiscount.SelectAll();
+        SetStatus(Local("StatusInvoiceDiscount", "Type the invoice discount amount, then ENT."));
+    }
+
+    private void CancelInvoiceCmd() => ClearSale();
+
+    private void OpenDrawerCmd()
+    {
+        // No-sale drawer kick: manager right (POS.DRAWER.OPEN,
+        // migration 189). The automatic kick after a cash sale is
+        // not gated by it.
+        if (!RequirePos(PermCat.Pos.DrawerOpen, "StatusDrawerDenied",
+                "Opening the drawer needs the POS drawer permission."))
+            return;
+        var ok = CashDrawerService.TryOpenDrawer(out var message);
+        LogPosEvent($"Drawer opened from command panel by '{CurrentUserDisplay}' on terminal '{_terminal}': {(ok ? "ok" : message)}.");
+        SetStatus(message, !ok);
+        _scan.Focus();
+    }
+
+    private void AddCustomerCmd()
+    {
+        if (!RequirePos(PermCat.Customers.Create, "StatusAddCustomerDenied",
+                "Adding a customer needs the customer-create permission."))
+            return;
+        new CstCard { Owner = this }.ShowDialog();
+        _scan.Focus();
+    }
+
+    private void PrintPreviousCmd()
+    {
+        // Session sales with reprint: an ordinary cashier sees own
+        // bills, a manager (POS.INVOICE.CORRECT) all of them — the
+        // scoping lives in PosSalesWin, preselected to the last
+        // bill this till posted.
+        new PosSalesWin(_lastPostedDocId) { Owner = this }.ShowDialog();
+        _scan.Focus();
+    }
+
+    private void InfoWindowCmd()
+    {
+        if (CurrentInfoRef is { } reference)
+            InfoWin.ShowFor(reference, CurrentInfoContext, this);
+        else
+            InfoWin.ShowLast(this);
+    }
+
+    private void SwitchUserCmd()
+    {
+        if (_standalone)
+        {
+            // Closing the standalone till logs out and returns to
+            // the login window (unfinished-sale confirmation runs
+            // on Closing); the next cashier signs in there.
+            Close();
+            return;
+        }
+        if (DlgSvc.Confirm(this,
+                Local("SwitchUserConfirm", "Close the POS and return to the main window to switch user?"), Title))
+            Close();
+    }
+
+    private void PriceCheckCmd()
+    {
+        var dlg = new Window
+        {
+            Title = Local("CmdPriceCheck", "Price check"), Width = 520, Height = 340,
+            MinWidth = 440, MinHeight = 280, Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            FlowDirection = FlowDirection,
+            Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF")
+        };
+        var layout = new DockPanel { Margin = new Thickness(14) };
+        // Plain label, not Lbl: a dialog must not register a
+        // permanent localization action on the till.
+        var prompt = new TextBlock { Text = Local("PriceCheckPrompt", "Scan or type a material code or name:"), FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(14), FontWeight = FontWeights.Bold, Foreground = Ink, TextWrapping = TextWrapping.Wrap };
+        DockPanel.SetDock(prompt, Dock.Top); layout.Children.Add(prompt);
+        var box = new TextBox { Height = 40, FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Margin = new Thickness(0, 8, 0, 8), Text = _scan.Text.Trim() };
+        DockPanel.SetDock(box, Dock.Top); layout.Children.Add(box);
+        var result = new TextBlock { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(15), TextWrapping = TextWrapping.Wrap, Foreground = Ink };
+        layout.Children.Add(result);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        FlowAlign.End(buttons);
+        DockPanel.SetDock(buttons, Dock.Bottom);
+        var check = MakeButton(Local("CmdPriceCheck", "Price check"), Teal,
+            ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF"), 130, 38);
+        var close = MakeButton(Local("Cancel", "Cancel"),
+            ShouTech.App.Services.VisuId.ResolveBrushResource("PosRemoveBackgroundBrush", "#EEF3F5"), Ink, 90, 38);
+        close.Margin = new Thickness(8, 0, 0, 0);
+        close.Click += (_, _) => dlg.Close();
+        buttons.Children.Add(check); buttons.Children.Add(close);
+        layout.Children.Add(buttons);
+        dlg.Content = layout;
+
+        async void Lookup()
+        {
+            var query = box.Text.Trim();
+            if (query.Length == 0) return;
+            try
+            {
+                var (code, _) = TaxSvc.ParseScan(query);
+                var material = TaxSvc.ResolveMaterial(code, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                if (material is null)
+                {
+                    result.Text = Local("PriceCheckNotFound", "Material not found.");
+                    return;
+                }
+                var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, 1m, material.Value.Unit);
+                var price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price;
+                var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
+                var lines = new List<string>
+                {
+                    material.Value.Name,
+                    $"{Local("Barcode", "CODE")}: {code}",
+                    $"{Local("UnitPrice", "Unit price")}: {price:N2} {currency} / {material.Value.Unit}",
+                    $"{Local("Tax", "Tax")}: {material.Value.TaxRate:N2}%"
+                };
+                if (resolution?.DiscountPct > 0)
+                    lines.Add($"{Local("DiscPct", "DISC %")}: {resolution.DiscountPct:N2}%");
+                var service = AppHost.Pos;
+                if (service is not null && material.Value.Id is long id)
+                {
+                    var products = await service.SearchProductsAsync(CurrentCompanyCode, code, _activeWarehouseId, 12);
+                    var product = products.FirstOrDefault(x => x.MaterialId == id);
+                    if (product is not null)
+                        lines.Add(product.IsService
+                            ? Local("ServiceMaterial", "Service material (no stock).")
+                            : $"{Local("StockAvailable", "Available")}: {product.SellableQty:N3}");
+                }
+                result.Text = string.Join(Environment.NewLine, lines);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.PriceCheckCmd");
+                result.Text = ex.Message;
+            }
+        }
+        check.Click += (_, _) => Lookup();
+        box.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Lookup(); e.Handled = true; } };
+        dlg.Loaded += (_, _) => { box.Focus(); box.SelectAll(); if (box.Text.Length > 0) Lookup(); };
+        dlg.ShowDialog();
+        _scan.Focus();
+    }
+
+    private void EditQtyCmd()
+    {
+        if (_grid.SelectedItem is not PosLine)
+        { SetStatus("Select a material line first.", true); return; }
+        if (!RequirePos(PermCat.Pos.QuantityOverride, "StatusQtyDenied",
+                "Changing quantity needs the POS quantity override permission."))
+            return;
+        StartShortcutCommand('*');
+    }
+
+    private bool _servicesOnly;
+
+    private void ServiceScreenCmd()
+    {
+        if (_productCard.Visibility == Visibility.Visible && _servicesOnly)
+        {
+            _productCard.Visibility = Visibility.Collapsed;
+            _servicesOnly = false;
+            _scan.Focus();
+            return;
+        }
+        _ = ShowProductsAsync(null, servicesOnly: true);
+    }
+
+    private void AdvancedSearchCmd()
+    {
+        ContextSearch.Material(this, _scan.Text.Trim(), picked =>
+        {
+            foreach (var material in picked)
+                AddMaterialByCode(material.Code);
+        });
+        _scan.Focus();
+    }
+
+    private void CloseCashboxCmd()
+    {
+        if (!RequirePos(PermCat.Pos.SessionClose, "StatusCloseCashboxDenied",
+                "Closing the cashbox needs the POS session-close permission."))
+            return;
+        if (_cart.Count > 0)
+        {
+            SetStatus(Local("StatusCloseCashboxCart",
+                "Finish or hold the current sale before closing the cashbox."), true);
+            return;
+        }
+        var win = new PosSessionWin { Owner = this };
+        win.ShowDialog();
+        _ = InitSessionAsync();
+        _scan.Focus();
+    }
+
+    private void PrintBarcodeCmd()
+    {
+        new BarWin { Owner = this }.ShowDialog();
+        _scan.Focus();
+    }
+
+    private void MaterialMovementCmd()
+    {
+        new ShouTech.App.Views.Reports.MatMoveWin { Owner = this }.ShowDialog();
+        _scan.Focus();
+    }
+
+    private void MaterialCardCmd()
+    {
+        var card = new MatCard { Owner = this };
+        if (_grid.SelectedItem is PosLine { MaterialId: long id } && id > 0)
+            card.OpenMaterial(id);
+        card.ShowDialog();
+        _scan.Focus();
+    }
+
+    private void ClassCardCmd()
+    {
+        // Class (category) card, modal and owned by the till so
+        // standalone confinement is inherited.
+        new CatWin { Owner = this }.ShowDialog();
+        _scan.Focus();
+    }
+
+    /// <summary>Protection screen (owner POS video): covers the
+    /// till while the cashier is away; only the signed-in user's
+    /// own password lifts it (verified through the real login
+    /// path), or switch user to hand the till over. The sale in
+    /// progress stays untouched underneath.</summary>
+    private void ProtectionScreenCmd()
+    {
+        if (!_protectionEnabled || _protectionRaised) return;
+        _protectionRaised = true;
+        try { ProtectionScreenCore(); }
+        finally { _protectionRaised = false; _lastActivity = DateTime.Now; }
+    }
+
+    private void ProtectionScreenCore()
+    {
+        var unlocked = false;
+        var switching = false;
+        var dlg = new Window
+        {
+            Title = Local("ProtectionTitle", "Protection screen"),
+            Owner = this,
+            WindowStyle = WindowStyle.None,
+            ResizeMode = ResizeMode.NoResize,
+            WindowState = WindowState.Maximized,
+            ShowInTaskbar = false,
+            FlowDirection = FlowDirection,
+            Background = Ink
+        };
+        var panel = new StackPanel
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Width = 420
+        };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "SHOUTECH",
+            FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(28),
+            FontWeight = FontWeights.ExtraBold,
+            Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF"),
+            HorizontalAlignment = HorizontalAlignment.Center
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = Local("ProtectionPrompt", "The till is protected. Enter your password to continue."),
+            FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(15),
+            Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTotalLabelBrush", "#B9D4DC"),
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            Margin = new Thickness(0, 14, 0, 18)
+        });
+        var password = new PasswordBox { Height = 44, FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(18) };
+        panel.Children.Add(password);
+        var error = new TextBlock
+        {
+            FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(13),
+            Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("PosClearForegroundBrush", "#A33232"),
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            Margin = new Thickness(0, 10, 0, 0)
+        };
+        panel.Children.Add(error);
+        var unlock = MakeButton(Local("ProtectionUnlock", "Unlock"), Teal,
+            ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF"), double.NaN, 48);
+        unlock.HorizontalAlignment = HorizontalAlignment.Stretch;
+        unlock.Margin = new Thickness(0, 14, 0, 0);
+        panel.Children.Add(unlock);
+        var switchUser = MakeButton(Local("CmdSwitchUser", "Switch user"),
+            ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 40);
+        switchUser.HorizontalAlignment = HorizontalAlignment.Stretch;
+        switchUser.Margin = new Thickness(0, 8, 0, 0);
+        panel.Children.Add(switchUser);
+        dlg.Content = panel;
+
+        async void TryUnlock()
+        {
+            if (password.Password.Length == 0) return;
+            unlock.IsEnabled = false;
+            try
+            {
+                var result = await AppHost.Auth.LoginAsync(CurrentUserId, password.Password);
+                if (result.Success && string.Equals(result.User?.Username, CurrentUserId, StringComparison.OrdinalIgnoreCase))
+                {
+                    unlocked = true;
+                    LogPosEvent($"Protection screen lifted by '{CurrentUserDisplay}' on terminal '{_terminal}'.");
+                    dlg.Close();
+                    return;
+                }
+                error.Text = Local("ProtectionWrong", "Wrong password. The till stays protected.");
+                LogPosEvent($"Protection screen: wrong password for '{CurrentUserDisplay}' on terminal '{_terminal}'.");
+                password.Clear();
+                password.Focus();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.ProtectionScreenCmd");
+                error.Text = ex.Message;
+            }
+            finally { unlock.IsEnabled = true; }
+        }
+        unlock.Click += (_, _) => TryUnlock();
+        password.KeyDown += (_, e) => { if (e.Key == Key.Enter) { TryUnlock(); e.Handled = true; } };
+        switchUser.Click += (_, _) => { switching = true; dlg.Close(); };
+        dlg.Closing += (_, e) => { if (!unlocked && !switching) e.Cancel = true; };
+        LogPosEvent($"Protection screen raised by '{CurrentUserDisplay}' on terminal '{_terminal}'.");
+        dlg.Loaded += (_, _) => password.Focus();
+        dlg.ShowDialog();
+        if (switching) { SwitchUserCmd(); return; }
+        _scan.Focus();
+    }
+
+    /// <summary>Invoice discount as a percent of the invoice
+    /// value (owner POS video): type the percent on the keypad or
+    /// keyboard in the discount entry, press %, and the entry
+    /// becomes the computed discount amount.</summary>
+    private void ApplyDiscountPercent()
+    {
+        if (!decimal.TryParse(_billDiscount.Text, NumberStyles.Number,
+                CultureInfo.CurrentCulture, out var percent) || percent <= 0)
+        {
+            _keypadTarget = _billDiscount;
+            _billDiscount.Focus();
+            _billDiscount.SelectAll();
+            SetStatus(Local("StatusInvoiceDiscount", "Type the invoice discount amount, then ENT."));
+            return;
+        }
+        if (percent > 100) percent = 100;
+        var invoiceValue = _cart.Sum(x => x.Subtotal) + _cart.Sum(x => x.TaxAmount);
+        var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
+        var amount = ShouTech.Domain.Entities.PosDiscountMath.AmountFromPercent(
+            invoiceValue, percent,
+            ShouTech.Domain.Entities.PosTenderMath.DecimalsForCurrency(currency));
+        _billDiscount.Text = amount.ToString(CultureInfo.InvariantCulture);
+        ClampDiscountValues();
+        UpdateTotals();
+        SetStatus(Local("StatusDiscountPercent", "Invoice discount {0}% = {1}.")
+            .Replace("{0}", percent.ToString("N2", CultureInfo.CurrentCulture), StringComparison.Ordinal)
+            .Replace("{1}", amount.ToString("N2", CultureInfo.CurrentCulture), StringComparison.Ordinal));
+        _keypadTarget = _tenderBox;
+        _tenderBox.Focus();
+        _tenderBox.SelectAll();
+    }
+
+    /// <summary>Customer balance + loyalty points under the
+    /// customer entry (owner POS video), refreshed when the
+    /// customer resolves; earn preview rides UpdateTotals.</summary>
+    private async System.Threading.Tasks.Task RefreshCustomerMetaAsync()
+    {
+        var code = _partyCode;
+        var partyId = _partyId;
+        if (partyId is not > 0 || code.Length == 0)
+        {
+            _pointsBalance = 0m;
+            _customerMeta.Text = string.Empty;
+            return;
+        }
+        try
+        {
+            var balance = PrintSetSvc.PartyBalances(
+                ShouTech.Domain.Entities.PartyKinds.Customer, partyId.Value, string.Empty, 0).Current;
+            _pointsBalance = 0m;
+            if (_settings.LoyaltyEnabled && AppHost.Definitions is not null)
+            {
+                var accounts = await AppHost.Definitions.ListLoyaltyAccountsAsync(CurrentCompanyCode);
+                _pointsBalance = accounts.FirstOrDefault(a =>
+                    string.Equals(a.PartyCode, code, StringComparison.OrdinalIgnoreCase))?.PointsBalance ?? 0m;
+            }
+            if (!string.Equals(_partyCode, code, StringComparison.OrdinalIgnoreCase))
+                return;
+            _customerBalance = balance;
+            RenderCustomerMeta(CartTotal());
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.RefreshCustomerMetaAsync");
+        }
+    }
+
+    private void RenderCustomerMeta(decimal total)
+    {
+        if (_partyId is not > 0)
+        {
+            _customerMeta.Text = string.Empty;
+            return;
+        }
+        var text = $"{Local("Balance", "Balance")}: {_customerBalance:N2}";
+        if (_settings.LoyaltyEnabled)
+        {
+            text += $" · {Local("LoyaltyBalance", "Loyalty balance")}: {_pointsBalance:N2}";
+            if (total > 0)
+                text += $" · {Local("LoyaltyEarn", "Points to earn")}: " +
+                    $"{ShouTech.Domain.Entities.PosLoyaltyMath.EarnFor(total, _settings):N2}";
+        }
+        _customerMeta.Text = text;
+    }
+
+    private void ChooseCustomerCmd()
+    {
+        ContextSearch.Party(this, ShouTech.Domain.Entities.PartyKinds.Customer,
+            _customerCode.Text.Trim(), party =>
+            {
+                _customerCode.Text = party.Code;
+                ResolveCustomer();
+                PublishInfoSelection();
+            });
+        _scan.Focus();
+    }
+
+    private void ChooseRepCmd()
+    {
+        var pick = PickWin.ShowPicker(this, Local("CmdChooseRep", "Choose rep"),
+            CardStore.LoadSalesReps(), string.Empty);
+        if (pick is null) { _scan.Focus(); return; }
+        _salesRepName = pick.Name;
+        UpdateRepLabel();
+        SetStatus($"{Local("SalesRep", "Sales rep")}: {_salesRepName}");
+        _scan.Focus();
+    }
+
+    private void UpdateRepLabel()
+        => _repLabel.Text = string.IsNullOrWhiteSpace(_salesRepName)
+            ? string.Empty
+            : $"{Local("SalesRep", "Sales rep")}: {_salesRepName}";
+
+    private void SwitchMaterialCmd()
+    {
+        if (_grid.SelectedItem is not PosLine line)
+        { SetStatus("Select a material line first.", true); return; }
+        ContextSearch.Material(this, string.Empty, picked =>
+        {
+            if (picked.Count == 0) return;
+            var material = picked[0];
+            var resolved = TaxSvc.ResolveMaterial(material.Code,
+                TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+            if (resolved is null)
+            {
+                SetStatus(Local("PriceCheckNotFound", "Material not found."), true);
+                return;
+            }
+            // Same quantity, new material: price/discount/tax are
+            // re-resolved for the replacement, never carried over.
+            line.MaterialId = resolved.Value.Id;
+            line.Code = material.Code;
+            line.Name = resolved.Value.Name;
+            line.Unit = resolved.Value.Unit;
+            line.Price = resolved.Value.Price;
+            line.DiscountPct = 0m;
+            line.ManualDiscountPct = 0m;
+            line.AutoPromotionDiscountPct = 0m;
+            var tax = TaxSvc.ResolveRateForMaterial(resolved.Value.TaxRate,
+                TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+            line.TaxRate = tax.Rate; line.TaxCode = tax.Code;
+            line.TaxCalculationMode = tax.CalculationMode;
+            line.AvailableQty = null;
+            ApplyResolvedPricing(line);
+            _grid.Items.Refresh();
+            UpdateTotals();
+            SelectGridRow(_grid, line);
+            SetStatus($"{Local("CmdSwitchMaterial", "Switch material")}: {line.Name}");
+        });
+        _scan.Focus();
+    }
+
+    private void GiftInvoiceCmd()
+    {
+        try
+        {
+            InvDoc? doc = null;
+            if (_cart.Count > 0)
+                doc = BuildCurrentDoc(InvRepo.PreviewDocNo(TerminalSaleKind()));
+            else if (_lastPostedDocId is long id)
+                doc = InvRepo.Load(id, TerminalSaleKind());
+            if (doc is null)
+            {
+                SetStatus(Local("StatusGiftEmpty",
+                    "Add items or complete a sale before printing a gift invoice."), true);
+                return;
+            }
+            InvPrn.PrintGiftReceipt(doc, CurrentCompanyDisplay, _session?.SessionNo, CurrentUserDisplay);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.GiftInvoiceCmd");
+            SetStatus(ex.Message, true);
+        }
+        _scan.Focus();
+    }
+
+    private void CancelMaterialCmd()
+    {
+        if (!RequirePos(PermCat.Pos.ItemDelete, "StatusItemDeleteDenied",
+                "Removing a cart line needs the POS item-delete permission."))
+            return;
+        if (_grid.SelectedItem is PosLine line)
+        {
+            _cart.Remove(line);
+            UpdateTotals();
+        }
+        else
+            SetStatus("Select a material line first.", true);
+        _scan.Focus();
+    }
+
+    /// <summary>Adds one material by code through the same scan
+    /// path (merge, price resolver, unit priority), used by the
+    /// advanced material search.</summary>
+    private void AddMaterialByCode(string code)
+    {
+        if (string.IsNullOrWhiteSpace(code)) return;
+        _scan.Text = code.Trim();
+        AddScannedItem();
+    }
+
+    private decimal TenderedValue()
+        => decimal.TryParse(_tenderBox.Text, NumberStyles.Number,
+            CultureInfo.CurrentCulture, out var value) && value > 0 ? value : 0m;
+
+    private void UpdateTenderPreview()
+    {
+        var total = CartTotal();
+        var tendered = TenderedValue();
+        _changePreview.Text = tendered > total && total > 0
+            ? $"{Local("Change", "Change")}: {tendered - total:N2}"
+            : string.Empty;
+    }
+
+    private decimal CartTotal()
+    {
+        var total = _cart.Sum(x => x.Subtotal) - BillDiscountValue()
+            + _cart.Sum(x => x.TaxAmount);
+        return total < 0 ? 0m : total;
+    }
+
+    /// <summary>Keypad entry: digits/./00 write into the last
+    /// focused entry (tendered by default); C clears that entry;
+    /// CA cancels the invoice (permission-gated, confirmed); ENT
+    /// acts on the entry — scan adds, discount applies, tendered
+    /// or customer opens Total/checkout. While a */+ shortcut
+    /// command is open the keypad feeds its number instead.</summary>
+    private void KeypadPress(string key)
+    {
+        if (_shortcutCommand.HasValue)
+        {
+            if (key == "ENT") { ApplyShortcutCommand(); return; }
+            if (key == "C" || key == "CA")
+            {
+                _shortcutCommand = null; _shortcutDigits = string.Empty;
+                _shortcutHint.Text = string.Empty;
+                return;
+            }
+            if (key == "." && _shortcutDigits.Contains('.')) return;
+            _shortcutDigits += key;
+            UpdateShortcutHint();
+            return;
+        }
+        if (key == "CA") { CancelInvoiceCmd(); return; }
+        var target = _keypadTarget ?? _tenderBox;
+        if (key == "C")
+        {
+            target.Clear();
+            target.Focus();
+            return;
+        }
+        if (key == "ENT")
+        {
+            if (target == _scan) AddScannedItem();
+            else if (target == _billDiscount)
+            {
+                ClampDiscountValues(); UpdateTotals();
+                _keypadTarget = _tenderBox;
+                _tenderBox.Focus(); _tenderBox.SelectAll();
+            }
+            else if (target == _customerCode)
+            {
+                ResolveCustomer(); PublishInfoSelection();
+                _scan.Focus();
+            }
+            else Checkout();
+            return;
+        }
+        if (key == "." && target.Text.Contains('.')) return;
+        target.Text = target.Text == "0" && key != "." ? key : target.Text + key;
+        target.CaretIndex = target.Text.Length;
+        target.Focus();
+    }
+
+    private void RefreshInvoiceNo()
+    {
+        try
+        {
+            _invoiceNo.Text = InvRepo.PreviewDocNo(TerminalSaleKind());
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.RefreshInvoiceNo");
+            _invoiceNo.Text = string.Empty;
+        }
+        _companyPos.Text = $"{CurrentCompanyDisplay} — POS";
+    }
+
+    // Fallback only when no payment methods are configured: the
+    // classic till tender set (cash / on account / card / K-Net /
+    // Visa-Mastercard). Configured methods (migration 189 seeds
+    // KNET + CARD globally) always win.
     private static List<ShouTech.Domain.Entities.PosPaymentMethod> FallbackPaymentMethods() => new()
     {
         new() { Code = "CASH", NameEn = "Cash", Kind = "Cash", SortOrder = 1 },
-        new() { Code = "KNET", NameEn = "K-Net", Kind = "Card", SortOrder = 2 },
-        new() { Code = "VISA", NameEn = "Visa", Kind = "Card", SortOrder = 3 },
-        new() { Code = ShouTech.Domain.Entities.PosPaymentMethodMath.CreditCode, NameEn = "On account", Kind = "Other", SortOrder = 4 }
+        new() { Code = ShouTech.Domain.Entities.PosPaymentMethodMath.CreditCode, NameEn = "On account", Kind = "Other", SortOrder = 2 },
+        new() { Code = "CARD", NameEn = "Credit card", Kind = "Card", SortOrder = 3 },
+        new() { Code = "KNET", NameEn = "K-Net", Kind = "Card", SortOrder = 4 },
+        new() { Code = "VISA", NameEn = "Visa / Mastercard", Kind = "Card", SortOrder = 5 }
     };
 
     private static List<ShouTech.Domain.Entities.PosTerminalTask> DefaultTerminalTasks() =>
@@ -592,7 +1507,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var row = i / 2;
             while (_payGrid.RowDefinitions.Count <= row)
                 _payGrid.RowDefinitions.Add(new RowDefinition());
-            var button = MakeButton(method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage()), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 42);
+            var button = MakeButton(method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage()), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 36);
             button.Margin = new Thickness(column == 0 ? 0 : 5, row == 0 ? 0 : 5, column == 0 ? 5 : 0, 0);
             button.HorizontalAlignment = HorizontalAlignment.Stretch;
             button.ToolTip = string.IsNullOrWhiteSpace(method.Shortcut)
@@ -635,7 +1550,6 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         _terminalTasks.Clear();
         _terminalTasks.AddRange(tasks);
-        var statusIndex = _actionsPanel.Children.IndexOf(_status);
         _actionsPanel.Children.Clear();
         string? currentGroup = null;
         foreach (var task in tasks.Where(t => t.IsVisible).OrderBy(t => t.SortOrder).ThenBy(t => t.OperationKey, StringComparer.OrdinalIgnoreCase))
@@ -648,13 +1562,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     Text = currentGroup.ToUpperInvariant(),
                     FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11),
                     FontWeight = FontWeights.Bold, Foreground = Teal,
-                    Margin = new Thickness(0, 6, 0, 4)
+                    Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center
                 });
             }
             _actionsPanel.Children.Add(MakeTaskButton(task));
         }
-        if (statusIndex >= 0)
-            _actionsPanel.Children.Add(_status);
     }
 
     private Button MakeTaskButton(ShouTech.Domain.Entities.PosTerminalTask task)
@@ -668,15 +1580,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var foreground = isCheckout
             ? ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF")
             : isClear ? ShouTech.App.Services.VisuId.ResolveBrushResource("PosClearForegroundBrush", "#A33232") : Ink;
-        var button = MakeButton(TaskCaption(task.OperationKey), background, foreground, double.NaN, isCheckout ? 54 : isClear ? 42 : 38);
+        var button = MakeButton(TaskCaption(task.OperationKey), background, foreground, double.NaN, isCheckout ? 40 : 34);
         if (isCheckout)
         {
-            button.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(17);
+            button.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(15);
             button.FontWeight = FontWeights.Bold;
             button.ToolTip = Local("ReviewCheckout", "F12 — review the selected payment method and complete this POS sale.");
         }
-        button.HorizontalAlignment = HorizontalAlignment.Stretch;
-        button.Margin = new Thickness(0, 0, 0, isCheckout ? 0 : 7);
+        button.Margin = new Thickness(0, 0, 7, 0);
         button.Click += (_, _) => RunTask(task.OperationKey);
         return button;
     }
@@ -720,14 +1631,6 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             case ShouTech.Domain.Entities.PosTaskOperations.ClearSale: ClearSale(); break;
             case ShouTech.Domain.Entities.PosTaskOperations.Checkout: Checkout(); break;
         }
-    }
-
-    private static StackPanel TotalRow(string label, TextBlock value)
-    {
-        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 11) };
-        row.Children.Add(new TextBlock { Text = label, FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(15), Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
-        FlowAlign.End(value); row.Children.Add(value);
-        return new StackPanel { Children = { row } };
     }
 
     private static Button MakeButton(string text, Brush background, Brush foreground, double width, double height)
@@ -833,7 +1736,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private decimal BillDiscountValue()
     {
         var text = _billDiscount.Text.Trim();
-        var percent = _discountIsPercent || text.EndsWith('%');
+        var percent = text.EndsWith('%');
         if (!decimal.TryParse(text.TrimEnd('%').Trim(),
                 System.Globalization.NumberStyles.Number, CultureInfo.InvariantCulture, out var value)
             || value <= 0)
@@ -846,43 +1749,33 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ShouTech.Domain.Entities.PosTenderMath.DecimalsForCurrency(currency));
     }
 
-    private void ToggleDiscountPercent()
-    {
-        var invoiceValue = _cart.Sum(x => x.Subtotal) + _cart.Sum(x => x.TaxAmount);
-        var amount = BillDiscountValue();
-        _discountIsPercent = !_discountIsPercent;
-        _discountPercentToggle.FontWeight = _discountIsPercent ? FontWeights.Bold : FontWeights.Normal;
-        _discountLabel.Text = _discountIsPercent ? "Bill discount %" : "Bill discount";
-        // Convert the entry so the total does not move on toggle.
-        _billDiscount.Text = _discountIsPercent
-            ? (invoiceValue > 0
-                ? (amount / invoiceValue * 100m).ToString("0.###", CultureInfo.InvariantCulture)
-                : "0")
-            : amount.ToString(CultureInfo.InvariantCulture);
-        ClampDiscountValues();
-        UpdateTotals();
-        _billDiscount.Focus();
-        _billDiscount.SelectAll();
-    }
 
-    private void ResetBillDiscount()
-    {
-        _discountIsPercent = false;
-        _discountPercentToggle.FontWeight = FontWeights.Normal;
-        _discountLabel.Text = "Bill discount";
-        _billDiscount.Text = "0";
-    }
+    private void ResetBillDiscount() => _billDiscount.Text = "0";
 
     private void UpdateTotals()
     {
-        var currency = UsrPref.Load().CurrencyCode;
+        var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
         var subtotal = _cart.Sum(x => x.Subtotal);
         var tax = _cart.Sum(x => x.TaxAmount);
         var total = subtotal - BillDiscountValue() + tax;
         if (total < 0) total = 0;
+        var renumbered = false;
+        for (var i = 0; i < _cart.Count; i++)
+            if (_cart[i].LineNo != i + 1) { _cart[i].LineNo = i + 1; renumbered = true; }
+        if (renumbered) _grid.Items.Refresh();
         _subtotal.Text = $"{subtotal:N2} {currency}";
         _tax.Text = $"{tax:N2} {currency}";
         _total.Text = $"{total:N2} {currency}";
+        _totalQty.Text = $"{_cart.Sum(x => x.Qty):N3}";
+        _lineDiscountTotal.Text =
+            $"{_cart.Sum(x => x.Qty * x.Price * x.DiscountPct / 100m):N2} {currency}";
+        _linesTotal.Text = $"{subtotal + tax:N2} {currency}";
+        _customerPrompt.Text = _partyId is > 0
+            ? $"{Local("Customer", "Customer")}: {_partyName}"
+            : Local("SelectCustomerPrompt", "Please select the customer");
+        _currencyRate.Text = $"{currency} / 1.000";
+        RenderCustomerMeta(total);
+        UpdateTenderPreview();
         // Live amount-in-words under the total (Phenix POS renders the
         // tafqeet as the bill is built). NumWords is the program's one
         // amount-in-words engine — the same wording the printed
@@ -1050,6 +1943,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var service = AppHost.Pos;
             if (service is null) { _sessionLabel.Text = Local("NoSession", "NO SESSION"); return; }
             var settings = await service.GetSettingsAsync(CurrentCompanyCode);
+            _settings = settings;
             _terminal = _definedTerminalCode ?? settings.DefaultTerminalCode ?? "T1";
             _session = await service.GetOpenSessionAsync(CurrentCompanyCode, _terminal);
             var terminalWarehouseId = await service.GetTerminalWarehouseIdAsync(CurrentCompanyCode, _terminal);
@@ -1062,9 +1956,32 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // L6/L7 terminal surface: payment buttons from the
             // POS-enabled methods, the task rail and the touch
             // settings from this terminal's configuration.
+            RefreshInvoiceNo();
             BuildPaymentButtons(await service.GetPosPaymentMethodsAsync(CurrentCompanyCode));
             BuildTaskRail(await service.GetTerminalTasksAsync(CurrentCompanyCode, _terminal, CurrentUserId));
             _touch = await service.GetTerminalTouchAsync(CurrentCompanyCode, _terminal);
+            // Touch/field options + customized assortment from the
+            // terminal definition (migration 191).
+            _assignedMaterials = PosTermRepo.LoadTerminalMaterials(_terminal);
+            if (_customerRow is not null)
+                _customerRow.Visibility = _touch.ShowCustomerField ? Visibility.Visible : Visibility.Collapsed;
+            _customerMeta.Visibility = _touch.ShowCustomerField ? Visibility.Visible : Visibility.Collapsed;
+            _repLabel.Visibility = _touch.ShowRepField ? Visibility.Visible : Visibility.Collapsed;
+            if (_chooseRepButton is not null)
+                _chooseRepButton.Visibility = _touch.ShowRepField ? Visibility.Visible : Visibility.Collapsed;
+            if (_discountRow is not null)
+                _discountRow.Visibility = _touch.ShowDiscountField ? Visibility.Visible : Visibility.Collapsed;
+            if (!_touch.TouchEnabled)
+                _productCard.Visibility = Visibility.Collapsed;
+            // Protection-screen options from the terminal
+            // definition (migration 190): disabled hides the
+            // command; auto-lock minutes raise it when idle.
+            var terminalDef = PosTermRepo.FindByCode(_terminal);
+            _protectionEnabled = terminalDef?.ProtectionEnabled ?? true;
+            _protectionAutoLockMinutes = terminalDef?.ProtectionAutoLockMinutes ?? 0;
+            if (_protectionButton is not null)
+                _protectionButton.Visibility = _protectionEnabled ? Visibility.Visible : Visibility.Collapsed;
+            _lastActivity = DateTime.Now;
         }
         catch (Exception ex)
         {
@@ -1098,6 +2015,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("WalkIn", "Walk-in");
+            _ = RefreshCustomerMetaAsync();
             RepriceCart();
             SaveCartDraft();
             return;
@@ -1153,6 +2071,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         _partyId = found.Value.Id; _partyCode = code; _partyName = found.Value.Name;
         _customerName.Text = found.Value.Name;
+        _ = RefreshCustomerMetaAsync();
         RepriceCart();
         SaveCartDraft();
     }
@@ -1299,17 +2218,59 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         SetStatus(Local("StatusPickProduct", "Pick the product from the results, or scan its barcode."));
     }
 
-    private async System.Threading.Tasks.Task ShowProductsAsync(string? term)
+    private async System.Threading.Tasks.Task ShowProductsAsync(string? term, bool servicesOnly = false)
     {
+        if (!_touch.TouchEnabled)
+        {
+            _productCard.Visibility = Visibility.Collapsed;
+            return;
+        }
         _productSearchTerm = term;
+        _servicesOnly = servicesOnly;
         try
         {
             var service = AppHost.Pos;
             if (service is null) return;
-            var products = await service.SearchProductsAsync(CurrentCompanyCode, term, _activeWarehouseId, 48);
+            var found = await service.SearchProductsAsync(CurrentCompanyCode, term, _activeWarehouseId, servicesOnly ? 200 : 48);
+            var products = servicesOnly ? found.Where(x => x.IsService).Take(48).ToList() : found.ToList();
+            // Customized assortment: the browse strip shows only
+            // the materials assigned to this point; typed search
+            // still reaches the whole catalog.
+            if (string.IsNullOrWhiteSpace(term) && !servicesOnly && _assignedMaterials.Count > 0)
+                products = products
+                    .Where(x => _assignedMaterials.Contains(x.Code, StringComparer.OrdinalIgnoreCase))
+                    .OrderBy(x => _assignedMaterials.FindIndex(c =>
+                        string.Equals(c, x.Code, StringComparison.OrdinalIgnoreCase)))
+                    .ToList();
+            if (_touch.ShowMaterialGroups)
+                products = products
+                    .OrderBy(x => x.GroupCode ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            if (servicesOnly && products.Count == 0)
+                SetStatus(Local("StatusNoServices", "No service materials are defined."), true);
             _productStrip.Children.Clear();
+            string? currentGroup = null;
             foreach (var product in products)
             {
+                if (_touch.ShowMaterialGroups
+                    && !string.Equals(currentGroup, product.GroupCode ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                {
+                    currentGroup = product.GroupCode ?? string.Empty;
+                    _productStrip.Children.Add(new Border
+                    {
+                        Background = Ink,
+                        CornerRadius = new CornerRadius(6),
+                        Padding = new Thickness(10, 6, 10, 6),
+                        Margin = new Thickness(0, 0, 8, 8),
+                        Child = new TextBlock
+                        {
+                            Text = currentGroup.Length == 0 ? Local("Products", "Products") : currentGroup,
+                            FontWeight = FontWeights.Bold,
+                            Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("TextOnDarkBrush", "#FFFFFF")
+                        }
+                    });
+                }
                 var content = new StackPanel { Width = Math.Max(60, _touch.ProductButtonWidth - 8) };
                 if (_touch.ShowProductImages && !string.IsNullOrWhiteSpace(product.ImagePath) && System.IO.File.Exists(product.ImagePath))
                 {
@@ -1670,9 +2631,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var map = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["POINT OF SALE"] = Local("Subtitle", "POINT OF SALE"), ["READY TO SCAN"] = Local("Ready", "READY TO SCAN"),
-            ["F2 Scan   ·   3*code = qty 3   ·   F12 Checkout"] = Local("Hotkeys", "F2 Scan   ·   3*code = qty 3   ·   F12 Checkout"),
+            ["F2 Scan   ·   3*code = qty 3   ·   F6 Total   ·   F12 Checkout"] = Local("Hotkeys", "F2 Scan   ·   3*code = qty 3   ·   F6 Total   ·   F12 Checkout"),
             ["Add item"] = Local("AddItem", "Add item"), ["Current sale"] = Local("CurrentSale", "Current sale"),
-            ["Remove selected"] = Local("RemoveSelected", "Remove selected"), ["BARCODE"] = Local("Barcode", "BARCODE"),
+            ["Remove selected"] = Local("RemoveSelected", "Remove selected"), ["CODE"] = Local("Code", "CODE"), ["UNIT"] = Local("Unit", "UNIT"),
             ["PRODUCT"] = Local("Product", "PRODUCT"), ["STOCK"] = Local("Stock", "STOCK"), ["QTY"] = Local("Qty", "QTY"), ["PRICE"] = Local("Price", "PRICE"),
             ["TAX"] = Local("Tax", "TAX"), ["LINE TOTAL"] = Local("LineTotal", "LINE TOTAL"),
             ["Order summary"] = Local("OrderSummary", "Order summary"), ["Review totals before checkout"] = Local("ReviewTotals", "Review totals before checkout"),
@@ -1686,9 +2647,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ["F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nF6  Total / split payment\nDelete  Remove selected line\nEsc  Clear typed text, then current sale"] = Local("ShortcutDetails", "F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nF6  Total / split payment\nDelete  Remove selected line\nEsc  Clear typed text, then current sale")
         };
         LocalizeTree(Content as DependencyObject, map);
-        if (_discountIsPercent)
-            _discountLabel.Text = Local("BillDiscount", "Bill discount") + " %";
-        _discountPercentToggle.ToolTip = Local("BillDiscountPercentTip", "Discount as percent of invoice value");
+        foreach (var apply in _localizedActions) apply();
+        UpdateRepLabel();
+        UpdateTotals();
         _closeButton.Content = T("Common.Close");
         BuildTaskRail(_terminalTasks.Count > 0 ? _terminalTasks : DefaultTerminalTasks());
         UpdatePaymentButtons();
@@ -1751,6 +2712,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void ChangeSelectedQty(int delta)
     {
+        if (!AppHost.Permissions.Has(PermCat.Pos.QuantityOverride))
+        { SetStatus(Local("StatusQtyDenied", "Changing quantity needs the POS quantity override permission."), true); return; }
         if (_grid.SelectedItem is not PosLine line) return;
         var next = line.Qty + delta;
         if (next <= 0) { _cart.Remove(line); }
@@ -1758,11 +2721,34 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         UpdateTotals();
     }
 
+    /// <summary>Cancel invoice / clear sale: discarding a built
+    /// sale is manager work (POS.INVOICE.DELETE, or the manager
+    /// correction right) — an ordinary cashier holds the bill or
+    /// calls a manager instead of silently voiding it. The reset
+    /// clears lines, discount, customer, rep and tender together.</summary>
     private void ClearSale()
     {
-        if (_cart.Count == 0) return;
+        if (_cart.Count == 0 && BillDiscountValue() == 0) return;
+        if (!AppHost.Permissions.Has(PermCat.Pos.InvoiceDelete)
+            && !AppHost.Permissions.Has(PermCat.Pos.InvoiceCorrect))
+        {
+            SetStatus(Local("StatusCancelInvoiceDenied",
+                "Cancelling an invoice needs the manager permission."), true);
+            _scan.Focus();
+            return;
+        }
         if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
-        { _cart.Clear(); _cartKey = PosPosting.NewIdempotencyKey(); UpdateTotals(); SetStatus("Sale cleared."); }
+        {
+            _cart.Clear();
+            _cartKey = PosPosting.NewIdempotencyKey();
+            _billDiscount.Text = "0";
+            _tenderBox.Text = "0";
+            _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
+            _customerCode.Text = string.Empty; _customerName.Text = string.Empty;
+            _salesRepName = string.Empty; UpdateRepLabel();
+            UpdateTotals();
+            SetStatus(Local("StatusSaleCleared", "Sale cleared."));
+        }
         _scan.Focus();
     }
 
@@ -1849,35 +2835,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             SetStatus(Local("WarehouseRequired", "Configure a warehouse for this POS terminal before selling."), true);
             return;
         }
-        var saleKind = TerminalSaleKind();
-        var taxProgram = TaxSvc.GetDefaultProgramCode();
-        var doc = new InvDoc
-        {
-            Kind = saleKind,
-            DocNo = InvRepo.NextDocNo(saleKind),
-            DocDate = DateTime.Today,
-            PartyId = _partyId,
-            PartyCode = _partyCode,
-            PartyName = _partyName,
-            WarehouseId = warehouseId,
-            CurrencyCode = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode,
-            TaxProgramCode = taxProgram,
-            TaxCode = TaxSvc.GetDefaultCode(taxProgram, DateTime.Today),
-            DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, DateTime.Today),
-            LinesDiscountAmount = BillDiscountValue(),
-            PosIdempotencyKey = _cartKey,
-            Notes = $"POS sale {DateTime.Now:yyyy-MM-dd HH:mm:ss}; user: {CurrentUserDisplay}; company: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? ""}); session: {sessionNo ?? "session-less"}; terminal: {_terminal}.",
-            Lines = _cart.Select((x, i) => new InvLine
-            {
-                LineNo = i + 1, MaterialId = x.MaterialId, MaterialCode = x.Code, Description = x.Name,
-                Unit = x.Unit, Qty = x.Qty, UnitPrice = x.Price, DiscountPct = x.DiscountPct,
-                TaxRate = x.TaxRate,
-                TaxCode = !string.IsNullOrWhiteSpace(x.TaxCode) ? x.TaxCode : TaxSvc.GetCodeForRate(x.TaxRate, taxProgram, DateTime.Today),
-                TaxCalculationMode = x.TaxCalculationMode,
-                WarehouseId = warehouseId
-            }).ToList()
-        };
-        var checkout = new PosCheckoutWin(doc, sessionId, sessionNo, _selectedPaymentMethod, discountApproval)
+        var doc = BuildCurrentDoc(InvRepo.NextDocNo(TerminalSaleKind()), warehouseId, sessionNo);
+        var checkout = new PosCheckoutWin(doc, sessionId, sessionNo, _selectedPaymentMethod, discountApproval,
+            initialCashTendered: TenderedValue() > 0 ? TenderedValue() : null)
         {
             Owner = Owner ?? this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
@@ -1886,10 +2846,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             if (_selectedPaymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase))
                 CashDrawerService.TryOpenDrawer(out _);
+            _lastPostedDocId = checkout.PostedDoc?.DocId;
             _cart.Clear();
             _cartKey = PosPosting.NewIdempotencyKey();
             ResetBillDiscount();
+            _tenderBox.Text = "0";
             UpdateTotals();
+            RefreshInvoiceNo();
             SetStatus(Local("StatusSalePosted", "POS sale posted."));
             if (_productCard.Visibility == Visibility.Visible)
                 await ShowProductsAsync(_productSearchTerm);
@@ -1897,8 +2860,47 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
     }
 
+
+    /// <summary>Builds the sale document from the live cart: the
+    /// one construction checkout posts and the gift print renders,
+    /// so both always describe the same sale. Checkout allocates
+    /// the real number; gift print previews it without allocating.</summary>
+    private InvDoc BuildCurrentDoc(string docNo, int? warehouseId = null, string? sessionNo = null)
+    {
+        var saleKind = TerminalSaleKind();
+        var taxProgram = TaxSvc.GetDefaultProgramCode();
+        return new InvDoc
+        {
+            Kind = saleKind,
+            DocNo = docNo,
+            DocDate = DateTime.Today,
+            PartyId = _partyId,
+            PartyCode = _partyCode,
+            PartyName = _partyName,
+            SalesRepName = _salesRepName,
+            WarehouseId = warehouseId ?? _activeWarehouseId ?? 0,
+            CurrencyCode = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode,
+            TaxProgramCode = taxProgram,
+            TaxCode = TaxSvc.GetDefaultCode(taxProgram, DateTime.Today),
+            DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, DateTime.Today),
+            LinesDiscountAmount = BillDiscountValue(),
+            PosIdempotencyKey = _cartKey,
+            Notes = $"POS sale {DateTime.Now:yyyy-MM-dd HH:mm:ss}; user: {CurrentUserDisplay}; company: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? ""}); session: {sessionNo ?? _session?.SessionNo ?? "session-less"}; terminal: {_terminal}.",
+            Lines = _cart.Select((x, i) => new InvLine
+            {
+                LineNo = i + 1, MaterialId = x.MaterialId, MaterialCode = x.Code, Description = x.Name,
+                Unit = x.Unit, Qty = x.Qty, UnitPrice = x.Price, DiscountPct = x.DiscountPct,
+                TaxRate = x.TaxRate,
+                TaxCode = !string.IsNullOrWhiteSpace(x.TaxCode) ? x.TaxCode : TaxSvc.GetCodeForRate(x.TaxRate, taxProgram, DateTime.Today),
+                TaxCalculationMode = x.TaxCalculationMode,
+                WarehouseId = warehouseId ?? _activeWarehouseId ?? 0
+            }).ToList()
+        };
+    }
+
     private sealed class PosLine
     {
+        public int LineNo { get; set; }
         public long? MaterialId { get; set; }
         public string Code { get; set; } = "";
         public string Name { get; set; } = "";

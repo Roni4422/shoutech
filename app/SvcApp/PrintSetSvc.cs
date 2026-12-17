@@ -365,6 +365,35 @@ public static class PrintSetSvc
         return (Sum(false), Sum(true));
     }
 
+    /// <summary>Bulk party balances (same base-amount convention
+    /// as <see cref="PartyBalances"/>) keyed by (kind, ledger id),
+    /// for search windows showing balance beside the party
+    /// (POS layout 2026-12-17). One grouped query.</summary>
+    public static Dictionary<(string Kind, long LedgerId), decimal> PartyBalanceMap()
+    {
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT party_kind, party_id,
+                   COALESCE(SUM(COALESCE(base_debit, debit) - COALESCE(base_credit, credit)), 0)
+            FROM party_ledger
+            WHERE company_id = @company
+            GROUP BY party_kind, party_id;
+            """;
+        Add(command, "@company", company);
+        var result = new Dictionary<(string, long), decimal>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var kind = reader.IsDBNull(0) ? string.Empty : Convert.ToString(reader.GetValue(0), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+            var id = reader.IsDBNull(1) ? 0L : Convert.ToInt64(reader.GetValue(1), System.Globalization.CultureInfo.InvariantCulture);
+            result[(kind, id)] = reader.IsDBNull(2) ? 0m
+                : Convert.ToDecimal(reader.GetValue(2), System.Globalization.CultureInfo.InvariantCulture);
+        }
+        return result;
+    }
+
     // ---------------------------------------------------------------
     // Print dialog application
     // ---------------------------------------------------------------
