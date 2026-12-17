@@ -379,7 +379,7 @@ namespace ShouTech.App
 
             // Establish a quorum-based UTC reference before time-sensitive operations.
             // The service continues from a monotonic timestamp if connectivity is lost.
-            _ = TrustedTimeService.Shared.SynchronizeAsync();
+            TrustedTimeService.Shared.StartAutoRefresh();
 
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
