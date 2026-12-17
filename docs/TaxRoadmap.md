@@ -15,14 +15,14 @@ Initial coverage targets:
 
 Country coverage is a delivery target, not a claim that every jurisdiction is legally certified at the same time. Each production pack must be verified against current official legislation, tax authority specifications, effective dates and local professional review before it is marked compliant.
 
-## Automatic country-based tax activation
+## Country-pack selection and explicit company opt-in
 
-Selecting the company's country automatically activates the matching tax localization pack for that company. This is software localization activation only; it does not assert that the company is legally registered, liable for every tax type, or required to charge tax on every transaction.
+Selecting the company's country identifies and proposes the matching tax localization pack. It does not enable tax processing. Tax remains disabled until an authorized company user explicitly opts in and confirms the intended tax programs. This explicit consent is required even when the country pack is available; country selection, UI language, currency, or device location must never activate tax by itself. Pack selection is software configuration only and does not assert legal registration or liability for every tax type.
 
 The activation workflow must:
 1. Normalize and validate the selected country using ISO 3166-1 alpha-2 country codes; never infer jurisdiction from UI language, currency, or device location.
 2. Resolve the matching country pack and compatible, versioned rule dataset for the company's accounting start date.
-3. Automatically activate the selected country's pack during company creation and when an authorized user changes the company's legal country later.
+3. Present the selected country's pack as a proposed configuration; activate it only after explicit confirmation by an authorized user during company creation or later setup.
 4. Persist the company tax profile, pack identity/version, applicable regime, supported tax types, tax-code templates, posting-profile templates, and filing-calendar defaults transactionally.
 5. Keep legal registration status separate from software activation. Never invent a VAT/TIN number or mark the company registered merely because a country pack was activated.
 6. Ask for jurisdiction-specific details required by the company's activity and registration status. Preserve a pending/unregistered state where legally permitted; block tax-sensitive posting when mandatory registration or determination inputs are missing.
@@ -33,16 +33,17 @@ The activation workflow must:
 
 ### Company setup experience
 
-- Selecting a supported country immediately selects and activates its matching tax pack; no separate enable/disable checkbox or consent prompt is required.
+- Selecting a supported country proposes its matching tax pack, but tax remains disabled until the user explicitly opts in. The opt-in control is unchecked by default.
 - Show the selected country and activated tax regime as an informational status in the company wizard.
 - Collect registration number and other legally required details separately. An empty registration number must remain empty and must not imply registration.
 - If the country pack requires additional jurisdictional setup, present the required setup tasks and keep tax-sensitive posting blocked until those tasks are complete.
 - Provide an authorized, audited way to change the country, registrations, or tax configuration later. Disabling or changing a pack must not erase posted tax history, returns, or audit records.
 
-### Automatic activation acceptance tests
+### Explicit activation acceptance tests
 
-- Selecting a supported country automatically activates only that country's pack for the new company.
-- The wizard does not ask whether to enable the tax system and does not permit the activation indicator to be unchecked.
+- Selecting a supported country only proposes its matching pack; it does not enable tax.
+- Tax remains disabled unless the user explicitly opts in; the opt-in control is unchecked by default.
+- Opt-in is recorded with actor, timestamp, selected programs and company scope.
 - Creating a company with no country selected does not invent a jurisdiction or tax rate.
 - A selected country with no supported pack is rejected with a clear error rather than creating a company with an unrelated tax configuration.
 - Activation is company-isolated and transaction-safe for both SQLite and PostgreSQL.
