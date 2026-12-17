@@ -160,6 +160,11 @@ public static class ErrorCodes
     // Unknown or invalid per-material unit conversions must never be
     // silently treated as base-unit quantities during stock posting.
     public const string MaterialUnitInvalid = "INV-6021";
+    // Stock-count validation, loading and posting are separately indexed so
+    // every failure in the inventory count window has a searchable identity.
+    public const string StockCountValidationFailed = "INV-6022";
+    public const string StockCountLoadFailed = "INV-6023";
+    public const string StockCountPostFailed = "INV-6024";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";
