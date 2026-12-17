@@ -286,51 +286,63 @@ public static class EinvSvc
         tx.Commit();
     }
 
-    /// <summary>The e-invoice country for the current company: the
-    /// configured country, else the default tax program's country
-    /// (KSA/UAE packs), else SA.</summary>
-    public static string ResolveCountry(EinvConfig? config)
+    /// <summary>
+    /// Pure country decision, fail-closed. A document taxed under a
+    /// known non-SA/AE program (Bahrain, Kuwait, Qatar, Oman, ...)
+    /// keeps that country so the caller refuses it: it must never
+    /// fall through to the company configuration and e-invoice as
+    /// Saudi/UAE. With no document country, the configured country
+    /// governs; with neither, only an SA/AE default tax program
+    /// counts. Anything else is unconfigured (empty) — a Saudi
+    /// document is never invented by default.
+    /// </summary>
+    public static string DecideCountry(
+        string? configCountry, string? docProgramCountry, string? defaultProgramCountry)
     {
-        if (config is not null && !string.IsNullOrWhiteSpace(config.CountryCode))
-            return config.CountryCode.Trim().ToUpperInvariant();
-        using var connection = Open();
-        if (connection is not null)
-        {
-            using var cmd = connection.CreateCommand();
-            cmd.CommandText = """
-                SELECT COALESCE(country_code, '') FROM tax_programs
-                WHERE company_code = $company AND program_code = $program AND is_active = 1;
-                """;
-            Add(cmd, "$company", Company);
-            Add(cmd, "$program", TaxSvc.GetDefaultProgramCode());
-            var country = Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
-            if (country is "SA" or "AE") return country;
-        }
-        return "SA";
+        var doc = (docProgramCountry ?? string.Empty).Trim().ToUpperInvariant();
+        if (doc.Length > 0) return doc;
+        var config = (configCountry ?? string.Empty).Trim().ToUpperInvariant();
+        if (config.Length > 0) return config;
+        var fallback = (defaultProgramCountry ?? string.Empty).Trim().ToUpperInvariant();
+        return fallback is "SA" or "AE" ? fallback : string.Empty;
     }
 
+    private static string ProgramCountry(string programCode)
+    {
+        using var connection = Open();
+        if (connection is null) return string.Empty;
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            SELECT COALESCE(country_code, '') FROM tax_programs
+            WHERE company_code = $company AND program_code = $program AND is_active = 1;
+            """;
+        Add(cmd, "$company", Company);
+        Add(cmd, "$program", programCode);
+        return Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
+    }
+
+    /// <summary>The e-invoice country for the current company: the
+    /// configured country, else the default tax program's country
+    /// when SA/AE, else unconfigured (empty).</summary>
+    public static string ResolveCountry(EinvConfig? config)
+        => DecideCountry(config?.CountryCode, null,
+            string.IsNullOrWhiteSpace(config?.CountryCode)
+                ? ProgramCountry(TaxSvc.GetDefaultProgramCode())
+                : null);
+
     /// <summary>The e-invoice country for one document: its tax
-    /// program's country when SA/AE (the per-document tax-field choice
-    /// is preserved), else the company configuration.</summary>
+    /// program's country when known (the per-document tax-field
+    /// choice is preserved, including a refusal for other Gulf
+    /// countries), else the company configuration.</summary>
     private static string ResolveCountryForDoc(InvDoc doc, EinvConfig config)
     {
-        if (!string.IsNullOrWhiteSpace(doc.TaxProgramCode))
-        {
-            using var connection = Open();
-            if (connection is not null)
-            {
-                using var cmd = connection.CreateCommand();
-                cmd.CommandText = """
-                    SELECT COALESCE(country_code, '') FROM tax_programs
-                    WHERE company_code = $company AND program_code = $program AND is_active = 1;
-                    """;
-                Add(cmd, "$company", Company);
-                Add(cmd, "$program", doc.TaxProgramCode.Trim());
-                var country = Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
-                if (country is "SA" or "AE") return country;
-            }
-        }
-        return ResolveCountry(config);
+        var docCountry = string.IsNullOrWhiteSpace(doc.TaxProgramCode)
+            ? string.Empty
+            : ProgramCountry(doc.TaxProgramCode.Trim());
+        return DecideCountry(config.CountryCode, docCountry,
+            string.IsNullOrWhiteSpace(config.CountryCode) && docCountry.Length == 0
+                ? ProgramCountry(TaxSvc.GetDefaultProgramCode())
+                : null);
     }
 
     /// <summary>Saudi subtype for a document: credit notes inherit
@@ -485,6 +497,11 @@ public static class EinvSvc
         var record = GetRecord(submissionId)
             ?? throw new AppError(ErrorCodes.EinvoiceSubmissionFailed,
                 "The e-invoice submission failed: {0}", "record not found");
+        // Fail closed in the service, not only in callers: a UAE (or
+        // any non-Saudi) record must never be submitted to ZATCA.
+        if (!string.Equals(record.CountryCode, "SA", StringComparison.OrdinalIgnoreCase))
+            throw new AppError(ErrorCodes.EinvoiceNotConfigured,
+                "E-invoicing is not configured for this company.");
         if (record.Status is "cleared" or "reported")
             throw new AppError(ErrorCodes.EinvoiceAlreadySubmitted,
                 "This invoice already has a cleared or reported e-invoice.");

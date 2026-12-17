@@ -120,4 +120,25 @@ public sealed class EinvXmlTests
             "00000000-0000-0000-0000-000000000007");
         Assert.Contains(">480<", commercial.Xml);
     }
+
+    // Country decision is fail-closed: only SA/AE generation exists,
+    // and no other Gulf country may fall through to a Saudi document.
+    [Theory]
+    [InlineData("SA", "KW", null, "KW")] // KW-taxed doc, SA config: refuse, never Saudi
+    [InlineData("SA", "QA", null, "QA")]
+    [InlineData("AE", "BH", null, "BH")]
+    [InlineData("SA", "OM", null, "OM")]
+    [InlineData("KW", null, null, "KW")] // configured KW: gate refuses
+    [InlineData("", null, "KW", "")] // blank config + KW default: unconfigured, not SA
+    [InlineData(null, null, null, "")]
+    [InlineData("", null, "SA", "SA")] // SA/AE default program still resolves
+    [InlineData("", null, "ae", "AE")]
+    [InlineData("AE", null, "SA", "AE")] // configuration governs over default
+    [InlineData("SA", "AE", null, "AE")] // document tax choice preserved
+    [InlineData("AE", "SA", null, "SA")]
+    public void DecideCountry_NeverFallsThroughToSaudi(
+        string? config, string? docProgram, string? defaultProgram, string expected)
+    {
+        Assert.Equal(expected, EinvSvc.DecideCountry(config, docProgram, defaultProgram));
+    }
 }
