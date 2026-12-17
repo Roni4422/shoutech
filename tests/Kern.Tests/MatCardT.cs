@@ -450,4 +450,11 @@ public sealed class MatCardT
         Assert.DoesNotContain("TargetType=\"StackPanel\">\n            <Setter Property=\"local:FlowAlign.AlignEnd\"",
             xaml.Replace("\r\n", "\n"), StringComparison.Ordinal);
     }
+    [Fact]
+    public void ExportHeadersEnglishOnly()
+    {
+        var code = Read("app", "SvcApp", "DtExS.cs");
+        Assert.DoesNotContain("DataExchange.Columns.", code, StringComparison.Ordinal);
+        Assert.Contains("Humanize(c.HeaderTextKey)", code, StringComparison.Ordinal);
+    }
 }
