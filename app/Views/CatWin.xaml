@@ -351,8 +351,7 @@
                            Foreground="{DynamicResource TextSecondary}"
                            TextTrimming="CharacterEllipsis"/>
 
-                <StackPanel Grid.Column="1"
-                            Orientation="Horizontal"
+                <WrapPanel Grid.Column="1"
                             local:FlowAlign.AlignEnd="True">
                     <Button x:Name="BtnNew"
                             Content="New"
@@ -384,7 +383,7 @@
                             loc:LocProps.Key="Buttons.Close"
                             Style="{StaticResource FooterButton}"
                             Click="Close_Click"/>
-                </StackPanel>
+                </WrapPanel>
             </Grid>
         </Border>
     </Grid>

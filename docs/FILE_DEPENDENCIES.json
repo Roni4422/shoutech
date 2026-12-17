@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "eb6c05a19bc2e69831c1cecbeac8c352073de8b3",
+  "generated_from_commit": "6f398a766e211de4fbe90f852afdfc43de9afea1",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 7537,
-      "lines": 168,
-      "sha256": "6f2d709cb3050a0b3ae03cc624aec3dc7fa5ad1e352f6c090b86db16e11aff60",
-      "git_blob": "4241f3679680739766d3c7b6b90dfec94164ecc3",
+      "bytes": 5432,
+      "lines": 134,
+      "sha256": "6d3596944ad2cc12953253ce5ea30c61ba247b343b328acd349adb953a6da4c0",
+      "git_blob": "65a4f897ea93cc15d515bacb011b7469f75a50db",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 387499,
-      "lines": 7138,
-      "sha256": "ff0a0c595f1b79e7380b2e4716d6a6ed2c3520be247e1df2d71732dd2b3a6798",
-      "git_blob": "aa47dcc15085ab57d9529631a61168825376103b",
+      "bytes": 387715,
+      "lines": 7140,
+      "sha256": "e0911ca8cda91e3f47b5415e1d400a56da06f5b263ec197f2dfd2e55e2305dfe",
+      "git_blob": "8260801de9ea470c9a4a58a38e194c11f83b04a4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 289566,
-      "lines": 6995,
-      "sha256": "4d17fd9926f52790c6fd3e9ce4de1a61eb815a71026550ec4894032529fae66c",
-      "git_blob": "fce0f23964044b29291f9c13fcbf7ba03f789445",
+      "bytes": 289702,
+      "lines": 6997,
+      "sha256": "49d21a5972436273d762aa4ba10f84860217fb8d407744af9c5fc6e2950303be",
+      "git_blob": "a2ac65931e2c300d01b4955c9ab0aa668053a810",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 322315,
-      "lines": 7007,
-      "sha256": "c41eb37daa6dcfcf45f095b745c9b80259386296aa16f67d9bee183256aa41a1",
-      "git_blob": "e53e8d79183c712952e96eab6ed2e075116f68f0",
+      "bytes": 322494,
+      "lines": 7009,
+      "sha256": "899fc76496001e8820f57452ab629c591f057ee76ed8356f515194512c27ae19",
+      "git_blob": "51b69aeaa8a4ef7e3fbffaab3bd807c96f462398",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 303517,
-      "lines": 7007,
-      "sha256": "5cd7b9049d444c6dd94552b5279b93d42a2a8842fe0653c4d41ffe8c16331ef9",
-      "git_blob": "9909400bddc4ad4b42912a926c0da8e63b3397c1",
+      "bytes": 303670,
+      "lines": 7009,
+      "sha256": "d9815741d1dff8f509721a6639ce81ec6cd22a0c839f2d5230064fbd2d358288",
+      "git_blob": "65ca62501410575aeeb505149e47fe734074ef18",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1065,10 +1065,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 184153,
+      "bytes": 184489,
       "lines": 3830,
-      "sha256": "181e183fedc20d8d281002f68c561c2067064d26a5e9d77b2ac610f82a2878cd",
-      "git_blob": "caefedc8de2a8209bb0c12da069780d0a64f5956",
+      "sha256": "9e212a4522292d70620138236a8607ace2afcdc55257959d10d8d80877cec205",
+      "git_blob": "84eaa08c7cdb039caa982f5bf468e6c717cfe7fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1745,10 +1745,10 @@
     },
     {
       "path": "app/Views/BankRecWin.cs",
-      "bytes": 42132,
+      "bytes": 42232,
       "lines": 885,
-      "sha256": "54ef83215d35666faeceb270b786dcf00de4ca5a0ee72ec4c9975c7debef181b",
-      "git_blob": "4d9107caa6a612dc970923c93b1a3ce099cfe5e1",
+      "sha256": "71ebdde2c2de0c9ae941d63820c357bef7372b2ac857af2ad63e8724aa78bfd6",
+      "git_blob": "03c3cc06ebd5ab0cbf9bef0bcdcb9b2807576250",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Bank Reconciliation window (RS-9, rebuilt in Step 8): a REAL two-sided reconciliation. The book side is the account's posted journal lines; the bank side is a persisted bank statement (migration 063: bank_statements + bank_statement_lines) "
@@ -1895,10 +1895,10 @@
     },
     {
       "path": "app/Views/CatWin.xaml",
-      "bytes": 23910,
-      "lines": 391,
-      "sha256": "18e129a561e0276916626d714e4aae3338bcbb4144109c5b3be60bf06c9a30c2",
-      "git_blob": "64454b25cd56b293d74530c80a731717a7d1c521",
+      "bytes": 23855,
+      "lines": 390,
+      "sha256": "7edf9f796df4d00ff3bc5dfd24b9e0f5d83e948c990a94ad74ec87cd795a10a9",
+      "git_blob": "351782d1185fcff980fcd926e38565834e8dc162",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.CatWin"
@@ -2155,10 +2155,10 @@
     },
     {
       "path": "app/Views/CstCard.cs",
-      "bytes": 43147,
+      "bytes": 43107,
       "lines": 879,
-      "sha256": "63ad20de5c153153684e8d90fd52eca0c6bc03a914789f94167169449e9e36de",
-      "git_blob": "8d553fae27556bd081ccd8b40f0a799417920db6",
+      "sha256": "a491ead341bb13795b9664224eeed0c7fb743412b7b35b02a091cffc62d8bfab",
+      "git_blob": "dfb6ee16acc0d51823c270d35e2135cd2cb46f5d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Customer/supplier card (ribbon chunk B): fully persisted to the parties table through . The parameterless constructor defaults to Customer (the existing RptNav routing for both cards); or selects Supplier. Group lookup comes from party_grou"
@@ -2565,20 +2565,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 101784,
-      "lines": 2180,
-      "sha256": "3e04300b61cbae6240564bdf940d500aa968af8489032b4c3133777164a8b818",
-      "git_blob": "0f89ce957c531d61ef83abce79bec3d06af6acf4",
+      "bytes": 102021,
+      "lines": 2184,
+      "sha256": "f1a9fd862f9f3e30784b0aff549348faf2f811d64efe59b8e6df2e013227c496",
+      "git_blob": "b3ecec9d3c29cf36114f58fd543528f340f157cd",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 122713,
-      "lines": 2991,
-      "sha256": "35b1a4f112a131d2f829cb08dbcd2a4c75821272e81c35623b99b193ae725ae1",
-      "git_blob": "002a42d5791e31591420bbd5b8262fab90e9bfca",
+      "bytes": 124141,
+      "lines": 3022,
+      "sha256": "36ae08c3dfe62b687aa7db6d3c271fc60720942dda9bb08205886690eccc6570",
+      "git_blob": "bad5d8333c8693c56a6e2c4fa8e7b2f0d1ca8c09",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phenix units-table last column (owner 2026-12-17): \"\", \"Sale\", \"Purchase\" or \"Both\". This is a PRIORITY, not an exclusion (owner clarification same day): every unit stays choosable everywhere, but the unit marked for the document side is th"
@@ -4855,10 +4855,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 812690,
-      "lines": 19229,
-      "sha256": "1f3c4284d03cae3b7e74d2bb48a4d8d66c5855ed3e73a1f9f1dcd4069f4de1f0",
-      "git_blob": "fe3c3a01b4caab88bc0870e7e0595542be620c31",
+      "bytes": 813539,
+      "lines": 19245,
+      "sha256": "a84e85cd43efd6923fe2f738040670f9f27ebd22f09d33d6071746f8be398d93",
+      "git_blob": "24c50102a266712352b42ce85fc74353c2f99ea8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4875,10 +4875,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 286694,
-      "lines": 1103,
-      "sha256": "73109b6d35fb5ee85e2a5acca2a6747019478500eca0478041d08e91ee59e133",
-      "git_blob": "f29f79af76b3501cdfe6d1ee43c693acca0a6a15",
+      "bytes": 287109,
+      "lines": 1104,
+      "sha256": "8167ad19b807986884e19f7a34bcde137deb70e44a5af6139aecf9e25d7edf5a",
+      "git_blob": "7454e1291b14bf969ff42c9cf23e6ff59c5f987a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -8245,10 +8245,10 @@
     },
     {
       "path": "tests/Kern.Tests/Kern.Tests.csproj",
-      "bytes": 3297,
-      "lines": 53,
-      "sha256": "72536d726412d3da216cf2c418172241e7c13ebbc5f192d52bb988526bd64976",
-      "git_blob": "a88b132fed7e5e58e689183f6cfe06e2404c5e42",
+      "bytes": 3375,
+      "lines": 54,
+      "sha256": "4b4ee09b7f52bc4bbb9157748e38d2873af25a783d914dbd527cddca0046bfe6",
+      "git_blob": "1c51acb50afc0e8bd306c9900182877b00a9cbd7",
       "role": ".NET project/build configuration",
       "area": "Automated regression, contract and integration tests",
       "description": ".NET project/build configuration"
@@ -8312,6 +8312,16 @@
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares LookupSearchTests"
+    },
+    {
+      "path": "tests/Kern.Tests/MatCardT.cs",
+      "bytes": 8313,
+      "lines": 165,
+      "sha256": "de024d7debba895a8ec35ca8adb548f7663e5080efce828d729f78c8598146d1",
+      "git_blob": "89f0d972a07c1f511b5592bd7e9f7ae5ecefbb25",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
     },
     {
       "path": "tests/Kern.Tests/MenuCrmRptToolsT.cs",
@@ -11295,6 +11305,7 @@
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CommT.cs",
@@ -12295,6 +12306,7 @@
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CommT.cs",
@@ -18152,6 +18164,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/CmbDispT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/CoaFxT.cs": [
       "docs/FILE_DEPENDENCIES.json",

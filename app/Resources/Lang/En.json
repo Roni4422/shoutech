@@ -922,7 +922,9 @@
     "GroupSearchHint": "Search items groups by part of the name",
     "SearchGroup": "Search items groups",
     "SelectMaterialGroup": "Select items group",
-    "GroupInactive": "Inactive"
+    "GroupInactive": "Inactive",
+    "NoGroup": "No group",
+    "NoGroupsEmpty": "No items groups yet. Create one in the items groups window, then reopen this picker."
   },
   "Menu": {
     "HR": "Human Resources",

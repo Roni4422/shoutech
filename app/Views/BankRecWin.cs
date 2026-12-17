@@ -652,8 +652,8 @@ public sealed class BankRecWin : BaseWin
             }
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             FlowAlign.End(buttons);
-            var ok = new Button { Content = "OK", MinWidth = 84, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
-            var cancel = new Button { Content = "Cancel", MinWidth = 84, IsCancel = true };
+            var ok = new Button { Content = ShouTech.App.Localization.Loc.Get("Common.OK", "OK"), MinWidth = 84, Margin = new Thickness(0, 0, 6, 0), IsDefault = true };
+            var cancel = new Button { Content = ShouTech.App.Localization.Loc.Get("Common.Cancel", "Cancel"), MinWidth = 84, IsCancel = true };
             ok.Click += (_, _) => dialog.DialogResult = true;
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
