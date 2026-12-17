@@ -1546,3 +1546,11 @@ UNION ALL SELECT company_id, '9003','Accounts.ProfitOrLoss','Accounts.IncomeStat
 UNION ALL SELECT company_id, '9004','Accounts.CashFlow','Accounts.CashFlowStatement','IAS 7','GL.CASH_FLOW', 1, 0, 1 FROM companies
 UNION ALL SELECT company_id, '9005','Accounts.ChangesInEquity','Accounts.ChangesInEquity','IAS 1','GL.CHANGES_IN_EQUITY', 1, 0, 1 FROM companies
 UNION ALL SELECT company_id, '9006','Accounts.FiscalClosing','Accounts.ClosingAccounts','IAS 1 / Local requirements','GL.FISCAL_CLOSING', 1, 0, 1 FROM companies;
+-- @shoutech-migration 164_chart_account_roles.sql 8E192FE2E739F354BAA0C9D5A2BB2AAED8AACBE0C8DC72DB5CCF492DF49C3AD6 155592D181084CE60D249F54875EBB0FDF6A9AB2E9A0E4496F116FDD653F34C6 155592D181084CE60D249F54875EBB0FDF6A9AB2E9A0E4496F116FDD653F34C6 155592D181084CE60D249F54875EBB0FDF6A9AB2E9A0E4496F116FDD653F34C6
+-- Add operational account-role metadata to the canonical chart of accounts.
+-- The posting resolver and COA template seeder both depend on these columns.
+-- Existing accounts remain valid: empty roles preserve guarded legacy-code fallback.
+-- @if-column-missing chart_of_accounts.account_role
+ALTER TABLE chart_of_accounts ADD COLUMN account_role TEXT NOT NULL DEFAULT '';
+-- @if-column-missing chart_of_accounts.system_role
+ALTER TABLE chart_of_accounts ADD COLUMN system_role TEXT;
