@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "983ee60c76de00acb5d579fb195ec59ad75c6829",
+  "generated_from_commit": "a8916994534d42e61febf3e78cf7b346b76d2c66",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -935,10 +935,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 106380,
-      "lines": 2085,
-      "sha256": "c079bb72cbf57111fe132a6c96f264776c311104aeb0e54657eb5745ce4e02c3",
-      "git_blob": "8a0c2f361bd24cda8dca9d0fa50482067d2b38f3",
+      "bytes": 107321,
+      "lines": 2102,
+      "sha256": "2fbfb165199b51be44d9342d48d1c07858d25b5e8e3a008888e5d50d1ec15c94",
+      "git_blob": "bf92c5292d561d412549d6ee1ce6720f82afbbb4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "3bac495841dd865ac1312f3a4df89470e439ffe5db9a43bc5d25f9213a554039",
-      "git_blob": "24d39b1f5eca4ad87cae9263ee05d006f1539122",
+      "sha256": "9b9a9809a60743327ef6fecb907d46e9fa65082bc8323fe392d964bce4c5de40",
+      "git_blob": "1d3e49731d438570cf5de7362663fdcaa732e215",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "c0afe2ad0512e3127f04d5b4b7482aee76cf38fdf12b1062eed6005caaf867e4",
-      "git_blob": "7a68e52eeb4754dc436dda9bf9bffed00765564b",
+      "sha256": "62d2fb0f4509f50bf85998f2281966667f41f0591ddd590454a557fcca83e607",
+      "git_blob": "5187db921f397c5c84d88f99c35c85788afd840f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "4178a22089619c68ba1e5937a240a449ca92bd7598f226fafa1656487ca6493a",
-      "git_blob": "3c7082b7f66047ad30529e43f768e933964a0fcf",
+      "sha256": "3eb6252b6628da6f67621b14cca2b0b5d58885e59ddc72514c8d648f21b40fc9",
+      "git_blob": "4e14c4223685d5fc5347bd2b970f941e43fc1a24",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442029,
       "lines": 14315,
-      "sha256": "e8dfe65bbd3346694f5795096a949010f0040cee539af5712784fd5c87742433",
-      "git_blob": "7d1fe7b7f2d572d09b6c5c6a1b94cb5fd97e0acb",
+      "sha256": "9336c8ca154415033fca17fd83a4e5a9426759ed62e38b43c04457615a25d340",
+      "git_blob": "96e1aa92002b564c3a600519a6ddea14119863fa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8315,10 +8315,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 25103,
-      "lines": 471,
-      "sha256": "c332eb70eba28456db6c67ed0c783de19c30c6ea8229a8450cfbff7b1f65c5c8",
-      "git_blob": "cf42699676a1b1e56a2578be382659b6656e90cb",
+      "bytes": 25329,
+      "lines": 477,
+      "sha256": "869bc3085e26ef6266b60fc624738b1ff6137a1e1a7b79d12aee0d2a708b599f",
+      "git_blob": "f5f85e384390a0f5f9b8e71a6a996e8775b2e7c9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
