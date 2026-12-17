@@ -54,6 +54,7 @@ public sealed class TrustedTimeService
     private Timer? _checkpointTimer;
     private DateTimeOffset? _persistedCheckpointUtc;
     private long _checkpointSequence;
+    private string[] _lastAcceptedSources = [];
     private string _checkpointStatus = "No persisted checkpoint has been loaded.";
     private static readonly byte[] CheckpointEntropy = Encoding.UTF8.GetBytes("ShouTech.TrustedTime.Checkpoint.v1");
     private static readonly JsonSerializerOptions CheckpointJson = new(JsonSerializerDefaults.Web);
@@ -207,7 +208,8 @@ public sealed class TrustedTimeService
             _anchorTimestamp = _timeProvider.GetTimestamp();
             _state = TrustedTimeState.Synchronized;
             _lastMessage = $"Synchronized from {cluster.Count} independent time providers.";
-            PersistCheckpointLocked(selected, cluster.Select(s => s.Source).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+            _lastAcceptedSources = cluster.Select(s => s.Source).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            PersistCheckpointLocked(selected, _lastAcceptedSources);
             return new TrustedTimeSyncResult(_state, selected, samples.Count, cluster.Count, _lastMessage);
         }
     }
@@ -285,7 +287,7 @@ public sealed class TrustedTimeService
             return;
 
         var now = _anchorUtc.Value + _timeProvider.GetElapsedTime(_anchorTimestamp);
-        PersistCheckpointLocked(now, []);
+        PersistCheckpointLocked(now, _lastAcceptedSources);
     }
 
     private void PersistCheckpointLocked(DateTimeOffset utc, string[] sources)
@@ -366,6 +368,7 @@ public sealed class TrustedTimeService
 
             _persistedCheckpointUtc = checkpoint.LastTrustedUtc.ToUniversalTime();
             _checkpointSequence = checkpoint.Sequence;
+            _lastAcceptedSources = checkpoint.Sources;
             _checkpointStatus = "Encrypted historical checkpoint loaded; it is not a current clock after restart.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
