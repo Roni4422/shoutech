@@ -1122,3 +1122,11 @@ UNION ALL SELECT company_id, '9004','Accounts.CashFlow','Accounts.CashFlowStatem
 UNION ALL SELECT company_id, '9005','Accounts.ChangesInEquity','Accounts.ChangesInEquity','IAS 1','GL.CHANGES_IN_EQUITY', true, false, true FROM companies
 UNION ALL SELECT company_id, '9006','Accounts.FiscalClosing','Accounts.ClosingAccounts','IAS 1 / Local requirements','GL.FISCAL_CLOSING', true, false, true FROM companies
 ON CONFLICT(company_id,report_code) DO NOTHING;
+-- @shoutech-migration 164_chart_account_roles.sql 33A2CE98926E2F7AA964F7A046EC6C18F2BB0E65BB792039500CF0726D3A899D 112BEDB14D6349F2D1242E2E3C0910E080C1607BBA57D9E68655F067E4926493 112BEDB14D6349F2D1242E2E3C0910E080C1607BBA57D9E68655F067E4926493 112BEDB14D6349F2D1242E2E3C0910E080C1607BBA57D9E68655F067E4926493
+-- Add operational account-role metadata to the canonical chart of accounts.
+-- The posting resolver and COA template seeder both depend on these columns.
+-- Existing accounts remain valid: empty roles preserve guarded legacy-code fallback.
+ALTER TABLE public.chart_of_accounts
+    ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';
+ALTER TABLE public.chart_of_accounts
+    ADD COLUMN IF NOT EXISTS system_role VARCHAR(80);
