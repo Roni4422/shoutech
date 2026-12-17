@@ -5901,6 +5901,10 @@
     "Pin": "Sabitle",
     "Properties": "Özellikler",
     "PropertiesTip": "Bu tür için gösterilen bilgileri seçin",
+    "SelectAll": "Tümünü seç",
+    "RestoreDefaults": "Varsayılanları geri yükle",
+    "ClearAll": "Tüm seçimi kaldır",
+    "NoProperties": "Gösterilecek özellik seçilmedi. Görüntülenecek bilgileri seçmek için Özellikler'i açın.",
     "TotalWords": "Yazıyla toplam",
     "Kind": {
       "Material": "Malzeme",
