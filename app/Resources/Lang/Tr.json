@@ -2432,7 +2432,17 @@
     "PriceApplied": "Fiyat {0} satıra uygulandı; {1} satır için eşleşen fiyat bulunamadı.",
     "PriceSale": "Satış fiyatı",
     "CreditRequiresParty": "Kredili satış faturasını kaydetmeden önce bir müşteri seçin.",
-    "EInvoiceSubmitted": "gönderim sürüyor / sonuç bilinmiyor"
+    "EInvoiceSubmitted": "gönderim sürüyor / sonuç bilinmiyor",
+    "PriceCost": "Maliyet fiyatı",
+    "PriceWork": "Çalışma fiyatı",
+    "PriceSupplier": "Tedarikçi fiyatı",
+    "PriceApproved": "Onaylı fiyat",
+    "CtxMoveUp": "Satırı yukarı taşı",
+    "CtxMoveDown": "Satırı aşağı taşı",
+    "CtxClearLine": "Satırı temizle",
+    "CtxInformation": "Bilgi",
+    "CtxSelectAll": "Tümünü seç",
+    "CtxFitColumns": "Sütunları sığdır"
   },
   "CompanyWizard": {
     "Title": {

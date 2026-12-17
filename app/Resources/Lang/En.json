@@ -2421,7 +2421,17 @@
     "EInvoiceFailed": "failed",
     "EInvoiceGenerated": "generated",
     "CreditRequiresParty": "Select a customer before saving a credit sales invoice.",
-    "EInvoiceSubmitted": "submission in flight / outcome unknown"
+    "EInvoiceSubmitted": "submission in flight / outcome unknown",
+    "PriceCost": "Cost price",
+    "PriceWork": "Work price",
+    "PriceSupplier": "Supplier price",
+    "PriceApproved": "Approved price",
+    "CtxMoveUp": "Move line up",
+    "CtxMoveDown": "Move line down",
+    "CtxClearLine": "Clear line",
+    "CtxInformation": "Information",
+    "CtxSelectAll": "Select all",
+    "CtxFitColumns": "Fit columns"
   },
   "Vouchers": {
     "PermissionDenied": "You do not have permission for this action.",

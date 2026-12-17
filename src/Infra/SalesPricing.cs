@@ -652,6 +652,51 @@ public sealed class SalesPriceResolver
             return ReadPrice(customer.ExecuteScalar());
         }
 
+        // Man 2026-12-17: price dropdown carries every price kind -
+        // sale, purchase, cost, work, last purchase, supplier and
+        // approved (valid price-list) prices.
+        if (level.Equals("Cost", StringComparison.OrdinalIgnoreCase)
+            || level.Equals("Work", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!IsDefaultUnit()) return null;
+            var columnName = level.Equals("Cost", StringComparison.OrdinalIgnoreCase)
+                ? "CASE WHEN COALESCE(avg_cost, 0) > 0 THEN avg_cost ELSE standard_cost END"
+                : "standard_cost";
+            using var cost = Create($"SELECT {columnName} FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+            Add(cost, "@mat", resolvedId);
+            return ReadPrice(cost.ExecuteScalar());
+        }
+
+        if (level.Equals("Supplier", StringComparison.OrdinalIgnoreCase)
+            || level.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+        {
+            if (PartyLedger.TableExists(connection, transaction, provider, "material_price_list"))
+            {
+                var levelFilter = level.Equals("Supplier", StringComparison.OrdinalIgnoreCase)
+                    ? "AND UPPER(price_level) IN ('SUPPLIER', 'VENDOR')"
+                    : string.Empty;
+                using var approved = Create($"""
+                    SELECT price FROM material_price_list
+                    WHERE company_id IN ({inList}) AND material_id = @mat {levelFilter}
+                      AND (valid_from IS NULL OR valid_from = '' OR valid_from <= @date)
+                      AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
+                      AND (unit_name IS NULL OR unit_name = '' OR unit_name = @unit)
+                      AND price > 0
+                    ORDER BY valid_from DESC, price_id DESC
+                    LIMIT 1
+                    """);
+                Add(approved, "@mat", resolvedId);
+                Add(approved, "@date", date);
+                Add(approved, "@unit", unit?.Trim() ?? string.Empty);
+                var listed = ReadPrice(approved.ExecuteScalar());
+                if (listed is > 0m) return listed;
+            }
+            if (level.Equals("Approved", StringComparison.OrdinalIgnoreCase))
+                return null;
+            // Supplier falls through to last purchase below.
+            level = "LastPurchase";
+        }
+
         if (level.Equals("LastPurchase", StringComparison.OrdinalIgnoreCase))
         {
             if (!IsDefaultUnit()) return null;
