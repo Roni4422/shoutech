@@ -188,6 +188,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly TextBox _txtNet = new() { IsReadOnly = true };
     private readonly TextBlock _lblStatus = new() { Margin = new Thickness(8, 4, 0, 0), VerticalAlignment = VerticalAlignment.Center };
 
+    private bool _forceReadOnly;
     private bool _syncingPayment;
     private bool _syncingDocumentDate;
 
@@ -270,9 +271,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// silently presenting a blank new document under a fresh number —
     /// the failure mode that made DocSearch results open empty.
     /// </summary>
-    public InvoiceWin(long docId, InvDocKind kind = InvDocKind.SalesInvoice)
+    public InvoiceWin(long docId, InvDocKind kind = InvDocKind.SalesInvoice, bool readOnly = false)
         : this(kind, allowHistoricalPosSale: kind == InvDocKind.PosSale)
     {
+        _forceReadOnly = readOnly;
         var loaded = InvRepo.Load(docId, kind)
             ?? throw new InvalidOperationException($"Document {docId} ({kind}) was not found in the current company.");
         ApplyDoc(loaded);
@@ -3237,7 +3239,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         RefreshTaxCodes(doc.DocDate, preserveUnknown: doc.Status != InvDocStatus.Draft);
 
-        var locked = doc.Status is InvDocStatus.Posted or InvDocStatus.Posting or InvDocStatus.Cancelled;
+        var locked = _forceReadOnly || doc.Status is InvDocStatus.Posted or InvDocStatus.Posting or InvDocStatus.Cancelled;
         _btnSave.IsEnabled = !locked;
         _btnReverse.IsEnabled = locked && doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.PosSale;
         if (_btnReverse.IsEnabled)
@@ -3246,7 +3248,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             catch (Exception exL743) {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL743, "InvoiceWin.ApplyDoc"); _btnReverse.IsEnabled = false; }
         }
-        _btnDelete.IsEnabled = doc.DocId > 0;
+        _btnDelete.IsEnabled = !_forceReadOnly && doc.DocId > 0;
         _btnPost.IsEnabled = !locked;
         // Collect (Phenix reference): receipt allocation against a
         // POSTED sales invoice, through the existing PayRecWin path.
@@ -3258,10 +3260,53 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _grid.IsReadOnly = locked;
         UpdateVoucherOriginalButtons();
         RefreshApprovalButtons(doc);
+        if (_forceReadOnly)
+            ApplyReadOnlyPresentation();
         WarnDirty = false;
         _editSnapshot = CaptureEditState();
         RefreshNavButtons();
         RefreshTotals();
+    }
+
+    private void ApplyReadOnlyPresentation()
+    {
+        void LockInputs(DependencyObject? parent)
+        {
+            if (parent is null) return;
+            if (parent is DataGrid grid)
+            {
+                grid.IsReadOnly = true;
+                grid.IsEnabled = true;
+            }
+            else if (parent is TextBox textBox)
+            {
+                textBox.IsReadOnly = true;
+                textBox.IsEnabled = true;
+            }
+            else if (parent is Button button)
+            {
+                button.IsEnabled = ReferenceEquals(button, _btnPrint) || ReferenceEquals(button, _btnPdf);
+            }
+            else if (parent is ComboBox or DatePicker or CheckBox)
+            {
+                if (parent is Control control) control.IsEnabled = false;
+            }
+
+            foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>().ToList())
+                LockInputs(child);
+        }
+
+        LockInputs(Content as DependencyObject);
+        _btnSave.IsEnabled = false;
+        _btnPost.IsEnabled = false;
+        _btnReverse.IsEnabled = false;
+        _btnDelete.IsEnabled = false;
+        _btnPrint.IsEnabled = true;
+        _btnPdf.IsEnabled = true;
+        _btnCollect.IsEnabled = false;
+        _btnAddLine.IsEnabled = false;
+        _btnRemoveLine.IsEnabled = false;
+        _btnFindMaterial.IsEnabled = false;
     }
 
     /// <summary>
