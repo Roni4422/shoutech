@@ -29,13 +29,18 @@ public sealed record TrustedTimeSyncResult(
 /// </summary>
 public sealed class TrustedTimeService
 {
-    private static readonly string[] DefaultServers =
+    private static readonly (string Name, string NtpHost, string HttpsUrl)[] DefaultServers =
     [
-        "time.cloudflare.com",
-        "time.google.com",
-        "time.windows.com",
-        "time.apple.com"
+        ("Cloudflare", "time.cloudflare.com", "https://www.cloudflare.com/cdn-cgi/trace"),
+        ("Google", "time.google.com", "https://www.google.com/generate_204"),
+        ("Microsoft", "time.windows.com", "https://www.microsoft.com/"),
+        ("Apple", "time.apple.com", "https://www.apple.com/library/test/success.html")
     ];
+
+    private static readonly HttpClient Http = new()
+    {
+        Timeout = Timeout.InfiniteTimeSpan
+    };
 
     private static readonly TimeSpan SourceAgreement = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan MaximumRoundTrip = TimeSpan.FromSeconds(2.5);
@@ -222,9 +227,50 @@ public sealed class TrustedTimeService
 
     private static async Task<IReadOnlyList<TrustedTimeSample>> QueryPublicSourcesAsync(CancellationToken cancellationToken)
     {
-        var tasks = DefaultServers.Select(server => QueryServerAsync(server, cancellationToken)).ToArray();
+        var tasks = DefaultServers.Select(source =>
+            QueryProviderAsync(source.Name, source.NtpHost, source.HttpsUrl, cancellationToken)).ToArray();
         var results = await Task.WhenAll(tasks).ConfigureAwait(false);
         return results.Where(sample => sample is not null).Cast<TrustedTimeSample>().ToArray();
+    }
+
+    private static async Task<TrustedTimeSample?> QueryProviderAsync(
+        string name, string ntpHost, string httpsUrl, CancellationToken cancellationToken)
+    {
+        var ntpTask = QueryServerAsync(ntpHost, cancellationToken);
+        var httpsTask = QueryHttpsAsync(httpsUrl, cancellationToken);
+        await Task.WhenAll(ntpTask, httpsTask).ConfigureAwait(false);
+
+        var ntp = await ntpTask.ConfigureAwait(false);
+        var https = await httpsTask.ConfigureAwait(false);
+        if (ntp is not null && https is not null
+            && Math.Abs((ntp.UtcAtReceive - https.UtcAtReceive).TotalSeconds) > SourceAgreement.TotalSeconds)
+            return null;
+
+        var selected = https ?? ntp;
+        return selected is null ? null : selected with { Source = name };
+    }
+
+    private static async Task<TrustedTimeSample?> QueryHttpsAsync(string url, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            var stopwatch = Stopwatch.StartNew();
+            using var response = await Http.SendAsync(
+                request, HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+            stopwatch.Stop();
+            if (!response.IsSuccessStatusCode || response.Headers.Date is not { } serverDate)
+                return null;
+
+            var estimate = serverDate + TimeSpan.FromTicks(stopwatch.Elapsed.Ticks / 2);
+            return new TrustedTimeSample(url, estimate, stopwatch.Elapsed);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static async Task<TrustedTimeSample?> QueryServerAsync(string host, CancellationToken cancellationToken)
