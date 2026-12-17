@@ -241,7 +241,8 @@ public sealed class TaxEngineTests
         Assert.Equal(6, GulfTaxLawCatalog.All.Count);
         Assert.True(GulfTaxLawCatalog.TryGet("KW", out var kw));
         Assert.Contains("Qayd", kw.NationalSystem);
-        Assert.Contains("separate from tax", kw.EInvoicing);
+        Assert.Contains("separate from tax", kw.NationalSystem);
+        Assert.Contains("Qayd", kw.EInvoicing);
         Assert.True(GulfTaxLawCatalog.TryGet("SA", out var sa));
         Assert.Contains("Fatoora", sa.NationalSystem);
     }
