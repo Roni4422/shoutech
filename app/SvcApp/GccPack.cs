@@ -133,27 +133,4 @@ public static class GccPackCatalog
 
     public static bool IsTaxEnabledByDefault => false;
 
-    private static GccCountryPack Pack(
-        string code,
-        string name,
-        string currency,
-        string taxAuthority,
-        string labourAuthority,
-        string socialInsuranceAuthority,
-        string customsAuthority,
-        IReadOnlyList<GccRegime> regimes,
-        string eInvoiceAuthority,
-        string eInvoiceModel,
-        GccCapabilityState eInvoiceState,
-        string filingTrack,
-        GccCapabilityState filingState,
-        params string[] sources)
-        => new(
-            code, name, currency, taxAuthority, labourAuthority,
-            socialInsuranceAuthority, customsAuthority, Array.AsReadOnly(regimes.ToArray()),
-            eInvoiceAuthority, eInvoiceModel, eInvoiceState, filingTrack, filingState,
-            Array.AsReadOnly(sources));
-
-    private static GccRegime Regime(string code, string name, string applicability, GccCapabilityState state = GccCapabilityState.InDevelopment)
-        => new(code, name, state, applicability);
 }
