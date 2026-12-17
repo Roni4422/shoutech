@@ -334,13 +334,15 @@ public sealed class InfoWin : BaseWin
         {
             foreach (CheckBox item in list.Items)
                 item.IsChecked = item.Tag is string key && defaults.Contains(key);
-            var orderedDefaults = InfoSvc.DefaultVisibleKeys(kind).ToHashSet(StringComparer.Ordinal);
-            var ordered = list.Items.Cast<CheckBox>()
-                .OrderBy(item => InfoSvc.DefaultVisibleKeys(kind).ToList().IndexOf((string)item.Tag!))
-                .ThenBy(item => InfoSvc.PropertyKeys(kind).ToList().IndexOf((string)item.Tag!))
-                .ToList();
+            var items = list.Items.Cast<CheckBox>()
+                .ToDictionary(item => (string)item.Tag!, StringComparer.Ordinal);
             list.Items.Clear();
-            foreach (var item in ordered) list.Items.Add(item);
+            foreach (var key in InfoSvc.DefaultVisibleKeys(kind))
+                if (items.TryGetValue(key, out var item))
+                    list.Items.Add(item);
+            foreach (var key in InfoSvc.PropertyKeys(kind))
+                if (!defaults.Contains(key) && items.TryGetValue(key, out var item))
+                    list.Items.Add(item);
         });
         AddAction(L("InfoWin.ClearAll", "Clear all"), () =>
         {
@@ -362,7 +364,6 @@ public sealed class InfoWin : BaseWin
                 .ToList();
             InfoSvc.SaveVisibleKeys(kind, chosen);
             dialog.DialogResult = true;
-            dialog.Close();
         };
         actions.Children.Add(save);
 
