@@ -1505,7 +1505,7 @@ CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
 INSERT INTO permissions (permission_code, permission_name, is_active)
 VALUES ('SALES.PROMOTION.MANAGE', 'Manage sales promotions', 1)
 ON CONFLICT (permission_code) DO UPDATE SET permission_name = EXCLUDED.permission_name, is_active = EXCLUDED.is_active;
--- @shoutech-migration 165_group_promotion_exact_time.sql 700BDBD9AF2FB1F7BC17F27239CC91D1DEA88016E34342797D3F475132EB0EE9 66DC1E40E611F79AAE47F9A5B0ABC2D57DF2D66B9B89F3447D86628E7726DE85 66DC1E40E611F79AAE47F9A5B0ABC2D57DF2D66B9B89F3447D86628E7726DE85 66DC1E40E611F79AAE47F9A5B0ABC2D57DF2D66B9B89F3447D86628E7726DE85
+-- @shoutech-migration 165_group_promotion_exact_time.sql 6672518E18A47E5CD4304B0000D66F1214844460C8E5CCCEE0451FB872EC13BE D0FE330528DBD982D84F938BF3C0DA7E0240DCBEA52BC3198EE54976758648CC D0FE330528DBD982D84F938BF3C0DA7E0240DCBEA52BC3198EE54976758648CC D0FE330528DBD982D84F938BF3C0DA7E0240DCBEA52BC3198EE54976758648CC
 -- Exact-time group promotion rules. Base material prices are never modified.
 CREATE TABLE IF NOT EXISTS itm_grp_promo_rule (
     id TEXT PRIMARY KEY,
@@ -1538,13 +1538,3 @@ CREATE INDEX IF NOT EXISTS ix_itm_grp_promo_rule_match
 CREATE INDEX IF NOT EXISTS ix_itm_grp_promo_rule_customer
     ON itm_grp_promo_rule(company_id, customer_code, is_active, is_deleted);
 
-INSERT OR IGNORE INTO itm_grp_promo_rule
-    (id, company_id, itm_grp_id, title, offer_type, discount_pct, min_qty,
-     gift_cls_code, gift_qty, customer_code, valid_from, valid_to,
-     priority, is_active, is_deleted, created_by, created_at, updated_by, updated_at)
-SELECT id, company_id, group_id, title, offer_type, discount_pct, min_qty,
-       gift_material_code, gift_qty, customer_code,
-       CASE WHEN valid_from IS NULL OR valid_from = '' THEN '2000-01-01T00:00:00' ELSE substr(valid_from,1,10) || 'T00:00:00' END,
-       CASE WHEN valid_to IS NULL OR valid_to = '' THEN '2099-12-31T23:59:59' ELSE substr(valid_to,1,10) || 'T23:59:59' END,
-       priority, is_active, is_deleted, created_by, created_at, updated_by, updated_at
-FROM group_promotion_rules;
