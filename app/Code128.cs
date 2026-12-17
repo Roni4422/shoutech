@@ -447,7 +447,7 @@ namespace ShouTech.App.Common
 
         /// <summary>Prints a whole print schedule: many different
         /// labels (each with its own copies) on one page flow.
-        /// Used by Create barcode's essential print schedule.</summary>
+        /// Used by Print Barcode's essential print schedule.</summary>
         public static bool PrintSchedule(
             Window? owner, string jobTitle,
             IReadOnlyList<(string Name, string Code, string? Price, int Copies, LabelStyle? Style)> labels,
@@ -543,7 +543,7 @@ namespace ShouTech.App.Common
 
         /// <summary>
         /// Builds one printable page visual containing several copies of the
-        /// same label laid out in fixed columns. Used by "Create barcode"
+        /// same label laid out in fixed columns. Used by "Print Barcode"
         /// (print N copies of one material) and by the bulk generator.
         /// </summary>
         public static FrameworkElement BuildCopiesPage(

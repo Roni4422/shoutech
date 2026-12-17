@@ -164,7 +164,7 @@
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryBarcode" Header="Barcode">
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.GenerateBarcode" Label="Generate barcode" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.DesignBarcode" Label="Design and print barcode" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.CreateBarcode" Label="Create barcode" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.PrintBarcode" Label="Print Barcode" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryMovements" Header="Movements">
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.PriceList" Label="Price list" Click="OnRibbonButtonClick"/>

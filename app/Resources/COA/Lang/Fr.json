@@ -47,7 +47,7 @@
     "Barcode": "Code-barres",
     "GenerateBarcode": "Générer Code-barres",
     "DesignBarcode": "Concevoir Code-barres",
-    "CreateBarcode": "Créer Code-barres",
+    "PrintBarcode": "Imprimer Code-barres",
     "PriceList": "Liste des Prix",
     "EndOfPeriod": "Stock de Fin de Période",
     "ShortageList": "Liste des Pénuries",

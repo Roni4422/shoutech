@@ -47,7 +47,7 @@
     "Barcode": "الباركود",
     "GenerateBarcode": "توليد الباركود",
     "DesignBarcode": "تصميم الباركود",
-    "CreateBarcode": "إنشاء باركود",
+    "PrintBarcode": "طباعة باركود",
     "PriceList": "قائمة الأسعار",
     "EndOfPeriod": "بضاعة آخر المدة",
     "ShortageList": "لائحة النواقص",

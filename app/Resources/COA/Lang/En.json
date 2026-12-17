@@ -47,7 +47,7 @@
     "Barcode": "Barcode",
     "GenerateBarcode": "Generate Barcode",
     "DesignBarcode": "Design Barcode",
-    "CreateBarcode": "Create Barcode",
+    "PrintBarcode": "Print Barcode",
     "PriceList": "Price List",
     "EndOfPeriod": "End of Period Stock",
     "ShortageList": "Shortage List",
