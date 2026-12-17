@@ -6759,5 +6759,8 @@
   "PosLookup.InvoiceNumber": "رقم الفاتورة",
   "PosLookup.SearchTip": "ابحث عن فواتير نقاط البيع برقم الفاتورة",
   "PosLookup.SelectInvoice": "اختر فاتورة أولاً.",
-  "PosLookup.PostedReadOnly": "فواتير نقاط البيع المرحلة محمية. استخدم مسار التصحيح أو العكس المعتمد."
+  "PosLookup.PostedReadOnly": "فواتير نقاط البيع المرحلة محمية. استخدم مسار التصحيح أو العكس المعتمد.",
+  "POS.TenderAmount": "مبلغ الدفعة",
+  "POS.TenderExceedsRemaining": "مبلغ الدفعة أكبر من المبلغ المتبقي في الفاتورة.",
+  "POS.OnAccountNeedsCustomer": "اختر العميل قبل تسجيل دفعة آجلة."
 }
