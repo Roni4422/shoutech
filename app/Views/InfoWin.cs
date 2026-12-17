@@ -240,20 +240,24 @@ public sealed class InfoWin : BaseWin
         var selectAll = new MenuItem { Header = L("InfoWin.SelectAll", "Select all") };
         selectAll.Click += (_, _) =>
         {
-            InfoSvc.SaveVisibleKeys(kind, InfoSvc.PropertyKeys(kind));
-            RefreshSheet();
+            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.IsCheckable))
+                item.IsChecked = true;
+            menu.IsOpen = false;
         };
         var defaults = new MenuItem { Header = L("InfoWin.RestoreDefaults", "Restore defaults") };
         defaults.Click += (_, _) =>
         {
-            InfoSvc.SaveVisibleKeys(kind, InfoSvc.DefaultVisibleKeys(kind));
-            RefreshSheet();
+            var defaultKeys = new HashSet<string>(InfoSvc.DefaultVisibleKeys(kind), StringComparer.Ordinal);
+            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.IsCheckable))
+                item.IsChecked = item.Tag is string key && defaultKeys.Contains(key);
+            menu.IsOpen = false;
         };
         var clear = new MenuItem { Header = L("InfoWin.ClearAll", "Clear all") };
         clear.Click += (_, _) =>
         {
-            InfoSvc.SaveVisibleKeys(kind, Array.Empty<string>());
-            RefreshSheet();
+            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.IsCheckable))
+                item.IsChecked = false;
+            menu.IsOpen = false;
         };
         menu.Items.Add(selectAll);
         menu.Items.Add(defaults);
