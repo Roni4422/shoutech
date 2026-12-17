@@ -1413,6 +1413,22 @@ public abstract class BaseWin : Window
         _ => null
     };
 
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        OperationStatusContext.ActivateWindow(this);
+    }
+
+    /// <summary>
+    /// Publishes the immutable UTC occurrence time of the record currently
+    /// displayed by this window. Call after loading/navigating a saved record
+    /// and after a successful save. Pass null for a new unsaved record.
+    /// </summary>
+    protected void SetStatusOperationTime(DateTimeOffset? occurredAtUtc, string? eventName = null)
+    {
+        OperationStatusContext.Publish(this, occurredAtUtc, eventName);
+    }
+
     private void OnBaseLoaded(object sender, RoutedEventArgs e)
     {
         ApplyBehaviorPreferences();
@@ -1933,6 +1949,8 @@ public abstract class BaseWin : Window
 
     private void OnBaseClosed(object? sender, EventArgs e)
     {
+        OperationStatusContext.ReleaseWindow(this);
+
         // Child forms must return activation to the shell instead of leaving
         // the entire ERP window group behind unrelated desktop applications.
         WindowActivator.RestoreOwnerAfterClose(this);
