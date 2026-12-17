@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f32962898812acafd767c6c1f74e21cea0245a9a",
+  "generated_from_commit": "99ee466414601a944afebc7b8887da106a15a558",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 5432,
-      "lines": 134,
-      "sha256": "6d3596944ad2cc12953253ce5ea30c61ba247b343b328acd349adb953a6da4c0",
-      "git_blob": "65a4f897ea93cc15d515bacb011b7469f75a50db",
+      "bytes": 7537,
+      "lines": 168,
+      "sha256": "6f2d709cb3050a0b3ae03cc624aec3dc7fa5ad1e352f6c090b86db16e11aff60",
+      "git_blob": "4241f3679680739766d3c7b6b90dfec94164ecc3",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 57300,
-      "lines": 1404,
-      "sha256": "3cdbf9cc7a5cb6b0b422efa21151ac5b25345c5c03390aaf7252a0be0302a616",
-      "git_blob": "fa21a3df35bedfe50a3ae495a31117d0dca69955",
+      "bytes": 66760,
+      "lines": 1628,
+      "sha256": "067dab62938a57cca559365dac9a73672bee1b0bf8a2e4054bab646bf2df207e",
+      "git_blob": "fdf947882321f2be2b94693cdf51383b2bae43e5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -925,9 +925,9 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 103972,
-      "lines": 2072,
-      "sha256": "df7c7d96cb7fdfe1aba26730396efb426359241d669d789224e32a3793e11c1c",
+      "bytes": 104384,
+      "lines": 2080,
+      "sha256": "8be491d147d845b7a7d74b651172ffc40787da8b1cfa49a6c4fce877de332823",
       "git_blob": "9c0784b918444edad26dd677dbfdc7ab83cf7abf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/LicenseGate.cs",
-      "bytes": 8073,
-      "lines": 170,
-      "sha256": "c39dbe6fca146bcdef594d7a8c0dbf91a79f7e240393c54987f64598e16289c9",
-      "git_blob": "a512806be8cb8c386eb3a7b3c84fccc780ec84a2",
+      "bytes": 8574,
+      "lines": 180,
+      "sha256": "fe922ef9c4fc5e170ba6fa648d0fdbf711e4e174ba8e03669572f27d7cadf99b",
+      "git_blob": "360ea584d4fd13dce1860b9f1b9894cd71d19990",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The startup/company license gate. A usable license or active trial proceeds silently. Otherwise the dialog states the ACTUAL failure reason from the signed snapshot / trial evaluation (expired, tampered, binding mismatch, signature invalid,"
@@ -2205,9 +2205,9 @@
     },
     {
       "path": "app/Views/DatWin.xaml",
-      "bytes": 18609,
-      "lines": 242,
-      "sha256": "821f08e7b954ee79ca88625e59896dfe16692d6d6aff8a679e7acd6247425c49",
+      "bytes": 19581,
+      "lines": 267,
+      "sha256": "edbe118343cb403665f24fb5275ef03f1337bc9bf909eb50cacf72c5ec6e090e",
       "git_blob": "61cd9e5f220b976853c2d57360e4ec733c9d5553",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
@@ -2215,9 +2215,9 @@
     },
     {
       "path": "app/Views/DatWin.xaml.cs",
-      "bytes": 42540,
+      "bytes": 42550,
       "lines": 858,
-      "sha256": "8c79d27f539b9f39c8ff0413e3fce1d95175ccfc3d47bad9d918a354f26332c4",
+      "sha256": "87dc81c5066fc386314720fd1be3e6db5b4b8481d203126fe8cc0a7098904978",
       "git_blob": "36384fc0f9b7e3196771f424977419606abcb338",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
@@ -3245,10 +3245,10 @@
     },
     {
       "path": "app/Views/SplWin.xaml.cs",
-      "bytes": 17247,
-      "lines": 475,
-      "sha256": "cbdaa14f0d6ba863212ff3c8969db714c65c860936c836cc17c2e962ba5df04b",
-      "git_blob": "203a440940d04b2f214eac6ad389fb6475f15ed1",
+      "bytes": 18658,
+      "lines": 496,
+      "sha256": "a43453b88f1d168c8cfe878b0343c2305b852a658337c2ec421592b354287c48",
+      "git_blob": "4d16d61d31bcd064ed3b16b828af3db3031223e4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares SplWin"
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 812689,
       "lines": 19229,
-      "sha256": "8ad9800a5abe861559072afbba6304d888df07e91458b10090e23dd10bb6436a",
-      "git_blob": "275ba674773bc7b886692076940cb8fd683832c4",
+      "sha256": "2708d632dcb3de8765cbbcb891c158843ec5c6de6e47111e6bf067af819da575",
+      "git_blob": "8e8f51c410ed3e1e07c05b3a4cc39320c3c24c3b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 286693,
       "lines": 1103,
-      "sha256": "daa830ef5c5755f3dc6e34f0cb580338e6441ad9e8844d5f2d17ae0ae2088e1c",
-      "git_blob": "2b3dd5f01e7e6bdc29736a1f3985b56de90b327c",
+      "sha256": "c06313620b04a08d66e42204e6d467a94e4b826e9465d7b24500f018c1dd8db9",
+      "git_blob": "8ea375a484f7b16ba60f06af1a432c96ed2da7e2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5628,7 +5628,7 @@
       "bytes": 7197,
       "lines": 243,
       "sha256": "d367ab42a68449d4fb6f4f14bdb65ecfbcf1023aad0b374b23b6dba3a8424c6c",
-      "git_blob": "77b0886af11a117f7c358e2b86760814ad329a8d",
+      "git_blob": "c1a01ddc779e8f72f652d27a3780524ae32fa259",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -6385,10 +6385,10 @@
     },
     {
       "path": "ShouTech.ERP.csproj",
-      "bytes": 8900,
-      "lines": 154,
-      "sha256": "a8df31b7abd10db90f62b6f9e41396fb0ff0a2987f7070776faac296e900f975",
-      "git_blob": "6b31b27a353f77b2ac70c5bc952d4f9166fad29e",
+      "bytes": 9804,
+      "lines": 167,
+      "sha256": "10698bb204020f5e55e9bd2e331ab415c4fc5b2390c948a38d03128bfd652d48",
+      "git_blob": "dadab1ddf724b9f18cbb7e952471465b1ebe4abd",
       "role": ".NET project/build configuration",
       "area": "Repository root and build metadata",
       "description": ".NET build configuration for assembly ShouTech.ERP, target net10.0-windows"
@@ -8085,10 +8085,10 @@
     },
     {
       "path": "tests/Kern.Tests/ErrCtT.cs",
-      "bytes": 7231,
-      "lines": 180,
-      "sha256": "52f837ca88c4fe9bcee0b76645ade29ff027976b4abbb25e0fe80314d3a673b6",
-      "git_blob": "e4ff0bf3568a10f18cd615b9d44bdc576944a470",
+      "bytes": 8121,
+      "lines": 200,
+      "sha256": "5d445f16ff1894d7a0f51e3d463a51a89df8c5a55851b6a2c60ae796d1f17f80",
+      "git_blob": "0f51d45b3b1ddcdcc97514349bd2dc04433857ca",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Error catalog integrity and behavior (feat/error-catalog): the catalog is the index that maps a code to the right localized error, so its invariants are tested directly — no duplicate codes, English completeness, per-language keys subset of"
@@ -8505,10 +8505,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 6862,
-      "lines": 148,
-      "sha256": "539f70a1d920fe79eaca0bfb1ff799ed8d6e44d5803d2dff84546bd052e4ed17",
-      "git_blob": "cd601583b80fc7bb31a254d0cad6e9127d0feb6e",
+      "bytes": 11003,
+      "lines": 227,
+      "sha256": "6cf480a806da5b61624112edf86a6a5c21eadf859aea5e4f590e90a14d5b2231",
+      "git_blob": "5617fb7231c8f0e249c23698e2285249e8390240",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "

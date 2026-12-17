@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         Title="Data Import &amp; Export"
-        Width="860"
+        Width="1120"
         Height="700"
         MinWidth="660"
         MinHeight="360"
@@ -23,6 +23,10 @@
              and the bottom command bar off the window, and the export
              button became unreachable. The activity panel (row 4) is
              fixed-height instead (see ResultTextBox Height). -->
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="260"/>
+        </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -110,11 +114,6 @@
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="ImportPathBox" Grid.Column="0" Style="{DynamicResource VisuTextBoxStyle}" Height="30" Padding="8,5" IsReadOnly="True" VerticalContentAlignment="Center"/>
                             <Button Grid.Column="1" x:Name="ImportBrowseButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="..." Width="34" Height="30" Margin="7,0,0,0" Padding="4,0" ToolTip="Choose file" Click="ImportBrowse_Click"/>
-                        </Grid>
-                        <Grid Margin="0,8,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="ImportDatasetLabel" Grid.Column="0" Text="Dataset type" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="ImportDatasetBox" Grid.Column="1" Style="{DynamicResource VisuComboBoxStyle}" Height="30" DisplayMemberPath="DisplayName" SelectionChanged="ImportDatasetBox_SelectionChanged"/>
                         </Grid>
                         <TextBlock x:Name="ImportHintText" Margin="0,6,0,0" TextWrapping="Wrap" Opacity="0.78" Text="Editable Excel data can be imported only with its original encrypted type marker and unchanged column headers."/>
                         <StackPanel x:Name="ImportModePanel" Margin="0,8,0,0">
@@ -237,6 +236,32 @@
                 <Button x:Name="DetailsButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="View details" Margin="8,0,0,0" Padding="10,5" IsEnabled="False" Click="DetailsButton_Click"/>
                 <Button x:Name="CloseButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Close" Margin="8,0,0,0" Padding="14,5" Click="CloseButton_Click"/>
             </StackPanel>
+        </Border>
+
+        <!-- Data-types section (owner design 2026-12-17): the program
+             components formerly in the deleted data-type combo, as a
+             visible selectable list. Grid.Column=1 places it on the
+             visual LEFT in Arabic RTL and on the right in LTR, via
+             whole-window FlowDirection mirroring. Display names only. -->
+        <Border Grid.Column="1" Grid.Row="0" Grid.RowSpan="6"
+                Style="{DynamicResource VisuSectionCardStyle}" Margin="6,0,6,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}"
+                           x:Name="ImportDatasetLabel" Grid.Row="0"
+                           Text="Dataset type" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                <ListBox x:Name="ImportDatasetList"
+                         Grid.Row="1"
+                         Style="{DynamicResource VisuListBoxStyle}"
+                         DisplayMemberPath="DisplayName"
+                         SelectionMode="Single"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         SelectionChanged="ImportDatasetList_SelectionChanged"/>
+            </Grid>
         </Border>
     </Grid>
 </local:BaseWin>

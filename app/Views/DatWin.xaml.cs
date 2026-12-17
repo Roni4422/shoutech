@@ -231,7 +231,7 @@ public partial class DatWin : BaseWin, IWindowMode
         try
         {
             var selectedKey = (ExportItemsList.SelectedItem as DataExportOption)?.Key;
-            var importSelectedKey = (ImportDatasetBox.SelectedItem as DataExportOption)?.Key;
+            var importSelectedKey = (ImportDatasetList.SelectedItem as DataExportOption)?.Key;
             var options = await DataExportSvc.GetAvailableOptionsAsync();
             _allExportOptions = options.ToList();
             ApplyExportFilter();
@@ -246,8 +246,8 @@ public partial class DatWin : BaseWin, IWindowMode
             // as import targets. They remain exportable for reporting.
             importOptions.AddRange(options.Where(x =>
                 !x.IsSystemInfo && x.Policy == DatasetImportPolicy.Master));
-            ImportDatasetBox.ItemsSource = importOptions;
-            ImportDatasetBox.SelectedItem = importOptions.FirstOrDefault(x => x.Key == importSelectedKey)
+            ImportDatasetList.ItemsSource = importOptions;
+            ImportDatasetList.SelectedItem = importOptions.FirstOrDefault(x => x.Key == importSelectedKey)
                 ?? importOptions[0];
             if (options.Count > 0)
             {
@@ -291,7 +291,7 @@ public partial class DatWin : BaseWin, IWindowMode
         ExportItemsList.SelectedItem = list.FirstOrDefault(option => option.Key == selected) ?? (list.Count > 0 ? list[0] : null);
     }
 
-    private void ImportDatasetBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void ImportDatasetList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!IsInitialized)
             return;
@@ -341,7 +341,7 @@ public partial class DatWin : BaseWin, IWindowMode
         ImportPathBox.Text = fileName;
         var extensionNeedsPassword = string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase);
         ImportPasswordGrid.Visibility = extensionNeedsPassword ? Visibility.Visible : Visibility.Collapsed;
-        ImportDatasetBox.IsEnabled = true;
+        ImportDatasetList.IsEnabled = true;
         if (!extensionNeedsPassword)
             ImportPasswordBox.Clear();
         ResultStatusText.Text = L("Ready", "Ready");
@@ -368,7 +368,7 @@ public partial class DatWin : BaseWin, IWindowMode
 
     private async Task PreviewImportAsync(string path)
     {
-        if (ImportDatasetBox.SelectedItem is not DataExportOption option || option.Key == "$FullPackage")
+        if (ImportDatasetList.SelectedItem is not DataExportOption option || option.Key == "$FullPackage")
         {
             ResultTextBox.Text = L("SelectDatasetBeforePreview", "Select the dataset that this workbook belongs to, then the columns will be checked.");
             return;
@@ -379,11 +379,11 @@ public partial class DatWin : BaseWin, IWindowMode
             var preview = await DataExportSvc.PreviewExcelAsync(path, option);
             if (preview.HasIdentityMarker && preview.DatasetDiffersFromSelection)
             {
-                var match = (ImportDatasetBox.ItemsSource as IEnumerable<DataExportOption>)?
+                var match = (ImportDatasetList.ItemsSource as IEnumerable<DataExportOption>)?
                     .FirstOrDefault(item => item.Key == preview.DatasetKey);
                 if (match != null)
                 {
-                    ImportDatasetBox.SelectedItem = match;
+                    ImportDatasetList.SelectedItem = match;
                     option = match;
                 }
             }
@@ -601,7 +601,7 @@ public partial class DatWin : BaseWin, IWindowMode
                 var importExtension = Path.GetExtension(path);
                 if (string.Equals(importExtension, ".xlsx", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (ImportDatasetBox.SelectedItem is not DataExportOption importOption)
+                    if (ImportDatasetList.SelectedItem is not DataExportOption importOption)
                     {
                         MessageBox.Show(L("SelectDataset", "Select the dataset type that matches the workbook."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                         return;
@@ -662,7 +662,7 @@ public partial class DatWin : BaseWin, IWindowMode
 
                 var progress = new Progress<(long done, long total)>(p => OperationProgress.Value = p.total <= 0 ? 0 : Math.Min(100, p.done * 100d / p.total));
                 SteiResult result;
-                if (ImportDatasetBox.SelectedItem is not DataExportOption steiOption)
+                if (ImportDatasetList.SelectedItem is not DataExportOption steiOption)
                 {
                     MessageBox.Show(L("SelectDataset", "Select whether this is a full package or a specific dataset package."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
