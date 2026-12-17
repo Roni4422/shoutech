@@ -2,14 +2,9 @@
 
 ## Current implementation
 
-ShouTech starts a shared trusted-time service with the desktop application. It queries four independently operated public NTP services:
+ShouTech starts a shared trusted-time service with the desktop application. It queries four independently operated time providers: Cloudflare, Google, Microsoft, and Apple. For each provider it checks both a public NTP endpoint and an HTTPS endpoint's server `Date` header. When both paths respond, they must agree within two seconds; otherwise that provider is rejected. HTTPS dates are authenticated by normal TLS certificate validation, while NTP remains available as a bootstrap/fallback when a severely incorrect Windows clock prevents TLS validation.
 
-- Cloudflare: `time.cloudflare.com`
-- Google: `time.google.com`
-- Microsoft: `time.windows.com`
-- Apple: `time.apple.com`
-
-A time synchronization is accepted only when at least three distinct providers return valid NTP responses whose estimated UTC values agree within two seconds. Responses with invalid leap state, version, mode, stratum, origin timestamp, excessive round-trip time, or implausible timestamps are rejected.
+A synchronization is accepted only when at least three distinct providers return valid, mutually agreeing estimates within two seconds. NTP responses with invalid leap state, version, mode, stratum, origin timestamp, excessive round-trip time, or implausible timestamps are rejected.
 
 After synchronization, the service advances its UTC estimate using .NET `TimeProvider` monotonic timestamps. Changing the Windows wall clock while ShouTech is running therefore does not move the trusted timeline. The service retries every ten minutes, so a device that starts offline can establish a quorum after connectivity returns.
 
@@ -21,6 +16,6 @@ A backward jump in a newly obtained quorum relative to the current trusted timel
 
 ## Security boundary and remaining work
 
-The public NTP endpoints currently use standard NTP over UDP. Multi-provider quorum, origin-timestamp validation, response sanity checks, and monotonic holdover protect against a changed local Windows clock and many single-source failures. Standard NTP responses are not cryptographically authenticated, however, and a capable on-path attacker could manipulate multiple responses. Network Time Security (NTS) or an authenticated vendor time endpoint is required for stronger protection against an active network attacker.
+HTTPS samples are authenticated by TLS when certificate validation succeeds. NTP fallback uses standard NTP over UDP and is not cryptographically authenticated; multi-provider quorum, origin-timestamp validation, response sanity checks, and HTTPS cross-checks reduce risk but do not defeat a capable on-path attacker who can manipulate multiple NTP responses. Network Time Security (NTS) or a signed vendor time endpoint remains necessary for stronger protection against an active network attacker.
 
 The trusted anchor is currently held in process memory. A cold application start without network quorum has no trusted UTC reference, so time-sensitive promotions remain disabled until synchronization succeeds. Persisted, tamper-evident offline continuity and full integration into license/trial expiry, audit timestamps, and other security-sensitive operations remain follow-on work; those paths must not be described as fully protected by this phase.
