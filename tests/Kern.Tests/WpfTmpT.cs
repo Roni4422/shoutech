@@ -21,7 +21,7 @@ public sealed class WpfTmpTests
         while (dir is not null)
         {
             if (File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")) &&
-                File.Exists(Path.Combine(dir.FullName, "packaging", "EULA.txt")))
+                File.Exists(Path.Combine(dir.FullName, "pkg", "EULA.txt")))
                 return dir.FullName;
             dir = dir.Parent;
         }

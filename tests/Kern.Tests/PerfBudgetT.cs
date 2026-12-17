@@ -38,6 +38,21 @@ public sealed class PerfBudgetT
         throw new InvalidOperationException("Repository root not found above test output.");
     }
 
+    // Guards check executable/markup content, not prose: a comment
+    // explaining why a call/package was removed must not trip them.
+    private static string StripComments(string text)
+    {
+        var lines = text.Split('\n')
+            .Select(l =>
+            {
+                var i = l.IndexOf("//", StringComparison.Ordinal);
+                return i >= 0 ? l[..i] : l;
+            });
+        var joined = string.Join('\n', lines);
+        return System.Text.RegularExpressions.Regex.Replace(
+            joined, "<!--.*?-->", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+    }
+
     private static IEnumerable<string> RepoFiles(string root)
     {
         foreach (var file in Directory.GetFiles(root, "*", SearchOption.AllDirectories))
@@ -80,7 +95,7 @@ public sealed class PerfBudgetT
         var onStartup = app.IndexOf("protected override void OnStartup", StringComparison.Ordinal);
         var hostInit = app.IndexOf("AppHost.Initialize(_serviceProvider)", StringComparison.Ordinal);
         Assert.True(onStartup >= 0 && hostInit > onStartup);
-        var segment = app[onStartup..hostInit];
+        var segment = StripComments(app[onStartup..hostInit]);
         Assert.DoesNotContain("SchemaBootstrapper.EnsureSchema", segment);
         Assert.DoesNotContain("InitializeAuditInfrastructureAsync", segment);
     }
@@ -101,7 +116,8 @@ public sealed class PerfBudgetT
     public void BuildWeightBudgetsHold()
     {
         var root = RepoRoot();
-        var csproj = File.ReadAllText(Path.Combine(root, "ShouTech.ERP.csproj"));
+        var csproj = StripComments(
+            File.ReadAllText(Path.Combine(root, "ShouTech.ERP.csproj")));
         Assert.DoesNotContain("Serilog", csproj);
         Assert.DoesNotContain("Microsoft.Extensions.Hosting", csproj);
         Assert.Contains("AlwaysCompileMarkupFilesInSeparateDomain>false", csproj);
