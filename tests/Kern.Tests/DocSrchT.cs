@@ -274,26 +274,26 @@ namespace Kern.Tests
 
                 -- Company A sales family (code-keyed like InvoiceWin writes).
                 INSERT INTO sales_documents VALUES
-                  (1, '{CodeA}', 'SAL', 'SAL-1', '2026-12-05', 'C1', '{arabicParty}', 100, 'Posted', NULL, 0),
-                  (2, '{CodeA}', 'SRT', 'SRT-1', '2026-12-04', 'C1', 'Customer', 10, 'Posted', NULL, 0),
-                  (3, '{CodeA}', 'POS', 'POS-1', '2026-12-05', NULL, 'Walk-in', 25, 'Posted', NULL, 0),
-                  (4, '{a}', 'QUO', 'QUO-1', '2026-12-03', 'C1', 'Customer', 90, 'Posted', NULL, 0),
-                  (5, '{a}', 'SO', 'SO-1', '2026-12-03', 'C1', 'Customer', 90, 'Posted', NULL, 0),
-                  (6, '{a}', 'DLV', 'DLV-1', '2026-12-04', 'C1', 'Customer', 90, 'Posted', NULL, 0),
+                  (1, '{CodeA}', 'SAL', 'SAL-1', '2026-12-05', 'C1', '{arabicParty}', 100, 'Posted', NULL, NULL, 0),
+                  (2, '{CodeA}', 'SRT', 'SRT-1', '2026-12-04', 'C1', 'Customer', 10, 'Posted', NULL, NULL, 0),
+                  (3, '{CodeA}', 'POS', 'POS-1', '2026-12-05', NULL, 'Walk-in', 25, 'Posted', NULL, NULL, 0),
+                  (4, '{a}', 'QUO', 'QUO-1', '2026-12-03', 'C1', 'Customer', 90, 'Posted', NULL, NULL, 0),
+                  (5, '{a}', 'SO', 'SO-1', '2026-12-03', 'C1', 'Customer', 90, 'Posted', NULL, NULL, 0),
+                  (6, '{a}', 'DLV', 'DLV-1', '2026-12-04', 'C1', 'Customer', 90, 'Posted', NULL, NULL, 0),
                   (7, '{CodeA}', 'SAL', 'SAL-DELETED', '2026-12-05', 'C1', 'Customer', 1, 'Posted', NULL, 1);
                 INSERT INTO sales_document_lines VALUES (1, 1, 1, 'MAT-9', 'ZebraWidget deluxe');
 
                 -- Company A purchase family incl. stock documents.
                 INSERT INTO purchase_documents VALUES
-                  (11, '{CodeA}', 'PUR', 'PUR-1', '2026-12-05', 'S1', 'Supplier', 200, 'Posted', NULL, 0),
-                  (12, '{CodeA}', 'PRT', 'PRT-1', '2026-12-04', 'S1', 'Supplier', 20, 'Posted', NULL, 0),
-                  (13, '{a}', 'PO', 'PO-1', '2026-12-03', 'S1', 'Supplier', 200, 'Posted', NULL, 0),
-                  (14, '{a}', 'RCV', 'RCV-1', '2026-12-04', 'S1', 'Supplier', 200, 'Posted', NULL, 0),
-                  (15, '{CodeA}', 'ENT', 'ENT-1', '2026-12-02', NULL, NULL, 50, 'Posted', NULL, 0),
-                  (16, '{CodeA}', 'EXT', 'EXT-1', '2026-12-02', NULL, NULL, 50, 'Posted', NULL, 0),
-                  (17, '{CodeA}', 'TRN', 'TRN-1', '2026-12-02', NULL, NULL, 50, 'Posted', NULL, 0),
-                  (18, '{CodeA}', 'OPN', 'OPN-1', '2026-12-01', NULL, NULL, 50, 'Posted', NULL, 0),
-                  (19, '{CodeA}', 'CNT', 'CNT-1', '2026-12-01', NULL, NULL, 0, 'Posted', NULL, 0);
+                  (11, '{CodeA}', 'PUR', 'PUR-1', '2026-12-05', 'S1', 'Supplier', 200, 'Posted', NULL, NULL, 0),
+                  (12, '{CodeA}', 'PRT', 'PRT-1', '2026-12-04', 'S1', 'Supplier', 20, 'Posted', NULL, NULL, 0),
+                  (13, '{a}', 'PO', 'PO-1', '2026-12-03', 'S1', 'Supplier', 200, 'Posted', NULL, NULL, 0),
+                  (14, '{a}', 'RCV', 'RCV-1', '2026-12-04', 'S1', 'Supplier', 200, 'Posted', NULL, NULL, 0),
+                  (15, '{CodeA}', 'ENT', 'ENT-1', '2026-12-02', NULL, NULL, 50, 'Posted', NULL, NULL, 0),
+                  (16, '{CodeA}', 'EXT', 'EXT-1', '2026-12-02', NULL, NULL, 50, 'Posted', NULL, NULL, 0),
+                  (17, '{CodeA}', 'TRN', 'TRN-1', '2026-12-02', NULL, NULL, 50, 'Posted', NULL, NULL, 0),
+                  (18, '{CodeA}', 'OPN', 'OPN-1', '2026-12-01', NULL, NULL, 50, 'Posted', NULL, NULL, 0),
+                  (19, '{CodeA}', 'CNT', 'CNT-1', '2026-12-01', NULL, NULL, 0, 'Posted', NULL, NULL, 0);
                 INSERT INTO purchase_document_lines VALUES (11, 11, 1, 'MAT-1', 'Copper pipe');
 
                 -- Journals: draft JV, posted receipt/payment vouchers,
@@ -323,7 +323,7 @@ namespace Kern.Tests
 
                 -- Company B: must never leak into company A results.
                 INSERT INTO sales_documents VALUES
-                  (101, '{CodeB}', 'SAL', 'SAL-B-ONLY', '2026-12-05', 'C9', 'secret B-ONLY', 999, 'Posted', 'secret', 0);
+                  (101, '{CodeB}', 'SAL', 'SAL-B-ONLY', '2026-12-05', 'C9', 'secret B-ONLY', 999, 'Posted', 'secret', NULL, 0);
                 INSERT INTO journal_entries VALUES
                   ('jb', '{b}', '2026-12-05', 'secret B-ONLY journal', 1, NULL, 'JRN-B', 'JV', 'jb', 'JV-B-ONLY', 0);
                 INSERT INTO cheques VALUES
@@ -335,7 +335,7 @@ namespace Kern.Tests
             {
                 Exec(connection, $"""
                     INSERT INTO sales_documents VALUES
-                      ({1000 + i}, '{CodeA}', 'SAL', 'SAL-X{i}', '2026-11-01', 'C1', 'Customer', 1, 'Posted', NULL, 0);
+                      ({1000 + i}, '{CodeA}', 'SAL', 'SAL-X{i}', '2026-11-01', 'C1', 'Customer', 1, 'Posted', NULL, NULL, 0);
                     """);
             }
         }
