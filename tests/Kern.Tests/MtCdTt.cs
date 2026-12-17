@@ -414,6 +414,7 @@ namespace Kern.Tests
                         Code = classCode,
                         Name = classCode,
                         NameEn = classCode,
+                        Kind = classCode == "GRP-1" ? "itemsGroup" : "class",
                         Status = "Active"
                     }, isNew: true);
                 }

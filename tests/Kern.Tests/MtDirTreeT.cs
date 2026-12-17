@@ -30,7 +30,7 @@ public sealed class MaterialDirectoryTreeTests
             GroupCode = "GRP-01"
         };
 
-        Assert.Equal("GRP-01", item.DirectoryParentCode);
+        Assert.Null(item.DirectoryParentCode); // class/itemsGroup never crossed (owner 2026-12-17)
     }
 
     [Fact]

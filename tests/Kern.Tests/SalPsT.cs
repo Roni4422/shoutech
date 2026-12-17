@@ -1192,8 +1192,8 @@ namespace Kern.Tests
                     setup.CommandText = """
                         INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted)
                         VALUES (43, $company, 'MAT-43', 'Second item', 1, 10, 0);
-                        INSERT INTO material_groups (group_id, company_id, group_code, group_name)
-                        VALUES (9001, $company, 'GRP-POL', 'Policy group');
+                        INSERT INTO material_groups (group_id, company_id, group_code, group_name, kind)
+                        VALUES (9001, $company, 'GRP-POL', 'Policy group', 'itemsGroup');
                         INSERT INTO material_group_items (company_id, group_id, material_id)
                         VALUES ($company, 9001, 42), ($company, 9001, 43);
                         INSERT INTO group_promotion_rules
