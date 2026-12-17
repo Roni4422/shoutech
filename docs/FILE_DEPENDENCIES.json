@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9f2330514f04bd26db2fd038384248209e42f58b",
+  "generated_from_commit": "c34c98576f8701426f9256731166e1b9646fcea6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4735,10 +4735,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 820095,
-      "lines": 18975,
-      "sha256": "35a539c81ed7b663490eaf5260d2bfb791d9f4432212b20f020478d944cedf6d",
-      "git_blob": "657e86f948298bb3f91bca6b436f060d582edeb1",
+      "bytes": 821667,
+      "lines": 19017,
+      "sha256": "d9128dc8a2f4dc22db96eb31e146559bd0ab9a6cc43c6760f1821d395f5d78d9",
+      "git_blob": "9971e9b5144e70b23bf0482af84440666e52189d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4747,8 +4747,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "1f6a228ab286378858c86823c38d98b4a1e34d7e705ad3015deb0e1f056a5225",
-      "git_blob": "a1ab4ec1ac8e07749a221abb673079a299d07570",
+      "sha256": "5922ba988898ea28e5308492dbe4d7acfc1690d11e6fd8aaab2c8db6d6ca1b54",
+      "git_blob": "a92dd7eab2a6b63a779309af73811f39418de2a7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4757,8 +4757,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 284427,
       "lines": 1090,
-      "sha256": "291b2ab36ccd4669943bd2296cc276f19cff068dd81cc974aa974bf66d8b430d",
-      "git_blob": "753af0d812421176147442adb848c51b2341a99b",
+      "sha256": "a0c95b547a07acdbc7fcefda80e1219f762096f9cc8547b9007e9dbe746d0b4a",
+      "git_blob": "9d6c041d55372146a8319ee2785e31f63e296be8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4767,8 +4767,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 438585,
       "lines": 14205,
-      "sha256": "b6eb88a62947ec3af8af1b541f5464122283274d63f0cfaec9fdb1d3b4d45d14",
-      "git_blob": "25f646b7ca10f00cc91a83c7fefe5fb4b93fedc1",
+      "sha256": "290a4ebfcf22b2aa51a3c7f39001240e1a28ec5fcd7d655879154de875108254",
+      "git_blob": "ab40b3dea70dcc8e747a250d22cab51022ec90af",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7915,10 +7915,10 @@
     },
     {
       "path": "tests/Kern.Tests/DocSrchT.cs",
-      "bytes": 18659,
+      "bytes": 18761,
       "lines": 343,
-      "sha256": "85740cb022a4451cf58174e51ece0e9fe8210388bf4a7add952dcc6e91e25844",
-      "git_blob": "628666d1780fde8499f8f67bc942f5d8fc934a4c",
+      "sha256": "15a5edd430d2b39f316e14308dbce692e56388b650efc039a546f2092ddf78cb",
+      "git_blob": "b4d5455eb77c72bf1252bcb4ba68e570bd4d060b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Document search coverage: the unified DocSearchService behind DocSearchWin must find every document family (commercial invoices/returns/quotations/orders, delivery notes, purchase receipts, stock documents, POS sales, journals, receipt/paym"
@@ -9685,10 +9685,10 @@
     },
     {
       "path": "tools/verify_screenfit.py",
-      "bytes": 12234,
+      "bytes": 12292,
       "lines": 289,
-      "sha256": "39ebef9fcb61b5310783f1e1cfcd424b8d86c8ec47e922dc79300638179b21f8",
-      "git_blob": "88403817e3d3fb78dec2e890a313fc7c82202664",
+      "sha256": "80c9c7cacc58384c5f60fa97fed2bd366feecb48a73076e67bf019fd54de1b50",
+      "git_blob": "2eb095c2b50ce242c507366d27dc72fc4f986212",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
