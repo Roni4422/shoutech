@@ -231,7 +231,7 @@ public class DataExchangeStep10Tests : IDisposable
             Assert.Equal("Updated Widget", db.Scalar("SELECT name FROM materials WHERE material_id = 1"));
             Assert.Equal("GRP-01", db.Scalar("SELECT group_code FROM materials WHERE material_id = 1"));
             Assert.Equal("Stock", db.Scalar("SELECT item_type FROM materials WHERE material_id = 1"));
-            Assert.Equal("CAT-01", db.Scalar("SELECT class FROM materials WHERE material_id = 1"));
+            Assert.Equal("CAT-01", db.Scalar("SELECT class_code FROM materials WHERE material_id = 1"));
             Assert.Equal("Brand A", db.Scalar("SELECT brand FROM materials WHERE material_id = 1"));
             Assert.Equal("Model X", db.Scalar("SELECT model FROM materials WHERE material_id = 1"));
             Assert.Equal("Blue", db.Scalar("SELECT color FROM materials WHERE material_id = 1"));

@@ -243,8 +243,8 @@ public static class WarehouseBins
                 "Putaway priority or capacity is invalid.", "priority/capacity");
         await RequireBinAsync(connection, transaction, isPg, companyId, warehouseId, binId, cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, transaction, isPg
-            ? """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cat,@grp,@pri,@cap,@by) RETURNING rule_id"""
-            : """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cat,@grp,@pri,@cap,@by); SELECT last_insert_rowid();""");
+            ? """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cls,@grp,@pri,@cap,@by) RETURNING rule_id"""
+            : """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cls,@grp,@pri,@cap,@by); SELECT last_insert_rowid();""");
         Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@b", binId);
         Add(command, "@m", (object?)materialId ?? DBNull.Value);
         Add(command, "@cls", string.IsNullOrWhiteSpace(classCode) ? DBNull.Value : classCode.Trim());
@@ -290,7 +290,7 @@ public static class WarehouseBins
               AND r.is_active = {(isPg ? "TRUE" : "1")}
               AND b.is_active = {(isPg ? "TRUE" : "1")} AND b.is_deleted = {(isPg ? "FALSE" : "0")}
               AND (r.material_id = @m
-                   OR (r.material_id IS NULL AND r.class_code IS NOT NULL AND r.class_code = @cat)
+                   OR (r.material_id IS NULL AND r.class_code IS NOT NULL AND r.class_code = @cls)
                    OR (r.material_id IS NULL AND r.class_code IS NULL AND r.group_code IS NOT NULL AND r.group_code = @grp))
             """);
         Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", materialId);
