@@ -336,7 +336,7 @@ public sealed class MatCardT
     public void ClassWindowsSourceClassesAndGroupWindowsSourceItemsGroups()
     {
         Assert.Contains("MatRepo.LoadClasses()",
-            Read("app", "Views", "CatWin.xaml.cs"), StringComparison.Ordinal);
+            Read("app", "Views", "ClsWin.xaml.cs"), StringComparison.Ordinal);
         Assert.Contains("MatRepo.LoadClasses()",
             Read("app", "Views", "MtDrW.xaml.cs"), StringComparison.Ordinal);
         var groups = Read("app", "Views", "MtGrW.xaml.cs");
