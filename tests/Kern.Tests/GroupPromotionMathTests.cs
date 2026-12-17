@@ -71,6 +71,7 @@ public sealed class GroupPromotionMathTests
         var source = File.ReadAllText(Path.Combine(
             dir!.FullName, "src", "Infra", "SalesPricing.cs"));
 
+        Assert.Contains("DateTime.UtcNow.ToString", source);
         Assert.Contains("r.valid_from <= @promotionNow", source);
         Assert.Contains("r.valid_to > @promotionNow", source);
         Assert.DoesNotContain("r.valid_to >= @promotionNow", source);
