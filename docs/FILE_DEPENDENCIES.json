@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "77b05a0d9a046358c6eee935f373a367ce6f8736",
+  "generated_from_commit": "932aee9e82b6065204ee46071d93cb02a0f46cc6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1755,10 +1755,10 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 42720,
-      "lines": 965,
-      "sha256": "a01b0235e3e6de0c4b884d8a95d6ef7fc7e2cf42cb5d3ecfe45627877fb67f0f",
-      "git_blob": "53007fc5aeb5be32e78a8ada5d4f0c9a4c3c4c53",
+      "bytes": 43136,
+      "lines": 975,
+      "sha256": "28ae5f9d17c4f5a743c4298b4bb4123e5937b6144aa025d71d553503d5929b86",
+      "git_blob": "faf95aa1827d794f324fa3c4d5cc9945f444923e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE material (picked from the materials card or entered manually) and prints the requested number of copies. The preview and print output use the real Code"
@@ -2445,10 +2445,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 216015,
-      "lines": 4585,
-      "sha256": "af9cbd7b1e748b01b4c0cdddaa8ee5d57a790414a1e02c5837ae0f31ef268293",
-      "git_blob": "56f7e32f0a7f9d787a0cb1154593a05a20c148c1",
+      "bytes": 217641,
+      "lines": 4613,
+      "sha256": "0e8ec613baa1431bd9ba71f03e052881ed8b7abbdf37bf836bed548e503c5c35",
+      "git_blob": "5a3f04bb6bf34e6496f18e2dc23a6b5f7295fadd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2565,13 +2565,13 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 120883,
-      "lines": 2896,
-      "sha256": "8233f22fe74f89bb07527c1447dd67c38ae496d418c51fe9395d33f42cfd2263",
-      "git_blob": "904e60fc7287eca5f1f5f7f244c1df58c2add444",
+      "bytes": 122393,
+      "lines": 2929,
+      "sha256": "5e324245d981787bb359715d330732165231ef4167216b5ff61639c2996015d0",
+      "git_blob": "ad63cb6e11c4882f2ed6d6e8e84ebc0e95d2861b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Phenix units-table last column (owner 2026-12-17): \"\", \"Sale\", \"Purchase\" or \"Both\". Empty is the legacy default and means the unit appears on both sides, so existing cards keep working unchanged; \"Sale\" units appear only in sales invoices/"
+      "description": "Phenix units-table last column (owner 2026-12-17): \"\", \"Sale\", \"Purchase\" or \"Both\". This is a PRIORITY, not an exclusion (owner clarification same day): every unit stays choosable everywhere, but the unit marked for the document side is th"
     },
     {
       "path": "app/Views/MatMoveWin.cs",
@@ -2835,10 +2835,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 107344,
-      "lines": 1799,
-      "sha256": "3c75bfbba566c83194a043395aaa163fc07453caace624afea3f6660391405b3",
-      "git_blob": "8fce7944d90bb707fd2def12270dfeaf8a2d1df3",
+      "bytes": 109485,
+      "lines": 1850,
+      "sha256": "be5c06c11418e46d518fecb64ee7b550ba299925fdacf4aa5ed269cbc5606fba",
+      "git_blob": "ef1ef4055577d0bcfa69f57bc24cf776d6e87f6e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -4695,10 +4695,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 812896,
-      "lines": 18829,
-      "sha256": "4ab3117b1650a72df01ab264213388a30d601b4a1f26814cd0c44425d404af18",
-      "git_blob": "2f44cfa8e7b81b6148a7968f2c509d30aef27882",
+      "bytes": 813885,
+      "lines": 18849,
+      "sha256": "c68b2e55dd07947dd43432b6ccb22b6900eafd28d1ded501b9062bca4fa6cef7",
+      "git_blob": "976d801beb0c63d77362dfe0499489d6da4dd9fe",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,28 +4707,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "fcafe2b3812316226088ec19c51281ba7b08bcefc1e2097f4b6ce35951d678cb",
-      "git_blob": "60c58fce2624bd858c7aecd579952d77f2ebcd46",
+      "sha256": "1e99683179a850e0934eb3901099a0673641816488865b92059d78042ff964cb",
+      "git_blob": "1b11104d831cf89e748c431de2a4e4be0c8da3d0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 281432,
-      "lines": 1079,
-      "sha256": "92c0332e14a54ae9a4b016c46a611ec399be5e7711eecf6328892c14c29c53ce",
-      "git_blob": "20ece3b1f789ba7d7d25414bcdde607adf3727b1",
+      "bytes": 281899,
+      "lines": 1081,
+      "sha256": "e36dd94e714e0d382abcc9704c274601efae1c42e045a48de7449f43f019b361",
+      "git_blob": "b1e972f733b7df103f223f10de98b5e81d500746",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 435980,
-      "lines": 14129,
-      "sha256": "e3f2a0ec8d15f812c07f0b81683ab12080eca42ba13b95945eb56f6f5b0a1a6c",
-      "git_blob": "77b14ff2880134c3f2ad0746c066432c1b5b5508",
+      "bytes": 436046,
+      "lines": 14131,
+      "sha256": "9bbf20b9e81fabce991cc326928591ad9591c9744e2f2a83ed83279f35a465e0",
+      "git_blob": "7bac4a3c1f3ed7b86ac67dd3425c64e06f03c32e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7425,10 +7425,10 @@
     },
     {
       "path": "src/Infra/PosRp.cs",
-      "bytes": 122764,
-      "lines": 1927,
-      "sha256": "0dc71e9d11561c7e7171388dac9d21fc481c694c90c512334b3a57525884a504",
-      "git_blob": "e3e305fd334c4c375643cde9548b11be900ed8a3",
+      "bytes": 122546,
+      "lines": 1926,
+      "sha256": "1a4501cc29c0245b32a4b41c5f1554ce46a9674efbb0c8a3046a70ac510a8cc3",
+      "git_blob": "e13687fc193289b57e6f80993bd434574ef5aabd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral POS persistence (migration 066, docs/BUILD_POS.md): parameterized SQL only, company scoping (by CODE) on every statement, single-transaction writes. Sessions, tenders, held bills and the Z report live here; the sale documen"
@@ -8035,10 +8035,10 @@
     },
     {
       "path": "tests/Kern.Tests/InvUntT.cs",
-      "bytes": 3188,
-      "lines": 83,
-      "sha256": "8fdfa317d7f92cf675b5999abd4292e7281b1d350e1170957cb2168e127e145c",
-      "git_blob": "3ebde1fd5c0a351e7e721aa3ca3ede196d1c7399",
+      "bytes": 5070,
+      "lines": 128,
+      "sha256": "e8e91710a602c30048c9e867d47a9174dfa5d1f175133d9a6e8bc01d05a5f737",
+      "git_blob": "e3f8353fc3147b9caac29bccdd4f2cee8ac789b6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares InvoiceUnitOptionsTests"
@@ -10682,6 +10682,8 @@
       "dba/mig/source/185_pos_shift_close_gl.sqlite.sql",
       "dba/mig/source/186_warranty_parts_legal_hold.postgresql.sql",
       "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql",
+      "dba/mig/source/187_material_unit_usage.postgresql.sql",
+      "dba/mig/source/187_material_unit_usage.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -11657,6 +11659,8 @@
       "dba/mig/source/185_pos_shift_close_gl.sqlite.sql",
       "dba/mig/source/186_warranty_parts_legal_hold.postgresql.sql",
       "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql",
+      "dba/mig/source/187_material_unit_usage.postgresql.sql",
+      "dba/mig/source/187_material_unit_usage.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -15725,6 +15729,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/186_warranty_parts_legal_hold.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/187_material_unit_usage.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/187_material_unit_usage.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
