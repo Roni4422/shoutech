@@ -65,4 +65,33 @@ public sealed class GroupPromotionMathTests
             source);
     }
 
+    [Fact]
+    public void GroupPromotion_UsesExclusiveEndTimestamp()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var source = File.ReadAllText(Path.Combine(
+            dir!.FullName, "src", "Infra", "SalesPricing.cs"));
+
+        Assert.Contains("r.valid_from <= @promotionNow", source);
+        Assert.Contains("r.valid_to > @promotionNow", source);
+        Assert.DoesNotContain("r.valid_to >= @promotionNow", source);
+    }
+
+    [Fact]
+    public void GroupPromotion_RequiresDateAndTimeForBothBoundaries()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var source = File.ReadAllText(Path.Combine(
+            dir!.FullName, "app", "SvcApp", "GroupPromotionRepo.cs"));
+
+        Assert.Contains("yyyy-MM-dd'T'HH:mm:ss", source);
+        Assert.Contains("A promotion requires valid start and end date-times", source);
+    }
+
 }
