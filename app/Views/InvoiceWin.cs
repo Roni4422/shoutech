@@ -3429,16 +3429,23 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         RefreshTaxCodes(doc.DocDate, preserveUnknown: doc.Status != InvDocStatus.Draft);
 
         var locked = doc.Status is InvDocStatus.Posted or InvDocStatus.Posting or InvDocStatus.Cancelled;
-        _btnSave.IsEnabled = !locked;
+        // Existing POS draft: manager-only edit (service enforces too).
+        var posEditLocked = doc.Kind == InvDocKind.PosSale && doc.DocId > 0
+            && !AppHost.Permissions.Has(PermCat.Pos.InvoiceCorrect);
+        _btnSave.IsEnabled = !locked && !posEditLocked;
         _btnReverse.IsEnabled = doc.Status == InvDocStatus.Posted && doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn or InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn or InvDocKind.PosSale or InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.OpeningStock or InvDocKind.StockTransfer or InvDocKind.InventoryCount;
-        if (_btnReverse.IsEnabled)
+        if (_btnReverse.IsEnabled && doc.Kind == InvDocKind.PosSale)
+            _btnReverse.IsEnabled = AppHost.Permissions.Has(PermCat.Pos.InvoiceCorrect);
+        if (_btnReverse.IsEnabled && doc.Kind != InvDocKind.PosSale)
         {
             try { _btnReverse.IsEnabled = !InvRepo.HasCompletedReversal(doc.DocId, doc.Kind); }
             catch (Exception exL743) {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL743, "InvoiceWin.ApplyDoc"); _btnReverse.IsEnabled = false; }
         }
-        _btnDelete.IsEnabled = doc.DocId > 0;
-        _btnPost.IsEnabled = !locked;
+        // POS bills never go to the recycle bin (DocBinSvc refuses);
+        // correction is the manager POS return/exchange flow.
+        _btnDelete.IsEnabled = doc.DocId > 0 && doc.Kind != InvDocKind.PosSale;
+        _btnPost.IsEnabled = !locked && !posEditLocked;
         // Collect (Phenix reference): receipt allocation against a
         // POSTED sales invoice, through the existing PayRecWin path.
         _btnCollect.Visibility = doc.Kind == InvDocKind.SalesInvoice ? Visibility.Visible : Visibility.Collapsed;
@@ -3760,12 +3767,18 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             "reverse" => PermCat.Sales.InvoiceReverse,
             _ => PermCat.Sales.ReturnView
         },
+        // POS invoice search/edit: creating/posting a sale is the
+        // cashier's work, but editing, deleting or correcting a
+        // searched POS invoice is manager-only (POS.INVOICE.CORRECT,
+        // enforced again in InvRepo/PosPosting). It must not fall
+        // back to InvoiceCreate/ReportsView, which every cashier holds.
         InvDocKind.PosSale => action switch
         {
             "create" => PermCat.Pos.InvoiceCreate,
-            "update" => PermCat.Pos.InvoiceCreate,
+            "update" => PermCat.Pos.InvoiceCorrect,
             "post" => PermCat.Pos.InvoiceCreate,
-            "delete" => PermCat.Pos.InvoiceDelete,
+            "delete" => PermCat.Pos.InvoiceCorrect,
+            "reverse" => PermCat.Pos.InvoiceCorrect,
             _ => PermCat.Pos.ReportsView
         },
         InvDocKind.PurchaseInvoice => action switch
@@ -3836,7 +3849,14 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var generic = GenericPermissionFor(action);
         var docCode = DocKindCodeOf(_doc.Kind);
         bool allowed;
-        if (action == "reverse")
+        if (_doc.Kind == InvDocKind.PosSale && action is "update" or "delete" or "reverse")
+        {
+            // Manager-only, generic key alone: a DOC.POS.UPDATE grant
+            // (e.g. from an old cashier template) must not widen into
+            // editing a searched POS invoice.
+            allowed = AppHost.Permissions.Require(generic, "SALES", _doc.KindCode, _doc.DocId, CurrentSerialNumber());
+        }
+        else if (action == "reverse")
         {
             allowed = !_doc.IsSalesSide || AppHost.Permissions.Has(generic);
         }
@@ -3917,7 +3937,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (!EnsureCreditCustomer()) return;
             var doc = CaptureDoc();
             if (doc.Lines.Count == 0) { ShowWarn("Invoice.NeedLines"); return; }
-            InvRepo.SaveDraft(doc);
+            InvRepo.SaveDraft(doc, AppHost.Permissions.Has, AppState.CurrentUser?.Username);
             LoadedDocumentId = doc.DocId;
             _txtDocNo.Text = doc.DocNo;
             RefreshNavButtons();
@@ -3993,7 +4013,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             ResolveParty();
             if (!EnsureCreditCustomer()) return;
             var doc = CaptureDoc();
-            if (doc.DocId <= 0) InvRepo.SaveDraft(doc);
+            if (doc.DocId <= 0) InvRepo.SaveDraft(doc, AppHost.Permissions.Has, AppState.CurrentUser?.Username);
             // Batch/serial capture (Phase B 054): tracked lines are
             // captured in the picker before posting; cancelling the
             // picker aborts the post and keeps the draft.
@@ -4092,10 +4112,22 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             if (!AppHost.Permissions.Require(permission, "PURCHASE", _doc.KindCode, _doc.DocId, _doc.DocNo))
                 return;
         }
+        if (_doc.Kind == InvDocKind.PosSale)
+        {
+            // Posted POS correction keeps tenders/session settlement
+            // consistent: manager return/exchange with a mandatory
+            // reason, never a generic reversal or silent edit.
+            var correction = new PosReturnWin(null, _doc.DocNo, managerCorrection: true) { Owner = this };
+            correction.ShowDialog();
+            return;
+        }
         if (!AskConfirm("Invoice.ConfirmReverse")) return;
+        var input = PromptDialog.Show(this, T("Invoice.Reverse"),
+            (Tf("Invoice.ReverseReasonPrompt", "Reason for correction (required)"), string.Empty));
+        if (input is null || string.IsNullOrWhiteSpace(input[0])) return;
         try
         {
-            var reason = Tf("Invoice.ReverseReason", "User requested reversal from invoice window");
+            var reason = input[0].Trim();
             InvRepo.ReversePostedInvoice(
                 _doc.DocId,
                 _doc.Kind,

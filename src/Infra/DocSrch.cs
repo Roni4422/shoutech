@@ -135,7 +135,12 @@ public sealed class DocSearchService
         DateOnly? From = null,
         DateOnly? To = null,
         int Limit = DefaultLimit,
-        int Offset = 0);
+        int Offset = 0,
+        // Ordinary-user scope for POS bills: when set (the caller is
+        // not a POS manager, POS.INVOICE.CORRECT), POS rows are
+        // limited to bills this user created; managers pass null
+        // and search every bill. Other kinds are unaffected.
+        string? PosOwnerScope = null);
 
     /// <summary>One result row. RefId is the stable identity (doc id,
     /// journal entry id, cheque id, attachment id); DocId is set for
@@ -232,7 +237,7 @@ public sealed class DocSearchService
         {
             command.CommandText = $"""
                 SELECT doc_id, doc_kind, doc_no, doc_date, party_code, party_name,
-                       grand_total, status, notes
+                       grand_total, status, notes, created_by
                 FROM {docs}
                 WHERE company_id IN ({Placeholders(keys.Length, "k")})
                   AND doc_kind IN ({Placeholders(kinds.Length, "kind")})
@@ -265,6 +270,11 @@ public sealed class DocSearchService
                     Total: Decimal(reader, 6),
                     Status: Text(reader, 7) ?? "",
                     Detail: Text(reader, 8) ?? "");
+                if (row.Kind == Kinds.PosSale
+                    && !string.IsNullOrWhiteSpace(request.PosOwnerScope)
+                    && !string.Equals(Text(reader, 9), request.PosOwnerScope.Trim(),
+                        StringComparison.OrdinalIgnoreCase))
+                    continue;
                 candidates.Add((row, string.Join(" ", row.DocNo, row.Party, row.Detail)));
             }
         }

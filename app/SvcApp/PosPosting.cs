@@ -36,6 +36,46 @@ public static class PosPosting
 {
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
 
+    /// <summary>Service-layer authority for correcting/returning a
+    /// posted POS bill. A manager correction (searched invoice found
+    /// wrong) requires POS.INVOICE.CORRECT and a non-empty reason;
+    /// an ordinary customer return requires POS.INVOICE.REFUND.
+    /// Enforced here when the window supplies its session predicate;
+    /// a null predicate is the trusted internal/test path. Refusals
+    /// are audited (AccessDenied) before throwing.</summary>
+    private static void GuardReturnAuthority(
+        PosOriginalBill original, string reason, string userId,
+        Func<string, bool>? hasPermission, bool managerCorrection)
+    {
+        if (managerCorrection && string.IsNullOrWhiteSpace(reason))
+            throw new AppError(ErrorCodes.PosReturnOriginalInvalid,
+                "A manager correction of a POS invoice requires a reason.");
+        if (hasPermission is null && !managerCorrection) return;
+        var required = managerCorrection
+            ? PermCat.Pos.InvoiceCorrect
+            : PermCat.Pos.InvoiceRefund;
+        if (hasPermission is not null && hasPermission(required)) return;
+        try
+        {
+            var cs = DatabaseRuntime.GetConnectionString();
+            if (!string.IsNullOrWhiteSpace(cs))
+                DocEvents.RecordStandalone(
+                    DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite",
+                    cs, Company, "SALES", "POS", original.DocId, original.DocNo,
+                    DocEventTypes.AccessDenied, userId ?? string.Empty,
+                    $"permission={required}");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "PosPosting.GuardReturnAuthority");
+        }
+        throw new AppError(ErrorCodes.PermissionDenied,
+            managerCorrection
+                ? $"Correcting a POS invoice requires the manager permission '{required}'."
+                : $"Returning a POS invoice requires the '{required}' permission.",
+            required);
+    }
+
     /// <summary>Mints the idempotency key for one checkout attempt
     /// (migration 159). The till mints it when a cart starts, the
     /// persisted cart draft carries it across a crash/close, and the
@@ -282,10 +322,12 @@ public static class PosPosting
         decimal cashRefund, decimal cardRefund, Guid? sessionId,
         string reason, string userId,
         Func<InvDoc, IReadOnlyDictionary<int, LineBatchSerialCapture>?> captureBatchSerial,
-        decimal pointsRefund = 0m, string? idempotencyKey = null)
+        decimal pointsRefund = 0m, string? idempotencyKey = null,
+        Func<string, bool>? hasPermission = null, bool managerCorrection = false)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(newSale);
+        GuardReturnAuthority(original, reason, userId, hasPermission, managerCorrection);
         // Idempotent per exchange attempt: the return and sale legs
         // carry derived keys, so a retry after either leg posted
         // returns those documents instead of posting twins, and the
@@ -314,7 +356,8 @@ public static class PosPosting
         // entered is checked against the posted total, and a split
         // that exceeds the excess is refused BEFORE the sale leg).
         var returnDoc = CreatePosReturn(original, qtyByLineNo, cashRefund, cardRefund,
-            sessionId, reason, userId, captureBatchSerial, pointsRefund, exchangeKey + "-R");
+            sessionId, reason, userId, captureBatchSerial, pointsRefund, exchangeKey + "-R",
+            hasPermission, managerCorrection);
         if (returnDoc.Status != InvDocStatus.Posted) return new PosExchangeResult(returnDoc, newSale, string.Empty, 0m); // capture cancelled; draft stands
 
         var returnTotal = returnDoc.GrandTotal;
@@ -559,10 +602,12 @@ public static class PosPosting
         decimal cashRefund, decimal cardRefund, Guid? sessionId,
         string reason, string userId,
         Func<InvDoc, IReadOnlyDictionary<int, LineBatchSerialCapture>?> captureBatchSerial,
-        decimal pointsRefund = 0m, string? idempotencyKey = null)
+        decimal pointsRefund = 0m, string? idempotencyKey = null,
+        Func<string, bool>? hasPermission = null, bool managerCorrection = false)
     {
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(qtyByLineNo);
+        GuardReturnAuthority(original, reason, userId, hasPermission, managerCorrection);
         var key = string.IsNullOrWhiteSpace(idempotencyKey)
             ? NewIdempotencyKey() : idempotencyKey.Trim();
         if (key.Length > 128)
@@ -685,6 +730,24 @@ public static class PosPosting
         }
         var postedReturn = InvRepo.Load(returnDoc.DocId, returnDoc.Kind) ?? returnDoc;
         postedReturn.PosIdempotencyKey = key;
+        // Unified audit on the ORIGINAL bill: who corrected/returned
+        // it, the linked return document and the reason. A write
+        // failure is reported centrally, never swallowed; the posted
+        // return itself stands (its notes carry the same reason).
+        try
+        {
+            var auditCs = DatabaseRuntime.GetConnectionString();
+            if (!string.IsNullOrWhiteSpace(auditCs))
+                DocEvents.RecordStandalone(
+                    DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite",
+                    auditCs, Company, "SALES", "POS", original.DocId, original.DocNo,
+                    DocEventTypes.Reversed, userId ?? string.Empty,
+                    $"{(managerCorrection ? "Manager correction" : "POS return")} by SRT {postedReturn.DocNo} (ID {postedReturn.DocId}). Reason: {reason}");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "PosPosting.CreatePosReturn.Audit");
+        }
         PosSyncEngine.EnqueuePosted(postedReturn, "POS_RETURN");
         _ = PosSyncEngine.ProcessDueAsync();
         return postedReturn;
