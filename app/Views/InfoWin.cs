@@ -238,57 +238,150 @@ public sealed class InfoWin : BaseWin
     {
         if (_ref is null)
             return;
+
         var kind = _ref.Kind;
-        var menu = new ContextMenu { PlacementTarget = target, FlowDirection = FlowDirection };
-        var selectAll = new MenuItem { Header = L("InfoWin.SelectAll", "Select all") };
-        selectAll.Click += (_, _) =>
+        var visible = new HashSet<string>(InfoSvc.LoadVisibleKeys(kind), StringComparer.Ordinal);
+        var defaults = new HashSet<string>(InfoSvc.DefaultVisibleKeys(kind), StringComparer.Ordinal);
+        var dialog = new Window
         {
-            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.IsCheckable))
-                item.IsChecked = true;
-            menu.IsOpen = false;
+            Title = L("InfoWin.Properties", "Properties"),
+            Width = 460,
+            Height = 580,
+            MinWidth = 360,
+            MinHeight = 360,
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.CanResize,
+            ShowInTaskbar = false,
+            FlowDirection = FlowDirection,
+            FontFamily = FontFamily,
+            FontSize = FontSize
         };
-        var defaults = new MenuItem { Header = L("InfoWin.RestoreDefaults", "Restore defaults") };
-        defaults.Click += (_, _) =>
+
+        var root = new Grid { Margin = new Thickness(12) };
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var hint = new TextBlock
         {
-            var defaultKeys = new HashSet<string>(InfoSvc.DefaultVisibleKeys(kind), StringComparer.Ordinal);
-            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.IsCheckable))
-                item.IsChecked = item.Tag is string key && defaultKeys.Contains(key);
-            menu.IsOpen = false;
+            Text = L("InfoWin.OrderHint", "Select the properties to show, then use Move up and Move down to change their order."),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(2, 2, 2, 10)
         };
-        var clear = new MenuItem { Header = L("InfoWin.ClearAll", "Clear all") };
-        clear.Click += (_, _) =>
-        {
-            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => i.IsCheckable))
-                item.IsChecked = false;
-            menu.IsOpen = false;
-        };
-        menu.Items.Add(selectAll);
-        menu.Items.Add(defaults);
-        menu.Items.Add(clear);
-        menu.Items.Add(new Separator());
+        hint.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryBrush");
+        Grid.SetRow(hint, 0);
+        root.Children.Add(hint);
+
+        var list = new ListBox { Margin = new Thickness(0, 0, 0, 10) };
         foreach (var key in InfoSvc.PropertyKeys(kind))
         {
-            var item = new MenuItem
+            var check = new CheckBox
             {
-                Header = L($"InfoWin.Prop.{kind}.{key}", key),
-                IsCheckable = true,
-                Tag = key
+                Content = L($"InfoWin.Prop.{kind}.{key}", key),
+                IsChecked = visible.Contains(key),
+                Tag = key,
+                Padding = new Thickness(4, 3, 4, 3),
+                VerticalContentAlignment = VerticalAlignment.Center
             };
-            menu.Items.Add(item);
+            list.Items.Add(check);
         }
-        var visible = InfoSvc.LoadVisibleKeys(kind);
-        foreach (MenuItem item in menu.Items)
-            item.IsChecked = visible.Contains((string)item.Tag);
-        menu.Closed += (_, _) =>
+        Grid.SetRow(list, 1);
+        root.Children.Add(list);
+
+        var actions = new WrapPanel
         {
-            var chosen = menu.Items.OfType<MenuItem>()
-                .Where(i => i.IsCheckable && i.IsChecked && i.Tag is string)
-                .Select(i => (string)i.Tag!)
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        Button AddAction(string text, Action action)
+        {
+            var button = new Button
+            {
+                Content = text,
+                Margin = new Thickness(0, 0, 6, 6),
+                Padding = new Thickness(10, 4, 10, 4),
+                MinWidth = 64
+            };
+            button.Click += (_, _) => action();
+            actions.Children.Add(button);
+            return button;
+        }
+
+        AddAction(L("InfoWin.MoveUp", "Move up"), () =>
+        {
+            var index = list.SelectedIndex;
+            if (index <= 0) return;
+            var item = list.Items[index];
+            list.Items.RemoveAt(index);
+            list.Items.Insert(index - 1, item);
+            list.SelectedIndex = index - 1;
+        });
+        AddAction(L("InfoWin.MoveDown", "Move down"), () =>
+        {
+            var index = list.SelectedIndex;
+            if (index < 0 || index >= list.Items.Count - 1) return;
+            var item = list.Items[index];
+            list.Items.RemoveAt(index);
+            list.Items.Insert(index + 1, item);
+            list.SelectedIndex = index + 1;
+        });
+        AddAction(L("InfoWin.SelectAll", "Select all"), () =>
+        {
+            foreach (CheckBox item in list.Items) item.IsChecked = true;
+        });
+        AddAction(L("InfoWin.RestoreDefaults", "Restore defaults"), () =>
+        {
+            foreach (CheckBox item in list.Items)
+                item.IsChecked = item.Tag is string key && defaults.Contains(key);
+            var orderedDefaults = InfoSvc.DefaultVisibleKeys(kind).ToHashSet(StringComparer.Ordinal);
+            var ordered = list.Items.Cast<CheckBox>()
+                .OrderBy(item => InfoSvc.DefaultVisibleKeys(kind).ToList().IndexOf((string)item.Tag!))
+                .ThenBy(item => InfoSvc.PropertyKeys(kind).ToList().IndexOf((string)item.Tag!))
+                .ToList();
+            list.Items.Clear();
+            foreach (var item in ordered) list.Items.Add(item);
+        });
+        AddAction(L("InfoWin.ClearAll", "Clear all"), () =>
+        {
+            foreach (CheckBox item in list.Items) item.IsChecked = false;
+        });
+
+        var save = new Button
+        {
+            Content = L("Common.Save", "Save"),
+            Margin = new Thickness(0, 6, 6, 0),
+            Padding = new Thickness(14, 5, 14, 5),
+            MinWidth = 76
+        };
+        save.Click += (_, _) =>
+        {
+            var chosen = list.Items.Cast<CheckBox>()
+                .Where(item => item.IsChecked == true && item.Tag is string)
+                .Select(item => (string)item.Tag!)
                 .ToList();
             InfoSvc.SaveVisibleKeys(kind, chosen);
-            RefreshSheet();
+            dialog.DialogResult = true;
+            dialog.Close();
         };
-        menu.IsOpen = true;
+        actions.Children.Add(save);
+
+        var cancel = new Button
+        {
+            Content = L("Common.Cancel", "Cancel"),
+            Margin = new Thickness(0, 6, 0, 0),
+            Padding = new Thickness(14, 5, 14, 5),
+            MinWidth = 76
+        };
+        cancel.Click += (_, _) => dialog.Close();
+        actions.Children.Add(cancel);
+
+        Grid.SetRow(actions, 2);
+        root.Children.Add(actions);
+        dialog.Content = root;
+        dialog.ShowDialog();
+        if (dialog.DialogResult == true)
+            RefreshSheet();
     }
 
     private void BuildUi()
