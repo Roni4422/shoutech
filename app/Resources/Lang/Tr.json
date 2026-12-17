@@ -505,6 +505,7 @@
     "CustomerNotFoundShort": "Müşteri bulunamadı",
     "StatusDiscountDenied": "İndirimler POS indirim yetkisi gerektirir.",
     "StatusPickProduct": "Ürünü sonuçlardan seçin veya barkodunu okutun.",
+    "ProductsCapped": "İlk 48 ürün gösteriliyor — listeyi daraltmak için adın bir kısmını yazın veya barkodu okutun.",
     "StatusHoldDenied": "Bekletme POS bekletme yetkisi gerektirir.",
     "StatusBillHeld": "Fatura bekletildi",
     "StatusNoHeldBills": "Bekleyen fatura yok.",
@@ -3816,6 +3817,7 @@
     "CurrentRequired": "Mevcut parola gereklidir.",
     "Mismatch": "Yeni parola ve onayı eşleşmiyor.",
     "SameAsCurrent": "Yeni parola mevcut paroladan farklı olmalıdır.",
+    "PosEntryCollision": "Bu parola doğrudan POS girişi için kullanılıyor. Farklı bir parola seçin.",
     "CurrentIncorrect": "Mevcut parola yanlış veya hesap bulunamadı.",
     "Changed": "Parola başarıyla değiştirildi."
   },

@@ -505,6 +505,7 @@
     "CustomerNotFoundShort": "Client introuvable",
     "StatusDiscountDenied": "Les remises exigent le droit de dérogation PDV.",
     "StatusPickProduct": "Choisissez le produit dans les résultats ou scannez son code-barres.",
+    "ProductsCapped": "Affichage des 48 premiers produits — tapez une partie du nom ou scannez le code-barres pour affiner la liste.",
     "StatusHoldDenied": "La mise en attente exige le droit PDV correspondant.",
     "StatusBillHeld": "Facture mise en attente",
     "StatusNoHeldBills": "Aucune facture en attente.",
@@ -3816,6 +3817,7 @@
     "CurrentRequired": "Le mot de passe actuel est requis.",
     "Mismatch": "Le nouveau mot de passe et sa confirmation ne correspondent pas.",
     "SameAsCurrent": "Le nouveau mot de passe doit différer de l'actuel.",
+    "PosEntryCollision": "Ce mot de passe sert à l'entrée directe POS. Choisissez un mot de passe différent.",
     "CurrentIncorrect": "Le mot de passe actuel est incorrect ou le compte est introuvable.",
     "Changed": "Mot de passe modifié avec succès."
   },
