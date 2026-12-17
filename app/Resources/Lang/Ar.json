@@ -6066,6 +6066,14 @@
       "Balanced": "متوازن"
     },
     "Prop": {
+      "CustomerPrice": "سعر العميل الخاص",
+      "LastPurchaseDoc": "مستند آخر شراء",
+      "LastPurchasePriceToSupplier": "آخر سعر شراء من هذا المورد",
+      "LastPurchaseDateToSupplier": "تاريخ آخر شراء من هذا المورد",
+      "LastPurchaseDocToSupplier": "مستند آخر شراء من هذا المورد",
+      "LastSaleDoc": "مستند آخر بيع",
+      "LastSaleDateToCustomer": "تاريخ آخر بيع لهذا العميل",
+      "LastSaleDocToCustomer": "مستند آخر بيع لهذا العميل",
       "Code": "الرمز",
       "Name": "الاسم",
       "Barcode": "الباركود",
