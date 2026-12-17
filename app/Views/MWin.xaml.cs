@@ -1833,6 +1833,7 @@ namespace ShouTech.App.Views
                     WindowStartupLocation.CenterOwner
             };
 
+            InfoWin.SuspendForExclusiveWindow(_bkpWindow);
             _bkpWindow.Closed += (_, _) =>
             {
                 _bkpWindow = null;
