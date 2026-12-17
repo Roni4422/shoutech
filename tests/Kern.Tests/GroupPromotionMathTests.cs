@@ -106,4 +106,22 @@ public sealed class GroupPromotionMathTests
         Assert.Contains("DatabaseRuntime.IsPostgreSql() ? \"is_deleted = FALSE\" : \"COALESCE(is_deleted, 0) = 0\"", membership);
     }
 
+    [Fact]
+    public void MaterialGroupWindow_ContainsPromotionEditorAndDoesNotOpenSeparatePopup()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var xaml = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "MtGrW.xaml"));
+        var code = File.ReadAllText(Path.Combine(dir.FullName, "app", "Views", "MtGrW.xaml.cs"));
+
+        Assert.Contains("x:Name=\"GrpPromotion\"", xaml);
+        Assert.Contains("x:Name=\"DpOfferFrom\"", xaml);
+        Assert.Contains("x:Name=\"DpOfferTo\"", xaml);
+        Assert.DoesNotContain("x:Name=\"BtnPromotions\"", xaml);
+        Assert.Contains("SavePromotion(groupId)", code);
+        Assert.Contains("LoadPromotionEditor(groupId)", code);
+    }
+
 }
