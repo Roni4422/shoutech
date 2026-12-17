@@ -1161,6 +1161,7 @@
     "CustomerNotFoundShort": "Customer not found",
     "StatusDiscountDenied": "Discounts need the POS discount override permission.",
     "StatusPickProduct": "Pick the product from the results, or scan its barcode.",
+    "ProductsCapped": "Showing the first 48 products — type part of the name or scan the barcode to narrow the list.",
     "StatusHoldDenied": "Holding bills needs the POS hold permission.",
     "StatusBillHeld": "Bill held",
     "StatusNoHeldBills": "No held bills.",
@@ -3821,6 +3822,7 @@
     "CurrentRequired": "Current password is required.",
     "Mismatch": "The new password and its confirmation do not match.",
     "SameAsCurrent": "The new password must differ from the current password.",
+    "PosEntryCollision": "This password is used for direct POS entry. Choose a different password.",
     "CurrentIncorrect": "The current password is incorrect, or the account was not found in either credential store.",
     "Changed": "Password changed successfully."
   },

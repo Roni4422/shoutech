@@ -114,6 +114,10 @@ public sealed class ChangePasswordWin : BaseWin
                 throw new InvalidOperationException(string.Join(Environment.NewLine, errors));
             if (string.Equals(next, current, StringComparison.Ordinal))
                 throw new InvalidOperationException(T("ChangePassword.SameAsCurrent"));
+            // A user password equal to a POS terminal's direct-entry
+            // password would route this sign-in to the till only.
+            if (PosTermRepo.EntryPasswordMatchesAnyTerminal(next))
+                throw new InvalidOperationException(T("ChangePassword.PosEntryCollision"));
 
             _changeButton.IsEnabled = false;
             try

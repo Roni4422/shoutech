@@ -935,6 +935,39 @@ public sealed class AuthServ : IAuthSvc
                 return await SucceedAsync(BuildCompanyAdminUser(localCompany.AdminUsername.Trim(), localCompany));
             }
 
+            // Password-only direct POS entry: the defined
+            // terminal's different password identifies the till and
+            // its one permitted cashier (hide-username login).
+            (string TerminalCode, string Username)? posOnly = null;
+            try { posOnly = PosTermRepo.FindEntryByPasswordOnly(password); }
+            catch (Exception exPosOnly)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exPosOnly, "Auth.LoginAsync.PosDirectPasswordOnlyLookup");
+            }
+            if (posOnly is { } posEntry)
+            {
+                var posAttempt = await TryPosDirectLoginAsync(companyCode, posEntry.Username);
+                if (posAttempt.Kind == DbLoginKind.Success)
+                {
+                    var posResult = await SucceedAsync(posAttempt.User!, posEntry.TerminalCode);
+                    await SecurityAuditLog.WriteAsync(companyCode, posAttempt.UserId, posEntry.Username,
+                        posResult.Success ? SecurityAuditLog.PosDirectLogin : SecurityAuditLog.LoginFailure,
+                        posResult.Success
+                            ? $"Direct POS entry (password only) for defined terminal {posEntry.TerminalCode}."
+                            : $"Direct POS entry denied for defined terminal {posEntry.TerminalCode}: no POS selling permission.");
+                    return posResult;
+                }
+                if (posAttempt.Kind == DbLoginKind.Locked)
+                {
+                    await SecurityAuditLog.WriteAsync(companyCode, posAttempt.UserId, posEntry.Username,
+                        SecurityAuditLog.LoginLocked, "Direct POS entry refused: account is locked.");
+                    return Failed(ErrorCodes.AccountLocked);
+                }
+                await SecurityAuditLog.WriteAsync(companyCode, posAttempt.UserId, posEntry.Username,
+                    SecurityAuditLog.LoginFailure, "Direct POS entry refused: user not found or inactive.");
+                return Failed();
+            }
+
             var attempt = await TryLoginFromDatabaseByPasscodeAsync(companyCode, password);
             switch (attempt.Kind)
             {

@@ -36,6 +36,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // the button-minimum pass does not apply (justified exception,
     // docs/BUTTON_MINIMUM_STUDY.md).
     protected override bool ButtonMinimumExempt => true;
+
+    // Direct entry (standalone) confines the session to this till:
+    // BaseWin swallows the shell-escape shortcuts/context items.
+    protected override bool ShellShortcutsConfined => _standalone;
     private static readonly Brush Ink = ShouTech.App.Services.VisuId.ResolveBrushResource("PosInkBrush", "#172B3A");
     private static readonly Brush Muted = ShouTech.App.Services.VisuId.ResolveBrushResource("PosMutedBrush", "#687985");
     private static readonly Brush Teal = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTealBrush", "#087F8C");
@@ -314,7 +318,6 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         FlowAlign.End(readyLabel);
         shortcut.Children.Add(readyLabel);
         shortcut.Children.Add(new TextBlock { Text = "F2 Scan   ·   3*code = qty 3   ·   F12 Checkout", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, Margin = new Thickness(0, 5, 0, 0) });
-        shortcut.Children.Add(new TextBlock { Text = "F2 Scan   ·   F12 Checkout", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, Margin = new Thickness(0, 5, 0, 0) });
         // Basic Close lives in the bottom status bar (layout rule:
         // action buttons at the bottom); standalone mode's
         // unfinished-sale confirmation still runs on Closing.
@@ -510,12 +513,18 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         note.Children.Add(new TextBlock { Text = "CASHIER SHORTCUTS", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal });
         note.Children.Add(new TextBlock { Text = "F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear typed text, then current sale", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, LineHeight = 23, Margin = new Thickness(0, 7, 0, 0) });
         note.Children.Add(_shortcutHint);
-        Grid.SetRow(note, 2); summaryLayout.Children.Add(note);
+        // Only the shortcut note scrolls: totals, payment buttons
+        // and the checkout task rail stay pinned visible at any
+        // height (Odoo/ERPNext keep the pay action always on
+        // screen; scrolling the whole rail hid checkout below the
+        // fold at small heights).
+        var noteScroll = new ScrollViewer { Content = note, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        Grid.SetRow(noteScroll, 2); summaryLayout.Children.Add(noteScroll);
 
         BuildTaskRail(DefaultTerminalTasks());
         _status.Margin = new Thickness(0, 12, 0, 0); _actionsPanel.Children.Add(_status);
         Grid.SetRow(_actionsPanel, 3); summaryLayout.Children.Add(_actionsPanel);
-        summary.Child = new ScrollViewer { Content = summaryLayout, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }; Grid.SetColumn(summary, 1); body.Children.Add(summary); // Step 12: rail scrolls at small heights instead of clipping the checkout actions
+        summary.Child = summaryLayout; Grid.SetColumn(summary, 1); body.Children.Add(summary);
 
         Grid.SetRow(body, 2); root.Children.Add(body);
 
@@ -588,6 +597,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // The drawer opens when a cash sale completes, not when
         // the Cash button is merely selected.
         SetStatus($"Payment method selected: {method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage())}.");
+        _scan.Focus();
     }
 
     private void UpdatePaymentButtons()
@@ -1270,6 +1280,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 _productStrip.Children.Add(button);
             }
             _productCard.Visibility = products.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (products.Count >= 48)
+                SetStatus(Local("ProductsCapped", "Showing the first 48 products — type part of the name or scan the barcode to narrow the list."));
         }
         catch (Exception ex)
         {

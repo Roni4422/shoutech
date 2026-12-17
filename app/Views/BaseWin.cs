@@ -117,6 +117,15 @@ public abstract class BaseWin : Window
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
     protected virtual bool PersistGeometry => true;
 
+    /// <summary>Standalone POS confinement (Man, 2026-12-09): when
+    /// true this window IS the whole session (direct POS entry, no
+    /// main window), so the program-wide shortcuts and context-menu
+    /// items that open other program windows (Options, journal,
+    /// chart, cards) are swallowed instead of escaping the till.
+    /// In-window keys (search, F6 regions, Ctrl+W/Alt+X close back
+    /// to login, F1 help, F9 information) keep working.</summary>
+    protected virtual bool ShellShortcutsConfined => false;
+
     protected BaseWin()
     {
         // Direction FIRST, before the derived constructor builds any
@@ -307,6 +316,14 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 OpenWindowSearch();
             }
+            else if (ShellShortcutsConfined
+                     && ((shift && key == Key.F3) || key == Key.F11
+                         || key == Key.F5 || key == Key.F7))
+            {
+                // Direct POS entry opens ONLY the POS: swallow the
+                // shell-escape chords (Options/journal/chart/cards).
+                e.Handled = true;
+            }
             else if (shift && key == Key.F3 && this is not OptWin)
             {
                 e.Handled = true;
@@ -437,7 +454,7 @@ public abstract class BaseWin : Window
                 AddSeparator();
             }
             Add("Common.Search", OpenWindowSearch);
-            if (this is not OptWin)
+            if (this is not OptWin && !ShellShortcutsConfined)
                 Add("Options.Title", () => new OptWin { Owner = this }.ShowDialog());
             if (this is not HelpWin && AppHost.Permissions.Has(PermCat.Help.View))
                 Add("Menu.Help", () => new HelpWin(HelpTopicKey) { Owner = this }.ShowDialog());
