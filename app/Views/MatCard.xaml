@@ -1527,6 +1527,74 @@
                                     </DataGridTextColumn>
 
 
+                                    <!-- Migration 188 price kind: real
+                                         per-unit field (empty = resolver
+                                         fallback). -->
+                                    <DataGridTextColumn
+                                        Binding="{Binding PriceCost, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Width="95"
+                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
+                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
+
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Cost"
+                                                       loc:LocProps.Key="MatCard.GridCostPrice"/>
+                                        </DataGridTextColumn.Header>
+
+                                    </DataGridTextColumn>
+
+
+                                    <!-- Migration 188 price kind: real
+                                         per-unit field (empty = resolver
+                                         fallback). -->
+                                    <DataGridTextColumn
+                                        Binding="{Binding PriceWork, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Width="95"
+                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
+                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
+
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Work"
+                                                       loc:LocProps.Key="MatCard.GridWorkPrice"/>
+                                        </DataGridTextColumn.Header>
+
+                                    </DataGridTextColumn>
+
+
+                                    <!-- Migration 188 price kind: real
+                                         per-unit field (empty = resolver
+                                         fallback). -->
+                                    <DataGridTextColumn
+                                        Binding="{Binding PriceSupplier, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Width="100"
+                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
+                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
+
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Supplier"
+                                                       loc:LocProps.Key="MatCard.GridSupplierPrice"/>
+                                        </DataGridTextColumn.Header>
+
+                                    </DataGridTextColumn>
+
+
+                                    <!-- Migration 188 price kind: real
+                                         per-unit field (empty = resolver
+                                         fallback). -->
+                                    <DataGridTextColumn
+                                        Binding="{Binding PriceApproved, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Width="100"
+                                        ElementStyle="{StaticResource UnitNumberTextStyle}"
+                                        EditingElementStyle="{StaticResource UnitNumberEditStyle}">
+
+                                        <DataGridTextColumn.Header>
+                                            <TextBlock Text="Approved"
+                                                       loc:LocProps.Key="MatCard.GridApprovedPrice"/>
+                                        </DataGridTextColumn.Header>
+
+                                    </DataGridTextColumn>
+
+
                                     <DataGridTextColumn
                                         Binding="{Binding Barcode, UpdateSourceTrigger=LostFocus}"
                                         Width="160"

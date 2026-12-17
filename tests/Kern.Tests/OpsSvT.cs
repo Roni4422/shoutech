@@ -315,6 +315,23 @@ public class OperationsServiceTests : IDisposable
                 fiscal_year_id INTEGER NOT NULL, period_number INTEGER NOT NULL,
                 period_name TEXT NOT NULL, start_date TEXT NOT NULL, end_date TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'OPEN');
+            CREATE TABLE fiscal_year_events (
+                event_id INTEGER PRIMARY KEY AUTOINCREMENT, fiscal_year_id INTEGER NOT NULL,
+                company_id TEXT NOT NULL, event_type TEXT NOT NULL CHECK (event_type IN ('CLOSE','REOPEN')),
+                actor TEXT NOT NULL, reason TEXT,
+                recorded_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
+            CREATE TRIGGER trg_prevent_year_reopen
+            BEFORE UPDATE OF is_closed ON fiscal_years
+            WHEN OLD.is_closed = 1 AND NEW.is_closed = 0 AND NOT EXISTS (
+                    SELECT 1 FROM fiscal_year_events e
+                    WHERE e.fiscal_year_id = OLD.fiscal_year_id
+                      AND e.event_type = 'REOPEN'
+                      AND e.recorded_at >= COALESCE(OLD.closed_at, '')
+                      AND e.event_id = (SELECT MAX(e2.event_id) FROM fiscal_year_events e2
+                                        WHERE e2.fiscal_year_id = OLD.fiscal_year_id))
+            BEGIN
+                SELECT RAISE(ABORT, 'Closed fiscal years cannot be reopened through direct database updates');
+            END;
             INSERT INTO companies (company_id, company_code) VALUES ('{companyId:D}', 'YC1');
             INSERT INTO fiscal_years (fiscal_year_id, company_id, fiscal_year, start_date, end_date, is_current, is_closed)
             VALUES (1, '{companyId:D}', 2026, '2026-01-01', '2026-12-31', 1, 0);
@@ -406,6 +423,36 @@ public class OperationsServiceTests : IDisposable
         // Already closed: refused.
         await Assert.ThrowsAsync<InvalidOperationException>(
             () => _service.CloseFiscalYearAsync("YC1", 1, "u1"));
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM fiscal_year_events WHERE event_type = 'CLOSE'"));
+
+        // Compensating reversal (migration 188): direct flip refused
+        // by the trigger; audited reopen needs a reason and another
+        // company's year is refused before the engine.
+        Assert.Throws<SqliteException>(() =>
+            Exec("UPDATE fiscal_years SET is_closed = 0 WHERE fiscal_year_id = 1"));
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.ReopenFiscalYearAsync("YC1", 1, "u1", "  "));
+        var foreignReopen = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.ReopenFiscalYearAsync("OTHER", 1, "u1", "correction"));
+        Assert.Contains("does not belong", foreignReopen.Message);
+        Assert.Equal(1, Scalar("SELECT is_closed FROM fiscal_years WHERE fiscal_year_id = 1"));
+
+        await _service.ReopenFiscalYearAsync("YC1", 1, "u1", "Closing entry posted to wrong retained account");
+        Assert.Equal(0, Scalar("SELECT is_closed FROM fiscal_years WHERE fiscal_year_id = 1"));
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM fiscal_year_events WHERE event_type = 'REOPEN' AND reason LIKE '%wrong retained%'"));
+        Assert.Equal(1, Scalar("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_REOPEN'"));
+        // Periods stay closed: reopening the year alone posts nothing.
+        Assert.Equal(12, Scalar("SELECT COUNT(*) FROM fiscal_periods WHERE fiscal_year_id = 1 AND status = 'CLOSED'"));
+
+        // Second reopen refused; re-close runs the checked engine.
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.ReopenFiscalYearAsync("YC1", 1, "u1", "again"));
+        await _service.CloseFiscalYearAsync("YC1", 1, "u1");
+        Assert.Equal(1, Scalar("SELECT is_closed FROM fiscal_years WHERE fiscal_year_id = 1"));
+        Assert.Equal(2, Scalar("SELECT COUNT(*) FROM fiscal_year_events WHERE event_type = 'CLOSE'"));
+        // The stale REOPEN row no longer arms a direct flip.
+        Assert.Throws<SqliteException>(() =>
+            Exec("UPDATE fiscal_years SET is_closed = 0 WHERE fiscal_year_id = 1"));
     }
 
     // ------------------------------------------------------------ Seeds

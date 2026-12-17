@@ -393,6 +393,10 @@ public sealed class PriceListWin : RptBase
             new() { Key = "Wholesale", HeaderTextKey = "MatCard.PriceWholesale", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Special", HeaderTextKey = "MatCard.PriceSpecial", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Min", HeaderTextKey = "MatCard.PriceMin", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Cost", HeaderTextKey = "MatCard.PriceCost", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Work", HeaderTextKey = "MatCard.PriceWork", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Supplier", HeaderTextKey = "MatCard.PriceSupplier", Type = RptColType.Money, Width = 110, Format = "N2" },
+            new() { Key = "Approved", HeaderTextKey = "MatCard.PriceApproved", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Currency", HeaderTextKey = "Reports.Col.Currency", Type = RptColType.Text, Width = 80 },
         },
         Filters = new RptFlt[]
@@ -446,6 +450,10 @@ public sealed class PriceListWin : RptBase
                 ["Wholesale"] = m.PriceWholesale,
                 ["Special"] = m.PriceSpecial,
                 ["Min"] = m.PriceMin,
+                ["Cost"] = m.PriceCost,
+                ["Work"] = m.PriceWork,
+                ["Supplier"] = m.PriceSupplier,
+                ["Approved"] = m.PriceApproved,
                 ["Currency"] = m.PriceCurrency ?? string.Empty,
             })
             .ToList();

@@ -624,6 +624,17 @@ namespace ShouTech.App.Services
             public const string InvoiceDelete = "POS.INVOICE.DELETE";
             public const string InvoiceRefund = "POS.INVOICE.REFUND";
 
+            /// <summary>Manager correction of a POS invoice found by
+            /// search (migration 188, sensitive, administrator-seeded):
+            /// edit an existing POS draft and initiate correction of a
+            /// posted POS bill (return/exchange with a mandatory
+            /// reason). An ordinary cashier searches/views own bills
+            /// and sells/returns under InvoiceCreate/InvoiceRefund,
+            /// but never edits a searched invoice. Enforced in the
+            /// service layer (InvRepo.SaveDraft / PosPosting), not
+            /// only by hiding buttons.</summary>
+            public const string InvoiceCorrect = "POS.INVOICE.CORRECT";
+
             public const string PriceOverride = "POS.PRICE.OVERRIDE";
             public const string QuantityOverride = "POS.QUANTITY.OVERRIDE";
             public const string ItemDelete = "POS.ITEM.DELETE";

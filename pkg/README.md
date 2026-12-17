@@ -169,6 +169,28 @@ Windows after any wizard change.
     **Activate bundled PostgreSQL** step (only when that component
     was installed), and the launch option.
 
+### Upgrade, rollback, and downgrade policy
+
+- **Upgrade** is in place: run the newer setup over the existing
+  installation; program files are replaced, company databases and
+  settings are kept, and database migrations apply forward-only
+  (checksum-verified) at first launch.
+- **Install rollback**: cancelling or an error during setup rolls
+  back the program files setup changed; company data is never
+  touched by setup. Re-running the same setup repairs.
+- **Downgrade is not a rollback path.** Once a newer version has
+  migrated a company database, an older program must not open it:
+  migrations are forward-only and the older build does not know the
+  newer schema. The supported way back is: reinstall the older
+  version, then restore the company backup taken before the upgrade
+  (the wizard's "Before you begin" step). Support must never advise
+  deleting company data or hand-editing the migration ledger to
+  force a downgrade.
+- **Auto-update** does not exist yet: the Updates window is manual
+  until a vendor update server is configured and the installer is
+  Authenticode-signed. Until then every upgrade is a deliberate,
+  backup-first setup run.
+
 ### Recorded installer language
 
 The language chosen in the first window is recorded for the

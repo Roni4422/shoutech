@@ -40,6 +40,25 @@ public sealed class PosSyncT
         Assert.Equal(expected, PosSyncEngine.IsPermanentFailure(status));
 
     [Fact]
+    public void SignatureVector_BindsTimestampKeyAndBody()
+    {
+        // Independently computed HMAC-SHA256 vector (secret
+        // "test-secret" over "1766000000.attempt-1.{\"schemaVersion\":1}").
+        Assert.Equal(
+            "sha256=e6e6e2ce72fd6b5cf1b783c01231cc17468bd13b40a3388ce4a950e4434b1698",
+            PosSyncEngine.ComputeSignatureHeaderValue(
+                "test-secret", 1766000000, "attempt-1", "{\"schemaVersion\":1}"));
+        // Replay under a fresh key or later timestamp must not verify.
+        Assert.NotEqual(
+            PosSyncEngine.ComputeSignatureHeaderValue("test-secret", 1766000000, "attempt-1", "{}"),
+            PosSyncEngine.ComputeSignatureHeaderValue("test-secret", 1766000000, "attempt-2", "{}"));
+        Assert.NotEqual(
+            PosSyncEngine.ComputeSignatureHeaderValue("test-secret", 1766000000, "attempt-1", "{}"),
+            PosSyncEngine.ComputeSignatureHeaderValue("test-secret", 1766000300, "attempt-1", "{}"));
+        Assert.Equal("SHOUTECH_POS_SYNC_SECRET", PosSyncEngine.SecretEnvironmentVariable);
+    }
+
+    [Fact]
     public void EngineIsWiredProducerAndDrain()
     {
         var root = FindRepoRoot();

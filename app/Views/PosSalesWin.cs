@@ -44,6 +44,7 @@ public sealed class PosSalesWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly Button _reprintButton = new();
     private readonly Button _returnButton = new();
+    private readonly Button _correctButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -90,13 +91,19 @@ public sealed class PosSalesWin : BaseWin
 
         F2Ui.StyleButton(_reprintButton, "PosSales.Reprint");
         F2Ui.StyleButton(_returnButton, "PosSales.Return");
+        F2Ui.StyleButton(_correctButton, "PosSales.Correct");
+        // Manager-only: ordinary users search/view (own sessions),
+        // reprint and return; correcting a searched invoice needs
+        // POS.INVOICE.CORRECT (service layer enforces it again).
+        _correctButton.IsEnabled = AppHost.Permissions.Has(PermCat.Pos.InvoiceCorrect);
+        _correctButton.Click += (_, _) => CorrectSelected();
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _reprintButton.Click += (_, _) => ReprintSelected();
         _returnButton.Click += (_, _) => ReturnSelected();
         _refreshButton.Click += async (_, _) => await RefreshSessionsAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_reprintButton, _returnButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_reprintButton, _returnButton, _correctButton, _refreshButton, _closeButton));
 
         var content = new DockPanel();
 
@@ -135,7 +142,7 @@ public sealed class PosSalesWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("PosSales.Title");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _reprintButton, _returnButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _reprintButton, _returnButton, _correctButton, _refreshButton, _closeButton }, T);
     }
 
     private async Task RefreshSessionsAsync()
@@ -144,7 +151,14 @@ public sealed class PosSalesWin : BaseWin
         {
             var service = AppHost.Pos;
             if (service is null) { _statusBar.Text = T("POS.ServiceUnavailable"); return; }
-            _sessions = await service.GetSessionsAsync(CurrentCompanyCode);
+            var allSessions = await service.GetSessionsAsync(CurrentCompanyCode);
+            // Ordinary scope: own sessions only. A manager
+            // (POS.INVOICE.CORRECT) searches every session/bill.
+            _sessions = AppHost.Permissions.Has(PermCat.Pos.InvoiceCorrect)
+                ? allSessions
+                : allSessions.Where(x =>
+                    string.Equals(x.Cashier, CurrentUserId, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(x.OpenedBy, CurrentUserId, StringComparison.OrdinalIgnoreCase)).ToList();
             var selectedId = SelectedSession?.Id;
             _session.ItemsSource = _sessions;
             _session.DisplayMemberPath = nameof(PosSession.DisplayName);
@@ -236,6 +250,35 @@ public sealed class PosSalesWin : BaseWin
         var session = SelectedSession;
         var win = new PosReturnWin(session?.Id, row.DocNo) { Owner = this };
         win.ShowDialog();
+        _ = RefreshSalesAsync();
+    }
+
+    private void CorrectSelected()
+    {
+        if (_grid.SelectedItem is not SaleRow row)
+        {
+            MessageBox.Show(this, T("PosSales.SelectSale"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (!AppHost.Permissions.Has(PermCat.Pos.InvoiceCorrect))
+        {
+            MessageBox.Show(this, T("Permissions.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (string.Equals(row.Status, "Draft", StringComparison.OrdinalIgnoreCase))
+        {
+            // Manager edits the draft in the invoice window (same
+            // service guard); a posted bill is corrected by linked
+            // return/exchange with a mandatory reason, never edited.
+            var edit = new InvoiceWin(row.DocId, InvDocKind.PosSale) { Owner = this };
+            edit.ShowDialog();
+        }
+        else
+        {
+            var session = SelectedSession;
+            var win = new PosReturnWin(session?.Id, row.DocNo, managerCorrection: true) { Owner = this };
+            win.ShowDialog();
+        }
         _ = RefreshSalesAsync();
     }
 

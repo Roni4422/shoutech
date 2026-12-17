@@ -224,12 +224,16 @@ public sealed class ContractRepository : IContractRepository
                 line.LineNo = lineNo;
                 line.ContractId = contract.Id;
                 if (line.Id == Guid.Empty) line.Id = Guid.NewGuid();
+                // Stored progress survives the wholesale line
+                // replacement: editing a Suspended contract must
+                // not zero delivered/invoiced quantities.
                 await using var insertLine = CreateCommand(connection, transaction, """
                     INSERT INTO sct_contract_lines
                         (line_id, company_id, contract_id, line_no, material_id, material_code, description,
-                         unit, contracted_qty, unit_price, next_delivery_date, interval_days, scheduled_qty, created_by)
+                         unit, contracted_qty, unit_price, delivered_qty, invoiced_qty,
+                         next_delivery_date, interval_days, scheduled_qty, created_by)
                     VALUES (@id, @c, @contract, @lineNo, @material, @matCode, @desc,
-                            @unit, @qty, @price, @next, @interval, @schedQty, @user)
+                            @unit, @qty, @price, @delivered, @invoiced, @next, @interval, @schedQty, @user)
                     """);
                 Add(insertLine, "@id", FormatGuid(line.Id));
                 Add(insertLine, "@c", company);
@@ -241,6 +245,8 @@ public sealed class ContractRepository : IContractRepository
                 Add(insertLine, "@unit", (object?)line.Unit ?? DBNull.Value);
                 Add(insertLine, "@qty", line.ContractedQty);
                 Add(insertLine, "@price", line.UnitPrice);
+                Add(insertLine, "@delivered", line.DeliveredQty);
+                Add(insertLine, "@invoiced", line.InvoicedQty);
                 Add(insertLine, "@next", (object?)line.NextDeliveryDate ?? DBNull.Value);
                 Add(insertLine, "@interval", (object?)line.IntervalDays ?? DBNull.Value);
                 Add(insertLine, "@schedQty", line.ScheduledQty);

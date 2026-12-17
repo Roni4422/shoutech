@@ -53,6 +53,26 @@ public static class InvRepo
         tx.Commit();
     }
 
+    /// <summary>AccessDenied audit row for a service-layer refusal on
+    /// a POS invoice. A failed audit write is reported centrally and
+    /// never changes the denial (PermServ.LogDenial pattern).</summary>
+    private static void RecordDenialAudit(long docId, string? docNo, string? actor, string permission, string kindCode = "POS")
+    {
+        try
+        {
+            var cs = DatabaseRuntime.GetConnectionString();
+            if (string.IsNullOrWhiteSpace(cs)) return;
+            DocEvents.RecordStandalone(Provider, cs, Company, "SALES", kindCode,
+                docId, docNo, DocEventTypes.AccessDenied,
+                string.IsNullOrWhiteSpace(actor) ? AppState.CurrentUser?.Username ?? string.Empty : actor.Trim(),
+                $"permission={permission}");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex, "InvRepo.RecordDenialAudit");
+        }
+    }
+
     public static string NextDocNo(InvDocKind kind)
     {
         DocSchema.Ensure();
@@ -460,11 +480,38 @@ public static class InvRepo
         return codes;
     }
 
-    public static long SaveDraft(InvDoc doc)
+    /// <summary>Saves a draft document. When
+    /// <paramref name="hasPermission"/> is supplied (every window
+    /// path), overwriting an EXISTING POS draft is a manager action:
+    /// it requires POS.INVOICE.CORRECT in this service layer, so an
+    /// ordinary cashier who found the bill by search cannot edit it
+    /// even if a window button was wrongly enabled; the manager edit
+    /// is audited (Modified event, before/after totals) in the save
+    /// transaction. A null predicate is the trusted internal path
+    /// only (POS checkout completion adopting its own crash draft,
+    /// reversal/return draft creation) — never a searched-invoice
+    /// edit. Posted documents are refused for everyone above and by
+    /// the status='Draft' update below: no silent edit exists.</summary>
+    public static long SaveDraft(InvDoc doc, Func<string, bool>? hasPermission = null, string? actor = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
         if (doc.Status != InvDocStatus.Draft)
             throw new InvalidOperationException("Only Draft documents can be overwritten. Posted or in-progress documents require reconciliation or a return document.");
+        decimal? posDraftPriorTotal = null;
+        if (doc.Kind == InvDocKind.PosSale && doc.DocId > 0 && hasPermission is not null)
+        {
+            var stored = Load(doc.DocId, InvDocKind.PosSale);
+            if (stored is not null && stored.Status != InvDocStatus.Draft)
+                throw new InvalidOperationException("Only Draft documents can be overwritten. Posted or in-progress documents require reconciliation or a return document.");
+            if (!hasPermission(PermCat.Pos.InvoiceCorrect))
+            {
+                RecordDenialAudit(doc.DocId, doc.DocNo, actor, PermCat.Pos.InvoiceCorrect);
+                throw new AppError(ErrorCodes.PermissionDenied,
+                    $"Editing a POS invoice requires the manager permission '{PermCat.Pos.InvoiceCorrect}'.",
+                    PermCat.Pos.InvoiceCorrect);
+            }
+            posDraftPriorTotal = stored?.GrandTotal;
+        }
         if (doc.Kind == InvDocKind.SalesInvoice && doc.PaymentMethod == InvPaymentMethod.Credit &&
             (doc.PartyId is not long partyId || partyId <= 0 || string.IsNullOrWhiteSpace(doc.PartyName)))
             throw new InvalidOperationException("A customer must be selected for a credit sales invoice.");
@@ -807,6 +854,13 @@ public static class InvRepo
                 AppState.CurrentUser?.Username ?? Environment.UserName)
                 .GetAwaiter().GetResult();
 
+        if (posDraftPriorTotal is not null)
+            DocEvents.Write(connection, tx, Provider,
+                ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? Company,
+                "SALES", doc.KindCode, docId, doc.DocNo,
+                DocEventTypes.Modified,
+                string.IsNullOrWhiteSpace(actor) ? AppState.CurrentUser?.Username ?? Environment.UserName : actor.Trim(),
+                $"Manager edit of POS draft invoice. Total {posDraftPriorTotal.Value.ToString("0.00", CultureInfo.InvariantCulture)} -> {doc.InvoiceValue.ToString("0.00", CultureInfo.InvariantCulture)}.");
         tx.Commit();
         doc.DocId = docId;
         doc.Status = InvDocStatus.Draft;
@@ -3612,23 +3666,6 @@ public static class InvRepo
     }
 
 
-    private static bool HasPendingReversalReservation(string company, InvDocKind kind, long originalDocId)
-    {
-        var cs = DatabaseRuntime.GetConnectionString()
-            ?? throw new InvalidOperationException("No database connection.");
-        using var connection = Open(cs);
-        using var cmd = connection.CreateCommand();
-        cmd.CommandText = """
-            SELECT COUNT(*) FROM document_reversals
-            WHERE company_id=$company AND original_doc_kind=$kind
-              AND original_doc_id=$id AND status='Pending'
-            """;
-        Add(cmd, "$company", company);
-        Add(cmd, "$kind", kind.ToString());
-        Add(cmd, "$id", originalDocId);
-        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
-    }
-
     /// <summary>Creates a linked credit/return document for a posted invoice without deleting the source.</summary>
     public static long ReversePostedInvoice(long originalDocId, InvDocKind originalKind, string reason, string userId,
         Func<string, bool>? hasPermission = null)
@@ -3648,9 +3685,19 @@ public static class InvRepo
             or InvDocKind.StockTransfer or InvDocKind.InventoryCount)
             return ReverseStockDocument(originalDocId, originalKind, reason, userId, hasPermission);
 
+        // A posted POS bill is never corrected by this generic
+        // reversal: it would leave the session tenders/drawer
+        // settlement uncorrected. The manager correction route is
+        // the POS return/exchange flow (PosPosting.CreatePosReturn
+        // with managerCorrection, POS.INVOICE.CORRECT + mandatory
+        // reason), exactly as the recycle bin already excludes POS.
+        if (originalKind == InvDocKind.PosSale)
+            throw new InvalidOperationException(
+                "A posted POS invoice is corrected inside the POS return/exchange flow (manager correction with a reason), not by generic invoice reversal.");
+
         var reversalKind = originalKind switch
         {
-            InvDocKind.SalesInvoice or InvDocKind.PosSale => InvDocKind.SalesReturn,
+            InvDocKind.SalesInvoice => InvDocKind.SalesReturn,
             // A posted sales return reverses into a re-invoice: stock
             // issues back out and the GL/party-ledger credit nets
             // against the return (docs/REVERSAL_MATRIX.md). Guarded
@@ -3670,6 +3717,27 @@ public static class InvRepo
         var original = Load(originalDocId, originalKind)
             ?? throw new InvalidOperationException("The original invoice was not found in the current company.");
         if (original.Status != InvDocStatus.Posted) throw new InvalidOperationException("Only posted invoices can be reversed.");
+        // Service-layer correction authority (not UI only): when the
+        // caller supplies the session predicate — every window does —
+        // the kind's reversal key is enforced here, with an
+        // AccessDenied audit row on refusal. Null remains the trusted
+        // internal/test-host path (ReverseStockDocument pattern).
+        if (hasPermission is not null)
+        {
+            var required = originalKind switch
+            {
+                InvDocKind.SalesInvoice or InvDocKind.SalesReturn => PermCat.Sales.InvoiceReverse,
+                InvDocKind.PurchaseInvoice => PermCat.Purchasing.InvoicePost,
+                InvDocKind.PurchaseReturn => PermCat.Purchasing.ReturnPost,
+                _ => PermCat.Sales.InvoiceReverse
+            };
+            if (!hasPermission(required))
+            {
+                RecordDenialAudit(originalDocId, original.DocNo, userId, required, original.KindCode);
+                throw new AppError(ErrorCodes.PermissionDenied,
+                    $"Reversing this invoice requires the '{required}' permission.", required);
+            }
+        }
         GuardLegalHold(originalKind, originalDocId);
         if (original.Lines.Count == 0) throw new InvalidOperationException("The invoice has no lines to reverse.");
         if (HasCompletedReversal(originalDocId, originalKind))
@@ -3683,39 +3751,108 @@ public static class InvRepo
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No database connection.");
 
-        // Resumable saga: a Pending reservation from a crashed attempt is
-        // resumed, never locked forever. NULL draft -> create it; Draft ->
-        // post it; Posted -> finalize only.
+        // Resumable saga: a Pending reservation from a crashed attempt
+        // AND a Failed reservation from a refused post/finalize are
+        // both resumed, never locked forever. NULL draft -> create (or
+        // adopt the orphan below); Draft -> post it; Posted ->
+        // finalize only. The finalize transaction is atomic, so
+        // re-running it after a crash between Post and finalize
+        // cannot double-apply settlement/allocation transfer.
         long resumeDraftId = 0;
         var resumePosted = false;
+        string? resumeStatus = null;
         using (var probe = Open(cs))
         using (var cmd = probe.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT reversal_doc_id FROM document_reversals
+                SELECT status, reversal_doc_id FROM document_reversals
                 WHERE company_id=$company AND original_doc_kind=$kind
-                  AND original_doc_id=$id AND status='Pending'
+                  AND original_doc_id=$id AND status IN ('Pending','Failed')
                 """;
             Add(cmd, "$company", company);
             Add(cmd, "$kind", originalKind.ToString());
             Add(cmd, "$id", originalDocId);
-            var v = cmd.ExecuteScalar();
-            if (v is not null and not DBNull)
-                resumeDraftId = Convert.ToInt64(v, CultureInfo.InvariantCulture);
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                resumeStatus = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
+                if (!reader.IsDBNull(1))
+                    resumeDraftId = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
+            }
+        }
+        if (resumeStatus is not null && resumeDraftId == 0)
+        {
+            // Crash window between SaveDraft and linking the draft to
+            // its reservation: the generated draft exists but the
+            // reservation still says NULL. Adopt it only when exactly
+            // one Draft carries this workflow's own generated-reversal
+            // note for this original; a manual return draft (different
+            // note) is never adopted, and ambiguity creates a fresh
+            // draft rather than guessing.
+            var table = reversalKind.IsSales() ? "sales_documents" : "purchase_documents";
+            var reversalCode = new InvDoc { Kind = reversalKind }.KindCode;
+            using var probe = Open(cs);
+            using var cmd = probe.CreateCommand();
+            cmd.CommandText = $"""
+                SELECT doc_id FROM {table}
+                WHERE doc_kind=$code AND status='Draft'
+                  AND original_doc_id=$id AND original_doc_kind=$kind
+                  AND substr(COALESCE(notes,''), 1, length($note)) = $note
+                """;
+            Add(cmd, "$code", reversalCode);
+            Add(cmd, "$id", originalDocId);
+            Add(cmd, "$kind", originalKind.ToString());
+            Add(cmd, "$note", $"Automatic reversal of {original.DocNo} (ID {original.DocId}).");
+            var orphans = new List<long>();
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                orphans.Add(Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture));
+            if (orphans.Count == 1)
+                resumeDraftId = orphans[0];
         }
         InvDoc? resumeDoc = null;
         if (resumeDraftId > 0)
         {
             resumeDoc = Load(resumeDraftId, reversalKind)
                 ?? throw new InvalidOperationException("Pending reversal draft is missing; reconcile before retrying.");
+            // Never post/finalize a document the reservation merely
+            // points at: it must be this original's reversal.
+            if (resumeDoc.OriginalDocId != originalDocId || resumeDoc.OriginalDocKind != originalKind)
+                throw new InvalidOperationException(
+                    "The recorded reversal document does not belong to this invoice; reconcile before retrying.");
             resumePosted = resumeDoc.Status == InvDocStatus.Posted;
             if (!resumePosted && resumeDoc.Status != InvDocStatus.Draft)
                 throw new InvalidOperationException("Pending reversal document is in an unexpected state; reconcile before retrying.");
         }
-        var hasPendingReservation = resumeDraftId > 0 || HasPendingReversalReservation(company, originalKind, originalDocId);
+        var hasPendingReservation = resumeStatus is not null;
 
-        // Reuse a failed reservation only when no reversal draft was ever created.
-        if (!hasPendingReservation)
+        if (hasPendingReservation)
+        {
+            // Re-arm the reservation (Failed -> Pending, link an
+            // adopted orphan) and record the resuming actor/reason.
+            using var connection = Open(cs);
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = """
+                UPDATE document_reversals
+                SET status='Pending', reversal_doc_kind=$reversalKind, reason=$reason,
+                    actor=$actor,
+                    reversal_doc_id=CASE WHEN reversal_doc_id IS NULL AND $draftId > 0
+                                         THEN $draftId ELSE reversal_doc_id END
+                WHERE company_id=$company AND original_doc_kind=$originalKind
+                  AND original_doc_id=$originalId AND status IN ('Pending','Failed');
+                """;
+            Add(cmd, "$reversalKind", reversalKind.ToString());
+            Add(cmd, "$reason", reason);
+            Add(cmd, "$actor", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
+            Add(cmd, "$draftId", resumeDraftId);
+            Add(cmd, "$company", company);
+            Add(cmd, "$originalKind", originalKind.ToString());
+            Add(cmd, "$originalId", originalDocId);
+            if (cmd.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException(
+                    "The reversal reservation changed while resuming; check reversal history before retrying.");
+        }
+        else
         using (var connection = Open(cs))
         using (var tx = connection.BeginTransaction())
         using (var cmd = connection.CreateCommand())
@@ -3918,15 +4055,18 @@ public static class InvRepo
             // original + compensating document net in reports);
             // document_reversals is its reversed marker.
             if (originalKind == InvDocKind.SalesReturn)
-            {
                 TransferCreditNoteAllocations(connection, tx, original, reversal, userId);
-                DocEvents.Write(connection, tx,
-                    DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite",
-                    ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? company,
-                    "SALES", original.KindCode, original.DocId, original.DocNo,
-                    DocEventTypes.Reversed, userId,
-                    $"Reversed by re-invoice {reversal.DocNo} (ID {reversalDraftId}). Reason: {reason}");
-            }
+            // Full audit for every corrected kind, in the finalize
+            // transaction: actor, linked compensating document and
+            // the mandatory reason (document_reversals holds the same
+            // link; this is the unified per-document history).
+            DocEvents.Write(connection, tx,
+                DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite",
+                ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? company,
+                original.IsSalesSide ? "SALES" : "PURCHASE",
+                original.KindCode, original.DocId, original.DocNo,
+                DocEventTypes.Reversed, userId,
+                $"Reversed by {reversal.KindCode} {reversal.DocNo} (ID {reversalDraftId}). Reason: {reason}");
 
             // Step 5 settlement symmetry (Step 4 owner flag 3): mirror
             // the original invoice's own posting-time settlement entries.

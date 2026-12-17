@@ -88,9 +88,11 @@ document, and the review date together, with the official source.
   optional during 2026, mandatory for all legal entities from
   2027-01-01. Listed/CMA entities also file through iFSAH.
   ShouTech generates a readiness XBRL instance from its existing
-  statements (`QaydXbrl`); validate against the official Qayd
-  taxonomy/template on the portal before submission — the
-  taxonomy version is portal-published and not hard-coded here.
+  statements (`QaydXbrl`, IFRS Taxonomy 2024-03-27 entry point);
+  validate against the official Qayd taxonomy/template on the
+  portal before submission — the portal-published taxonomy
+  version governs, and the generated entry point must be updated
+  to match it before any filing.
 - Excise: no implemented collected regime verified in official
   sources; configurable and off pending MoF implementing rules.
 - Income tax 15% on foreign corporate bodies' net taxable
@@ -147,7 +149,13 @@ document, and the review date together, with the official source.
 - Kuwait excise, retention rate/scope, record retention, and
   DMTT scope details were not verified in official texts and
   are flagged in the profile instead of invented.
-- `v3` branch tax claims were not verified or ported in this
-  phase: the fetched copy stopped at an execution-risk safety
-  check, and no full merge is permitted. Selective porting
-  needs Man's confirmation for that exact copy first.
+- `v3` branch tax claims were verified read-only on 2026-12-17
+  against `origin/v3` at 599bc7c5: that branch contains no
+  `GccPack.cs`, no per-country pack files, no
+  `docs/KUWAIT_TAX_XBRL_SPEC.md`, no GCC architecture document
+  and no `GulfTaxLawCatalog`/`QaydXbrl` (its `TaxEngine.cs` is a
+  strict subset of this branch's), so there was nothing proven
+  better to port. The six independent packs, Qayd readiness
+  instance and explicit per-company activation above are this
+  branch's own work. Re-verify if `v3` later lands such files;
+  port selectively only, never a full merge.

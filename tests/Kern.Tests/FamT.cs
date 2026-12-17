@@ -235,6 +235,35 @@ public sealed class FamT
         Assert.Contains("avg_cost", pricing);
         Assert.Contains("standard_cost", pricing);
         Assert.Contains("SUPPLIER", pricing);
+        // Migration 188: cost/work/supplier/approved are real stored
+        // fields (card columns + per-unit values), not only mappings.
+        foreach (var column in new[] { "price_cost", "price_work",
+                     "price_supplier", "price_approved" })
+        {
+            Assert.Contains(column, pricing);
+            Assert.Contains(column, File.ReadAllText(Path.Combine(root,
+                "dba", "mig", "source", "188_material_price_fields.sqlite.sql")));
+            Assert.Contains(column, File.ReadAllText(Path.Combine(root,
+                "dba", "mig", "source", "188_material_price_fields.postgresql.sql")));
+            Assert.Contains(column, File.ReadAllText(Path.Combine(root,
+                "app", "SvcApp", "Inventory.cs")));
+        }
+        var matCard = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml.cs"));
+        var matCardXaml = File.ReadAllText(Path.Combine(root, "app", "Views", "MatCard.xaml"));
+        foreach (var prop in new[] { "PriceCost", "PriceWork",
+                     "PriceSupplier", "PriceApproved" })
+        {
+            Assert.Contains(prop, matCard);
+            Assert.Contains("Binding " + prop, matCardXaml);
+        }
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var catalog = File.ReadAllText(Path.Combine(root, "app",
+                "Resources", "Lang", lang + ".json"));
+            foreach (var key in new[] { "GridCostPrice", "GridWorkPrice",
+                         "GridSupplierPrice", "GridApprovedPrice" })
+                Assert.Contains(key, catalog);
+        }
     }
 
     private static string FindRepoRoot()

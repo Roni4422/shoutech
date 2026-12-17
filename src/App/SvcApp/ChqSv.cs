@@ -31,6 +31,12 @@ namespace ShouTech.Application.Services;
 ///   OUT Clear  : per cheque Dr Portfolio, Cr Paying Bank        -> Cleared      [CHQ-CLEAR]
 ///                (CHQ-04: clearance now debits the liability/box leg
 ///                and credits the bank that actually paid out)
+///   Clear reversal (both directions, mistaken clearance): reverse
+///                THE cheque's own CHQ-CLEAR entry as a linked
+///                compensating entry dated the reversal date
+///                -> Deposited (IN) / Issued (OUT), clearance date
+///                cleared, mandatory reason in the audit row. A
+///                bank-reconciled clearance must be unmatched first.
 ///   OUT Cancel : reverse THE cheque's own issue entry           -> Cancelled
 ///                (historical shared batch entry: compensating
 ///                entry Dr Portfolio, Cr Party                   [CHQ-CANCEL])
@@ -73,8 +79,9 @@ public sealed class ChequeService
         [(ChequeDirections.In, ChequeStatuses.InPortfolio)] = new[] { ChequeStatuses.Deposited, ChequeStatuses.Endorsed, ChequeStatuses.Bounced },
         [(ChequeDirections.In, ChequeStatuses.Deposited)] = new[] { ChequeStatuses.Cleared, ChequeStatuses.Bounced },
         // Collected cheque returned by the bank after clearance.
-        [(ChequeDirections.In, ChequeStatuses.Cleared)] = new[] { ChequeStatuses.Bounced },
+        [(ChequeDirections.In, ChequeStatuses.Cleared)] = new[] { ChequeStatuses.Bounced, ChequeStatuses.Deposited },
         [(ChequeDirections.Out, ChequeStatuses.Issued)] = new[] { ChequeStatuses.Cleared, ChequeStatuses.Cancelled },
+        [(ChequeDirections.Out, ChequeStatuses.Cleared)] = new[] { ChequeStatuses.Issued },
     };
 
     public static bool CanTransition(string direction, string fromStatus, string toStatus)
@@ -256,6 +263,47 @@ public sealed class ChequeService
                 },
                 "CHEQUE_CLEARED",
                 $"Cheque {cheque.ChequeNo} ({cheque.Direction}) {expected} -> {ChequeStatuses.Cleared} for company {companyId.Trim()}, bank {bankCode}."),
+            RequireUser(userId), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Reverses a mistaken clearance ATOMICALLY (the
+    /// cleared-cheque reversal): status back to Deposited (IN) or
+    /// Issued (OUT), the CHQ-CLEAR entry reversed as a linked
+    /// compensating entry dated <paramref name="reversalDate"/>, and
+    /// the audit row — one transaction. This is NOT a bounce: the
+    /// party leg never moves, the cheque can clear again (correct
+    /// bank/date) or bounce/cancel through the normal paths. A
+    /// clearance already matched in bank reconciliation is refused
+    /// inside the transaction until it is unmatched.</summary>
+    public async Task ReverseClearanceAsync(string companyId, Guid chequeId, DateOnly reversalDate, string reason, string userId, bool transitionAuthorized = false, CancellationToken cancellationToken = default)
+    {
+        RequireTransitionAuthorized(transitionAuthorized, "Reversing the clearance of");
+        RequireJournal();
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("A reason is required to reverse a cheque clearance.");
+        var cheque = await LoadAsync(companyId, chequeId, cancellationToken).ConfigureAwait(false);
+        var target = cheque.Direction == ChequeDirections.In
+            ? ChequeStatuses.Deposited
+            : ChequeStatuses.Issued;
+        EnsureTransition(cheque, target);
+        if (cheque.ClearanceDate is not { } clearanceDate)
+            throw new InvalidOperationException("The cheque is marked cleared but has no clearance date; its clearance cannot be reversed safely.");
+        if (reversalDate < clearanceDate)
+            throw new InvalidOperationException("The clearance reversal date cannot precede the clearance date.");
+        if (string.IsNullOrWhiteSpace(cheque.PortfolioAccountCode) || string.IsNullOrWhiteSpace(cheque.DepositBankAccountCode))
+            throw new InvalidOperationException("The cheque has no portfolio / bank account recorded; its clearance cannot be reversed safely.");
+        var expected = cheque.Status;
+        cheque.ClearanceDate = null;
+        cheque.Status = target;
+        var companyGuid = await _repository.ResolveCompanyGuidAsync(companyId, cancellationToken).ConfigureAwait(false);
+        await _repository.TransitionAtomicAsync(companyId, cheque,
+            new ChequeTransitionPlan(companyGuid, expected, target,
+                ReverseEntryId: null, ReverseOnlyIfUnshared: false,
+                ReversalDetails: $"Cheque {cheque.ChequeNo} clearance reversed. Reason: {reason.Trim()}",
+                Array.Empty<GlDocumentRequest>(),
+                "CHEQUE_CLEARANCE_REVERSED",
+                $"Cheque {cheque.ChequeNo} ({cheque.Direction}) {expected} -> {target} for company {companyId.Trim()}: {reason.Trim()}",
+                ReverseClearanceEntry: true, ReversalDate: reversalDate),
             RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 

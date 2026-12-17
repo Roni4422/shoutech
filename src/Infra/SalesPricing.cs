@@ -258,7 +258,7 @@ public sealed class SalesPriceResolver
         {
             var active = isPg ? "is_active = TRUE" : "is_active = 1";
             price = Scalar(
-                $"SELECT price FROM customer_prices WHERE company_id IN ({inList}) AND party_code = @party AND material_code = @matCode AND {active} AND {notDeleted} LIMIT 1",
+                $"SELECT price FROM customer_prices WHERE company_id IN ({inList}) AND party_code = @party AND material_code = @matCode AND {active} AND {notDeleted} AND price > 0 LIMIT 1",
                 command =>
                 {
                     AddKeys(command);
@@ -280,6 +280,7 @@ public sealed class SalesPriceResolver
                   AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
                   AND (unit_name IS NULL OR unit_name = '' OR unit_name = @unit)
                   AND (currency IS NULL OR currency = '' OR @currency = '' OR currency = @currency)
+                AND price > 0
                 ORDER BY valid_from DESC
                 LIMIT 1
                 """,
@@ -494,7 +495,10 @@ public sealed class SalesPriceResolver
     /// <summary>
     /// Resolves one explicitly selected invoice price level. A missing value
     /// remains missing; this method never silently substitutes another tier.
-    /// Matching price-list rows take precedence over material-card tier fields.
+    /// Matching price-list rows take precedence over material-card tier fields,
+    /// except cost/work/supplier/approved (migration 188), whose stored
+    /// unit/card fields win and whose legacy mapping is only the fallback
+    /// when those fields are empty.
     /// </summary>
     public decimal? ResolveExplicitPrice(
         DbConnection connection, DbTransaction transaction, string provider,
@@ -644,7 +648,7 @@ public sealed class SalesPriceResolver
             using var customer = Create($"""
                 SELECT price FROM customer_prices
                 WHERE company_id IN ({inList}) AND party_code = @party
-                  AND material_code = @code AND {active} AND {notDeleted}
+                  AND material_code = @code AND {active} AND {notDeleted} AND price > 0
                 LIMIT 1
                 """);
             Add(customer, "@party", partyCode.Trim());
@@ -654,7 +658,43 @@ public sealed class SalesPriceResolver
 
         // Man 2026-12-17: price dropdown carries every price kind -
         // sale, purchase, cost, work, last purchase, supplier and
-        // approved (valid price-list) prices.
+        // approved prices. Migration 188 gave cost/work/supplier/
+        // approved real stored fields: the selected unit's own value
+        // (units_json) wins, then the card column (unit 1 mirror,
+        // default unit only - a card value must never price another
+        // unit), then the pre-188 mapping as fallback when the field
+        // is empty: cost -> avg/standard, work -> standard,
+        // supplier -> supplier price-list row, then last purchase,
+        // approved -> any valid price-list row.
+        var kindColumn = level.ToUpperInvariant() switch
+        {
+            "COST" => "price_cost",
+            "WORK" => "price_work",
+            "SUPPLIER" => "price_supplier",
+            "APPROVED" => "price_approved",
+            _ => null
+        };
+        if (kindColumn is not null)
+        {
+            var unitPropertyName = level.ToUpperInvariant() switch
+            {
+                "COST" => "PriceCost",
+                "WORK" => "PriceWork",
+                "SUPPLIER" => "PriceSupplier",
+                _ => "PriceApproved"
+            };
+            if (ReadUnitPrice(unitPropertyName) is > 0m and var unitKindPrice)
+                return unitKindPrice;
+            if (IsDefaultUnit()
+                && PartyLedger.ColumnExists(connection, transaction, provider, "materials", kindColumn))
+            {
+                using var cardKind = Create($"SELECT {kindColumn} FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+                Add(cardKind, "@mat", resolvedId);
+                if (ReadPrice(cardKind.ExecuteScalar()) is > 0m and var cardKindPrice)
+                    return cardKindPrice;
+            }
+        }
+
         if (level.Equals("Cost", StringComparison.OrdinalIgnoreCase)
             || level.Equals("Work", StringComparison.OrdinalIgnoreCase))
         {
@@ -681,6 +721,7 @@ public sealed class SalesPriceResolver
                       AND (valid_from IS NULL OR valid_from = '' OR valid_from <= @date)
                       AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
                       AND (unit_name IS NULL OR unit_name = '' OR unit_name = @unit)
+                      AND (currency IS NULL OR currency = '' OR @currency = '' OR currency = @currency)
                       AND price > 0
                     ORDER BY valid_from DESC, price_id DESC
                     LIMIT 1
@@ -688,6 +729,7 @@ public sealed class SalesPriceResolver
                 Add(approved, "@mat", resolvedId);
                 Add(approved, "@date", date);
                 Add(approved, "@unit", unit?.Trim() ?? string.Empty);
+                Add(approved, "@currency", currency?.Trim() ?? string.Empty);
                 var listed = ReadPrice(approved.ExecuteScalar());
                 if (listed is > 0m) return listed;
             }
@@ -721,6 +763,7 @@ public sealed class SalesPriceResolver
                   AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
                   AND (unit_name IS NULL OR unit_name = '' OR unit_name = @unit)
                   AND (currency IS NULL OR currency = '' OR @currency = '' OR currency = @currency)
+                AND price > 0
                 ORDER BY valid_from DESC
                 LIMIT 1
                 """);

@@ -58,16 +58,32 @@ public sealed class RmaWin : BaseWin
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
-    /// <summary>Editable RMA line row (the create form's grid).</summary>
-    public sealed class RmaLineEdit
+    /// <summary>Editable RMA line row (the create form's grid).
+    /// INotifyPropertyChanged so a material pick visibly fills the
+    /// remaining cells (description / unit / price) at once.</summary>
+    public sealed class RmaLineEdit : System.ComponentModel.INotifyPropertyChanged
     {
-        public int SourceLineNo { get; set; }
-        public long? MaterialId { get; set; }
-        public string MaterialCode { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-        public string Unit { get; set; } = string.Empty;
-        public decimal Qty { get; set; }
-        public decimal UnitPrice { get; set; }
+        private int _sourceLineNo;
+        private long? _materialId;
+        private string _materialCode = string.Empty;
+        private string _description = string.Empty;
+        private string _unit = string.Empty;
+        private decimal _qty;
+        private decimal _unitPrice;
+
+        public int SourceLineNo { get => _sourceLineNo; set { _sourceLineNo = value; OnChanged(); } }
+        public long? MaterialId { get => _materialId; set { _materialId = value; OnChanged(); } }
+        public string MaterialCode { get => _materialCode; set { _materialCode = value; OnChanged(); } }
+        public string Description { get => _description; set { _description = value; OnChanged(); } }
+        public string Unit { get => _unit; set { _unit = value; OnChanged(); } }
+        public decimal Qty { get => _qty; set { _qty = value; OnChanged(); } }
+        public decimal UnitPrice { get => _unitPrice; set { _unitPrice = value; OnChanged(); } }
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+        private void OnChanged(
+            [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+            => PropertyChanged?.Invoke(
+                this, new System.ComponentModel.PropertyChangedEventArgs(name));
     }
 
     public RmaWin()

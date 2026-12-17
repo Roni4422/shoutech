@@ -1395,6 +1395,90 @@ public static class RptQuery
     }
 
     /// <summary>
+    /// Mirror of the AR reconciliation for payables: the supplier
+    /// subledger (party_ledger, kind S, BASE amounts) against the
+    /// payable control in the GL (2201 plus each supplier's configured
+    /// settlement account), with supplier advances split onto their
+    /// own control (1216 Supplier Advances) — never pooled, exactly
+    /// as customer advances split onto 2206. Sign convention is the
+    /// payable one: credit balances positive. Advance party-ledger
+    /// rows are doc_kind ADV (debit) and ADR (refund, credit);
+    /// allocating an advance posts GL Dr 2201 / Cr 1216 with NO new
+    /// party-ledger row, so the allocated base amount (restated at
+    /// the advance row's own base ratio) leaves both subledger sides.
+    /// Withholding payable (2215) is not part of the supplier
+    /// subledger and is deliberately excluded.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountsPayableReconciliationAsync(
+        DateTime asOf, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        const string sql = """
+            WITH party AS (
+                SELECT COALESCE(SUM(CASE WHEN COALESCE(l.doc_kind, '') IN ('ADV', 'ADR') THEN 0
+                                         ELSE COALESCE(l.base_credit, l.credit) -
+                                              COALESCE(l.base_debit, l.debit) END), 0) AS PayableParty,
+                       COALESCE(SUM(CASE WHEN COALESCE(l.doc_kind, '') IN ('ADV', 'ADR')
+                                         THEN COALESCE(l.base_debit, l.debit) -
+                                              COALESCE(l.base_credit, l.credit)
+                                         ELSE 0 END), 0) AS AdvanceParty
+                FROM party_ledger l
+                WHERE l.company_id = $company AND l.party_kind = 'S'
+                  AND l.entry_date <= $asOf
+            ),
+            allocated AS (
+                SELECT COALESCE(SUM(pa.amount *
+                           CASE WHEN COALESCE(adv.debit, 0) = 0 THEN 1
+                                ELSE COALESCE(adv.base_debit, adv.debit) / adv.debit END), 0)
+                           AS AllocatedBase
+                FROM payment_allocations pa
+                INNER JOIN party_ledger adv
+                  ON adv.ledger_id = pa.payment_ledger_id
+                 AND adv.company_id = pa.company_id
+                 AND adv.party_kind = 'S' AND adv.doc_kind = 'ADV'
+                WHERE pa.company_id = $company
+                  AND COALESCE(pa.source_kind, 'PAYMENT') = 'ADVANCE'
+                  AND substr(CAST(pa.allocated_at AS TEXT), 1, 10) <= $asOfText
+            ),
+            gl_control AS (
+                SELECT COALESCE(SUM(CASE WHEN a.account_code = '1216' THEN 0
+                                         ELSE COALESCE(l.base_credit, l.credit) -
+                                              COALESCE(l.base_debit, l.debit) END), 0) AS GlBalanceBase,
+                       COALESCE(SUM(CASE WHEN a.account_code = '1216'
+                                         THEN COALESCE(l.base_debit, l.debit) -
+                                              COALESCE(l.base_credit, l.credit)
+                                         ELSE 0 END), 0) AS AdvanceGlBase
+                FROM journal_entries j
+                INNER JOIN companies co ON co.company_id = j.company_id
+                INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
+                INNER JOIN chart_of_accounts a
+                  ON a.account_id = l.account_id AND a.company_id = j.company_id
+                WHERE co.company_code = $company
+                  AND (a.account_code IN ('2201', '1216')
+                       OR a.account_code IN (
+                            SELECT DISTINCT p.gl_account_code FROM parties p
+                            WHERE p.company_id = $company AND p.kind = 'S'
+                              AND COALESCE(p.gl_account_code, '') NOT IN ('', '1216')))
+                  AND j.status IN (1, 2)
+                  AND j.entry_date <= $asOf
+            )
+            SELECT party.PayableParty - allocated.AllocatedBase AS SubledgerBase,
+                   gl_control.GlBalanceBase,
+                   party.PayableParty - allocated.AllocatedBase
+                       - gl_control.GlBalanceBase AS DifferenceBase,
+                   party.AdvanceParty - allocated.AllocatedBase AS AdvanceSubledgerBase,
+                   gl_control.AdvanceGlBase,
+                   party.AdvanceParty - allocated.AllocatedBase
+                       - gl_control.AdvanceGlBase AS AdvanceDifferenceBase
+            FROM party CROSS JOIN allocated CROSS JOIN gl_control;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$asOf", DateStart(asOf)),
+            ("$asOfText", FmtDate(asOf)));
+    }
+
+    /// <summary>
     /// W8 reconciliation (b): the stock valuation total against the
     /// inventory control accounts in the GL, as of the given date.
     /// The valuation side is the movement ledger's SIGNED cost_amount

@@ -473,9 +473,13 @@ public sealed class OrdWin : BaseWin, IWindowMode
         {
             if (e.Row.Item is OrderLineVm line
                 && e.Column is DataGridTextColumn textColumn
-                && textColumn.Binding is Binding binding
-                && binding.Path?.Path == nameof(OrderLineVm.ItemCode))
-                ResolveMaterial(line);
+                && textColumn.Binding is Binding binding)
+            {
+                if (binding.Path?.Path == nameof(OrderLineVm.ItemCode))
+                    ResolveMaterial(line);
+                else if (binding.Path?.Path == nameof(OrderLineVm.Description))
+                    ResolveMaterialByDescription(line);
+            }
             Dispatcher.BeginInvoke(RefreshTotals);
         };
 
@@ -488,12 +492,18 @@ public sealed class OrdWin : BaseWin, IWindowMode
 
     private void AttachMaterialSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
     {
+        // Code AND description cells are material name-search
+        // cells: typing a partial name in either fills the row
+        // (unit / price / tax from the database). The description
+        // cell previously had no search of its own.
         if (e.Column is not DataGridBoundColumn bound
             || bound.Binding is not Binding binding
-            || binding.Path?.Path != nameof(OrderLineVm.ItemCode)
+            || binding.Path?.Path is not (nameof(OrderLineVm.ItemCode)
+                or nameof(OrderLineVm.Description))
             || e.EditingElement is not TextBox editor
             || e.Row.Item is not OrderLineVm line)
             return;
+        var byDescription = binding.Path.Path == nameof(OrderLineVm.Description);
 
         _materialSuggest?.Detach();
         _materialSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
@@ -503,8 +513,10 @@ public sealed class OrdWin : BaseWin, IWindowMode
             selected =>
             {
                 line.ItemCode = selected.Code;
-                if (string.IsNullOrWhiteSpace(line.Description))
-                    line.Description = selected.Name;
+                line.Description = selected.Name;
+                // Canonical value in the editor, so the commit
+                // cannot push the typed partial back over the pick.
+                editor.Text = byDescription ? selected.Name : selected.Code;
                 ResolveMaterial(line);
                 RefreshTotals();
             },
@@ -512,10 +524,30 @@ public sealed class OrdWin : BaseWin, IWindowMode
             {
                 line.ItemCode = picked[0].Code;
                 line.Description = picked[0].Name;
-                editor.Text = picked[0].Code;
+                editor.Text = byDescription ? picked[0].Name : picked[0].Code;
                 ResolveMaterial(line);
                 RefreshTotals();
             }));
+    }
+
+    /// <summary>Typed description committed without a pick (Tab
+    /// away): an exact/unique partial name resolves the material
+    /// and fills the row. Several/no matches leave the text as a
+    /// custom description snapshot; the material link is not
+    /// cleared for edited description text.</summary>
+    private void ResolveMaterialByDescription(OrderLineVm line)
+    {
+        var typed = line.Description.Trim();
+        if (typed.Length == 0)
+            return;
+        var match = TaxSvc.MatchMaterial(
+            typed, _taxProgramCode, _dtDate.SelectedDate ?? DateTime.Today);
+        if (match is { Kind: TaxSvc.MaterialMatchKind.Exact
+                or TaxSvc.MaterialMatchKind.UniquePartial })
+        {
+            line.ItemCode = match.Code;
+            ResolveMaterial(line);
+        }
     }
 
     private bool IsEditable => IsOwnKind && _status == CommercialDocumentStatus.Draft;

@@ -44,6 +44,7 @@ public sealed class InfoWin : BaseWin
 
     private InfoRef? _ref;
     private InfoContext? _context;
+    private Window? _attachedOwner;
 
     private InfoWin()
     {
@@ -57,6 +58,7 @@ public sealed class InfoWin : BaseWin
         Closed += (_, _) =>
         {
             InfoContextHub.SelectionPublished -= OnSelectionPublished;
+            DetachFromOwner();
             if (ReferenceEquals(_instance, this))
                 _instance = null;
         };
@@ -68,9 +70,7 @@ public sealed class InfoWin : BaseWin
     {
         var window = GetOrCreate(owner);
         window.SetRef(reference, context);
-        if (!window.IsVisible)
-            window.Show();
-        window.Activate();
+        window.BringToFront();
     }
 
     /// <summary>Opens the window on the last published selection, if any.</summary>
@@ -79,22 +79,103 @@ public sealed class InfoWin : BaseWin
         var window = GetOrCreate(owner);
         if (window._ref is null && InfoContextHub.LastRef is { } last)
             window.SetRef(last, InfoContextHub.LastContext);
-        if (!window.IsVisible)
-            window.Show();
-        window.Activate();
+        window.BringToFront();
+    }
+
+    private void BringToFront()
+    {
+        // Modeless, never modal: the user keeps working in the
+        // requesting window while this sheet follows the selection.
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        if (!IsVisible)
+            Show();
+        Activate();
     }
 
     private static InfoWin GetOrCreate(Window? owner)
     {
-        if (_instance is { IsLoaded: true })
-            return _instance;
-        _instance = new InfoWin();
-        if (owner is not null && !ReferenceEquals(owner, _instance) && owner.IsLoaded)
-        {
-            try { _instance.Owner = owner; }
-            catch (InvalidOperationException) { /* base class already owned it */ }
-        }
+        if (_instance is not { IsLoaded: true })
+            _instance = new InfoWin();
+        _instance.AttachTo(owner);
         return _instance;
+    }
+
+    /// <summary>
+    /// Z-order by ownership, never Topmost (owner rule: clicking
+    /// another program leaves ShouTech behind that program only, so
+    /// a topmost sheet floating over other programs is wrong, and a
+    /// modal sheet would block the very window it describes). An
+    /// owned window stays above its owner, so the sheet re-parents
+    /// to the window that just asked for it — previously it kept
+    /// the FIRST caller as owner forever, so opened from the shell
+    /// it hid behind every invoice/card, and opened from an invoice
+    /// it was closed/minimized together with that invoice. When the
+    /// attached owner closes, the sheet detaches to the shell
+    /// instead of dying with a transient window; it only closes
+    /// with the shell itself (or its own Close button).
+    /// </summary>
+    private void AttachTo(Window? owner)
+    {
+        var target = owner is { IsLoaded: true } && !ReferenceEquals(owner, this)
+            ? owner
+            : System.Windows.Application.Current?.MainWindow;
+        if (target is null || ReferenceEquals(target, this)
+            || ReferenceEquals(target, _attachedOwner))
+            return;
+        var wasVisible = IsVisible;
+        DetachFromOwner();
+        try
+        {
+            // Owner may only change while hidden in WPF.
+            if (wasVisible)
+                Hide();
+            Owner = target;
+            _attachedOwner = target;
+            target.Closing += OnAttachedOwnerClosing;
+            if (wasVisible)
+                Show();
+        }
+        catch (InvalidOperationException ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InfoWin.AttachTo");
+            if (wasVisible && !IsVisible)
+                Show();
+        }
+    }
+
+    private void DetachFromOwner()
+    {
+        if (_attachedOwner is not null)
+            _attachedOwner.Closing -= OnAttachedOwnerClosing;
+        _attachedOwner = null;
+    }
+
+    private void OnAttachedOwnerClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (e.Cancel || sender is not Window closing)
+            return;
+        var shell = System.Windows.Application.Current?.MainWindow;
+        // Closing the shell (exit / company switch) closes the
+        // sheet with it; closing any other window must not.
+        if (shell is null || ReferenceEquals(closing, shell) || !shell.IsLoaded)
+            return;
+        var wasVisible = IsVisible;
+        DetachFromOwner();
+        try
+        {
+            if (wasVisible)
+                Hide();
+            Owner = shell;
+            _attachedOwner = shell;
+            shell.Closing += OnAttachedOwnerClosing;
+            if (wasVisible)
+                Show();
+        }
+        catch (InvalidOperationException ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InfoWin.OnAttachedOwnerClosing");
+        }
     }
 
     private void OnSelectionPublished(InfoRef? reference, InfoContext? context)
@@ -175,7 +256,7 @@ public sealed class InfoWin : BaseWin
 
         var label = new TextBlock
         {
-            Text = L($"InfoWin.Prop.{_ref!.Kind}.{property.Key}", property.Key),
+            Text = PropLabel(_ref!.Kind, property.Key),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
@@ -241,7 +322,7 @@ public sealed class InfoWin : BaseWin
         {
             var item = new MenuItem
             {
-                Header = L($"InfoWin.Prop.{kind}.{key}", key),
+                Header = PropLabel(kind, key),
                 IsCheckable = true,
                 Tag = key
             };
@@ -358,6 +439,13 @@ public sealed class InfoWin : BaseWin
         else
             RefreshSheet();
     }
+
+    // Catalogs carry flat InfoWin.Prop.<key> labels; a kind-specific
+    // InfoWin.Prop.<Kind>.<key> entry, when present, wins. (Asking
+    // only for the kind form made every label fall back to the raw
+    // English key in all four languages.)
+    private static string PropLabel(InfoKind kind, string key)
+        => L($"InfoWin.Prop.{kind}.{key}", L($"InfoWin.Prop.{key}", key));
 
     private static string L(string key, string fallback)
     {

@@ -34,7 +34,8 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     private string _unitName = "";
     private decimal? _factor;
     private decimal? _priceSale, _pricePurchase, _priceWholesale, _priceRetail,
-        _priceSpecial, _priceExport, _priceDistributor;
+        _priceSpecial, _priceExport, _priceDistributor,
+        _priceCost, _priceWork, _priceSupplier, _priceApproved;
     private string _barcode = "";
     private string _usage = "";
     private List<MatComboOption> _usageOptions = DefaultUsageOptions();
@@ -105,6 +106,36 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     {
         get => _priceDistributor;
         set { if (_priceDistributor == value) return; _priceDistributor = value; Notify(nameof(PriceDistributor)); }
+    }
+
+    // Migration 188 price kinds (invoice dropdown): real per-unit
+    // fields, persisted in units_json; unit 1 also mirrors to the
+    // materials.price_* columns. Empty/zero = not set, the resolver
+    // falls back (cost->avg/standard, work->standard,
+    // supplier->supplier list/last purchase, approved->valid list).
+    // Negatives clamp to empty: the columns CHECK >= 0.
+    public decimal? PriceCost
+    {
+        get => _priceCost;
+        set { var v = value is > 0 ? value : null; if (_priceCost == v) return; _priceCost = v; Notify(nameof(PriceCost)); }
+    }
+
+    public decimal? PriceWork
+    {
+        get => _priceWork;
+        set { var v = value is > 0 ? value : null; if (_priceWork == v) return; _priceWork = v; Notify(nameof(PriceWork)); }
+    }
+
+    public decimal? PriceSupplier
+    {
+        get => _priceSupplier;
+        set { var v = value is > 0 ? value : null; if (_priceSupplier == v) return; _priceSupplier = v; Notify(nameof(PriceSupplier)); }
+    }
+
+    public decimal? PriceApproved
+    {
+        get => _priceApproved;
+        set { var v = value is > 0 ? value : null; if (_priceApproved == v) return; _priceApproved = v; Notify(nameof(PriceApproved)); }
     }
 
     public string Barcode
@@ -206,7 +237,9 @@ public sealed class MatUnitRow : INotifyPropertyChanged
         || Factor.HasValue
         || PriceSale.HasValue || PricePurchase.HasValue || PriceWholesale.HasValue
         || PriceRetail.HasValue || PriceSpecial.HasValue || PriceExport.HasValue
-        || PriceDistributor.HasValue || !string.IsNullOrWhiteSpace(Barcode)
+        || PriceDistributor.HasValue || PriceCost.HasValue || PriceWork.HasValue
+        || PriceSupplier.HasValue || PriceApproved.HasValue
+        || !string.IsNullOrWhiteSpace(Barcode)
         || !string.IsNullOrWhiteSpace(Usage);
 
     private void Notify(string name) =>
@@ -330,7 +363,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var numericPaths = new[]
         {
             "Factor", "PriceSale", "PricePurchase", "PriceWholesale",
-            "PriceRetail", "PriceSpecial", "PriceExport", "PriceDistributor"
+            "PriceRetail", "PriceSpecial", "PriceExport", "PriceDistributor",
+            "PriceCost", "PriceWork", "PriceSupplier", "PriceApproved"
         };
 
         if (!numericPaths.Contains(path)) return;
@@ -565,7 +599,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         Title = L("Inventory.MaterialCard", "Material Card");
 
-        if (DgUnits != null && DgUnits.Columns.Count >= 12)
+        if (DgUnits != null && DgUnits.Columns.Count >= 16)
         {
             DgUnits.Columns[0].Header  = "#";
             DgUnits.Columns[1].Header  = L("MatCard.Unit",        "Unit");
@@ -577,8 +611,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             DgUnits.Columns[7].Header  = L("MatCard.Special",     "Special");
             DgUnits.Columns[8].Header  = L("MatCard.Export",      "Export");
             DgUnits.Columns[9].Header  = L("MatCard.Distributor", "Distributor");
-            DgUnits.Columns[10].Header = L("MatCard.Barcode",     "Barcode");
-            DgUnits.Columns[11].Header = L("MatCard.GridUsage",   "Usage");
+            DgUnits.Columns[10].Header = L("MatCard.CostPrice",     "Cost");
+            DgUnits.Columns[11].Header = L("MatCard.WorkPrice",     "Work");
+            DgUnits.Columns[12].Header = L("MatCard.SupplierPrice", "Supplier");
+            DgUnits.Columns[13].Header = L("MatCard.ApprovedPrice", "Approved");
+            DgUnits.Columns[14].Header = L("MatCard.Barcode",       "Barcode");
+            DgUnits.Columns[15].Header = L("MatCard.GridUsage",     "Usage");
             RefreshUsageOptions();
         }
 
@@ -772,21 +810,21 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private void DgUnits_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
-        if (DgUnits.CurrentColumn?.DisplayIndex != 11) return;
+        if (DgUnits.CurrentColumn?.DisplayIndex != DgUnits.Columns.Count - 1) return;
         if (Keyboard.FocusedElement is ComboBox { IsDropDownOpen: true }) return;
         if (DgUnits.CurrentItem is not MatUnitRow row) return;
         e.Handled = true;
-        DgUnits.CurrentCell = new DataGridCellInfo(row, DgUnits.Columns[11]);
+        DgUnits.CurrentCell = new DataGridCellInfo(row, DgUnits.Columns[DgUnits.Columns.Count - 1]);
         OpenUsageDropdown(null);
     }
 
-    private static DataGridCell? UsageCellFrom(object source)
+    private DataGridCell? UsageCellFrom(object source)
     {
         var node = source as DependencyObject;
         while (node != null && node is not DataGridCell)
             node = System.Windows.Media.VisualTreeHelper.GetParent(node);
         var cell = node as DataGridCell;
-        return cell?.Column.DisplayIndex == 11 ? cell : null;
+        return cell?.Column.DisplayIndex == DgUnits.Columns.Count - 1 ? cell : null;
     }
 
     private void OpenUsageDropdown(DataGridCell? cell)
@@ -794,7 +832,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (cell?.DataContext is MatUnitRow row)
         {
             DgUnits.SelectedItem = row;
-            DgUnits.CurrentCell = new DataGridCellInfo(row, DgUnits.Columns[11]);
+            DgUnits.CurrentCell = new DataGridCellInfo(row, DgUnits.Columns[DgUnits.Columns.Count - 1]);
         }
         DgUnits.Focus();
         DgUnits.BeginEdit();
@@ -808,7 +846,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 var presenter = FindVisualChild<
                     System.Windows.Controls.Primitives.DataGridCellsPresenter>(gridRow);
                 target = presenter?.ItemContainerGenerator
-                    .ContainerFromIndex(11) as DataGridCell;
+                    .ContainerFromIndex(DgUnits.Columns.Count - 1) as DataGridCell;
             }
             if (target?.Content is ComboBox combo)
             {
@@ -1636,7 +1674,20 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 u1.PriceSpecial     = N(m.PriceSpecial);
                 u1.PriceExport      = N(m.PriceExport);
                 u1.PriceDistributor = N(m.PriceDistributor);
+                u1.PriceCost        = N(m.PriceCost);
+                u1.PriceWork        = N(m.PriceWork);
+                u1.PriceSupplier    = N(m.PriceSupplier);
+                u1.PriceApproved    = N(m.PriceApproved);
             }
+        }
+
+        if (restoredUnits && _units.FirstOrDefault() is { } firstUnit)
+        {
+            decimal? N(decimal v) => v == 0 ? (decimal?)null : v;
+            firstUnit.PriceCost ??= N(m.PriceCost);
+            firstUnit.PriceWork ??= N(m.PriceWork);
+            firstUnit.PriceSupplier ??= N(m.PriceSupplier);
+            firstUnit.PriceApproved ??= N(m.PriceApproved);
         }
 
         EnsureUnitRows(UnitWorkspaceRows);
@@ -1891,6 +1942,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.PriceSpecial     = Z(u1?.PriceSpecial);
         m.PriceExport      = Z(u1?.PriceExport);
         m.PriceDistributor = Z(u1?.PriceDistributor);
+        m.PriceCost        = Z(u1?.PriceCost);
+        m.PriceWork        = Z(u1?.PriceWork);
+        m.PriceSupplier    = Z(u1?.PriceSupplier);
+        m.PriceApproved    = Z(u1?.PriceApproved);
         // PriceMin has no field on this card: it is preserved from the
         // loaded record via CloneSparse. (It was previously overwritten
         // with the constant 0 on every save — silent data loss.)
@@ -1967,7 +2022,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             OverheadPct = src.OverheadPct, LandedCost = src.LandedCost,
             LastPurchaseDate = src.LastPurchaseDate,
             PriceMin = src.PriceMin,
-            PriceOnline = src.PriceOnline, MarginTargetPct = src.MarginTargetPct,
+            PriceOnline = src.PriceOnline,
+            PriceCost = src.PriceCost, PriceWork = src.PriceWork,
+            PriceSupplier = src.PriceSupplier, PriceApproved = src.PriceApproved,
+            MarginTargetPct = src.MarginTargetPct,
             DiscountMaxPct = src.DiscountMaxPct, AllowInvoiceDisc = src.AllowInvoiceDisc,
             LotSize = src.LotSize, OrderMultiple = src.OrderMultiple,
             EconomicOrderQty = src.EconomicOrderQty,
@@ -2121,7 +2179,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 .Append(unit.PriceSpecial?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceExport?.ToString(CultureInfo.InvariantCulture)).Append('|')
                 .Append(unit.PriceDistributor?.ToString(CultureInfo.InvariantCulture)).Append('|')
-                .Append(unit.Barcode).Append('\n');
+                .Append(unit.PriceCost?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceWork?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceSupplier?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceApproved?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.Barcode).Append('|').Append(unit.Usage).Append('\n');
         }
         foreach (var attr in _attrs)
             state.Append("A:").Append(attr.Group).Append('|').Append(attr.Key)

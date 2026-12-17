@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 
@@ -152,7 +153,9 @@ public static class PosTermRepo
     /// <summary>Sets the terminal's direct-entry password (Man,
     /// 2026-12-09). The password is defined here, in Tools/POS
     /// Options terminal definition, and must differ from every
-    /// permitted user's application password and from every other
+    /// user's application password (every active user, not only
+    /// the permitted ones — password-only login must never be
+    /// ambiguous between a till and a person) and from every other
     /// terminal's entry password, so login can identify exactly one
     /// defined POS. Only the PBKDF2 hash/salt persist.</summary>
     public static void ValidateEntryPassword(string id, string password, string? permittedUsers)
@@ -183,7 +186,7 @@ public static class PosTermRepo
             }
         }
 
-        var permitted = ParseUsers(permittedUsers);
+        _ = permittedUsers; // kept for call-site compatibility; see summary
         using (var command = connection.CreateCommand())
         {
             command.CommandText = DatabaseRuntime.IsPostgreSql()
@@ -206,7 +209,6 @@ public static class PosTermRepo
             while (reader.Read())
             {
                 var username = reader.GetString(0);
-                if (permitted.Count > 0 && !permitted.Contains(username)) continue;
                 if (PwdHash.Verify(password,
                         reader.IsDBNull(1) ? string.Empty : reader.GetString(1),
                         reader.IsDBNull(2) ? string.Empty : reader.GetString(2)))
@@ -291,6 +293,77 @@ public static class PosTermRepo
             match = reader.GetString(0);
         }
         return match;
+    }
+
+    /// <summary>Password-only direct entry (hide-username login):
+    /// the entry password alone identifies the till, and the
+    /// cashier is the terminal's ONE permitted user. Zero or
+    /// several permitted users, or several matching terminals
+    /// (legacy data), refuse — the cashier then signs in with a
+    /// username. Pure decision core: ResolveUniqueEntry.</summary>
+    public static (string TerminalCode, string Username)? FindEntryByPasswordOnly(string password)
+    {
+        if (string.IsNullOrEmpty(password)) return null;
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT code, permitted_users, entry_password_hash, entry_password_salt
+            FROM pos_terminals
+            WHERE company_id = @company
+              AND COALESCE(is_deleted, 0) = 0
+              AND COALESCE(is_active, 1) <> 0
+              AND entry_password_hash IS NOT NULL AND entry_password_hash <> ''
+            ORDER BY code;
+            """;
+        Add(command, "@company", company);
+        var matches = new List<(string Code, string? PermittedUsers)>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            if (!PwdHash.Verify(password, reader.GetString(2),
+                    reader.IsDBNull(3) ? string.Empty : reader.GetString(3))) continue;
+            matches.Add((reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1)));
+        }
+        return ResolveUniqueEntry(matches);
+    }
+
+    public static (string TerminalCode, string Username)? ResolveUniqueEntry(
+        IReadOnlyList<(string Code, string? PermittedUsers)> matches)
+    {
+        if (matches.Count != 1) return null;
+        var permitted = ParseUsers(matches[0].PermittedUsers);
+        return permitted.Count == 1
+            ? (matches[0].Code, permitted.Single())
+            : null;
+    }
+
+    /// <summary>True when the candidate application password equals
+    /// some active terminal's entry password. Changing a user
+    /// password onto a till password would silently turn that
+    /// user's sign-in into POS-only entry, so the change-password
+    /// path refuses it (the mirror of ValidateEntryPassword).</summary>
+    public static bool EntryPasswordMatchesAnyTerminal(string password)
+    {
+        if (string.IsNullOrEmpty(password)) return false;
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT entry_password_hash, entry_password_salt
+            FROM pos_terminals
+            WHERE company_id = @company
+              AND COALESCE(is_deleted, 0) = 0
+              AND COALESCE(is_active, 1) <> 0
+              AND entry_password_hash IS NOT NULL AND entry_password_hash <> '';
+            """;
+        Add(command, "@company", company);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            if (PwdHash.Verify(password, reader.GetString(0),
+                    reader.IsDBNull(1) ? string.Empty : reader.GetString(1)))
+                return true;
+        return false;
     }
 
     private static HashSet<string> ParseUsers(string? users)

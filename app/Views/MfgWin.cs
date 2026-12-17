@@ -250,6 +250,7 @@ public sealed class MfgWin : BaseWin
             _storedDocNo = order.DocNo;
             _txtDocNo.Text = CurrentSerialNumber();
             _dtDate.SelectedDate = order.DocDate.ToDateTime(TimeOnly.MinValue);
+            _finishedItemCode = order.ItemCode;
             _txtItem.Text = order.ItemCode;
             _txtItemName.Text = order.ItemName ?? string.Empty;
             _txtQty.Text = order.Qty.ToString("0.###", CultureInfo.InvariantCulture);
@@ -352,7 +353,7 @@ public sealed class MfgWin : BaseWin
         });
         _btnAddItem.Click += (_, _) =>
         {
-            var item = new MfgItemVm { LineNo = _items.Count + 1, Unit = "KG", Qty = 1, UnitCost = 0 };
+            var item = new MfgItemVm { LineNo = _items.Count + 1, Qty = 1, UnitCost = 0 };
             _items.Add(item);
             _grid.SelectedItem = item;
             _grid.ScrollIntoView(item);
@@ -496,6 +497,7 @@ public sealed class MfgWin : BaseWin
         _storedDocNo = 0;
         _txtDocNo.Text = CurrentSerialNumber();
         _dtDate.SelectedDate = DateTime.Today;
+        _finishedItemCode = string.Empty;
         _txtItem.Text = string.Empty;
         _txtItemName.Text = string.Empty;
         _txtQty.Text = "1";
@@ -515,7 +517,7 @@ public sealed class MfgWin : BaseWin
         _txtScrapWhs.Text = string.Empty;
         _txtFinishQty.Text = "0";
         _items.Clear();
-        _items.Add(new MfgItemVm { LineNo = 1, Unit = "KG", Qty = 1, UnitCost = 0 });
+        _items.Add(new MfgItemVm { LineNo = 1, Qty = 1, UnitCost = 0 });
         _grid.IsReadOnly = false;
         RefreshStageButtons();
         CalculateCost();
@@ -718,12 +720,29 @@ public sealed class MfgWin : BaseWin
         }
     }
 
+    private string _finishedItemCode = string.Empty;
+
+    /// <summary>Header row-fill: choosing the finished material
+    /// fills name, unit and standard cost from the material card;
+    /// a changed material refills them, re-selecting the same one
+    /// preserves manual edits.</summary>
     private void SyncFinishedItemName()
     {
         var code = _txtItem.Text.Trim();
         var option = _materialOptions.FirstOrDefault(m => string.Equals(m.Code, code, StringComparison.OrdinalIgnoreCase));
-        if (option is not null)
-            _txtItemName.Text = option.Name ?? string.Empty;
+        if (option is null)
+            return;
+        var changed = !string.Equals(
+            _finishedItemCode, option.Code, StringComparison.OrdinalIgnoreCase);
+        _finishedItemCode = option.Code;
+        _txtItemName.Text = option.Name ?? string.Empty;
+        if ((changed || string.IsNullOrWhiteSpace(_txtUnit.Text)
+                || _txtUnit.Text.Trim() == "PCS")
+            && !string.IsNullOrWhiteSpace(option.BaseUnit))
+            _txtUnit.Text = option.BaseUnit;
+        if ((changed || ParseDecimal(_txtStdCost) <= 0m) && option.CurrentCost > 0m)
+            _txtStdCost.Text = option.CurrentCost.ToString(
+                "0.00", CultureInfo.InvariantCulture);
     }
 
     /// <summary>Fetch/explode: replaces the Draft lines with the BOM's

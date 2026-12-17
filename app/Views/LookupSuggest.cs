@@ -498,7 +498,7 @@ internal static class ContextSearch
 internal enum CtxKind
 {
     Account, Customer, Supplier, Party, Material, Warehouse,
-    SalesRep, CostCenter, Currency, Employee
+    SalesRep, CostCenter, Currency, Employee, WorkCenter
 }
 
 /// <summary>Which part of the chosen record the requesting field
@@ -550,7 +550,49 @@ internal static class ContextualFieldClassifier
     private static readonly Dictionary<string, CtxField> WindowKeyOverrides = new(StringComparer.Ordinal)
     {
         ["OrdWin|Invoice.Warehouse"] = new(CtxKind.Warehouse, CtxValue.Name),
+        // BOM component cells are materials; the same property names
+        // in HR windows are payroll components, never materials, so
+        // the designation is window-scoped, not global.
+        ["BomWin|ComponentCode"] = new(CtxKind.Material, CtxValue.Code),
+        ["BomWin|ComponentName"] = new(CtxKind.Material, CtxValue.Name),
+        // The description cell is the material name-search cell of
+        // these entry tables (owner rule: first column is
+        // name-search, typing a partial name fills the row). In
+        // other windows Description stays free text.
+        ["RmaWin|Description"] = new(CtxKind.Material, CtxValue.Name),
+        ["ContractWin|Description"] = new(CtxKind.Material, CtxValue.Name),
+        // Manufacturing line name cell is a material name search.
+        ["MfgWin|ItemName"] = new(CtxKind.Material, CtxValue.Name),
     };
+
+    /// <summary>The shared stem of a designated field's signal:
+    /// PartyId / PartyCode / PartyName share stem "Party", so a
+    /// selection in one fills its siblings. Distinct roles keep
+    /// distinct stems (SourceWarehouse vs TargetWarehouse), so a
+    /// selection never fills a different role's field.</summary>
+    public static string StemFor(string? signal)
+    {
+        if (string.IsNullOrWhiteSpace(signal))
+            return string.Empty;
+        var segment = SegmentOf(signal.Trim());
+        foreach (var suffix in new[] { "Code", "Name", "Id" })
+            if (segment.EndsWith(suffix, StringComparison.Ordinal)
+                && segment.Length > suffix.Length)
+                return segment[..^suffix.Length];
+        return segment;
+    }
+
+    private static string SegmentOf(string key)
+    {
+        var segment = key[(key.LastIndexOf('.') + 1)..];
+        // XAML names carry control prefixes (TxtCustomer, CmbWarehouse).
+        foreach (var prefix in new[] { "Txt", "Cmb", "txt", "cmb", "_" })
+            if (segment.StartsWith(prefix, StringComparison.Ordinal)
+                && segment.Length > prefix.Length
+                && char.IsUpper(segment[prefix.Length]))
+                segment = segment[prefix.Length..];
+        return segment;
+    }
 
     public static CtxField? Classify(string? signal, string? windowTypeName = null)
     {
@@ -563,13 +605,7 @@ internal static class ContextualFieldClassifier
         if (KeyOverrides.TryGetValue(key, out var overridden))
             return overridden;
 
-        var segment = key[(key.LastIndexOf('.') + 1)..];
-        // XAML names carry control prefixes (TxtCustomer, CmbWarehouse).
-        foreach (var prefix in new[] { "Txt", "Cmb", "txt", "cmb", "_" })
-            if (segment.StartsWith(prefix, StringComparison.Ordinal)
-                && segment.Length > prefix.Length
-                && char.IsUpper(segment[prefix.Length]))
-                segment = segment[prefix.Length..];
+        var segment = SegmentOf(key);
 
         bool Ends(string suffix) => segment.EndsWith(suffix, StringComparison.Ordinal);
 
@@ -583,9 +619,20 @@ internal static class ContextualFieldClassifier
             return null;
 
         // Account: *Account / *AccountLink / *AccountCode store the
-        // account code (schedule cells bind AccountCode).
+        // account code (schedule cells bind AccountCode); the
+        // account-name cell is its name search and fills the code
+        // cell of the same row.
         if (Ends("Account") || Ends("AccountLink") || Ends("AccountCode"))
             return new(CtxKind.Account, CtxValue.Code);
+        if (Ends("AccountName"))
+            return new(CtxKind.Account, CtxValue.Name);
+
+        // Work-center code/name cells (BOM routing steps): search
+        // the work centers, fill code + name + hourly rate.
+        if (Ends("WorkCenterCode"))
+            return new(CtxKind.WorkCenter, CtxValue.Code);
+        if (Ends("WorkCenterName"))
+            return new(CtxKind.WorkCenter, CtxValue.Name);
 
         foreach (var (token, kind) in new[]
         {
@@ -638,6 +685,378 @@ internal static class ContextualFieldClassifier
 }
 
 /// <summary>
+/// <summary>Snapshot of one chosen lookup record, carrying every
+/// value a row-fill may place into the remaining visible columns.
+/// Built from the full database record (never the suggestion
+/// projection alone), so unit / warehouse / price / cost come from
+/// the record the user actually chose.</summary>
+internal sealed record RowFillData(
+    CtxKind Kind, string Code, string Name, long? Id = null,
+    string? Unit = null, string? Warehouse = null,
+    decimal Price = 0m, decimal Cost = 0m, decimal StandardCost = 0m,
+    string? PurchaseUnit = null, decimal PurchasePrice = 0m,
+    decimal TaxRate = 0m, string? TaxCode = null,
+    string? CostCenter = null, decimal HourlyRate = 0m)
+{
+    public string ValueFor(CtxValue value) => value switch
+    {
+        CtxValue.Name => Name,
+        CtxValue.Id => Id?.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            ?? string.Empty,
+        _ => Code
+    };
+
+    public static RowFillData FromMaterial(ShouTech.App.Services.MatRepo.MatRec m)
+        => new(CtxKind.Material, m.Code, m.Name, m.Id,
+            Unit: FirstNonBlank(m.DefaultUnit, m.SalesUnit, m.Unit1),
+            Warehouse: FirstNonBlank(m.DefaultWarehouse),
+            Price: m.PriceRetail > 0m ? m.PriceRetail : m.PriceList,
+            Cost: m.AvgCost > 0m ? m.AvgCost
+                : m.Cost > 0m ? m.Cost : m.LastPurchaseCost,
+            StandardCost: m.StandardCost > 0m ? m.StandardCost
+                : m.AvgCost > 0m ? m.AvgCost : m.Cost,
+            PurchaseUnit: FirstNonBlank(m.PurchaseUnit, m.DefaultUnit, m.Unit1),
+            // Purchase entry fills the last purchase price (owner
+            // example: purchase Lenovo -> unit, last purchase price).
+            PurchasePrice: m.LastPurchaseCost > 0m ? m.LastPurchaseCost
+                : m.AvgCost > 0m ? m.AvgCost : m.Cost,
+            TaxRate: m.TaxRate, TaxCode: m.TaxCode);
+
+    public static RowFillData FromAccount(ShouTech.App.Services.AccRepo.AccRec a)
+        => new(CtxKind.Account, a.Code,
+            string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(a.Name)
+                ? a.Name
+                : string.IsNullOrWhiteSpace(a.NameEn) ? a.Name : a.NameEn,
+            CostCenter: FirstNonBlank(a.CostCenter));
+
+    public static RowFillData FromParty(
+        CtxKind kind, ShouTech.Domain.Entities.Party party, string name)
+        => new(kind, party.Code, name,
+            Id: party.LedgerId > 0 ? party.LedgerId : null);
+
+    public static RowFillData FromLookup(
+        CtxKind kind, ShouTech.App.Services.CardStore.LookupRec item)
+        => new(kind, item.Code, item.Name);
+
+    public static RowFillData FromWorkCenter(
+        ShouTech.Domain.Entities.WorkCenter center)
+        => new(CtxKind.WorkCenter, center.Code, center.Name,
+            HourlyRate: center.HourlyRate);
+
+    private static string? FirstNonBlank(params string?[] values)
+        => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v))?.Trim();
+}
+
+/// <summary>
+/// Full row-fill for entry tables (owner rule 2026-12-17: the first
+/// column is name-search; typing a partial name fills the remaining
+/// visible columns from the database, per the visible columns).
+/// The central auto-wire used to write only the edited cell, so a
+/// chosen material left name / unit / warehouse / price / cost
+/// blank or stale in windows without their own fill. This engine
+/// fills every visible bound column the chosen record determines,
+/// plus the hidden identity property the save path needs.
+///
+/// Refill semantics mirror the invoice/order windows: choosing a
+/// DIFFERENT record overwrites the database-derived cells (the old
+/// record's name/price must not stay stale); re-choosing the same
+/// record, or the first choice on a row the user already typed
+/// into, fills only blank/zero cells so manual edits survive.
+/// Quantity, discount and other user-entered amounts are never
+/// touched.
+/// </summary>
+internal static class RowFill
+{
+    // Identity properties fill even when no visible column binds
+    // them: the save path keys on them (RMA/contract material id,
+    // party ledger id).
+    private static readonly string[] IdentityProps =
+    {
+        "MaterialId", "ItemId", "ComponentId",
+        "PartyId", "CustomerId", "SupplierId"
+    };
+
+    /// <summary>The row's current lookup identity (code and/or id),
+    /// captured before an edit so a changed record can be told from
+    /// a re-chosen one even though the editor pushes the typed
+    /// partial text into the row while typing.</summary>
+    public static (string Code, long? Id) IdentityOf(object row, CtxKind kind)
+    {
+        var codeProps = kind switch
+        {
+            CtxKind.Material => new[] { "MaterialCode", "ItemCode", "ComponentCode" },
+            CtxKind.Account => new[] { "AccountCode" },
+            CtxKind.WorkCenter => new[] { "WorkCenterCode" },
+            CtxKind.Customer => new[] { "CustomerCode", "PartyCode" },
+            CtxKind.Supplier => new[] { "SupplierCode", "PartyCode" },
+            CtxKind.Party => new[] { "PartyCode", "CustomerCode", "SupplierCode" },
+            CtxKind.Warehouse => new[] { "WarehouseCode", "Warehouse" },
+            CtxKind.SalesRep => new[] { "SalesRepCode", "SalesRep" },
+            CtxKind.CostCenter => new[] { "CostCenterCode", "CostCenter" },
+            CtxKind.Currency => new[] { "CurrencyCode", "Currency" },
+            CtxKind.Employee => new[] { "EmployeeCode" },
+            _ => Array.Empty<string>()
+        };
+        var code = string.Empty;
+        foreach (var prop in codeProps)
+            if (Get(row, prop) is string text && !string.IsNullOrWhiteSpace(text))
+            {
+                code = text.Trim();
+                break;
+            }
+        long? id = null;
+        foreach (var prop in IdentityProps)
+            if (Get(row, prop) is { } raw && TryLong(raw, out var parsed) && parsed > 0)
+            {
+                id = parsed;
+                break;
+            }
+        return (code, id);
+    }
+
+    /// <summary>Fill <paramref name="row"/> from the chosen record.
+    /// <paramref name="visiblePaths"/> are the grid's visible bound
+    /// property paths; only those columns (plus identity) fill.
+    /// Returns the property names actually written.</summary>
+    public static IReadOnlyList<string> Apply(
+        object row, IReadOnlyCollection<string> visiblePaths,
+        RowFillData data, (string Code, long? Id) previous,
+        bool purchaseSide = false)
+    {
+        var changed = (previous.Id is > 0 && data.Id is > 0 && previous.Id != data.Id)
+            || (previous.Code.Length > 0
+                && !string.Equals(previous.Code, data.Code, StringComparison.OrdinalIgnoreCase)
+                && !(previous.Id is > 0 && data.Id is > 0 && previous.Id == data.Id));
+        var targets = new HashSet<string>(visiblePaths, StringComparer.Ordinal);
+        foreach (var identity in IdentityProps)
+            targets.Add(identity);
+        // A read-only *Text display column (BOM StandardCostText)
+        // fills through its underlying value property.
+        foreach (var path in visiblePaths)
+            if (path.EndsWith("Text", StringComparison.Ordinal) && path.Length > 4)
+                targets.Add(path[..^4]);
+
+        var written = new List<string>();
+        foreach (var (prop, value, overwrite) in Mappings(data, purchaseSide))
+        {
+            if (!targets.Contains(prop))
+                continue;
+            var property = row.GetType().GetProperty(prop);
+            if (property is null || !property.CanWrite)
+                continue;
+            if (!overwrite && !changed && !IsBlank(Get(row, prop)))
+                continue;
+            if (Set(row, property, value))
+                written.Add(prop);
+        }
+        return written;
+    }
+
+    /// <summary>Clear the hidden identity when typed text no longer
+    /// resolves to a record, so the row cannot save against a
+    /// record the user no longer sees (order-window rule).</summary>
+    public static void ClearIdentity(object row, CtxKind kind)
+    {
+        var props = kind switch
+        {
+            CtxKind.Material => new[] { "MaterialId", "ItemId", "ComponentId" },
+            CtxKind.Customer or CtxKind.Supplier or CtxKind.Party
+                => new[] { "PartyId", "CustomerId", "SupplierId" },
+            _ => Array.Empty<string>()
+        };
+        foreach (var prop in props)
+        {
+            var property = row.GetType().GetProperty(prop);
+            if (property is not null && property.CanWrite)
+                Set(row, property, null);
+        }
+    }
+
+    // (property, value, alwaysOverwrite). Identity/code/name always
+    // overwrite: they ARE the chosen record. Database-derived
+    // defaults overwrite only on a changed record.
+    private static IEnumerable<(string Prop, object? Value, bool Overwrite)>
+        Mappings(RowFillData d, bool purchaseSide)
+    {
+        switch (d.Kind)
+        {
+            case CtxKind.Material:
+                yield return ("MaterialId", d.Id, true);
+                yield return ("ItemId", d.Id, true);
+                yield return ("ComponentId", d.Id, true);
+                yield return ("MaterialCode", d.Code, true);
+                yield return ("ItemCode", d.Code, true);
+                yield return ("ComponentCode", d.Code, true);
+                yield return ("MaterialName", d.Name, true);
+                yield return ("ItemName", d.Name, true);
+                yield return ("ComponentName", d.Name, true);
+                yield return ("Description", d.Name, false);
+                var unit = purchaseSide && !string.IsNullOrWhiteSpace(d.PurchaseUnit)
+                    ? d.PurchaseUnit : d.Unit;
+                if (!string.IsNullOrWhiteSpace(unit))
+                {
+                    yield return ("Unit", unit, false);
+                    yield return ("UnitCode", unit, false);
+                }
+                if (!string.IsNullOrWhiteSpace(d.Warehouse))
+                {
+                    yield return ("Warehouse", d.Warehouse, false);
+                    yield return ("WarehouseCode", d.Warehouse, false);
+                }
+                var price = purchaseSide ? d.PurchasePrice : d.Price;
+                yield return ("UnitPrice", price, false);
+                yield return ("Price", price, false);
+                yield return ("PriceText", Text(price), false);
+                yield return ("UnitCost", d.Cost, false);
+                yield return ("CostText", Text(d.Cost), false);
+                yield return ("StandardUnitCost", d.StandardCost, false);
+                yield return ("StdCostText", Text(d.StandardCost), false);
+                yield return ("StandardCostText", Text(d.StandardCost), false);
+                yield return ("TaxRate", d.TaxRate, false);
+                yield return ("TaxText", Text(d.TaxRate), false);
+                if (!string.IsNullOrWhiteSpace(d.TaxCode))
+                    yield return ("TaxCode", d.TaxCode, false);
+                break;
+            case CtxKind.Account:
+                yield return ("AccountCode", d.Code, true);
+                yield return ("AccountName", d.Name, true);
+                if (!string.IsNullOrWhiteSpace(d.CostCenter))
+                {
+                    yield return ("CostCenter", d.CostCenter, false);
+                    yield return ("CostCenterCode", d.CostCenter, false);
+                }
+                break;
+            case CtxKind.Customer:
+            case CtxKind.Supplier:
+            case CtxKind.Party:
+                yield return ("PartyId", d.Id, true);
+                yield return ("CustomerId", d.Id, true);
+                yield return ("SupplierId", d.Id, true);
+                yield return ("PartyCode", d.Code, true);
+                yield return ("CustomerCode", d.Code, true);
+                yield return ("SupplierCode", d.Code, true);
+                yield return ("PartyName", d.Name, true);
+                yield return ("CustomerName", d.Name, true);
+                yield return ("SupplierName", d.Name, true);
+                break;
+            case CtxKind.WorkCenter:
+                yield return ("WorkCenterCode", d.Code, true);
+                yield return ("WorkCenterName", d.Name, true);
+                yield return ("HourlyRate", d.HourlyRate, false);
+                break;
+            case CtxKind.Warehouse:
+                yield return ("WarehouseCode", d.Code, true);
+                yield return ("Warehouse", d.Code, true);
+                yield return ("WarehouseName", d.Name, true);
+                break;
+            case CtxKind.SalesRep:
+                yield return ("SalesRepCode", d.Code, true);
+                yield return ("SalesRepName", d.Name, true);
+                yield return ("SalesRep", d.Name, true);
+                break;
+            case CtxKind.CostCenter:
+                yield return ("CostCenterCode", d.Code, true);
+                yield return ("CostCenterName", d.Name, true);
+                yield return ("CostCenter", d.Code, true);
+                break;
+            case CtxKind.Currency:
+                yield return ("CurrencyCode", d.Code, true);
+                yield return ("CurrencyName", d.Name, true);
+                yield return ("Currency", d.Code, true);
+                break;
+            case CtxKind.Employee:
+                yield return ("EmployeeCode", d.Code, true);
+                yield return ("EmployeeName", d.Name, true);
+                yield return ("Employee", d.Name, true);
+                break;
+        }
+    }
+
+    private static string Text(decimal value)
+        => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static object? Get(object row, string prop)
+        => row.GetType().GetProperty(prop)?.GetValue(row);
+
+    private static bool IsBlank(object? value) => value switch
+    {
+        null => true,
+        string text => string.IsNullOrWhiteSpace(text)
+            || (decimal.TryParse(text, System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+                && parsed == 0m),
+        decimal number => number == 0m,
+        double number => number == 0d,
+        long number => number == 0,
+        int number => number == 0,
+        _ => false
+    };
+
+    private static bool TryLong(object raw, out long value)
+    {
+        switch (raw)
+        {
+            case long number: value = number; return true;
+            case int number: value = number; return true;
+            case string text:
+                return long.TryParse(text.Trim(),
+                    System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out value);
+            default: value = 0; return false;
+        }
+    }
+
+    private static bool Set(
+        object row, System.Reflection.PropertyInfo property, object? value)
+    {
+        var type = Nullable.GetUnderlyingType(property.PropertyType)
+            ?? property.PropertyType;
+        try
+        {
+            if (value is null)
+            {
+                property.SetValue(row,
+                    property.PropertyType == typeof(string) ? string.Empty : null);
+                return true;
+            }
+            object converted;
+            if (type == typeof(string))
+                converted = Convert.ToString(value,
+                    System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+            else if (type == typeof(decimal))
+                converted = Convert.ToDecimal(value,
+                    System.Globalization.CultureInfo.InvariantCulture);
+            else if (type == typeof(long))
+                converted = Convert.ToInt64(value,
+                    System.Globalization.CultureInfo.InvariantCulture);
+            else if (type == typeof(int))
+                converted = Convert.ToInt32(value,
+                    System.Globalization.CultureInfo.InvariantCulture);
+            else if (type == typeof(double))
+                converted = Convert.ToDouble(value,
+                    System.Globalization.CultureInfo.InvariantCulture);
+            else if (type == typeof(Guid)
+                && value is string guidText
+                && Guid.TryParse(guidText, out var guid))
+                converted = guid;
+            else
+                return false;
+            property.SetValue(row, converted);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            // A row property that refuses the fill (validation in a
+            // setter) must not break the selection; report and move on.
+            ShouTech.App.Services.AppHost.Errors.Report(
+                ShouTech.Domain.ErrorCodes.NonFatalInternalFailure, ex,
+                $"RowFill.Set.{property.Name}");
+            return false;
+        }
+    }
+}
+
 /// Central contextual-search wiring (owner directive 2026-12-09,
 /// completed program-wide): BaseWin calls <see cref="AttachWindow"/>
 /// on load for EVERY window, and <see cref="AttachGridCell"/> for
@@ -659,6 +1078,11 @@ internal static class ContextualSearchAutoWire
         "CoaWin", "DocSearchWin", "ComWin", "StpWiz", "LogWin", "Lang"
     };
 
+    // One designated header field and the siblings a selection in
+    // it fills (same stem + kind: PartyId/PartyCode/PartyName).
+    private sealed record DesignatedField(
+        FrameworkElement Field, CtxField Ctx, string Stem);
+
     public static void AttachWindow(BaseWin window)
     {
         if (ExcludedWindows.Contains(window.GetType().Name))
@@ -667,11 +1091,25 @@ internal static class ContextualSearchAutoWire
         var seen = new HashSet<FrameworkElement>();
         Collect(window, fields, seen, visual: true);
         Collect(window, fields, seen, visual: false);
+        // Designate first, wire second: a selection fills the
+        // field's same-stem siblings too (party id/code/name trio),
+        // including read-only name displays.
+        var designated = new List<DesignatedField>();
+        foreach (var field in fields)
+        {
+            if (string.Equals(field.Tag as string, "SerialSearch", StringComparison.Ordinal))
+                continue;
+            var signal = SignalFor(field);
+            if (ContextualFieldClassifier.Classify(signal, window.GetType().Name)
+                is { } ctx)
+                designated.Add(new DesignatedField(
+                    field, ctx, ContextualFieldClassifier.StemFor(signal)));
+        }
         foreach (var field in fields)
         {
             try
             {
-                AttachField(window, field);
+                AttachField(window, field, designated);
             }
             catch (Exception ex)
             {
@@ -680,6 +1118,48 @@ internal static class ContextualSearchAutoWire
                     $"{window.GetType().Name}.ContextualSearchAutoWire");
             }
         }
+    }
+
+    private static void FillSiblings(
+        IReadOnlyList<DesignatedField> designated,
+        FrameworkElement source, RowFillData data)
+    {
+        var self = designated.FirstOrDefault(d => ReferenceEquals(d.Field, source));
+        if (self is null || self.Stem.Length == 0)
+            return;
+        foreach (var sibling in designated)
+        {
+            if (ReferenceEquals(sibling.Field, source)
+                || sibling.Ctx.Kind != data.Kind
+                || !string.Equals(sibling.Stem, self.Stem, StringComparison.Ordinal))
+                continue;
+            var value = data.ValueFor(sibling.Ctx.Value);
+            switch (sibling.Field)
+            {
+                case TextBox textBox:
+                    textBox.Text = value;
+                    break;
+                case ComboBox combo:
+                    SelectComboValue(combo, value);
+                    break;
+            }
+        }
+    }
+
+    private static void SelectComboValue(ComboBox combo, string value)
+    {
+        foreach (var item in combo.Items)
+        {
+            if (item is null || item == System.Windows.Data.CollectionView.NewItemPlaceholder)
+                continue;
+            if (ItemMatches(item, value))
+            {
+                combo.SelectedItem = item;
+                return;
+            }
+        }
+        if (combo.IsEditable)
+            combo.Text = value;
     }
 
     private static void Collect(
@@ -704,7 +1184,9 @@ internal static class ContextualSearchAutoWire
         }
     }
 
-    private static void AttachField(BaseWin window, FrameworkElement field)
+    private static void AttachField(
+        BaseWin window, FrameworkElement field,
+        IReadOnlyList<DesignatedField> designated)
     {
         if (ContextualSearchRegistry.IsRegistered(field))
             return;
@@ -714,17 +1196,18 @@ internal static class ContextualSearchAutoWire
             return;
         var signal = SignalFor(field);
         var ctx = ContextualFieldClassifier.Classify(signal, window.GetType().Name);
-        if (ctx is not { } designated)
+        if (ctx is not { } fieldCtx)
             return;
-        var title = LabelTextFor(field) ?? signal ?? designated.Kind.ToString();
+        var title = LabelTextFor(field) ?? signal ?? fieldCtx.Kind.ToString();
+        void OnSelected(RowFillData data) => FillSiblings(designated, field, data);
         switch (field)
         {
             case TextBox textBox:
-                AttachKind(window, textBox, designated, title,
-                    value => textBox.Text = value);
+                AttachKind(window, textBox, fieldCtx, title,
+                    value => textBox.Text = value, onSelected: OnSelected);
                 break;
             case ComboBox combo:
-                AttachCombo(window, combo, designated, title);
+                AttachCombo(window, combo, fieldCtx, title, OnSelected);
                 break;
         }
     }
@@ -733,7 +1216,11 @@ internal static class ContextualSearchAutoWire
     /// designates the cell (AccountCode, MaterialCode, PartyCode,
     /// Warehouse, ...). The editing text box gets the same
     /// contextual behaviour as a header field; the chosen value is
-    /// written into the editor so the grid commit carries it.</summary>
+    /// written into the editor so the grid commit carries it, and
+    /// the whole row fills from the chosen record (remaining
+    /// visible columns, per the owner entry-table rule). Typed
+    /// text committed without a pick (Tab away) resolves the same
+    /// way when it matches exactly one record.</summary>
     public static void AttachGridCell(
         BaseWin window, DataGrid grid, DataGridPreparingCellForEditEventArgs e)
     {
@@ -755,42 +1242,235 @@ internal static class ContextualSearchAutoWire
             {
                 var item = e.Row.Item;
                 var column = e.Column;
+                // Identity before this edit: the editor pushes the
+                // typed partial into the row while typing, so the
+                // changed-record test needs the pre-edit value.
+                var previous = item is null
+                    || item == System.Windows.Data.CollectionView.NewItemPlaceholder
+                    ? (string.Empty, (long?)null)
+                    : RowFill.IdentityOf(item, designated.Kind);
+                if (item is not null
+                    && item != System.Windows.Data.CollectionView.NewItemPlaceholder)
+                    RememberEdit(grid, item, binding.Path?.Path ?? string.Empty,
+                        designated, previous, window.GetType().Name);
                 ContextualSearchRegistry.MarkEnterOwned(editor);
                 AttachKind(window, editor, designated, title,
                     value => editor.Text = value,
                     afterSelect: () => editor.Dispatcher.BeginInvoke(new Action(() =>
                         ShouTech.App.Interaction.DataGridTableBehavior.CommitAndAdvance(
                             grid, item, column)),
-                        System.Windows.Threading.DispatcherPriority.Input));
+                        System.Windows.Threading.DispatcherPriority.Input),
+                    onSelected: data =>
+                    {
+                        if (item is not null
+                            && item != System.Windows.Data.CollectionView.NewItemPlaceholder)
+                            RowFill.Apply(item, VisiblePaths(grid), data, previous,
+                                PurchaseWindows.Contains(window.GetType().Name));
+                    });
                 break;
             }
             case ComboBox combo when !ContextualSearchRegistry.IsRegistered(combo):
-                AttachCombo(window, combo, designated, title);
+            {
+                var item = e.Row.Item;
+                var previous = item is null
+                    || item == System.Windows.Data.CollectionView.NewItemPlaceholder
+                    ? (string.Empty, (long?)null)
+                    : RowFill.IdentityOf(item, designated.Kind);
+                AttachCombo(window, combo, designated, title, data =>
+                {
+                    if (item is not null
+                        && item != System.Windows.Data.CollectionView.NewItemPlaceholder)
+                        RowFill.Apply(item, VisiblePaths(grid), data, previous,
+                            PurchaseWindows.Contains(window.GetType().Name));
+                });
                 break;
+            }
+        }
+    }
+
+    // Purchase-side entry tables fill purchase unit + last
+    // purchase price; every other table fills sales unit + price.
+    private static readonly HashSet<string> PurchaseWindows = new(StringComparer.Ordinal)
+    {
+        "SupQtW", "PurRcR", "PurRtW", "PurchaseRequisitionWin"
+    };
+
+    private static List<string> VisiblePaths(DataGrid grid)
+        => grid.Columns
+            .Where(c => c.Visibility == Visibility.Visible)
+            .OfType<DataGridBoundColumn>()
+            .Select(c => (c.Binding as System.Windows.Data.Binding)?.Path?.Path)
+            .Where(p => !string.IsNullOrEmpty(p))
+            .Select(p => p!)
+            .ToList();
+
+    // Typed-commit resolution for centrally wired cells only: a
+    // window's own cell wiring (invoice/order/requisition) resolves
+    // its own cells and is never second-guessed here. The edit
+    // snapshot is keyed by row item and consumed on commit.
+    private sealed record EditSnapshot(
+        string Path, CtxField Ctx, (string Code, long? Id) Previous,
+        string WindowName);
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        object, EditSnapshot> PendingEdits = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<
+        DataGrid, object> TypedResolveGrids = new();
+
+    private static void RememberEdit(
+        DataGrid grid, object item, string path, CtxField ctx,
+        (string Code, long? Id) previous, string windowName)
+    {
+        PendingEdits.Remove(item);
+        PendingEdits.Add(item, new EditSnapshot(path, ctx, previous, windowName));
+        if (!TypedResolveGrids.TryGetValue(grid, out _))
+        {
+            TypedResolveGrids.Add(grid, new object());
+            grid.CellEditEnding += OnTypedCellEditEnding;
+        }
+    }
+
+    private static void OnTypedCellEditEnding(
+        object? sender, DataGridCellEditEndingEventArgs e)
+    {
+        if (sender is not DataGrid grid
+            || e.EditAction != DataGridEditAction.Commit
+            || e.Row.Item is not { } item
+            || !PendingEdits.TryGetValue(item, out var snapshot))
+            return;
+        PendingEdits.Remove(item);
+        if (e.Column is not DataGridBoundColumn bound
+            || bound.Binding is not System.Windows.Data.Binding binding
+            || binding.Path?.Path != snapshot.Path
+            || e.EditingElement is not TextBox editor)
+            return;
+        var typed = editor.Text.Trim();
+        if (typed.Length == 0)
+            return;
+        // A pick already filled the row and placed the canonical
+        // value in the editor; resolving it again is a no-op fill
+        // of the same record, which preserves manual edits.
+        try
+        {
+            var data = ResolveTyped(snapshot.Ctx, typed);
+            if (data is null)
+            {
+                // Typed CODE text that matches nothing (or several)
+                // must not keep the previous record's identity.
+                // Name/description text may be a custom snapshot,
+                // so it never unlinks the record.
+                if (snapshot.Ctx.Value == CtxValue.Code
+                    && !string.Equals(typed, snapshot.Previous.Code,
+                        StringComparison.OrdinalIgnoreCase))
+                    RowFill.ClearIdentity(item, snapshot.Ctx.Kind);
+                return;
+            }
+            RowFill.Apply(item, VisiblePaths(grid), data, snapshot.Previous,
+                PurchaseWindows.Contains(snapshot.WindowName));
+            editor.Text = data.ValueFor(snapshot.Ctx.Value);
+        }
+        catch (Exception ex)
+        {
+            ShouTech.App.Services.AppHost.Errors.Report(
+                ShouTech.Domain.ErrorCodes.NonFatalInternalFailure, ex,
+                "ContextualSearchAutoWire.TypedResolve");
+        }
+    }
+
+    /// <summary>Exact code/name match wins; otherwise a unique
+    /// partial match; several or none resolve to null (Enter opens
+    /// the search window for those, Tab leaves the typed text).</summary>
+    private static RowFillData? ResolveTyped(CtxField ctx, string typed)
+    {
+        switch (ctx.Kind)
+        {
+            case CtxKind.Material:
+            {
+                var matches = ShouTech.App.Services.MatRepo.SearchLookup(typed, 8);
+                var pick = matches.FirstOrDefault(m =>
+                        string.Equals(m.Code, typed, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(m.Name, typed, StringComparison.OrdinalIgnoreCase))
+                    ?? (matches.Count == 1 ? matches[0] : null);
+                if (pick is null)
+                    return null;
+                var full = ShouTech.App.Services.MatRepo.LoadById(
+                    pick.Id, includeChildren: false);
+                return full is null ? null : RowFillData.FromMaterial(full);
+            }
+            case CtxKind.Account:
+            {
+                var matches = ShouTech.App.Services.LookupSearch.Rank(
+                    AccountCache(), typed,
+                    a => $"{a.Code} {a.Name} {a.NameEn}", a => a.Code, take: 8);
+                var pick = matches.FirstOrDefault(a =>
+                        string.Equals(a.Code, typed, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(a.Name, typed, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(a.NameEn, typed, StringComparison.OrdinalIgnoreCase))
+                    ?? (matches.Count == 1 ? matches[0] : null);
+                return pick is null ? null : RowFillData.FromAccount(pick);
+            }
+            case CtxKind.WorkCenter:
+            {
+                var centers = Task.Run(WorkCentersAsync).GetAwaiter().GetResult();
+                var matches = ShouTech.App.Services.LookupSearch.Rank(
+                    centers, typed, c => $"{c.Code} {c.Name}", c => c.Code, take: 8);
+                var pick = matches.FirstOrDefault(c =>
+                        string.Equals(c.Code, typed, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(c.Name, typed, StringComparison.OrdinalIgnoreCase))
+                    ?? (matches.Count == 1 ? matches[0] : null);
+                return pick is null ? null : RowFillData.FromWorkCenter(pick);
+            }
+            case CtxKind.Customer:
+            case CtxKind.Supplier:
+            case CtxKind.Party:
+            {
+                var kind = ctx.Kind switch
+                {
+                    CtxKind.Customer => ShouTech.Domain.Entities.PartyKinds.Customer,
+                    CtxKind.Supplier => ShouTech.Domain.Entities.PartyKinds.Supplier,
+                    _ => null
+                };
+                var service = ShouTech.App.Services.AppHost.MasterCards;
+                if (service is null)
+                    return null;
+                var company = ShouTech.App.AppState.CurrentCompanyCode ?? string.Empty;
+                var matches = Task.Run(
+                    () => service.SearchPartiesAsync(company, kind, typed))
+                    .GetAwaiter().GetResult();
+                var pick = matches.FirstOrDefault(p =>
+                        string.Equals(p.Code, typed, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(PartyName(p), typed, StringComparison.OrdinalIgnoreCase))
+                    ?? (matches.Count == 1 ? matches[0] : null);
+                return pick is null
+                    ? null
+                    : RowFillData.FromParty(ctx.Kind, pick, PartyName(pick));
+            }
+            default:
+            {
+                var company = ShouTech.App.AppState.CurrentCompanyCode ?? string.Empty;
+                var items = Task.Run(() => LookupRecsAsync(ctx.Kind, company))
+                    .GetAwaiter().GetResult();
+                var matches = ShouTech.App.Services.LookupSearch.Rank(
+                    items, typed,
+                    item => $"{item.Code} {item.Name} {item.SearchText}",
+                    item => item.Code, take: 8);
+                var pick = matches.FirstOrDefault(item =>
+                        string.Equals(item.Code, typed, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(item.Name, typed, StringComparison.OrdinalIgnoreCase))
+                    ?? (matches.Count == 1 ? matches[0] : null);
+                return pick is null ? null : RowFillData.FromLookup(ctx.Kind, pick);
+            }
         }
     }
 
     private static void AttachCombo(
-        BaseWin window, ComboBox combo, CtxField ctx, string title)
+        BaseWin window, ComboBox combo, CtxField ctx, string title,
+        Action<RowFillData>? onSelected = null)
     {
-        void Apply(string value)
-        {
-            // Select the matching item from the combo's own list
-            // (code first, then name/display); an editable combo
-            // with no matching item keeps the chosen text.
-            foreach (var item in combo.Items)
-            {
-                if (item is null || item == System.Windows.Data.CollectionView.NewItemPlaceholder)
-                    continue;
-                if (ItemMatches(item, value))
-                {
-                    combo.SelectedItem = item;
-                    return;
-                }
-            }
-            if (combo.IsEditable)
-                combo.Text = value;
-        }
+        // Select the matching item from the combo's own list (code
+        // first, then name/display); an editable combo with no
+        // matching item keeps the chosen text.
+        void Apply(string value) => SelectComboValue(combo, value);
 
         if (combo.IsEditable)
         {
@@ -798,14 +1478,16 @@ internal static class ContextualSearchAutoWire
             if (combo.Template?.FindName("PART_EditableTextBox", combo) is TextBox editor
                 && !ContextualSearchRegistry.IsRegistered(editor))
             {
-                AttachKind(window, editor, ctx, title, Apply);
+                AttachKind(window, editor, ctx, title, Apply,
+                    onSelected: onSelected);
                 return;
             }
         }
         // Non-editable combo: F9 opens the entity search window and
         // selects the choice; Enter keeps committing the drop-down.
         ContextualSearchRegistry.Register(combo,
-            () => OpenPicker(window, ctx, title, combo.Text?.Trim() ?? string.Empty, Apply));
+            () => OpenPicker(window, ctx, title, combo.Text?.Trim() ?? string.Empty,
+                Apply, onSelected));
     }
 
     private static bool ItemMatches(object item, string value)
@@ -833,9 +1515,19 @@ internal static class ContextualSearchAutoWire
 
     private static void AttachKind(
         BaseWin window, TextBox target, CtxField ctx, string title,
-        Action<string> apply, Action? afterSelect = null)
+        Action<string> apply, Action? afterSelect = null,
+        Action<RowFillData>? onSelected = null)
     {
         var company = ShouTech.App.AppState.CurrentCompanyCode ?? string.Empty;
+        // One selection path for suggestion, unique-match Enter and
+        // the search window: place the field's own value, then hand
+        // the full record to the row/sibling fill.
+        void Select(RowFillData data)
+        {
+            apply(data.ValueFor(ctx.Value));
+            onSelected?.Invoke(data);
+        }
+
         switch (ctx.Kind)
         {
             case CtxKind.Account:
@@ -846,8 +1538,10 @@ internal static class ContextualSearchAutoWire
                             AccountCache(), query,
                             a => $"{a.Code} {a.Name} {a.NameEn}", a => a.Code, take: 8)),
                     a => ShouTech.App.Services.AccRepo.FormatAccountDisplay(a),
-                    a => apply(a.Code),
-                    query => ContextSearch.Account(window, query, a => apply(a.Code)), afterSelect: afterSelect);
+                    a => Select(RowFillData.FromAccount(a)),
+                    query => ContextSearch.Account(window, query,
+                        a => Select(RowFillData.FromAccount(a))),
+                    afterSelect: afterSelect);
                 break;
             case CtxKind.Customer:
             case CtxKind.Supplier:
@@ -869,9 +1563,12 @@ internal static class ContextualSearchAutoWire
                             : await service.SearchPartiesAsync(company, kind, query);
                     },
                     PartyDisplay,
-                    party => apply(PartyValue(party, ctx.Value)),
+                    party => Select(RowFillData.FromParty(
+                        ctx.Kind, party, PartyName(party))),
                     query => ContextSearch.Party(window, kind, query,
-                        party => apply(PartyValue(party, ctx.Value))), afterSelect: afterSelect);
+                        party => Select(RowFillData.FromParty(
+                            ctx.Kind, party, PartyName(party)))),
+                    afterSelect: afterSelect);
                 break;
             }
             case CtxKind.Material:
@@ -880,30 +1577,66 @@ internal static class ContextualSearchAutoWire
                     query => Task.Run<IReadOnlyList<ShouTech.App.Services.MatRepo.MatLookupRec>>(
                         () => ShouTech.App.Services.MatRepo.SearchLookup(query, 8)),
                     m => $"{m.Name}  |  {m.Code}  |  {m.Gtin}",
-                    m => apply(MaterialValue(m.Id, m.Code, m.Name, ctx.Value)),
+                    m => Select(MaterialData(m.Id, m.Code, m.Name)),
                     query => ContextSearch.Material(window, query,
-                        picked => apply(MaterialValue(
-                            picked[0].Id, picked[0].Code, picked[0].Name, ctx.Value))), afterSelect: afterSelect);
+                        picked => Select(MaterialData(
+                            picked[0].Id, picked[0].Code, picked[0].Name))),
+                    afterSelect: afterSelect);
+                break;
+            case CtxKind.WorkCenter:
+                _ = new LookupSuggest<ShouTech.Domain.Entities.WorkCenter>(
+                    target,
+                    async query =>
+                    {
+                        var centers = await WorkCentersAsync();
+                        return ShouTech.App.Services.LookupSearch.Rank(
+                            centers, query,
+                            c => $"{c.Code} {c.Name}", c => c.Code, take: 8);
+                    },
+                    c => $"{c.Name}  |  {c.Code}",
+                    c => Select(RowFillData.FromWorkCenter(c)),
+                    query => OpenPicker(window, ctx, title, query, apply, onSelected),
+                    afterSelect: afterSelect);
                 break;
             default:
                 _ = new LookupSuggest<ShouTech.App.Services.CardStore.LookupRec>(
                     target,
                     query => LookupRecSearchAsync(ctx.Kind, company, query),
                     item => $"{item.Name}  |  {item.Code}",
-                    item => apply(ctx.Value == CtxValue.Name ? item.Name : item.Code),
-                    query => OpenPicker(window, ctx, title, query, apply), afterSelect: afterSelect);
+                    item => Select(RowFillData.FromLookup(ctx.Kind, item)),
+                    query => OpenPicker(window, ctx, title, query, apply, onSelected),
+                    afterSelect: afterSelect);
                 break;
         }
     }
 
+    /// <summary>Full material record for the fill (unit / warehouse
+    /// / price / cost live on the card, not the suggestion
+    /// projection); falls back to identity-only data if the card
+    /// vanished between search and selection.</summary>
+    private static RowFillData MaterialData(long id, string code, string name)
+    {
+        var full = ShouTech.App.Services.MatRepo.LoadById(id, includeChildren: false);
+        return full is null
+            ? new RowFillData(CtxKind.Material, code, name, id)
+            : RowFillData.FromMaterial(full);
+    }
+
     private static bool OpenPicker(
         BaseWin window, CtxField ctx, string title, string query,
-        Action<string> apply)
+        Action<string> apply, Action<RowFillData>? onSelected = null)
     {
+        void Select(RowFillData data)
+        {
+            apply(data.ValueFor(ctx.Value));
+            onSelected?.Invoke(data);
+        }
+
         switch (ctx.Kind)
         {
             case CtxKind.Account:
-                return ContextSearch.Account(window, query, a => apply(a.Code));
+                return ContextSearch.Account(window, query,
+                    a => Select(RowFillData.FromAccount(a)));
             case CtxKind.Customer:
             case CtxKind.Supplier:
             case CtxKind.Party:
@@ -915,12 +1648,30 @@ internal static class ContextualSearchAutoWire
                     _ => null
                 };
                 return ContextSearch.Party(window, kind, query,
-                    party => apply(PartyValue(party, ctx.Value)));
+                    party => Select(RowFillData.FromParty(
+                        ctx.Kind, party, PartyName(party))));
             }
             case CtxKind.Material:
                 return ContextSearch.Material(window, query,
-                    picked => apply(MaterialValue(
-                        picked[0].Id, picked[0].Code, picked[0].Name, ctx.Value)));
+                    picked => Select(MaterialData(
+                        picked[0].Id, picked[0].Code, picked[0].Name)));
+            case CtxKind.WorkCenter:
+            {
+                var centers = Task.Run(WorkCentersAsync).GetAwaiter().GetResult();
+                var items = centers
+                    .Select(c => new ShouTech.App.Services.CardStore.LookupRec(
+                        c.Code, c.Name, $"{c.Code} {c.Name}"))
+                    .ToList();
+                var pick = PickWin.ShowPicker(window, title, items, query);
+                var center = pick is null
+                    ? null
+                    : centers.FirstOrDefault(c => string.Equals(
+                        c.Code, pick.Code, StringComparison.OrdinalIgnoreCase));
+                if (center is null)
+                    return false;
+                Select(RowFillData.FromWorkCenter(center));
+                return true;
+            }
             default:
             {
                 var company = ShouTech.App.AppState.CurrentCompanyCode ?? string.Empty;
@@ -929,10 +1680,20 @@ internal static class ContextualSearchAutoWire
                 var pick = PickWin.ShowPicker(window, title, items, query);
                 if (pick is null)
                     return false;
-                apply(ctx.Value == CtxValue.Name ? pick.Name : pick.Code);
+                Select(RowFillData.FromLookup(ctx.Kind, pick));
                 return true;
             }
         }
+    }
+
+    private static async Task<IReadOnlyList<ShouTech.Domain.Entities.WorkCenter>>
+        WorkCentersAsync()
+    {
+        var service = ShouTech.App.Services.AppHost.MfgOps;
+        if (service is null)
+            return Array.Empty<ShouTech.Domain.Entities.WorkCenter>();
+        var company = ShouTech.App.AppState.CurrentCompanyCode ?? string.Empty;
+        return await service.GetWorkCentersAsync(company);
     }
 
     private static string PartyDisplay(ShouTech.Domain.Entities.Party party)
@@ -943,28 +1704,6 @@ internal static class ContextualSearchAutoWire
             && !string.IsNullOrWhiteSpace(party.NameAr)
             ? party.NameAr
             : party.NameEn;
-
-    private static string PartyValue(ShouTech.Domain.Entities.Party party, CtxValue value)
-        => value switch
-        {
-            CtxValue.Name => PartyName(party),
-            // *Id fields parse a long: the party ledger id. A party
-            // without one yet leaves the field to the search window
-            // result the user can still correct, never a code in an
-            // id field.
-            CtxValue.Id => party.LedgerId > 0
-                ? party.LedgerId.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : string.Empty,
-            _ => party.Code
-        };
-
-    private static string MaterialValue(long id, string code, string name, CtxValue value)
-        => value switch
-        {
-            CtxValue.Name => name,
-            CtxValue.Id => id.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            _ => code
-        };
 
     // Short-lived caches so typing in any window does not reload the
     // chart / lookup schedules per keystroke; a minute keeps a
