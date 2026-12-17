@@ -113,7 +113,6 @@ namespace ShouTech.App.Services
         private readonly InstallationKeyStore _keyStore;
         private readonly FingerprintSvc _fingerprint;
         private readonly Func<DateTime> _clock;
-        private readonly bool _requireTrustedTimeForNewTrial;
 
         public TrialStore(
             InstallationKeyStore keyStore,
@@ -126,7 +125,6 @@ namespace ShouTech.App.Services
             _fingerprint = fingerprint;
             _securityPath = securityPath ?? Path.Combine(AppPaths.SecurityStore, "trial.dat");
             _appDataPath = appDataPath ?? Path.Combine(AppPaths.Cfg, "trial.json");
-            _requireTrustedTimeForNewTrial = clock is null;
             _clock = clock ?? (() => TrustedTimeService.Shared.TryGetUtcNow(out var trustedNow)
                 ? trustedNow.UtcDateTime
                 : DateTime.UtcNow);
