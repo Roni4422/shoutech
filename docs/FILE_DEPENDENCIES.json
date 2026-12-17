@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "15fcf21e7bc79ee42e5256f99c4f71db154f938e",
+  "generated_from_commit": "c63934b017ca232c26ef33fc176dcb7b6d0c7dac",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 380422,
-      "lines": 6873,
-      "sha256": "2fbe24711ac3dff38a9f4381b110c255066273bf1d005e5e51c7d4f1905abe26",
-      "git_blob": "da3ce43b226be845867c13536900582f8f48eabc",
+      "bytes": 380450,
+      "lines": 6874,
+      "sha256": "5668c475ec195526cdbb57c856c529955879c28e19d486ed2123efa0a60b7acf",
+      "git_blob": "d2a4dce9d65d93b77f7ad88a50c89d0349f24315",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 285250,
-      "lines": 6730,
-      "sha256": "cbe24c06617920e60f454d33a9f971b2743b4e9fecbe4d4788257f7f82751ee3",
-      "git_blob": "6b905989942caa0f31a64979768b916838fa4c12",
+      "bytes": 285273,
+      "lines": 6731,
+      "sha256": "66fc0577248913493a4a792491dc2dffe8712bfdb4ccd4733da6551731fc0a60",
+      "git_blob": "943a74d2655fdae2b2910d6ff40a11577acecde2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 317016,
-      "lines": 6742,
-      "sha256": "9e71eb0ef1d25ee462e021616f370f96836dbf78c1e9b295c27053a6386fbd88",
-      "git_blob": "7db30cf0a505f0b672f0d141536c368c27b52d2d",
+      "bytes": 317040,
+      "lines": 6743,
+      "sha256": "bebf03494098e9c6b1b15a786c6f6898b97b0b16154465ddec3c0d91a1a47b9b",
+      "git_blob": "6837d435a05c8047b42f03a28e0cd9ac05e328e9",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 298746,
-      "lines": 6742,
-      "sha256": "e3995f8a7b82304b3986ce11e0a53fdf454d33020975e88107e36f232f09dbc1",
-      "git_blob": "7961790d0e4f0dd70d470eaa9da595f0923b786e",
+      "bytes": 298768,
+      "lines": 6743,
+      "sha256": "61611bc904450b991f6f370028bc2946898b004046f4229c7d0caf408e940a1b",
+      "git_blob": "be4d185f2bf2e71a79f1de9c56c45d1615a975b5",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1755,10 +1755,10 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 22348,
-      "lines": 507,
-      "sha256": "f7b3e3a9239387b0380022863d600df7414717480f1a5af0ff9a40587ce6fe60",
-      "git_blob": "45cbccaa6e67727172e64097d82a0d69f95ebcf7",
+      "bytes": 41376,
+      "lines": 936,
+      "sha256": "29208bc6872bb48349d9146ac41bad35ab90dab7f93f07bf6b3db8d2eddb3237",
+      "git_blob": "4a5f7421751f752ccd6ddc08a28577021154a4fd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE material (picked from the materials card or entered manually) and prints the requested number of copies. The preview and print output use the real Code"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 812896,
       "lines": 18829,
-      "sha256": "4db4c472458f84d29ace34947052c30ecae09ef3ad7e85ef894eb445068153d1",
-      "git_blob": "bda28a7356276eb95a0f746929f81ef0d24b2819",
+      "sha256": "3527ee6a4fe74176e1a139cae447e838639041dc58ef49e2c976016a03d1c0f9",
+      "git_blob": "424619b6a000228752501006b14ec8eb870dbb92",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4687,8 +4687,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "8a8af0ae0e19f6c6e42edb26d07557f7feafe08e400d32af5e03add01c0f8578",
-      "git_blob": "e674646c0e1659cf8af67cac092916b42b19c9d7",
+      "sha256": "2117e2ce1e7fc80c8ca5ebdfa6322bf24dc91e8135d49d57f637b43bc733eb03",
+      "git_blob": "dcf56959e37bc9774dd5b3108a00e5ac2f114218",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 281432,
       "lines": 1079,
-      "sha256": "bcadfbbf18e400704496187a161eb69f4ef4631e1c3c02880463cb160d60d2d0",
-      "git_blob": "6f921c652664cad0fb9065deb2a51891f6979e11",
+      "sha256": "c24c8bf5e132884125e0d8f7d574f9e9ce2f7f1e02a556a6f176c230694697bf",
+      "git_blob": "a03b3e4acb4e00a403d6ae19fdacc36b7faa1ea2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 435980,
       "lines": 14129,
-      "sha256": "d7c67f7ee7f5835309cd5596681be4214f0d5cded8567b72f7a9e841656df846",
-      "git_blob": "147ed85e052a041c70c3d7f2058668580435ea0f",
+      "sha256": "7c4e1e1817f807c494f0d95789f8b54e24dfc21eb10338a3ca3e9dc623e4b889",
+      "git_blob": "5d25d6bce926836ae63dae771423fb49f12e37bc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8705,10 +8705,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 11171,
-      "lines": 218,
-      "sha256": "11f6387d982fe600746f7dbf1446b35482c91e9313eaf61e9855ba799c9d1d51",
-      "git_blob": "70621c985e092797b826db406d4b109693f7f055",
+      "bytes": 12608,
+      "lines": 243,
+      "sha256": "fb34299958c41fa464a48cf40277a9f95048937aa5407ab083e5a25c81169f49",
+      "git_blob": "ab9d783c9e720cd6e1f5e7619dde3a66c7717241",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; material search Enter must search/open; selection must change the table row color). Source-level guards in t"
