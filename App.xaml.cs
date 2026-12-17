@@ -819,6 +819,13 @@ namespace ShouTech.App
                     // and runtime RTL subtree sense-and-flip pass.
                     EnforceCommandedWindowAlignment(window, "GlobalWindowLoaded");
 
+                    // One activation owner for the shared shell status time.
+                    // This covers both BaseWin-derived and direct Window forms.
+                    window.Activated -= GlobalWindowActivated;
+                    window.Activated += GlobalWindowActivated;
+                    window.Closed -= GlobalWindowClosed;
+                    window.Closed += GlobalWindowClosed;
+
                     AppHost.Logging.LogLifecycle(
                         "Window loaded",
                         $"Type={window.GetType().FullName}; " +
@@ -855,6 +862,18 @@ namespace ShouTech.App
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL589, "App.xaml.GlobalWindowLoaded");
             }
+        }
+
+        private static void GlobalWindowActivated(object? sender, EventArgs e)
+        {
+            if (sender is Window window)
+                OperationStatusContext.ActivateWindow(window);
+        }
+
+        private static void GlobalWindowClosed(object? sender, EventArgs e)
+        {
+            if (sender is Window window)
+                OperationStatusContext.ReleaseWindow(window);
         }
 
         /// <summary>
