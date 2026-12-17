@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8268bd17bd24d7c40042beceaece0a649c94e275",
+  "generated_from_commit": "91d53c7411a55b6c8ebf03741372702066565a85",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "app/SvcApp/GroupPromotionRepo.cs",
-      "bytes": 13226,
-      "lines": 246,
-      "sha256": "7f42c5d973d1ec84658c4224e6cb6caa3395ff1a39a52fccd6f6af4c93d245cc",
-      "git_blob": "f55babd140cc8e6c6d2d25fcb198688b1eb45274",
+      "bytes": 13504,
+      "lines": 247,
+      "sha256": "43c7615ff39e509e3fe4dae092ee886f41908954f439a4ff87f95a7af2292349",
+      "git_blob": "ceb379c3de47ef80e29ee887ee9d43fd4b0dc9ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares GroupPromotionRepo, PromotionRec"
@@ -1135,10 +1135,10 @@
     },
     {
       "path": "app/SvcApp/MatGroupRepo.cs",
-      "bytes": 10646,
+      "bytes": 10693,
       "lines": 254,
-      "sha256": "376420fcfb6283d3b747a9b3a5a5c141b8d7c52c0f2e66c32638cfd907d61a3b",
-      "git_blob": "e36dc00e11cfdd90720fd4b18f027e8c72ccc753",
+      "sha256": "d5d6a36865e3fb248bf51a56ebe9677b680f2f12c7297d1db4b1e2869358d611",
+      "git_blob": "bbc68a38bd5fcc552954857f41052440001edbee",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "All independent, flat material groups of the current company. Group membership is separate from the material category tree."
@@ -2285,10 +2285,10 @@
     },
     {
       "path": "app/Views/GroupOfferWin.cs",
-      "bytes": 17219,
-      "lines": 386,
-      "sha256": "9ff0bcfc79d3ded33e1531f01e2206f1d6b4752082b4c89efbc32be2d70089ad",
-      "git_blob": "df028fc68fae829e37ec6223e8637ed961df6029",
+      "bytes": 18979,
+      "lines": 410,
+      "sha256": "700a5a6d6a2c69940f5160e5808b16dfb11e3ea43739d70ad82a87ec73e98d2c",
+      "git_blob": "7e7e9ba126c0678ff97bd7b7692d107152ff9ad1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Maintains promotions owned by one material group. The group is the qualifying set; a gift can be a different material. Rules are disabled by default and only become active after the user explicitly enables them."
@@ -2655,20 +2655,20 @@
     },
     {
       "path": "app/Views/MtGrW.xaml",
-      "bytes": 7256,
-      "lines": 109,
-      "sha256": "5b48a72bd9d0359c6c272cba606b385329a4b42f5f4178a7887a8d93128519c0",
-      "git_blob": "8ff8f92d347f7b79b7c9230d3403be518d240f69",
+      "bytes": 11267,
+      "lines": 153,
+      "sha256": "730cc586e5380522bc0f3cd928a098f22f3725268ddaf32b4812d0d08c8be46c",
+      "git_blob": "642629f7078cdb284d448234d0bcebb5693e2a98",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatGroupWin"
     },
     {
       "path": "app/Views/MtGrW.xaml.cs",
-      "bytes": 16963,
-      "lines": 455,
-      "sha256": "0cf9a6fcb9fb71ba255c0b3a316d96a6fef13cb7a60f67d07daa6ac4c6511131",
-      "git_blob": "7a33492e4c7c0de5180ae2cc8c49822fc213d912",
+      "bytes": 24331,
+      "lines": 587,
+      "sha256": "372ad6cf78af7618caddac2266d3dc4e4be8a03d037c8137c9295d41360b2e09",
+      "git_blob": "cde990f93234ef4384d8208c2b202459fb069b7c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
@@ -3495,10 +3495,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 120483,
-      "lines": 2629,
-      "sha256": "5a5aec419e1530ac0f3bc2508ed8085e7d86b9aa37d39747d106302a836d370c",
-      "git_blob": "8ed6417cbe24e8dbc142a72728b4a314c5aed25d",
+      "bytes": 121229,
+      "lines": 2645,
+      "sha256": "902e88c6c5a642f4117db95fe0997968f731ff2351a9efaf88b605c29bf875d5",
+      "git_blob": "8ac10725f587de069703e6b37a62e493775e195b",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3575,10 +3575,10 @@
     },
     {
       "path": "dba/mig/postgresql/sal_crm.sql",
-      "bytes": 80082,
-      "lines": 1190,
-      "sha256": "362581b62e55c9aa62cdd8724244297e53cb89a9dc37a46e8d6faff7621b4f47",
-      "git_blob": "937eec697882a1dc813357e4bb5648a9fedf54c7",
+      "bytes": 82767,
+      "lines": 1234,
+      "sha256": "4974831a4f46bf93643c1cefe3e42eed294a4a9afd8b92c1f6e3e7b16a4c0795",
+      "git_blob": "b376c3f7c4494ff4dbab2d2bf6b84c56ab5378e2",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3724,6 +3724,26 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/165_group_promotion_exact_time.postgresql.sql",
+      "bytes": 2367,
+      "lines": 43,
+      "sha256": "1bd9f9b7c9ef190369ac0661bb87df32cab948c6259ddfa891655b2ae944ad92",
+      "git_blob": "6ca5c0e36dbe8e28bc350bc3bd7a46da75bff848",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/165_group_promotion_exact_time.sqlite.sql",
+      "bytes": 2286,
+      "lines": 42,
+      "sha256": "66dc1e40e611f79aae47f9a5b0abc2d57df2d66b9b89f3447d86628e7726de85",
+      "git_blob": "516be22c9fda4ed8c4cc2b7f86d0317d8c71c1ac",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 118131,
       "lines": 1556,
@@ -3795,10 +3815,10 @@
     },
     {
       "path": "dba/mig/sqlite/sal_crm.sql",
-      "bytes": 95185,
-      "lines": 1507,
-      "sha256": "43f292444602b05ab30a0482cabf704adfcff93c74f79713e45d5cdbc31f4dc2",
-      "git_blob": "e9c7795ea3d60805f38da8f857eaefefb4cb1179",
+      "bytes": 97789,
+      "lines": 1550,
+      "sha256": "a3db96d1fe9d34443bf2102990c9a587e39db9e27c7093cdd6928f2cd21abe81",
+      "git_blob": "661910758d653c6623aeb11242cf4f816a381e0e",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4345,10 +4365,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 732159,
+      "bytes": 732160,
       "lines": 17083,
-      "sha256": "d899f509d764401d24efa84c3e270bad7511c26f1fd03450b782de352c7898bd",
-      "git_blob": "5660114b215d88c4ebbcbc6fdcc4b2a09202b211",
+      "sha256": "942891e4660e4065a250ce9fce021702a397489cd7b81e74eb81a9fab8dc83d4",
+      "git_blob": "bcc6ab3ad986ed08b6f71f267e12ff77f50fec53",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4357,18 +4377,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "c8fca89e441b53934ab6d15f94029ae0fa7d135f77531213744308a9fb9cadb3",
-      "git_blob": "2d83e08f84cfac6aed1bb48425b9d272b2837a81",
+      "sha256": "d32c409dc61c366ba17d3ed5cf5681b7f47f56233f2fc0addcb16add88c27e02",
+      "git_blob": "56bceefda434031ea338c91e40fc732ea8c2b2db",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 251085,
+      "bytes": 251086,
       "lines": 978,
-      "sha256": "353d9443b472aaedc853ffa3f8b429270082bdfb6f434e074646f32221ad5563",
-      "git_blob": "b3a5bdd49d032de28b6475cb091ade9946128095",
+      "sha256": "d1196f54c93139df549acd66125ebd0a9971aacfcff69be1b25c874029dfe784",
+      "git_blob": "c55b2e254a1d2e772e91cedfc91136c2c5a34563",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4377,8 +4397,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403809,
       "lines": 13124,
-      "sha256": "f02e4a6036aaf2897f0aa28f6e4277ee6a3f6eb2d16edf7813dcc701382ff721",
-      "git_blob": "9f88bc9c331ae86481e837a07ad482a3bc52086c",
+      "sha256": "611f87ba7c815604c5a35afbc2296eae5b29c2a520a2257c591702b2f84ef6c6",
+      "git_blob": "b22c0d9a81724df7577edfad074af23d8dcdbceb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4445,10 +4465,10 @@
     },
     {
       "path": "docs/GROUP_PROMOTIONS.md",
-      "bytes": 6666,
-      "lines": 63,
-      "sha256": "7e2de4f4f73588b666df5319d2f2d120824de09b5f662a99cd1ba18734503e72",
-      "git_blob": "75ee9c4b994a53374cdf5ff39a242c12daaa6a62",
+      "bytes": 7495,
+      "lines": 69,
+      "sha256": "0c4180e234169326c84728729480a19cb34db56016fd0830faa7d8c025b69f17",
+      "git_blob": "f51aa528d5c36782c42852e6c8e1a31b07086fed",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Material Group Promotions"
@@ -6935,10 +6955,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 56482,
-      "lines": 1148,
-      "sha256": "6a8d615f4f2e336c1723c526e0923822ca5915d9b432595193170bd866f85818",
-      "git_blob": "b93649cc78a6490d74ea640e2605cac4676ac43c",
+      "bytes": 56758,
+      "lines": 1152,
+      "sha256": "10dd88204cd990dc6f3cd86d746d131dbb00e09a4e0f934fd3e9f8e6e6ce2a69",
+      "git_blob": "d0aa054f333dbeca1ad3c1ca171d6eab289f5677",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -7305,10 +7325,10 @@
     },
     {
       "path": "tests/Kern.Tests/GroupPromotionMathTests.cs",
-      "bytes": 2405,
-      "lines": 68,
-      "sha256": "15ecbccc2e23afc5d2084249778f7eb42bdc1d6625dd28bbb5539c85b1d587d6",
-      "git_blob": "ba9965ffd699d14c7b7f33816246cfeff4f2a173",
+      "bytes": 5378,
+      "lines": 127,
+      "sha256": "5da0e0f052ed9078ae34977a354aea0711359e5e20a9ca0acadcdb826bcded98",
+      "git_blob": "6b5843616760645fe4932fdf140b6ed2841078c8",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares GroupPromotionMathTests"
