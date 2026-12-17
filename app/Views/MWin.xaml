@@ -892,6 +892,7 @@
                 </StatusBarItem>
                 <StatusBarItem>
                     <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding StatusTimeLabel}" Opacity="0.78" Margin="0,0,4,0"/>
                         <TextBlock Text="{Binding CurrentDate}" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding CurrentTime}" FontWeight="SemiBold" Margin="6,0,0,0"/>
                     </StackPanel>
