@@ -368,3 +368,33 @@ Implemented on the stabilization branch after the original POS 066 build:
   POS returns to login. Full-app users keep MWin.
 - Proof: `tools/PosHarness` (35 checks, real posting engine) +
   Kern.Tests facts. Windows visual run owed.
+
+## 9. POS receipt designer in the unified print designer (2026-12-17)
+
+Functional audit against the owner's reference video (functions only;
+ShouTech keeps its own identity and wording). The POS receipt target
+(`POS_RECEIPT`, encrypted `.stpor` design file) now persists a full
+receipt design in the same `doc_designs` row — no parallel designer:
+page setup (printer choice, copies, collate, separate print job per
+copy, conditional printing, page type, custom cm size portrait/
+landscape incl. 7.20x28 and 4.80x21 roll presets, margins, page name,
+LTR/RTL/auto direction, roll printing, large design height,
+background image embedded in the design), ordered elements
+(auto-texts / free texts / lines / items table / summary / split
+payments), items-table columns (#/Item/Unit/Price/Total by default),
+terms and exchange/return terms. The designer window carries
+Summary / Variables (system/user/company/invoice tree) / Table info /
+Elements / Preview tabs; every catalog variable resolves in the
+production receipt renderer (bill/reference number, payment type and
+split details, account, customer mobile, cost center, created
+by/time, due date, statement, sales rep, total qty, line/invoice
+discount, additional, rounding, line count, subtotal/tax/total/
+paid/remaining/change). Legacy bare page-setup payloads still load.
+Invoice printing consumes the same printer/collate/separate-job/
+condition/direction/background page properties.
+
+Still owed: Windows run with a real receipt printer (printer choice,
+collate, separate jobs, roll cut, background image, RTL receipt) —
+not proven from Linux; voucher/report print paths apply printer and
+collate through the shared ticket helper but do not yet loop separate
+jobs per copy or evaluate conditional printing.

@@ -432,6 +432,44 @@ public static class DocDesignRepo
         await tx.CommitAsync(ct);
     }
 
+    /// <summary>Persists the POS receipt design (page setup +
+    /// elements) as the company's default POS_RECEIPT row — the
+    /// same doc_designs store and encrypted-file payload as every
+    /// other target, no parallel designer store.</summary>
+    public static async Task SaveReceiptDesignAsync(
+        Guid companyId, RcptDes design, int userId, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(design);
+        await using var db = Open();
+        await db.OpenAsync(ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var company = companyId.ToString("D");
+        var user = userId.ToString(CultureInfo.InvariantCulture);
+        var payload = design.ToJson();
+        var existingId = await db.ExecuteScalarAsync<int?>(new CommandDefinition("""
+            SELECT DesignID FROM doc_designs
+            WHERE IsDeleted = 0 AND CompanyID = @company AND DocKind = 'POS_RECEIPT' AND IsDefault = 1
+            ORDER BY DesignID DESC
+            """, new { company }, tx, cancellationToken: ct));
+        if (existingId is int id)
+        {
+            await db.ExecuteAsync(new CommandDefinition($"""
+                UPDATE doc_designs
+                SET DesignName = @name, PayloadJson = @payload,
+                    UpdatedBy = @user, UpdatedAt = {Now}
+                WHERE DesignID = @id
+                """, new { name = design.Name, payload, user, id }, tx, cancellationToken: ct));
+        }
+        else
+        {
+            await db.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO doc_designs (CompanyID, DocKind, DesignName, IsDefault, PayloadJson, CreatedBy)
+                VALUES (@company, 'POS_RECEIPT', @name, 1, @payload, @user)
+                """, new { company, name = design.Name, payload, user }, tx, cancellationToken: ct));
+        }
+        await tx.CommitAsync(ct);
+    }
+
     /// <summary>
     /// Print-path resolver: the current company's default design for
     /// the document's kind plus its address block, for InvPrn's
