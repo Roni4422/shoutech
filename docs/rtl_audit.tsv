@@ -146,6 +146,7 @@ OrderTrackWin	BaseWin	central
 PackingListWin	RptBase	central	
 PartyManagerWin	BaseWin	central	
 PartySearchWin	BaseWin	central	
+PayMethWin	BaseWin	central	
 PayRecWin	BaseWin	central	
 PeriodCloseWin	BaseWin	central	
 PermTplWin	BaseWin	central	

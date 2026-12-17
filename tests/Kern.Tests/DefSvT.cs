@@ -189,11 +189,124 @@ public class DefinitionServiceTests
 
             // Saving the seed creates a company override; the seed stays global.
             var overrideId = await service.SaveAsync(DefSets.PaymentMethods, Company, visa.Id,
-                Values(("code", "VISA"), ("name_en", "Visa (company)"), ("kind", "Card"), ("commission_pct", 1.75m), ("is_pos_enabled", true)), "tester");
+                Values(("code", "VISA"), ("name_en", "Visa (company)"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("commission_pct", 1.75m), ("is_pos_enabled", true)), "tester");
             Assert.NotEqual(visa.Id, overrideId);
             var after = await service.ListAsync(DefSets.PaymentMethods, Company);
             Assert.Equal(2, after.Count(m => Convert.ToString(m.Values["code"]) == "VISA"));
             Assert.Contains(after, m => m.CompanyId == Company && Convert.ToDecimal(m.Values["commission_pct"]) == 1.75m);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Fact]
+    public async Task PaymentMethods_FixedCommission_AccountRules_ShortcutUnique_KnetSeedInactive()
+    {
+        var (service, _, cleanup) = await CreateAsync();
+        try
+        {
+            // K-Net seed exists but is inactive / not POS-enabled until
+            // the company explicitly activates it with its accounts.
+            var methods = await service.ListAsync(DefSets.PaymentMethods, Company);
+            var knet = methods.Single(m => Convert.ToString(m.Values["code"]) == "KNET");
+            Assert.Equal(string.Empty, knet.CompanyId);
+            Assert.False(knet.IsActive);
+            Assert.Equal(false, knet.Values["is_pos_enabled"]);
+
+            // Bank method without a deposit account is refused.
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+                DefSets.PaymentMethods, Company, null,
+                Values(("code", "PAY1"), ("name_en", "Pay One"), ("kind", "Card")), "tester"));
+            // Commission without a commission expense account is refused.
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+                DefSets.PaymentMethods, Company, null,
+                Values(("code", "PAY1"), ("name_en", "Pay One"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_pct", 2.5m)), "tester"));
+            // Percent outside 0-100 and a negative fixed amount are refused.
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+                DefSets.PaymentMethods, Company, null,
+                Values(("code", "PAY1"), ("name_en", "Pay One"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("commission_pct", 101m)), "tester"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+                DefSets.PaymentMethods, Company, null,
+                Values(("code", "PAY1"), ("name_en", "Pay One"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("commission_fixed", -1m)), "tester"));
+            // An account code that is not a postable chart account is refused.
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+                DefSets.PaymentMethods, Company, null,
+                Values(("code", "PAY1"), ("name_en", "Pay One"), ("kind", "Card"),
+                    ("gl_account_code", "9999"), ("commission_account_code", "635")), "tester"));
+
+            // Fixed + percent persist; the code is stored upper-case.
+            var id = await service.SaveAsync(DefSets.PaymentMethods, Company, null,
+                Values(("code", "pay1"), ("name_en", "Pay One"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("commission_fixed", 0.25m), ("commission_pct", 2.5m),
+                    ("shortcut", "Ctrl + 5"), ("is_pos_enabled", true)), "tester");
+            var saved = (await service.ListAsync(DefSets.PaymentMethods, Company))
+                .Single(m => m.Id == id);
+            Assert.Equal("PAY1", saved.Values["code"]);
+            Assert.Equal(0.25m, Convert.ToDecimal(saved.Values["commission_fixed"]));
+            Assert.Equal(2.5m, Convert.ToDecimal(saved.Values["commission_pct"]));
+            Assert.Equal("Ctrl+5", saved.Values["shortcut"]);
+
+            // The same shortcut on a different method is refused,
+            // including a global seed's shortcut (VISA = F7).
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+                DefSets.PaymentMethods, Company, null,
+                Values(("code", "PAY2"), ("name_en", "Pay Two"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("shortcut", "ctrl+5")), "tester"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+                DefSets.PaymentMethods, Company, null,
+                Values(("code", "PAY2"), ("name_en", "Pay Two"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("shortcut", "F7")), "tester"));
+
+            // Activating K-Net creates the company override; the seed stays inactive.
+            var knetOverrideId = await service.SaveAsync(DefSets.PaymentMethods, Company, knet.Id,
+                Values(("code", "KNET"), ("name_en", "K-Net"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("commission_pct", 1m), ("is_pos_enabled", true), ("is_active", true)), "tester");
+            Assert.NotEqual(knet.Id, knetOverrideId);
+            var after = await service.ListAsync(DefSets.PaymentMethods, Company);
+            Assert.Contains(after, m => m.Id == knetOverrideId && m.IsActive
+                && Equals(m.Values["is_pos_enabled"], true));
+            Assert.False(after.Single(m => m.Id == knet.Id).IsActive);
+
+            // Renaming a method's code while keeping its shortcut is
+            // not a clash with itself.
+            await service.SaveAsync(DefSets.PaymentMethods, Company, id,
+                Values(("code", "PAY9"), ("name_en", "Pay One"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("commission_fixed", 0.25m), ("commission_pct", 2.5m),
+                    ("shortcut", "Ctrl+5"), ("is_pos_enabled", true)), "tester");
+
+            // An inactive chart account cannot be a deposit account.
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
+                DefSets.PaymentMethods, Company, null,
+                Values(("code", "PAY3"), ("name_en", "Pay Three"), ("kind", "Card"),
+                    ("gl_account_code", "998"), ("commission_account_code", "635")), "tester"));
+
+            // Shadowing the VISA seed with a different shortcut frees
+            // the seed's F7 for another method (effective set only).
+            var visa = methods.Single(m => Convert.ToString(m.Values["code"]) == "VISA");
+            await service.SaveAsync(DefSets.PaymentMethods, Company, visa.Id,
+                Values(("code", "VISA"), ("name_en", "Visa"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("commission_pct", 2.5m), ("shortcut", "Ctrl+7"),
+                    ("is_pos_enabled", true)), "tester");
+            var f7Id = await service.SaveAsync(DefSets.PaymentMethods, Company, null,
+                Values(("code", "PAY4"), ("name_en", "Pay Four"), ("kind", "Card"),
+                    ("gl_account_code", "132"), ("commission_account_code", "635"),
+                    ("shortcut", "F7")), "tester");
+            Assert.False(string.IsNullOrWhiteSpace(f7Id));
         }
         finally
         {
@@ -463,10 +576,19 @@ public class DefinitionServiceTests
 
                 INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id)
                 VALUES ($partyId, $companyCode, 'C', '501', 'Installment customer', 501);
+
+                INSERT INTO chart_of_accounts
+                    (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted)
+                VALUES ($bankAccountId, $companyId, '132', 'Bank', 'ASSET', 1, 1, 0),
+                       ($commissionAccountId, $companyId, '635', 'Card commission expense', 'EXPENSE', 1, 1, 0),
+                       ($inactiveAccountId, $companyId, '998', 'Closed bank', 'ASSET', 1, 0, 0);
                 """;
             seed.Parameters.AddWithValue("$companyId", Guid.NewGuid().ToString("D"));
             seed.Parameters.AddWithValue("$companyCode", Company);
             seed.Parameters.AddWithValue("$partyId", Guid.NewGuid().ToString("D"));
+            seed.Parameters.AddWithValue("$bankAccountId", Guid.NewGuid().ToString("D"));
+            seed.Parameters.AddWithValue("$commissionAccountId", Guid.NewGuid().ToString("D"));
+            seed.Parameters.AddWithValue("$inactiveAccountId", Guid.NewGuid().ToString("D"));
             await seed.ExecuteNonQueryAsync();
         }
         var repository = new DefinitionRepository("SQLite", connectionString);

@@ -217,6 +217,9 @@ public sealed class PosPaymentMethod
     public string? GlAccountCode { get; set; }
     public string? SettlementBankCode { get; set; }
     public decimal CommissionPct { get; set; }
+    /// <summary>Fixed commission amount per tender (migration 189),
+    /// charged in addition to <see cref="CommissionPct"/>.</summary>
+    public decimal CommissionFixed { get; set; }
     public decimal CommissionCap { get; set; }
     public string? CommissionAccountCode { get; set; }
     public bool RequiresReference { get; set; }
@@ -252,13 +255,20 @@ public static class PosPaymentMethodMath
         };
     }
 
-    /// <summary>Commission for one tender amount: pct of the amount,
-    /// capped by CommissionCap when a cap is configured (&gt; 0).</summary>
+    /// <summary>Commission for one tender amount: the fixed amount
+    /// plus pct of the amount (owner 2026-12-17, e.g. Visa 2.5%),
+    /// capped by CommissionCap when a cap is configured (&gt; 0).
+    /// A zero tender charges nothing; a return tender reverses the
+    /// same total with the opposite sign. This is THE commission
+    /// formula — POS checkout, split payment and posting all call it
+    /// so the till and the GL can never disagree.</summary>
     public static decimal CommissionFor(PosPaymentMethod method, decimal amount)
     {
         ArgumentNullException.ThrowIfNull(method);
-        if (method.CommissionPct <= 0m || amount == 0m) return 0m;
-        var commission = PosTenderMath.Round(Math.Abs(amount) * method.CommissionPct / 100m);
+        if (amount == 0m || (method.CommissionPct <= 0m && method.CommissionFixed <= 0m)) return 0m;
+        var commission = PosTenderMath.Round(
+            Math.Max(0m, method.CommissionFixed)
+            + Math.Abs(amount) * Math.Max(0m, method.CommissionPct) / 100m);
         if (method.CommissionCap > 0m)
             commission = Math.Min(commission, PosTenderMath.Round(method.CommissionCap));
         return amount < 0m ? -commission : commission;

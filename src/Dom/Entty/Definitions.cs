@@ -165,7 +165,8 @@ public static class DefSets
                 T("code", required: true), T("name_en", required: true), T("name_ar"),
                 T("kind", required: true, allowed: new[] { "Cash", "BankTransfer", "Cheque", "Card", "Other" }),
                 T("gl_account_code", lookup: true), T("settlement_bank_code", lookup: true),
-                N("commission_pct") with { HasDefault = true }, N("commission_cap") with { HasDefault = true },
+                N("commission_pct") with { HasDefault = true }, N("commission_fixed") with { HasDefault = true },
+                N("commission_cap") with { HasDefault = true },
                 T("commission_account_code", lookup: true),
                 B("requires_reference"), B("is_pos_enabled"), I("pos_sort_order") with { HasDefault = true },
                 T("shortcut")

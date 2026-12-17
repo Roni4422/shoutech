@@ -997,3 +997,14 @@ DELETE FROM permission_template_grants
 WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
   AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN
     ('POS.INVOICE.CORRECT','POS.INVOICE.DELETE','DOC.POS.UPDATE','DOC.POS.DELETE','DOC.POS.ACCOUNT','DOC.POS.FIELDS'));
+-- @shoutech-migration 189_payment_method_fixed_commission.sql A76A99341791362913D87E1011DDC3C423199CCF88EB5C008886EC328E4B02F8 B1100B8A6D574DDB0E65F364E9BDF78FEB60952BBD9C7A35EAA8E44923022741 B1100B8A6D574DDB0E65F364E9BDF78FEB60952BBD9C7A35EAA8E44923022741 B1100B8A6D574DDB0E65F364E9BDF78FEB60952BBD9C7A35EAA8E44923022741
+-- 189 - Payment-method fixed commission + K-Net seed (PostgreSQL).
+-- See the SQLite companion for the design note.
+
+ALTER TABLE payment_methods ADD COLUMN IF NOT EXISTS commission_fixed NUMERIC NOT NULL DEFAULT 0
+    CHECK (commission_fixed >= 0);
+
+INSERT INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, is_active, created_by)
+VALUES ('seed-pm-knet', '', 'KNET', 'K-Net', NULL, 'Card', FALSE, 9, FALSE, 'seed')
+ON CONFLICT (id) DO NOTHING;

@@ -79,7 +79,49 @@ public sealed class DefinitionService
         }
         if (values.TryGetValue("is_active", out var active))
             result["is_active"] = ToBool(active);
+        if (string.Equals(set.Key, DefSets.PaymentMethods, StringComparison.OrdinalIgnoreCase))
+            ValidatePaymentMethod(result);
         return result;
+    }
+
+    /// <summary>
+    /// Payment-method cross-field rules (Tools → Payment Methods,
+    /// owner 2026-12-17): the code is stored upper-case (tenders match
+    /// it), a bank method (Card / BankTransfer / Cheque) must name its
+    /// deposit account, and a method charging commission (fixed amount
+    /// or percent) must name the commission expense account — posting
+    /// refuses commission with nowhere to go, so the definition must
+    /// refuse it first. Shortcut uniqueness across the effective
+    /// (global + company) set is enforced by the repository, which can
+    /// see the other rows.
+    /// </summary>
+    private static void ValidatePaymentMethod(Dictionary<string, object?> result)
+    {
+        string? Text(string key) => result.TryGetValue(key, out var v) ? v as string : null;
+        decimal Num(string key) => result.TryGetValue(key, out var v) && v is decimal d ? d : 0m;
+
+        if (Text("code") is { } code)
+            result["code"] = code.Trim().ToUpperInvariant();
+        if (Text("shortcut") is { } shortcut)
+        {
+            // Canonical shortcut shape: "Ctrl+8", "F7" — spaces around
+            // the plus are typing noise, never a distinct shortcut.
+            var canonical = string.Join("+",
+                shortcut.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            result["shortcut"] = canonical.Length == 0 ? null : canonical;
+        }
+
+        var kind = Text("kind") ?? string.Empty;
+        var isBankMethod = kind.Equals("Card", StringComparison.OrdinalIgnoreCase)
+            || kind.Equals("BankTransfer", StringComparison.OrdinalIgnoreCase)
+            || kind.Equals("Cheque", StringComparison.OrdinalIgnoreCase);
+        if (isBankMethod && string.IsNullOrWhiteSpace(Text("gl_account_code")))
+            throw new InvalidOperationException(
+                $"A {kind} payment method requires a deposit (bank) account.");
+        if ((Num("commission_pct") > 0m || Num("commission_fixed") > 0m)
+            && string.IsNullOrWhiteSpace(Text("commission_account_code")))
+            throw new InvalidOperationException(
+                "A payment method charging commission requires a commission expense account.");
     }
 
     private static object? NormalizeValue(DefSet set, DefColumn column, object? raw)
@@ -149,6 +191,11 @@ public sealed class DefinitionService
             case "commission_pct":
                 if (value < 0 || value > 100)
                     throw new InvalidOperationException($"Field '{columnName}' must be between 0 and 100.");
+                break;
+            case "commission_fixed":
+            case "commission_cap":
+                if (value < 0)
+                    throw new InvalidOperationException($"Field '{columnName}' cannot be negative.");
                 break;
             case "target_amount":
             case "price":

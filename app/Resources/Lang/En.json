@@ -3633,7 +3633,11 @@
     "Field.attr_key": "Attribute",
     "Field.attr_value": "Value",
     "Field.attr_group": "Attribute Group",
-    "Field.sort_order": "Sort Order"
+    "Field.sort_order": "Sort Order",
+    "Field.commission_fixed": "Fixed Commission",
+    "Field.commission_cap": "Commission Cap",
+    "Field.shortcut": "Shortcut",
+    "Field.name_ar": "Name (Arabic)"
   },
   "Installments": {
     "Title": "Installments",
@@ -6778,5 +6782,24 @@
     "PolicySaved": "Approval policy saved.",
     "DelegationSaved": "Delegation saved.",
     "Submitted": "Submit result: {0} ({1} step(s))."
+  },
+  "PayMeth": {
+    "Code": "Code",
+    "Kind": "Kind",
+    "Name": "Payment Method Name",
+    "NameAr": "Name (Arabic)",
+    "DepositAccount": "Deposit Account (Bank)",
+    "CommissionAccount": "Commission Expense Account",
+    "Shortcut": "Shortcut",
+    "Fixed": "Fixed Commission",
+    "Pct": "Commission %",
+    "Kind.Cash": "Cash",
+    "Kind.Card": "Card",
+    "Kind.BankTransfer": "Bank Transfer",
+    "Kind.Cheque": "Cheque",
+    "Kind.Other": "Other",
+    "NameRequired": "Enter the payment method name.",
+    "AccountNotFound": "Account '{0}' was not found. Search and choose a chart account.",
+    "PickAccount": "Choose Account"
   }
 }
