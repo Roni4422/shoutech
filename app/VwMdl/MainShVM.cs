@@ -74,6 +74,8 @@ namespace ShouTech.App.ViewModels
             private set => SetProperty(ref _currentDate, value);
         }
 
+        public string StatusTimeLabel { get; private set; } = string.Empty;
+
         public string CurrentUser
         {
             get => _currentUser;
@@ -287,14 +289,11 @@ namespace ShouTech.App.ViewModels
                 Interval = TimeSpan.FromSeconds(1)
             };
 
-            _clockTimer.Tick += (_, _) =>
-            {
-                var now = DateTime.Now;
-                CurrentTime = AppFormat.FormatTime(now);
-                CurrentDate = AppFormat.FormatDate(now);
-            };
+            _clockTimer.Tick += (_, _) => RefreshDisplayedStatusTime();
+            OperationStatusContext.Changed += OnOperationStatusContextChanged;
 
             _clockTimer.Start();
+            RefreshDisplayedStatusTime();
 
             if (UsrSession.Current != null)
                 ApplyUsrSession(UsrSession.Current);
@@ -551,8 +550,7 @@ namespace ShouTech.App.ViewModels
                 "sqlite" => "SQLite",
                 _ => string.Empty
             };
-            CurrentDate = AppFormat.FormatDate(DateTime.Now);
-            CurrentTime = AppFormat.FormatTime(DateTime.Now);
+            RefreshDisplayedStatusTime();
 
 			if (!string.IsNullOrWhiteSpace(CurrentUsername))
 			{
@@ -750,9 +748,42 @@ namespace ShouTech.App.ViewModels
         public void Dispose()
         {
             _clockTimer.Stop();
+            OperationStatusContext.Changed -= OnOperationStatusContextChanged;
 
             _localization.LanguageChanged -=
                 OnLanguageChanged;
+        }
+
+        private void OnOperationStatusContextChanged(object? sender, EventArgs e)
+        {
+            if (_ownerWindow?.Dispatcher.CheckAccess() == true)
+            {
+                RefreshDisplayedStatusTime();
+                return;
+            }
+
+            _ownerWindow?.Dispatcher.BeginInvoke(new Action(RefreshDisplayedStatusTime));
+        }
+
+        private void RefreshDisplayedStatusTime()
+        {
+            var operationTime = OperationStatusContext.OperationTime;
+            if (operationTime.HasValue)
+            {
+                var local = operationTime.Value.ToLocalTime().DateTime;
+                CurrentDate = AppFormat.FormatDate(local);
+                CurrentTime = AppFormat.FormatTime(local);
+                StatusTimeLabel = "Operation";
+            }
+            else
+            {
+                var now = DateTime.Now;
+                CurrentDate = AppFormat.FormatDate(now);
+                CurrentTime = AppFormat.FormatTime(now);
+                StatusTimeLabel = "Current";
+            }
+
+            OnPropertyChanged(nameof(StatusTimeLabel));
         }
 
         #endregion
