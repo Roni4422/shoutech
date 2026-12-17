@@ -189,6 +189,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly TextBlock _lblStatus = new() { Margin = new Thickness(8, 4, 0, 0), VerticalAlignment = VerticalAlignment.Center };
 
     private bool _forceReadOnly;
+    private bool _allowDelete = true;
     private bool _syncingPayment;
     private bool _syncingDocumentDate;
 
@@ -271,10 +272,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     /// silently presenting a blank new document under a fresh number —
     /// the failure mode that made DocSearch results open empty.
     /// </summary>
-    public InvoiceWin(long docId, InvDocKind kind = InvDocKind.SalesInvoice, bool readOnly = false)
+    public InvoiceWin(long docId, InvDocKind kind = InvDocKind.SalesInvoice, bool readOnly = false, bool allowDelete = true)
         : this(kind, allowHistoricalPosSale: kind == InvDocKind.PosSale)
     {
         _forceReadOnly = readOnly;
+        _allowDelete = allowDelete;
         var loaded = InvRepo.Load(docId, kind)
             ?? throw new InvalidOperationException($"Document {docId} ({kind}) was not found in the current company.");
         ApplyDoc(loaded);
@@ -3248,7 +3250,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             catch (Exception exL743) {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL743, "InvoiceWin.ApplyDoc"); _btnReverse.IsEnabled = false; }
         }
-        _btnDelete.IsEnabled = !_forceReadOnly && doc.DocId > 0;
+        _btnDelete.IsEnabled = !_forceReadOnly && _allowDelete && doc.DocId > 0;
         _btnPost.IsEnabled = !locked;
         // Collect (Phenix reference): receipt allocation against a
         // POSTED sales invoice, through the existing PayRecWin path.
