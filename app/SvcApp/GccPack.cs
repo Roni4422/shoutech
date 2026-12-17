@@ -94,7 +94,7 @@ public static class GccPackCatalog
                         Regime("WHT", "Withholding Tax", "Payment type and non-resident recipient conditions determine scope."),
                         Regime("EXCISE", "Excise Tax", "Only listed goods and liable persons are in scope."),
                         Regime("DMTT", "Domestic Minimum Top-up Tax", "Only in-scope multinational groups under Pillar Two rules."),
-                        Regime("VAT", "Value Added Tax", "Not enabled unless an enacted domestic law and effective date establish the regime.")
+                        new GccRegime("VAT", "Value Added Tax", GccCapabilityState.NeedsOfficialSpecification, "Not enabled unless an enacted domestic law and effective date establish the regime.")
                     },
                     "General Tax Authority", "No production mandate enabled from draft proposals", GccCapabilityState.NeedsOfficialSpecification,
                     "General Tax Authority and MOCI filing requirements", GccCapabilityState.InDevelopment,
@@ -147,14 +147,6 @@ public static class GccPackCatalog
 
     public static bool IsTaxEnabledByDefault => false;
 
-    public static bool CanActivateRegime(string countryCode, string regimeCode)
-    {
-        if (!TryGet(countryCode, out var pack)) return false;
-        var regime = pack.Regimes.FirstOrDefault(x =>
-            string.Equals(x.Code, regimeCode, StringComparison.OrdinalIgnoreCase));
-        return regime is not null && regime.State == GccCapabilityState.InDevelopment;
-    }
-
     private static GccCountryPack Pack(
         string code,
         string name,
@@ -176,6 +168,6 @@ public static class GccPackCatalog
             eInvoiceAuthority, eInvoiceModel, eInvoiceState, filingTrack, filingState,
             Array.AsReadOnly(sources));
 
-    private static GccRegime Regime(string code, string name, string applicability)
-        => new(code, name, GccCapabilityState.InDevelopment, applicability);
+    private static GccRegime Regime(string code, string name, string applicability, GccCapabilityState state = GccCapabilityState.InDevelopment)
+        => new(code, name, state, applicability);
 }
