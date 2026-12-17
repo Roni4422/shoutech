@@ -101,6 +101,12 @@ jobs:
       - name: Run period close integration harness
         run: dotnet run --project tools/Period/PeriodHarness.csproj --configuration Release --no-build
 
+      - name: Build information window integration harness
+        run: dotnet build tools/Info/InfoHarness.csproj --configuration Release -warnaserror
+
+      - name: Run information window integration harness
+        run: dotnet run --project tools/Info/InfoHarness.csproj --configuration Release --no-build
+
       - name: Build license issuer
         run: dotnet build dev/LicCr/LicCr.csproj --configuration Release -warnaserror
 
