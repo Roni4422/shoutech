@@ -322,6 +322,7 @@ public partial class MatGroupWin : BaseWin
 
         _saving = true;
         BtnSave.IsEnabled = false;
+        long? createdGroupId = null;
         try
         {
             long groupId;
@@ -337,6 +338,7 @@ public partial class MatGroupWin : BaseWin
                     Name = groupName, NameEn = groupName, Status = "Active", IsDeleted = false
                 }, true);
                 groupId = created.Id;
+                createdGroupId = groupId;
             }
             else
             {
@@ -365,6 +367,11 @@ public partial class MatGroupWin : BaseWin
         }
         catch (Exception ex)
         {
+            if (createdGroupId is > 0)
+            {
+                _isNewGroup = false;
+                ReloadGroups(createdGroupId);
+            }
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.BtnSave_Click");
             ReportError("MGR-003", "Saving group membership failed.", ex);
             ShowError(L("SaveFailed", "Material group membership could not be saved."));
@@ -485,6 +492,8 @@ public partial class MatGroupWin : BaseWin
 
     private static decimal ParsePromotionNumber(string value, string field)
     {
+        if (string.IsNullOrWhiteSpace(value))
+            return 0m;
         if (decimal.TryParse(value, System.Globalization.NumberStyles.Any,
                 System.Globalization.CultureInfo.CurrentCulture, out var result)
             || decimal.TryParse(value, System.Globalization.NumberStyles.Any,
