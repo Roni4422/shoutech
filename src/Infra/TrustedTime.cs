@@ -26,7 +26,7 @@ public sealed record TrustedTimeSyncResult(
     string Message);
 
 /// <summary>
-/// Provides a UTC estimate based on a quorum of independent public NTP sources.
+/// Provides a UTC estimate based on a quorum of independent public time providers.
 /// Once synchronized, elapsed time is measured with the monotonic TimeProvider
 /// timestamp so later changes to the Windows wall clock do not move this clock.
 /// </summary>
@@ -59,7 +59,8 @@ public sealed class TrustedTimeService
     private string _checkpointStatus = "No persisted checkpoint has been loaded.";
     private static readonly byte[] CheckpointEntropy = Encoding.UTF8.GetBytes("ShouTech.TrustedTime.Checkpoint.v1");
     private static readonly JsonSerializerOptions CheckpointJson = new(JsonSerializerDefaults.Web);
-    private static string CheckpointPath => Path.Combine(
+    private readonly string _checkpointPath;
+    private static string DefaultCheckpointPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "ShouTech", "ERP", "Settings", "Security", "trusted-time.dat");
 
@@ -78,11 +79,13 @@ public sealed class TrustedTimeService
 
     public TrustedTimeService(
         TimeProvider? timeProvider = null,
-        Func<CancellationToken, Task<IReadOnlyList<TrustedTimeSample>>>? sampleProvider = null)
+        Func<CancellationToken, Task<IReadOnlyList<TrustedTimeSample>>>? sampleProvider = null,
+        string? checkpointPath = null)
     {
         _timeProvider = timeProvider ?? TimeProvider.System;
         _sampleProvider = sampleProvider ?? QueryPublicSourcesAsync;
-        _enablePersistence = timeProvider is null && sampleProvider is null;
+        _checkpointPath = string.IsNullOrWhiteSpace(checkpointPath) ? DefaultCheckpointPath : Path.GetFullPath(checkpointPath);
+        _enablePersistence = checkpointPath is not null || (timeProvider is null && sampleProvider is null);
         if (_enablePersistence)
             LoadCheckpoint();
         else
@@ -305,7 +308,7 @@ public sealed class TrustedTimeService
             return;
         }
 
-        var directory = Path.GetDirectoryName(CheckpointPath);
+        var directory = Path.GetDirectoryName(_checkpointPath);
         if (string.IsNullOrWhiteSpace(directory))
             return;
 
@@ -313,9 +316,9 @@ public sealed class TrustedTimeService
             1,
             ++_checkpointSequence,
             utc.ToUniversalTime(),
-            DateTimeOffset.UtcNow,
+            utc.ToUniversalTime(),
             sources);
-        var temporaryPath = CheckpointPath + ".tmp";
+        var temporaryPath = _checkpointPath + ".tmp";
         try
         {
             Directory.CreateDirectory(directory);
@@ -329,7 +332,7 @@ public sealed class TrustedTimeService
                 stream.Flush(flushToDisk: true);
             }
 
-            File.Move(temporaryPath, CheckpointPath, overwrite: true);
+            File.Move(temporaryPath, _checkpointPath, overwrite: true);
             _persistedCheckpointUtc = checkpoint.LastTrustedUtc;
             _checkpointStatus = "Encrypted checkpoint saved with Windows DPAPI (CurrentUser).";
         }
@@ -355,13 +358,13 @@ public sealed class TrustedTimeService
 
         try
         {
-            if (!File.Exists(CheckpointPath))
+            if (!File.Exists(_checkpointPath))
             {
                 _checkpointStatus = "No persisted checkpoint exists.";
                 return;
             }
 
-            var protectedBytes = File.ReadAllBytes(CheckpointPath);
+            var protectedBytes = File.ReadAllBytes(_checkpointPath);
             var json = ProtectedData.Unprotect(protectedBytes, CheckpointEntropy, DataProtectionScope.CurrentUser);
             var checkpoint = JsonSerializer.Deserialize<TrustedTimeCheckpoint>(json, CheckpointJson);
             if (checkpoint is null || checkpoint.Version != 1 || checkpoint.Sequence < 1
