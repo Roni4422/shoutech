@@ -1502,6 +1502,8 @@
     "ConfirmPermanentDelete": "سيتم حذف الشركة المحددة نهائيًا. لا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟",
     "PermanentDeleteTitle": "حذف نهائي",
     "PermanentlyDeleted": "تم حذف الشركة نهائيًا",
+
+    "DeleteIncomplete": "حُذفت الشركة، لكن تعذر حذف بعض ملفاتها. راجع سجل الأخطاء.",
     "PermissionDenied": "ليس لديك صلاحية حذف شركة نهائياً."
   },
   "CompanyEdit": {

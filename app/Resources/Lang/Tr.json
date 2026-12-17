@@ -1501,6 +1501,8 @@
     "ConfirmPermanentDelete": "Seçili şirket kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?",
     "PermanentDeleteTitle": "Kalıcı Silme",
     "PermanentlyDeleted": "Şirket kalıcı olarak silindi.",
+
+    "DeleteIncomplete": "Şirket silindi ancak bazı dosyaları kaldırılamadı. Hata günlüğüne bakın.",
     "PermissionDenied": "Bir şirketi kalıcı olarak silme izniniz yok."
   },
   "CompanyEdit": {
