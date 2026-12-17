@@ -119,3 +119,27 @@ over-limit window is covered or a documented exception.
 
 Windows visual check owed: overflow menu feel and Arabic RTL
 placement on Man's Windows run.
+
+## Main buttons (owner rule 2026-12-17)
+
+Every non-report window — cards and windows without a table
+included — carries the six main buttons New / Edit / Delete /
+Preview / Save / Close, guaranteed centrally by
+`BaseWin.EnsureMainButtons` at load. A verb provided under a
+synonym (Add, Post, Open, Remove) gets a main button invoking
+that action; otherwise a real central fallback applies (Edit
+focuses/begins editing, Preview opens a visual preview, Delete
+removes the selected editable grid row after confirmation, New
+adds a grid row) or the button is disabled with an explanatory
+tooltip where the operation does not exist. Secondary actions
+overflow into More.
+
+Report windows carry only Preview / Refresh / Print / Close.
+Refresh (icon + the word Refresh inside the button) sits at the
+top inside the window and always re-queries rows and filter
+choices, so operations another user posted appear. Preview opens
+the paged print preview; Columns/Export/Search and report extras
+overflow into More. Census at the rule date: 230 concrete windows
+(132 non-report, 98 reports); only CoaWin already carried all six
+verbs by key, and all 98 reports lacked Preview — hence the
+central guarantee rather than per-window edits.

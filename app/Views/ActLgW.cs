@@ -21,6 +21,7 @@ namespace ShouTech.App.Views;
 /// </summary>
 public sealed class ActivityLogWin : BaseWin
 {
+    protected override bool IsReportWindow => true;
     protected override string? ScheduleTintName => "Olive";
     private readonly OperationsService? _service;
     private readonly List<SecurityAuditRow> _security = new();

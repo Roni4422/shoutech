@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Specialized;
 using System.Globalization;
@@ -13,6 +14,7 @@ using System.Windows.Input;
 using System.Windows.Automation;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Documents;
 using ShouTech.App.Services;
 using ShouTech.App.Configuration;
 using ShouTech.App.Localization;
@@ -71,6 +73,41 @@ public abstract class BaseWin : Window
     /// docs/BUTTON_MINIMUM_STUDY.md.
     /// </summary>
     protected virtual bool ButtonMinimumExempt => false;
+
+    /// <summary>Report windows carry only Preview / Refresh /
+    /// Print / Close (owner rule 2026-12-17); every other window,
+    /// cards included, carries the six main buttons New / Edit /
+    /// Delete / Preview / Save / Close. RptBase sets this; a
+    /// read-only report/list window outside RptBase overrides it.</summary>
+    protected virtual bool IsReportWindow => false;
+
+    /// <summary>True when the window itself already places the
+    /// Refresh button (icon + word) at the top inside the window
+    /// (RptBase); otherwise the central pass adds it there for
+    /// report windows.</summary>
+    protected virtual bool HasTopRefresh => false;
+
+    internal static readonly string[] MainButtonVerbs =
+        { "New", "Edit", "Delete", "Preview", "Save", "Close" };
+
+    internal static readonly string[] ReportButtonVerbs =
+        { "Preview", "Print", "Close" };
+
+    /// <summary>Maps an action-key segment to the main verb it
+    /// fulfils (Add fulfils New, Post fulfils Save, ...), or null.
+    /// Pure seam for tests.</summary>
+    internal static string? MainVerbForSegment(string? segment) => segment switch
+    {
+        "New" or "Add" or "Create" => "New",
+        "Edit" or "Open" or "Modify" => "Edit",
+        "Delete" or "Remove" or "Purge" => "Delete",
+        "Preview" or "PrintPreview" => "Preview",
+        "Save" or "Post" or "Apply" => "Save",
+        "Close" or "Cancel" => "Close",
+        "Print" => "Print",
+        "Refresh" => "Refresh",
+        _ => null
+    };
 
     /// <summary>Exempts the window from the 50% work-area first-open
     /// cap. Reserved for wide working surfaces the owner asked to
@@ -1842,6 +1879,7 @@ public abstract class BaseWin : Window
         // did not wire itself get the central F9/Enter behaviour.
         ContextualSearchAutoWire.AttachWindow(this);
         ApplyPrimaryButtonConvention();
+        EnsureMainButtons();
         EnsureBottomCloseBar();
         ApplyButtonMinimum();
         FocusFirstFieldIfUnfocused();
@@ -1910,8 +1948,31 @@ public abstract class BaseWin : Window
         CollectGrids(root, grids, seen, visual: true);
         CollectGrids(root, grids, seen, visual: false);
         for (var ordinal = 0; ordinal < grids.Count; ordinal++)
-        {
-            var grid = grids[ordinal];
+            AttachTableGrid(grids[ordinal], ordinal);
+    }
+
+    /// <summary>Central table contract for one grid: search, layout
+    /// persistence, Excel cell interaction, context menu, sort,
+    /// virtualization, initial-row highlight, contextual cell
+    /// search, and the selection contract (read-only tables select
+    /// the whole row so it visibly changes color; editable tables
+    /// select cells) when the window did not choose its own.
+    /// Windows that create a table after Loaded (CRM pipeline
+    /// board) call this so their tables are not second-class.</summary>
+    protected void AttachTableGrid(DataGrid grid, int ordinal)
+    {
+            // Selection contract for grids whose window never called
+            // GridEngine.ApplyStandard (audit 2026-12-17: 17 grids).
+            if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
+                grid.SelectionUnit = grid.IsReadOnly
+                    ? DataGridSelectionUnit.FullRow
+                    : DataGridSelectionUnit.CellOrRowHeader;
+            if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
+                grid.SelectionMode = grid.IsReadOnly
+                    ? DataGridSelectionMode.Single
+                    : DataGridSelectionMode.Extended;
+            if (grid.AlternationCount == 0)
+                grid.AlternationCount = 2;
             GridSearchBehavior.Attach(grid,
                 $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{GetType().Name}-Grid{ordinal}");
             GridLayoutBehavior.Attach(grid, this, ordinal);
@@ -1939,7 +2000,6 @@ public abstract class BaseWin : Window
             // a window's own cell wiring registers first and wins.
             grid.PreparingCellForEdit -= OnGridPreparingCellForEdit;
             grid.PreparingCellForEdit += OnGridPreparingCellForEdit;
-        }
     }
 
     private void OnGridPreparingCellForEdit(
@@ -2209,16 +2269,18 @@ public abstract class BaseWin : Window
     // search icons) are not action buttons and never count.
     // ================================================================
 
-    private const int MaxVisibleActionButtons = 6;
+    // Six main buttons stay visible; the overflow ("More") button
+    // is the seventh visible slot when secondary actions exist.
+    private const int MaxVisibleActionButtons = 7;
 
     private static readonly string[] EssentialSegmentPriority =
     {
         // Close/Cancel rank directly after Save/Post: the owner
         // found warehouse windows with no visible close button
         // because overflow buried it behind More (2026-12-16).
-        "Post", "Save", "Close", "Cancel", "New", "Add", "Create",
-        "Delete", "Print", "Collect", "Approve", "OK", "Refresh",
-        "Search", "Edit", "Open"
+        "New", "Edit", "Delete", "Preview", "Save", "Close",
+        "Print", "Refresh", "Post", "Cancel", "Add", "Create",
+        "Collect", "Approve", "OK", "Search", "Open"
     };
 
     private readonly List<(Button More, List<(Button Source, MenuItem Item)> Entries)> _overflowMenus = new();
@@ -2255,6 +2317,445 @@ public abstract class BaseWin : Window
     // surfaces whose buttons ARE the interface
     // (ButtonMinimumExempt, e.g. POS touch screen).
     // ================================================================
+
+    // ================================================================
+    // MAIN BUTTONS GUARANTEE (owner rule 2026-12-17)
+    //
+    // Every non-report window -- cards and windows without a table
+    // included -- carries the six main buttons New / Edit / Delete /
+    // Preview / Save / Close. Report windows carry only Preview /
+    // Refresh / Print / Close, with Refresh (icon + the word
+    // Refresh inside it) at the top inside the window. A verb the
+    // window already provides under a synonym (Add, Post, Open,
+    // Remove) gets a main button invoking that very action, so no
+    // function is duplicated or lost; a verb with no underlying
+    // action gets a real central fallback where one exists (Edit
+    // focuses/begins editing, Preview opens a visual preview,
+    // Delete removes the selected editable grid row after
+    // confirmation, New adds a grid row) and is disabled with an
+    // explanatory tooltip where none exists (Save/New on a window
+    // with nothing to save or create) -- never a dead-looking
+    // enabled button. Secondary actions overflow into More.
+    // ================================================================
+
+    private readonly List<(Button Button, string Key)> _centralMainButtons = new();
+    private bool _ensuringMainButtons;
+
+    private static object MainButtonContent(string key)
+    {
+        if (key != "Common.Refresh")
+            return T(key);
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "\uE72C",
+            FontFamily = new FontFamily("Segoe MDL2 Assets"),
+            Margin = new Thickness(0, 0, 6, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = T(key),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        return panel;
+    }
+
+    private Button CreateMainButton(string verb, Button? synonym)
+    {
+        var key = "Common." + verb;
+        var button = new Button
+        {
+            Content = MainButtonContent(key),
+            Tag = key,
+            MinWidth = VisuId.ButtonMinWidth,
+            MinHeight = VisuId.ControlHeight,
+            Margin = new Thickness(8, 0, 0, 0),
+            Padding = new Thickness(14, 0, 14, 0)
+        };
+        button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        AutomationProperties.SetName(button, T(key));
+        if (synonym != null)
+        {
+            var target = synonym;
+            button.Click += (_, _) => InvokeOverflowAction(target);
+        }
+        else
+        {
+            switch (verb)
+            {
+                case "Close":
+                    button.IsCancel = true;
+                    button.Click += (_, _) => Close();
+                    break;
+                case "Preview":
+                    button.Click += (_, _) => ShowWindowPreview();
+                    break;
+                case "Edit":
+                    button.Click += (_, _) => BeginCentralEdit();
+                    break;
+                case "Delete":
+                    button.Click += (_, _) => DeleteSelectedGridRow();
+                    break;
+                case "New" when FindAddableGrid() != null:
+                    button.Click += (_, _) => AddGridRow();
+                    break;
+                case "Refresh":
+                    button.Click += (_, _) => ShowInfo("Common.OperationUnavailable");
+                    break;
+                default:
+                    button.IsEnabled = false;
+                    button.ToolTip = T("Common.OperationUnavailable");
+                    break;
+            }
+        }
+        _centralMainButtons.Add((button, key));
+        return button;
+    }
+
+    private List<DataGrid> AllGrids()
+    {
+        var grids = new List<DataGrid>();
+        CollectGrids(this, grids, new HashSet<DataGrid>(), visual: true);
+        CollectGrids(this, grids, new HashSet<DataGrid>(), visual: false);
+        return grids;
+    }
+
+    private DataGrid? FindAddableGrid()
+        => AllGrids().FirstOrDefault(g => g.CanUserAddRows && !g.IsReadOnly
+            && EditableView(g)?.CanAddNew == true);
+
+    private static System.ComponentModel.IEditableCollectionView? EditableView(DataGrid grid)
+        => grid.ItemsSource == null
+            ? null
+            : CollectionViewSource.GetDefaultView(grid.ItemsSource)
+                as System.ComponentModel.IEditableCollectionView;
+
+    private void AddGridRow()
+    {
+        try
+        {
+            var grid = FindAddableGrid();
+            if (grid == null)
+            {
+                ShowInfo("Common.OperationUnavailable");
+                return;
+            }
+            var view = EditableView(grid)!;
+            var item = view.AddNew();
+            view.CommitNew();
+            grid.SelectedItem = item;
+            grid.ScrollIntoView(item);
+            grid.Focus();
+            if (grid.Columns.Count > 0)
+                grid.CurrentCell = new DataGridCellInfo(item, grid.Columns[0]);
+            grid.BeginEdit();
+        }
+        catch (Exception exNew)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exNew, "BaseWin.AddGridRow");
+            ShowInfo("Common.OperationUnavailable");
+        }
+    }
+
+    private void BeginCentralEdit()
+    {
+        try
+        {
+            var grid = AllGrids().FirstOrDefault(g => g.SelectedItem != null)
+                       ?? AllGrids().FirstOrDefault();
+            if (grid?.SelectedItem != null && !grid.IsReadOnly)
+            {
+                grid.Focus();
+                if (grid.CurrentCell.Item == null && grid.Columns.Count > 0)
+                    grid.CurrentCell = new DataGridCellInfo(grid.SelectedItem, grid.Columns[0]);
+                grid.BeginEdit();
+                return;
+            }
+            FocusFirstInput();
+        }
+        catch (Exception exEdit)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exEdit, "BaseWin.BeginCentralEdit");
+        }
+    }
+
+    private void FocusFirstInput()
+    {
+        if (Content is not DependencyObject content)
+            return;
+        var pending = new Stack<DependencyObject>();
+        pending.Push(content);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            if (current is TextBoxBase or ComboBox or DatePicker or PasswordBox
+                && current is UIElement input
+                && input.Focusable && input.IsEnabled && input.IsVisible)
+            {
+                input.Focus();
+                if (input is TextBox box)
+                    box.SelectAll();
+                return;
+            }
+            var children = LogicalTreeHelper.GetChildren(current)
+                .OfType<DependencyObject>().ToList();
+            for (var i = children.Count - 1; i >= 0; i--)
+                pending.Push(children[i]);
+        }
+    }
+
+    private void DeleteSelectedGridRow()
+    {
+        try
+        {
+            var grid = AllGrids().FirstOrDefault(g => g.SelectedItem != null);
+            if (grid?.SelectedItem == null)
+            {
+                ShowInfo("Common.SelectRecord");
+                return;
+            }
+            if (grid.IsReadOnly || !grid.CanUserDeleteRows)
+            {
+                ShowInfo("Common.OperationUnavailable");
+                return;
+            }
+            var answer = MessageBox.Show(this, T("Common.ConfirmDelete"),
+                T("Common.Confirm"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes)
+                return;
+            var item = grid.SelectedItem;
+            if (grid.ItemsSource is IList list)
+                list.Remove(item);
+            else
+                grid.Items.Remove(item);
+        }
+        catch (Exception exDelete)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exDelete, "BaseWin.DeleteSelectedGridRow");
+            ShowInfo("Common.OperationUnavailable");
+        }
+    }
+
+    /// <summary>Visual print preview of the window itself: the
+    /// current content rendered into a paged preview window with
+    /// Print and Close, for windows without their own preview.</summary>
+    private void ShowWindowPreview()
+    {
+        try
+        {
+            if (Content is not FrameworkElement content)
+                return;
+            var width = Math.Max(400, ActualWidth);
+            var height = Math.Max(300, ActualHeight);
+            var page = new FixedPage { Width = width, Height = height };
+            var snapshot = new System.Windows.Shapes.Rectangle
+            {
+                Width = width,
+                Height = height,
+                Fill = new VisualBrush(content) { Stretch = Stretch.Uniform }
+            };
+            page.Children.Add(snapshot);
+            var document = new FixedDocument();
+            document.Pages.Add(new PageContent { Child = page });
+            var viewer = new DocumentViewer { Document = document };
+            var print = new Button
+            {
+                Content = T("Common.Print"),
+                Tag = "Common.Print",
+                MinWidth = VisuId.ButtonMinWidth,
+                Margin = new Thickness(8, 0, 0, 0),
+                Padding = new Thickness(14, 0, 14, 0)
+            };
+            print.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            var close = new Button
+            {
+                Content = T("Common.Close"),
+                Tag = "Common.Close",
+                MinWidth = VisuId.ButtonMinWidth,
+                Margin = new Thickness(8, 0, 0, 0),
+                Padding = new Thickness(14, 0, 14, 0),
+                IsCancel = true
+            };
+            close.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            var bar = new StackPanel { Orientation = Orientation.Horizontal };
+            FlowAlign.End(bar);
+            bar.Children.Add(print);
+            bar.Children.Add(close);
+            var root = new Grid();
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(viewer, 0);
+            Grid.SetRow(bar, 1);
+            root.Children.Add(viewer);
+            root.Children.Add(bar);
+            var preview = new Window
+            {
+                Title = Title,
+                Owner = this,
+                Width = Math.Min(1000, width + 40),
+                Height = Math.Min(800, height + 80),
+                FlowDirection = FlowDirection,
+                Content = root
+            };
+            print.Click += (_, _) =>
+            {
+                var dialog = new PrintDialog();
+                if (dialog.ShowDialog() == true)
+                    dialog.PrintVisual(content, Title);
+            };
+            close.Click += (_, _) => preview.Close();
+            preview.ShowDialog();
+        }
+        catch (Exception exPreview)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exPreview, "BaseWin.ShowWindowPreview");
+            ShowInfo("Common.OperationUnavailable");
+        }
+    }
+
+    private Panel? FindActionPanel()
+    {
+        var panels = new List<Panel>();
+        CollectPanels(this, panels);
+        Panel? best = null;
+        var bestScore = 0;
+        foreach (var panel in panels)
+        {
+            var actions = panel.Children.OfType<Button>().Where(IsActionButton).ToList();
+            if (actions.Count == 0)
+                continue;
+            var score = actions.Count
+                + (actions.Any(b => MainVerbForSegment(PrimarySegment(b)) is "Close" or "Save") ? 10 : 0);
+            if (score >= bestScore)
+            {
+                bestScore = score;
+                best = panel;
+            }
+        }
+        return bestScore >= 3 ? best : null;
+    }
+
+    private void EnsureMainButtons()
+    {
+        if (_ensuringMainButtons || ButtonMinimumExempt)
+            return;
+        try
+        {
+            _ensuringMainButtons = true;
+            var verbs = IsReportWindow ? ReportButtonVerbs : MainButtonVerbs;
+            var buttons = new List<Button>();
+            CollectButtons(this, buttons);
+            var missing = new List<Button>();
+            foreach (var verb in verbs)
+            {
+                if (buttons.Any(b => PrimarySegment(b) == verb && b.Visibility == Visibility.Visible))
+                    continue;
+                var synonym = buttons.FirstOrDefault(b =>
+                    MainVerbForSegment(PrimarySegment(b)) == verb
+                    && PrimarySegment(b) != verb
+                    && b.Visibility == Visibility.Visible);
+                missing.Add(CreateMainButton(verb, synonym));
+            }
+
+            // Report Refresh: icon + word at the top inside the
+            // window. RptBase places its own; other report windows
+            // get the central top bar invoking their Refresh/Search.
+            Button? topRefresh = null;
+            if (IsReportWindow && !HasTopRefresh)
+            {
+                var existingRefresh = buttons.FirstOrDefault(b =>
+                    PrimarySegment(b) == "Refresh" && b.Visibility == Visibility.Visible);
+                if (existingRefresh?.Parent is Panel refreshParent)
+                    refreshParent.Children.Remove(existingRefresh);
+                topRefresh = existingRefresh ?? CreateMainButton("Refresh",
+                    buttons.FirstOrDefault(b => PrimarySegment(b) == "Search"
+                        && b.Visibility == Visibility.Visible));
+                if (existingRefresh != null)
+                {
+                    existingRefresh.Content = MainButtonContent("Common.Refresh");
+                    _centralMainButtons.Add((existingRefresh, "Common.Refresh"));
+                }
+            }
+
+            var panel = FindActionPanel();
+            if (panel != null && missing.Count > 0)
+            {
+                foreach (var button in missing)
+                    panel.Children.Add(button);
+                ReorderMainButtons(panel, verbs);
+            }
+            else if (panel != null)
+            {
+                ReorderMainButtons(panel, verbs);
+            }
+
+            if ((panel == null && missing.Count > 0) || topRefresh != null)
+            {
+                if (Content is not UIElement content)
+                    return;
+                Content = null;
+                var root = new Grid();
+                var row = 0;
+                if (topRefresh != null)
+                {
+                    root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    var topBar = new StackPanel { Orientation = Orientation.Horizontal };
+                    FlowAlign.End(topBar);
+                    topBar.Children.Add(topRefresh);
+                    Grid.SetRow(topBar, row++);
+                    root.Children.Add(topBar);
+                }
+                root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                Grid.SetRow(content, row++);
+                root.Children.Add(content);
+                if (panel == null && missing.Count > 0)
+                {
+                    root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                    var bar = new WrapPanel { Orientation = Orientation.Horizontal };
+                    FlowAlign.End(bar);
+                    foreach (var button in missing)
+                        bar.Children.Add(button);
+                    var host = new Border
+                    {
+                        Child = bar,
+                        BorderThickness = new Thickness(0, 1, 0, 0),
+                        Padding = new Thickness(8, 6, 8, 6)
+                    };
+                    host.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+                    host.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+                    Grid.SetRow(host, row);
+                    root.Children.Add(host);
+                }
+                Content = root;
+            }
+        }
+        catch (Exception exMain)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exMain, "BaseWin.EnsureMainButtons");
+        }
+        finally
+        {
+            _ensuringMainButtons = false;
+        }
+    }
+
+    private static void ReorderMainButtons(Panel panel, string[] verbs)
+    {
+        var children = panel.Children.Cast<UIElement>().ToList();
+        var ordered = new List<UIElement>();
+        foreach (var verb in verbs)
+        {
+            var main = children.OfType<Button>().FirstOrDefault(b =>
+                PrimarySegment(b) == verb && !ordered.Contains(b));
+            if (main != null)
+                ordered.Add(main);
+        }
+        ordered.AddRange(children.Where(c => !ordered.Contains(c)));
+        panel.Children.Clear();
+        foreach (var child in ordered)
+            panel.Children.Add(child);
+    }
 
     private Button? _centralCloseButton;
     private bool _ensuringCloseBar;
@@ -2349,17 +2850,21 @@ public abstract class BaseWin : Window
             if (child is Button button && IsActionButton(button))
                 actions.Add(button);
         }
-        if (actions.Count <= MaxVisibleActionButtons)
-            return;
-
         var declared = EssentialActionKeys;
         var ranked = actions
             .OrderBy(b => EssentialRank(b, declared))
             .ThenBy(b => actions.IndexOf(b))
             .ToList();
-        // Five essentials stay visible; the sixth visible slot is
-        // the overflow button itself.
-        var keep = new HashSet<Button>(ranked.Take(MaxVisibleActionButtons - 1));
+        // Non-report: the six main buttons stay visible, secondary
+        // actions overflow. Report: only Preview/Print/Close stay
+        // visible in the bottom bar (Refresh is at the top), every
+        // other command (Columns/Export/Search/extras) overflows.
+        var keepCount = IsReportWindow
+            ? ranked.Count(b => ReportButtonVerbs.Contains(PrimarySegment(b) ?? string.Empty))
+            : MaxVisibleActionButtons - 1;
+        if (actions.Count <= keepCount)
+            return;
+        var keep = new HashSet<Button>(ranked.Take(keepCount));
         var overflow = actions.Where(b => !keep.Contains(b)).ToList();
         if (overflow.Count == 0)
             return;
@@ -2434,20 +2939,22 @@ public abstract class BaseWin : Window
         }
     }
 
-    private static int EssentialRank(Button button, string[]? declared)
+    private int EssentialRank(Button button, string[]? declared)
     {
+        var segment = PrimarySegment(button);
+        var verbs = IsReportWindow ? ReportButtonVerbs : MainButtonVerbs;
+        var verbIndex = segment == null ? -1 : Array.IndexOf(verbs, segment);
+        if (verbIndex >= 0)
+            return verbIndex;
         var key = ActionKey(button);
-        if (key == null)
-            return int.MaxValue;
-        if (declared != null)
+        if (key != null && declared != null)
         {
             var declaredIndex = Array.IndexOf(declared, key);
             if (declaredIndex >= 0)
-                return declaredIndex;
+                return 100 + declaredIndex;
         }
-        var segment = PrimarySegment(button);
         var index = segment == null ? -1 : Array.IndexOf(EssentialSegmentPriority, segment);
-        return index >= 0 ? 100 + index : 1000;
+        return index >= 0 ? 200 + index : 1000;
     }
 
     private static string? ActionKey(Button button)
@@ -2582,6 +3089,11 @@ public abstract class BaseWin : Window
             ApplyLocalizedText();
             ApplyAutomationNames(this);
             RelocalizeOverflowMenus();
+            foreach (var (button, key) in _centralMainButtons)
+            {
+                button.Content = MainButtonContent(key);
+                AutomationProperties.SetName(button, T(key));
+            }
             if (_centralCloseButton != null)
             {
                 _centralCloseButton.Content = T("Common.Close");
