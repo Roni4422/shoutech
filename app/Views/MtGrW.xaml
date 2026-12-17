@@ -124,12 +124,12 @@
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBlock x:Name="LblOfferFrom" Width="78" VerticalAlignment="Center"/>
                                 <DatePicker x:Name="DpOfferFrom" Width="90"/>
-                                <TextBox x:Name="TxtOfferFromTime" Width="50" Margin="3,0,0,0" ToolTip="Start time HH:mm:ss" VerticalContentAlignment="Center"/>
+                                <TextBox x:Name="TxtOfferFromTime" Width="76" Margin="3,0,0,0" ToolTip="Start time HH:mm:ss" VerticalContentAlignment="Center"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBlock x:Name="LblOfferTo" Width="78" VerticalAlignment="Center"/>
                                 <DatePicker x:Name="DpOfferTo" Width="112"/>
-                                <TextBox x:Name="TxtOfferToTime" Width="72" Margin="3,0,0,0" ToolTip="End time HH:mm:ss" VerticalContentAlignment="Center"/>
+                                <TextBox x:Name="TxtOfferToTime" Width="76" Margin="3,0,0,0" ToolTip="End time HH:mm:ss" VerticalContentAlignment="Center"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBlock x:Name="LblPriority" Width="78" VerticalAlignment="Center"/>
