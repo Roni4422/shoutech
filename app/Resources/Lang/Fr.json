@@ -1,5 +1,9 @@
 {
-  "Pricing": {
+    "Status": {
+    "CurrentTime": "Heure actuelle",
+    "OperationTime": "Heure de l’opération"
+  },
+"Pricing": {
     "Resolved": "Prix {0} depuis {1}",
     "OverrideConfirm": "Comptabiliser quand même avec une dérogation de prix ? La dérogation sera enregistrée."
   },
