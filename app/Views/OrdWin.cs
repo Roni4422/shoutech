@@ -593,10 +593,13 @@ public sealed class OrdWin : BaseWin, IWindowMode
             line.MaterialId = null;
         if (found is { } material)
         {
+            // Changing the material refills the row from DB; the old
+            // description/unit/price must not stay stale.
+            var changed = line.MaterialId != material.Id;
             line.MaterialId = material.Id;
-            if (string.IsNullOrWhiteSpace(line.Description)) line.Description = material.Name;
-            if (line.UnitPrice <= 0m) line.UnitPrice = material.Price;
-            if (string.IsNullOrWhiteSpace(line.Unit) || line.Unit == "PCS") line.Unit = string.IsNullOrWhiteSpace(material.Unit) ? line.Unit : material.Unit;
+            if (changed || string.IsNullOrWhiteSpace(line.Description)) line.Description = material.Name;
+            if (changed || line.UnitPrice <= 0m) line.UnitPrice = material.Price;
+            if (changed || string.IsNullOrWhiteSpace(line.Unit) || line.Unit == "PCS") line.Unit = string.IsNullOrWhiteSpace(material.Unit) ? line.Unit : material.Unit;
             // Tax resolves inside the document's tax system: the
             // material's code/rate in that system, never a foreign rate.
             if (match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial })
