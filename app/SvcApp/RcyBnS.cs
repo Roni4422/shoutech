@@ -62,6 +62,8 @@ public static class RecycleBinSvc
     // probe result via InvalidateAuditCache below.
     private static readonly System.Collections.Generic.HashSet<string>
         AuditInitializedFor = new(StringComparer.Ordinal);
+    private static readonly System.Collections.Generic.Dictionary<string, int>
+        AuditTriggerCountFor = new(StringComparer.Ordinal);
     private static readonly System.Threading.SemaphoreSlim AuditGate = new(1, 1);
 
     /// <summary>Forget cached audit initialization (call after a
@@ -69,7 +71,10 @@ public static class RecycleBinSvc
     public static void InvalidateAuditCache()
     {
         lock (AuditInitializedFor)
+        {
             AuditInitializedFor.Clear();
+            AuditTriggerCountFor.Clear();
+        }
     }
 
     /// <summary>Issues from the most recent ListAsync: tables whose
@@ -198,27 +203,35 @@ public static class RecycleBinSvc
         CancellationToken cancellationToken = default)
     {
         var key = DatabaseRuntime.GetConnectionString() ?? string.Empty;
-        lock (AuditInitializedFor)
-        {
-            if (AuditInitializedFor.Contains(key))
-                return;
-        }
-
         await AuditGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            await using var connection = CreateConnection();
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+            // Fast path only while the installed trigger count still
+            // matches what the last full pass left behind: a dropped
+            // (or added) audit trigger changes the count and forces
+            // the diff-only ensure below to self-heal, instead of
+            // the old blind cache hiding the loss for the process.
+            var installed = await CountAuditTriggersAsync(connection, cancellationToken)
+                .ConfigureAwait(false);
             lock (AuditInitializedFor)
             {
-                if (AuditInitializedFor.Contains(key))
+                if (installed > 0
+                    && AuditTriggerCountFor.TryGetValue(key, out var known)
+                    && known == installed)
                     return;
             }
 
-            await using var connection = CreateConnection();
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             await EnsureDeletionAuditTableAsync(connection, cancellationToken).ConfigureAwait(false);
-
+            var after = await CountAuditTriggersAsync(connection, cancellationToken)
+                .ConfigureAwait(false);
             lock (AuditInitializedFor)
+            {
                 AuditInitializedFor.Add(key);
+                AuditTriggerCountFor[key] = after;
+            }
         }
         finally
         {
@@ -737,6 +750,18 @@ public static class RecycleBinSvc
         AddParameter(command, "@reason", (object?)reason ?? DBNull.Value);
         AddParameter(command, "@snapshot", (object?)recordSnapshot ?? DBNull.Value);
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<int> CountAuditTriggersAsync(
+        DbConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = connection is NpgsqlConnection
+            ? "SELECT COUNT(*) FROM pg_trigger WHERE tgname LIKE 'trg_audit_%' AND NOT tgisinternal;"
+            : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'trg_audit_%';";
+        return Convert.ToInt32(
+            await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
+            CultureInfo.InvariantCulture);
     }
 
     private static async Task EnsureDeletionAuditTableAsync(DbConnection connection, CancellationToken cancellationToken)

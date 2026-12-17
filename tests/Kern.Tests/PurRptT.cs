@@ -178,6 +178,7 @@ public sealed class PurchaseReportCatalogTests
         public required string DbPath { get; init; }
         public void Dispose()
         {
+            AppHost.Permissions.Clear();
             AppState.ClearCompany();
             SqliteConnection.ClearAllPools();
             Directory.Delete(Root, recursive: true);
@@ -203,6 +204,9 @@ public sealed class PurchaseReportCatalogTests
         settings.Database ??= new DatabaseSettings();
         settings.Database.DefaultProvider = "SQLite";
         AppState.SetCompany(CompanyCode, "P1 Test Co", "P1 Test Co");
+        // GRNI closing is permission-gated; grant explicitly instead
+        // of inheriting another test's leaked session.
+        AppHost.Permissions.GrantAllCatalogPermissions("accountant");
 
         void Exec(string sql)
         {

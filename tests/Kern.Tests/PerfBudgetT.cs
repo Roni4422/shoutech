@@ -59,7 +59,10 @@ public sealed class PerfBudgetT
         {
             var rel = Path.GetRelativePath(root, file).Replace('\\', '/');
             var parts = rel.Split('/');
-            if (parts.Any(p => p is ".git" or "bin" or "obj" or ".vs" or "ShouTech.ERP.Com"))
+            // "build" is the CI cmake tree (build/sec), TestResults
+            // the trx output: generated, never tracked source.
+            if (parts.Any(p => p is ".git" or "bin" or "obj" or ".vs" or "build"
+                    or "TestResults" or "ShouTech.ERP.Com"))
                 continue;
             if (rel.EndsWith("_wpftmp.csproj", StringComparison.OrdinalIgnoreCase))
                 continue;

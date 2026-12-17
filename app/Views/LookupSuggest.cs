@@ -582,8 +582,9 @@ internal static class ContextualFieldClassifier
             || Ends("CustomerAdvance") || Ends("ShowParty"))
             return null;
 
-        // Account: *Account / *AccountLink store the account code.
-        if (Ends("Account") || Ends("AccountLink"))
+        // Account: *Account / *AccountLink / *AccountCode store the
+        // account code (schedule cells bind AccountCode).
+        if (Ends("Account") || Ends("AccountLink") || Ends("AccountCode"))
             return new(CtxKind.Account, CtxValue.Code);
 
         foreach (var (token, kind) in new[]

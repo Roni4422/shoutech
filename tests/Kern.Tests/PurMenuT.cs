@@ -55,8 +55,14 @@ public sealed class PurMenuT
                  })
         {
             var text = View(file);
-            Assert.Contains("Common.Close", text);
-            Assert.Contains("Dock.Bottom", text);
+            // Close label may be the common key or the window's own
+            // *.Close key; the bar may dock explicitly or come from
+            // the central F2Ui.BottomBar helper (itself bottom-docked).
+            Assert.True(text.Contains(".Close\"", StringComparison.Ordinal), file);
+            Assert.True(
+                text.Contains("Dock.Bottom", StringComparison.Ordinal)
+                || text.Contains("BottomBar(", StringComparison.Ordinal), file);
+            Assert.Contains("Close();", text);
         }
 
         Assert.Contains("_invoiceNo.PreviewKeyDown", View("PurRtW.cs"));

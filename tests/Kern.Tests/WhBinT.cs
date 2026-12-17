@@ -27,6 +27,9 @@ public sealed class WhBinT : IDisposable
     public WhBinT()
     {
         Exec("""
+            CREATE TABLE companies (
+                company_id TEXT PRIMARY KEY, company_code TEXT NOT NULL);
+            INSERT INTO companies VALUES ('11111111-1111-1111-1111-111111111111', 'C1');
             CREATE TABLE warehouses (
                 warehouse_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
                 warehouse_code INTEGER NOT NULL DEFAULT 0, warehouse_name_ar TEXT NOT NULL DEFAULT '',
