@@ -17,6 +17,12 @@ MatCard's Material Group picker searches group names and codes only. Invoices
 apply group rules to the materials explicitly linked through membership; a
 group selection must never change a material's category.
 
+The Material Groups window now hosts both the selected-material list and the
+campaign-condition editor. A campaign is saved with its group; its title,
+offer type, conditions, start date/time, and end date/time are maintained
+together. Start is inclusive and end is exclusive. A new campaign is enabled
+by default and remains inactive outside its configured interval.
+
 ## Current promotion types
 
 - **Group discount:** a percentage discount on qualifying material lines.
