@@ -259,6 +259,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var root = new Grid { Margin = new Thickness(18) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
@@ -294,11 +295,42 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         Grid.SetColumn(shortcut, 2); headerGrid.Children.Add(shortcut);
         header.Child = headerGrid; Grid.SetRow(header, 0); root.Children.Add(header);
 
+        var commandBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        var barcodeButton = MakeButton(Local("PrintBarcode", "Print barcode"), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var drawerButton = MakeButton(Local("OpenDrawer", "Open cash drawer"), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var customerButton = MakeButton(Local("SelectCustomer", "Select customer"), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var returnButton = MakeButton(TaskCaption(ShouTech.Domain.Entities.PosTaskOperations.PosReturn), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var invoiceButton = MakeButton(Local("BrowseInvoices", "Find POS invoice"), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        foreach (var button in new[] { barcodeButton, drawerButton, customerButton, returnButton, invoiceButton })
+            button.Margin = new Thickness(0, 0, 6, 0);
+        barcodeButton.Click += (_, _) => new BarWin { Owner = this }.ShowDialog();
+        drawerButton.Click += (_, _) =>
+        {
+            var opened = CashDrawerService.TryOpenDrawer(out var message);
+            SetStatus(message, !opened);
+        };
+        customerButton.Click += (_, _) => ContextSearch.Party(
+            this,
+            ShouTech.Domain.Entities.PartyKinds.Customer,
+            _customerCode.Text,
+            party =>
+            {
+                _customerCode.Text = party.Code;
+                ResolveCustomer();
+                PublishInfoSelection();
+            });
+        returnButton.Click += (_, _) => OpenReturn();
+        invoiceButton.Click += (_, _) => new PosInvoiceLookupWin { Owner = this }.ShowDialog();
+        Grid.SetRow(commandBar, 1);
+        foreach (var button in new[] { barcodeButton, drawerButton, customerButton, returnButton, invoiceButton })
+            commandBar.Children.Add(button);
+        root.Children.Add(commandBar);
+
         // Touch product strip (Build POS 066): product buttons built
         // from the materials' own data; shown for browsing and for
         // name-search results, hidden while scanning.
         _productCard.Child = new ScrollViewer { Content = _productStrip, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        Grid.SetRow(_productCard, 1); root.Children.Add(_productCard);
+        Grid.SetRow(_productCard, 2); root.Children.Add(_productCard);
 
         // Main work area: fast editable cart on the left, always-visible totals on the right.
         var body = new Grid();
@@ -484,7 +516,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         Grid.SetRow(_actionsPanel, 3); summaryLayout.Children.Add(_actionsPanel);
         summary.Child = new ScrollViewer { Content = summaryLayout, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }; Grid.SetColumn(summary, 1); body.Children.Add(summary); // Step 12: rail scrolls at small heights instead of clipping the checkout actions
 
-        Grid.SetRow(body, 2); root.Children.Add(body);
+        Grid.SetRow(body, 3); root.Children.Add(body);
 
         var statusBar = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 12, 0, 0) };
         var statusGrid = new Grid();
@@ -496,7 +528,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         Grid.SetColumn(_statusCompany, 1); statusGrid.Children.Add(_statusCompany);
         Grid.SetColumn(_statusDatabase, 2); statusGrid.Children.Add(_statusDatabase);
         Grid.SetColumn(_statusClock, 3); statusGrid.Children.Add(_statusClock);
-        statusBar.Child = statusGrid; Grid.SetRow(statusBar, 3); root.Children.Add(statusBar);
+        statusBar.Child = statusGrid; Grid.SetRow(statusBar, 4); root.Children.Add(statusBar);
         Content = root;
         UpdateTotals();
         ApplyLocalizedText();
