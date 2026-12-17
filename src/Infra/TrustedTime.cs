@@ -336,8 +336,7 @@ public sealed class TrustedTimeService
             _persistedCheckpointUtc = checkpoint.LastTrustedUtc;
             _checkpointStatus = "Encrypted checkpoint saved with Windows DPAPI (CurrentUser).";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-            or CryptographicException or JsonException or PlatformNotSupportedException)
+        catch (Exception ex)
         {
             _checkpointStatus = $"Checkpoint save failed: {ex.GetType().Name}.";
             try
@@ -381,8 +380,7 @@ public sealed class TrustedTimeService
             _lastAcceptedSources = checkpoint.Sources;
             _checkpointStatus = "Encrypted historical checkpoint loaded; it is not a current clock after restart.";
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
-            or CryptographicException or JsonException or PlatformNotSupportedException)
+        catch (Exception ex)
         {
             _checkpointStatus = $"Persisted checkpoint unavailable: {ex.GetType().Name}.";
             _persistedCheckpointUtc = null;
