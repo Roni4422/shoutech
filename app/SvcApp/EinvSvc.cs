@@ -374,6 +374,13 @@ public static class EinvSvc
         // under the KSA pack e-invoices as Saudi, under the UAE pack
         // as UAE; the company configuration is the fallback.
         var country = ResolveCountryForDoc(doc, config);
+        // Only Saudi Fatoora and UAE Peppol generation exist. A
+        // company configured for another Gulf country (Bahrain,
+        // Kuwait, Qatar, Oman) must never fall through to a Saudi
+        // document: each country has its own system and dates.
+        if (country is not ("SA" or "AE"))
+            throw new AppError(ErrorCodes.EinvoiceNotConfigured,
+                "E-invoicing is not configured for this company.");
         var requiredCurrency = country == "AE" ? "AED" : "SAR";
         if (!string.Equals(doc.CurrencyCode, requiredCurrency, StringComparison.OrdinalIgnoreCase))
             throw new AppError(ErrorCodes.EinvoiceCurrencyUnsupported,

@@ -4992,7 +4992,9 @@
     "WithholdingAccount": "Withholding payable account",
     "WithholdingThreshold": "Threshold (0 = none)",
     "WithholdingThresholdMode": "Threshold mode",
-    "Program": "Tax program"
+    "Program": "Tax program",
+    "LawProfile": "Country law profile",
+    "LawProfileNoVat": "VAT not in force - no VAT rate may be charged."
   },
   "TaxReport": {
     "Title": "Tax Period Report",

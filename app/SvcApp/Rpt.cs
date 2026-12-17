@@ -4773,3 +4773,102 @@ public static class RptQuery
         return connection;
     }
 }
+
+/// <summary>
+/// Kuwait Qayd XBRL readiness: builds a well-formed XBRL instance
+/// from the existing balance-sheet and income-statement report rows,
+/// tagged with IFRS Taxonomy concepts, for filing audited financial
+/// statements through qayd.moci.gov.kw (optional during 2026,
+/// mandatory for all legal entities from 2027-01-01). Qayd is a
+/// Ministry of Commerce and Industry financial-statement filing
+/// duty, separate from taxation. The official Qayd taxonomy
+/// version and template rules are published on the portal; the
+/// generated instance must be validated there (or against the
+/// official template) before submission, and figures must match
+/// the audited statements exactly.
+/// </summary>
+public static class QaydXbrl
+{
+    public sealed record Result(string Xml, IReadOnlyList<string> Issues);
+
+    public static Result Build(
+        string commercialRegistration,
+        string currencyCode,
+        DateTime periodFrom,
+        DateTime periodTo,
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> balanceSheetRows,
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> incomeStatementRows)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(commercialRegistration);
+        ArgumentException.ThrowIfNullOrWhiteSpace(currencyCode);
+        ArgumentNullException.ThrowIfNull(balanceSheetRows);
+        ArgumentNullException.ThrowIfNull(incomeStatementRows);
+        ArgumentOutOfRangeException.ThrowIfLessThan(periodTo, periodFrom);
+
+        var issues = new List<string>();
+        decimal Sum(IReadOnlyList<IReadOnlyDictionary<string, object?>> rows, string type) =>
+            rows.Where(r => string.Equals(Text(r, "Type"), type, StringComparison.OrdinalIgnoreCase))
+                .Sum(r => Amount(r));
+
+        var assets = Sum(balanceSheetRows, "ASSET");
+        var liabilities = Sum(balanceSheetRows, "LIABILITY");
+        var equity = Sum(balanceSheetRows, "EQUITY");
+        var revenue = Sum(incomeStatementRows, "REVENUE");
+        var expenses = Sum(incomeStatementRows, "EXPENSE");
+        var profit = revenue - expenses;
+
+        // KWD carries three decimals; the filing totals must add up.
+        if (Math.Abs(assets - (liabilities + equity)) > 0.001m)
+            issues.Add("Balance sheet does not balance: assets differ from liabilities plus equity.");
+        if (balanceSheetRows.Count == 0)
+            issues.Add("No balance-sheet rows were supplied.");
+        if (incomeStatementRows.Count == 0)
+            issues.Add("No income-statement rows were supplied.");
+
+        var currency = currencyCode.Trim().ToUpperInvariant();
+        var entity = System.Security.SecurityElement.Escape(commercialRegistration.Trim());
+        string Fact(string concept, string context, decimal value) =>
+            $"  <ifrs-full:{concept} contextRef=\"{context}\" unitRef=\"u-{currency}\" decimals=\"3\">" +
+            value.ToString("0.000", CultureInfo.InvariantCulture) +
+            $"</ifrs-full:{concept}>";
+
+        var xml = string.Join("\n",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+            "<xbrl xmlns=\"http://www.xbrl.org/2003/instance\"",
+            "      xmlns:link=\"http://www.xbrl.org/2003/linkbase\"",
+            "      xmlns:xlink=\"http://www.w3.org/1999/xlink\"",
+            "      xmlns:xbrli=\"http://www.xbrl.org/2003/instance\"",
+            "      xmlns:iso4217=\"http://www.xbrl.org/2003/iso4217\"",
+            "      xmlns:ifrs-full=\"https://xbrl.ifrs.org/taxonomy/2024-03-27/ifrs-full\">",
+            "  <!-- Kuwait Qayd filing readiness instance. Validate against the official Qayd taxonomy/template on qayd.moci.gov.kw before submission. -->",
+            "  <link:schemaRef xlink:type=\"simple\" xlink:href=\"https://xbrl.ifrs.org/taxonomy/2024-03-27/full_ifrs_entry_point_2024-03-27.xsd\"/>",
+            "  <context id=\"ctx-instant\">",
+            $"    <entity><identifier scheme=\"https://qayd.moci.gov.kw\">{entity}</identifier></entity>",
+            $"    <period><instant>{periodTo:yyyy-MM-dd}</instant></period>",
+            "  </context>",
+            "  <context id=\"ctx-duration\">",
+            $"    <entity><identifier scheme=\"https://qayd.moci.gov.kw\">{entity}</identifier></entity>",
+            $"    <period><startDate>{periodFrom:yyyy-MM-dd}</startDate><endDate>{periodTo:yyyy-MM-dd}</endDate></period>",
+            "  </context>",
+            $"  <unit id=\"u-{currency}\"><measure>iso4217:{currency}</measure></unit>",
+            Fact("Assets", "ctx-instant", assets),
+            Fact("Liabilities", "ctx-instant", liabilities),
+            Fact("Equity", "ctx-instant", equity),
+            Fact("EquityAndLiabilities", "ctx-instant", liabilities + equity),
+            Fact("Revenue", "ctx-duration", revenue),
+            Fact("ProfitLoss", "ctx-duration", profit),
+            "</xbrl>",
+            string.Empty);
+        return new Result(xml, issues.AsReadOnly());
+    }
+
+    private static string Text(IReadOnlyDictionary<string, object?> row, string key) =>
+        row.TryGetValue(key, out var value)
+            ? Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+            : string.Empty;
+
+    private static decimal Amount(IReadOnlyDictionary<string, object?> row) =>
+        row.TryGetValue("Amount", out var value) && value is not null and not DBNull
+            ? Convert.ToDecimal(value, CultureInfo.InvariantCulture)
+            : 0m;
+}
