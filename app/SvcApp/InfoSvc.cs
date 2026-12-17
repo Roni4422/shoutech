@@ -253,21 +253,25 @@ public static class InfoSvc
     public static List<string> LoadVisibleKeys(InfoKind kind)
     {
         var saved = WinPref.LoadValue(PrefScope(), "Props." + kind);
+        if (saved is null)
+            return new List<string>(Defaults[kind]);
+        if (saved == "!none!")
+            return new List<string>();
         if (string.IsNullOrWhiteSpace(saved))
             return new List<string>(Defaults[kind]);
         var known = new HashSet<string>(Registry[kind], StringComparer.Ordinal);
-        var keys = saved.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        return saved.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(known.Contains)
             .Distinct(StringComparer.Ordinal)
             .ToList();
-        return keys.Count > 0 ? keys : new List<string>(Defaults[kind]);
     }
 
     public static void SaveVisibleKeys(InfoKind kind, IEnumerable<string> keys)
     {
         var known = new HashSet<string>(Registry[kind], StringComparer.Ordinal);
-        var clean = keys.Where(known.Contains).Distinct(StringComparer.Ordinal);
-        WinPref.SaveValue(PrefScope(), "Props." + kind, string.Join(",", clean));
+        var clean = keys.Where(known.Contains).Distinct(StringComparer.Ordinal).ToList();
+        WinPref.SaveValue(PrefScope(), "Props." + kind,
+            clean.Count == 0 ? "!none!" : string.Join(",", clean));
     }
 
     // ------------------------------------------------------------------
