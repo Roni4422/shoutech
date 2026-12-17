@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6c1eb529451054c25babf44ede1eb39d0430e61a",
+  "generated_from_commit": "8f4de9e1405ae4449b665fb9dd3542bb9c8ca005",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2835,10 +2835,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 104137,
-      "lines": 1751,
-      "sha256": "f848c513133d1adda9c3088d07b694d5c72d1d5388cb0dadfa9166ef7a9bd560",
-      "git_blob": "9753c278e0921e70563193e44996e7a4442b18c1",
+      "bytes": 104313,
+      "lines": 1754,
+      "sha256": "bbdc17eff0df9b2422727825b7bc816f8a3fa66238858d1131b8903f1681f9ca",
+      "git_blob": "9d78157c2a226c0fc8086b1837cb30c52adfe033",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -4367,8 +4367,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 733658,
       "lines": 17115,
-      "sha256": "ae8a2c109424f2cfc97af9b6c00ed2482ab1ab1b16b449561a808487630de267",
-      "git_blob": "67384e776e9ea6444224815b4a847057a77a60ae",
+      "sha256": "1a54eafa82d4037101d3a67a2a31bd06fbbc4cd0f6d0c69d96ad9998d440d248",
+      "git_blob": "30259472abb31e962d7db279c1ba28e3c402cf65",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4377,8 +4377,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "b9ac7ff7b2fb565f5e4003d9e38744dba3203b977683161861c0dcfacd093c79",
-      "git_blob": "1d5fefd2f3eeba217b75c274a7b6aa888271ccee",
+      "sha256": "9398542a24bf60fa1c8862ec992e2bb58a4e1dbe776b36e7d722a4d8648328f0",
+      "git_blob": "342f96b4c750f78eaa5fab80843b53e24a839684",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4387,8 +4387,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 251510,
       "lines": 980,
-      "sha256": "e82740dc5e3bedd571f1dfad46ddcfaad81aa6d00634f754ca6ea678a9e3cf61",
-      "git_blob": "73acd27a298c3c1c7e71060cc3e0708885554a90",
+      "sha256": "d944cd7ad824f5778af5f85b975965ca5c02d1375609d8b8fdbfd12bdf964f15",
+      "git_blob": "723f3ba030dee1eb9f6d9f46bcc0cdb1f3291373",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4397,8 +4397,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403771,
       "lines": 13122,
-      "sha256": "598c2be7c16aeb0e28a633b3a71c9410dae92527d20a1340d4f69661b68c39b4",
-      "git_blob": "0eda8edbbb29092804a520c2c7552dac641effd2",
+      "sha256": "5260126e717bb2056207d2766d34c14d46919ba86420b90cfbd8d920944ef111",
+      "git_blob": "028730f5afaad08541affad70b2f84df606a3b0a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7325,10 +7325,10 @@
     },
     {
       "path": "tests/Kern.Tests/GroupPromotionMathTests.cs",
-      "bytes": 5440,
-      "lines": 128,
-      "sha256": "d3adea8d6c0a2439f76f34c2a985595e047110fdbecd1111df41c6f13a118688",
-      "git_blob": "2216a64813d9dfe96a71c37db00e78898c3cce3d",
+      "bytes": 6271,
+      "lines": 144,
+      "sha256": "34a619d9d028d5b2fa97c966396195e13b31f1a9ef94b176a7a3e9b3a7bfe6bf",
+      "git_blob": "a3cf761f3ea3839136d6447df728686f354a5dc3",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares GroupPromotionMathTests"
