@@ -167,13 +167,9 @@ public sealed class WhWinT
         var navEnd = cat.IndexOf("BtnNavLast", navStart, StringComparison.Ordinal);
         Assert.True(navStart >= 0 && navEnd > navStart, "ClsWin nav bar not found");
         Assert.DoesNotContain("AncestorType", cat.Substring(navStart, navEnd - navStart));
-        Assert.Contains(
-            "ItemsSource=\"{Binding MaterialSuggestions, RelativeSource={RelativeSource AncestorType={x:Type Window}}}\"",
-            cat);
-        Assert.Equal(1, cat.Split("AncestorType={x:Type Window}").Length - 1);
-        Assert.Contains("<Grid Grid.Row=\"1\" Margin=\"0\" ClipToBounds=\"True\">", cat);
-        Assert.Contains("SelectionUnit=\"FullRow\"", cat);
-
+        Assert.DoesNotContain("DgMaterials", cat);
+        Assert.Contains("TreeClasses", cat);
+        Assert.Contains("ClipToBounds=\"True\"", cat);
         // 2 MatGroup: tables tight to the window edge.
         var grp = Read("app", "Views", "MtGrW.xaml");
         Assert.Contains("<Grid Margin=\"0\"", grp);
