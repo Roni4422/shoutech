@@ -620,7 +620,7 @@ public sealed class SalesPriceResolver
         {
             if (!IsDefaultUnit()) return null;
             var currentCost = SalesPriceGuard.GetCurrentCost(
-                connection, transaction, provider, keys, resolvedId);
+                connection, transaction, provider, companyKey, resolvedId);
             return currentCost > 0m ? currentCost : null;
         }
 
