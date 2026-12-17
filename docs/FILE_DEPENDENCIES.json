@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "99ee466414601a944afebc7b8887da106a15a558",
+  "generated_from_commit": "eb6c05a19bc2e69831c1cecbeac8c352073de8b3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -928,7 +928,7 @@
       "bytes": 104384,
       "lines": 2080,
       "sha256": "8be491d147d845b7a7d74b651172ffc40787da8b1cfa49a6c4fce877de332823",
-      "git_blob": "9c0784b918444edad26dd677dbfdc7ab83cf7abf",
+      "git_blob": "8fb40fe8976fb19bac85a2d9dc44a28e196e3703",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -2208,7 +2208,7 @@
       "bytes": 19581,
       "lines": 267,
       "sha256": "edbe118343cb403665f24fb5275ef03f1337bc9bf909eb50cacf72c5ec6e090e",
-      "git_blob": "61cd9e5f220b976853c2d57360e4ec733c9d5553",
+      "git_blob": "dd5a525cac3413bdb2ac9ee214b872698c9870dd",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
@@ -2218,7 +2218,7 @@
       "bytes": 42550,
       "lines": 858,
       "sha256": "87dc81c5066fc386314720fd1be3e6db5b4b8481d203126fe8cc0a7098904978",
-      "git_blob": "36384fc0f9b7e3196771f424977419606abcb338",
+      "git_blob": "83dc85d62a029ff08771b4a8f299850e8145f7fb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Compact ShouTech data exchange window. The UI deliberately does not claim a successful import/export until the data engine completes it."
@@ -4855,10 +4855,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 812689,
+      "bytes": 812690,
       "lines": 19229,
-      "sha256": "2708d632dcb3de8765cbbcb891c158843ec5c6de6e47111e6bf067af819da575",
-      "git_blob": "8e8f51c410ed3e1e07c05b3a4cc39320c3c24c3b",
+      "sha256": "1f3c4284d03cae3b7e74d2bb48a4d8d66c5855ed3e73a1f9f1dcd4069f4de1f0",
+      "git_blob": "fe3c3a01b4caab88bc0870e7e0595542be620c31",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,18 +4867,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2607,
       "lines": 59,
-      "sha256": "3ab6bcd7dbddbc037b751f5f4b0fa297ae1a27132a570ca2fdc56fafa5a7edc6",
-      "git_blob": "e24b4c6036e09ad511e3cfa0f5b6e4f0ec3cbf45",
+      "sha256": "e9d107f4d5da4672edd3b673f89442b6e04f74094eaedb7ff8f159a6eecdeeee",
+      "git_blob": "5aeecac61f45c99cebcb3476827774beda8e01a7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 286693,
+      "bytes": 286694,
       "lines": 1103,
-      "sha256": "c06313620b04a08d66e42204e6d467a94e4b826e9465d7b24500f018c1dd8db9",
-      "git_blob": "8ea375a484f7b16ba60f06af1a432c96ed2da7e2",
+      "sha256": "73109b6d35fb5ee85e2a5acca2a6747019478500eca0478041d08e91ee59e133",
+      "git_blob": "f29f79af76b3501cdfe6d1ee43c693acca0a6a15",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 424380,
       "lines": 14205,
-      "sha256": "e3a33233405742d08cf077da8df9f5285025c974e0d70dcdfde8a2718c16fcb4",
-      "git_blob": "58375c72e8c7ed8f55df8174e6cca5fbd10f5958",
+      "sha256": "d64388ceba6cc2fe43133aa8c9f1842f16b0c301db0ad4c2738b188e3cbcf7ef",
+      "git_blob": "e9b4de7aea9edd862f494c77e4b325b2218fe82f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7952,6 +7952,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
+    },
+    {
+      "path": "tests/Kern.Tests/CmbDispT.cs",
+      "bytes": 11103,
+      "lines": 228,
+      "sha256": "d3d557e84308bb4e66bb7db728f0358de967cff2fc240b43f9a791881fae3afe",
+      "git_blob": "60499826de366d68e4a52e6ebe890f39a55b4be2",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Combo/list display guards (owner live defect 2026-12-17): the DatWin dataset combo showed the raw record dump \"DataExportOption { Key = $FullPackage, ... Policy = Master }\" instead of the display name, and its dropdown covered the labels be"
     },
     {
       "path": "tests/Kern.Tests/CoaFxT.cs",
