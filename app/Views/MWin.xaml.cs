@@ -59,6 +59,12 @@ namespace ShouTech.App.Views
         private DependencyPropertyDescriptor? _ribbonDropDownDescriptor;
         private DashVw? _ribbonOffsetDashboard;
 
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            OperationStatusContext.ActivateWindow(this);
+        }
+
         public MWin()
         {
             DataContext = new MainShVM(this);
