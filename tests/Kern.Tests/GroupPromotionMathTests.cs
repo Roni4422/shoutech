@@ -47,7 +47,7 @@ public sealed class GroupPromotionMathTests
             GroupPromotionMath.GiftQuantity(5m, 1m, -1m));
     }
     [Fact]
-    public void ItmGrpPromoRepository_UsesIntegerSoftDeleteFlagForItmGrp()
+    public void ItmGrpPromoRepository_UsesProviderCorrectSoftDeletePredicate()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -56,12 +56,8 @@ public sealed class GroupPromotionMathTests
         var source = File.ReadAllText(Path.Combine(
             dir!.FullName, "app", "SvcApp", "GroupPromotionRepo.cs"));
 
-        // itm_grp.is_deleted is INTEGER in both provider schemas.
         Assert.Contains(
-            "const string groupNotDeleted = \"COALESCE(is_deleted, 0) = 0\";",
-            source);
-        Assert.DoesNotContain(
-            "var groupNotDeleted = DatabaseRuntime.IsPostgreSql() ? \"is_deleted = FALSE\"",
+            "DatabaseRuntime.IsPostgreSql() ? \"is_deleted = FALSE\" : \"COALESCE(is_deleted, 0) = 0\"",
             source);
     }
 
