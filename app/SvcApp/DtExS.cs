@@ -455,10 +455,12 @@ public static class DataExportSvc
         if (rows.Count == 0)
             throw new InvalidOperationException("No records were found for the selected dataset and company.");
 
+        // Owner 2026-12-17: exported/imported files exclusively
+        // English headers regardless of UI language; data values
+        // remain as entered.
         var translatedHeaders = columns.ToDictionary(
             c => c.HeaderTextKey,
-            c => AppServiceHost.Localization.GetString(
-                $"DataExchange.Columns.{ToSnakeCase(c.HeaderTextKey)}", Humanize(c.HeaderTextKey)),
+            c => Humanize(c.HeaderTextKey),
             StringComparer.Ordinal);
 
         return new XptServ.ExportModel
@@ -472,7 +474,7 @@ public static class DataExportSvc
                 $"{rows.Count.ToString("N0", CultureInfo.CurrentCulture)} records | User: {generatedBy} | Company: {companyCode} | At: {DateTime.Now:yyyy-MM-dd HH:mm:ss}",
             Columns = columns,
             Rows = rows,
-            Rtl = LangDirSv.IsRtl(App.CurrentLanguageCode),
+            Rtl = false,
             Translate = key => translatedHeaders.TryGetValue(key, out var label) ? label : key,
             DatasetIdentityHeader = CreateDatasetIdentityHeader(option, columns, translatedHeaders)
         };
@@ -1261,8 +1263,7 @@ public static class DataExportSvc
             .ToDictionary(x => x.Key, x => x.Item2, StringComparer.Ordinal);
         var labels = fields.ToDictionary(
             field => field,
-            field => AppServiceHost.Localization.GetString(
-                $"DataExchange.Columns.{field}", Humanize(field)),
+            field => Humanize(field),
             StringComparer.Ordinal);
 
         return new XptServ.ExportModel
@@ -1275,7 +1276,7 @@ public static class DataExportSvc
             FilterSummary = "1 record",
             Columns = columns,
             Rows = [row],
-            Rtl = LangDirSv.IsRtl(App.CurrentLanguageCode),
+            Rtl = false,
             Translate = key => labels.TryGetValue(key, out var label) ? label : key
         };
     }
