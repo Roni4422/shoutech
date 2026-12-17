@@ -362,6 +362,10 @@ public sealed class SalesPriceResolver
             ? Math.Floor(qty / bonusBuyQty) * bonusQty
             : 0m;
 
+        // Promotion validity is checked against the actual local sale time,
+        // not only the invoice date, so an offer expires at its configured second.
+        var promotionNow = DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+
         // ---- Group promotions ------------------------------------------
         // One active group rule wins by explicit priority, then newest
         // validity start. The same material can belong to multiple groups;
@@ -394,8 +398,8 @@ public sealed class SalesPriceResolver
                   AND {activeGroupRule}
                   AND {notDeletedGroupRule}
                   AND (r.customer_code IS NULL OR TRIM(r.customer_code) = '' OR r.customer_code = @party)
-                  AND (r.valid_from IS NULL OR r.valid_from <= @date)
-                  AND (r.valid_to IS NULL OR r.valid_to >= @date)
+                  AND r.valid_from <= @promotionNow
+                  AND r.valid_to >= @promotionNow
                   AND @qty >= r.min_qty
                 ORDER BY r.priority ASC, r.min_qty DESC, COALESCE(r.valid_from, '') DESC, r.id
                 LIMIT 1
@@ -403,7 +407,7 @@ public sealed class SalesPriceResolver
             AddKeys(groupRule);
             Add(groupRule, "@materialId", matId);
             Add(groupRule, "@party", partyCode?.Trim() ?? string.Empty);
-            Add(groupRule, "@date", date);
+            Add(groupRule, "@promotionNow", promotionNow);
             Add(groupRule, "@qty", qty);
             using var groupReader = groupRule.ExecuteReader();
             if (groupReader.Read())
