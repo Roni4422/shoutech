@@ -5924,6 +5924,14 @@
       "Balanced": "Soldé"
     },
     "Prop": {
+      "CustomerPrice": "Prix spécifique au client",
+      "LastPurchaseDoc": "Document du dernier achat",
+      "LastPurchasePriceToSupplier": "Dernier prix d'achat auprès de ce fournisseur",
+      "LastPurchaseDateToSupplier": "Date du dernier achat auprès de ce fournisseur",
+      "LastPurchaseDocToSupplier": "Document du dernier achat auprès de ce fournisseur",
+      "LastSaleDoc": "Document de la dernière vente",
+      "LastSaleDateToCustomer": "Date de la dernière vente à ce client",
+      "LastSaleDocToCustomer": "Document de la dernière vente à ce client",
       "Code": "Code",
       "Name": "Nom",
       "Barcode": "Code-barres",
