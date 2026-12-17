@@ -72,8 +72,11 @@ public sealed class InfoWin : BaseWin
     {
         var window = GetOrCreate(owner);
         window.SetRef(reference, context);
+        if (_exclusiveWindowDepth > 0)
+            return;
         if (!window.IsVisible)
             window.Show();
+        window.Topmost = true;
         window.Activate();
     }
 
@@ -83,8 +86,11 @@ public sealed class InfoWin : BaseWin
         var window = GetOrCreate(owner);
         if (window._ref is null && InfoContextHub.LastRef is { } last)
             window.SetRef(last, InfoContextHub.LastContext);
+        if (_exclusiveWindowDepth > 0)
+            return;
         if (!window.IsVisible)
             window.Show();
+        window.Topmost = true;
         window.Activate();
     }
 
@@ -116,22 +122,22 @@ public sealed class InfoWin : BaseWin
             if (resumed) return;
             resumed = true;
             _exclusiveWindowDepth = Math.Max(0, _exclusiveWindowDepth - 1);
-            if (_exclusiveWindowDepth == 0 && _restoreAfterExclusiveWindow
-                && _instance is { IsLoaded: true } info)
+            if (_exclusiveWindowDepth == 0)
             {
-                _restoreAfterExclusiveWindow = false;
-                info.Topmost = true;
-                info.Show();
+                if (_restoreAfterExclusiveWindow && _instance is { IsLoaded: true } info)
+                {
+                    _restoreAfterExclusiveWindow = false;
+                    info.Topmost = true;
+                    info.Show();
+                }
+                else if (_instance is null)
+                {
+                    _restoreAfterExclusiveWindow = false;
+                }
             }
         }
 
         exclusiveWindow.Closed += (_, _) => Resume();
-        exclusiveWindow.Closing += (_, e) =>
-        {
-            if (e.Cancel)
-                return;
-            Resume();
-        };
     }
 
     private void OnSelectionPublished(InfoRef? reference, InfoContext? context)
