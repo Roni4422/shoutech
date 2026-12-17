@@ -51,6 +51,7 @@ using Npgsql;
 using ShouTech.App.Common;
 using ShouTech.App.Configuration;
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 
 namespace ShouTech.App.Services
 {
@@ -112,6 +113,7 @@ namespace ShouTech.App.Services
         private readonly InstallationKeyStore _keyStore;
         private readonly FingerprintSvc _fingerprint;
         private readonly Func<DateTime> _clock;
+        private readonly bool _requireTrustedTimeForNewTrial;
 
         public TrialStore(
             InstallationKeyStore keyStore,
@@ -124,7 +126,10 @@ namespace ShouTech.App.Services
             _fingerprint = fingerprint;
             _securityPath = securityPath ?? Path.Combine(AppPaths.Security, "trial.dat");
             _appDataPath = appDataPath ?? Path.Combine(AppPaths.Cfg, "trial.json");
-            _clock = clock ?? (() => DateTime.UtcNow);
+            _requireTrustedTimeForNewTrial = clock is null;
+            _clock = clock ?? (() => TrustedTimeService.Shared.TryGetUtcNow(out var trustedNow)
+                ? trustedNow.UtcDateTime
+                : DateTime.UtcNow);
         }
 
         public string SecurityPath => _securityPath;
@@ -191,6 +196,11 @@ namespace ShouTech.App.Services
 
                 if (!createIfMissing)
                     return new TrialEvaluation(TrialState.NotStarted, null, now, null);
+
+                // A first-run trial must not be started from a user-adjustable
+                // wall clock when no network time quorum has been established.
+                if (_requireTrustedTimeForNewTrial && !TrustedTimeService.Shared.IsTrusted)
+                    return new TrialEvaluation(TrialState.NotStarted, null, now, ErrorCodes.LicenseCheckFailed);
 
                 // Genuine first run: start the trial.
                 var started = new TrialPayload
