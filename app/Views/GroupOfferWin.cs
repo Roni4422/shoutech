@@ -245,7 +245,7 @@ public sealed class GroupOfferWin : BaseWin
         _to.SelectedDate = end.Date;
         _toTime.Text = end.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
         _priority.Text = "100";
-        _active.IsChecked = false;
+        _active.IsChecked = true;
         _status.Text = string.Empty;
         UpdateTypeFields();
     }
