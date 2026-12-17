@@ -832,10 +832,38 @@ internal static class RowFill
         foreach (var identity in IdentityProps)
             targets.Add(identity);
         // A read-only *Text display column (BOM StandardCostText)
-        // fills through its underlying value property.
+        // fills through its underlying value property. The stem is
+        // not always that property (StandardCostText/StdCostText
+        // display StandardUnitCost, PriceText displays UnitPrice,
+        // CostText displays UnitCost, TaxText displays TaxRate), so
+        // the known display aliases resolve explicitly.
         foreach (var path in visiblePaths)
-            if (path.EndsWith("Text", StringComparison.Ordinal) && path.Length > 4)
-                targets.Add(path[..^4]);
+        {
+            if (!path.EndsWith("Text", StringComparison.Ordinal) || path.Length <= 4)
+                continue;
+            targets.Add(path[..^4]);
+            switch (path)
+            {
+                case "StandardCostText":
+                case "StdCostText":
+                    targets.Add("StandardUnitCost");
+                    targets.Add("StandardCost");
+                    break;
+                case "PriceText":
+                case "UnitPriceText":
+                    targets.Add("UnitPrice");
+                    targets.Add("Price");
+                    break;
+                case "CostText":
+                case "UnitCostText":
+                    targets.Add("UnitCost");
+                    break;
+                case "TaxText":
+                case "TaxRateText":
+                    targets.Add("TaxRate");
+                    break;
+            }
+        }
 
         var written = new List<string>();
         foreach (var (prop, value, overwrite) in Mappings(data, purchaseSide))
@@ -911,6 +939,7 @@ internal static class RowFill
                 yield return ("UnitCost", d.Cost, false);
                 yield return ("CostText", Text(d.Cost), false);
                 yield return ("StandardUnitCost", d.StandardCost, false);
+                yield return ("StandardCost", d.StandardCost, false);
                 yield return ("StdCostText", Text(d.StandardCost), false);
                 yield return ("StandardCostText", Text(d.StandardCost), false);
                 yield return ("TaxRate", d.TaxRate, false);

@@ -214,7 +214,7 @@ public sealed class RowFillT
         var suggest = File.ReadAllText(
             Path.Combine(root, "app", "Views", "LookupSuggest.cs"));
         // Selection fills the row; typed commit resolves exact/unique.
-        Assert.Contains("RowFill.Apply(item, VisiblePaths(grid), data, previous)", suggest);
+        Assert.Contains("RowFill.Apply(item, VisiblePaths(grid), data, previous,", suggest);
         Assert.Contains("OnTypedCellEditEnding", suggest);
         Assert.Contains("ResolveTyped(snapshot.Ctx, typed)", suggest);
         Assert.Contains("FillSiblings(designated, field, data)", suggest);
