@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5e92d1c9e3ec895078ee7ea30fb139935269f54e",
+  "generated_from_commit": "1739df657e3cebc33d2a19d2dba201e952661dff",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -105,10 +105,10 @@
     },
     {
       "path": "app/AppConfig.cs",
-      "bytes": 27982,
-      "lines": 671,
-      "sha256": "4595d1fd97cd13a0b0aa8796ef9d747eab22e65921af7c75495843985473e45c",
-      "git_blob": "15d26e66ba360ffcf873b6aa07ba8370a63b19b3",
+      "bytes": 28065,
+      "lines": 672,
+      "sha256": "cc292fc99853437a188684c2d8716d122cd1e4af4574e5027a8c322d84842662",
+      "git_blob": "1b7b19b7f9df7a6ffc783591b34dc9d0cee136a1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Development-mode license grant fence. Honored ONLY by Debug builds; Release ignores it entirely."
@@ -1105,10 +1105,10 @@
     },
     {
       "path": "app/SvcApp/LicenseGate.cs",
-      "bytes": 9015,
-      "lines": 182,
-      "sha256": "8b4e08aa6e9223cdc8511ddf8e824209d87366637028d05e673c14adc7363bc0",
-      "git_blob": "1d700c8997b2ebf9bc5e1c2c38ca9f7082927f90",
+      "bytes": 8937,
+      "lines": 181,
+      "sha256": "8dd68678b90e95456cde412a23c69f469123b4f6d6023ad74785246c4fb822d5",
+      "git_blob": "183ff53fd4010a770333730818ebb3d3f1a09688",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The startup/company license gate. A usable license or active trial proceeds silently. Otherwise the dialog states the ACTUAL failure reason from the signed snapshot / trial evaluation (expired, tampered, binding mismatch, signature invalid,"
@@ -1465,10 +1465,10 @@
     },
     {
       "path": "app/SvcApp/Trial.cs",
-      "bytes": 28329,
-      "lines": 653,
-      "sha256": "1312f483d2dee5ff3fd04f78161a37891dbb14c641a921094c89df55154afab0",
-      "git_blob": "9c1185ed4a2d3875b382a02cd1e61272464aba7a",
+      "bytes": 28118,
+      "lines": 650,
+      "sha256": "ec0a004ef141e070eb2e20a5d4d2a682ae500bb6c5e58eee53ef0662b1e1b5b6",
+      "git_blob": "59f60b5c3b9c07b2a25e76296747891ff7bb235d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The signed trial payload. Serialized once, signed verbatim, carried in a LicenseEnvelope — a trial record means the same thing however it was stored."
@@ -4365,10 +4365,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 733658,
-      "lines": 17115,
-      "sha256": "eb90bd32ed735a06ea3cce5c2c26726e7c9190e99e51cd19694ef8eb31098413",
-      "git_blob": "3f728ccd473b32ac34e649d198dee579ea8d8d5f",
+      "bytes": 735238,
+      "lines": 17145,
+      "sha256": "07efded6d71ae80dd408574f2249b2e25cb24fbf3ca15397f441df2555a5d767",
+      "git_blob": "05418d954424d8b218213be2b15db2a7d8b48bbd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4377,28 +4377,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "d030f478964d607740eec5bd8967ce402c253be92b06a904a0af531229f4349e",
-      "git_blob": "971e05321628c32b7af1514fd5bbd99bff451895",
+      "sha256": "caa7f88ce24ee67627fe6059d84498b8b7c48c487d7bb7497ee97e5d7fb097f9",
+      "git_blob": "5e8f41f1fb636a729437b80a835b40b7cc38be61",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 251510,
-      "lines": 980,
-      "sha256": "b10ed131b7d82ad524a34041bd726ca67328d205d4bc88fc55ee7c205dbdd0f4",
-      "git_blob": "d205f005e0fdeb207705bf8e0f6d95971baa44ef",
+      "bytes": 252322,
+      "lines": 983,
+      "sha256": "b34bd0057afae66b4142ea2c0bdb5dbb7acd16da470399c87f8f5e0032e6e64f",
+      "git_blob": "d6c63a5a45b3e257df0e2c1f76b3e432c9859402",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 403771,
-      "lines": 13122,
-      "sha256": "55315e1676983e99aee7aca3209b07dbc6d9924d0ea035c5e1036fa35c8d9612",
-      "git_blob": "23df5057789ef7bd901a7f1548c975dfedf00a9e",
+      "bytes": 404433,
+      "lines": 13142,
+      "sha256": "09ce80381d9bb1e659f1d9423ee068062223b554e13f71ddcd38602dbb72e19a",
+      "git_blob": "c6971d1a3778dd584538efe3c5f69ae7fd4a1289",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5245,10 +5245,10 @@
     },
     {
       "path": "docs/TRUSTED_TIME.md",
-      "bytes": 3266,
-      "lines": 23,
-      "sha256": "7cbe6d9847dbb085075b140e3dec8a46ba4c84d5b14960a2918064f7abd4f0f8",
-      "git_blob": "9fee34ea9d22db46e275ad91a385a563a57bcb1a",
+      "bytes": 4501,
+      "lines": 29,
+      "sha256": "fb266860c4c955dd90e67da386e8e9c7712fe4b021d95caac1c75e46a01d585d",
+      "git_blob": "31236566abfcdf09a4ffade5d59b4e0fc39beabf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Trusted Time Architecture"
@@ -9848,6 +9848,7 @@
       "docs/TaxStatus.md",
       "docs/TELEMETRY_BACKUP_STUDY.md",
       "docs/TOOLS_WINDOW_STUDY.md",
+      "docs/TRUSTED_TIME.md",
       "docs/UI_2030_AI_REPORT_ASSISTANT.md",
       "docs/UI_STAGE11_2026-12-08.md",
       "docs/UI_UPGRADE_STUDY.md",
@@ -10020,6 +10021,7 @@
       "src/Infra/StkRecalcSvc.cs",
       "src/Infra/StkResv.cs",
       "src/Infra/StkVlE.cs",
+      "src/Infra/TrustedTime.cs",
       "src/Infra/UntEq.cs",
       "src/Infra/ValMt.cs",
       "src/Infra/Warranty.cs",
@@ -10098,6 +10100,7 @@
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
+      "tests/Kern.Tests/TrustedTimeTests.cs",
       "tests/Kern.Tests/TstAsm.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
@@ -10730,6 +10733,7 @@
       "docs/TaxStatus.md",
       "docs/TELEMETRY_BACKUP_STUDY.md",
       "docs/TOOLS_WINDOW_STUDY.md",
+      "docs/TRUSTED_TIME.md",
       "docs/UI_2030_AI_REPORT_ASSISTANT.md",
       "docs/UI_STAGE11_2026-12-08.md",
       "docs/UI_UPGRADE_STUDY.md",
@@ -10902,6 +10906,7 @@
       "src/Infra/StkRecalcSvc.cs",
       "src/Infra/StkResv.cs",
       "src/Infra/StkVlE.cs",
+      "src/Infra/TrustedTime.cs",
       "src/Infra/UntEq.cs",
       "src/Infra/ValMt.cs",
       "src/Infra/Warranty.cs",
@@ -10980,6 +10985,7 @@
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
+      "tests/Kern.Tests/TrustedTimeTests.cs",
       "tests/Kern.Tests/TstAsm.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
@@ -11531,6 +11537,7 @@
       "src/Infra/StkRecalcSvc.cs",
       "src/Infra/StkResv.cs",
       "src/Infra/StkVlE.cs",
+      "src/Infra/TrustedTime.cs",
       "src/Infra/UntEq.cs",
       "src/Infra/ValMt.cs",
       "src/Infra/Warranty.cs",
@@ -11608,6 +11615,7 @@
       "tests/Kern.Tests/StiRtT.cs",
       "tests/Kern.Tests/TaxEgT.cs",
       "tests/Kern.Tests/TreeHierarchyTests.cs",
+      "tests/Kern.Tests/TrustedTimeTests.cs",
       "tests/Kern.Tests/UiScaleMetricsT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
@@ -15179,6 +15187,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/TRUSTED_TIME.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/TaxRoadmap.md": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -16171,6 +16183,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "src/Infra/TrustedTime.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "src/Infra/UntEq.cs": [
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
@@ -16622,6 +16639,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/TreeHierarchyTests.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/TrustedTimeTests.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
