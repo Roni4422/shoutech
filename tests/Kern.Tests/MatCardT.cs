@@ -468,4 +468,10 @@ public sealed class MatCardT
         Assert.Contains("MidpointRounding.AwayFromZero", import, StringComparison.Ordinal);
         Assert.DoesNotContain("values are not rounded", import, StringComparison.Ordinal);
     }
+    [Fact]
+    public void ExportOmitsAllEmptyColumns()
+    {
+        var code = Read("app", "SvcApp", "DtExS.cs");
+        Assert.Contains("do not export columns empty for every", code, StringComparison.Ordinal);
+    }
 }
