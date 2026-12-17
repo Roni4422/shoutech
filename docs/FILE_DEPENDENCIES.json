@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d71eddd43dd3c8a3820cd9a0b8015f21ba7be0f2",
+  "generated_from_commit": "396791b3338061ac130e173ed69840a7370afc59",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -15,10 +15,10 @@
     },
     {
       "path": ".github/workflows/db-migrations-smoke.yml",
-      "bytes": 19733,
-      "lines": 268,
-      "sha256": "e8f698b9ab2737b1a0c3ebc3d26ddc609d9982a5847b5c675c78109ebd346f36",
-      "git_blob": "f891fd6f6bb315ff8cb965c57745129bdb8599b5",
+      "bytes": 20454,
+      "lines": 275,
+      "sha256": "8f1bec977307b81411495fadf3ad70372d1b26bf12f2555dcb27f2cb3f731d37",
+      "git_blob": "038a2ba2b89ea1f4fb9d9bbab302fb8453b15b2d",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -445,20 +445,20 @@
     },
     {
       "path": "app/Resources/Errors/Ar.json",
-      "bytes": 75877,
-      "lines": 1466,
-      "sha256": "94db8058adfe6f823bd14dc56e693d4cac852aa6f011713b78631e55f78c339f",
-      "git_blob": "3d68a54bc3cf8499d7414554a01dbafc5bd9b7c8",
+      "bytes": 76683,
+      "lines": 1484,
+      "sha256": "7044abaaf9a88873eef6591c3b51edde040e8e04a670a74d99dbef6e386bb442",
+      "git_blob": "75a2e9ba757a49cf2bdc1ea5221b98af9d00e751",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/En.json",
-      "bytes": 61576,
-      "lines": 1466,
-      "sha256": "40d6839f5bdd7ad27cd17b7b237c64cea5ddd2f36c76eb28a82dd77bd9e1deb0",
-      "git_blob": "1b827b8f226e5c740cdb469d04aa297db0ed808b",
+      "bytes": 62273,
+      "lines": 1484,
+      "sha256": "2553818f05a5bd9c6a821b54c66f22d4d40e7d437e030954317aa94dd7333ad6",
+      "git_blob": "bb40bc43d493378f07b23fa959e17f54b92e9233",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -475,20 +475,20 @@
     },
     {
       "path": "app/Resources/Errors/Fr.json",
-      "bytes": 68499,
-      "lines": 1466,
-      "sha256": "fe002620f2fd2bb64b2edf22f1a342a608cb802f9bee33b13148df5f9ad78bcd",
-      "git_blob": "ee9ec308750c34c53f1bd38eff2766164d429b12",
+      "bytes": 69249,
+      "lines": 1484,
+      "sha256": "525ff603712dac95c7a73ddd9c1e808d26c67ed4afaf8ced7cd15b990ac07365",
+      "git_blob": "8371354c7b21769ec861df49ccfb01e10bb6bbae",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Errors/Tr.json",
-      "bytes": 63530,
-      "lines": 1466,
-      "sha256": "3134705e9745279a61a954d9991420bf7c450027d4cbd904c825f2bb952507fb",
-      "git_blob": "a80fa8b70b71a52250d742f444390ba343696e86",
+      "bytes": 64228,
+      "lines": 1484,
+      "sha256": "8bea058a85089f7bb03b09e2becaee07cc3ce3e0a0f58e5754386ab6ad8227c1",
+      "git_blob": "473b27633bd9a27d34f1cdb36d8e447f2cb58f24",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -3375,10 +3375,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 103287,
-      "lines": 2303,
-      "sha256": "7816e7b9c233cb254ed5c1e57377a01073262e633195004ffeccb432280648df",
-      "git_blob": "65bb85739de335284c93dbb6ada8568d258ad253",
+      "bytes": 104988,
+      "lines": 2341,
+      "sha256": "9fcfa2fc836f3af9ea4c4fa5a0e8b0bd3f7113c5885e7fe3284b3bd5c8c7cd77",
+      "git_blob": "0460ab7b955b4512280f8e777600aa5c2ab248a7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -3495,20 +3495,20 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 119765,
-      "lines": 2613,
-      "sha256": "1e62969e3bbf2db250fe6f2271f80a80d98f70b49511ba4e4b4b4ef35212f7ce",
-      "git_blob": "90f81eb6638a1b74e9ee2160d3ac78247e3d2fd4",
+      "bytes": 120483,
+      "lines": 2629,
+      "sha256": "5a5aec419e1530ac0f3bc2508ed8085e7d86b9aa37d39747d106302a836d370c",
+      "git_blob": "8ed6417cbe24e8dbc142a72728b4a314c5aed25d",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "dba/mig/postgresql/acc.sql",
-      "bytes": 92386,
-      "lines": 1124,
-      "sha256": "2ab3b71d7a21d64c4c47058797ab72bec61b8dad4b3cc6ce536358c7ddc529c9",
-      "git_blob": "1298c4e17e66533bdcdc470c7a906e0cea384226",
+      "bytes": 93141,
+      "lines": 1132,
+      "sha256": "53adc521ad7f628f2092d68f7136beb8f4dc6f1340c3d06868728530b37135e3",
+      "git_blob": "15ce59e9cf24c8639b2e2dc6149496f975e4aac8",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3704,11 +3704,31 @@
       "description": "Database schema or migration SQL"
     },
     {
+      "path": "dba/mig/source/164_chart_account_roles.postgresql.sql",
+      "bytes": 444,
+      "lines": 7,
+      "sha256": "112bedb14d6349f2d1242e2e3c0910e080c1607bba57d9e68655f067e4926493",
+      "git_blob": "e6e8f26019dbd9fcfa6b25614ed10cf9b413be80",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
+      "path": "dba/mig/source/164_chart_account_roles.sqlite.sql",
+      "bytes": 485,
+      "lines": 7,
+      "sha256": "155592d181084ce60d249f54875ebb0fdf6a9ab2e9a0e4496f116fdd653f34c6",
+      "git_blob": "764b34e9779b8cfd42f9b475e59fcf049864db0b",
+      "role": "Database schema or migration SQL",
+      "area": "Canonical database definitions and forward-only migrations",
+      "description": "Database schema or migration SQL"
+    },
+    {
       "path": "dba/mig/sqlite/acc.sql",
-      "bytes": 117335,
-      "lines": 1548,
-      "sha256": "d849c9cced5fc694cf7f9b1a06616d04f5928f4bbaa0b3ae8a57f88720d9fbac",
-      "git_blob": "3ba4577adaec523cea0114b641fe2b2d3a120dd6",
+      "bytes": 118131,
+      "lines": 1556,
+      "sha256": "b91b933c9daa04e3d690326c423f83b0b5841e9d658918e3d221baf0dae394df",
+      "git_blob": "2f79996f1f72c1acc01cfadaab0550936fbdbbd4",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4165,10 +4185,10 @@
     },
     {
       "path": "docs/DATABASE_MIGRATIONS.md",
-      "bytes": 14400,
-      "lines": 110,
-      "sha256": "55baad72b2628b707366776bd485fd925e7ab75d94b538d5387179d70d365d08",
-      "git_blob": "385f12f1fcaa70225bfaaaa62245329a2658aaf6",
+      "bytes": 14843,
+      "lines": 111,
+      "sha256": "1a3b61fec10da13546754e4d5810e65add6363a16fc799e2a8aefe93c08572c8",
+      "git_blob": "4ce84e9542339167e960d9ba5f1740c16640a895",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Database Migrations"
@@ -4265,10 +4285,10 @@
     },
     {
       "path": "docs/ERROR_CATALOG.md",
-      "bytes": 100075,
-      "lines": 644,
-      "sha256": "f949bf82ac016dc9ef917a60724bc20592d0a247c4df9e04748df01ed812b536",
-      "git_blob": "0e4dd379b245e8ad1ec51caa3ee4819e316a89cd",
+      "bytes": 100970,
+      "lines": 650,
+      "sha256": "b927badab9fa3630917571bb39f8e875c929d7b96989793d36da7fce0784e17a",
+      "git_blob": "70b5018032502bb81362e253e7586b9bfe048b88",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Error Catalog (the index)"
@@ -4325,10 +4345,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 730604,
-      "lines": 17047,
-      "sha256": "2a66a52aeb4bdcc43de87f86f6e8ecce40c333fbf3898a9ce0a8b51a8e856e4d",
-      "git_blob": "8e2a9ff3580bcaa37d4b427cbd3551a4bc67c04a",
+      "bytes": 730723,
+      "lines": 17051,
+      "sha256": "89f0fe1f5c62bbebc386d5525927b70a758b8524e08bacfb33508a542b7d33d5",
+      "git_blob": "effa257d04274a9fc096ea70b894f0e843237546",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4337,8 +4357,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "2e129772300a157135bcb5f332f1e638e83f008cd4478137ecb64c87a219b688",
-      "git_blob": "6a190a21d530e06affea3766dc73502cc7d6e555",
+      "sha256": "c41ed5fb6b3674acb54e7bfcd1058755b7c1e8c8dfc8e4761b470716cacc0600",
+      "git_blob": "dc5076ecd2f9eef75a8c47262ce21b0cb42a7b81",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4347,18 +4367,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 250681,
       "lines": 976,
-      "sha256": "c596094b8710b8f4d6b1c06411702dc5e70719d2d3c863f69b020386eee1fa7d",
-      "git_blob": "43798ae8dec2a591b94b7cbc3ea68a2b28959eb7",
+      "sha256": "40ed11f24cc0dcf91d97f278b5814aeb660e4b3c1998babfaef8a207c7d23ad9",
+      "git_blob": "6717818e5a15f700d4940c1adf21939494e7f943",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 403297,
-      "lines": 13110,
-      "sha256": "5638b9b47d464435ba33c30274ead791095dcfdcfb91d16792f674f3062a05eb",
-      "git_blob": "6c109a58d375f24001bae3ff37bbc1b24de7eb52",
+      "bytes": 403809,
+      "lines": 13124,
+      "sha256": "4f3f6df3f7093e7639ffb6625511418815e8c7af049212593ca01eca03f98e2b",
+      "git_blob": "8b4467016968c58c62257f28893730518302b6ae",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6385,10 +6405,10 @@
     },
     {
       "path": "src/Dom/ErrorCodes.cs",
-      "bytes": 25235,
-      "lines": 425,
-      "sha256": "75f3f8b008107d0f0b0f2cbddb0b623fda68f0595eb835383b995ab05dae50b6",
-      "git_blob": "0efb7de2c14c7d1e95a87c9dceadecdea65cc702",
+      "bytes": 25578,
+      "lines": 430,
+      "sha256": "f32eb82f58cf15c99a7d6bafe7961a5e5482a411098aa43011ae1e61018dca3b",
+      "git_blob": "d3e294e693f78b4bf76826a5d05d876a6b6659dc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "The single source of truth for error-catalog code strings. The matching names/messages/hints live in the per-language catalog files (cod/app/src/Resources/Errors/{En,Ar,Fr,Tr}.json) and are indexed in docs/ERROR_CATALOG.md. Numbering scheme"
