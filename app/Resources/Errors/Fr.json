@@ -1466,19 +1466,19 @@
   "INV-6022": {
     "code": "INV-6022",
     "name": "StockCountValidationFailed",
-    "message": "Les données de l'inventaire sont invalides : {0}.",
+    "message": "Les données de l'inventaire sont invalides.",
     "hint": "Corrigez la quantité ou le coût unitaire, puis réessayez."
   },
   "INV-6023": {
     "code": "INV-6023",
     "name": "StockCountLoadFailed",
-    "message": "L'inventaire n'a pas pu être chargé pour l'entrepôt '{0}'.",
+    "message": "L'inventaire n'a pas pu être chargé.",
     "hint": "Vérifiez l'état de l'entrepôt et la base de données de stock, puis rechargez l'inventaire."
   },
   "INV-6024": {
     "code": "INV-6024",
     "name": "StockCountPostFailed",
-    "message": "L'inventaire n'a pas pu être comptabilisé pour l'entrepôt '{0}'.",
+    "message": "L'inventaire n'a pas pu être comptabilisé.",
     "hint": "Consultez le journal des erreurs et vérifiez la période de stock et les soldes avant de réessayer."
   }
 }
