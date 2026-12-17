@@ -124,7 +124,7 @@ namespace ShouTech.App.Services
         {
             _keyStore = keyStore;
             _fingerprint = fingerprint;
-            _securityPath = securityPath ?? Path.Combine(AppPaths.Security, "trial.dat");
+            _securityPath = securityPath ?? Path.Combine(AppPaths.SecurityStore, "trial.dat");
             _appDataPath = appDataPath ?? Path.Combine(AppPaths.Cfg, "trial.json");
             _requireTrustedTimeForNewTrial = clock is null;
             _clock = clock ?? (() => TrustedTimeService.Shared.TryGetUtcNow(out var trustedNow)
