@@ -5901,6 +5901,10 @@
     "Pin": "Pin",
     "Properties": "Properties",
     "PropertiesTip": "Choose the information shown for this kind",
+    "SelectAll": "Select all",
+    "RestoreDefaults": "Restore defaults",
+    "ClearAll": "Clear all",
+    "NoProperties": "No properties are selected. Open Properties to choose what to show.",
     "TotalWords": "Total in words",
     "Kind": {
       "Material": "Material",
