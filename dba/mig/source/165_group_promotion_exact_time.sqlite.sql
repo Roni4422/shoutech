@@ -30,13 +30,3 @@ CREATE INDEX IF NOT EXISTS ix_itm_grp_promo_rule_match
 CREATE INDEX IF NOT EXISTS ix_itm_grp_promo_rule_customer
     ON itm_grp_promo_rule(company_id, customer_code, is_active, is_deleted);
 
-INSERT OR IGNORE INTO itm_grp_promo_rule
-    (id, company_id, itm_grp_id, title, offer_type, discount_pct, min_qty,
-     gift_cls_code, gift_qty, customer_code, valid_from, valid_to,
-     priority, is_active, is_deleted, created_by, created_at, updated_by, updated_at)
-SELECT id, company_id, group_id, title, offer_type, discount_pct, min_qty,
-       gift_material_code, gift_qty, customer_code,
-       CASE WHEN valid_from IS NULL OR valid_from = '' THEN '2000-01-01T00:00:00' ELSE substr(valid_from,1,10) || 'T00:00:00' END,
-       CASE WHEN valid_to IS NULL OR valid_to = '' THEN '2099-12-31T23:59:59' ELSE substr(valid_to,1,10) || 'T23:59:59' END,
-       priority, is_active, is_deleted, created_by, created_at, updated_by, updated_at
-FROM group_promotion_rules;
