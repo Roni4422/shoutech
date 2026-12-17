@@ -1,8 +1,8 @@
 # Tax Engine Implementation Status
 
-Branch: `work/full-app-stabilization-2026-11-18`
+Branch: `v3`
 
-## Implemented in the current foundation increment
+## Kuwait tax and XBRL scope (research baseline 2026-12-17)\n\n- Added the detailed requirements and delivery specification in `docs/KUWAIT_TAX_XBRL_SPEC.md`.\n- Kuwait remains `LocalConfigurationRequired`; no VAT rate is seeded. Kuwait direct-tax applicability (income tax, NLST, Zakat, designated-area tax and DMTT) is not yet implemented as a complete filing engine.\n- Qayd and CMA IFSAH 2 are separate XBRL filing tracks. No Qayd taxonomy/exporter, authority validation suite, submission connector or filing-receipt workflow was found in the inspected v3 tree.\n- Do not advertise Kuwait tax compliance, Qayd acceptance, MOCI certification or direct portal integration until the specification gates are implemented and tested.\n\n## Implemented in the current foundation increment
 
 - Added a country/jurisdiction catalog for Saudi Arabia, Jordan, Egypt, Kuwait, UAE, Qatar, Bahrain, Oman, Syria, Iraq, Lebanon, the United States, all 27 EU member states, the United Kingdom, Türkiye and a custom `ZZ` jurisdiction for additional countries.
 - Added an explicit company-setup opt-in. The checkbox is unchecked by default; country selection alone does not enable tax.
