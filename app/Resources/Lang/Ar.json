@@ -126,7 +126,7 @@
       "NewMaterial": "مادة جديدة",
       "SaveCategory": "حفظ الصنف",
       "DeleteMaterial": "حذف المادة",
-      "CategoryCard": "بطاقة الصنف",
+      "CategoryCard": "بطاقة صنف",
       "MaterialSummary": "ملخص المادة",
       "SelectNode": "اختر صنفاً أو مادة.",
       "Notes": "ملاحظات",
@@ -993,7 +993,8 @@
       "MaxPrice": "أعلى سعر",
       "OrderedValue": "قيمة المطلوب",
       "RemainingValue": "القيمة المتبقية",
-      "PaymentPct": "نسبة المدفوع %"
+      "PaymentPct": "نسبة المدفوع %",
+      "Category": "الصنف"
     },
     "Filter": {
       "All": "الكل",
@@ -2363,7 +2364,7 @@
     "NoGroupsEmpty": "لا توجد مجموعات مواد بعد. أنشئ واحدة في نافذة مجموعات المواد ثم أعد فتح هذه القائمة."
   },
   "CatWin": {
-    "Title": "بطاقة الصنف",
+    "Title": "بطاقة صنف",
     "AutoNo": "رقم آلي",
     "ItemCode": "رقم الصنف",
     "ItemName": "اسم الصنف",
@@ -2413,11 +2414,22 @@
     "RefreshFailed": "فشل التحديث.",
     "ErrorCode": "رقم الخطأ: {0}",
     "CreateFailed": "تعذر إنشاء الصنف.",
-    "Parent": "الفئة الأصل",
+    "Parent": "الصنف الأصل",
     "NoParent": "(بدون أصل)",
-    "GroupPromotions": "العروض",
-    "SaveGroupBeforeOffers": "احفظ مجموعة المواد قبل تعريف عروضها.",
-    "PromotionsOpenFailed": "تعذر فتح عروض مجموعة المواد."
+    "PromotionsOpenFailed": "تعذر فتح عروض الصنف.",
+    "ColMaterialName": "اسم المادة",
+    "ColCode": "الرمز",
+    "ColCategory": "الصنف",
+    "ModeEdit": "• تعديل",
+    "CardNumberPreviewFailed": "تعذر تحديد رقم البطاقة التالي.",
+    "DiscardChanges": "تجاهل التغييرات غير المحفوظة والانتقال؟",
+    "MaterialAlreadyLinked": "هذه المادة مرتبطة مسبقاً بالصنف المحدد.",
+    "MaterialLinkFailed": "تعذر ربط المادة بهذا الصنف.",
+    "ClassDetailsTitle": "تفاصيل الصنف",
+    "ClassMaterialsTitle": "المواد في الصنف المحدد",
+    "ColClassCode": "رمز الصنف",
+    "ClassPromotions": "العروض",
+    "SaveClassBeforeOffers": "احفظ بطاقة الصنف قبل تعريف عروضها."
   },
   "WhsWin": {
     "Title": "بطاقة المستودع",
@@ -7136,5 +7148,11 @@
     "NameRequired": "أدخل اسم طريقة الدفع.",
     "AccountNotFound": "الحساب '{0}' غير موجود. ابحث واختر حساباً من الدليل.",
     "PickAccount": "اختيار حساب"
+  },
+  "ModuleWorkspace": {
+    "EnterpriseModule": "وحدة مؤسسية",
+    "Workspace": "مساحة العمل",
+    "Hint": "انقر عنصراً أو حساباً لعرض الإجراءات والتقارير المرتبطة",
+    "Placeholder": "ستظهر البيانات والنماذج هنا"
   }
 }

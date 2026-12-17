@@ -43,9 +43,18 @@
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="{TemplateBinding Padding}"
+                            ClipToBounds="True"
                             SnapsToDevicePixels="True">
+                        <!-- Clip + stretch presenter: when the tab
+                             strip is narrower than the captions
+                             (small screen / display scaling) the
+                             header panel compresses each header and
+                             a centred presenter paints its text over
+                             the neighbouring captions (owner video
+                             2026-12-17); stretching + clipping makes
+                             the caption trim inside its own header. -->
                         <ContentPresenter Margin="0"
-                                          HorizontalAlignment="Center"
+                                          HorizontalAlignment="Stretch"
                                           VerticalAlignment="Center"
                                           RecognizesAccessKey="True"/>
                     </Border>
@@ -86,6 +95,7 @@
     </Style>
 
     <Style TargetType="{x:Type ribbon:RibbonGroup}">
+        <Setter Property="ClipToBounds" Value="True"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
@@ -148,6 +158,14 @@
     </Style>
 
     <Style TargetType="{x:Type ribbon:RibbonButton}">
+        <!-- A caption-sized minimum keeps the group panel from
+             squeezing a button narrower than its label (labels
+             then painted over neighbouring buttons, owner video
+             2026-12-17); groups that no longer fit collapse to
+             their overflow button instead. ClipToBounds is the
+             backstop for longer captions. -->
+        <Setter Property="MinWidth" Value="72"/>
+        <Setter Property="ClipToBounds" Value="True"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
         <Setter Property="FontWeight" Value="Bold"/>

@@ -1,6 +1,7 @@
 <UserControl x:Class="ShouTech.App.Views.Modules.ModuleWorkspaceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:ShouTech.App.Localization"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -43,7 +44,7 @@
                         CornerRadius="6"
                         Padding="12,8"
                         VerticalAlignment="Center">
-                    <TextBlock Text="Enterprise Module"
+                    <TextBlock Text="Enterprise Module" loc:LocProps.Key="ModuleWorkspace.EnterpriseModule"
                                Foreground="{DynamicResource TextOnDarkBrush}"
                                FontSize="{DynamicResource FontSize12}"
                                FontWeight="SemiBold"/>
@@ -84,7 +85,7 @@
                         Background="{DynamicResource SurfaceDarkBrush}"
                         Padding="12,8"
                         CornerRadius="8,8,0,0">
-                    <TextBlock Text="Workspace"
+                    <TextBlock Text="Workspace" loc:LocProps.Key="ModuleWorkspace.Workspace"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextBrush}"/>
                 </Border>
@@ -96,7 +97,7 @@
                                FontSize="{DynamicResource FontSize48}"
                                HorizontalAlignment="Center"
                                Foreground="{DynamicResource TextTertiaryBrush}"/>
-                    <TextBlock Text="Click an item or account to show related actions and reports"
+                    <TextBlock Text="Click an item or account to show related actions and reports" loc:LocProps.Key="ModuleWorkspace.Hint"
                                FontSize="{DynamicResource FontSize13}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                HorizontalAlignment="Center"
@@ -124,7 +125,7 @@
                                Foreground="{DynamicResource TextBrush}"
                                HorizontalAlignment="Center"
                                Margin="0,12,0,4"/>
-                    <TextBlock Text="Data and forms will appear here"
+                    <TextBlock Text="Data and forms will appear here" loc:LocProps.Key="ModuleWorkspace.Placeholder"
                                FontSize="{DynamicResource FontSize14}"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                HorizontalAlignment="Center"/>
