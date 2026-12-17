@@ -71,9 +71,10 @@ public static class GroupPromotionRepo
             throw new InvalidOperationException("Unsupported group promotion type.");
         if (rule.MinQty < 0 || rule.DiscountPct is < 0 or > 100 || rule.GiftQty < 0)
             throw new InvalidOperationException("Promotion values are outside their allowed range.");
-        if (rule.ValidFrom is not null && rule.ValidTo is not null &&
-            string.CompareOrdinal(rule.ValidFrom, rule.ValidTo) > 0)
-            throw new InvalidOperationException("The promotion end date must not precede its start date.");
+        if (!DateTime.TryParseExact(rule.ValidFrom, "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var validFrom)
+            || !DateTime.TryParseExact(rule.ValidTo, "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var validTo)
+            || validTo <= validFrom)
+            throw new InvalidOperationException("A promotion requires valid start and end date-times, and the end must be later than the start.");
         if (rule.OfferType == "DISCOUNT" && (rule.DiscountPct <= 0 || rule.GiftQty != 0))
             throw new InvalidOperationException("A discount promotion requires a percentage and no gift quantity.");
         if (rule.OfferType == "GIFT" &&
