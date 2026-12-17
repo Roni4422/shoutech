@@ -455,6 +455,23 @@ public static class DataExportSvc
         if (rows.Count == 0)
             throw new InvalidOperationException("No records were found for the selected dataset and company.");
 
+        // Owner 2026-12-18: do not export columns empty for every
+        // row; identity/key columns always stay for round-trip.
+        var keep = columns.Where(c =>
+            c.HeaderTextKey.EndsWith("_id", StringComparison.OrdinalIgnoreCase)
+            || c.HeaderTextKey.Equals("code", StringComparison.OrdinalIgnoreCase)
+            || c.HeaderTextKey.Equals("name", StringComparison.OrdinalIgnoreCase)
+            || rows.Any(r => r.TryGetValue(c.Key, out var v)
+                && v is not null
+                && !(v is string s && string.IsNullOrWhiteSpace(s)))).ToArray();
+        if (keep.Length > 0 && keep.Length < columns.Length)
+        {
+            columns = keep;
+            rows = rows.Select(r => (IReadOnlyDictionary<string, object?>)keep
+                .ToDictionary(c => c.Key, c => r.TryGetValue(c.Key, out var v) ? v : null,
+                    StringComparer.Ordinal)).ToList();
+        }
+
         // Owner 2026-12-17: exported/imported files exclusively
         // English headers regardless of UI language; data values
         // remain as entered.
