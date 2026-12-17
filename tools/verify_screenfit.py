@@ -266,11 +266,11 @@ def main():
         failures.append("PosWin scan input padding is not compact")
     if "TextWrapping = TextWrapping.NoWrap" not in pos:
         failures.append("PosWin scan input must remain single-line")
-    if "ScrollViewer { Content = summaryLayout" not in pos:
-        failures.append("PosWin summary rail is not scrollable")
+    if "ScrollViewer { Content = note" not in pos or "Grid.SetRow(_actionsPanel, 3)" not in pos:
+        failures.append("PosWin totals/checkout rail is not pinned with scrollable note")
 
     print("Clip regions: InvoiceWin bands scrollable, ProjWin task editor "
-          "scrollable, AccCard bar wraps, PosWin rail scrollable"
+          "scrollable, AccCard bar wraps, PosWin rail pinned"
           if not any(k in f for f in failures
                      for k in ("InvoiceWin", "ProjWin", "AccCard", "PosWin"))
           else "Clip regions: FAIL")
