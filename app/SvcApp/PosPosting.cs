@@ -137,7 +137,8 @@ public static class PosPosting
             doc.Status = InvDocStatus.Draft;
         }
 
-        PosTenderMath.ValidateSaleTenders(doc.GrandTotal, tenders, doc.PartyId is not null, exchangeCredit);
+        PosTenderMath.ValidateSaleTenders(doc.GrandTotal, tenders, doc.PartyId is not null, exchangeCredit,
+            PosTenderMath.DecimalsForCurrency(doc.CurrencyCode));
         doc.PaidAmount = PosTenderMath.CollectedAmount(tenders);
         // The document's single PaymentMethod stays meaningful for the
         // legacy readers: Card when any card tender exists, Credit
@@ -434,24 +435,25 @@ public static class PosPosting
     /// pro-rata commission reversal. A refund type beyond the
     /// original's remaining capacity is refused.</summary>
     public static List<PosTender> BuildRefundTenders(decimal returnTotal, decimal cashRefund, decimal cardRefund,
-        decimal pointsRefund, IReadOnlyList<PosTender> originalTenders, IReadOnlyDictionary<string, decimal> alreadyRefundedByKey)
+        decimal pointsRefund, IReadOnlyList<PosTender> originalTenders, IReadOnlyDictionary<string, decimal> alreadyRefundedByKey,
+        int decimals = 2)
     {
         if (cashRefund < 0 || cardRefund < 0 || pointsRefund < 0)
             throw new AppError(ErrorCodes.PosTenderInvalid, "A refund amount cannot be negative.");
-        if (PosTenderMath.Round(cashRefund + cardRefund + pointsRefund) > PosTenderMath.Round(returnTotal))
+        if (PosTenderMath.Round(cashRefund + cardRefund + pointsRefund, decimals) > PosTenderMath.Round(returnTotal, decimals))
             throw new AppError(ErrorCodes.PosTenderInvalid,
                 "The refunded cash + card + points cannot exceed the return total; the rest is on-account.");
         var tenders = new List<PosTender>();
-        tenders.AddRange(AllocateRefund(PosTenderTypes.Cash, cashRefund, originalTenders, alreadyRefundedByKey));
-        tenders.AddRange(AllocateRefund(PosTenderTypes.Card, cardRefund, originalTenders, alreadyRefundedByKey));
+        tenders.AddRange(AllocateRefund(PosTenderTypes.Cash, cashRefund, originalTenders, alreadyRefundedByKey, decimals));
+        tenders.AddRange(AllocateRefund(PosTenderTypes.Card, cardRefund, originalTenders, alreadyRefundedByKey, decimals));
         if (pointsRefund > 0)
             tenders.Add(new PosTender
             {
                 TenderType = PosTenderTypes.Points, Amount = -pointsRefund,
                 PaymentMethodCode = "POINTS", PointsAmount = -pointsRefund
             });
-        var onAccount = PosTenderMath.Round(returnTotal - cashRefund - cardRefund - pointsRefund);
-        tenders.AddRange(AllocateRefund(PosTenderTypes.OnAccount, onAccount, originalTenders, alreadyRefundedByKey));
+        var onAccount = PosTenderMath.Round(returnTotal - cashRefund - cardRefund - pointsRefund, decimals);
+        tenders.AddRange(AllocateRefund(PosTenderTypes.OnAccount, onAccount, originalTenders, alreadyRefundedByKey, decimals));
         if (tenders.Count == 0 && returnTotal > 0)
             tenders.Add(new PosTender { TenderType = PosTenderTypes.OnAccount, Amount = -returnTotal, PaymentMethodCode = PosPaymentMethodMath.CreditCode });
         return tenders;
@@ -461,7 +463,7 @@ public static class PosPosting
         => $"{tender.TenderType}|{(tender.PaymentMethodCode ?? string.Empty).Trim().ToUpperInvariant()}";
 
     private static List<PosTender> AllocateRefund(string tenderType, decimal refundTotal,
-        IReadOnlyList<PosTender> originalTenders, IReadOnlyDictionary<string, decimal> alreadyRefundedByKey)
+        IReadOnlyList<PosTender> originalTenders, IReadOnlyDictionary<string, decimal> alreadyRefundedByKey, int decimals)
     {
         var result = new List<PosTender>();
         if (refundTotal <= 0) return result;
@@ -483,24 +485,24 @@ public static class PosPosting
         var capacities = originals.Select(t =>
         {
             var refunded = alreadyRefundedByKey.GetValueOrDefault(RefundKey(t));
-            return Math.Max(0m, PosTenderMath.Round(t.Amount - refunded));
+            return Math.Max(0m, PosTenderMath.Round(t.Amount - refunded, decimals));
         }).ToList();
         var capacityTotal = capacities.Sum();
-        if (PosTenderMath.Round(refundTotal) > PosTenderMath.Round(capacityTotal))
+        if (PosTenderMath.Round(refundTotal, decimals) > PosTenderMath.Round(capacityTotal, decimals))
             throw new AppError(ErrorCodes.PosTenderInvalid,
                 $"The {tenderType} refund {refundTotal} exceeds the original bill's remaining {tenderType} tenders {capacityTotal}.");
         var allocated = 0m;
         for (var i = 0; i < originals.Count; i++)
         {
             var share = i == originals.Count - 1
-                ? PosTenderMath.Round(refundTotal - allocated)
-                : PosTenderMath.Round(refundTotal * capacities[i] / capacityTotal);
+                ? PosTenderMath.Round(refundTotal - allocated, decimals)
+                : PosTenderMath.Round(refundTotal * capacities[i] / capacityTotal, decimals);
             share = Math.Min(share, capacities[i]);
-            if (i == originals.Count - 1 && share < PosTenderMath.Round(refundTotal - allocated))
+            if (i == originals.Count - 1 && share < PosTenderMath.Round(refundTotal - allocated, decimals))
             {
                 // Rounding pushed the tail over its capacity: spill
                 // the remainder onto earlier tenders with room.
-                var spill = PosTenderMath.Round(refundTotal - allocated) - share;
+                var spill = PosTenderMath.Round(refundTotal - allocated, decimals) - share;
                 for (var j = 0; j < result.Count && spill > 0; j++)
                 {
                     var room = capacities[j] + result[j].Amount; // Amount is negative
@@ -508,7 +510,7 @@ public static class PosPosting
                     if (add <= 0) continue;
                     result[j].Amount -= add;
                     result[j].CommissionAmount = -PosTenderMath.Round(
-                        Math.Abs(originals[j].CommissionAmount) * -result[j].Amount / originals[j].Amount);
+                        Math.Abs(originals[j].CommissionAmount) * -result[j].Amount / originals[j].Amount, decimals);
                     spill -= add;
                 }
                 if (spill > 0)
@@ -522,7 +524,7 @@ public static class PosPosting
                 PaymentMethodCode = originals[i].PaymentMethodCode,
                 CardRef = originals[i].CardRef,
                 CommissionAmount = originals[i].Amount > 0
-                    ? -PosTenderMath.Round(Math.Abs(originals[i].CommissionAmount) * share / originals[i].Amount)
+                    ? -PosTenderMath.Round(Math.Abs(originals[i].CommissionAmount) * share / originals[i].Amount, decimals)
                     : 0m
             });
         }
@@ -715,7 +717,8 @@ public static class PosPosting
         var captures = captureBatchSerial(returnDoc);
         if (captures is null) return returnDoc; // capture cancelled; draft + key stand for the retry
         var tenders = BuildRefundTenders(returnDoc.GrandTotal, cashRefund, cardRefund, pointsRefund,
-            LoadOriginalTenders(original.DocId), LoadAlreadyRefunded(original.DocId));
+            LoadOriginalTenders(original.DocId), LoadAlreadyRefunded(original.DocId),
+            PosTenderMath.DecimalsForCurrency(original.CurrencyCode));
         try
         {
             InvRepo.Post(returnDoc.DocId, returnDoc.Kind, userId, captures,

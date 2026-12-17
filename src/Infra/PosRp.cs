@@ -1192,8 +1192,8 @@ public sealed class PosRepository : IPosRepository
         var byCode = new Dictionary<string, PosPaymentMethod>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, transaction, $"""
             SELECT code, name_en, name_ar, kind, gl_account_code, settlement_bank_code,
-                   commission_pct, commission_cap, commission_account_code, requires_reference,
-                   shortcut, pos_sort_order, company_id, commission_fixed
+                   commission_pct, commission_cap, commission_account_code, requires_reference, commission_fixed,
+                   shortcut, pos_sort_order, company_id
             FROM payment_methods
             WHERE (company_id = '' OR company_id = @company) AND is_pos_enabled = {BoolTrue}
               AND COALESCE(is_active, {BoolTrue}) = {BoolTrue} AND {NotDeleted}
@@ -1215,9 +1215,9 @@ public sealed class PosRepository : IPosRepository
                 CommissionCap = reader.IsDBNull(7) ? 0m : ReadDecimal(reader, 7),
                 CommissionAccountCode = ReadString(reader, 8),
                 RequiresReference = !reader.IsDBNull(9) && ReadBool(reader, 9),
-                Shortcut = ReadString(reader, 10),
-                SortOrder = reader.IsDBNull(11) ? 0 : Convert.ToInt32(reader.GetValue(11), CultureInfo.InvariantCulture),
-                CommissionFixed = reader.IsDBNull(13) ? 0m : ReadDecimal(reader, 13)
+                CommissionFixed = reader.IsDBNull(10) ? 0m : ReadDecimal(reader, 10),
+                Shortcut = ReadString(reader, 11),
+                SortOrder = reader.IsDBNull(12) ? 0 : Convert.ToInt32(reader.GetValue(12), CultureInfo.InvariantCulture)
             };
             if (method.Code.Length > 0) byCode[method.Code] = method;
         }

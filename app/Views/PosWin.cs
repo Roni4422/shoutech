@@ -40,6 +40,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // Direct entry (standalone) confines the session to this till:
     // BaseWin swallows the shell-escape shortcuts/context items.
     protected override bool ShellShortcutsConfined => _standalone;
+
+    // F6 Total (video till pattern): opens the split-payment
+    // window, exactly like the Total/checkout button and F12.
+    protected override bool OnF6TotalKey() { Checkout(); return true; }
+
+    private bool _discountIsPercent;
+    private readonly Button _discountPercentToggle = new() { Content = "%", Width = 36, Height = 32 };
     private static readonly Brush Ink = ShouTech.App.Services.VisuId.ResolveBrushResource("PosInkBrush", "#172B3A");
     private static readonly Brush Muted = ShouTech.App.Services.VisuId.ResolveBrushResource("PosMutedBrush", "#687985");
     private static readonly Brush Teal = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTealBrush", "#087F8C");
@@ -439,6 +446,15 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         discountRow.Children.Add(_discountLabel);
         FlowAlign.End(_billDiscount);
         _billDiscount.LostFocus += (_, _) => { ClampDiscountValues(); UpdateTotals(); };
+        // Keypad percent: toggle the discount box between an amount
+        // and a percent of the invoice value (subtotal + tax). The
+        // stored/posted discount stays the absolute amount, so the
+        // authority gate, draft and GL see one shape. A trailing %
+        // typed in the box means percent too.
+        _discountPercentToggle.ToolTip = Local("BillDiscountPercentTip", "Discount as percent of invoice value");
+        _discountPercentToggle.Click += (_, _) => ToggleDiscountPercent();
+        FlowAlign.End(_discountPercentToggle);
+        discountRow.Children.Add(_discountPercentToggle);
         discountRow.Children.Add(_billDiscount);
         totals.Children.Add(discountRow);
         // Customer (Build POS 066): walk-in by default; a code resolves
@@ -511,7 +527,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
         var note = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 14, 0, 14) };
         note.Children.Add(new TextBlock { Text = "CASHIER SHORTCUTS", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal });
-        note.Children.Add(new TextBlock { Text = "F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear typed text, then current sale", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, LineHeight = 23, Margin = new Thickness(0, 7, 0, 0) });
+        note.Children.Add(new TextBlock { Text = "F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nF6  Total / split payment\nDelete  Remove selected line\nEsc  Clear typed text, then current sale", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted, LineHeight = 23, Margin = new Thickness(0, 7, 0, 0) });
         note.Children.Add(_shortcutHint);
         // Only the shortcut note scrolls: totals, payment buttons
         // and the checkout task rail stay pinned visible at any
@@ -549,8 +565,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private static List<ShouTech.Domain.Entities.PosPaymentMethod> FallbackPaymentMethods() => new()
     {
         new() { Code = "CASH", NameEn = "Cash", Kind = "Cash", SortOrder = 1 },
-        new() { Code = "VISA", NameEn = "Visa", Kind = "Card", SortOrder = 2 },
-        new() { Code = ShouTech.Domain.Entities.PosPaymentMethodMath.CreditCode, NameEn = "On account", Kind = "Other", SortOrder = 3 }
+        new() { Code = "KNET", NameEn = "K-Net", Kind = "Card", SortOrder = 2 },
+        new() { Code = "VISA", NameEn = "Visa", Kind = "Card", SortOrder = 3 },
+        new() { Code = ShouTech.Domain.Entities.PosPaymentMethodMath.CreditCode, NameEn = "On account", Kind = "Other", SortOrder = 4 }
     };
 
     private static List<ShouTech.Domain.Entities.PosTerminalTask> DefaultTerminalTasks() =>
@@ -814,7 +831,47 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     }
 
     private decimal BillDiscountValue()
-        => decimal.TryParse(_billDiscount.Text, System.Globalization.NumberStyles.Number, CultureInfo.CurrentCulture, out var value) && value > 0 ? value : 0m;
+    {
+        var text = _billDiscount.Text.Trim();
+        var percent = _discountIsPercent || text.EndsWith('%');
+        if (!decimal.TryParse(text.TrimEnd('%').Trim(),
+                System.Globalization.NumberStyles.Number, CultureInfo.InvariantCulture, out var value)
+            || value <= 0)
+            return 0m;
+        if (!percent) return value;
+        var invoiceValue = _cart.Sum(x => x.Subtotal) + _cart.Sum(x => x.TaxAmount);
+        var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
+        return ShouTech.Domain.Entities.PosDiscountMath.AmountFromPercent(
+            invoiceValue, value,
+            ShouTech.Domain.Entities.PosTenderMath.DecimalsForCurrency(currency));
+    }
+
+    private void ToggleDiscountPercent()
+    {
+        var invoiceValue = _cart.Sum(x => x.Subtotal) + _cart.Sum(x => x.TaxAmount);
+        var amount = BillDiscountValue();
+        _discountIsPercent = !_discountIsPercent;
+        _discountPercentToggle.FontWeight = _discountIsPercent ? FontWeights.Bold : FontWeights.Normal;
+        _discountLabel.Text = _discountIsPercent ? "Bill discount %" : "Bill discount";
+        // Convert the entry so the total does not move on toggle.
+        _billDiscount.Text = _discountIsPercent
+            ? (invoiceValue > 0
+                ? (amount / invoiceValue * 100m).ToString("0.###", CultureInfo.InvariantCulture)
+                : "0")
+            : amount.ToString(CultureInfo.InvariantCulture);
+        ClampDiscountValues();
+        UpdateTotals();
+        _billDiscount.Focus();
+        _billDiscount.SelectAll();
+    }
+
+    private void ResetBillDiscount()
+    {
+        _discountIsPercent = false;
+        _discountPercentToggle.FontWeight = FontWeights.Normal;
+        _discountLabel.Text = "Bill discount";
+        _billDiscount.Text = "0";
+    }
 
     private void UpdateTotals()
     {
@@ -897,6 +954,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _cartKey = draft.IdempotencyKey;
             _partyId = draft.PartyId; _partyCode = draft.PartyCode; _partyName = draft.PartyName;
             _customerCode.Text = _partyCode; _customerName.Text = _partyName;
+            ResetBillDiscount();
             _billDiscount.Text = draft.BillDiscount.ToString(CultureInfo.InvariantCulture);
             if (!string.IsNullOrWhiteSpace(draft.PaymentMethodCode)
                 && _paymentMethods.Any(m => string.Equals(m.Code, draft.PaymentMethodCode, StringComparison.OrdinalIgnoreCase)))
@@ -1337,7 +1395,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var held = await service.HoldBillAsync(CurrentCompanyCode, bill, CurrentUserId);
             _cart.Clear();
             _cartKey = PosPosting.NewIdempotencyKey();
-            _billDiscount.Text = "0";
+            ResetBillDiscount();
             UpdateTotals();
             SetStatus($"{Local("StatusBillHeld", "Bill held")}: {held.HeldNo}");
             _scan.Focus();
@@ -1388,6 +1446,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                         var tax = TaxSvc.ResolveRateForMaterial(line.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
                         _cart.Add(new PosLine { MaterialId = line.MaterialId, Code = line.MaterialCode ?? string.Empty, Name = line.Description, Unit = line.Unit ?? string.Empty, Qty = line.Qty, Price = line.UnitPrice, DiscountPct = line.DiscountPct, ManualDiscountPct = line.DiscountPct, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode });
                     }
+                    ResetBillDiscount();
                     _billDiscount.Text = recalled.BillDiscount.ToString(CultureInfo.InvariantCulture);
                     _partyId = recalled.PartyId; _partyCode = recalled.PartyCode ?? string.Empty; _partyName = recalled.PartyName ?? string.Empty;
                     _customerCode.Text = _partyCode; _customerName.Text = _partyName;
@@ -1624,9 +1683,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ["DISC %"] = Local("DiscPct", "DISC %"), ["Bill discount"] = Local("BillDiscount", "Bill discount"), ["CUSTOMER"] = Local("Customer", "CUSTOMER"),
             ["Products"] = Local("Products", "Products"), ["Session"] = Local("Session", "Session"), ["Hold bill"] = Local("HoldBill", "Hold bill"),
             ["Recall held"] = Local("RecallHeld", "Recall held"), ["POS return"] = Local("ReturnButton", "POS return"),
-            ["F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear typed text, then current sale"] = Local("ShortcutDetails", "F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nDelete  Remove selected line\nEsc  Clear typed text, then current sale")
+            ["F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nF6  Total / split payment\nDelete  Remove selected line\nEsc  Clear typed text, then current sale"] = Local("ShortcutDetails", "F2  Focus barcode field\n3*code + Enter  Add 3 of an item (any quantity)\n/  Choose item unit\n* number + Enter  Set selected quantity\n+ number + Enter  Set selected unit price\nF6  Total / split payment\nDelete  Remove selected line\nEsc  Clear typed text, then current sale")
         };
         LocalizeTree(Content as DependencyObject, map);
+        if (_discountIsPercent)
+            _discountLabel.Text = Local("BillDiscount", "Bill discount") + " %";
+        _discountPercentToggle.ToolTip = Local("BillDiscountPercentTip", "Discount as percent of invoice value");
         _closeButton.Content = T("Common.Close");
         BuildTaskRail(_terminalTasks.Count > 0 ? _terminalTasks : DefaultTerminalTasks());
         UpdatePaymentButtons();
@@ -1826,7 +1888,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 CashDrawerService.TryOpenDrawer(out _);
             _cart.Clear();
             _cartKey = PosPosting.NewIdempotencyKey();
-            _billDiscount.Text = "0";
+            ResetBillDiscount();
             UpdateTotals();
             SetStatus(Local("StatusSalePosted", "POS sale posted."));
             if (_productCard.Visibility == Visibility.Visible)

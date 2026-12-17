@@ -1435,7 +1435,8 @@ public class PosBuildTests
             ("131", "Cash"), ("132", "Bank"), ("1201", "Receivable"), ("1203", "Inventory"),
             ("1205", "Input VAT"), ("2201", "Payable"), ("2205", "Output VAT"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
             ("402", "Purchases"), ("403", "Purchase Returns"),
-            ("306", "Other Income"), ("518", "Miscellaneous Expenses"), ("1217", "POS Drawer Clearing")
+            ("306", "Other Income"), ("518", "Miscellaneous Expenses"), ("1217", "POS Drawer Clearing"),
+            ("508", "Bank Charges"), ("305", "Sales Discounts")
         })
         {
             AccRepo.Save(null, new AccRepo.AccRec(
@@ -1543,6 +1544,218 @@ public class PosBuildTests
         Assert.Equal(2m, PosPaymentMethodMath.CommissionFor(knet, 100m));
         var fixedOnly = new PosPaymentMethod { Code = "FIX", Kind = "Card", CommissionFixed = 0.5m };
         Assert.Equal(0.5m, PosPaymentMethodMath.CommissionFor(fixedOnly, 10m));
+    }
+
+
+    // ------------------------------------------------------------------
+    // Split payment window (migration 189): type amount, press method.
+    // Man's example: total 100 KWD = 50 cash + 50 Visa at 2.5%
+    // commission -> Dr Cashbox 50, Dr Bank 48.750, Dr Bank Charges
+    // 1.250, Cr Sales 100. KWD rounds at 3 decimals (fils) exactly.
+    // ------------------------------------------------------------------
+
+    private static PosPaymentMethod Method(string code, string kind, decimal commissionPct = 0m)
+        => new() { Code = code, NameEn = code, Kind = kind, CommissionPct = commissionPct };
+
+    [Fact]
+    public void SplitAllocator_ManExample_50Cash50Visa_Balances100Kwd()
+    {
+        var cash = Method("CASH", "Cash");
+        var visa = Method("VISA", "Card", 2.5m);
+        var allocator = new PosSplitAllocator(100m, PosTenderMath.DecimalsForCurrency("KWD"), hasParty: false);
+        Assert.Equal(3, allocator.Decimals);
+        Assert.Equal(50m, allocator.Allocate(cash, 50m));
+        Assert.Equal(50m, allocator.Allocated);
+        Assert.Equal(50m, allocator.Remaining);
+        Assert.False(allocator.IsBalanced);
+        // Pressing Visa with no typed amount allocates the rest.
+        Assert.Equal(50m, allocator.Allocate(visa, 0m));
+        Assert.True(allocator.IsBalanced);
+        Assert.Equal(1.250m, allocator.CommissionFor(visa));
+        // Fixed per-payment commission adds to the percentage part.
+        var knet = Method("KNET", "Card", 1m);
+        knet.CommissionFixed = 0.100m;
+        Assert.Equal(0.600m, PosPaymentMethodMath.CommissionFor(knet, 50m, 3));
+        var tenders = allocator.BuildTenders(cashTendered: 50m);
+        Assert.Equal(50m, PosTenderMath.CashApplied(tenders));
+        Assert.Equal(50m, PosTenderMath.CardApplied(tenders));
+        // Drawer expectation counts only the cash portion.
+        Assert.Equal(50m, PosTenderMath.ExpectedCash(0m, tenders));
+    }
+
+    [Fact]
+    public void SplitAllocator_OverAndUnderAllocation_Refused()
+    {
+        var cash = Method("CASH", "Cash");
+        var knet = Method("KNET", "Card");
+        var allocator = new PosSplitAllocator(100.125m, 3, hasParty: false);
+        allocator.Allocate(cash, 60.125m);
+        var over = Assert.Throws<AppError>(() => allocator.Allocate(knet, 40.001m));
+        Assert.Equal(ErrorCodes.PosTenderMismatch, over.Code);
+        Assert.Equal(40.000m, allocator.Remaining);
+        // Under-allocated cannot build tenders (OK stays disabled).
+        var under = Assert.Throws<AppError>(() => allocator.BuildTenders());
+        Assert.Equal(ErrorCodes.PosTenderMismatch, under.Code);
+        allocator.Allocate(knet, 40m);
+        Assert.True(allocator.IsBalanced);
+        // Fully allocated: any further press is refused.
+        Assert.Throws<AppError>(() => allocator.Allocate(cash, 0m));
+        // Fils-exact validation: 60.125 + 40.000 settles 100.125 KWD.
+        PosTenderMath.ValidateSaleTenders(100.125m, allocator.BuildTenders(60.125m),
+            hasParty: false, decimals: 3);
+    }
+
+    [Fact]
+    public void SplitAllocator_CreditRequiresCustomer()
+    {
+        var credit = Method(PosPaymentMethodMath.CreditCode, "Other");
+        var walkIn = new PosSplitAllocator(100m, 3, hasParty: false);
+        var error = Assert.Throws<AppError>(() => walkIn.Allocate(credit, 30m));
+        Assert.Equal(ErrorCodes.PosTenderInvalid, error.Code);
+        var named = new PosSplitAllocator(100m, 3, hasParty: true);
+        named.Allocate(Method("CASH", "Cash"), 70m);
+        named.Allocate(credit, 0m);
+        Assert.Equal(30m, PosTenderMath.OnAccountAmount(named.BuildTenders(70m)));
+    }
+
+    [Fact]
+    public void KeypadAndDiscountPercent_KwdExact()
+    {
+        // Keypad: leading zero replaced, one point, fils stop at 3.
+        var text = "";
+        foreach (var key in new[] { "0", "5", "0", ".", "1", "2", "5", "9" })
+            text = PosKeypadMath.Press(text, key, 3);
+        Assert.Equal("50.125", text);
+        Assert.Equal("50.12", PosKeypadMath.Press(text, "⌫", 3));
+        Assert.Equal("", PosKeypadMath.Press(text, "C", 3));
+        Assert.Equal("0.", PosKeypadMath.Press("", ".", 3));
+        // Discount / allocate percent of the invoice value.
+        Assert.Equal(10.013m, PosDiscountMath.AmountFromPercent(100.125m, 10m, 3));
+        Assert.Equal(50.063m, PosDiscountMath.AmountFromPercent(100.125m, 50m, 3));
+        Assert.Equal(100.125m, PosDiscountMath.AmountFromPercent(100.125m, 150m, 3));
+        Assert.Equal(0m, PosDiscountMath.AmountFromPercent(100.125m, 0m, 3));
+        // Loyalty earn/redeem caps round at fils, not cents.
+        var settings = new PosSettings
+        {
+            LoyaltyEnabled = true, LoyaltyEarnPct = 10m, LoyaltyRedeemPct = 50m, LoyaltyMinPoints = 0m
+        };
+        Assert.Equal(10.013m, PosLoyaltyMath.EarnFor(100.125m, settings, 3));
+        Assert.Equal(20m, PosLoyaltyMath.MaxRedeemable(100.125m, 20m, settings, 3));
+    }
+
+    [Fact]
+    public async Task SplitSale_PointsRedeemAndEarn_InsideSplit()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "KWD", 0m, Actor);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"""
+                INSERT INTO pos_settings (company_id, loyalty_enabled, loyalty_earn_pct, loyalty_redeem_pct, loyalty_min_points)
+                VALUES ('{CompanyCode}', 1, 10, 50, 0);
+                INSERT INTO loyalty_accounts (id, company_id, party_code, points_balance, created_by)
+                VALUES ('loy-1', '{CompanyCode}', 'CUST-1', 20, 'seed');
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        // 100 KWD: 20 points + 30 cash + 50 credit (named customer).
+        var doc = BuildSale(qty: 1m, price: 100m, partyId: 7);
+        doc.CurrencyCode = "KWD";
+        var allocator = new PosSplitAllocator(80m, 3, hasParty: true);
+        allocator.Allocate(Method("CASH", "Cash"), 30m);
+        allocator.Allocate(Method(PosPaymentMethodMath.CreditCode, "Other"), 50m);
+        var tenders = allocator.BuildTenders(30m);
+        tenders.Add(new PosTender
+        {
+            TenderType = PosTenderTypes.Points, Amount = 20m,
+            PaymentMethodCode = "POINTS", PointsAmount = 20m
+        });
+        var posted = PosPosting.CompleteSale(doc, session.Id, tenders, Actor, NoCapture);
+        Assert.Equal(InvDocStatus.Posted, posted.Status);
+        // Redeem 20, earn 10% of 100 = 10 -> balance 20 - 20 + 10.
+        Assert.Equal(10m, ScalarDecimal(db,
+            $"SELECT points_balance FROM loyalty_accounts WHERE company_id = '{CompanyCode}' AND party_code = 'CUST-1'"));
+        Assert.Equal(-20m, ScalarDecimal(db,
+            "SELECT COALESCE(SUM(points),0) FROM loyalty_entries WHERE entry_kind = 'PosRedeem'"));
+        Assert.Equal(10m, ScalarDecimal(db,
+            "SELECT COALESCE(SUM(points),0) FROM loyalty_entries WHERE entry_kind = 'PosEarn'"));
+        var entry = SingleEntry(db, "POS", posted.DocId);
+        AssertBalanced(entry);
+        Assert.Equal(30m, Line(entry, "131").Debit);
+        Assert.Equal(50m, Line(entry, "1201").Debit);
+    }
+
+    [Fact]
+    public async Task SplitSaleKwd_PostsCashBankNetAndCommission_RefundReversesAll()
+    {
+        using var db = await SeededAsync();
+        var repo = new PosRepository("SQLite", db.ConnectionString);
+        var service = new PosService(repo);
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "KWD", 0m, Actor);
+        // Company sets its Visa acquirer rate (Options / payment
+        // methods); no commission account configured, so the
+        // BANK_CHARGES role / Bank Charges 508 carries it.
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE payment_methods SET commission_pct = 2.5 WHERE company_id = '' AND code = 'VISA';";
+            Assert.Equal(1, cmd.ExecuteNonQuery());
+            // K-Net is seeded POS-enabled by migration 189.
+            cmd.CommandText = "SELECT COUNT(*) FROM payment_methods WHERE code = 'KNET' AND is_pos_enabled = 1;";
+            Assert.Equal(1m, Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture));
+            cmd.CommandText = "UPDATE payment_methods SET commission_fixed = 0.100 WHERE company_id = '' AND code = 'KNET';";
+            Assert.Equal(1, cmd.ExecuteNonQuery());
+        }
+        // The window's method buttons read back in till order with
+        // shortcut + fixed commission intact (column-order guard).
+        var methods = await service.GetPosPaymentMethodsAsync(CompanyCode);
+        Assert.Equal(new[] { "CASH", "KNET", "VISA" }, methods.Take(3).Select(m => m.Code).ToArray());
+        var knet = methods.Single(m => m.Code == "KNET");
+        Assert.Equal("Ctrl+6", knet.Shortcut);
+        // F6 is Total: seeded Cash/Visa shortcuts moved off F6/F7.
+        Assert.Equal("Ctrl+5", methods.Single(m => m.Code == "CASH").Shortcut);
+        Assert.Equal("Ctrl+7", methods.Single(m => m.Code == "VISA").Shortcut);
+        Assert.Equal(0.100m, knet.CommissionFixed);
+        Assert.Contains(methods, m => m.Code == PosPaymentMethodMath.CreditCode);
+
+        var doc = BuildSale(qty: 1m, price: 100m, partyId: null);
+        doc.CurrencyCode = "KWD";
+        var allocator = new PosSplitAllocator(100m, 3, hasParty: false);
+        allocator.Allocate(Method("CASH", "Cash"), 50m);
+        allocator.Allocate(Method("VISA", "Card", 2.5m), 50m);
+        var posted = PosPosting.CompleteSale(doc, session.Id, allocator.BuildTenders(50m), Actor, NoCapture);
+        Assert.Equal(InvDocStatus.Posted, posted.Status);
+
+        var entry = SingleEntry(db, "POS", posted.DocId);
+        AssertBalanced(entry);
+        Assert.Equal(50m, Line(entry, "131").Debit);       // cashbox
+        Assert.Equal(48.750m, Line(entry, "132").Debit);   // bank net of commission
+        Assert.Equal(1.250m, Line(entry, "508").Debit);    // Visa commission expense
+        Assert.Equal(100m, Line(entry, "301").Credit);     // sales gross
+
+        var recorded = await repo.GetTendersForDocAsync(CompanyCode, posted.DocId, "POS");
+        Assert.Equal(1.250m, recorded.Single(t => t.PaymentMethodCode == "VISA").CommissionAmount);
+        var z = await service.GetZReportAsync(CompanyCode, session.Id);
+        Assert.Equal(50m, z.ExpectedCash); // only the cash portion is in the drawer
+
+        // Full refund reverses the split and the commission exactly.
+        var original = await repo.GetOriginalBillAsync(CompanyCode, posted.DocNo);
+        var returned = PosPosting.CreatePosReturn(original!, new Dictionary<int, decimal> { [1] = 1m },
+            cashRefund: 50m, cardRefund: 50m, session.Id, "customer returned", Actor, NoCapture);
+        Assert.Equal(InvDocStatus.Posted, returned.Status);
+        var refundEntry = SingleEntry(db, "SRT", returned.DocId);
+        AssertBalanced(refundEntry);
+        Assert.Equal(50m, Line(refundEntry, "131").Credit);
+        Assert.Equal(48.750m, Line(refundEntry, "132").Credit);
+        Assert.Equal(1.250m, Line(refundEntry, "508").Credit);
+        var refundTenders = await repo.GetTendersForDocAsync(CompanyCode, returned.DocId, "SRT");
+        Assert.Equal(-1.250m, refundTenders.Single(t => t.PaymentMethodCode == "VISA").CommissionAmount);
+        var zAfter = await service.GetZReportAsync(CompanyCode, session.Id);
+        Assert.Equal(0m, zAfter.ExpectedCash);
     }
 
     [Fact]

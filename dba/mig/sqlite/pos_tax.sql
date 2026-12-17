@@ -1155,25 +1155,38 @@ DELETE FROM permission_template_grants
 WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
   AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN
     ('POS.INVOICE.CORRECT','POS.INVOICE.DELETE','DOC.POS.UPDATE','DOC.POS.DELETE','DOC.POS.ACCOUNT','DOC.POS.FIELDS'));
--- @shoutech-migration 189_payment_method_fixed_commission.sql 8E8BB0D8AF74C611BCE8EA332BB9A45276A57BFD0F9A84A52521769909EBD537 D333961BE295AB77665F6B9FD1FDA0AA2EABAD66534BCFDD086BFFCE4EE2443D D333961BE295AB77665F6B9FD1FDA0AA2EABAD66534BCFDD086BFFCE4EE2443D D333961BE295AB77665F6B9FD1FDA0AA2EABAD66534BCFDD086BFFCE4EE2443D
--- 189 - Payment-method fixed commission + K-Net seed (SQLite).
--- Tools -> Payment Methods (owner 2026-12-17): a method charges a fixed
--- commission amount PLUS a percent (e.g. Visa 2.5%); payment_methods
--- already carried commission_pct / commission_cap / shortcut / deposit
--- (gl_account_code) and commission expense (commission_account_code)
--- accounts, but no fixed amount. commission_fixed completes the pair;
--- PosPaymentMethodMath.CommissionFor is fixed + pct, capped by
--- commission_cap when a cap is configured.
--- K-Net joins the shared global seeds (cash / Visa / credit already
--- exist) INACTIVE and not POS-enabled: a company activates it
--- explicitly in the Payment Methods window, which creates its company
--- override row with the deposit + commission accounts filled in.
--- PostgreSQL counterpart: postgresql/189_payment_method_fixed_commission.sql.
-
+-- @shoutech-migration 189_pos_split_knet.sql 66915881D99DE9E8D3BCE3EDAA3727BA6A6C8C720E03B218C15DBF243389A683 E0375AFDBC369CD0D34EB328C2CEB3146EF486C2EEFEC2DB12152E5BBE518057 E0375AFDBC369CD0D34EB328C2CEB3146EF486C2EEFEC2DB12152E5BBE518057 8E8BB0D8AF74C611BCE8EA332BB9A45276A57BFD0F9A84A52521769909EBD537 D333961BE295AB77665F6B9FD1FDA0AA2EABAD66534BCFDD086BFFCE4EE2443D 6E9464DBB68A7935BF312A0DE80AA0FAEDBC496260F8552C059D79AD537EAC2D F9292FC0F4BFE984C388968DF661A016FFB1262B99305A19079BEF9B51B8703A E0375AFDBC369CD0D34EB328C2CEB3146EF486C2EEFEC2DB12152E5BBE518057
+-- 189 - Payment-method fixed commission + POS split payment K-Net seed.
+-- Integrated from the payment-methods definition slice (fixed +
+-- percent commission, Tools -> Payment Methods) and the POS split-
+-- payment slice: ONE migration adds commission_fixed and seeds
+-- K-Net POS-enabled for the till; historical checksums of both
+-- pre-integration variants are accepted in the marker above.
+-- The POS payment window allocates one bill across cash / K-Net /
+-- Visa / credit; K-Net was missing from the seeded methods, so a
+-- Kuwait till could not tender it (or configure its commission rate
+-- per method in Options / payment methods). Seeded POS-enabled
+-- between Cash and Visa; commission_pct stays 0 until the company
+-- sets its acquirer rate. Card commission debits the method's
+-- commission account, else the BANK_CHARGES role account (Bank
+-- Charges 508, backfilled here by code+type like migration 183) —
+-- a selling expense; revenue stays gross. commission_fixed is
+-- the fixed amount charged per payment, added to the % part.
 -- @if-column-missing payment_methods.commission_fixed
-ALTER TABLE payment_methods ADD COLUMN commission_fixed REAL NOT NULL DEFAULT 0
-    CHECK (commission_fixed >= 0);
-
+ALTER TABLE payment_methods ADD COLUMN commission_fixed REAL NOT NULL DEFAULT 0 CHECK (commission_fixed >= 0);
 INSERT OR IGNORE INTO payment_methods
-    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, is_active, created_by)
-VALUES ('seed-pm-knet', '', 'KNET', 'K-Net', NULL, 'Card', 0, 9, 0, 'seed');
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, shortcut, is_active, created_by)
+VALUES ('seed-pm-knet', '', 'KNET', 'K-Net', 'كي نت', 'Card', 1, 2, 'Ctrl+6', 1, 'seed');
+UPDATE payment_methods SET pos_sort_order = 3
+WHERE company_id = '' AND code = 'VISA' AND pos_sort_order = 4;
+UPDATE chart_of_accounts SET account_role = 'BANK_CHARGES'
+WHERE account_role IS NULL AND account_code = '508' AND account_type = 'EXPENSE';
+-- F6 is the till Total key (opens/completes split payment) and F7
+-- the program material-card key, so the seeded Cash F6 / Visa F7
+-- shortcuts move to Ctrl+5 / Ctrl+7 (K-Net Ctrl+6 between them,
+-- credit keeps F8); only the exact seeded values move, a company
+-- shortcut choice is untouched.
+UPDATE payment_methods SET shortcut = 'Ctrl+5'
+WHERE company_id = '' AND code = 'CASH' AND shortcut = 'F6';
+UPDATE payment_methods SET shortcut = 'Ctrl+7'
+WHERE company_id = '' AND code = 'VISA' AND shortcut = 'F7';

@@ -89,6 +89,16 @@ public static class GlAccounts
     // disposal presentation — no template carries a loss account).
     public const string GainOnDisposal = "307";
     public const string MiscellaneousExpenses = "518";
+    // Card-acquirer commission (K-Net / Visa / ...): a cost of
+    // collecting the sale, debited to Bank Charges (508, carried by
+    // every seeded template; role BANK_CHARGES from migration 189)
+    // while revenue stays gross — the fee is payable to the acquirer,
+    // not consideration payable to the customer, so it is a selling
+    // expense, not a sales deduction. A payment method may override
+    // the account (commission_account_code in Options / payment
+    // methods), e.g. to a contra-sales account where company policy
+    // presents it that way.
+    public const string BankCharges = "508";
     // Manufacturing (Build 058): carried by the industrial / job-orders /
     // continuous-inventory templates. The staged manufacturing posting
     // resolves each with TryResolveAccount and falls back to Inventory
@@ -818,6 +828,7 @@ public static class GlPosting
         public const string RetainedEarnings = "RETAINED_EARNINGS";
         public const string SalesRevenue = "SALES_REVENUE";
         public const string Cogs = "COGS";
+        public const string BankCharges = "BANK_CHARGES";
     }
 
     /// <summary>Resolves an operational role to the postable account

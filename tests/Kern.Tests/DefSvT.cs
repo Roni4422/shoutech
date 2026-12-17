@@ -204,18 +204,19 @@ public class DefinitionServiceTests
     }
 
     [Fact]
-    public async Task PaymentMethods_FixedCommission_AccountRules_ShortcutUnique_KnetSeedInactive()
+    public async Task PaymentMethods_FixedCommission_AccountRules_ShortcutUnique_KnetSeedPosEnabled()
     {
         var (service, _, cleanup) = await CreateAsync();
         try
         {
-            // K-Net seed exists but is inactive / not POS-enabled until
-            // the company explicitly activates it with its accounts.
+            // K-Net seed is active + POS-enabled (migration 189 union:
+            // the POS split-payment till tenders it; the company fills
+            // deposit/commission accounts via its override row).
             var methods = await service.ListAsync(DefSets.PaymentMethods, Company);
             var knet = methods.Single(m => Convert.ToString(m.Values["code"]) == "KNET");
             Assert.Equal(string.Empty, knet.CompanyId);
-            Assert.False(knet.IsActive);
-            Assert.Equal(false, knet.Values["is_pos_enabled"]);
+            Assert.True(knet.IsActive);
+            Assert.Equal(true, knet.Values["is_pos_enabled"]);
 
             // Bank method without a deposit account is refused.
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
