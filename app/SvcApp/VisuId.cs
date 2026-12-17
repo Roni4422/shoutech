@@ -124,6 +124,9 @@ namespace ShouTech.App.Services
         /// <summary>MWin shell title font size (13).</summary>
         public static double StartupShellTitleFontSize => ResolveMetric("StartupShellTitleFontSize", 13);
 
+        /// <summary>Main menu title font size (14.5, owner 2026-12-17).</summary>
+        public static double MenuFontSize => ResolveMetric("MenuFontSize", 14.5);
+
         /// <summary>ComWin/LogWin dialog base font size (13).</summary>
         public static double StartupDialogFontSize => ResolveMetric("StartupDialogFontSize", 13);
 
