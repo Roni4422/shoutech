@@ -826,10 +826,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         try
         {
             var language = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
-            // Material groups are independent named collections stored in
-            // itm_grp. Never source this picker from cls_cat or the material
-            // category tree.
-            foreach (var item in MatGroupRepo.LoadAll())
+
+            // Use the same ItemsGroup source as the ItemsGroup maintenance
+            // window. The legacy MatGroupRepo query can expose stale or
+            // unrelated group rows when its backing table is out of sync.
+            foreach (var item in MatRepo.LoadGroups().Where(group => !group.IsDeleted))
             {
                 if (string.IsNullOrWhiteSpace(item.Code))
                     continue;
