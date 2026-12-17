@@ -1857,6 +1857,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var options = new List<InvoicePriceOption>
         {
             new("Sale", "Invoice.PriceSale", "Sale price"),
+            new("Cost", "Invoice.PriceCost", "Current cost"),
+            new("Work", "Invoice.PriceWork", "Work price"),
             new("Retail", "Invoice.PriceRetail", "Retail price"),
             new("Wholesale", "Invoice.PriceWholesale", "Wholesale price"),
             new("HalfWholesale", "Invoice.PriceHalfWholesale", "Half-wholesale price"),
@@ -1903,7 +1905,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         var pastePrices = new MenuItem
         {
-            Header = Tf("Invoice.CtxPastePrices", "Paste prices"),
+            Header = Tf("Invoice.CtxPrice", "Price"),
             Padding = new Thickness(8, 2, 8, 2),
             MinHeight = 21,
             FontSize = 12,
