@@ -2432,7 +2432,17 @@
     "PriceApplied": "Prix appliqué à {0} ligne(s) ; aucun prix correspondant trouvé pour {1} ligne(s).",
     "PriceSale": "Prix de vente",
     "CreditRequiresParty": "Sélectionnez un client avant d'enregistrer une facture de vente à crédit.",
-    "EInvoiceSubmitted": "envoi en cours / résultat inconnu"
+    "EInvoiceSubmitted": "envoi en cours / résultat inconnu",
+    "PriceCost": "Prix de revient",
+    "PriceWork": "Prix de travail",
+    "PriceSupplier": "Prix fournisseur",
+    "PriceApproved": "Prix approuvé",
+    "CtxMoveUp": "Monter la ligne",
+    "CtxMoveDown": "Descendre la ligne",
+    "CtxClearLine": "Effacer la ligne",
+    "CtxInformation": "Informations",
+    "CtxSelectAll": "Tout sélectionner",
+    "CtxFitColumns": "Ajuster les colonnes"
   },
   "CompanyWizard": {
     "Title": {

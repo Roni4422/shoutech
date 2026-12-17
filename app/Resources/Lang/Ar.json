@@ -2563,7 +2563,17 @@
     "EInvoiceFailed": "فشلت",
     "EInvoiceGenerated": "تم إنشاؤها",
     "CreditRequiresParty": "يجب تحديد عميل قبل حفظ فاتورة المبيعات الآجلة.",
-    "EInvoiceSubmitted": "الإرسال جارٍ / النتيجة غير معروفة"
+    "EInvoiceSubmitted": "الإرسال جارٍ / النتيجة غير معروفة",
+    "PriceCost": "سعر التكلفة",
+    "PriceWork": "سعر العمل",
+    "PriceSupplier": "سعر المورد",
+    "PriceApproved": "السعر المعتمد",
+    "CtxMoveUp": "نقل السطر لأعلى",
+    "CtxMoveDown": "نقل السطر لأسفل",
+    "CtxClearLine": "مسح السطر",
+    "CtxInformation": "معلومات",
+    "CtxSelectAll": "تحديد الكل",
+    "CtxFitColumns": "ملاءمة الأعمدة"
   },
   "Vouchers": {
     "PermissionDenied": "ليس لديك صلاحية لهذا الإجراء.",

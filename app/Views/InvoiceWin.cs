@@ -1860,6 +1860,15 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         _grid.CellEditEnding += OnCellEditEnding;
         _grid.PreparingCellForEdit += AttachMaterialSuggestions;
+        // Reaching the price cell offers the price dropdown.
+        _grid.CurrentCellChanged += (_, _) =>
+        {
+            if (ReferenceEquals(_grid.CurrentCell.Column, _priceColumn)
+                && _grid.CurrentCell.Item is LineVm priceLine
+                && _grid.IsKeyboardFocusWithin)
+                Dispatcher.BeginInvoke(new Action(() => ShowPriceDropdown(priceLine)),
+                    System.Windows.Threading.DispatcherPriority.Background);
+        };
         _grid.PreviewKeyDown += OnInvoiceGridPreviewKeyDown;
         _grid.PreviewMouseRightButtonDown += (_, e) =>
         {
@@ -1891,7 +1900,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             new("Export", "Invoice.PriceExport", "Export price"),
             new("Online", "Invoice.PriceOnline", "Online price"),
             new("Purchase", "Invoice.PricePurchase", "Purchase price"),
-            new("LastPurchase", "Invoice.PriceLastPurchase", "Last purchase price")
+            new("Cost", "Invoice.PriceCost", "Cost price"),
+            new("Work", "Invoice.PriceWork", "Work price"),
+            new("LastPurchase", "Invoice.PriceLastPurchase", "Last purchase price"),
+            new("Supplier", "Invoice.PriceSupplier", "Supplier price"),
+            new("Approved", "Invoice.PriceApproved", "Approved price")
         };
         if (_doc.IsSalesSide)
             options.Insert(8, new InvoicePriceOption("Customer", "Invoice.PriceCustomer", "Customer price"));
@@ -1951,6 +1964,20 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             pastePrices.Items.Add(child);
         }
         menu.Items.Add(pastePrices);
+        menu.Items.Add(new Separator { Margin = new Thickness(0, 1, 0, 1) });
+        // Adapted original set (>10 options): line movement, clear,
+        // information, select-all and column fitting beside the
+        // entry/price actions above.
+        Add("Invoice.CtxMoveUp", "Move line up", () => MoveSelectedInvoiceLine(-1),
+            _doc.Status == InvDocStatus.Draft && _grid.SelectedItem is LineVm);
+        Add("Invoice.CtxMoveDown", "Move line down", () => MoveSelectedInvoiceLine(1),
+            _doc.Status == InvDocStatus.Draft && _grid.SelectedItem is LineVm);
+        Add("Invoice.CtxClearLine", "Clear line", ClearSelectedInvoiceLine,
+            _doc.Status == InvDocStatus.Draft && _grid.SelectedItem is LineVm);
+        Add("Invoice.CtxInformation", "Information", ShowSelectedLineInformation,
+            _grid.SelectedItem is LineVm line0 && (line0.MaterialId is > 0 || !string.IsNullOrWhiteSpace(line0.MaterialCode)));
+        Add("Invoice.CtxSelectAll", "Select all", () => _grid.SelectAll(), _lines.Count > 0);
+        Add("Invoice.CtxFitColumns", "Fit columns", FitInvoiceColumns, _grid.Columns.Count > 0);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 1, 0, 1) });
         Add("Invoice.CtxDeleteEmpty", "Delete empty lines", DeleteEmptyInvoiceLines,
             _doc.Status == InvDocStatus.Draft && _lines.Any(IsEmptyInvoiceLine));
@@ -2070,6 +2097,92 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.CopyAllInvoiceLines");
         }
+    }
+
+    private void MoveSelectedInvoiceLine(int delta)
+    {
+        if (_grid.SelectedItem is not LineVm line) return;
+        var index = _lines.IndexOf(line);
+        var target = index + delta;
+        if (index < 0 || target < 0 || target >= _lines.Count) return;
+        _lines.Move(index, target);
+        _grid.SelectedItem = line;
+        _grid.CurrentCell = new DataGridCellInfo(line, _descColumn);
+        RefreshTotals();
+    }
+
+    private void ClearSelectedInvoiceLine()
+    {
+        if (_grid.SelectedItem is not LineVm line) return;
+        var blank = NewBlankLine();
+        var index = _lines.IndexOf(line);
+        if (index < 0) return;
+        _lines[index] = blank;
+        _grid.SelectedItem = blank;
+        _grid.CurrentCell = new DataGridCellInfo(blank, _descColumn);
+        RefreshTotals();
+    }
+
+    private void ShowSelectedLineInformation()
+    {
+        if (_grid.SelectedItem is not LineVm line) return;
+        if (line.MaterialId is not > 0 && string.IsNullOrWhiteSpace(line.MaterialCode))
+            return;
+        InfoWin.ShowFor(
+            new InfoRef(InfoKind.Material, line.MaterialId, line.MaterialCode),
+            CurrentInfoContext, this);
+    }
+
+    private void FitInvoiceColumns()
+    {
+        foreach (var column in _grid.Columns)
+        {
+            if (column.Visibility != Visibility.Visible) continue;
+            column.Width = new DataGridLength(0, DataGridLengthUnitType.Auto);
+        }
+    }
+
+    /// <summary>
+    /// Reaching the price cell offers every price kind in a small
+    /// dropdown (sale, purchase, cost, work, last purchase,
+    /// supplier, approved and the sale levels). Choosing one asks
+    /// the same scope question as the right-mouse price menu:
+    /// Yes = that price type on every line, No = selected line.
+    /// </summary>
+    private void ShowPriceDropdown(LineVm line)
+    {
+        if (_doc.Status != InvDocStatus.Draft) return;
+        if (line.MaterialId is not > 0 && string.IsNullOrWhiteSpace(line.MaterialCode))
+            return;
+        var menu = new ContextMenu { FlowDirection = FlowDirection };
+        foreach (var option in InvoicePriceOptions())
+        {
+            var price = TaxSvc.ResolveExplicitPrice(
+                _doc.PartyCode, line.MaterialId, line.MaterialCode,
+                option.Level, line.Unit, _doc.CurrencyCode,
+                _dtDate.SelectedDate ?? _doc.DocDate);
+            var label = Tf(option.ResourceKey, option.Fallback);
+            var item = new MenuItem
+            {
+                Header = price is decimal value && value > 0m
+                    ? $"{label} - {value.ToString("0.####", CultureInfo.InvariantCulture)}"
+                    : label,
+                IsEnabled = price is decimal enabled && enabled > 0m,
+                Padding = new Thickness(8, 2, 8, 2),
+                MinHeight = 21,
+                FontSize = 12
+            };
+            var level = option.Level;
+            item.Click += (_, _) =>
+            {
+                _grid.SelectedItem = line;
+                ApplyInvoicePrice(level, label);
+            };
+            menu.Items.Add(item);
+        }
+        menu.PlacementTarget = _grid;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        menu.IsOpen = true;
     }
 
     private void ApplyInvoicePrice(string priceLevel, string priceLabel)

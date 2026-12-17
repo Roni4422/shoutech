@@ -211,6 +211,32 @@ public sealed class FamT
         Assert.Equal(-1, BaseWin.FindCardSerialIndex(rows, " ", r => r.Code));
     }
 
+    [Fact]
+    public void InvoicePriceDropdownAndContextMenu_CarryEveryPriceKind()
+    {
+        var root = FindRepoRoot();
+        var invoice = File.ReadAllText(Path.Combine(root, "app", "Views", "InvoiceWin.cs"));
+        // Every price kind Man named, in dropdown and right-mouse.
+        foreach (var level in new[] { "Sale", "Purchase", "Cost", "Work",
+                     "LastPurchase", "Supplier", "Approved" })
+            Assert.Contains($"new(\"{level}\"", invoice);
+        // Reaching the price cell offers the dropdown; choosing asks
+        // whole-invoice vs selected line (Yes/No scope message).
+        Assert.Contains("ShowPriceDropdown", invoice);
+        Assert.Contains("Invoice.ApplyPriceScope", invoice);
+        // Right-mouse set exceeds ten options.
+        foreach (var key in new[] { "CtxAddLine", "CtxDeleteLine",
+                     "CtxDuplicateLine", "CtxCopySelected", "CtxCopyAll",
+                     "CtxPastePrices", "CtxMoveUp", "CtxMoveDown",
+                     "CtxClearLine", "CtxInformation", "CtxSelectAll",
+                     "CtxFitColumns", "CtxDeleteEmpty", "CtxRecalculate" })
+            Assert.Contains(key, invoice);
+        var pricing = File.ReadAllText(Path.Combine(root, "src", "Infra", "SalesPricing.cs"));
+        Assert.Contains("avg_cost", pricing);
+        Assert.Contains("standard_cost", pricing);
+        Assert.Contains("SUPPLIER", pricing);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
