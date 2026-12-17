@@ -6628,5 +6628,6 @@
   "PosLookup.Title": "POS satış faturaları",
   "PosLookup.InvoiceNumber": "Fatura numarası",
   "PosLookup.SearchTip": "POS faturalarını numaraya göre ara",
-  "PosLookup.SelectInvoice": "Önce bir fatura seçin."
+  "PosLookup.SelectInvoice": "Önce bir fatura seçin.",
+  "PosLookup.PostedReadOnly": "Muhasebeleştirilmiş POS faturaları korumalıdır. Yetkili düzeltme veya ters kayıt sürecini kullanın."
 }
