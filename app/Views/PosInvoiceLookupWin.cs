@@ -363,7 +363,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
         button.Padding = new Thickness(10, 4, 10, 4);
     }
 
-    private string L(string key, string fallback)
+    private static string L(string key, string fallback)
     {
         var value = T(key);
         return string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal)
