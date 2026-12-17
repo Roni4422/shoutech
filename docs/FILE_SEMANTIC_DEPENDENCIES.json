@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "a6b56d9d90144bef30c36a6eb1c1e085ae137af8",
+  "generated_from_commit": "daf74f300e8666d54d6692b40fa89111763379f6",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 560,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 680491,
+    "resolved_symbol_nodes": 680864,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2189,6 +2189,7 @@
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ColChW.xaml.cs",
       "app/Views/F2WinUi.cs",
+      "app/Views/InfoWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
@@ -8743,6 +8744,7 @@
       "app/GrdTbB.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/InvoiceWin.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/PosWin.cs"
     ],
