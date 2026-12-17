@@ -525,4 +525,13 @@ public sealed class MatCardT
         Assert.Contains("MaterialHistoryMoveWin", whs, StringComparison.Ordinal);
         Assert.Contains("ButtonMinimumExempt => true", whs, StringComparison.Ordinal);
     }
+    [Fact]
+    public void UnitsGridEditableAndButtonStatesVisible()
+    {
+        var xaml = Read("app", "Views", "MatCard.xaml");
+        Assert.Contains("RowHeight=\"{DynamicResource FieldHeight}\"", xaml, StringComparison.Ordinal);
+        var code = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("ApplyMainButtonStates", code, StringComparison.Ordinal);
+        Assert.Contains("StartsWith(\"Edit\"", code, StringComparison.Ordinal);
+    }
 }
