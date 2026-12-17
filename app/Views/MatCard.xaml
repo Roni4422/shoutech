@@ -804,15 +804,6 @@
                                 <TextBox x:Name="TxtGroupName"
                                          Style="{StaticResource FieldBox}"
                                          loc:LocProps.ToolTipKey="MatCard.GroupSearchHint"/>
-                                <Button Grid.Column="1"
-                                        Width="34"
-                                        Margin="4,0,0,0"
-                                        Padding="0"
-                                        Content="&#xE721;"
-                                        FontFamily="Segoe MDL2 Assets"
-                                        Click="GroupSearch_Click"
-                                        loc:LocProps.ToolTipKey="MatCard.SearchGroup"
-                                        AutomationProperties.Name="Search items groups"/>
                             </Grid>
 
 
