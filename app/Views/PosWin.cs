@@ -734,6 +734,16 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             LogPosEvent($"Material lookup exception. Company='{AppState.CurrentCompanyCode ?? ""}', Query='{code}', Error='{ex.GetType().Name}: {ex.Message}'.");
             _scan.Clear(); _scan.Focus(); return;
         }
+        if (material is not null && material.Value.Id is long scannedId)
+        {
+            // Unit usage priority (owner 2026-12-17): POS defaults
+            // to the Sale-marked unit; the cashier can change it in
+            // the unit chooser, where every unit remains listed.
+            var priorityUnit = SalePriorityUnit(scannedId);
+            if (!string.IsNullOrWhiteSpace(priorityUnit))
+                material = (material.Value.Id, material.Value.Name,
+                    material.Value.Price, priorityUnit, material.Value.TaxRate);
+        }
         if (material is null)
         {
             // Search-by-name fallback (Build POS 066): the scan box is
@@ -1447,6 +1457,48 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _scan.Focus();
     }
 
+    // The Sale-marked (else Both, else empty) unit of a material,
+    // or null when no unit carries an explicit usage mark.
+    private static string? SalePriorityUnit(long materialId)
+    {
+        var material = MatRepo.LoadById(materialId);
+        if (material is null)
+            return null;
+        var rows = new System.Collections.Generic.List<MatUnitRow>();
+        if (!string.IsNullOrWhiteSpace(material.UnitsJson))
+        {
+            try
+            {
+                rows = JsonSerializer.Deserialize<
+                    System.Collections.Generic.List<MatUnitRow>>(material.UnitsJson)
+                    ?? new();
+            }
+            catch (JsonException ex)
+            {
+                AppHost.Logging?.LogError("PosWin",
+                    "Units JSON parse failed", ex);
+            }
+        }
+        if (rows.Count == 0)
+        {
+            void AddLegacy(string? name, string? usage)
+            {
+                if (!string.IsNullOrWhiteSpace(name))
+                    rows.Add(new MatUnitRow
+                    {
+                        UnitName = name,
+                        Usage = usage ?? string.Empty
+                    });
+            }
+            AddLegacy(material.Unit1, material.Unit1Usage);
+            AddLegacy(material.Unit2, material.Unit2Usage);
+            AddLegacy(material.Unit3, material.Unit3Usage);
+            AddLegacy(material.Unit4, material.Unit4Usage);
+            AddLegacy(material.Unit5, material.Unit5Usage);
+        }
+        return MatUnitRow.Preferred(rows, salesSide: true)?.UnitName;
+    }
+
     private void OpenUnitChooser()
     {
         if (_grid.SelectedItem is not PosLine line)
@@ -1472,12 +1524,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 AddLegacy(material.Unit4, material.Unit4Factor, 0, material.Unit4Barcode, material.Unit4Usage);
                 AddLegacy(material.Unit5, material.Unit5Factor, 0, material.Unit5Barcode, material.Unit5Usage);
             }
-            // POS is sales side: Purchase-only units never appear
-            // (owner unit-usage rule 2026-12-17); the line's current
-            // unit is grandfathered.
-            units = units.Where(u => !string.IsNullOrWhiteSpace(u.UnitName)
-                && (u.AllowsSale || string.Equals(u.UnitName, line.Unit,
-                    StringComparison.OrdinalIgnoreCase))).ToList();
+            // POS is sales side, but unit usage is priority, not
+            // exclusion (owner 2026-12-17): every unit stays
+            // choosable here; the Sale-marked unit was only the
+            // default when the material entered the cart.
+            units = units.Where(u => !string.IsNullOrWhiteSpace(u.UnitName)).ToList();
             if (units.Count == 0)
             { SetStatus("No units are configured for this material.", true); return; }
 
