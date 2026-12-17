@@ -200,7 +200,7 @@ public sealed class PosCheckoutWin : BaseWin
         {
             var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var amount = new TextBox { Text = "0", Visibility = Visibility.Collapsed };
             _methodAmounts[method.Code] = amount;
@@ -209,7 +209,8 @@ public sealed class PosCheckoutWin : BaseWin
                 Text = "0.000",
                 VerticalAlignment = VerticalAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                FontWeight = FontWeights.SemiBold
+                FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap
             };
             _methodDisplays[method.Code] = display;
             var button = new Button
