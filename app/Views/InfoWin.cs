@@ -328,6 +328,7 @@ public sealed class InfoWin : BaseWin
                 Padding = new Thickness(4, 3, 4, 3),
                 VerticalContentAlignment = VerticalAlignment.Center
             };
+            check.PreviewMouseLeftButtonDown += (_, _) => list.SelectedItem = check;
             list.Items.Add(check);
         }
         Grid.SetRow(list, 1);
