@@ -94,7 +94,7 @@
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
-                                <TextBlock x:Name="LblOfferName" Width="68" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="LblOfferName" Width="78" VerticalAlignment="Center"/>
                                 <TextBox x:Name="TxtOfferTitle" Width="140" Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
@@ -103,9 +103,7 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBlock x:Name="LblDiscount" Width="78" VerticalAlignment="Center"/>
-                                <TextBox x:Name="TxtDiscountPct" Width="46" Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"/>
-                                <TextBlock x:Name="LblMinQty" Width="46" Margin="4,0,0,0" VerticalAlignment="Center"/>
-                                <TextBox x:Name="TxtMinQty" Width="42" Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"/>
+                                <TextBox x:Name="TxtDiscountPct" Width="60" Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBlock x:Name="LblGiftMaterial" Width="78" VerticalAlignment="Center"/>
@@ -113,9 +111,15 @@
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBlock x:Name="LblGiftQty" Width="78" VerticalAlignment="Center"/>
-                                <TextBox x:Name="TxtGiftQty" Width="64" Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"/>
-                                <TextBlock x:Name="LblCustomer" Width="60" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                <TextBox x:Name="TxtCustomerCode" Width="60" Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"/>
+                                <TextBox x:Name="TxtGiftQty" Width="60" Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock x:Name="LblMinQty" Width="78" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TxtMinQty" Width="60" Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,2">
+                                <TextBlock x:Name="LblCustomer" Width="78" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TxtCustomerCode" Width="140" Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"/>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,2">
                                 <TextBlock x:Name="LblOfferFrom" Width="78" VerticalAlignment="Center"/>
