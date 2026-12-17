@@ -897,7 +897,7 @@ CREATE INDEX IF NOT EXISTS ix_bin_reservations_bin_mat
     ON bin_reservations(company_id, bin_id, material_id, status);
 CREATE INDEX IF NOT EXISTS ix_bin_reservations_wh_mat
     ON bin_reservations(company_id, warehouse_id, material_id, status);
--- @shoutech-migration 192_material_group_kind.sql 074AE3284F68872041AD8BCCAA440A7CC5F158D48D38D3B7C808978F386F5E71 D3D52F982E7F801F1F5581C56DD78CFC9FB6FEDDDF2331FA40E9BCE90C164FD3 D3D52F982E7F801F1F5581C56DD78CFC9FB6FEDDDF2331FA40E9BCE90C164FD3 D3D52F982E7F801F1F5581C56DD78CFC9FB6FEDDDF2331FA40E9BCE90C164FD3
+-- @shoutech-migration 192_material_group_kind.sql EA7DD75ECD7E52D9B99E7D997D3D5E68940C8542103355FCF65EF3A199FED711 37DF6409CA045F57FE8967EE0A6406DB6DCE7DEB0212DE24309B0D350148FABF 37DF6409CA045F57FE8967EE0A6406DB6DCE7DEB0212DE24309B0D350148FABF 37DF6409CA045F57FE8967EE0A6406DB6DCE7DEB0212DE24309B0D350148FABF
 -- 192 - Separate class from itemsGroup (see SQLite bundle note).
 -- @if-column-missing material_groups.kind
 ALTER TABLE material_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'class';
@@ -906,7 +906,7 @@ WHERE kind = 'class'
   AND (
     EXISTS (SELECT 1 FROM group_promotion_rules r
             WHERE r.company_id::text = material_groups.company_id::text
-              AND r.group_id = material_groups.group_id)
+              AND r.group_id::text = material_groups.group_id::text)
     OR (
       EXISTS (SELECT 1 FROM materials m
               WHERE m.company_id::text = material_groups.company_id::text

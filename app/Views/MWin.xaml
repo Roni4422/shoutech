@@ -63,14 +63,14 @@
         <DataTemplate x:Key="RibbonTabTextTemplate">
             <TextBlock Text="{Binding}"
                        FontFamily="{StaticResource ShellChromeFontFamily}"
-                       FontSize="{DynamicResource StartupShellTitleFontSize}"
+                       FontSize="{DynamicResource MenuFontSize}"
                        FontWeight="SemiBold" Margin="0" Padding="0"
                        TextAlignment="Center" TextWrapping="NoWrap"
                        TextTrimming="CharacterEllipsis"
                        Foreground="{DynamicResource ShellRibbonForegroundBrush}"/>
         </DataTemplate>
 
-        <!-- Menu titles restored to 13px. Gap metric (owner
+        <!-- Menu titles 14.5px (owner 2026-12-17, slightly larger than ribbon). Gap metric (owner
              2026-12-10): 4px header padding each side + 0 margin
              + 0 border + 0 min-width + 0 presenter margin = 8px
              between menu texts, within the 9px maximum. The
@@ -84,7 +84,7 @@
             <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
-            <Setter Property="FontSize" Value="{DynamicResource StartupShellTitleFontSize}"/>
+            <Setter Property="FontSize" Value="{DynamicResource MenuFontSize}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
@@ -93,7 +93,7 @@
             <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
-            <Setter Property="FontSize" Value="{DynamicResource StartupShellTitleFontSize}"/>
+            <Setter Property="FontSize" Value="{DynamicResource MenuFontSize}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="0,2"/>
             <Setter Property="Margin" Value="0"/>
