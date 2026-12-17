@@ -109,7 +109,11 @@ public class P1BankChequeTests
         Assert.Equal(0m, db.AccountNetDebit(Bank));
         Assert.Equal(500m, db.AccountNetDebit(Portfolio));
         Assert.Equal(-500m, db.AccountNetDebit(Party));
-        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE status = 1 AND source_doc_type = 'CHQ-CLEAR'"));
+        // The reversal copies the CHQ-CLEAR source type (trace) and
+        // posts; the ORIGINAL is marked Reversed (status 2). Live
+        // clearance = posted non-reversal entry: none remains.
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE status = 1 AND source_doc_type = 'CHQ-CLEAR' AND reversal_of_entry_id IS NULL"));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE status = 2 AND source_doc_type = 'CHQ-CLEAR' AND reversal_of_entry_id IS NULL"));
         Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE reversal_of_entry_id IS NOT NULL AND status = 1"));
         Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_CLEARANCE_REVERSED'"));
 
