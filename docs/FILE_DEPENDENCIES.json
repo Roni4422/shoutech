@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "519469abb372a591888447f126b995f2067e4989",
+  "generated_from_commit": "5d5c7c44af2e49ad1fe65616453881926ca5ac7c",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4855,10 +4855,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 834800,
-      "lines": 19283,
-      "sha256": "f0267c315ff6a0c46b2512153f45c1a7227ca2b4667a1eb6316f6f14b1297cb1",
-      "git_blob": "ba519179b66873369fcb41ca7c718c95bcc38e99",
+      "bytes": 833903,
+      "lines": 19267,
+      "sha256": "1130954cc41c27beb4803c9797234c76bc2adfb7a35a96f0246a69617393388d",
+      "git_blob": "068a0fe75026f5ba854c2248e7b6178558c1e98b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,18 +4867,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "622a11d237714cbfa695450bbdf0f056f11d18a0cad6eec2759d47663be1a2e5",
-      "git_blob": "2d0b1d7c8d34b2d601d364e047a050f0de6de7be",
+      "sha256": "5c7946a496c6b5ef986713efe7a5513757da8c3302a2d1b8e8c370f8471017fb",
+      "git_blob": "3b756fd259a14e1badb5ab19efa77daf91fd7f9c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 289081,
-      "lines": 1106,
-      "sha256": "c1b34b6c34b1268ccac4ddc0bb6f7669e08e52bffef4963132c0dd2cda48a361",
-      "git_blob": "942344016da1cb0691715eddf0a9c3a6a82fa9b4",
+      "bytes": 288632,
+      "lines": 1105,
+      "sha256": "d34c2cf202504f60407ae453a697e49a0a414f8f231b7cb16d6d55969137052c",
+      "git_blob": "6fe09373f368e0f3a474b192b72b85c7a94a77ec",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442081,
       "lines": 14317,
-      "sha256": "25757f78755c764c15d677e694e8addfaca8034ecc30bf9fee5490528b058992",
-      "git_blob": "9d5af214f5bee9d21556fe852e4d51cededda31e",
+      "sha256": "cc9c4ad72edfbd2ab60b6929a2f9adf74aa720b6ef1ce632d1b74e07d2f3b00f",
+      "git_blob": "f235638ae1c5708cace95860b80d283f26ef498c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8317,8 +8317,8 @@
       "path": "tests/Kern.Tests/MatCardT.cs",
       "bytes": 22660,
       "lines": 425,
-      "sha256": "f842fc3e6a059ec951e842b2f9be326f67f9d42b0534a8aad2c27a8e87447cfb",
-      "git_blob": "95cb958a07caabbc8fd9585182e0af8bbef44a54",
+      "sha256": "b45cf10ebbd257493b623f6151e484f325815ee1955e987b9ba3ff3444d0110c",
+      "git_blob": "3c6e441211b98a73124518f769bbd167faed91ca",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
