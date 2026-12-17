@@ -29,6 +29,8 @@ namespace ShouTech.App.Views;
 public sealed class InfoWin : BaseWin
 {
     private static InfoWin? _instance;
+    private static int _exclusiveWindowDepth;
+    private static bool _restoreAfterExclusiveWindow;
 
     private readonly Border _header = new();
     private readonly TextBlock _kindLabel = new();
@@ -49,6 +51,8 @@ public sealed class InfoWin : BaseWin
     {
         Width = 460;
         Height = 620;
+        Topmost = true;
+        ShowInTaskbar = false;
         MinWidth = 340;
         MinHeight = 320;
         BuildUi();
@@ -89,12 +93,45 @@ public sealed class InfoWin : BaseWin
         if (_instance is { IsLoaded: true })
             return _instance;
         _instance = new InfoWin();
-        if (owner is not null && !ReferenceEquals(owner, _instance) && owner.IsLoaded)
-        {
-            try { _instance.Owner = owner; }
-            catch (InvalidOperationException) { /* base class already owned it */ }
-        }
         return _instance;
+    }
+
+    /// <summary>
+    /// Temporarily hides the global information window while an exclusive
+    /// startup, company, or backup workflow is active. It is restored when
+    /// that workflow closes, unless the user closed it in the meantime.
+    /// </summary>
+    public static void SuspendForExclusiveWindow(Window exclusiveWindow)
+    {
+        if (_instance is { IsVisible: true })
+        {
+            _restoreAfterExclusiveWindow = true;
+            _instance.Hide();
+        }
+
+        _exclusiveWindowDepth++;
+        var resumed = false;
+        void Resume()
+        {
+            if (resumed) return;
+            resumed = true;
+            _exclusiveWindowDepth = Math.Max(0, _exclusiveWindowDepth - 1);
+            if (_exclusiveWindowDepth == 0 && _restoreAfterExclusiveWindow
+                && _instance is { IsLoaded: true } info)
+            {
+                _restoreAfterExclusiveWindow = false;
+                info.Topmost = true;
+                info.Show();
+            }
+        }
+
+        exclusiveWindow.Closed += (_, _) => Resume();
+        exclusiveWindow.Closing += (_, e) =>
+        {
+            if (e.Cancel)
+                return;
+            Resume();
+        };
     }
 
     private void OnSelectionPublished(InfoRef? reference, InfoContext? context)
