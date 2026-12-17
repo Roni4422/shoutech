@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e4a73bc195d5756b02208ed44b8ce0a4e7b2b0af",
+  "generated_from_commit": "705d4602c75ff8adf5a29e425a99635a2a9b7555",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 812896,
       "lines": 18829,
-      "sha256": "a023f39af2c82822455a5cbea4f68a038c1b461a1908f44bef9adf91683860e8",
-      "git_blob": "861989237710bc113fb0aaf75a6266467b873edf",
+      "sha256": "929aac4174ae309363421cc7fe94beeadfbd03871164275b53a286a9a03656eb",
+      "git_blob": "f20f51838a6b48106778f851ed88dc664f1a507b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4687,8 +4687,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "91ac36cba367060562302b249be704b751bbb9c1728eaef68c4546055da62cd0",
-      "git_blob": "4bece389401998e4ea37ae8e7710fb528c98c99c",
+      "sha256": "dfcdb4265ff391a74b2840c6a8f390f0575c7f24bec56a6f31ff260033d87607",
+      "git_blob": "35013cff57068bfa1db5abb0c5f12c0e3a0cd481",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4697,18 +4697,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 281432,
       "lines": 1079,
-      "sha256": "edbfac1bfa3eff3a3e411048b3591c1ec867f9f437d95447560926cf80aa5468",
-      "git_blob": "b275ded6b4634ea67887a73ce068771e5f02c6dd",
+      "sha256": "412aed0a652520c4507cf1aa6856c01597d922cc3f4bac71ed6c2e563a359492",
+      "git_blob": "d93d122ae0daf03164806f56a195e68e096d133a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 435836,
-      "lines": 14125,
-      "sha256": "f4035d571910dcd980c4212e907c1bb0667cda77c76b8c0d7f38f56dcc93f6d2",
-      "git_blob": "4cfea55ff4bbec3e2cdcfcfb0695c8ebd920dac4",
+      "bytes": 435980,
+      "lines": 14129,
+      "sha256": "7833078b727c6b8a306ad3c8c0e272e8d070e02757f695f8feff0ea3a4ba1d16",
+      "git_blob": "c69d987cd12b27016703f41e10c4d008ae907b1c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8365,10 +8365,10 @@
     },
     {
       "path": "tests/Kern.Tests/PosBdT.cs",
-      "bytes": 85510,
-      "lines": 1545,
-      "sha256": "0466a8a59291750828b50ac772269654fddbacbef36bd20a19f03a39939a3e0d",
-      "git_blob": "357624de69ad85bed87879de05df0fbaf4ac4056",
+      "bytes": 86345,
+      "lines": 1557,
+      "sha256": "b024efa641f5eb3c3dee1b1da077416d2291f58d1eb10d6241a6f930eb2860a0",
+      "git_blob": "106b041f6d2cdc84c7dc7339e0e4802c66f6227a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD POS (migration 066) — pins, against real migrated SQLite databases: * the pure tender math: a 60 cash / 40 card split settles a 100 bill with no change; cash tendered 70 applied 60 gives 10 change; a mismatch is POS-1004; on-account f"
