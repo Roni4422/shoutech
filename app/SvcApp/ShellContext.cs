@@ -304,6 +304,11 @@ public static class ShellContext
         // Language is application-wide. Never let a stale attached stamp on
         // the main window override the live localization catalog.
         LangDirSv.ApplyToWindow(window, activeLang);
+        // Owner metric 2026-12-18: field height 24 in Arabic,
+        // 22 otherwise; Arabic grid rows 22, otherwise 20.
+        var arabic = activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+        window.Resources["FieldHeight"] = arabic ? 24d : 22d;
+        window.Resources["TableRowHeight"] = arabic ? 22d : 20d;
 
         // Startup windows (ComWin/LogWin) do not derive from BaseWin,
         // so BaseWin's alignment re-run never reaches them. The shell
