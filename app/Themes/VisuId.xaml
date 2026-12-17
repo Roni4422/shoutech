@@ -268,7 +268,7 @@
          dialogs and inline table editors. Buttons keep ControlHeight. -->
     <!-- Arabic glyphs need vertical room (owner 2026-12-18):
          25px fields, never clipped, still compact. -->
-    <System:Double x:Key="FieldHeight">25</System:Double>
+    <System:Double x:Key="FieldHeight">22</System:Double>
     <System:Double x:Key="StartupFieldHeight">22</System:Double>
     <System:Double x:Key="StartupMultilineFieldHeight">64</System:Double>
     <System:Double x:Key="StartupFormWidth">376</System:Double>
@@ -331,7 +331,7 @@
     <Thickness x:Key="MarginFormField">0,0,0,2</Thickness>
     <System:Double x:Key="IconButtonFontSize">14</System:Double>
     <System:Double x:Key="TableHeaderHeight">22</System:Double>
-    <System:Double x:Key="TableRowHeight">22</System:Double>
+    <System:Double x:Key="TableRowHeight">20</System:Double>
     <System:Double x:Key="TableFontSize">11</System:Double>
     <System:Double x:Key="CompactFontSize">11</System:Double>
     <System:Double x:Key="WindowChromeFontSize">11</System:Double>
