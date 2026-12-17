@@ -704,7 +704,7 @@ private void NewCategory_Click(object sender, RoutedEventArgs e)
     window.Show();
 }
 
-private void OpenCategoryCard(MatDirListItem item, bool beginEdit = false)
+private void OpenClassCard(MatDirListItem item, bool beginEdit = false)
 {
     var window = new CatWin
     {
@@ -886,7 +886,7 @@ private void Edit_Click(object sender, RoutedEventArgs e)
     if (SelectedItem is { ItemKind: MatDirListItem.Kind.Material } item)
         OpenMaterialCard(item);
     else if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group } category)
-        OpenCategoryCard(category, beginEdit: true);
+        OpenClassCard(category, beginEdit: true);
 }
 
 private void Tv_DoubleClick(object sender, MouseButtonEventArgs e)
@@ -943,7 +943,7 @@ private void OpenSelected()
     if (item.ItemKind == MatDirListItem.Kind.Material)
         OpenMaterialCard(item);
     else
-        OpenCategoryCard(item);
+        OpenClassCard(item);
 }
 
 private void Print_Click(object sender, RoutedEventArgs e)

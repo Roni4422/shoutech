@@ -16,7 +16,13 @@ namespace ShouTech.App.Views.Modules
 {
     public partial class DashVw : UserControl
     {
-        private sealed record DailyFact(string Number, string Category, string Text);
+        private sealed record DailyFact(string Number, string Category, string Text)
+        {
+            // One paragraph per fact (number + sentence): separate
+            // Runs let bidi ordering interleave the fragments and
+            // the lines collided in Arabic (owner video 2026-12-17).
+            public string Display => Number + "  " + Text;
+        }
 
         private readonly (string Key, CheckBox Control)[] _factFilters;
         private readonly DispatcherTimer _clockTimer;
@@ -172,18 +178,24 @@ namespace ShouTech.App.Views.Modules
         {
             var day = ((DateTime.Today.DayOfYear - 1) % 7) + 1;
             var facts = new List<DailyFact>();
-            var categories = new (string Key, string TitleKey, string Fallback)[]
+            // FactPrefix is the catalog key prefix, which differs
+            // from the filter name for Finance/Markets/Standards
+            // (Financial/Market/Standard in every catalog). Using
+            // the filter name missed the catalog and fell back to
+            // the English sentence inside the Arabic panel (owner
+            // video 2026-12-17).
+            var categories = new (string Key, string TitleKey, string FactPrefix, string Fallback)[]
             {
-                ("Finance", "FinancialTitle", "Accrual accounting records transactions when earned or incurred."),
-                ("Markets", "MarketsTitle", "A stock-market index measures a defined basket of securities."),
-                ("Standards", "StandardsTitle", "International accounting standards provide a consistent reporting framework."),
-                ("Excel", "ExcelTitle", "Excel tables expand automatically and make sorting, filtering and formula management more reliable."),
-                ("Reports", "ReportsTitle", "A professional report should show its period, filters, currency, preparation date and source."),
-                ("Analysis", "AnalysisTitle", "Compare actual results with budget and prior periods to identify meaningful variances."),
-                ("Cost", "CostTitle", "Separate direct and indirect costs before choosing a suitable allocation basis."),
-                ("Inventory", "InventoryTitle", "Inventory reconciliation compares physical quantities with the quantities recorded in the system."),
-                ("Audit", "AuditTitle", "A clear audit trail records who changed a transaction, when it changed and why."),
-                ("Program", "ProgramTitle", "ShouTech keeps each company's accounting records in its selected company database.")
+                ("Finance", "FinancialTitle", "Financial", "Accrual accounting records transactions when earned or incurred."),
+                ("Markets", "MarketsTitle", "Market", "A stock-market index measures a defined basket of securities."),
+                ("Standards", "StandardsTitle", "Standard", "International accounting standards provide a consistent reporting framework."),
+                ("Excel", "ExcelTitle", "Excel", "Excel tables expand automatically and make sorting, filtering and formula management more reliable."),
+                ("Reports", "ReportsTitle", "Reports", "A professional report should show its period, filters, currency, preparation date and source."),
+                ("Analysis", "AnalysisTitle", "Analysis", "Compare actual results with budget and prior periods to identify meaningful variances."),
+                ("Cost", "CostTitle", "Cost", "Separate direct and indirect costs before choosing a suitable allocation basis."),
+                ("Inventory", "InventoryTitle", "Inventory", "Inventory reconciliation compares physical quantities with the quantities recorded in the system."),
+                ("Audit", "AuditTitle", "Audit", "A clear audit trail records who changed a transaction, when it changed and why."),
+                ("Program", "ProgramTitle", "Program", "ShouTech keeps each company's accounting records in its selected company database.")
             };
 
             var selected = categories.Where(item => LoadFactFilter(item.Key, true)).ToArray();
@@ -197,7 +209,7 @@ namespace ShouTech.App.Views.Modules
                     facts.Add(new DailyFact(
                         (i + 1).ToString("00", System.Globalization.CultureInfo.InvariantCulture),
                         Loc.Get($"MainDashboard.{item.TitleKey}", item.Key),
-                        Loc.Get($"MainDashboard.{item.Key}{day}", Loc.Get($"MainDashboard.{item.Key}1", item.Fallback))));
+                        Loc.Get($"MainDashboard.{item.FactPrefix}{day}", Loc.Get($"MainDashboard.{item.FactPrefix}1", item.Fallback))));
                 }
             }
 

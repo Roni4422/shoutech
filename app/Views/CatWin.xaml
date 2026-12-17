@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
-        Title="Category Card"
+        Title="Class Card"
         loc:LocProps.WindowKey="CatWin.Title"
         Width="760"
         Height="540"
@@ -40,7 +40,7 @@
 
 			<Style x:Key="FieldBox" TargetType="TextBox"
 				   BasedOn="{StaticResource AppTextBoxStyle}">
-				<Setter Property="Height" Value="28"/>
+				<Setter Property="Height" Value="{StaticResource FieldHeight}"/>
 				<Setter Property="Padding" Value="8,0"/>
 				<Setter Property="FontSize" Value="{DynamicResource FontSize11}"/>
 				<Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -61,7 +61,7 @@
 
 			<Style x:Key="FieldCombo" TargetType="ComboBox"
 				   BasedOn="{StaticResource AppComboBoxStyle}">
-				<Setter Property="Height" Value="28"/>
+				<Setter Property="Height" Value="{StaticResource FieldHeight}"/>
 				<Setter Property="FontSize" Value="{DynamicResource FontSize11}"/>
 				<Setter Property="VerticalContentAlignment" Value="Center"/>
 				<Setter Property="Margin" Value="0,0,0,2"/>
@@ -72,7 +72,7 @@
 			<!-- Search box: alignment follows language; WPF mirrors Leading padding automatically under RTL -->
 			<Style x:Key="SearchBox" TargetType="TextBox"
 				   BasedOn="{StaticResource AppTextBoxStyle}">
-				<Setter Property="Height" Value="28"/>
+				<Setter Property="Height" Value="{StaticResource FieldHeight}"/>
 				<Setter Property="FontSize" Value="{DynamicResource FontSize11}"/>
 				<Setter Property="VerticalContentAlignment" Value="Center"/>
 				<Setter Property="Padding" Value="30,2,8,2"/>
@@ -114,7 +114,7 @@
 				<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 				<Setter Property="BorderThickness" Value="1"/>
 				<Setter Property="CornerRadius" Value="4"/>
-				<Setter Property="Padding" Value="14,12"/>
+				<Setter Property="Padding" Value="10,8"/>
 			</Style>
 
 		</Window.Resources>
@@ -173,9 +173,9 @@
 
                 <!-- Search box -->
                 <Grid Grid.Column="1"
-                      Width="240"
                       MaxWidth="340"
-                      Margin="16,0"
+                      MinWidth="110"
+                      Margin="8,0"
                       HorizontalAlignment="Center"
                       VerticalAlignment="Center">
                     <TextBox x:Name="TxtSearch"
@@ -199,18 +199,26 @@
         <!-- =============================================================
              MAIN CONTENT
              ============================================================= -->
-        <Grid Grid.Row="1" Margin="0">
+        <!-- Capped opening size (684x384): the form row and the
+             table row share the height as star rows, the form
+             scrolls inside its row and the table keeps a minimum
+             visible height. An Auto form row measured taller than
+             the capped window, starved the table row to zero and
+             painted form and table over the footer buttons
+             (owner video 2026-12-17). ClipToBounds stops any
+             squeezed child painting over its neighbours. -->
+        <Grid Grid.Row="1" Margin="0" ClipToBounds="True">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="10"/>
-                <RowDefinition Height="*"/>
+                <RowDefinition Height="1.15*"/>
+                <RowDefinition Height="6"/>
+                <RowDefinition Height="*" MinHeight="96"/>
             </Grid.RowDefinitions>
             <Border Grid.Row="0" Style="{StaticResource CardBorder}">
                 <DockPanel LastChildFill="True">
                     <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
-                            Padding="10,7" Margin="-14,-12,-14,10">
-                        <TextBlock Text="Material Group Details" loc:LocProps.Key="CatWin.GroupDetailsTitle"
+                            Padding="10,5" Margin="-10,-8,-10,6">
+                        <TextBlock Text="Class Details" loc:LocProps.Key="CatWin.ClassDetailsTitle"
                                    FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
                                    Foreground="{DynamicResource AccentDark}"/>
                     </Border>
@@ -223,11 +231,11 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Item Code" loc:LocProps.Key="CatWin.ItemCode" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Text="Class Code" loc:LocProps.Key="CatWin.ItemCode" Style="{StaticResource FieldLabel}"/>
                                     <TextBox x:Name="TxtCode" Style="{StaticResource FieldBoxLtr}" MaxLength="40"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Item Name" loc:LocProps.Key="CatWin.ItemName" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Text="Class Name" loc:LocProps.Key="CatWin.ItemName" Style="{StaticResource FieldLabel}"/>
                                     <TextBox x:Name="TxtName" Style="{StaticResource FieldBox}" MaxLength="120"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
@@ -238,7 +246,7 @@
                             <Grid Margin="0,4,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Parent Group" loc:LocProps.Key="CatWin.Parent" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Text="Parent Class" loc:LocProps.Key="CatWin.Parent" Style="{StaticResource FieldLabel}"/>
                                     <ComboBox x:Name="CmbParent" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
@@ -247,12 +255,12 @@
                                 </StackPanel>
                             </Grid>
                             <TextBlock Text="General Specifications" loc:LocProps.Key="CatWin.GeneralSpecs" Style="{StaticResource FieldLabel}" Margin="0,4,0,2"/>
-                            <TextBox x:Name="TxtSpecs" Style="{StaticResource FieldBox}" Height="54" Padding="8,5"
+                            <TextBox x:Name="TxtSpecs" Style="{StaticResource FieldBox}" Padding="3,2"
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                                      VerticalScrollBarVisibility="Auto" MaxLength="2000"/>
                             <Grid Margin="0,5,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Width="64" Height="64" BorderBrush="{DynamicResource BorderBrush}"
+                                <Border Grid.Column="0" Width="48" Height="48" BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1" Background="{DynamicResource FieldBackgroundBrush}" CornerRadius="3" Margin="0,0,10,0">
                                     <Image x:Name="ImgPreview" Stretch="Uniform" Margin="3"/>
                                 </Border>
@@ -274,20 +282,20 @@
                 </DockPanel>
             </Border>
             <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1" CornerRadius="4">
+                    BorderThickness="1" CornerRadius="4" ClipToBounds="True">
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,7">
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,4">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="Materials in Selected Group" loc:LocProps.Key="CatWin.GroupMaterialsTitle"
+                            <TextBlock Text="Materials in Selected Class" loc:LocProps.Key="CatWin.ClassMaterialsTitle"
                                        FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
                                        Foreground="{DynamicResource AccentDark}" VerticalAlignment="Center"/>
                             <TextBlock x:Name="TxtMaterialsCount" Grid.Column="1" Margin="8,0"
                                        FontSize="{DynamicResource FontSize10_5}"
                                        Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
                             <Button x:Name="BtnOffers" Grid.Column="2" Content="Promotions"
-                                    loc:LocProps.Key="CatWin.GroupPromotions"
+                                    loc:LocProps.Key="CatWin.ClassPromotions"
                                     Click="BtnOffers_Click" MinWidth="104" Padding="8,3"/>
                         </Grid>
                     </Border>
@@ -300,7 +308,7 @@
                               RowStyle="{StaticResource VisuDataGridRowStyle}"
                               CellStyle="{StaticResource VisuDataGridCellStyle}">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="Material Name" Width="2*">
+                            <DataGridTemplateColumn Header="Material Name" loc:LocProps.HeaderKey="CatWin.ColMaterialName" Width="2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding MaterialName}" VerticalAlignment="Center"/>
@@ -319,15 +327,15 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellEditingTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="130" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="*" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Group" Binding="{Binding GroupCode}" Width="*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Code" loc:LocProps.HeaderKey="CatWin.ColCode" Binding="{Binding Code}" Width="110" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Class" loc:LocProps.HeaderKey="CatWin.ColCategory" Binding="{Binding Category}" Width="*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Class Code" loc:LocProps.HeaderKey="CatWin.ColClassCode" Binding="{Binding GroupCode}" Width="*" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
             </Border>
-            <TreeView x:Name="TreeGroups" Visibility="Collapsed"
-                      SelectedItemChanged="TreeGroups_SelectedItemChanged"/>
+            <TreeView x:Name="TreeClasses" Visibility="Collapsed"
+                      SelectedItemChanged="TreeClasses_SelectedItemChanged"/>
         </Grid>
 
         <!-- =========================================================
@@ -340,7 +348,7 @@
                 Padding="12,8">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*" MinWidth="0"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 

@@ -1650,14 +1650,14 @@ namespace ShouTech.App.Views
             }
 
             // =====================================================
-            // Category Card (Inventory)
+            // Class Card (Inventory)
             // =====================================================
 
             if (ReferenceEquals(
                     button,
-                    RibbonCategoryCardButton))
+                    RibbonClassCardButton))
             {
-                OpenCategoryCard();
+                OpenClassCard();
                 return;
             }
 
@@ -2385,7 +2385,7 @@ namespace ShouTech.App.Views
             }
         }
 
-        private void OpenCategoryCard()
+        private void OpenClassCard()
         {
             try
             {
@@ -2420,7 +2420,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.OpenCategoryCard");
+                AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.OpenClassCard");
                 MessageBox.Show(
                     this,
                     ex.Message,

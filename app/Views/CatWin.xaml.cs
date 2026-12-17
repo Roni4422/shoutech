@@ -19,7 +19,7 @@ using ShouTech.Domain;
 namespace ShouTech.App.Views
 {
     /// <summary>
-    /// Category card window. Persists to the current company database
+    /// Class card window (بطاقة صنف; not the material-group window). Persists to the current company database
     /// (AppState.CurrentCompanyCode). Status bar shows user and database name.
     /// User-visible strings come from Resources/Lang via Loc (CatWin.* keys).
     /// Notifications use a Windows-style toast with error catalog codes.
@@ -36,7 +36,7 @@ namespace ShouTech.App.Views
         public string Code { get; init; } = string.Empty;
     }
 
-    public sealed class MaterialGroupRow
+    public sealed class ClsMatRow
     {
         public long? MaterialId { get; set; }
         public string MaterialName { get; set; } = string.Empty;
@@ -58,7 +58,7 @@ namespace ShouTech.App.Views
 
         private readonly List<MatRepo.MatGroupRec> _items = new();
         private readonly List<MatRepo.CatMatRec> _materials = new();
-        private readonly System.Collections.ObjectModel.ObservableCollection<MaterialGroupRow> _materialRows = new();
+        private readonly System.Collections.ObjectModel.ObservableCollection<ClsMatRow> _materialRows = new();
         private readonly List<MaterialLookupOption> _materialSuggestions = new();
         private Dictionary<string, List<MatRepo.CatMatRec>> _materialsByCategory =
             new(StringComparer.OrdinalIgnoreCase);
@@ -108,8 +108,8 @@ namespace ShouTech.App.Views
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.CatWin");
                 MessageBox.Show(
-                    L("InitFailed", "Could not initialize the category card window.") + "\n\n" + ex.Message,
-                    L("Title", "Category Card"),
+                    L("InitFailed", "Could not initialize the class card window.") + "\n\n" + ex.Message,
+                    L("Title", "Class Card"),
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
                 return;
@@ -174,6 +174,10 @@ namespace ShouTech.App.Views
             Loaded -= OnLoaded;
 
             UiLoczr.ApplyToWindow(this);
+            // TxtMode is dynamic (Ready/View/New/Edit), so it carries
+            // no static LocProps key; localize its initial text here
+            // and let the mode setters own it afterwards.
+            SafeSet(TxtMode, L("ModeReady", "Ready"));
             RefreshStatusBar();
 
             try
@@ -199,7 +203,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.OnLoaded");
-                ShowToast(false, L("LoadFailed", "Could not load category cards."), ErrLoadFailed, ex.Message);
+                ShowToast(false, L("LoadFailed", "Could not load class cards."), ErrLoadFailed, ex.Message);
                 PrepareNew();
             }
         }
@@ -317,7 +321,7 @@ namespace ShouTech.App.Views
             catch (Exception exL220)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL220, "CatWin.xaml.LoadWarehouses");
-                // Loading failed - leave the list empty. The category card can
+                // Loading failed - leave the list empty. The class card can
                 // still be viewed and edited; the warehouse field simply stays
                 // unselected. Never fabricate a synthetic warehouse record.
             }
@@ -403,12 +407,12 @@ namespace ShouTech.App.Views
 
         private void BuildTree(long? selectId = null)
         {
-            if (TreeGroups == null) return;
+            if (TreeClasses == null) return;
 
             _suppressTreeSelect = true;
             try
             {
-                TreeGroups.Items.Clear();
+                TreeClasses.Items.Clear();
 
                 var byCode = _items
                     .Where(x => !string.IsNullOrWhiteSpace(x.Code))
@@ -428,7 +432,7 @@ namespace ShouTech.App.Views
                 foreach (var root in roots)
                 {
                     var node = CreateTreeNode(root);
-                    TreeGroups.Items.Add(node);
+                    TreeClasses.Items.Add(node);
                     if (selectId.HasValue && root.Id == selectId.Value)
                         toSelect = node;
                     AttachChildren(node, root.Code, byCode, selectId, ref toSelect);
@@ -559,7 +563,7 @@ namespace ShouTech.App.Views
             return new TreeViewItem { Header = header, Tag = material };
         }
 
-        private void TreeGroups_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
+        private void TreeClasses_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
             if (_suppressTreeSelect || _isLoading || _isBusy) return;
             if (e.NewValue is not TreeViewItem item) return;
@@ -591,7 +595,7 @@ namespace ShouTech.App.Views
                 var memberIds = MatGroupRepo.LoadMemberIds(_current.Id);
                 foreach (var material in _materials.Where(m => memberIds.Contains(m.Id)))
                 {
-                    _materialRows.Add(new MaterialGroupRow
+                    _materialRows.Add(new ClsMatRow
                     {
                         MaterialId = material.Id,
                         MaterialName = material.Name,
@@ -600,7 +604,7 @@ namespace ShouTech.App.Views
                         GroupCode = material.GroupCode ?? string.Empty
                     });
                 }
-                _materialRows.Add(new MaterialGroupRow());
+                _materialRows.Add(new ClsMatRow());
             }
             DgMaterials.ItemsSource = _materialRows;
             TxtMaterialsCount.Text = _materialRows.Count(r => r.MaterialId.HasValue)
@@ -618,7 +622,7 @@ namespace ShouTech.App.Views
             if (_current is null || _isNew || _current.Id <= 0)
             {
                 ShowToast(false,
-                    L("SaveGroupBeforeOffers", "Save the material group before defining its promotions."),
+                    L("SaveClassBeforeOffers", "Save the class card before defining its promotions."),
                     ErrSaveFailed);
                 return;
             }
@@ -639,7 +643,7 @@ namespace ShouTech.App.Views
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.BtnOffers_Click");
-                ShowToast(false, L("PromotionsOpenFailed", "Could not open group promotions."), ErrSaveFailed, ex.Message);
+                ShowToast(false, L("PromotionsOpenFailed", "Could not open class promotions."), ErrSaveFailed, ex.Message);
             }
         }
 
@@ -647,7 +651,7 @@ namespace ShouTech.App.Views
         {
             if (_isLoading || _isBusy || _current is null || sender is not ComboBox picker ||
                 picker.SelectedValue is not long materialId || materialId <= 0 ||
-                picker.DataContext is not MaterialGroupRow row)
+                picker.DataContext is not ClsMatRow row)
                 return;
 
             try
@@ -658,7 +662,7 @@ namespace ShouTech.App.Views
 
                 if (_materialRows.Any(r => r.MaterialId == materialId && !ReferenceEquals(r, row)))
                 {
-                    ShowToast(false, L("MaterialAlreadyLinked", "This material is already linked to the selected group."), ErrSaveFailed);
+                    ShowToast(false, L("MaterialAlreadyLinked", "This material is already linked to the selected class."), ErrSaveFailed);
                     row.MaterialId = null;
                     picker.SelectedValue = null;
                     return;
@@ -671,13 +675,13 @@ namespace ShouTech.App.Views
                 var ids = _materialRows.Where(r => r.MaterialId.HasValue).Select(r => r.MaterialId!.Value).Append(materialId);
                 MatGroupRepo.SaveMembers(_current.Id, ids);
                 if (_materialRows.All(r => r.MaterialId.HasValue))
-                    _materialRows.Add(new MaterialGroupRow());
+                    _materialRows.Add(new ClsMatRow());
                 TxtMaterialsCount.Text = _materialRows.Count(r => r.MaterialId.HasValue).ToString(CultureInfo.InvariantCulture);
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.MaterialPicker_SelectionChanged");
-                ShowToast(false, L("MaterialLinkFailed", "Could not link the material to this group."), ErrSaveFailed, ex.Message);
+                ShowToast(false, L("MaterialLinkFailed", "Could not link the material to this class."), ErrSaveFailed, ex.Message);
                 RefreshMaterialsGrid();
             }
         }
@@ -767,7 +771,7 @@ namespace ShouTech.App.Views
                || string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
                || DlgSvc.ConfirmDestructive(
                    this, L("DiscardChanges", "Discard unsaved changes and navigate?"),
-                   L("Title", "Category Card"));
+                   L("Title", "Class Card"));
 
         private bool FetchTypedCategoryNumber(string typed)
         {
@@ -961,11 +965,11 @@ namespace ShouTech.App.Views
 
         private void SelectTreeNode(long id)
         {
-            if (TreeGroups == null) return;
+            if (TreeClasses == null) return;
             _suppressTreeSelect = true;
             try
             {
-                var node = FindTreeNode(TreeGroups.Items, id);
+                var node = FindTreeNode(TreeClasses.Items, id);
                 if (node != null)
                 {
                     node.IsSelected = true;
@@ -980,11 +984,11 @@ namespace ShouTech.App.Views
 
         private void ClearTreeSelection()
         {
-            if (TreeGroups == null) return;
+            if (TreeClasses == null) return;
             _suppressTreeSelect = true;
             try
             {
-                if (TreeGroups.SelectedItem is TreeViewItem selected)
+                if (TreeClasses.SelectedItem is TreeViewItem selected)
                     selected.IsSelected = false;
             }
             catch (Exception exL594)
@@ -1511,7 +1515,7 @@ namespace ShouTech.App.Views
                         text += "\n" + Lf("ErrorCode", "Error code: {0}", errorCode);
                     if (!string.IsNullOrWhiteSpace(detail))
                         text += "\n" + detail;
-                    MessageBox.Show(this, text, L("Title", "Category Card"),
+                    MessageBox.Show(this, text, L("Title", "Class Card"),
                         MessageBoxButton.OK,
                         success ? MessageBoxImage.Information : MessageBoxImage.Error);
                 }
