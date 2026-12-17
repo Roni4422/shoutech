@@ -1413,10 +1413,14 @@ public static class DataExportSvc
         if (!decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
             throw new InvalidDataException($"'{value}' is not a valid invariant-culture number.");
 
+        // Owner 2026-12-18: binary-float artifacts exported by
+        // older builds (2305.7199999999998 for 2305.72) must not
+        // dead-end import; normalize to the field scale (6 dp,
+        // half away from zero).
         var scale = (decimal.GetBits(number)[3] >> 16) & 0x7F;
-        if (scale > 6)
-            throw new InvalidDataException($"'{value}' has more than 6 decimal places; values are not rounded or truncated during import.");
-        return number;
+        return scale > 6
+            ? decimal.Round(number, 6, MidpointRounding.AwayFromZero)
+            : number;
     }
 
     /// <summary>

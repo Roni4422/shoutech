@@ -457,4 +457,15 @@ public sealed class MatCardT
         Assert.DoesNotContain("DataExchange.Columns.", code, StringComparison.Ordinal);
         Assert.Contains("Humanize(c.HeaderTextKey)", code, StringComparison.Ordinal);
     }
+    [Fact]
+    public void FloatArtifactPriceRoundTrips()
+    {
+        // Owner 2026-12-18: 2305.72 exported as 2305.7199999999998
+        // broke import; export writes decimal, import normalizes.
+        var writer = Read("app", "SvcApp", "XlsxWrt.cs");
+        Assert.Contains("decimal.Round(Convert.ToDecimal(d", writer, StringComparison.Ordinal);
+        var import = Read("app", "SvcApp", "DtExS.cs");
+        Assert.Contains("MidpointRounding.AwayFromZero", import, StringComparison.Ordinal);
+        Assert.DoesNotContain("values are not rounded", import, StringComparison.Ordinal);
+    }
 }
