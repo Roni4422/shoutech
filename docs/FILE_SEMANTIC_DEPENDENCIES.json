@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6226e0691545e45d297849f3d48024e556d20abd",
+  "generated_from_commit": "ec21bd86d0ff9a639e612a1ab02d136fe8da8a54",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 568,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 704613,
+    "resolved_symbol_nodes": 704603,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -484,7 +484,6 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/DtExS.cs": [
-      "App.xaml.cs",
       "app/AppConfig.cs",
       "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
@@ -5966,7 +5965,6 @@
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/CardStore.cs",
-      "app/SvcApp/DtExS.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/Rpt.cs",
