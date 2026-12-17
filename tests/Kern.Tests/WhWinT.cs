@@ -224,7 +224,7 @@ public sealed class WhWinT
             Read("app", "Views", "CoaWin.xaml.cs"));
 
         // 11 Warehouse count: real name/unit/qty fallbacks.
-        Assert.Contains("NULLIF(m.name_ar,'')", repo);
+        Assert.Contains("NULLIF(m.short_name,'')", repo);
         Assert.Contains("NULLIF(m.default_unit,''), m.unit1", repo);
         Assert.Contains("COALESCE(s.available_qty, m.qty_on_hand, 0)", repo);
     }
