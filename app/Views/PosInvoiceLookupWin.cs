@@ -135,7 +135,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
             Close();
             return;
         }
-        _canEdit = AppHost.Permissions.HasDoc(PermCat.Documents.PosUpdate, PermCat.Pos.InvoiceCreate);
+        _canEdit = AppHost.Permissions.Has(PermCat.Documents.PosUpdate);
         _canPrint = AppHost.Permissions.HasDoc(PermCat.Documents.PosPrint, PermCat.Pos.ReportsView);
         _print.IsEnabled = _canPrint;
         RefreshRows();
