@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -1388,8 +1389,17 @@ namespace ShouTech.App.Views
                 grid.CellEditEnding += (_, _) => dialog.Dispatcher.BeginInvoke(
                     new Action(() =>
                     {
-                        grid.Items.Refresh();
-                        UpdateSummary();
+                        try
+                        {
+                            UpdateSummary();
+                        }
+                        catch (Exception ex)
+                        {
+                            AppHost.Errors.Report(
+                                ErrorCodes.WindowOperationFailed,
+                                ex,
+                                "WhsWin.StockCount.CellEditEnding");
+                        }
                     }),
                     DispatcherPriority.Background);
                 void ShowCountValidation(string message)
@@ -1501,8 +1511,13 @@ namespace ShouTech.App.Views
             }
         }
 
-        private sealed class StockCountRow
+        private sealed class StockCountRow : INotifyPropertyChanged
         {
+            private string _countedQtyText = "";
+            private string _unitCostText = "";
+
+            public event PropertyChangedEventHandler? PropertyChanged;
+
             public long MaterialId { get; init; }
             public string Code { get; init; } = "";
             public string Name { get; init; } = "";
@@ -1510,8 +1525,31 @@ namespace ShouTech.App.Views
             public string Unit { get; init; } = "";
             public decimal CurrentQty { get; init; }
             public string CurrentQtyText => AppFormat.FormatNumber(CurrentQty, "N4");
-            public string CountedQtyText { get; set; } = "";
-            public string UnitCostText { get; set; } = "";
+            public string CountedQtyText
+            {
+                get => _countedQtyText;
+                set
+                {
+                    if (string.Equals(_countedQtyText, value, StringComparison.Ordinal))
+                        return;
+                    _countedQtyText = value;
+                    OnPropertyChanged(nameof(CountedQtyText));
+                    OnPropertyChanged(nameof(DifferenceText));
+                    OnPropertyChanged(nameof(DifferenceValueText));
+                }
+            }
+            public string UnitCostText
+            {
+                get => _unitCostText;
+                set
+                {
+                    if (string.Equals(_unitCostText, value, StringComparison.Ordinal))
+                        return;
+                    _unitCostText = value;
+                    OnPropertyChanged(nameof(UnitCostText));
+                    OnPropertyChanged(nameof(DifferenceValueText));
+                }
+            }
             public decimal StartingCost { get; init; }
             public string DifferenceText
                 => TryParse(CountedQtyText, out var qty)
@@ -1521,6 +1559,9 @@ namespace ShouTech.App.Views
                 => TryParse(CountedQtyText, out var qty) && TryParse(UnitCostText, out var cost)
                     ? AppFormat.FormatNumber((qty - CurrentQty) * cost, "N2")
                     : "";
+
+            private void OnPropertyChanged(string propertyName)
+                => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
             private static bool TryParse(string value, out decimal result)
                 => decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out result);
