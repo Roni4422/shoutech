@@ -36,6 +36,8 @@ public sealed class PosInvoiceLookupWin : BaseWin
     private readonly Button _print = new();
     private readonly Button _close = new();
     private List<SaleRow> _rows = new();
+    private bool _canEdit;
+    private bool _canPrint;
 
     public PosInvoiceLookupWin()
     {
@@ -133,6 +135,9 @@ public sealed class PosInvoiceLookupWin : BaseWin
             Close();
             return;
         }
+        _canEdit = AppHost.Permissions.HasDoc(PermCat.Documents.PosUpdate, PermCat.Pos.InvoiceCreate);
+        _canPrint = AppHost.Permissions.HasDoc(PermCat.Documents.PosPrint, PermCat.Pos.ReportsView);
+        _print.IsEnabled = _canPrint;
         RefreshRows();
         _search.Focus();
     }
@@ -160,24 +165,26 @@ public sealed class PosInvoiceLookupWin : BaseWin
 
             using var connection = OpenConnection();
             using var command = connection.CreateCommand();
-            var dateFilter = DatabaseRuntime.IsPostgreSql()
-                ? "CAST(d.created_at AS DATE) BETWEEN CAST(@from AS DATE) AND CAST(@to AS DATE)"
-                : "date(d.created_at) BETWEEN date(@from) AND date(@to)";
+            var isPostgreSql = DatabaseRuntime.IsPostgreSql();
+            var dateFilter = isPostgreSql
+                ? "CAST(d.doc_date AS DATE) BETWEEN CAST(@from AS DATE) AND CAST(@to AS DATE)"
+                : "date(d.doc_date) BETWEEN date(@from) AND date(@to)";
+            var notDeleted = isPostgreSql ? "d.is_deleted = FALSE" : "d.is_deleted = 0";
             command.CommandText = $"""
                 SELECT d.doc_id, d.doc_no, d.doc_kind, d.created_at,
                        COALESCE(d.party_name, ''), d.grand_total, d.status
                 FROM sales_documents d
                 WHERE d.company_id = @company
                   AND d.pos_session_id IS NOT NULL
-                  AND COALESCE(d.is_deleted, 0) = 0
-                  AND d.doc_kind <> 'SRT'
+                  AND {notDeleted}
+                  AND d.doc_kind = 'POS'
                   AND {dateFilter}
                   AND (@search = '' OR LOWER(d.doc_no) LIKE LOWER(@pattern))
                 ORDER BY d.created_at DESC, d.doc_id DESC;
                 """;
             Add(command, "@company", company);
-            Add(command, "@from", DateTime.Today.AddDays(-1));
-            Add(command, "@to", DateTime.Today);
+            Add(command, "@from", DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            Add(command, "@to", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             var search = _search.Text.Trim();
             Add(command, "@search", search);
             Add(command, "@pattern", $"%{search}%");
@@ -220,8 +227,20 @@ public sealed class PosInvoiceLookupWin : BaseWin
 
         try
         {
-            var viewer = new InvoiceWin(row.DocId, InvDocKind.PosSale, readOnly: true) { Owner = this };
+            var isDraft = string.Equals(row.Status, "Draft", StringComparison.OrdinalIgnoreCase);
+            var canEditThisDocument = _canEdit && isDraft;
+            var viewer = new InvoiceWin(
+                row.DocId,
+                InvDocKind.PosSale,
+                readOnly: !canEditThisDocument,
+                allowDelete: false)
+            {
+                Owner = this
+            };
+            if (_canEdit && !isDraft)
+                _status.Text = L("PosLookup.PostedReadOnly", "Posted POS invoices are protected. Use the authorized correction or reversal workflow.");
             viewer.ShowDialog();
+            RefreshRows();
         }
         catch (Exception ex)
         {
@@ -232,6 +251,11 @@ public sealed class PosInvoiceLookupWin : BaseWin
 
     private async System.Threading.Tasks.Task PrintSelectedAsync()
     {
+        if (!_canPrint)
+        {
+            _status.Text = T("Permissions.PermissionDenied");
+            return;
+        }
         if (_grid.SelectedItem is not SaleRow row)
         {
             _status.Text = L("PosLookup.SelectInvoice", "Select an invoice first.");
@@ -260,12 +284,13 @@ public sealed class PosInvoiceLookupWin : BaseWin
     {
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+        command.CommandText = $"""
             SELECT tender_type, amount, tendered_amount, change_amount, card_ref,
                    payment_method_code, commission_amount, points_amount
             FROM pos_sale_tenders
             WHERE company_id = @company AND doc_id = @doc AND doc_kind = @kind
-              AND COALESCE(is_deleted, 0) = 0
+              AND {notDeleted}
             ORDER BY created_at;
             """;
         Add(command, "@company", AppState.CurrentCompanyCode ?? string.Empty);
