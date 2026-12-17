@@ -7,9 +7,9 @@ TabFile	Tools.Backup	Backup	MainShVM-system	-	b-routed-target-needs-resolution
 TabFile	Menu.RestoreBackup	Restore backup	MWin-named	(named-button case)	b-routed-target-needs-resolution
 TabFile	Menu.Exit	Exit	MainShVM-system	-	b-routed-target-needs-resolution
 TabInventory	Inventory.MaterialCard	Material card	MWin-case	(named/key case)	b-routed-target-needs-resolution
-TabInventory	Inventory.CategoryCard	Category card	MWin-named	(named-button case)	b-routed-target-needs-resolution
+TabInventory	Inventory.ClassCard	Class card	MWin-named	(named-button case)	b-routed-target-needs-resolution
 TabInventory	Inventory.WarehouseCard	Warehouse card	MWin-named	(named-button case)	b-routed-target-needs-resolution
-TabInventory	Inventory.MaterialGroups	Material Groups	MWin-named	(named-button case)	b-routed-target-needs-resolution
+TabInventory	Inventory.MaterialGroups	Items groups	MWin-named	(named-button case)	b-routed-target-needs-resolution
 TabInventory	Inventory.GenerateBarcode	Generate barcode	RptNav	BcdGenWin	a-window-class-found
 TabInventory	Inventory.DesignBarcode	Design and print barcode	RptNav	BcdDesWin	a-window-class-found
 TabInventory	Inventory.CreateBarcode	Create barcode	RptNav	-	b-routed-target-needs-resolution
@@ -228,7 +228,7 @@ TabReports	Reports.NewCustomers	New customers	RptNav	NewCustWin	a-window-class-f
 TabReports	Reports.SalesByPeriod	Sales by period	RptNav	SalExceptWin	a-window-class-found
 TabReports	Reports.SalesByCustomer	Sales by customer	RptNav	SalExceptWin	a-window-class-found
 TabReports	Reports.SalesByWarehouse	Sales by warehouse	RptNav	SalExceptWin	a-window-class-found
-TabReports	Reports.SalesByGroup	Sales by material group	RptNav	SalExceptWin	a-window-class-found
+TabReports	Reports.SalesByGroup	Sales by items group	RptNav	SalExceptWin	a-window-class-found
 TabReports	Reports.SalesByMaterial	Sales by material	RptNav	PurPricingWin	a-window-class-found
 TabReports	Reports.SalesReturns	Sales returns	RptNav	SalExceptWin	a-window-class-found
 TabReports	Reports.ContractFulfillment	Contract fulfillment	RptNav	SalExceptWin	a-window-class-found
@@ -241,7 +241,7 @@ TabReports	Reports.PurchasesBySupplier	Purchases by supplier	RptNav	PurBySupWin	
 TabReports	Reports.PurchasesByMaterial	Purchases by material	RptNav	PurByMatWin	a-window-class-found
 TabReports	Reports.PurchasesByPeriod	Purchases by period	RptNav	PurPeriodWin	a-window-class-found
 TabReports	Reports.PurchasesByWarehouse	Purchases by warehouse	RptNav	PurByWhWin	a-window-class-found
-TabReports	Reports.PurchasesByGroup	Purchases by material group	RptNav	PurByGroupWin	a-window-class-found
+TabReports	Reports.PurchasesByGroup	Purchases by items group	RptNav	PurByGroupWin	a-window-class-found
 TabReports	Reports.PurchaseReturns	Purchase returns	RptNav	PurReturnsWin	a-window-class-found
 TabReports	Reports.GrniClosings	GRNI closings	RptNav	GrniCloseWin	a-window-class-found
 TabReports	Reports.PurchasePricing	Purchase price analysis	RptNav	PurPricingWin	a-window-class-found

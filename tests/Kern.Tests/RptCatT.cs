@@ -15,7 +15,7 @@ using Xunit;
 namespace Kern.Tests;
 
 /// <summary>
-/// Reports catalog completion (17 sales categories + purchase
+/// Reports catalog completion (17 sales classes + purchase
 /// mirror) against a real migrated SQLite database:
 ///  * by-rep total reconciles with the period net (posted SAL/POS
 ///    minus SRT, base currency; orders/deliveries never double-count);

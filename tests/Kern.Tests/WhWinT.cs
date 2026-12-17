@@ -110,7 +110,7 @@ public sealed class WhWinT
         // Named-button cards are dispatched by button reference.
         var named = new[]
         {
-            "Inventory.MaterialCard", "Inventory.CategoryCard",
+            "Inventory.MaterialCard", "Inventory.ClassCard",
             "Inventory.WarehouseCard", "Inventory.MaterialGroups",
             "Inventory.MaterialTree"
         };
@@ -154,9 +154,9 @@ public sealed class WhWinT
     [Fact]
     public void FourteenWarehouseDefectsAreGuarded()
     {
-        // 1 CatWin: no local nav alignment fighting central RTL
+        // 1 ClsWin: no local nav alignment fighting central RTL
         // mirroring; schedule fills from the top; full-row select.
-        var cat = Read("app", "Views", "CatWin.xaml");
+        var cat = Read("app", "Views", "ClsWin.xaml");
         // The nav-arrow bar must not bind alignment/direction to
         // the Window ancestor (that fought central RTL mirroring
         // and flipped the arrows). The one legitimate Window-
@@ -165,7 +165,7 @@ public sealed class WhWinT
         // cell DataTemplate, whose DataContext is the row.
         var navStart = cat.IndexOf("RecordNavigationBar", StringComparison.Ordinal);
         var navEnd = cat.IndexOf("BtnNavLast", navStart, StringComparison.Ordinal);
-        Assert.True(navStart >= 0 && navEnd > navStart, "CatWin nav bar not found");
+        Assert.True(navStart >= 0 && navEnd > navStart, "ClsWin nav bar not found");
         Assert.DoesNotContain("AncestorType", cat.Substring(navStart, navEnd - navStart));
         Assert.Contains(
             "ItemsSource=\"{Binding MaterialSuggestions, RelativeSource={RelativeSource AncestorType={x:Type Window}}}\"",
@@ -193,7 +193,7 @@ public sealed class WhWinT
         foreach (var key in new[]
                  {
                      "CompanyName", "Phone", "Address", "ItemCode",
-                     "Unit", "WholesalePrice", "Category", "Brand",
+                     "Unit", "WholesalePrice", "Class", "Brand",
                      "ExpiryDate", "ProductionDate", "PrintDate"
                  })
             Assert.Contains($"[\"{key}\"]", design);

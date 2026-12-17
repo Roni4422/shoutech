@@ -106,9 +106,9 @@ public static class TaxCountryPackCatalog
             "DZ" => ("VAT", "DZ-VAT19", "https://www.mfdgi.gov.dz/",
                 "Algeria TVA standard rate 19%, reduced 9%; verify current classification with the DGI.", "2017-01-01"),
             "MA" => ("VAT", "MA-VAT20", "https://www.tax.gov.ma/",
-                "Morocco TVA standard rate 20%, reduced 14/10/7 by category; verify classification with the DGI.", "2024-01-01"),
+                "Morocco TVA standard rate 20%, reduced 14/10/7 by class; verify classification with the DGI.", "2024-01-01"),
             "TN" => ("VAT", "TN-VAT19", "https://www.impots.finances.gov.tn/",
-                "Tunisia TVA standard rate 19%, reduced 13/7 by category; verify classification.", "2024-01-01"),
+                "Tunisia TVA standard rate 19%, reduced 13/7 by class; verify classification.", "2024-01-01"),
             "PS" => ("VAT", "PS-VAT16", "https://www.pmf.ps/",
                 "Palestine VAT standard rate 16%; verify current law and schedules.", "2005-01-01"),
             "SD" => ("VAT", "SD-VAT17", "https://tax.gov.sd/",
@@ -195,7 +195,7 @@ public static class TaxCountryPackCatalog
                     $"MA-VAT{reducedRate.ToString("0", CultureInfo.InvariantCulture)}",
                     $"Reduced TVA ({reducedRate.ToString("0", CultureInfo.InvariantCulture)}%)",
                     "VAT", "Reduced", reducedRate, effectiveFrom, sourceUrl,
-                    "Morocco reduced TVA rates by category; apply only to eligible supplies."));
+                    "Morocco reduced TVA rates by class; apply only to eligible supplies."));
         }
         else if (code == "TN")
         {
@@ -204,16 +204,16 @@ public static class TaxCountryPackCatalog
                     $"TN-VAT{reducedRate.ToString("0", CultureInfo.InvariantCulture)}",
                     $"Reduced TVA ({reducedRate.ToString("0", CultureInfo.InvariantCulture)}%)",
                     "VAT", "Reduced", reducedRate, effectiveFrom, sourceUrl,
-                    "Tunisia reduced TVA rates by category; apply only to eligible supplies."));
+                    "Tunisia reduced TVA rates by class; apply only to eligible supplies."));
         }
         else if (code == "TR")
         {
             rules.Add(new TaxPackRuleDefinition(
                 "TR-VAT10", "Reduced VAT (10%)", "VAT", "Reduced", 10m,
-                effectiveFrom, sourceUrl, "Turkish reduced VAT category; confirm current classification."));
+                effectiveFrom, sourceUrl, "Turkish reduced VAT class; confirm current classification."));
             rules.Add(new TaxPackRuleDefinition(
                 "TR-VAT1", "Reduced VAT (1%)", "VAT", "Reduced", 1m,
-                effectiveFrom, sourceUrl, "Turkish reduced VAT category; confirm current classification."));
+                effectiveFrom, sourceUrl, "Turkish reduced VAT class; confirm current classification."));
         }
 
         return rules.AsReadOnly();
@@ -435,7 +435,7 @@ public static class GulfTaxLawCatalog
             "Mandatory e-invoicing: revenue AED 50,000,000 or more from 2027-01-01; below that from 2027-07-01; government from 2027-10-01. B2C out of scope until a ministerial decision. Structured Peppol PINT-AE XML via accredited service providers; no direct FTA submission, QR or signature.",
             "Excise: 100% tobacco, electronic smoking devices and liquids, energy drinks. Sweetened drinks since 2026-01-01 by sugar tier per litre: AED 1.09 at 8g/100ml or more, AED 0.79 from 5g to under 8g, AED 0 below 5g or artificial sweeteners only (Cabinet Decision 197/2025). Monthly return by the 15th.",
             "Corporate tax 0% on taxable income up to AED 375,000 and 9% above (Federal Decree-Law 47/2022, for financial years starting on or after 2023-06-01); 0% on qualifying free-zone income; 15% domestic minimum top-up tax for large multinational groups from 2025.",
-            "Withholding tax rate currently 0% on the categories listed in Article 45 of the Corporate Tax Law, subject to cabinet decision.",
+            "Withholding tax rate currently 0% on the classes listed in Article 45 of the Corporate Tax Law, subject to cabinet decision.",
             "Small business relief election where revenue does not exceed AED 3,000,000 (periods ending on or before 2026-12-31). Transfer pricing documentation where thresholds are met.",
             "VAT and excise records at least 5 years; corporate tax records 7 years.",
             "VAT Federal Decree-Law 8/2017; Excise Federal Decree-Law 7/2017 and Cabinet Decision 197/2025; Corporate Tax Federal Decree-Law 47/2022; Tax Procedures Federal Decree-Law 28/2022; e-invoicing Ministerial Decisions 243/2025 and 244/2025.",

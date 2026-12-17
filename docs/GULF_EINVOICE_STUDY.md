@@ -52,7 +52,7 @@ Facts coded against:
   district, city, 5-digit postal code, country). Standard buyer:
   name + address; SA buyers need building/postal/district too.
 - Totals: BT-109/110/112/115 with at least one VAT breakdown;
-  categories restricted to S/Z/E/O with VATEX-SA-* exemption reasons
+  classes restricted to S/Z/E/O with VATEX-SA-* exemption reasons
   for E/Z/O. The exact VATEX-SA code mapping is **unverified** from
   primary sources, so zero-rated Saudi lines are refused locally
   with a clear validation detail instead of emitting an invented

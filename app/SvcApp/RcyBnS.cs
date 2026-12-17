@@ -50,7 +50,7 @@ public sealed class RecycleBinMutationResult
 /// </summary>
 public static class RecycleBinSvc
 {
-    private const string LogCategory = "RecycleBin";
+    private const string LogClass = "RecycleBin";
     private const int MaxRowsPerTable = 500;
 
     // Audit-trigger installation scans every table/column and compares
@@ -116,7 +116,7 @@ public static class RecycleBinSvc
         new("materials", "Products",
             ["name", "code", "barcode"],
             ["material_id", "id"], CompanyIdIsCode: true),
-        new("material_groups", "Material groups",
+        new("material_groups", "Items groups",
             ["group_name", "group_name_en", "group_code", "card_no"],
             ["group_id"], CompanyIdIsCode: true),
         new("parties", "Parties",
@@ -134,9 +134,9 @@ public static class RecycleBinSvc
         new("brands", "Brands",
             ["brand_name_ar", "name", "code"],
             ["brand_id", "id"], CompanyIdIsCode: true),
-        new("product_categories", "ProductClasses",
+        new("material_classes", "ProductClasses",
             ["name", "code"],
-            ["category_id", "id"], CompanyIdIsCode: true),
+            ["class_id", "id"], CompanyIdIsCode: true),
         new("units_of_measure", "Units",
             ["unit_name_ar", "name", "uom_code", "code"],
             ["uom_id", "id"], CompanyIdIsCode: true),
@@ -1494,7 +1494,7 @@ public static class RecycleBinSvc
 
 		private static void LogOperation(string action, string message)
 		{
-			try { AppServiceHost.Logging.LogOperation(LogCategory, action, message); }
+			try { AppServiceHost.Logging.LogOperation(LogClass, action, message); }
 			catch (Exception exL941)
 			{
 				AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL941, "RecycleBinSvc.LogOperation");
@@ -1503,7 +1503,7 @@ public static class RecycleBinSvc
 
 		private static void LogWarning(string message)
 		{
-			try { AppServiceHost.Logging.LogWarning(LogCategory, message); }
+			try { AppServiceHost.Logging.LogWarning(LogClass, message); }
 			catch (Exception exL947)
 			{
 				AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL947, "RecycleBinSvc.LogWarning");
@@ -1512,7 +1512,7 @@ public static class RecycleBinSvc
 
 		private static void LogError(string message, Exception exception)
 		{
-			try { AppServiceHost.Logging.LogError(LogCategory, message, exception); }
+			try { AppServiceHost.Logging.LogError(LogClass, message, exception); }
 			catch (Exception exL953)
 			{
 				AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL953, "RecycleBinSvc.LogError");

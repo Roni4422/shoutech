@@ -3,10 +3,10 @@
 Phase-gate study (owner rule, 2026-11-24 16:28), written BEFORE
 the phase's first build commit. Sources: the Phenix tools
 research (`~/workspace/research_notes/phenix-tools-tab-inventory-20261124-1335/report.md`
-— screenshot-verified Options categories + function-verified
+— screenshot-verified Options classes + function-verified
 capabilities, menu placement unproven where the report says so),
 the owner's Phenix Options screenshot (2026-11-24 16:43 —
-LAYOUT reference only: category rail + settings body + bottom
+LAYOUT reference only: class rail + settings body + bottom
 buttons; its setting labels are NOT legible and are not
 transcribed), docs/SERVICES_GAP_INVENTORY.md, and code audit of
 this branch. HARD LIMITS honored: the item contents of Phenix's
@@ -19,7 +19,7 @@ is invented for them; no Phenix data-repair command is evidenced
 | Phenix capability | ShouTech status |
 |---|---|
 | Fiscal-year rollover wizard (opening journal voucher, opening-goods invoice per warehouse, end-of-period pricing patterns) | RolloverWin exists (fiscal years, close/lock, continuous ledger). TRAILING: no opening-goods-invoice generation or pricing-pattern choices — named gap, module phase |
-| Backup (toolbar command; Options category; dashboard overdue alert) | BkpWin + RestoreCoWin + MaintenanceWin Backup Now (IBkpServ). Staleness warning: ADOPTED in this phase (see §3) |
+| Backup (toolbar command; Options class; dashboard overdue alert) | BkpWin + RestoreCoWin + MaintenanceWin Backup Now (IBkpServ). Staleness warning: ADOPTED in this phase (see §3) |
 | Export / import operations | DatWin (STEI/Excel/PDF round-trip, fixed in the fix phase) ✓ |
 | Program update / Smart Update | Absent — belongs to the commercial phase's installer/packaging workstream; named there |
 | Attachments system | Platform-level support exists (AppHost); per-record attachment UI is partial — named gap, not this phase |
@@ -39,17 +39,17 @@ tabs both converge on the pattern ShouTech already follows
 (domain settings live with their domain; one user-preferences
 surface) — nothing extra taken.
 
-## 2. FLEXIBILITY + FORM — OptWin vs the Phenix 20 categories
+## 2. FLEXIBILITY + FORM — OptWin vs the Phenix 20 classes
 
 OptWin today: ONE scrolling form, 6 sections, 24 controls, all
 bound to real UsrPref properties (no placeholder fields — the
 owner's 16:43 criterion is met on bindings; the LAYOUT is what
-trails). Phenix: a category RAIL (20 categories) + per-category
+trails). Phenix: a class RAIL (20 classes) + per-class
 body + bottom buttons (owner screenshot). FORM verdict: adopt
 the rail — with 24+ controls the single scroll forces hunting;
 the rail makes each domain's settings one click away (EASE) and
 gives future sections a home (FLEXIBILITY). Field counts per
-section are OURS (Phenix's per-category field counts are not
+section are OURS (Phenix's per-class field counts are not
 published; not invented).
 
 Per-section inventory (field → binding), current + this phase:
@@ -64,7 +64,7 @@ Per-section inventory (field → binding), current + this phase:
 | Window layouts (3 actions) | Reset positions / layouts / all | WinPref.ResetUserState (user scope only) |
 | **Backup (NEW, this phase)** | Last-backup readout + staleness warning + Open Backup button → BkpWin | DERIVED, not stored: newest entry of IBkpServ.ListBackups(company).LastWriteUtc — cannot drift from reality |
 
-Phenix's 20 categories mapped: General ✓ · Advanced ✓
+Phenix's 20 classes mapped: General ✓ · Advanced ✓
 (Behavior) · Accounts — ABSENT WITH REASON (account defaults
 live in CoaWin/AccCard and company setup, not user prefs) ·
 Restaurant — ABSENT (no restaurant mode; named POS gap) ·
@@ -98,7 +98,7 @@ than a headless guess.
 
 ## 4. Build list for SVC1 (only what this study justifies)
 
-1. OptWin restructured to the category-rail layout (rail on the
+1. OptWin restructured to the class-rail layout (rail on the
    start side, mirrors in RTL; one section body visible at a
    time; bottom Save/Close unchanged). All fields, bindings and
    handlers unchanged — presentation only. The selected section

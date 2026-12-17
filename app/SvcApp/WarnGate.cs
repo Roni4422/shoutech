@@ -43,13 +43,13 @@ public static class WarnGate
     }
 
     /// <summary>Hard per-line requirements from the company file
-    /// options (warehouse/expiry/category/cost-center). Non-empty
+    /// options (warehouse/expiry/class/cost-center). Non-empty
     /// means posting must stop until the lines are completed.</summary>
     public static IReadOnlyList<WarnHit> InvoiceRequirements(InvDoc doc)
     {
         var options = CoOptSvc.Load();
         if (!options.RequireWarehousePerLine && !options.RequireExpiryPerLine &&
-            !options.RequireCategoryPerLine && !options.RequireCostCenterPerLine)
+            !options.RequireClassPerLine && !options.RequireCostCenterPerLine)
             return Array.Empty<WarnHit>();
         var facts = new List<LineRequireEval.LineFacts>();
         foreach (var line in doc.Lines)
@@ -64,7 +64,7 @@ public static class WarnGate
                 line.MaterialCode,
                 warehouse is > 0 ? warehouse.Value.ToString(CultureInfo.InvariantCulture) : null,
                 expiry,
-                mat?.Category,
+                mat?.Class,
                 string.IsNullOrWhiteSpace(doc.CostCenter) ? null : doc.CostCenter,
                 mat?.IsStocked ?? false,
                 mat?.HasExpiry ?? false));
@@ -175,7 +175,7 @@ public static class WarnGate
         or InvDocKind.StockIn or InvDocKind.OpeningStock;
 
     private sealed record MatFacts(
-        bool IsStocked, bool HasExpiry, string? Category,
+        bool IsStocked, bool HasExpiry, string? Class,
         decimal MinQty, decimal MaxQty, decimal ReorderQty, decimal SafetyStock,
         decimal QtyOnHand);
 
@@ -191,7 +191,7 @@ public static class WarnGate
             // facts read from it were stale (often zero).
             var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted=FALSE" : "is_deleted=0";
             command.CommandText = $"""
-                SELECT m.is_stocked, m.is_service, m.has_expiry, m.category,
+                SELECT m.is_stocked, m.is_service, m.has_expiry, m.class_code,
                        m.min_qty, m.max_qty, m.reorder_qty, m.safety_stock,
                        COALESCE((SELECT SUM(b.available_qty)
                                  FROM material_stock_balances b

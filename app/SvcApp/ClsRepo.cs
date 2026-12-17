@@ -11,7 +11,7 @@ using Npgsql;
 using ShouTech.Domain;
 namespace ShouTech.App.Services;
 
-public sealed class ProductCategoryRecord
+public sealed class MaterialClassRecord
 {
     public string Id { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -22,9 +22,9 @@ public sealed class ProductCategoryRecord
     public bool IsActive { get; set; } = true;
 }
 
-public static class ProductCategoryRepo
+public static class MaterialClassRepo
 {
-    public static List<ProductCategoryRecord> LoadAll()
+    public static List<MaterialClassRecord> LoadAll()
     {
         var companyCode = RequireCompanyCode();
         using var connection = OpenConnection();
@@ -33,29 +33,29 @@ public static class ProductCategoryRepo
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT
-                category.category_id,
-                category.category_code,
-                category.name,
-                category.parent_category_id,
-                parent.category_code AS parent_code,
-                category.category_level,
-                category.is_active
-            FROM product_categories category
-            LEFT JOIN product_categories parent
-                ON parent.category_id = category.parent_category_id
-               AND parent.company_id = category.company_id
+                class.class_id,
+                class.class_code,
+                class.name,
+                class.parent_class_id,
+                parent.class_code AS parent_code,
+                class.class_level,
+                class.is_active
+            FROM material_classes class
+            LEFT JOIN material_classes parent
+                ON parent.class_id = class.parent_class_id
+               AND parent.company_id = class.company_id
                AND parent.is_deleted = 0
-            WHERE category.company_id = @companyId
-              AND category.is_deleted = 0
-            ORDER BY category.category_level, category.category_code;
+            WHERE class.company_id = @companyId
+              AND class.is_deleted = 0
+            ORDER BY class.class_level, class.class_code;
             """;
         Add(command, "@companyId", companyId);
 
-        var records = new List<ProductCategoryRecord>();
+        var records = new List<MaterialClassRecord>();
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            records.Add(new ProductCategoryRecord
+            records.Add(new MaterialClassRecord
             {
                 Id = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
                 Code = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
@@ -70,7 +70,7 @@ public static class ProductCategoryRepo
         return records;
     }
 
-    public static ProductCategoryRecord Save(ProductCategoryRecord record)
+    public static MaterialClassRecord Save(MaterialClassRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
 
@@ -80,11 +80,11 @@ public static class ProductCategoryRepo
         var existingId = string.IsNullOrWhiteSpace(record.Id) ? null : record.Id.Trim();
 
         if (code.Length == 0)
-            throw new ArgumentException("A category code is required.", nameof(record));
+            throw new ArgumentException("A class code is required.", nameof(record));
         if (code.Length > 64)
-            throw new ArgumentException("The category code cannot exceed 64 characters.", nameof(record));
+            throw new ArgumentException("The class code cannot exceed 64 characters.", nameof(record));
         if (name.Length == 0)
-            throw new ArgumentException("A category name is required.", nameof(record));
+            throw new ArgumentException("A class name is required.", nameof(record));
 
         var companyCode = RequireCompanyCode();
         using var connection = OpenConnection();
@@ -95,7 +95,7 @@ public static class ProductCategoryRepo
         {
             var id = existingId ?? Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture);
             if (string.Equals(parentId, id, StringComparison.Ordinal))
-                throw new InvalidOperationException("A category cannot be its own parent.");
+                throw new InvalidOperationException("A class cannot be its own parent.");
 
             var level = 1;
             if (parentId is not null)
@@ -109,17 +109,17 @@ public static class ProductCategoryRepo
                 duplicateCheck.Transaction = transaction;
                 duplicateCheck.CommandText = """
                     SELECT COUNT(*)
-                    FROM product_categories
+                    FROM material_classes
                     WHERE company_id = @companyId
-                      AND LOWER(category_code) = LOWER(@code)
+                      AND LOWER(class_code) = LOWER(@code)
                       AND is_deleted = 0
-                      AND (@categoryId IS NULL OR category_id <> @categoryId);
+                      AND (@classId IS NULL OR class_id <> @classId);
                     """;
                 Add(duplicateCheck, "@companyId", companyId);
                 Add(duplicateCheck, "@code", code);
-                Add(duplicateCheck, "@categoryId", existingId);
+                Add(duplicateCheck, "@classId", existingId);
                 if (Convert.ToInt32(duplicateCheck.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
-                    throw new InvalidOperationException("The category code is already used in this company.");
+                    throw new InvalidOperationException("The class code is already used in this company.");
             }
 
             if (existingId is null)
@@ -127,16 +127,16 @@ public static class ProductCategoryRepo
                 using var insert = connection.CreateCommand();
                 insert.Transaction = transaction;
                 insert.CommandText = """
-                    INSERT INTO product_categories
-                        (category_id, company_id, parent_category_id, category_code,
-                         name, category_level, is_active,
+                    INSERT INTO material_classes
+                        (class_id, company_id, parent_class_id, class_code,
+                         name, class_level, is_active,
                          is_deleted, created_at, created_by)
                     VALUES
-                        (@categoryId, @companyId, @parentId, @code,
+                        (@classId, @companyId, @parentId, @code,
                          @name, @level, @isActive,
                          0, CURRENT_TIMESTAMP, @userId);
                     """;
-                Add(insert, "@categoryId", id);
+                Add(insert, "@classId", id);
                 Add(insert, "@companyId", companyId);
                 Add(insert, "@parentId", parentId);
                 Add(insert, "@code", code);
@@ -151,15 +151,15 @@ public static class ProductCategoryRepo
                 using var update = connection.CreateCommand();
                 update.Transaction = transaction;
                 update.CommandText = """
-                    UPDATE product_categories
-                    SET parent_category_id = @parentId,
-                        category_code = @code,
+                    UPDATE material_classes
+                    SET parent_class_id = @parentId,
+                        class_code = @code,
                         name = @name,
-                        category_level = @level,
+                        class_level = @level,
                         is_active = @isActive,
                         modified_at = CURRENT_TIMESTAMP,
                         modified_by = @userId
-                    WHERE category_id = @categoryId
+                    WHERE class_id = @classId
                       AND company_id = @companyId
                       AND is_deleted = 0;
                     """;
@@ -169,17 +169,17 @@ public static class ProductCategoryRepo
                 Add(update, "@level", level);
                 Add(update, "@isActive", record.IsActive ? 1 : 0);
                 Add(update, "@userId", AppState.CurrentUser?.Username ?? string.Empty);
-                Add(update, "@categoryId", id);
+                Add(update, "@classId", id);
                 Add(update, "@companyId", companyId);
 
                 if (update.ExecuteNonQuery() != 1)
-                    throw new KeyNotFoundException("The selected product category no longer exists.");
+                    throw new KeyNotFoundException("The selected product class no longer exists.");
 
                 RecalculateDescendantLevels(connection, transaction, companyId, id, level);
             }
 
             transaction.Commit();
-            return new ProductCategoryRecord
+            return new MaterialClassRecord
             {
                 Id = id,
                 Code = code,
@@ -192,15 +192,15 @@ public static class ProductCategoryRepo
         catch
         {
             try { transaction.Rollback(); } catch (Exception exL201) {
-                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL201, "ProductCategoryRepo.Save"); }
+                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL201, "MaterialClassRepo.Save"); }
             throw;
         }
     }
 
-    public static void SoftDelete(string categoryId)
+    public static void SoftDelete(string classId)
     {
-        if (string.IsNullOrWhiteSpace(categoryId))
-            throw new ArgumentException("A category must be selected.", nameof(categoryId));
+        if (string.IsNullOrWhiteSpace(classId))
+            throw new ArgumentException("A class must be selected.", nameof(classId));
 
         var companyCode = RequireCompanyCode();
         using var connection = OpenConnection();
@@ -210,20 +210,20 @@ public static class ProductCategoryRepo
         try
         {
             string code;
-            using (var category = connection.CreateCommand())
+            using (var cmd = connection.CreateCommand())
             {
-                category.Transaction = transaction;
-                category.CommandText = """
-                    SELECT category_code
-                    FROM product_categories
-                    WHERE category_id = @categoryId
+                cmd.Transaction = transaction;
+                cmd.CommandText = """
+                    SELECT class_code
+                    FROM material_classes
+                    WHERE class_id = @classId
                       AND company_id = @companyId
                       AND is_deleted = 0;
                     """;
-                Add(category, "@categoryId", categoryId);
-                Add(category, "@companyId", companyId);
-                code = Convert.ToString(category.ExecuteScalar(), CultureInfo.InvariantCulture)
-                    ?? throw new KeyNotFoundException("The selected product category no longer exists.");
+                Add(cmd, "@classId", classId);
+                Add(cmd, "@companyId", companyId);
+                code = Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture)
+                    ?? throw new KeyNotFoundException("The selected product class no longer exists.");
             }
 
             using (var childCheck = connection.CreateCommand())
@@ -231,15 +231,15 @@ public static class ProductCategoryRepo
                 childCheck.Transaction = transaction;
                 childCheck.CommandText = """
                     SELECT COUNT(*)
-                    FROM product_categories
+                    FROM material_classes
                     WHERE company_id = @companyId
-                      AND parent_category_id = @categoryId
+                      AND parent_class_id = @classId
                       AND is_deleted = 0;
                     """;
                 Add(childCheck, "@companyId", companyId);
-                Add(childCheck, "@categoryId", categoryId);
+                Add(childCheck, "@classId", classId);
                 if (Convert.ToInt32(childCheck.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
-                    throw new InvalidOperationException("Move or delete the child categories before deleting this category.");
+                    throw new InvalidOperationException("Move or delete the child classes before deleting this class.");
             }
 
             var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
@@ -252,34 +252,34 @@ public static class ProductCategoryRepo
                     SELECT COUNT(*)
                     FROM materials
                     WHERE company_id = @companyCode
-                      AND (category = @categoryId OR category = @categoryCode)
+                      AND (class_code = @classId OR class_code = @classCode)
                       AND {activeMaterialPredicate};
                     """;
                 Add(materialCheck, "@companyCode", companyCode);
-                Add(materialCheck, "@categoryId", categoryId);
-                Add(materialCheck, "@categoryCode", code);
+                Add(materialCheck, "@classId", classId);
+                Add(materialCheck, "@classCode", code);
                 if (Convert.ToInt32(materialCheck.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
-                    throw new InvalidOperationException("Reassign the materials using this category before deleting it.");
+                    throw new InvalidOperationException("Reassign the materials using this class before deleting it.");
             }
 
             using (var delete = connection.CreateCommand())
             {
                 delete.Transaction = transaction;
                 delete.CommandText = """
-                    UPDATE product_categories
+                    UPDATE material_classes
                     SET is_deleted = 1,
                         is_active = 0,
                         deleted_at = CURRENT_TIMESTAMP,
                         deleted_by = @userId
-                    WHERE category_id = @categoryId
+                    WHERE class_id = @classId
                       AND company_id = @companyId
                       AND is_deleted = 0;
                     """;
                 Add(delete, "@userId", AppState.CurrentUser?.Username ?? string.Empty);
-                Add(delete, "@categoryId", categoryId);
+                Add(delete, "@classId", classId);
                 Add(delete, "@companyId", companyId);
                 if (delete.ExecuteNonQuery() != 1)
-                    throw new KeyNotFoundException("The selected product category no longer exists.");
+                    throw new KeyNotFoundException("The selected product class no longer exists.");
             }
 
             transaction.Commit();
@@ -287,7 +287,7 @@ public static class ProductCategoryRepo
         catch
         {
             try { transaction.Rollback(); } catch (Exception exL295) {
-                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL295, "ProductCategoryRepo.SoftDelete"); }
+                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL295, "MaterialClassRepo.SoftDelete"); }
             throw;
         }
     }
@@ -297,9 +297,9 @@ public static class ProductCategoryRepo
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            SELECT category_level
-            FROM product_categories
-            WHERE category_id = @parentId
+            SELECT class_level
+            FROM material_classes
+            WHERE class_id = @parentId
               AND company_id = @companyId
               AND is_deleted = 0;
             """;
@@ -307,7 +307,7 @@ public static class ProductCategoryRepo
         Add(command, "@companyId", companyId);
         var value = command.ExecuteScalar();
         if (value is null or DBNull)
-            throw new InvalidOperationException("Select an active parent category from this company.");
+            throw new InvalidOperationException("Select an active parent class from this company.");
         return Convert.ToInt32(value, CultureInfo.InvariantCulture);
     }
 
@@ -315,7 +315,7 @@ public static class ProductCategoryRepo
         DbConnection connection,
         DbTransaction transaction,
         object companyId,
-        string categoryId,
+        string classId,
         string parentId)
     {
         var visited = new HashSet<string>(StringComparer.Ordinal);
@@ -323,21 +323,21 @@ public static class ProductCategoryRepo
 
         while (!string.IsNullOrWhiteSpace(cursor))
         {
-            if (string.Equals(cursor, categoryId, StringComparison.Ordinal))
-                throw new InvalidOperationException("A category cannot be moved below one of its own descendants.");
+            if (string.Equals(cursor, classId, StringComparison.Ordinal))
+                throw new InvalidOperationException("A class cannot be moved below one of its own descendants.");
             if (!visited.Add(cursor))
-                throw new InvalidOperationException("The existing category hierarchy contains a cycle.");
+                throw new InvalidOperationException("The existing class hierarchy contains a cycle.");
 
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = """
-                SELECT parent_category_id
-                FROM product_categories
-                WHERE category_id = @categoryId
+                SELECT parent_class_id
+                FROM material_classes
+                WHERE class_id = @classId
                   AND company_id = @companyId
                   AND is_deleted = 0;
                 """;
-            Add(command, "@categoryId", cursor);
+            Add(command, "@classId", cursor);
             Add(command, "@companyId", companyId);
             var value = command.ExecuteScalar();
             cursor = value is null or DBNull
@@ -350,39 +350,39 @@ public static class ProductCategoryRepo
         DbConnection connection,
         DbTransaction transaction,
         object companyId,
-        string categoryId,
-        int categoryLevel)
+        string classId,
+        int classLevel)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            WITH RECURSIVE descendants(category_id, category_level) AS
+            WITH RECURSIVE descendants(class_id, class_level) AS
             (
-                SELECT category_id, @categoryLevel + 1
-                FROM product_categories
+                SELECT class_id, @classLevel + 1
+                FROM material_classes
                 WHERE company_id = @companyId
-                  AND parent_category_id = @categoryId
+                  AND parent_class_id = @classId
                   AND is_deleted = 0
                 UNION ALL
-                SELECT child.category_id, parent.category_level + 1
-                FROM product_categories child
+                SELECT child.class_id, parent.class_level + 1
+                FROM material_classes child
                 INNER JOIN descendants parent
-                    ON child.parent_category_id = parent.category_id
+                    ON child.parent_class_id = parent.class_id
                 WHERE child.company_id = @companyId
                   AND child.is_deleted = 0
             )
-            UPDATE product_categories
-            SET category_level = (
-                SELECT descendants.category_level
+            UPDATE material_classes
+            SET class_level = (
+                SELECT descendants.class_level
                 FROM descendants
-                WHERE descendants.category_id = product_categories.category_id
+                WHERE descendants.class_id = material_classes.class_id
             )
             WHERE company_id = @companyId
-              AND category_id IN (SELECT category_id FROM descendants);
+              AND class_id IN (SELECT class_id FROM descendants);
             """;
-        Add(command, "@categoryLevel", categoryLevel);
+        Add(command, "@classLevel", classLevel);
         Add(command, "@companyId", companyId);
-        Add(command, "@categoryId", categoryId);
+        Add(command, "@classId", classId);
         command.ExecuteNonQuery();
     }
 
@@ -417,7 +417,7 @@ public static class ProductCategoryRepo
     {
         var companyCode = AppState.CurrentCompanyCode?.Trim();
         if (string.IsNullOrWhiteSpace(companyCode))
-            throw new InvalidOperationException("Select a company before managing product categories.");
+            throw new InvalidOperationException("Select a company before managing product classes.");
         return companyCode;
     }
 

@@ -2,13 +2,13 @@
 
 Branch: `feat/reports-catalog` from `f79b38e9`
 (`reduce-latest-2026-12-04`). Not pushed/merged by this task.
-Scope: sales spec §13 (17 report categories) + purchase catalog
+Scope: sales spec §13 (17 report classes) + purchase catalog
 mirror, against the `RptRun` designer/scheduled source registry
 (36 sources after P1) and the `RptBase` report windows.
 
-## Audit table — 17 sales categories
+## Audit table — 17 sales classes
 
-| # | Category | Before | Now |
+| # | Class | Before | Now |
 |---|---|---|---|
 | 1 | Sales (daily/monthly/annual) | Window, **not a designer source** | + `SalesByPeriod` source |
 | 2 | Customers | Window + source | + full filter matrix |
@@ -44,7 +44,7 @@ en/ar/fr/tr.
 ## Filter matrix
 
 Every catalog window now offers date range + customer/supplier +
-rep (sales) + warehouse + material + material group + cost center
+rep (sales) + warehouse + material + items group + cost center
 + currency; status where it varies (invoice lists,
 open orders/deliveries state). Posted-only aggregates do not offer
 a status filter (it could only lie). Collections/payments offer

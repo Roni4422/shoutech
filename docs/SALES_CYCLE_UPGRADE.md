@@ -240,7 +240,7 @@ Phases 01/02/03/04/05/06/07/12/13).
 | §10 Contracts | **Absent** | No entity/table/window/ribbon. `customer_prices` is the only neighbour and is not wired into pricing |
 | §11 Pricing & Promotions | **No engine** | No price resolution anywhere: invoice prices are free-typed. Price lists/customer prices/tiers/rules are data-only. Promotions/BXGY/bundles ABSENT. `price_min`, `margin_target_pct`, `discount_max_pct` unenforced; `SALES.PRICE.OVERRIDE`/`SALES.DISCOUNT.OVERRIDE` **defined but never checked** |
 | §12 Accounting | Posting table CONFORMS | All six standard postings verified in `InvRepo.BuildGlLines`/`GlPosting`. ABSENT: FX gain/loss posting, discount account (discount is netted into revenue), project dimension on sales docs/GL, AR subledger↔GL reconciliation, inventory valuation↔GL reconciliation (the purchase GRNI recon proves the pattern) |
-| §13 Reports | 65 report windows | Categories absent: Returns, Contracts. Partial: Sales summary, Product Groups, Warehouses, Orders, Deliveries, Pricing analysis. Report framework filters cannot do customer-picker, rep, cost-center, project, or currency. Excel/PDF/print uniform via `RptBase` |
+| §13 Reports | 65 report windows | Classes absent: Returns, Contracts. Partial: Sales summary, Product Groups, Warehouses, Orders, Deliveries, Pricing analysis. Report framework filters cannot do customer-picker, rep, cost-center, project, or currency. Excel/PDF/print uniform via `RptBase` |
 | §14 Permissions & Audit | Partial | Keys exist for most actions; ABSENT: `SALES.CREDIT.OVERRIDE` (hard block by design, documented in `PartyCreditGuard.cs`), discount limits, `SALES.RETURN.APPROVE`; **no unified document-events table**, no sales cancellation reasons, **no denied-access logging** |
 | §15 Ribbon | No Sales tab | Sales is spread over Invoices/POS/Orders/Customers/SalesRep/Bonds tabs. Deliveries, Commissions, Contracts groups have **zero ribbon presence** |
 | §16 Database | Mostly conforms | Standalone SQL in `dba/mig/{sqlite,postgresql}` 000–091. Spec prefixes not adopted (accepted — existing tables cover cus/sin/spr/pos; sqt/sor/sdl/srt/sre are kind-rows in shared tables by design). **sco and sct have no tables at all; sau (sales audit) absent** |
@@ -393,7 +393,7 @@ Windows), **[B]** build/migrator/audit gate, **[C]** code inspection.
 | 10 | Commission functions | **PROVEN** (minor note) | W7b (mig 097): Sales/Collection/Profit bases, specificity + tier resolution, return-adjusted clawbacks, approval → settlement → balanced journal payment, fail-soft generation hooks on chain + native invoice paths. Notes: territory matching dormant (no document area source); POS invoices not hooked (no rep convention on POS docs). |
 | 11 | Contract functions | **PROVEN** (minor note) | W7c (mig 101): contracts + lines + events, contract prices as pricing level (a), draw-down guards SAL-7015/SAL-7023 at save + post, scheduled generation (draft orders), renewals, expiration sweep/query, fulfillment + profitability. Notes: QUO→SO conversions don't propagate contract_id; native invoices are contract-priced but don't roll into fulfillment quantities. |
 | 12 | POS fully integrated | **PROVEN** (owner-decision gap noted) | 066 sessions/split tenders/suspended sales/returns + W7a resolver pricing + W9: paid-outs in session/Z math, exchanges (two linked documents, exact tender netting), numeric cashier discount limits with password-verified supervisor override + audit, per-terminal/cashier performance. **Not built by design: true offline sync and weighing-scale integration — both flagged owner decisions (architecture / hardware protocol).** |
-| 13 | Sales reports (all) | **GAP (partial)** | Delivered: sales analysis + AR aging + customer statement (W1), CRM funnel + forecast (B5/W10), sales exception report incl. delivery performance + AR↔GL and inventory↔GL reconciliation sections (B5/W4/W8), commission entries view (W7b), POS performance (W9), contract fulfillment (W7c). **Not delivered as a set: the spec's full 17-category report catalog with the complete filter matrix (dates/customer/product/group/rep/warehouse/cost-center/project/currency/status) on every report.** Core reporting is real; the exhaustive catalog is not complete. |
+| 13 | Sales reports (all) | **GAP (partial)** | Delivered: sales analysis + AR aging + customer statement (W1), CRM funnel + forecast (B5/W10), sales exception report incl. delivery performance + AR↔GL and inventory↔GL reconciliation sections (B5/W4/W8), commission entries view (W7b), POS performance (W9), contract fulfillment (W7c). **Not delivered as a set: the spec's full 17-class report catalog with the complete filter matrix (dates/customer/product/group/rep/warehouse/cost-center/project/currency/status) on every report.** Core reporting is real; the exhaustive catalog is not complete. |
 
 **Update 2026-12-01 (branch `feat/stock-reservation`, based on `reduce`
 `1508acf8`):** the §18.1 #3 stock-reservation sub-function is built —
@@ -403,7 +403,7 @@ invoice consumes the owning order's hold, cancel/close/amend/recycle-bin
 releases it, reversals restore it, and the valuation engine refuses issues
 into another order's hold with SAL-7030. Evidence: `docs/STOCK_RESERVATION_STUDY.md`
 and StkResvHarness 29 PASS / 0 FAIL on migrated SQLite. The §18.1 #13
-17-category report catalog remains the open sales-report gap. The table
+17-class report catalog remains the open sales-report gap. The table
 above is left as scored on 2026-11-24; this note records the later closure.
 
 ## §18.2 Technical completeness (12)
@@ -516,7 +516,7 @@ above is left as scored on 2026-11-24; this note records the later closure.
   Recur.cs/RecurRepository.cs/RecurService.cs/RecurWin.cs, and migrations
   092–106 × 2 dialects (numbered migration files are the repo convention).
 - **Deliberate leftovers** (each with its reason, none silent): stock
-  reservation (§18.1 #3); the 17-category report catalog in full
+  reservation (§18.1 #3); the 17-class report catalog in full
   (§18.1 #13); MatCard `bonus_buy_qty` field; amendment/direct-conversion
   window buttons (service-complete); settings-window toggles for the two
   approval flags + POS discount limits (no POS settings editor exists);

@@ -34,7 +34,7 @@ CalculatorWin	BaseWin	app/Views/CalcW.cs	BaseWin central pass + VisuId.ApplyWind
 CashDrawerOptionsWin	BaseWin	app/Views/CashDrawer.cs	BaseWin central pass + VisuId.ApplyWindow
 CashFlowWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
 CashJournalWin	RptBase	app/Views/CloAcW.cs	BaseWin central pass + VisuId.ApplyWindow
-CatWin	BaseWin	app/Views/CatWin.xaml.cs	BaseWin central pass + VisuId.ApplyWindow
+ClsWin	BaseWin	app/Views/ClsWin.xaml.cs	BaseWin central pass + VisuId.ApplyWindow
 CcCard	BaseWin	app/Views/CcCard.cs	BaseWin central pass + VisuId.ApplyWindow
 CcListWin	BaseWin	app/Views/CcListWin.cs	BaseWin central pass + VisuId.ApplyWindow
 ChangePasswordWin	BaseWin	app/Views/ChgPwW.cs	BaseWin central pass + VisuId.ApplyWindow
@@ -151,7 +151,7 @@ PermTplWin	BaseWin	app/Views/PermTplWin.cs	BaseWin central pass + VisuId.ApplyWi
 PickWin	BaseWin	app/Views/PickWin.cs	BaseWin central pass + VisuId.ApplyWindow
 plain Window dialog AssetWin.cs:474	Window	app/Views/AssetWin.cs	Global VisuId Loaded coverage
 plain Window dialog BankRecWin.cs:634	Window	app/Views/BankRecWin.cs	Global VisuId Loaded coverage
-plain Window dialog CatWin.xaml.cs:1393	Window	app/Views/CatWin.xaml.cs	Transparent toast exception (central tokens)
+plain Window dialog ClsWin.xaml.cs:1393	Window	app/Views/ClsWin.xaml.cs	Transparent toast exception (central tokens)
 plain Window dialog ChqListWin.cs:413	Window	app/Views/ChqListWin.cs	Global VisuId Loaded coverage
 plain Window dialog CoaWin.xaml.cs:1234	Window	app/Views/CoaWin.xaml.cs	Global VisuId Loaded coverage
 plain Window dialog CstCard.cs:716	Window	app/Views/CstCard.cs	Global VisuId Loaded coverage

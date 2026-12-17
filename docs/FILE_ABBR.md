@@ -37,7 +37,7 @@ The desktop startup is at the repository root: `ShouTech.ERP.csproj`, `App.xaml`
 | `Acc` | Accounting / account | Accounting windows and services |
 | `App` | Application | Application-level composition and configuration |
 | `Bkp` | Backup | Backup operations and UI |
-| `Cat` | Category | Category maintenance |
+| `Cat` | Class | Class maintenance |
 | `Com` | Company or commercial, depending on context | Use the containing namespace and type to disambiguate |
 | `Cfg` | Configuration | Configuration types |
 | `Coa` | Chart of accounts | Accounting structure |
@@ -295,7 +295,7 @@ Only physical test file paths were shortened; test classes and test method names
 - `app/Services/BatSrC.cs` — Batch/serial capture service; public type names and contracts remain unchanged.
 - `app/Services/CshDrS.cs` — Cash drawer service; public type names and contracts remain unchanged.
 - `app/Services/DtExG.cs` — Data exchange guard; public type names and contracts remain unchanged.
-- `app/Services/PrCtR.cs` — Product category repository adapter; public type names and contracts remain unchanged.
+- `app/Services/ClsRepo.cs` — Product class repository adapter; public type names and contracts remain unchanged.
 - `app/Services/RbRpR.cs` — Ribbon report router; public type names and contracts remain unchanged.
 - `app/Services/TxRpS.cs` — Tax reporting service; public type names and contracts remain unchanged.
 - `app/Services/WinAct.cs` — Window activation helper; public type names and contracts remain unchanged.

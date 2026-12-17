@@ -25,7 +25,7 @@ notes/screenshot-menus-pos-20261124.md §§1+7.
   wholesale/half-wholesale/export/distribution, min/max sale and
   purchase, last purchase from the supplier, last sale to the customer
   net, manufacturer, barcode, packing, size, source, spare, chemical
-  composition, weight, notes, category, groups, sales snapshot…); the
+  composition, weight, notes, class, groups, sales snapshot…); the
   checked set is what the pane displays.
 - **ERPNext**: hover/link quick info + a per-DocType sidebar
   (timeline, connections, assignments) — the inspector is anchored to
@@ -107,7 +107,7 @@ has no value yet (e.g. no purchase ever); a property is only listed
 when its source exists in the schema at all.
 
 ### Material (sources: materials card, material_stock_balances, sales/purchase lines)
-Code · Name · Barcode (unit barcodes + extra barcodes) · Category ·
+Code · Name · Barcode (unit barcodes + extra barcodes) · Class ·
 Group · Default unit · **Total balance** · **Projected balance**
 (only with a pending-out context) · **Warehouse balances** (one row
 per warehouse) · Reserved qty · Stock value (Σ available × average
@@ -235,7 +235,7 @@ InfoHarness 35/35.
 Served property sets (registry order; the header right-click menu
 toggles each per entity type, persisted via WinPref):
 
-- **Material**: Code, Name, Group, Category, TotalBalance,
+- **Material**: Code, Name, Group, Class, TotalBalance,
   ProjectedBalance (context only), ReservedQty, AvailableQty,
   WarehouseBalances (child rows), StockValue, AvgCost, LastCost,
   CardCost, StandardCost, CostMethod, SalePrice, WholesalePrice,

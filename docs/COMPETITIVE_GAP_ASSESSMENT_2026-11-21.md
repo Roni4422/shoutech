@@ -274,7 +274,7 @@ The following are **foundations visible in the current repository**, not blanket
 - Tax settings, rule editor, tax snapshots, tax GL posting and tax report foundations.
 
 ### 4.3 Inventory and operations
-- Material/category/group/warehouse cards, barcodes, transfer, adjustment and stock reports.
+- Material/class/group/warehouse cards, barcodes, transfer, adjustment and stock reports.
 - Stock posting and valuation/recalculation foundations.
 - Batch/serial capture and picker foundations.
 - POS sessions, checkout, return, sync and cash reporting windows.
@@ -1489,7 +1489,7 @@ Status meanings: **Foundation found** = relevant source components exist, full p
 | HR / payroll | Employee, attendance, leave, payroll entry, salary structure, statutory components | Employees, contracts, attendance, time off, payroll, payslips | HrService, HR entities, employee/attendance/leave/payroll windows and reports | Partial / verify | Approval chain, accruals, shifts/overtime, loans/advances, deductions, payroll period lock, privacy permissions, reproducible payroll journal |
 | Tax / compliance | Tax templates/accounts, withholding, tax reports, country localization, e-invoicing | Tax grids, fiscal positions, tax reports, localizations, e-invoicing | TaxSvc and tax fields in commercial documents | Partial / verify | Inclusive/exclusive tax, recoverable/non-recoverable input tax, withholding, tax groups, jurisdiction packs; tax reports reconcile to GL |
 | Reporting / analytics | Financial statements, stock ledger, ageing, dashboards, filters and drill-down | Accounting reports, inventory valuation, dashboards, pivot/graph, drill-down | 63 report basenames, Rpt infrastructure and reporting services | Foundation found | Company/branch/date filters, drill-down to source, consistent opening/closing balances, export parity and permission checks |
-| Master data / lifecycle | Item/customer/supplier/account/warehouse masters; disabled/frozen states; deletion controls | Product/partner/account/location archive and relational constraints | MatCard, CatWin, MatDirWin, MatGroupWin, WhsWin, party/account cards; RecycleBinSvc | Partial / verify | Soft-delete/restore eligible masters; block deletion with active references; preserve code uniqueness and historical snapshots |
+| Master data / lifecycle | Item/customer/supplier/account/warehouse masters; disabled/frozen states; deletion controls | Product/partner/account/location archive and relational constraints | MatCard, ClsWin, MatDirWin, MatGroupWin, WhsWin, party/account cards; RecycleBinSvc | Partial / verify | Soft-delete/restore eligible masters; block deletion with active references; preserve code uniqueness and historical snapshots |
 | Security / audit / multi-company | Role permissions, user permissions, immutable ledger, audit, backup/restore, company restrictions | ACLs, record rules, chatter/audit, lock dates, backup/restore and multi-company | Auth, Permissions, License, Backup, DataExchangeGuard, SchMig, Localization; Company service | Foundation found | Least privilege at UI and service layers; company/branch isolation; tamper-evident audit; encrypted backups; tested restore/migrations; offline license recovery |
 
 ## 3. Delete, archive, cancel, restore — explicit product decision

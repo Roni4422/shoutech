@@ -41,8 +41,8 @@ public partial class MatGroupWin : BaseWin
 
     protected override void ApplyLocalizedText()
     {
-        Title = L("Title", "Material Groups");
-        GrpGroups.Header = L("SectionGroups", "Material groups");
+        Title = L("Title", "Items groups");
+        GrpGroups.Header = L("SectionGroups", "Items groups");
         GrpMaterials.Header = L("SectionMaterials", "Materials linked to this group");
         LblCode.Text = L("Code", "Code");
         LblGroup.Text = L("GroupName", "Group name");
@@ -61,7 +61,7 @@ public partial class MatGroupWin : BaseWin
         BtnSave.Content = L("Save", "Save");
         BtnClose.Content = L("Close", "Close");
         GridGroups.Columns[0].Header = L("Code", "Code");
-        GridGroups.Columns[1].Header = L("Group", "Material group");
+        GridGroups.Columns[1].Header = L("Group", "Items group");
         GridGroups.Columns[2].Header = L("Materials", "Materials");
         GridMaterials.Columns[0].Header = L("Assigned", "Assigned");
         GridMaterials.Columns[1].Header = L("Code", "Code");
@@ -98,7 +98,7 @@ public partial class MatGroupWin : BaseWin
             var memberCounts = MatGroupRepo.LoadMembership()
                 .GroupBy(item => item.GroupId)
                 .ToDictionary(item => item.Key, item => item.Count());
-            var groups = MatRepo.LoadGroups()
+            var groups = MatRepo.LoadItemsGroups()
                 .Where(group => !group.IsDeleted)
                 .Select(group => new GroupOption
                 {
@@ -129,15 +129,15 @@ public partial class MatGroupWin : BaseWin
                 _rows.Clear();
                 _loadedGroupId = null;
                 _isDirty = false;
-                TxtStatus.Text = L("NoGroups", "No material groups yet. Choose New, enter a name such as Today offer, select materials, then Save.");
+                TxtStatus.Text = L("NoGroups", "No items groups yet. Choose New, enter a name such as Today offer, select materials, then Save.");
                 UpdateSelectionCount();
             }
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.ReloadGroups");
-            ReportError("MGR-001", "Loading material groups failed.", ex);
-            ShowError(L("LoadFailed", "Material groups could not be loaded."));
+            ReportError("MGR-001", "Loading items groups failed.", ex);
+            ShowError(L("LoadFailed", "Items groups could not be loaded."));
         }
         finally
         {
@@ -205,7 +205,7 @@ public partial class MatGroupWin : BaseWin
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.LoadGroupMaterials");
             ReportError("MGR-002", "Loading group membership failed.", ex);
-            ShowError(L("LoadFailed", "Material group membership could not be loaded."));
+            ShowError(L("LoadFailed", "Items group membership could not be loaded."));
         }
         finally
         {
@@ -301,7 +301,7 @@ public partial class MatGroupWin : BaseWin
         if (_isDirty && !ConfirmDiscard())
             return;
 
-        var window = new CatWin
+        var window = new ClsWin
         {
             Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner
@@ -343,12 +343,13 @@ public partial class MatGroupWin : BaseWin
             long groupId;
             if (_isNewGroup || group is null)
             {
-                var existing = MatRepo.LoadGroups();
+                var existing = MatRepo.LoadItemsGroups();
                 var codes = existing.Select(item => item.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var next = existing.Select(item => long.TryParse(item.Code, out var value) ? value : 0).DefaultIfEmpty(0).Max() + 1;
                 while (codes.Contains(next.ToString(System.Globalization.CultureInfo.InvariantCulture))) next++;
                 var created = MatRepo.SaveGroup(new MatRepo.MatGroupRec
                 {
+                    Kind = "itemsGroup",
                     Code = next.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     Name = PrimaryName(groupName),
                     NameEn = SecondaryName(groupName),
@@ -363,11 +364,11 @@ public partial class MatGroupWin : BaseWin
             else
             {
                 groupId = group.Id;
-                var record = MatRepo.LoadGroups().FirstOrDefault(item => item.Id == groupId);
+                var record = MatRepo.LoadItemsGroups().FirstOrDefault(item => item.Id == groupId);
                 if (record is not null)
                 {
                     // Only the fields column is rewritten; specs, image
-                    // and sales-class flag owned by CatWin are preserved
+                    // and sales-class flag owned by ClsWin are preserved
                     // on the loaded record.
                     record.Name = PrimaryName(groupName);
                     record.NameEn = SecondaryName(groupName);
@@ -382,14 +383,14 @@ public partial class MatGroupWin : BaseWin
             _isNewGroup = false;
             ReloadGroups(groupId);
             _isDirty = false;
-            TxtStatus.Text = L("Saved", "Material group membership saved.");
+            TxtStatus.Text = L("Saved", "Items group membership saved.");
             UpdateSelectionCount();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.BtnSave_Click");
             ReportError("MGR-003", "Saving group membership failed.", ex);
-            ShowError(L("SaveFailed", "Material group membership could not be saved."));
+            ShowError(L("SaveFailed", "Items group membership could not be saved."));
         }
         finally
         {
@@ -496,7 +497,7 @@ public partial class MatGroupWin : BaseWin
         }
         CmbWarehouse.ItemsSource = options;
         // Stored value is the numeric warehouse code (legacy rows may
-        // hold a name; match either, like CatWin).
+        // hold a name; match either, like ClsWin).
         var match = options.FirstOrDefault(o => o.Value is not null
             && (string.Equals(o.Value, stored?.Trim(), StringComparison.OrdinalIgnoreCase)
                 || o.Display.EndsWith(" - " + (stored?.Trim() ?? ""), StringComparison.OrdinalIgnoreCase)));
@@ -540,7 +541,7 @@ public partial class MatGroupWin : BaseWin
     {
         if (GridGroups.SelectedItem is not GroupOption group || _isNewGroup)
         {
-            ShowWarn(L("SaveBeforeOffers", "Save the material group before defining its offers."));
+            ShowWarn(L("SaveBeforeOffers", "Save the items group before defining its offers."));
             return;
         }
         if (!AppHost.Permissions.Has(PermCat.Sales.PromotionManage))
@@ -555,7 +556,7 @@ public partial class MatGroupWin : BaseWin
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.BtnOffers_Click");
-            ShowError(L("LoadFailed", "Material groups could not be loaded."));
+            ShowError(L("LoadFailed", "Items groups could not be loaded."));
         }
     }
 
@@ -578,7 +579,7 @@ public partial class MatGroupWin : BaseWin
     }
 
     private bool ConfirmDiscard()
-        => DlgSvc.ConfirmDestructive(this, L("ConfirmDiscard", "Discard unsaved material group membership changes?"), Title);
+        => DlgSvc.ConfirmDestructive(this, L("ConfirmDiscard", "Discard unsaved items group membership changes?"), Title);
 
     protected override void OnClosing(CancelEventArgs e)
     {

@@ -71,12 +71,12 @@ if root is not None:
           and "ClockCaption" not in xaml and "ClockDate" not in xaml
           and "ClockCaption" not in code and "ClockDate" not in code
           and 'MaxWidth="680"' not in xaml)
-    # Fact text 15px / category 14px, natural line height: the old
+    # Fact text 15px / class 14px, natural line height: the old
     # fixed LineHeight="21" collided Arabic lines (Man 2026-12-17).
     check("daily information font is large and readable",
           'Text="DAILY INSIGHTS" FontSize="16"' in xaml
           and 'Text="{Binding Display, Mode=OneWay}" FontSize="15"' in xaml
-          and 'Text="{Binding Category}" FontSize="14"' in xaml
+          and 'Text="{Binding Class}" FontSize="14"' in xaml
           and 'LineHeight="21"' not in xaml
           and 'FontSize="13"' in xaml)
     mwin = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
@@ -154,7 +154,7 @@ if root is not None:
           '<StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>' in xaml
           and "ModuleCardBackgroundBrush" not in xaml
           and xaml.index('x:Name="ClockPanel"') < xaml.index('x:Name="FactsList"'))
-    check("daily insight settings expose ten category checkboxes",
+    check("daily insight settings expose ten class checkboxes",
           all(f'Fact{name}Check' in xaml for name in
               ("Finance", "Markets", "Standards", "Excel", "Reports", "Analysis", "Cost", "Inventory", "Audit", "Program"))
           and xaml.count('Checked="FactFilterChanged"') == 10)
@@ -180,11 +180,11 @@ check("clock digits use a clear two-stage split-flap flip",
       "UpperFlapText" in code and "LowerFlapText" in code and
       "AnimateClockDigit" not in code)
 check("daily facts refresh at the date boundary", "_shownDate != DateTime.Today" in code)
-check("ten insight categories persist per company/user",
+check("ten insight classes persist per company/user",
       len(re.findall(r'Dashboard\.Fact\.\{key\}', code)) >= 1 and
       "WinPref.SaveValue" in code and "WinPref.LoadValue" in code)
 check("insight cards are filtered and limited to three daily topics",
-      "var selected = categories.Where(item => LoadFactFilter(item.Key, true)).ToArray();" in code and
+      "var selected = classes.Where(item => LoadFactFilter(item.Key, true)).ToArray();" in code and
       "var visibleCount = Math.Min(3, selected.Length);" in code and
       "selected[(startIndex + i) % selected.Length]" in code)
 
@@ -283,16 +283,16 @@ check("all numbers use Western digits 1234567890",
       and "WesternDigits" in localization
       and not re.search(r"[\u0660-\u0669\u06f0-\u06f9]", ar_catalog)
       and '"hhmm", System.Globalization.CultureInfo.InvariantCulture' in code)
-catwin = (ROOT / "app" / "Views" / "CatWin.xaml.cs").read_text(encoding="utf-8")
+catwin = (ROOT / "app" / "Views" / "ClsWin.xaml.cs").read_text(encoding="utf-8")
 matdir = (ROOT / "app" / "Views" / "MtDrW.xaml.cs").read_text(encoding="utf-8")
-check("category tree folders, materials under category, ascending",
+check("class tree folders, materials under class, ascending",
       "\\U0001F4C2" in catwin
       and "\\U0001F4C1" in catwin
-      and "LoadCategoryMaterials" in catwin
+      and "LoadClassMaterials" in catwin
       and "CreateMaterialNode" in catwin
       and "TreeHierarchy.CodeComparer" in catwin
       and "TreeHierarchy.CodeComparer" in matdir
-      and "ResolveCategoryCode(material.Category)" in matdir)
+      and "ResolveClassCode(material.Class)" in matdir)
 
 print(f"\nDashboard audit: {len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

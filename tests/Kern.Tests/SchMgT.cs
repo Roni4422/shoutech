@@ -288,11 +288,11 @@ public sealed class SchemaMigratorTests
     }
 
     [Fact]
-    public async Task ProductCategorySchema_UsesOneLanguageNeutralName()
+    public async Task MaterialClassSchema_UsesOneLanguageNeutralName()
     {
         var databaseDirectory = Path.Combine(
             Path.GetTempPath(),
-            $"shoutech-category-schema-{Guid.NewGuid():N}");
+            $"shoutech-class-schema-{Guid.NewGuid():N}");
         Directory.CreateDirectory(databaseDirectory);
         var databasePath = Path.Combine(databaseDirectory, "company.db");
         var connectionString = new SqliteConnectionStringBuilder
@@ -311,15 +311,15 @@ public sealed class SchemaMigratorTests
             await using var connection = new SqliteConnection(connectionString);
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
-            command.CommandText = "PRAGMA table_info(product_categories);";
+            command.CommandText = "PRAGMA table_info(material_classes);";
             await using var reader = await command.ExecuteReaderAsync();
             var columns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (await reader.ReadAsync())
                 columns.Add(reader.GetString(1));
 
             Assert.Contains("name", columns);
-            Assert.DoesNotContain("category_name_ar", columns);
-            Assert.DoesNotContain("category_name_en", columns);
+            Assert.DoesNotContain("class_name_ar", columns);
+            Assert.DoesNotContain("class_name_en", columns);
         }
         finally
         {

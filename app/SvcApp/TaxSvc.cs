@@ -31,7 +31,7 @@ public static class TaxSvc
         DateTime EffectiveFrom, DateTime? EffectiveTo,
         bool IsDefault, bool IsActive, string DataStatus, string SourceUrl, string SourceReference,
         // Withholding (W1, migration 114): a rule may be a withholding
-        // category rule with its own payable account + threshold.
+        // class rule with its own payable account + threshold.
         bool IsWithholding = false, string WithholdingAccountCode = "",
         decimal? WithholdingThresholdAmount = null, string WithholdingThresholdMode = "PerDocument",
         string ProgramCode = "DEFAULT");
@@ -1251,8 +1251,8 @@ public static class TaxSvc
             OR LOWER(COALESCE(short_name,''))=LOWER($code)
             OR LOWER(COALESCE(search_name,''))=LOWER($code)
             OR LOWER(COALESCE(group_code,''))=LOWER($code)
-            OR LOWER(COALESCE(category,''))=LOWER($code)
-            OR LOWER(COALESCE(sub_category,''))=LOWER($code)
+            OR LOWER(COALESCE(class_code,''))=LOWER($code)
+            OR LOWER(COALESCE(sub_class,''))=LOWER($code)
             OR LOWER(COALESCE(brand,''))=LOWER($code)
             OR LOWER(COALESCE(model,''))=LOWER($code)
             OR LOWER(COALESCE(color,''))=LOWER($code)
@@ -1358,8 +1358,8 @@ public static class TaxSvc
               OR (LOWER(COALESCE(sales_unit,'')) LIKE LOWER($like) OR LOWER(COALESCE(sales_unit,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(sku_external,'')) LIKE LOWER($like) OR LOWER(COALESCE(sku_external,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(group_code,'')) LIKE LOWER($like) OR LOWER(COALESCE(group_code,'')) LIKE LOWER($likeWord))
-              OR (LOWER(COALESCE(category,'')) LIKE LOWER($like) OR LOWER(COALESCE(category,'')) LIKE LOWER($likeWord))
-              OR (LOWER(COALESCE(sub_category,'')) LIKE LOWER($like) OR LOWER(COALESCE(sub_category,'')) LIKE LOWER($likeWord))
+              OR (LOWER(COALESCE(class_code,'')) LIKE LOWER($like) OR LOWER(COALESCE(class_code,'')) LIKE LOWER($likeWord))
+              OR (LOWER(COALESCE(sub_class,'')) LIKE LOWER($like) OR LOWER(COALESCE(sub_class,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(brand,'')) LIKE LOWER($like) OR LOWER(COALESCE(brand,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(model,'')) LIKE LOWER($like) OR LOWER(COALESCE(model,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(color,'')) LIKE LOWER($like) OR LOWER(COALESCE(color,'')) LIKE LOWER($likeWord))
@@ -1431,8 +1431,8 @@ public static class TaxSvc
               OR LOWER(COALESCE(purchase_unit,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(sales_unit,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(group_code,'')) LIKE LOWER($like)
-              OR LOWER(COALESCE(category,'')) LIKE LOWER($like)
-              OR LOWER(COALESCE(sub_category,'')) LIKE LOWER($like)
+              OR LOWER(COALESCE(class_code,'')) LIKE LOWER($like)
+              OR LOWER(COALESCE(sub_class,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(brand,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(model,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(color,'')) LIKE LOWER($like)

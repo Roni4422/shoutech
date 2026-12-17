@@ -379,25 +379,25 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void DataExportSvc_ShouldResolveMaterialCategoryIdToItsNameAndBack()
+        public void DataExportSvc_ShouldResolveMaterialClassIdToItsNameAndBack()
         {
             var assembly = typeof(DataExportSvc).Assembly;
-            var categoryType = assembly.GetType("ShouTech.App.Services.MatRepo+ProductCategoryRec")!;
-            var category = Activator.CreateInstance(categoryType)!;
-            categoryType.GetProperty("Id")!.SetValue(category, "category-guid-1");
-            categoryType.GetProperty("Code")!.SetValue(category, "CAT-01");
-            categoryType.GetProperty("Name")!.SetValue(category, "Test Category");
-            var categories = Array.CreateInstance(categoryType, 1);
-            categories.SetValue(category, 0);
+            var classType = assembly.GetType("ShouTech.App.Services.MatRepo+MaterialClassRec")!;
+            var instance = Activator.CreateInstance(classType)!;
+            classType.GetProperty("Id")!.SetValue(instance, "class-guid-1");
+            classType.GetProperty("Code")!.SetValue(instance, "CAT-01");
+            classType.GetProperty("Name")!.SetValue(instance, "Test Class");
+            var classes = Array.CreateInstance(classType, 1);
+            classes.SetValue(instance, 0);
 
             var export = typeof(DataExportSvc).GetMethod(
-                "CategoryCodeToName", BindingFlags.Static | BindingFlags.NonPublic)!;
+                "ClassCodeToName", BindingFlags.Static | BindingFlags.NonPublic)!;
             var import = typeof(DataExportSvc).GetMethod(
-                "CategoryNameToCode", BindingFlags.Static | BindingFlags.NonPublic)!;
+                "ClassNameToCode", BindingFlags.Static | BindingFlags.NonPublic)!;
 
-            Assert.Equal("Test Category", export.Invoke(null, new object?[] { "category-guid-1", categories }));
-            Assert.Equal("category-guid-1", import.Invoke(null, new object?[] { "Test Category", categories }));
-            Assert.Equal("category-guid-1", import.Invoke(null, new object?[] { "CAT-01", categories }));
+            Assert.Equal("Test Class", export.Invoke(null, new object?[] { "class-guid-1", classes }));
+            Assert.Equal("class-guid-1", import.Invoke(null, new object?[] { "Test Class", classes }));
+            Assert.Equal("class-guid-1", import.Invoke(null, new object?[] { "CAT-01", classes }));
         }
 
         [Fact]

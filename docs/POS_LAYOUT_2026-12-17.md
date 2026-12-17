@@ -59,7 +59,7 @@ selected line).
 Owner video follow-up (same day): protection screen (covers the
 till, only the signed-in user's password lifts it via the real
 login path, switch-user escape, sale untouched), class card
-(CatWin), material partial search shows live stock balance +
+(ClsWin), material partial search shows live stock balance +
 retail price, customer partial search shows ledger balance +
 loyalty points + price tier, customer balance/points/earn
 preview under the customer entry, and invoice discount as a
@@ -134,7 +134,7 @@ Second definition video audit: station name + Latin name
 tabs, exit (sales) / returns invoice types, cashbox + close
 account, currency, customer group and print designs were
 already persisted. Implemented (migration 191): touch enable
-(strip off = scan/keyboard only), show material groups (group
+(strip off = scan/keyboard only), show items groups (group
 headings on the touch strip), customize materials (per-point
 assortment table; browse strip shows only assigned materials,
 typed search still reaches the catalog), POS-fields button

@@ -77,7 +77,7 @@ public sealed class LabelDesign
     public bool ShowItemCode { get; set; }
     public bool ShowUnit { get; set; }
     public bool ShowWholesalePrice { get; set; }
-    public bool ShowCategory { get; set; }
+    public bool ShowClass { get; set; }
     public bool ShowBrand { get; set; }
     public bool ShowExpiryDate { get; set; }
     public bool ShowProductionDate { get; set; }
@@ -144,7 +144,7 @@ public sealed class LabelDesign
         ShowItemCode = ShowItemCode,
         ShowUnit = ShowUnit,
         ShowWholesalePrice = ShowWholesalePrice,
-        ShowCategory = ShowCategory,
+        ShowClass = ShowClass,
         ShowBrand = ShowBrand,
         ShowExpiryDate = ShowExpiryDate,
         ShowProductionDate = ShowProductionDate,

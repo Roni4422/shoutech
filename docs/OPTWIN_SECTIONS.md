@@ -14,14 +14,14 @@ program-level gap in §2 so the owner can prioritise building it.
 
 IP rule (owner, 2026-11-24 19:49): functional scope and logic come
 from the Phenix evidence; the **form** is our own original design in
-the Win11 central system (category rail + section pages, slate
+the Win11 central system (class rail + section pages, slate
 accent, bottom action bar — the OptWin built in phase B2), with
 deliberate divergence in arrangement wherever a Phenix arrangement
 would otherwise be mirrored. Divergences are noted per section.
 
 Evidence: the owner's Phenix screenshots transcribed in
 `~/workspace/research_notes/phenix-tools-tab-inventory-20261124-1335/notes/options-sections-20261124.md`
-(19 rail categories photographed) plus the same file's bonus windows
+(19 rail classes photographed) plus the same file's bonus windows
 (permission templates, payment-method definitions, POS-definition
 «قائمة المهام» tab). Owner-authorized web/GitHub research folded in
 2026-11-24 19:55: `notes/tools-window-web-research-20261124.md`
@@ -93,7 +93,7 @@ Invoice extras (W) · General (W).
   configuration plus the company behaviour that has no other home.
   This is why §3.7 builds no "Advanced" miscellany page.
 - **QuickBooks' My Preferences vs Company Preferences** — every
-  category declares its scope. Our two stores already encode the
+  class declares its scope. Our two stores already encode the
   split (UsrPref = personal, company DB = company); the missing
   piece is *visibility*: from Landing 1 on, each OptWin section
   header carries its scope ("Personal" / "Company"), so the user
@@ -310,7 +310,7 @@ named backlog item, not a toggle without the policy) · invoice
 recovery system on unsaved (till crash-recovery of an *unsaved*
 bill — held bills are the recovery mechanism that exists; unsaved
 keystroke recovery does not) · touch properties block (material
-images / tree categories / cell geometry on the touch surface —
+images / tree classes / cell geometry on the touch surface —
 the touch surface itself is a deferred POS phase; settings would
 be fake) · sale-invoice design button (exists as P4 per-point
 design bindings — **B**, lives in PosTermWin where it belongs).
@@ -361,7 +361,7 @@ exist in a stronger, more specific form than a global toggle:
 | UoM system ☐ | **B** — the units system (equivalents, mig 121 names) is core, not optional. |
 | Statistical-unit system · multi-spec materials | **A / partial** — materials carry spec classes (class1..5); a statistical-unit reporting subsystem does not exist. |
 | Save-confirmation message ✓ · password-only login ✓ | **B** — behaviours exist. |
-| Allow duplicate material/category names ☐ | **A** — uniqueness is structural (codes unique; names governed by data), not a mode. |
+| Allow duplicate material/class names ☐ | **A** — uniqueness is structural (codes unique; names governed by data), not a mode. |
 | Ask about installment on save | **A** — installments are their own document family (InstallmentsWin); an intercept prompt has no flow to attach to. |
 | Auto-generate invoice in orders ✓ | **B** — order→invoice conversion exists in the order chain (mig 064 + sales cycle). |
 | Block main-warehouse / main-cost-center use | **A** — no "main warehouse" singleton concept exists to block; warehouses are per-document. |

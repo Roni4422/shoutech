@@ -107,7 +107,7 @@ def classify(filename: str) -> str:
     )):
         return "vch"
     if any(token in name for token in (
-        "material", "master_cards", "catalogs", "product_category",
+        "material", "master_cards", "catalogs", "material_class",
         "party_structure", "uom_names", "barcode_template", "label_designs",
     )):
         return "card"

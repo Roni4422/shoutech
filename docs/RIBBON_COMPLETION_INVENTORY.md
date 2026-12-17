@@ -15,8 +15,8 @@ both-database migrations, Lang keys in all 4 catalogs, green build.
   `Visibility=Collapsed`, revealed through the top Menu. Every button uses
   `Click="OnRibbonButtonClick"` with a `Tag` = action key (228 buttons).
 - `MWin.xaml.cs::OnRibbonButtonClick` resolution order:
-  1. Named-button special cases (Backup, Category/Warehouse/Account/Material
-     cards, Material Groups/Tree, Chart of Accounts, Import/Export, Open
+  1. Named-button special cases (Backup, Class/Warehouse/Account/Material
+     cards, Items groups/Tree, Chart of Accounts, Import/Export, Open
      Company, Exit) and three key cases (`Tools.Options`,
      `Inventory.InventoryAdjustment`, `Inventory.TransferMaterial`).
   2. `RptNav.TryHandle(key)` — 99 keys to report windows, `InvoiceWin` kinds,
@@ -57,9 +57,9 @@ RepCard, MfgWin, OrdWin (JrnWin retains an unused helper - removed in this pass)
 | TabFile | FileBackup | Restore backup | `RestoreCompany.Restore` | ? | COMPLETE |
 | TabFile | FileExit | Exit | `Menu.Exit` | MainShVM system action | COMPLETE |
 | TabInventory | InventoryCards | Material card | `Inventory.MaterialCard` | ? | COMPLETE |
-| TabInventory | InventoryCards | Category card | `Inventory.CategoryCard` | ? | COMPLETE |
+| TabInventory | InventoryCards | Class card | `Inventory.ClassCard` | ? | COMPLETE |
 | TabInventory | InventoryCards | Warehouse card | `Inventory.WarehouseCard` | ? | COMPLETE |
-| TabInventory | InventoryCards | Material Groups | `Inventory.MaterialGroups` | ? | COMPLETE |
+| TabInventory | InventoryCards | Items groups | `Inventory.MaterialGroups` | ? | COMPLETE |
 | TabInventory | InventoryBarcode | Generate barcode | `Inventory.GenerateBarcode` | BcdGenWin | COMPLETE |
 | TabInventory | InventoryBarcode | Design and print barcode | `Inventory.DesignBarcode` | BcdDesWin | COMPLETE |
 | TabInventory | InventoryBarcode | Create barcode | `Inventory.CreateBarcode` | BarWin | COMPLETE |
@@ -675,7 +675,7 @@ A C#-only file may be a programmatic WPF window, helper, base class, view model,
 | `BudgetWin` | Yes | No |
 | `CalculatorWin` | Yes | No |
 | `CashDrawer` | Yes | No |
-| `CatWin` | Yes | Yes |
+| `ClsWin` | Yes | Yes |
 | `CcCard` | Yes | No |
 | `CcListWin` | Yes | No |
 | `ChangePasswordWin` | Yes | No |
@@ -845,7 +845,7 @@ A C#-only file may be a programmatic WPF window, helper, base class, view model,
 Keep cohesive source files intact. Organize by business capability, not file size:
 
 - Views/Platform/: main shell, company, users, roles, permissions, settings, backup, restore, licensing and diagnostics.
-- Views/Inventory/: item/material cards, categories, warehouses, barcode, transfers, counts, adjustments, batch/serial and inventory operations.
+- Views/Inventory/: item/material cards, classes, warehouses, barcode, transfers, counts, adjustments, batch/serial and inventory operations.
 - Views/Sales/: quotations, sales orders, invoices, returns, delivery and customer-facing sales workflows.
 - Views/Purchasing/: purchase orders, receipts, supplier invoices and purchase returns.
 - Views/Accounting/: chart of accounts, journals, vouchers, receipts, payments, cash, banks and reconciliation.
@@ -966,7 +966,7 @@ action is a placeholder (`ShowOperationUnavailable` / `ShowPersistenceUnavailabl
 | Supplier balances | `SupBalWin` | ✅ |
 | Supplier aging | `SupAgingWin` | ✅ |
 | Material profits (`Inventory.MaterialProfits`) | `ItemProfitWin` | 🔀 router alias |
-| Material group movement | `MatMoveWin` | 🔀 router alias |
+| Items group movement | `MatMoveWin` | 🔀 router alias |
 | Sales report (`Inventory.SalesReport`) | `SalListWin` | 🔀 router alias |
 | Aging receivables (`Accounts.AgingReceivables`) | `CustAgingWin` | 🔀 router alias |
 | Daily report (`Accounts.DailyReport`) | `JrnListWin` | 🔀 router alias |
@@ -989,7 +989,7 @@ action is a placeholder (`ShowOperationUnavailable` / `ShowPersistenceUnavailabl
 | Material list / search | `MatListWin` | ✅ |
 | Price list | `PriceListWin` | ✅ |
 | Shortage list | `ShortListWin` | ✅ |
-| Material card, material groups, material directory, categories, warehouses, stock count | `MatCard`, `MatGroupWin`, `MatDirWin`, `CatWin`, `WhsWin` (+ `StockCountDialog`, `MatMergeWin`) | ✅ (opened from MWin) |
+| Material card, items groups, material directory, classes, warehouses, stock count | `MatCard`, `MatGroupWin`, `MatDirWin`, `ClsWin`, `WhsWin` (+ `StockCountDialog`, `MatMergeWin`) | ✅ (opened from MWin) |
 | Chart of accounts, account card | `CoaWin`, `AccCard` | ✅ |
 | Permissions | `PrmWin` | ✅ |
 | Data import/export | `DatWin` | ✅ |
@@ -1065,7 +1065,7 @@ Legend: ✅ moved in Phase 3 · ⏸ deliberately left (reason) · ✔ already at
 | `RptBase` (all 19 report windows) | Refresh/Columns/Export/Print in title row | ✅ moved to a bottom action bar under the status line |
 | `MatDirWin` (XAML) | Toolbar border in row 1 (top) | ✅ moved to new bottom row 3, right-aligned |
 | `CoaWin` (XAML) | Export/Import/Refresh under search (top) | ✅ moved into the bottom row next to Close/status |
-| `CatWin` (XAML) | Refresh in header | ✅ moved into the bottom action bar; New/Edit/Delete/Save/Close were already bottom |
+| `ClsWin` (XAML) | Refresh in header | ✅ moved into the bottom action bar; New/Edit/Delete/Save/Close were already bottom |
 | `AccCard`, `MatCard`, `WhsWin`, `MatGroupWin`, `BinWin`, `BkpWin`, `ColChsWin`, `PrmWin`, `SerWin`, `RestoreCoWin`, `DatWin`, `PosCheckoutWin` | — | ✔ already at bottom (record-navigation arrows in `AccCard`/`WhsWin` headers are navigation, not actions) |
 | `MWin` shell | Ribbon + menus | ⏸ exception per instructions (shell) |
 | `SplWin`, `Lang`, `LogWin`, `ComWin`, `StpWiz` | Startup flow | ⏸ exception (no top toolbar; primary buttons are in content flow / wizard footer) |

@@ -113,7 +113,7 @@ focus improvements. Touch surfaces keep their layout.
 
 | Dimension | Benchmarks | ShouTech today | Verdict |
 |---|---|---|---|
-| Settings form | Phenix Options: 19-category rail (screenshot evidence); Tally F11/F12 split (outside pattern) | OptWin category rail + per-section real settings; ToolsWin hub with live health | Leads on honesty (every setting governs real behavior) |
+| Settings form | Phenix Options: 19-class rail (screenshot evidence); Tally F11/F12 split (outside pattern) | OptWin class rail + per-section real settings; ToolsWin hub with live health | Leads on honesty (every setting governs real behavior) |
 | Density | Phenix: checkbox-dense | Same density via central checkbox styles | Matches |
 
 Build response: none structural; inherits focus/validation/section styles.

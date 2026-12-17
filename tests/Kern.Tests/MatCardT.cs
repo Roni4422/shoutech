@@ -128,7 +128,7 @@ public sealed class MatCardT
         var root = FindRepoRoot();
         var cards = Directory.EnumerateFiles(
                 Path.Combine(root, "app", "Views"), "*Card.xaml")
-            .Concat(new[] { Path.Combine(root, "app", "Views", "CatWin.xaml") });
+            .Concat(new[] { Path.Combine(root, "app", "Views", "ClsWin.xaml") });
         foreach (var file in cards)
         {
             var xaml = File.ReadAllText(file);
@@ -152,9 +152,9 @@ public sealed class MatCardT
 
 
     [Fact]
-    public void CatWinLayoutFitsCappedOpeningSizeAndIsLocalized()
+    public void ClsWinLayoutFitsCappedOpeningSizeAndIsLocalized()
     {
-        // Owner video 2026-12-17: CatWin at the capped opening
+        // Owner video 2026-12-17: ClsWin at the capped opening
         // size showed English headings/columns in Arabic, labels
         // ghosting over neighbours, and the materials table
         // painting over the footer buttons. Causes: the form sat
@@ -162,7 +162,7 @@ public sealed class MatCardT
         // the table row to zero, no clipping), the heading keys
         // were missing from every catalog, and the grid columns
         // carried no HeaderKey.
-        var xaml = Read("app", "Views", "CatWin.xaml");
+        var xaml = Read("app", "Views", "ClsWin.xaml");
         var minW = int.Parse(Regex.Match(xaml, "MinWidth=\"(\\d+)\"").Groups[1].Value);
         var minH = int.Parse(Regex.Match(xaml, "MinHeight=\"(\\d+)\"").Groups[1].Value);
         Assert.True(minW <= 684, $"MinWidth {minW} exceeds cap");
@@ -178,24 +178,24 @@ public sealed class MatCardT
         // Fields use the central compact FieldHeight uniformly.
         Assert.True(Regex.Matches(xaml,
             "<Setter Property=\"Height\" Value=\"\\{StaticResource FieldHeight\\}\"/>").Count >= 3,
-            "CatWin field styles must pin the central FieldHeight");
+            "ClsWin field styles must pin the central FieldHeight");
 
         // Headings and every grid column carry a localization key.
-        Assert.Contains("LocProps.Key=\"CatWin.ClassDetailsTitle\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("LocProps.Key=\"CatWin.ClassMaterialsTitle\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("LocProps.Key=\"ClsWin.ClassDetailsTitle\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("LocProps.Key=\"ClsWin.ClassMaterialsTitle\"", xaml, StringComparison.Ordinal);
         foreach (Match column in Regex.Matches(xaml,
                      "<DataGrid\\w*Column(?=[\\s>])[^>]*?(?:/>|>)", RegexOptions.Singleline))
         {
             Assert.True(column.Value.Contains("LocProps.HeaderKey=", StringComparison.Ordinal),
-                "unlocalized CatWin column: " + column.Value[..Math.Min(120, column.Value.Length)]);
+                "unlocalized ClsWin column: " + column.Value[..Math.Min(120, column.Value.Length)]);
         }
 
-        // Every CatWin key the window references exists in all
+        // Every ClsWin key the window references exists in all
         // four catalogs, and the Arabic headings are Arabic.
         var keys = new[]
         {
             "ClassDetailsTitle", "ClassMaterialsTitle", "ColMaterialName",
-            "ColCode", "ColCategory", "ColClassCode", "ModeEdit",
+            "ColCode", "ColClass", "ColClassCode", "ModeEdit",
             "CardNumberPreviewFailed", "DiscardChanges",
             "MaterialAlreadyLinked", "MaterialLinkFailed"
         };
@@ -207,23 +207,23 @@ public sealed class MatCardT
             Assert.Contains("\"New\":", json, StringComparison.Ordinal);
         }
         var ar = Read("app", "Resources", "Lang", "Ar.json");
-        Assert.DoesNotContain("\"ClassDetailsTitle\": \"Material Group Details\"",
+        Assert.DoesNotContain("\"ClassDetailsTitle\": \"Items group Details\"",
             ar, StringComparison.Ordinal);
-        // Identity (owner 2026-12-17): CatWin is the Class Card
-        // (بطاقة صنف), never a material-group window; no CatWin
+        // Identity (owner 2026-12-17): ClsWin is the Class Card
+        // (بطاقة صنف), never a material-group window; no ClsWin
         // string may call it a group, in any catalog.
-        Assert.DoesNotContain("Material Group", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Items group", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Selected Group", xaml, StringComparison.Ordinal);
         Assert.Contains("Class Card", xaml, StringComparison.Ordinal);
         foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
         {
             var json = Read("app", "Resources", "Lang", lang + ".json");
-            var start = json.IndexOf("\"CatWin\"", StringComparison.Ordinal);
-            Assert.True(start >= 0, lang + " catalog has no CatWin section");
-            // CatWin section is ~3k chars; 6k stays inside it and
+            var start = json.IndexOf("\"ClsWin\"", StringComparison.Ordinal);
+            Assert.True(start >= 0, lang + " catalog has no ClsWin section");
+            // ClsWin section is ~3k chars; 6k stays inside it and
             // clear of neighbouring itemsGroup strings.
             var section = json[start..Math.Min(json.Length, start + 6000)];
-            Assert.DoesNotContain("Material Group", section, StringComparison.Ordinal);
+            Assert.DoesNotContain("Items group", section, StringComparison.Ordinal);
             Assert.DoesNotContain("Selected Group", section, StringComparison.Ordinal);
             Assert.DoesNotContain("GroupDetailsTitle", section, StringComparison.Ordinal);
             Assert.DoesNotContain("GroupMaterialsTitle", section, StringComparison.Ordinal);

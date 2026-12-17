@@ -64,14 +64,14 @@ CREATE TABLE IF NOT EXISTS putaway_rules (
     warehouse_id BIGINT NOT NULL,
     bin_id BIGINT NOT NULL,
     material_id BIGINT,
-    category TEXT,
+    class_code TEXT,
     group_code TEXT,
     priority INTEGER NOT NULL DEFAULT 100,
     capacity_qty NUMERIC(18,4) NOT NULL DEFAULT 0,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_by TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CHECK (material_id IS NOT NULL OR category IS NOT NULL OR group_code IS NOT NULL)
+    CHECK (material_id IS NOT NULL OR class_code IS NOT NULL OR group_code IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS ix_putaway_rules_wh
     ON putaway_rules(company_id, warehouse_id, is_active, priority);

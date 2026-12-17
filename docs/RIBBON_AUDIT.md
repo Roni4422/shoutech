@@ -93,7 +93,7 @@ indexed / total windows) is reported there.
 ## The (b) list
 
 - ~~`Inventory.MaterialProfits` → ItemProfitWin~~ **R3 DONE — formally ADOPTED**: material profits ARE the item profitability report (same concept, same data); router comment now records the adoption.
-- ~~`Inventory.MaterialGroupMovementReport` → MatMoveWin~~ **R3 DONE — dedicated window BUILT**: GroupMoveWin (RptBase, ReportKey Inv.GroupMoves) over RptQuery.GroupMovesAsync — movement aggregated per material group + Ungrouped bucket; router now routes here.
+- ~~`Inventory.MaterialGroupMovementReport` → MatMoveWin~~ **R3 DONE — dedicated window BUILT**: GroupMoveWin (RptBase, ReportKey Inv.GroupMoves) over RptQuery.GroupMovesAsync — movement aggregated per items group + Ungrouped bucket; router now routes here.
 - ~~`Inventory.SalesReport` → SalListWin~~ **R3 DONE — formally ADOPTED**: the posted sales document register is the inventory sales report; deeper analytics live in the profitability reports.
 - `Inventory.EditMaterialSpecs` → DefManagerWin: generic definition editor (set: MaterialSpecs) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
 - `Inventory.MaterialDiscounts` → DefManagerWin: generic definition editor (set: MaterialDiscounts) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
@@ -208,7 +208,7 @@ indexed / total windows) is reported there.
 | 6 | RestoreCompany.Restore | BkpWin | MWin button special | a | App handler ✓ | — | pending |  |
 | 7 | Menu.Exit | — | MainShVM system action | cmd | central ✓ | n/a | pending | shell command, works by design (not a window) |
 | 8 | Inventory.MaterialCard | MatCard | MWin button special | a | central ✓ | ✓ | pending |  |
-| 9 | Inventory.CategoryCard | CatWin | MWin button special | a | central ✓ | ✓ | pending |  |
+| 9 | Inventory.ClassCard | ClsWin | MWin button special | a | central ✓ | ✓ | pending |  |
 | 10 | Inventory.WarehouseCard | WhsWin | MWin button special | a | central ✓ | ✓ | pending |  |
 | 11 | Inventory.MaterialGroups | MatGroupWin | MWin button special | a | central ✓ | — | pending |  |
 | 12 | Inventory.GenerateBarcode | BcdGenWin | RptNav | a | central ✓ | — | pending |  |

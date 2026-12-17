@@ -10,7 +10,7 @@ material search window, name/barcode entry pulls all data
 (default unit, price); (4) optional columns via a chooser at the
 end of the grid header row, checkboxes, per-user persistence;
 (5) voucher grids are account-first with the same lookup logic;
-(6) MatDirWin as a category tree with folder glyphs; (7) CoaWin
+(6) MatDirWin as a class tree with folder glyphs; (7) CoaWin
 tree + account card as part of the chart.
 
 Reference split (owner, 15:19 + 15:20): the forwarded screenshot
@@ -180,7 +180,7 @@ remembered per report.
 **Verdict: DONE (batch R2d), gates ALL-GREEN.**
 
 - The flat ListView (with its Materials/Groups mode radios) is
-  now ONE TreeView: group (category) nodes nest by parent_code,
+  now ONE TreeView: group (class) nodes nest by parent_code,
   materials attach through material_group_items membership (a
   material in several groups appears under each), ungrouped
   materials sit at the root, empty groups show. Folder glyphs

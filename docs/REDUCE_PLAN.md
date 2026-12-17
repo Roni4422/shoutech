@@ -13,7 +13,7 @@ existing name, in the repo's short-name style.
 
 Total: **950**
 
-| Category | Count | Notes |
+| Class | Count | Notes |
 |---|---|---|
 | .cs | 480 | app 335 in cod/, libraries 157 in src/, tests 50, tools/svc ~14 |
 | .sql | 259 | 213 in dba/mig (OFF LIMITS), 45 in archive/, 1 stray in dba/sys |
@@ -111,7 +111,7 @@ for a non-trivial cause is reverted and marked SKIPPED with the reason.
   explicitly stored choices keep working. Supersedes the 13:59
   "keep gray" answer. Gates: ALL-GREEN.
 - **Window content pass V4 — DONE** (commit b46b0a2): central-style
-  audit + per-window cleanup (WhsWin/CatWin local label styles
+  audit + per-window cleanup (WhsWin/ClsWin local label styles
   re-based on the central contract; CashDrawerOptionsWin fully
   localized, status line above the bottom button row). Presentation
   + wording only. Gates: ALL-GREEN.
@@ -141,7 +141,7 @@ for a non-trivial cause is reverted and marked SKIPPED with the reason.
 - **RTL mirroring sweep — DONE** (owner directive 2026-11-24
   14:55): docs/RTL_MIRROR_AUDIT.md — central FlowAlign end/start
   alignment applied to 96 physical-pin sites (incl. F2Ui.BottomBar
-  and RptBase); CatWin verified explicitly. Gates: ALL-GREEN.
+  and RptBase); ClsWin verified explicitly. Gates: ALL-GREEN.
 - **Ribbon audit + R1 — DONE:** docs/RIBBON_AUDIT.md (216 (a) /
   36 (b) / 4 (c) / 9 shell commands); the (c) language entries
   wired to the live language switch. Gates: ALL-GREEN.
@@ -283,7 +283,7 @@ benchmarks to be sellable as enterprise commercial software.
   property set is configurable PER ENTITY TYPE (the right-click
   properties pattern from the POS evidence; ~35 material
   properties incl. price levels, min/max, FIFO, barcode, packing,
-  weight, category, groups, sales snapshot) and persists per user
+  weight, class, groups, sales snapshot) and persists per user
   via WinPref. The POS material pane is its FIRST surface. It
   gets its OWN phase-gate study (per-entity data sets vs the
   benchmarks) queued after the numbering and POS-definition

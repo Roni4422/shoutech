@@ -58,7 +58,7 @@ public sealed class HelpWin : BaseWin
             ["WhsWin"] = "Inventory and cost management",
             ["MatMoveWin"] = "Inventory and cost management",
             ["SerWin"] = "Inventory and cost management",
-            ["CatWin"] = "Inventory and cost management",
+            ["ClsWin"] = "Inventory and cost management",
             ["PurAtW"] = "Purchasing and supplier settlement",
             ["PurLdW"] = "Purchasing and supplier settlement",
             ["PurMtW"] = "Purchasing and supplier settlement",

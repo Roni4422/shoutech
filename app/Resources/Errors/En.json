@@ -1580,7 +1580,7 @@
     "code": "INV-6026",
     "name": "PutawayRuleInvalid",
     "message": "Putaway rule is invalid: {0}",
-    "hint": "Name a material, category, or group and an active bin of the warehouse."
+    "hint": "Name a material, class, or group and an active bin of the warehouse."
   },
   "INV-6027": {
     "code": "INV-6027",

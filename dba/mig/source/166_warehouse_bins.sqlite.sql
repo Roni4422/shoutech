@@ -6,7 +6,7 @@
 -- keeps working exactly as before. Bin balances/movements are the
 -- bin-level ledger under the warehouse stock ledger - they never
 -- change warehouse totals. Putaway rules route a material (most
--- specific), its category, or its group into a bin by priority with
+-- specific), its class, or its group into a bin by priority with
 -- an optional capacity. Goods in transit are a shipped-not-received
 -- state between two warehouses: still owned, never sellable from
 -- either side until received. PostgreSQL counterpart:
@@ -74,14 +74,14 @@ CREATE TABLE IF NOT EXISTS putaway_rules (
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
     material_id INTEGER,
-    category TEXT,
+    class_code TEXT,
     group_code TEXT,
     priority INTEGER NOT NULL DEFAULT 100,
     capacity_qty NUMERIC NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_by TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CHECK (material_id IS NOT NULL OR category IS NOT NULL OR group_code IS NOT NULL)
+    CHECK (material_id IS NOT NULL OR class_code IS NOT NULL OR group_code IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS ix_putaway_rules_wh
     ON putaway_rules(company_id, warehouse_id, is_active, priority);

@@ -178,7 +178,7 @@ namespace Kern.Tests
                          "Change", "CustomerMobile", "Account", "CompanyContact"
                      })
                 Assert.True(RcptVars.IsKnown(key), key);
-            Assert.Equal(new[] { "System", "User", "Company", "Invoice" }, RcptVars.Categories);
+            Assert.Equal(new[] { "System", "User", "Company", "Invoice" }, RcptVars.Classes);
         }
 
         [Fact]

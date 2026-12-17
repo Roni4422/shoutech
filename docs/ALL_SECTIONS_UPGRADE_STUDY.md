@@ -85,8 +85,8 @@ posting/linking/downstream effect; complete pillars).
   DefinitionServiceTests, PartyUnificationTests. Gap: no harness
   proving card save→reload round-trips on Linux.
 - UI: shared form grid, per-window tints, MatDirWin/CoaWin trees.
-  Gap: CatWin parent picker removed by PR #18 (owner decision).
-- Operations: service-material rule enforced; group/category store
+  Gap: ClsWin parent picker removed by PR #18 (owner decision).
+- Operations: service-material rule enforced; group/class store
   separation still needs a migration decision (owner).
 
 ### 3. Invoices and vouchers
@@ -110,7 +110,7 @@ posting/linking/downstream effect; complete pillars).
 - UI: schedules central; OrdWin overflow menu. Gap: reserved-qty
   visibility at entry (feature missing).
 - Operations: stock-reservation order flow missing (schema + error
-  code only); 17-category report catalog incomplete (owner branch
+  code only); 17-class report catalog incomplete (owner branch
   choice pending); e-invoice country/format undecided (owner).
 
 ### 5. Purchase
@@ -217,7 +217,7 @@ posting/linking/downstream effect; complete pillars).
   RolloverWin (3) left to the period-close landing.
 - Tests: ToolsHarness, NumHarness, MaintTests. Gap: no harness
   for OptWin L4–L7 consumers (features unfinished).
-- UI: category rail + backup section. Gap: four Phenix Options
+- UI: class rail + backup section. Gap: four Phenix Options
   sections await Man's screenshots (never guessed).
 - Operations: OptWin L4–L7 unfinished (POS behaviours, loyalty,
   task rail, tenders); document audit + task scheduling absent.
@@ -273,8 +273,8 @@ posting/linking/downstream effect; complete pillars).
     code-protection selection, demo data) — research-first.
 
 Owner decisions that gate later batches (not guessed here): sales
-17-category report target branch; e-invoice country/format; SMTP;
-group/category store separation; kept grid caps; CatWin parent
+17-class report target branch; e-invoice country/format; SMTP;
+group/class store separation; kept grid caps; ClsWin parent
 picker; four unphotographed Phenix Options sections; vendor-key
 custody.
 

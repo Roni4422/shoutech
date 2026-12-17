@@ -1580,7 +1580,7 @@
     "code": "INV-6026",
     "name": "PutawayRuleInvalid",
     "message": "Yerlestirme kurali gecersiz: {0}",
-    "hint": "Malzeme, kategori veya grup ve aktif bir hucre belirtin."
+    "hint": "Malzeme, sınıf veya grup ve aktif bir hucre belirtin."
   },
   "INV-6027": {
     "code": "INV-6027",

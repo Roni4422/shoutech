@@ -21,7 +21,7 @@ namespace ShouTech.App.Views
     /// <summary>
     /// Class card window (بطاقة صنف; not the material-group window). Persists to the current company database
     /// (AppState.CurrentCompanyCode). Status bar shows user and database name.
-    /// User-visible strings come from Resources/Lang via Loc (CatWin.* keys).
+    /// User-visible strings come from Resources/Lang via Loc (ClsWin.* keys).
     /// Notifications use a Windows-style toast with error catalog codes.
     ///
     /// Alignment of fields, labels, buttons, and tree items follows the
@@ -41,12 +41,12 @@ namespace ShouTech.App.Views
         public long? MaterialId { get; set; }
         public string MaterialName { get; set; } = string.Empty;
         public string Code { get; set; } = string.Empty;
-        public string Category { get; set; } = string.Empty;
+        public string Class { get; set; } = string.Empty;
         public string GroupCode { get; set; } = string.Empty;
         public bool IsEntry => !MaterialId.HasValue;
     }
 
-    public partial class CatWin : BaseWin
+    public partial class ClsWin : BaseWin
     {
         // Error catalog codes (CAT-xxx)
         private const string ErrSaveFailed      = "CAT-001";
@@ -57,10 +57,10 @@ namespace ShouTech.App.Views
         private const string ErrRepoUnavailable = "CAT-006";
 
         private readonly List<MatRepo.MatGroupRec> _items = new();
-        private readonly List<MatRepo.CatMatRec> _materials = new();
+        private readonly List<MatRepo.ClsMatRec> _materials = new();
         private readonly System.Collections.ObjectModel.ObservableCollection<ClsMatRow> _materialRows = new();
         private readonly List<MaterialLookupOption> _materialSuggestions = new();
-        private Dictionary<string, List<MatRepo.CatMatRec>> _materialsByCategory =
+        private Dictionary<string, List<MatRepo.ClsMatRec>> _materialsByClass =
             new(StringComparer.OrdinalIgnoreCase);
         private readonly List<MatRepo.WarehouseRec> _warehouses = new();
         private MatRepo.MatGroupRec? _current;
@@ -74,26 +74,26 @@ namespace ShouTech.App.Views
         private string _editSnapshot = string.Empty;
         private string _nextCardNoPreview = string.Empty;
         private bool _loaded;
-        private long? _pendingOpenCategoryId;
+        private long? _pendingOpenClassId;
         private bool _pendingOpenEdit;
         private string? _pendingNewParentCode;
         private string? _newParentCode;
 
-        /// <summary>Localized string under CatWin.* with English fallback.</summary>
+        /// <summary>Localized string under ClsWin.* with English fallback.</summary>
         public IReadOnlyList<MaterialLookupOption> MaterialSuggestions => _materialSuggestions;
 
         private static string L(string key, string fallback)
-            => Loc.Get("CatWin." + key, fallback);
+            => Loc.Get("ClsWin." + key, fallback);
 
         private static string Lf(string key, string fallback, params object[] args)
         {
             var fmt = L(key, fallback);
             try { return string.Format(CultureInfo.CurrentCulture, fmt, args); }
             catch (Exception exL59) {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL59, "CatWin.xaml.Lf"); return fmt; }
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL59, "ClsWin.xaml.Lf"); return fmt; }
         }
 
-        public CatWin()
+        public ClsWin()
         {
             try
             {
@@ -101,12 +101,12 @@ namespace ShouTech.App.Views
                 VisuId.ApplyWindow(this);
                 AttachSerialSearch(
                     TxtCardNo,
-                    typed => Task.FromResult(FetchTypedCategoryNumber(typed)),
+                    typed => Task.FromResult(FetchTypedClassNumber(typed)),
                     CurrentSerialNumber);
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.CatWin");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.ClsWin");
                 MessageBox.Show(
                     L("InitFailed", "Could not initialize the class card window.") + "\n\n" + ex.Message,
                     L("Title", "Class Card"),
@@ -118,39 +118,39 @@ namespace ShouTech.App.Views
             Loaded += OnLoaded;
         }
 
-        /// <summary>Opens one saved category in this separate category
+        /// <summary>Opens one saved class in this separate class
         /// card. Normal opening remains New (blank, last number + 1);
         /// the materials directory uses this explicit path.</summary>
-        public bool OpenCategory(long categoryId, bool beginEdit = false)
+        public bool OpenClass(long classId, bool beginEdit = false)
         {
             if (!_loaded)
             {
-                _pendingOpenCategoryId = categoryId;
+                _pendingOpenClassId = classId;
                 _pendingOpenEdit = beginEdit;
                 return true;
             }
             if (!ConfirmDiscardEdits())
                 return false;
             LoadCards();
-            BuildTree(categoryId);
-            var index = _items.FindIndex(x => x.Id == categoryId);
+            BuildTree(classId);
+            var index = _items.FindIndex(x => x.Id == classId);
             if (index < 0)
             {
                 AppHost.Errors.Report(ErrorCodes.NavigationFailed,
-                    new InvalidOperationException($"No category record carries id {categoryId}."),
-                    "CatWin.OpenCategory");
+                    new InvalidOperationException($"No class record carries id {classId}."),
+                    "ClsWin.OpenClass");
                 ShowToast(false, T("RecordNavigation.NotFound"), ErrSearchFailed);
                 return false;
             }
             ShowCard(index);
             if (beginEdit)
                 Edit_Click(this, new RoutedEventArgs());
-            return _current?.Id == categoryId;
+            return _current?.Id == classId;
         }
 
-        /// <summary>Starts a blank new category under the directory's
+        /// <summary>Starts a blank new class under the directory's
         /// selected parent. The card design is unchanged; the parent
-        /// is carried as data and saved with the new category.</summary>
+        /// is carried as data and saved with the new class.</summary>
         public void SetNewParentCode(string? parentCode)
         {
             if (!_loaded)
@@ -185,13 +185,13 @@ namespace ShouTech.App.Views
                 LoadWarehouses();
                 ReloadAll();
                 _loaded = true;
-                if (_pendingOpenCategoryId.HasValue)
+                if (_pendingOpenClassId.HasValue)
                 {
-                    var pendingId = _pendingOpenCategoryId.Value;
+                    var pendingId = _pendingOpenClassId.Value;
                     var beginEdit = _pendingOpenEdit;
-                    _pendingOpenCategoryId = null;
+                    _pendingOpenClassId = null;
                     _pendingOpenEdit = false;
-                    OpenCategory(pendingId, beginEdit);
+                    OpenClass(pendingId, beginEdit);
                 }
                 else if (!string.IsNullOrWhiteSpace(_pendingNewParentCode))
                 {
@@ -202,7 +202,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.OnLoaded");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.OnLoaded");
                 ShowToast(false, L("LoadFailed", "Could not load class cards."), ErrLoadFailed, ex.Message);
                 PrepareNew();
             }
@@ -246,7 +246,7 @@ namespace ShouTech.App.Views
                     }
                     catch (Exception exL137)
                     {
-                        AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL137, "CatWin.xaml.RefreshStatusBar");
+                        AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL137, "ClsWin.xaml.RefreshStatusBar");
                         db = "-";
                     }
                 }
@@ -255,7 +255,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception exL145)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL145, "CatWin.xaml.RefreshStatusBar");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL145, "ClsWin.xaml.RefreshStatusBar");
                 SafeSet(TxtStatus, Lf("StatusUserDb", "User: {0}  |  Database: {1}", "-", "-"));
             }
         }
@@ -296,7 +296,7 @@ namespace ShouTech.App.Views
                 BuildTree();
 
                 // Opening behaves exactly like New/Add: blank fields,
-                // serial = last card number + 1. Existing categories
+                // serial = last card number + 1. Existing classes
                 // remain reachable through the tree, arrows and typed
                 // serial search.
                 PrepareNew();
@@ -320,7 +320,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception exL220)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL220, "CatWin.xaml.LoadWarehouses");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL220, "ClsWin.xaml.LoadWarehouses");
                 // Loading failed - leave the list empty. The class card can
                 // still be viewed and edited; the warehouse field simply stays
                 // unselected. Never fabricate a synthetic warehouse record.
@@ -350,7 +350,7 @@ namespace ShouTech.App.Views
             _repoAvailable = true;
             try
             {
-                var records = MatRepo.LoadGroups();
+                var records = MatRepo.LoadClasses();
                 if (records == null) return;
 
                 foreach (var item in records
@@ -364,24 +364,24 @@ namespace ShouTech.App.Views
             }
             catch (Exception exL264)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL264, "CatWin.xaml.LoadCards");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL264, "ClsWin.xaml.LoadCards");
                 _repoAvailable = false;
                 _items.Clear();
             }
 
-            // Materials added to a category on the material card
-            // appear in this tree under their category.
+            // Materials added to a class on the material card
+            // appear in this tree under their class.
             _materials.Clear();
             try
             {
-                _materials.AddRange(MatRepo.LoadCategoryMaterials()
+                _materials.AddRange(MatRepo.LoadClassMaterials()
                     .OrderBy(m => m.Code, TreeHierarchy.CodeComparer)
                     .ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase)
                     .ThenBy(m => m.Id));
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.LoadCategoryMaterials");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.LoadClassMaterials");
             }
 
             _materialSuggestions.Clear();
@@ -392,15 +392,15 @@ namespace ShouTech.App.Views
                 Code = m.Code
             }));
 
-            _materialsByCategory = new Dictionary<string, List<MatRepo.CatMatRec>>(
+            _materialsByClass = new Dictionary<string, List<MatRepo.ClsMatRec>>(
                 StringComparer.OrdinalIgnoreCase);
             foreach (var material in _materials)
             {
-                var parent = ResolveMaterialCategory(material);
+                var parent = ResolveMaterialClass(material);
                 if (parent == null)
                     continue;
-                if (!_materialsByCategory.TryGetValue(parent, out var list))
-                    _materialsByCategory[parent] = list = new List<MatRepo.CatMatRec>();
+                if (!_materialsByClass.TryGetValue(parent, out var list))
+                    _materialsByClass[parent] = list = new List<MatRepo.ClsMatRec>();
                 list.Add(material);
             }
         }
@@ -453,7 +453,7 @@ namespace ShouTech.App.Views
         private static TreeViewItem CreateTreeNode(MatRepo.MatGroupRec rec)
         {
             // Yellow folder before the code: this node is a parent
-            // category. First child of the header stack, so in
+            // class. First child of the header stack, so in
             // Arabic it sits at the reading-start side, before
             // "1 - name"; digits are always Western.
             var glyph = new TextBlock
@@ -491,9 +491,9 @@ namespace ShouTech.App.Views
         {
             if (string.IsNullOrWhiteSpace(parentCode)) return;
 
-            // Sub-categories first, ascending; then the materials
-            // of this category, ascending. Each material sits under
-            // exactly one category: the category chosen on its
+            // Sub-classes first, ascending; then the materials
+            // of this class, ascending. Each material sits under
+            // exactly one class: the class chosen on its
             // material card, with the group as legacy fallback.
             var children = _items
                 .Where(x => !string.IsNullOrWhiteSpace(x.ParentCode) &&
@@ -516,17 +516,18 @@ namespace ShouTech.App.Views
                 parentNode.Items.Add(CreateMaterialNode(material));
         }
 
-        private IEnumerable<MatRepo.CatMatRec> MaterialsOf(string categoryCode)
-            => _materialsByCategory.TryGetValue(categoryCode.Trim(), out var list)
+        private IEnumerable<MatRepo.ClsMatRec> MaterialsOf(string classCode)
+            => _materialsByClass.TryGetValue(classCode.Trim(), out var list)
                 ? list
-                : Enumerable.Empty<MatRepo.CatMatRec>();
+                : Enumerable.Empty<MatRepo.ClsMatRec>();
 
-        private string? ResolveMaterialCategory(MatRepo.CatMatRec material)
+        private string? ResolveMaterialClass(MatRepo.ClsMatRec material)
         {
-            // Category chosen on the material card wins; the group
-            // field is only a fallback for older records. Values may
-            // hold the category code or a legacy category name.
-            foreach (var value in new[] { material.Category, material.GroupCode })
+            // Class chosen on the material card only: the itemsGroup
+            // field is a different entity and never places a material
+            // under a class (owner 2026-12-17). Values may hold the
+            // class code or a legacy class name.
+            foreach (var value in new[] { material.Class })
             {
                 if (string.IsNullOrWhiteSpace(value))
                     continue;
@@ -541,7 +542,7 @@ namespace ShouTech.App.Views
             return null;
         }
 
-        private static TreeViewItem CreateMaterialNode(MatRepo.CatMatRec material)
+        private static TreeViewItem CreateMaterialNode(MatRepo.ClsMatRec material)
         {
             var label = string.IsNullOrWhiteSpace(material.Code)
                 ? material.Name
@@ -600,7 +601,7 @@ namespace ShouTech.App.Views
                         MaterialId = material.Id,
                         MaterialName = material.Name,
                         Code = material.Code,
-                        Category = material.Category ?? string.Empty,
+                        Class = material.Class ?? string.Empty,
                         GroupCode = material.GroupCode ?? string.Empty
                     });
                 }
@@ -642,7 +643,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.BtnOffers_Click");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.BtnOffers_Click");
                 ShowToast(false, L("PromotionsOpenFailed", "Could not open class promotions."), ErrSaveFailed, ex.Message);
             }
         }
@@ -670,7 +671,7 @@ namespace ShouTech.App.Views
 
                 row.MaterialName = selected.Name;
                 row.Code = selected.Code;
-                row.Category = selected.Category ?? string.Empty;
+                row.Class = selected.Class ?? string.Empty;
                 row.GroupCode = selected.GroupCode ?? string.Empty;
                 var ids = _materialRows.Where(r => r.MaterialId.HasValue).Select(r => r.MaterialId!.Value).Append(materialId);
                 MatGroupRepo.SaveMembers(_current.Id, ids);
@@ -680,7 +681,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.MaterialPicker_SelectionChanged");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.MaterialPicker_SelectionChanged");
                 ShowToast(false, L("MaterialLinkFailed", "Could not link the material to this class."), ErrSaveFailed, ex.Message);
                 RefreshMaterialsGrid();
             }
@@ -746,7 +747,7 @@ namespace ShouTech.App.Views
             UpdateNavigationState();
             _editSnapshot = CaptureEditState();
             try { TxtCode?.Focus(); } catch (Exception exL426) {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL426, "CatWin.xaml.PrepareNew"); }
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL426, "ClsWin.xaml.PrepareNew"); }
         }
 
         private string CurrentSerialNumber()
@@ -773,7 +774,7 @@ namespace ShouTech.App.Views
                    this, L("DiscardChanges", "Discard unsaved changes and navigate?"),
                    L("Title", "Class Card"));
 
-        private bool FetchTypedCategoryNumber(string typed)
+        private bool FetchTypedClassNumber(string typed)
         {
             try
             {
@@ -794,8 +795,8 @@ namespace ShouTech.App.Views
                 if (index < 0)
                 {
                     AppHost.Errors.Report(ErrorCodes.NavigationFailed,
-                        new InvalidOperationException($"No category record carries number {typed}."),
-                        "CatWin.FetchTypedCategoryNumber");
+                        new InvalidOperationException($"No class record carries number {typed}."),
+                        "ClsWin.FetchTypedClassNumber");
                     ShowToast(false, T("RecordNavigation.NotFound"), ErrSearchFailed);
                     return false;
                 }
@@ -811,7 +812,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "CatWin.FetchTypedCategoryNumber");
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "ClsWin.FetchTypedClassNumber");
                 return false;
             }
         }
@@ -826,7 +827,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.GetNextCardNoPreviewText");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.GetNextCardNoPreviewText");
                 ShowToast(false,
                     L("CardNumberPreviewFailed", "Could not determine the next card number."),
                     ErrLoadFailed,
@@ -916,10 +917,10 @@ namespace ShouTech.App.Views
                 ?? _warehouses[0];
         }
 
-        // NOTE (merge of PR #18): the Parent Category picker (CmbParent) was
-        // removed from CatWin.xaml, so there is no control to fill or read.
+        // NOTE (merge of PR #18): the Parent Class picker (CmbParent) was
+        // removed from ClsWin.xaml, so there is no control to fill or read.
         // The stored parent is preserved on save (existing children are never
-        // silently unparented); new categories are created as roots.
+        // silently unparented); new classes are created as roots.
         private string? GetSelectedParentCode()
         {
             var value = _isNew ? _newParentCode : _current?.ParentCode;
@@ -927,10 +928,10 @@ namespace ShouTech.App.Views
         }
 
         /// <summary>
-        /// Returns the value stored in the category record's warehouse
+        /// Returns the value stored in the class record's warehouse
         /// reference field: the stable numeric warehouse code.
         /// (Storing the display name broke the reference on rename and
-        /// silently reassigned the category to the default warehouse.)
+        /// silently reassigned the class to the default warehouse.)
         /// SelectWarehouse still matches legacy name values on load.
         /// </summary>
         private string? GetSelectedWarehouseValue()
@@ -959,7 +960,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception exL563)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL563, "CatWin.xaml.SetFieldsEnabled");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL563, "ClsWin.xaml.SetFieldsEnabled");
             }
         }
 
@@ -993,7 +994,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception exL594)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL594, "CatWin.xaml.ClearTreeSelection");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL594, "ClsWin.xaml.ClearTreeSelection");
             }
             finally
             {
@@ -1034,7 +1035,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.PickImage_Click");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.PickImage_Click");
                 ShowToast(false, L("ImageFailed", "Could not load the image."), ErrImageFailed, ex.Message);
             }
         }
@@ -1067,7 +1068,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception exL664)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL664, "CatWin.xaml.LoadImagePreview");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL664, "ClsWin.xaml.LoadImagePreview");
                 if (ImgPreview != null) ImgPreview.Source = null;
             }
         }
@@ -1075,7 +1076,7 @@ namespace ShouTech.App.Views
         private void ClearImagePreview()
         {
             try { if (ImgPreview != null) ImgPreview.Source = null; } catch (Exception exL672) {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL672, "CatWin.xaml.ClearImagePreview"); }
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL672, "ClsWin.xaml.ClearImagePreview"); }
         }
 
         // ================================================================
@@ -1087,7 +1088,7 @@ namespace ShouTech.App.Views
             {
                 ShowToast(false, L("CodeRequired", "Item code is required."), ErrSaveFailed);
                 try { TxtCode?.Focus(); } catch (Exception exL683) {
-                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL683, "CatWin.xaml.ValidateInput"); }
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL683, "ClsWin.xaml.ValidateInput"); }
                 return false;
             }
 
@@ -1095,7 +1096,7 @@ namespace ShouTech.App.Views
             {
                 ShowToast(false, L("NameRequired", "Item name is required."), ErrSaveFailed);
                 try { TxtName?.Focus(); } catch (Exception exL690) {
-                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL690, "CatWin.xaml.ValidateInput"); }
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL690, "ClsWin.xaml.ValidateInput"); }
                 return false;
             }
 
@@ -1104,7 +1105,7 @@ namespace ShouTech.App.Views
             {
                 ShowToast(false, L("CodeDuplicate", "Item code already exists."), ErrSaveFailed);
                 try { TxtCode?.Focus(); } catch (Exception exL698) {
-                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL698, "CatWin.xaml.ValidateInput"); }
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL698, "ClsWin.xaml.ValidateInput"); }
                 return false;
             }
 
@@ -1121,7 +1122,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception exL713)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL713, "CatWin.xaml.IsCodeDuplicate");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL713, "ClsWin.xaml.IsCodeDuplicate");
                 return false;
             }
         }
@@ -1201,7 +1202,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.SaveCurrent");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.SaveCurrent");
                 ShowToast(false, L("NotSaved", "Item was not saved."), ErrSaveFailed, ex.Message);
             }
             finally
@@ -1267,7 +1268,7 @@ namespace ShouTech.App.Views
             SafeSet(TxtMode, L("ModeEdit", "Edit"));
             _editSnapshot = CaptureEditState();
             try { TxtCode?.Focus(); } catch (Exception exL815) {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL815, "CatWin.xaml.Edit_Click"); }
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL815, "ClsWin.xaml.Edit_Click"); }
         }
 
         private void Save_Click(object sender, RoutedEventArgs e)
@@ -1309,7 +1310,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.Delete_Click");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.Delete_Click");
                 ShowToast(false, L("NotDeleted", "Item was not deleted."), ErrDeleteFailed, ex.Message);
             }
             finally
@@ -1332,7 +1333,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.Refresh_Click");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.Refresh_Click");
                 ShowToast(false, L("RefreshFailed", "Refresh failed."), ErrLoadFailed, ex.Message);
             }
         }
@@ -1379,7 +1380,7 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "CatWin.xaml.RunSearch");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.RunSearch");
                 ShowToast(false, L("SearchFailed", "Search failed."), ErrSearchFailed, ex.Message);
             }
         }
@@ -1490,7 +1491,7 @@ namespace ShouTech.App.Views
                     }
                     catch (Exception exL1032)
                     {
-                        AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1032, "CatWin.xaml.ShowToast");
+                        AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1032, "ClsWin.xaml.ShowToast");
                     }
                 };
 
@@ -1501,13 +1502,13 @@ namespace ShouTech.App.Views
                 {
                     timer.Stop();
                     try { toast.Close(); } catch (Exception exL1041) {
-                        AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1041, "CatWin.xaml.ShowToast"); }
+                        AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1041, "ClsWin.xaml.ShowToast"); }
                 };
                 timer.Start();
             }
             catch (Exception exL1045)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1045, "CatWin.xaml.ShowToast");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1045, "ClsWin.xaml.ShowToast");
                 try
                 {
                     var text = message;
@@ -1521,7 +1522,7 @@ namespace ShouTech.App.Views
                 }
                 catch (Exception exL1058)
                 {
-                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1058, "CatWin.xaml.ShowToast");
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1058, "ClsWin.xaml.ShowToast");
                 }
             }
         }
@@ -1536,21 +1537,21 @@ namespace ShouTech.App.Views
         {
             if (box == null) return;
             try { box.Text = text ?? ""; } catch (Exception exL1071) {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1071, "CatWin.xaml.SafeSet"); }
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1071, "ClsWin.xaml.SafeSet"); }
         }
 
         private static void SafeSet(TextBlock? block, string? text)
         {
             if (block == null) return;
             try { block.Text = text ?? ""; } catch (Exception exL1077) {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1077, "CatWin.xaml.SafeSet"); }
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1077, "ClsWin.xaml.SafeSet"); }
         }
 
         private static void SafeEnable(UIElement? el, bool enabled)
         {
             if (el == null) return;
             try { el.IsEnabled = enabled; } catch (Exception exL1083) {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1083, "CatWin.xaml.SafeEnable"); }
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1083, "ClsWin.xaml.SafeEnable"); }
         }
     }
 }

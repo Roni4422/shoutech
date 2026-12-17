@@ -1036,10 +1036,10 @@ namespace ShouTech.App.Services
         /// server verdict) — never from an editable flag.</summary>
         bool IsDemoMode { get; }
 
-        /// <summary>Reason category of the current demo state
+        /// <summary>Reason class of the current demo state
         /// ("local-binding", "term", "fingerprint", …) for the
         /// banner; null when not in demo mode.</summary>
-        string? DemoReasonCategory { get; }
+        string? DemoReasonClass { get; }
 
         void EnsureModule(string moduleKey);
         void EnsureCanWrite();
@@ -1077,7 +1077,7 @@ namespace ShouTech.App.Services
         /// layer's enforcement seam (study §7.4). The overlay only
         /// ever ADDS demo state; clearing requires a signed
         /// OK/CLEARED/EXEMPT verdict or a fresh valid license.</summary>
-        void ApplyVerdictOverlay(string? demoReasonCategory);
+        void ApplyVerdictOverlay(string? demoReasonClass);
 
         /// <summary>Evaluates the trial without starting it —
         /// the startup gate's read.</summary>
@@ -1226,7 +1226,7 @@ namespace ShouTech.App.Services
 
         public bool IsDemoMode => !CanWrite;
 
-        public string? DemoReasonCategory
+        public string? DemoReasonClass
         {
             get
             {
@@ -1288,7 +1288,7 @@ namespace ShouTech.App.Services
             if (_current.IsUsable && _current.IsViewer)
                 code = ErrorCodes.LicenseReadOnly;
 
-            Audit(SecurityAuditLog.LicenseBlocked, $"write;code={code};reason={DemoReasonCategory ?? "-"}");
+            Audit(SecurityAuditLog.LicenseBlocked, $"write;code={code};reason={DemoReasonClass ?? "-"}");
             throw new AppError(code, ResolveEnglishMessage(code, null));
         }
 
@@ -1388,19 +1388,19 @@ namespace ShouTech.App.Services
         }
 
         /// <summary>Layer-2 seam (telemetry study §7.2/§7.6): the
-        /// check-in client calls this with the reason category of a
+        /// check-in client calls this with the reason class of a
         /// verified MISMATCH-CONFIRMED verdict, or null for OK /
         /// CLEARED / EXEMPT. The overlay lives only in memory and in
         /// the signed verdict cache the client re-applies at login —
         /// it is never an editable flag.</summary>
-        public void ApplyVerdictOverlay(string? demoReasonCategory)
+        public void ApplyVerdictOverlay(string? demoReasonClass)
         {
-            if (string.Equals(_verdictDemoReason, demoReasonCategory, StringComparison.Ordinal))
+            if (string.Equals(_verdictDemoReason, demoReasonClass, StringComparison.Ordinal))
                 return;
-            _verdictDemoReason = demoReasonCategory;
+            _verdictDemoReason = demoReasonClass;
             Audit(
-                demoReasonCategory is null ? SecurityAuditLog.DemoModeCleared : SecurityAuditLog.DemoModeEntered,
-                $"reason={demoReasonCategory ?? "-"}");
+                demoReasonClass is null ? SecurityAuditLog.DemoModeCleared : SecurityAuditLog.DemoModeEntered,
+                $"reason={demoReasonClass ?? "-"}");
             EntitlementsChanged?.Invoke(this, EventArgs.Empty);
         }
 

@@ -265,7 +265,7 @@ namespace ShouTech.App.Common
         public bool ShowCode { get; init; } = true;
         // All item/company data the owner asked on the label
         // (2026-12-16): company name, phone, address, item code,
-        // unit, wholesale price, category, brand, expiry,
+        // unit, wholesale price, class, brand, expiry,
         // production and print dates. Values are filled by the
         // printing window from the material + company records.
         public bool ShowCompanyName { get; init; }
@@ -274,7 +274,7 @@ namespace ShouTech.App.Common
         public bool ShowItemCode { get; init; }
         public bool ShowUnit { get; init; }
         public bool ShowWholesalePrice { get; init; }
-        public bool ShowCategory { get; init; }
+        public bool ShowClass { get; init; }
         public bool ShowBrand { get; init; }
         public bool ShowExpiryDate { get; init; }
         public bool ShowProductionDate { get; init; }
@@ -285,7 +285,7 @@ namespace ShouTech.App.Common
         public string? ItemCode { get; init; }
         public string? Unit { get; init; }
         public string? WholesalePriceText { get; init; }
-        public string? Category { get; init; }
+        public string? Class { get; init; }
         public string? Brand { get; init; }
         public string? ExpiryDateText { get; init; }
         public string? ProductionDateText { get; init; }
@@ -435,7 +435,7 @@ namespace ShouTech.App.Common
             Line(style.ShowItemCode, style.ItemCode);
             Line(style.ShowUnit, style.Unit);
             Line(style.ShowWholesalePrice, style.WholesalePriceText);
-            Line(style.ShowCategory, style.Category);
+            Line(style.ShowClass, style.Class);
             Line(style.ShowBrand, style.Brand);
             Line(style.ShowExpiryDate, style.ExpiryDateText);
             Line(style.ShowProductionDate, style.ProductionDateText);

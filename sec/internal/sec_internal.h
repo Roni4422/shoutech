@@ -30,7 +30,7 @@ struct engine_state
 void set_status(status s) noexcept;
 void set_diagnostic(status s, const char* diagnostic_id, const wchar_t* safe_message) noexcept;
 
-[[nodiscard]] const char* status_category(status s) noexcept;
+[[nodiscard]] const char* status_class(status s) noexcept;
 [[nodiscard]] const wchar_t* status_safe_message(status s) noexcept;
 
 // STBK2 format constants (backup security envelope)

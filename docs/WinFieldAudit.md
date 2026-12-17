@@ -26,7 +26,7 @@
 
 - **Windows audited: 59** (38 window families + 19 report windows + dialogs), **~700 fields / grid columns traced** to a DB column or a named settings store.
 - The 2026-10-16 audit's P0 list is fully resolved on this branch for the windows owned here: CstCard, BnkCard, CurCard, RepCard, MfgWin were fake-save message boxes — all five now persist through the new `CardStore` service against migration **050** tables, with RBAC, transactions and soft delete (§4). JrnWin, listed as P0 in October, was found **already fully wired** (JournalService) — the old audit was stale for it; its real gaps (draft re-edit, hardcoded strings, hardcoded currency) are recorded in §5.
-- New gaps found by this deeper audit and fixed here (§7): MatCard qty_on_hand **data loss on every save**, CoaWin chart import **fake save**, WhsWin Is Active broken in both directions, MatDirWin open/print fakes, PosCheckoutWin payment method **never persisted** (every POS sale posted as Cash), InvoiceWin lines persisted without material/warehouse ids, BarWin with **no save path at all**, PayRecWin allocation note and ProjWin task notes dropped, CatWin parent not settable, StpWiz fabricated sample company.
+- New gaps found by this deeper audit and fixed here (§7): MatCard qty_on_hand **data loss on every save**, CoaWin chart import **fake save**, WhsWin Is Active broken in both directions, MatDirWin open/print fakes, PosCheckoutWin payment method **never persisted** (every POS sale posted as Cash), InvoiceWin lines persisted without material/warehouse ids, BarWin with **no save path at all**, PayRecWin allocation note and ProjWin task notes dropped, ClsWin parent not settable, StpWiz fabricated sample company.
 - Remaining gaps are listed in priority order in §9 — the largest is the StpWiz/ComWin dual-store illusion (companies.json round-trips ~30 fields; the DB `companies` table receives only 9–11), which needs its own migration + write-path pass (spec in §9.1).
 
 ## 3. Shell-context compliance (owner directive, 2026-11-17)
@@ -53,7 +53,7 @@ Marks: **FOLLOWS** / **HARDCODED** / **STALE-CAPTURED** / **PARTIAL**, with evid
 | AccCard | HARDCODED — no Lang keys at all; XAML literals incl. placeholder `"Text"`/`"Content"` (remaining rebuild, §9) | FOLLOWS — AccRepo per call | FOLLOWS | FOLLOWS |
 | MatCard | FOLLOWS — Loc keys extensive | FOLLOWS | FOLLOWS | FOLLOWS |
 | MatDirWin | FOLLOWS | FOLLOWS | FOLLOWS | FOLLOWS |
-| CatWin | FOLLOWS | FOLLOWS | FOLLOWS | FOLLOWS |
+| ClsWin | FOLLOWS | FOLLOWS | FOLLOWS | FOLLOWS |
 | WhsWin | FOLLOWS (one hardcoded `"[off]"` suffix; OpenStockCount dialog strings) | FOLLOWS | FOLLOWS | FOLLOWS |
 | MatGroupWin | FOLLOWS | FOLLOWS | FOLLOWS | FOLLOWS |
 | CoaWin | HARDCODED — almost everywhere (remaining rebuild, §9) | FOLLOWS — AccRepo per call | FOLLOWS | FOLLOWS |
@@ -206,7 +206,7 @@ Save path for all rows unless noted: `Save_Click` → `TryCommitGridEdits()` →
 | MatCard | Group | `CmbGroup` → `GetComboKey()` → `MatRec.GroupCode` | `materials.group_code` | as above; combo populated by `InitGroups()` ← `MatRepo.LoadGroups()` | `BindToUi()` → `SetCombo(CmbGroup, m.GroupCode)` | VERIFIED |
 | MatCard | Type | `CmbItemType` → `MatRec.ItemType` | `materials.item_type` | as above | as above | VERIFIED |
 | MatCard | Status / Inactive | `CmbStatus` ⇄ `ChkInactive` (synced in `Status_SelectionChanged`/`Inactive_Changed`) → `MatRec.Status` | `materials.status` | as above | as above | VERIFIED |
-| MatCard | Category | `CmbCategory` (`MatCategoryOption.Key` = category Id) → `MatRec.Category` | `materials.category` (stores `product_categories.category_id`) | as above; combo from `InitCategories()` ← `MatRepo.LoadProductCategories()`, Inventory.cs | `BindToUi()` → `SetCategory(m.Category)` (matches Id/Code/Name/NameEn) | VERIFIED |
+| MatCard | Class | `CmbClass` (`MatClassOption.Key` = class Id) → `MatRec.Class` | `materials.class_code` (stores `material_classes.class_id`) | as above; combo from `InitClasses()` ← `MatRepo.LoadMaterialClasses()`, Inventory.cs | `BindToUi()` → `SetClass(m.Class)` (matches Id/Code/Name/NameEn) | VERIFIED |
 | MatCard | Brand | `TxtBrand.Text` → `MatRec.Brand` | `materials.brand` | as above | as above | VERIFIED |
 | MatCard | Model | `TxtModel.Text` → `MatRec.Model` | `materials.model` | as above | as above | VERIFIED |
 | MatCard | Color | `CmbColor` → `MatRec.Color` | `materials.color` | as above | as above | VERIFIED |
@@ -282,25 +282,25 @@ This window has no editable form fields; its only DB write is delete. Save path 
 
 ---
 
-## 4. CatWin.xaml.cs — `material_groups` (category/group card)
+## 4. ClsWin.xaml.cs — `material_groups` (class/group card)
 
-Window notes: Derives from `BaseWin` — **Yes**. Bottom action bar — **Yes** (footer `Grid.Row=2`: New/Edit/Delete/Save/Refresh/Close + status bar). Lang keys — **Yes**: `L(key,fallback)=Loc.Get("CatWin."+key, …)` in code + `loc:LocProps.Key` throughout XAML.
+Window notes: Derives from `BaseWin` — **Yes**. Bottom action bar — **Yes** (footer `Grid.Row=2`: New/Edit/Delete/Save/Refresh/Close + status bar). Lang keys — **Yes**: `L(key,fallback)=Loc.Get("ClsWin."+key, …)` in code + `loc:LocProps.Key` throughout XAML.
 
-Save path for all rows: `Save_Click` → `SaveCurrent(false)` (CatWin.xaml.cs) → `MatRepo.SaveGroup(record, isNew)` in `Services/Inventory.cs` (INSERT/UPDATE `material_groups`). Load path: `LoadCards()` ← `MatRepo.LoadGroups()` (Inventory.cs) → `ShowCard(index)` (CatWin.xaml.cs); tree built from `ParentCode` in `BuildTree()`.
+Save path for all rows: `Save_Click` → `SaveCurrent(false)` (ClsWin.xaml.cs) → `MatRepo.SaveGroup(record, isNew)` in `Services/Inventory.cs` (INSERT/UPDATE `material_groups`). Load path: `LoadCards()` ← `MatRepo.LoadGroups()` (Inventory.cs) → `ShowCard(index)` (ClsWin.xaml.cs); tree built from `ParentCode` in `BuildTree()`.
 
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
-| CatWin | Card No. (display badge) | `TxtCardNo` (TextBlock) ← `MatGroupRec.CardNo` | `material_groups.card_no` | System-generated in `SaveGroup` via `NextGroupCardNo()` (sequence table `material_group_sequences`), Inventory.cs; preview via `MatRepo.GetNextGroupCardNoPreview()` | `ShowCard()` ← `LoadGroups()` | VERIFIED (system-generated, not user-editable) |
-| CatWin | Item Code | `TxtCode.Text` → `MatGroupRec.Code` | `material_groups.group_code` | `SaveCurrent()` → `MatRepo.SaveGroup`, Inventory.cs | `ShowCard()` ← `LoadGroups()` | VERIFIED |
-| CatWin | Item Name | `TxtName.Text` → `MatGroupRec.Name` | `material_groups.group_name` | as above | as above | VERIFIED |
-| CatWin | Latin Name | `TxtNameEn.Text` → `MatGroupRec.NameEn` | `material_groups.group_name_en` | as above | as above | VERIFIED |
-| CatWin | Warehouse | `CmbWarehouse.SelectedItem` (`WarehouseRec`) → `GetSelectedWarehouseValue()` → `MatGroupRec.Warehouse` | `material_groups.warehouse` (free-text) | as above — **stores the warehouse Name (`w.Name`, fallback `NameEn`, fallback Code string), not its code** | `ShowCard()` → `SelectWarehouse(_current.Warehouse)` matches by Code/CardNo/Name/NameEn against `MatRepo.LoadWarehouses()` | VERIFIED (round-trips via name matching; fragile if two warehouses share a name) |
-| CatWin | General Specifications | `TxtSpecs.Text` → `MatGroupRec.GeneralSpecs` | `material_groups.general_specs` | as above | as above | VERIFIED |
-| CatWin | Item Image | `_pendingImagePath` (via `PickImage_Click`/`ClearImage_Click`) → `MatGroupRec.ImagePath` | `material_groups.image_path` (full local path stored as-is) | as above | `ShowCard()` → `LoadImagePreview(_current.ImagePath)` | VERIFIED |
-| CatWin | (no UI field) Parent | — no parent control exists in CatWin | `material_groups.parent_code` | New records: `SaveCurrent()` hardcodes `ParentCode = null`; updates: preserved implicitly because `SaveCurrent` mutates the loaded `_current` object | `LoadGroups()` reads it; used only to build the tree in `BuildTree()` | **FIXED** on this branch: Parent Category selector added (self + descendants excluded, cycle-proof), wired into create + update save paths |
-| CatWin | Search box | `TxtSearch.Text` → `RunSearch()` over in-memory `_items` | — (search only) | n/a | n/a | VERIFIED (not a persisted field, by design) |
+| ClsWin | Card No. (display badge) | `TxtCardNo` (TextBlock) ← `MatGroupRec.CardNo` | `material_groups.card_no` | System-generated in `SaveGroup` via `NextGroupCardNo()` (sequence table `material_group_sequences`), Inventory.cs; preview via `MatRepo.GetNextGroupCardNoPreview()` | `ShowCard()` ← `LoadGroups()` | VERIFIED (system-generated, not user-editable) |
+| ClsWin | Item Code | `TxtCode.Text` → `MatGroupRec.Code` | `material_groups.group_code` | `SaveCurrent()` → `MatRepo.SaveGroup`, Inventory.cs | `ShowCard()` ← `LoadGroups()` | VERIFIED |
+| ClsWin | Item Name | `TxtName.Text` → `MatGroupRec.Name` | `material_groups.group_name` | as above | as above | VERIFIED |
+| ClsWin | Latin Name | `TxtNameEn.Text` → `MatGroupRec.NameEn` | `material_groups.group_name_en` | as above | as above | VERIFIED |
+| ClsWin | Warehouse | `CmbWarehouse.SelectedItem` (`WarehouseRec`) → `GetSelectedWarehouseValue()` → `MatGroupRec.Warehouse` | `material_groups.warehouse` (free-text) | as above — **stores the warehouse Name (`w.Name`, fallback `NameEn`, fallback Code string), not its code** | `ShowCard()` → `SelectWarehouse(_current.Warehouse)` matches by Code/CardNo/Name/NameEn against `MatRepo.LoadWarehouses()` | VERIFIED (round-trips via name matching; fragile if two warehouses share a name) |
+| ClsWin | General Specifications | `TxtSpecs.Text` → `MatGroupRec.GeneralSpecs` | `material_groups.general_specs` | as above | as above | VERIFIED |
+| ClsWin | Item Image | `_pendingImagePath` (via `PickImage_Click`/`ClearImage_Click`) → `MatGroupRec.ImagePath` | `material_groups.image_path` (full local path stored as-is) | as above | `ShowCard()` → `LoadImagePreview(_current.ImagePath)` | VERIFIED |
+| ClsWin | (no UI field) Parent | — no parent control exists in ClsWin | `material_groups.parent_code` | New records: `SaveCurrent()` hardcodes `ParentCode = null`; updates: preserved implicitly because `SaveCurrent` mutates the loaded `_current` object | `LoadGroups()` reads it; used only to build the tree in `BuildTree()` | **FIXED** on this branch: Parent Class selector added (self + descendants excluded, cycle-proof), wired into create + update save paths |
+| ClsWin | Search box | `TxtSearch.Text` → `RunSearch()` over in-memory `_items` | — (search only) | n/a | n/a | VERIFIED (not a persisted field, by design) |
 
-**Gap summary — CatWin:** All 6 actual form fields (Code, Name, NameEn, Warehouse, Specs, Image) plus system CardNo are VERIFIED. Only structural gap: **ParentCode has no UI** (PARTIAL) — hierarchy is display-only in this window. Also note `MatGroupRec` fields `Notes`, `Status`, `IsSalesClass` are written by `SaveGroup` but have no CatWin UI: on insert `Status` is hardcoded `"Active"` and `Notes`/`IsSalesClass` keep record defaults; on update they are preserved from the loaded record.
+**Gap summary — ClsWin:** All 6 actual form fields (Code, Name, NameEn, Warehouse, Specs, Image) plus system CardNo are VERIFIED. Only structural gap: **ParentCode has no UI** (PARTIAL) — hierarchy is display-only in this window. Also note `MatGroupRec` fields `Notes`, `Status`, `IsSalesClass` are written by `SaveGroup` but have no ClsWin UI: on insert `Status` is hardcoded `"Active"` and `Notes`/`IsSalesClass` keep record defaults; on update they are preserved from the loaded record.
 
 ---
 
@@ -330,7 +330,7 @@ Save path for all rows: `Save_Click` → `SaveNewWarehouse()`/`SaveExistingWareh
 | WhsWin | Location: Shelf (Advanced) | `TxtShelf.Text` → `WarehouseRec.Shelf` | `warehouses.shelf` | as above | as above | VERIFIED |
 | WhsWin | Notes (Advanced) | `TxtNotes.Text` → `WarehouseRec.Notes` | `warehouses.notes` | as above | as above | VERIFIED |
 
-**Gap summary — WhsWin:** All fields except Is Active are fully VERIFIED, including the whole Advanced panel. **Is Active is broken in both directions**: ignored on insert (hardcoded `1` in `InsertWarehouse`) and, once set to `0` via update, the record is filtered out of `MatRepo.LoadWarehouses()` forever within this window (same filter also means MatCard's `CmbDefaultWarehouse` and CatWin's `CmbWarehouse` never offer inactive warehouses — defensible there, but WhsWin reuses that consumer-oriented loader for its own master list).
+**Gap summary — WhsWin:** All fields except Is Active are fully VERIFIED, including the whole Advanced panel. **Is Active is broken in both directions**: ignored on insert (hardcoded `1` in `InsertWarehouse`) and, once set to `0` via update, the record is filtered out of `MatRepo.LoadWarehouses()` forever within this window (same filter also means MatCard's `CmbDefaultWarehouse` and ClsWin's `CmbWarehouse` never offer inactive warehouses — defensible there, but WhsWin reuses that consumer-oriented loader for its own master list).
 
 ---
 
@@ -342,7 +342,7 @@ Save path: `BtnSave_Click` → `GridMaterials.CommitEdit(Cell)` + `CommitEdit(Ro
 
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
-| MatGroupWin | Material Group selector | `CmbGroup.SelectedItem` (`GroupOption.Id/Code/DisplayName`) ← `MatGroupRec.Id/Code/Name/NameEn` | selector key: `material_groups.group_id` (display: `group_code`, `group_name`/`group_name_en`) | n/a — selection only; it is the `groupId` argument to `SaveMembers` | `ReloadGroups()` ← `MatRepo.LoadGroups()`, Inventory.cs | VERIFIED (load-only selector, by design) |
+| MatGroupWin | Items group selector | `CmbGroup.SelectedItem` (`GroupOption.Id/Code/DisplayName`) ← `MatGroupRec.Id/Code/Name/NameEn` | selector key: `material_groups.group_id` (display: `group_code`, `group_name`/`group_name_en`) | n/a — selection only; it is the `groupId` argument to `SaveMembers` | `ReloadGroups()` ← `MatRepo.LoadGroups()`, Inventory.cs | VERIFIED (load-only selector, by design) |
 | MatGroupWin | Grid: Assigned (checkbox, editable) | `GroupMaterialRow.IsAssigned` (`TwoWay, PropertyChanged`; dirty-tracked via `PropertyChanged`) | `material_group_items.group_id + material_id` (row existence = assigned) | `BtnSave_Click` → `MatGroupRepo.SaveMembers`, MatGroupRepo.cs | `LoadGroupMaterials()` ← `MatGroupRepo.LoadMemberIds`, MatGroupRepo.cs | VERIFIED |
 | MatGroupWin | Grid: Code (read-only) | `GroupMaterialRow.Code` ← `MatRec.Code` | `materials.code` | n/a in this window (read-only display) | `LoadGroupMaterials()` ← `MatRepo.LoadAll()`, Inventory.cs | VERIFIED (load-only) |
 | MatGroupWin | Grid: Material (read-only) | `GroupMaterialRow.DisplayName` ← `MatRec.Name` (ar) / `NameEn` (other), language-resolved in `LoadGroupMaterials()` | `materials.name_ar / name_en` | n/a in this window | as above | VERIFIED (load-only) |
@@ -350,7 +350,7 @@ Save path: `BtnSave_Click` → `GridMaterials.CommitEdit(Cell)` + `CommitEdit(Ro
 | MatGroupWin | Grid: Status (read-only) | `GroupMaterialRow.Status` ← `MatRec.Status` | `materials.status` | n/a in this window | as above | VERIFIED (load-only) |
 | MatGroupWin | Search box | `TxtSearch.Text` → `FilterRow()` on the `ICollectionView` | — (filter only; also scopes Select Visible/Clear Visible) | n/a | n/a | VERIFIED (not a persisted field, by design) |
 
-**Gap summary — MatGroupWin:** No persistence gaps found. The single editable field (Assigned) is committed from the grid before save, saved transactionally (delete-all + re-insert, with per-material existence check), and loaded back via `LoadMemberIds`. Unsaved-change protection (`_isDirty` + `ConfirmDiscard()` on group switch/refresh/close) is present. Note: membership is keyed to the group selected in `CmbGroup`; group cards themselves are managed via the embedded `CatWin` (Manage Groups button), audited separately above.
+**Gap summary — MatGroupWin:** No persistence gaps found. The single editable field (Assigned) is committed from the grid before save, saved transactionally (delete-all + re-insert, with per-material existence check), and loaded back via `LoadMemberIds`. Unsaved-change protection (`_isDirty` + `ConfirmDiscard()` on group switch/refresh/close) is present. Note: membership is keyed to the group selected in `CmbGroup`; group cards themselves are managed via the embedded `ClsWin` (Manage Groups button), audited separately above.
 
 ---
 
@@ -481,12 +481,12 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column (or store) | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
-| AssetWin | Code / Name / Category / Location / Notes | `_code/_name/_category/_location/_notes` / `FixedAsset.*` | fixed_assets.asset_code/asset_name/category/location/notes | `SaveAsync` → `AssetService.SaveAsync` → `AssetRepository` INSERT/UPDATE (src) | `OnAssetSelected` ← `RefreshAsync`/`GetAllAsync` SELECT | VERIFIED |
+| AssetWin | Code / Name / Class / Location / Notes | `_code/_name/_class/_location/_notes` / `FixedAsset.*` | fixed_assets.asset_code/asset_name/class/location/notes | `SaveAsync` → `AssetService.SaveAsync` → `AssetRepository` INSERT/UPDATE (src) | `OnAssetSelected` ← `RefreshAsync`/`GetAllAsync` SELECT | VERIFIED |
 | AssetWin | Purchase date | `_purchase` / `FixedAsset.PurchaseDate` | fixed_assets.purchase_date | same | same | VERIFIED |
 | AssetWin | Cost / Salvage | `_cost/_salvage` / `Cost/SalvageValue` | fixed_assets.cost / salvage_value | same | same | VERIFIED |
 | AssetWin | Life years | `_life` / `UsefulLifeYears` | fixed_assets.useful_life_years | same | same | VERIFIED |
 | AssetWin | Method / Status | `_method/_status` / `DepreciationMethod/Status` | fixed_assets.depreciation_method / status | same | same | VERIFIED |
-| AssetWin | Asset grid (Code/Name/Category/Purchase/Cost/Status) | `_grid` ← `FixedAsset.*` | fixed_assets.* | n/a read-only | `RefreshAsync` | VERIFIED |
+| AssetWin | Asset grid (Code/Name/Class/Purchase/Cost/Status) | `_grid` ← `FixedAsset.*` | fixed_assets.* | n/a read-only | `RefreshAsync` | VERIFIED |
 | AssetWin | Accumulated / Book value (editor, read-only) | `_accumulated/_bookValue` (IsReadOnly=true) | — computed, never stored (by design, mig 027) | n/a | Computed in `OnAssetSelected` via `AssetService.AccumulatedDepreciation/BookValue` | VERIFIED (computed) |
 | AssetWin | Schedule grid (Year/Depreciation/Accumulated/BookValue) | `_scheduleGrid` ← `DepreciationYearRow.*` | — computed, never stored | n/a | `AssetService.BuildSchedule(asset)` in `OnAssetSelected` | VERIFIED (computed) |
 | AssetWin | Window geometry | BaseWin | WinPref | `WinPref.SaveGeometry` | `WinPref.RestoreGeometry` | VERIFIED |
@@ -692,8 +692,8 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 | b5ce2b4 | CstCard, BnkCard, CurCard, RepCard, MfgWin | All five were fake-save MessageBox windows → full CardStore persistence, RBAC, bottom bars, Load buttons, real metrics; MfgWin Post writes real stock movements; new `Cards.*` Lang section in all 4 catalogs |
 | 0ed53b1 | PosCheckoutWin, InvoiceWin, JrnWin, BnkCard, BarWin | POS payment method persisted (new `Card` enum value); POS/Invoice/JrnWin currency hardcodes → UsrPref; InvoiceWin line material/warehouse ids resolved + carried; JrnWin messages localized (8 new keys × 4 catalogs); BarWin gained a real save-to-material path and lost its fake sample data |
 | b98e6a3 | MatCard, WhsWin, CoaWin, MatDirWin, AccCard, PayRecWin, ProjWin | QtyOnHand data loss; warehouse Is Active both directions; CoaWin import fake save + DisplayCode binding; MatDirWin selection + print; AccCard/CoaWin Statement/Ledger wired to the real report; allocation note; task notes |
-| e5cb2ad | CatWin, StpWiz | Parent-category selector (cycle-proof); fabricated FirstRun sample company removed |
-| (error-reporting sweep) | CardStore, PosCheckoutWin, InvoiceWin, PayRecWin, ProjWin, CoaWin, MatDirWin, BarWin, CatWin, MatRepo, JrnWin | Owner rule 2026-11-17: every rebuilt/changed load/save path now reports via AppHost.Logging.LogError (see §8.1); silent resolver/rollback catches log; JrnWin dead ShowOperationUnavailable helper removed (zero call sites in owned scope) |
+| e5cb2ad | ClsWin, StpWiz | Parent-class selector (cycle-proof); fabricated FirstRun sample company removed |
+| (error-reporting sweep) | CardStore, PosCheckoutWin, InvoiceWin, PayRecWin, ProjWin, CoaWin, MatDirWin, BarWin, ClsWin, MatRepo, JrnWin | Owner rule 2026-11-17: every rebuilt/changed load/save path now reports via AppHost.Logging.LogError (see §8.1); silent resolver/rollback catches log; JrnWin dead ShowOperationUnavailable helper removed (zero call sites in owned scope) |
 
 ## 8. Verification
 
@@ -721,10 +721,10 @@ Every window rebuilt or whose load/save paths were changed on this branch report
 | CoaWin | YES — LoadChart + all export/import catches log (added this branch) |
 | MatDirWin | YES — Reload/Remove/OpenGroups/Print + LoadGroups now log |
 | BarWin | YES — SaveToMaterial/picker/localization fallback log |
-| CatWin | Save path logs (SaveCurrent); remaining focus/image guard catches inventoried for the sweep |
+| ClsWin | Save path logs (SaveCurrent); remaining focus/image guard catches inventoried for the sweep |
 | MatRepo (Inventory.cs) | Warehouse save rollback failures now log via the file's LogWarehouseError |
 
-Remaining pre-existing best-effort guard catches (focus, theme-resource, image-preview, parse fallbacks) in files edited but **not rebuilt** here — MatCard.xaml.cs, CatWin.xaml.cs, WhsWin.xaml.cs, StpWiz.xaml.cs, InvRepo.cs, AccCard.xaml.cs — are inventoried for the feat/error-catalog branch's codebase sweep, whose coverage order starts at the startup chain. No load/save failure in any window touched by this branch is swallowed.
+Remaining pre-existing best-effort guard catches (focus, theme-resource, image-preview, parse fallbacks) in files edited but **not rebuilt** here — MatCard.xaml.cs, ClsWin.xaml.cs, WhsWin.xaml.cs, StpWiz.xaml.cs, InvRepo.cs, AccCard.xaml.cs — are inventoried for the feat/error-catalog branch's codebase sweep, whose coverage order starts at the startup chain. No load/save failure in any window touched by this branch is swallowed.
 
 ## 9. Remaining gaps — priority order
 
@@ -734,7 +734,7 @@ Remaining pre-existing best-effort guard catches (focus, theme-resource, image-p
 **REMEDIATED 2026-11-17** (branch `feat/companies-dual-store-051`, Phase A1): migration 051 (both providers) adds exactly the columns listed above; all 4 write paths (`CoCreateSvc.TrySaveToDatabaseAsync` PG, `TrySaveToSqliteAsync`, and both provider branches of `CoRegSvc.TryUpdateInDatabaseAsync` — now transactional) write every field distinctly (License → commercial_registration, TaxNumber → tax_number); the edit path also upserts `fiscal_years` (edited year becomes current, missing row inserted). The COA template is now consumed at creation: `CoCreateSvc` resolves the selected code via the new `CoaTemplatesSvc.LoadByCode` before saving, refuses creation with the new catalog code **CO-3007** when the code cannot be resolved (never silently substitutes another chart), and seeds the template's accounts inside the creation transaction, keyed by company code with parent codes resolved through the template id map (posting_mode 'Postable'/'Summary'). Verified: full solution build 0 errors; SqlMigrator fresh SQLite 40 APPLY (incl. 051) / 40 SKIP; headless harness on the real services — create (template GCC) and full-field edit round-trips with **diff = 0** across all 19 DB profile fields (TaxNumber ≠ License throughout), fiscal_years upsert proven, 88 GCC accounts seeded, CO-3007 negative path proven. PostgreSQL paths are compile-verified only (no live PG), as with prior phases.
 
 ### 9.2 P1 — AccCard + CoaWin localization rebuild
-Persistence is fully VERIFIED for both, but AccCard has **no Lang keys at all** (hardcoded English + XAML placeholder literals) and CoaWin is hardcoded almost everywhere; both predate the Phase 3 standard in text only. Rebuild = full key coverage in 4 catalogs, following the CatWin/MatCard pattern. (CoaWin additionally: export format carries only 5 of 20 account fields — extend StaAccount/delimited format or document the subset on the export UI; tree expand state and window geometry are not honored.)
+Persistence is fully VERIFIED for both, but AccCard has **no Lang keys at all** (hardcoded English + XAML placeholder literals) and CoaWin is hardcoded almost everywhere; both predate the Phase 3 standard in text only. Rebuild = full key coverage in 4 catalogs, following the ClsWin/MatCard pattern. (CoaWin additionally: export format carries only 5 of 20 account fields — extend StaAccount/delimited format or document the subset on the export UI; tree expand state and window geometry are not honored.)
 
 ### 9.3 P2 — Journal draft editing
 `JournalService` has no `UpdateDraft`: a loaded draft in JrnWin is read-only. Add `UpdateDraftAsync` (transactional line replace, balanced check, audit) in src/ShouTech.Application + repository support, then enable editing for Draft status in JrnWin.
@@ -782,7 +782,7 @@ VisuId app resources; currency/formats: UsrPref; user/session: AppHost).
 | BkpWin | Window | central — App class handler -> ShellContext.ApplyToWindow | AppState.CurrentCompanyCode read at use time + per-call services | central — DynamicResource against app-level VisuId resources (live accent/theme) |
 | BnkCard | BaseWin | central — BaseWin + App class handler -> ShellContext.ApplyToWindow | no direct data access in the window file — delegates to services/ViewModels that resolve per call | central — DynamicResource against app-level VisuId resources (live accent/theme) |
 | CashDrawerOptionsWin | BaseWin | central — BaseWin + App class handler -> ShellContext.ApplyToWindow | no direct data access in the window file — delegates to services/ViewModels that resolve per call | central — app-level VisuId resources; code-resolved brush SNAPSHOTS keep the open-time accent until the window reopens |
-| CatWin | BaseWin | central — BaseWin + App class handler -> ShellContext.ApplyToWindow | per-call DatabaseRuntime.GetConnectionString() — current company at use time | central — app-level VisuId resources; code-resolved brush SNAPSHOTS keep the open-time accent until the window reopens |
+| ClsWin | BaseWin | central — BaseWin + App class handler -> ShellContext.ApplyToWindow | per-call DatabaseRuntime.GetConnectionString() — current company at use time | central — app-level VisuId resources; code-resolved brush SNAPSHOTS keep the open-time accent until the window reopens |
 | CcCard | BaseWin | central — BaseWin + App class handler -> ShellContext.ApplyToWindow | no direct data access in the window file — delegates to services/ViewModels that resolve per call | central — DynamicResource against app-level VisuId resources (live accent/theme) |
 | ChqWin | BaseWin | central — BaseWin + App class handler -> ShellContext.ApplyToWindow | no direct data access in the window file — delegates to services/ViewModels that resolve per call | central — DynamicResource against app-level VisuId resources (live accent/theme) |
 | CoaWin | BaseWin | central — BaseWin + App class handler -> ShellContext.ApplyToWindow | no direct data access in the window file — delegates to services/ViewModels that resolve per call | central — DynamicResource against app-level VisuId resources (live accent/theme) |
@@ -820,8 +820,8 @@ Window classes audited: 42
 Window-level FlowDirection pins remaining: 0
 Control-level FlowDirection pins (direction-neutral content, justified): 7
   control pin: cod/app/src/Views/AccCard.xaml:153: <TextBox x:Name="TxtNameEn" Grid.Row="0" Grid.Column="3" Height="29" Padding="6,3" Margin="6,0,0,5" FlowDirect
-  control pin: cod/app/src/Views/CatWin.xaml:199: FlowDirection="LeftToRight"
-  control pin: cod/app/src/Views/CatWin.xaml:387: FlowDirection="LeftToRight"/>
+  control pin: cod/app/src/Views/ClsWin.xaml:199: FlowDirection="LeftToRight"
+  control pin: cod/app/src/Views/ClsWin.xaml:387: FlowDirection="LeftToRight"/>
   control pin: cod/app/src/Views/MWin.xaml:762: FlowDirection="LeftToRight"
   control pin: cod/app/src/Views/MatCard.xaml:825: FlowDirection="LeftToRight"
   control pin: cod/app/src/Views/MatCard.xaml:866: FlowDirection="LeftToRight"/>
@@ -873,14 +873,14 @@ Rule: a control bound in memory is **not** counted as persisted unless the save 
 | `PosCheckoutWin.cs` | POS sale | `InvRepo.SaveDraft`, `InvRepo.Post` | Real invoice persistence path exists | Tender/payment metadata and all invoice rows need verification |
 | `AccCard.xaml.cs` | Chart-of-accounts card | `AccRepo.LoadAll`, `AccRepo.Save`, `AccRepo.Delete` | Real repository path exists | Every account field and parent/child behavior need round-trip tests |
 | `MatCard.xaml.cs` | Material card, units/prices | `MatRepo.LoadAll`, `LoadById`, `Save`, `SoftDelete`; lookup helpers | Real repository path exists | Every material field plus all units/prices/barcodes need round-trip tests |
-| `CatWin.xaml.cs` | Material groups/categories | `MatRepo.LoadGroups`, `SaveGroup`, `SoftDeleteGroup` | Real repository path exists | Every group field and parent relationship need round-trip tests |
+| `ClsWin.xaml.cs` | Items groups/classes | `MatRepo.LoadGroups`, `SaveGroup`, `SoftDeleteGroup` | Real repository path exists | Every group field and parent relationship need round-trip tests |
 | `WhsWin.xaml.cs` | Warehouses | `MatRepo.LoadWarehouses`, `SaveWarehouse`, `SoftDeleteWarehouse` | Real repository path exists | Every warehouse field and parent relationship need round-trip tests |
 
 ## Initial conclusions
 
 1. **The audit cannot certify that every field is saved yet.** Static repository calls alone do not prove complete field mapping.
 2. The ten blocked windows above do not currently provide a real database save path from their UI. Their forms must not be treated as production-ready data-entry screens.
-3. `InvoiceWin`, `PosCheckoutWin`, `AccCard`, `MatCard`, `CatWin`, and `WhsWin` have repository paths, but require field-by-field verification against the actual SQLite and PostgreSQL schema.
+3. `InvoiceWin`, `PosCheckoutWin`, `AccCard`, `MatCard`, `ClsWin`, and `WhsWin` have repository paths, but require field-by-field verification against the actual SQLite and PostgreSQL schema.
 4. Each document grid must be tested as parent + child records: save, reopen, compare every field and row count, edit one field, save again, reopen, and compare again. Posting must also be checked for atomicity and ledger/stock effects.
 5. Reports, setup/security/backup/import-export windows, and the remaining master-data/document windows are not yet covered in this first pass. The complete inventory is still in progress; this file must not be read as a completed all-window certification.
 

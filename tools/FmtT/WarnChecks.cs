@@ -95,7 +95,7 @@ internal static class WarnChecks
         {
             RequireWarehousePerLine = true,
             RequireExpiryPerLine = true,
-            RequireCategoryPerLine = true,
+            RequireClassPerLine = true,
             RequireCostCenterPerLine = true
         };
         var lineFacts = new[]

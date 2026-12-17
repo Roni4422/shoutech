@@ -39,7 +39,7 @@ contact with the vendor server.** The whole design is two layers:
   server involved**: the fingerprint on the new machine does not match
   the fingerprint bound in the signed license state, and the copy
   lands in the same demo/view-only state defined in §7.4 (reason
-  category: local binding).
+  class: local binding).
 - Layer 1 needs no network, no clock-based contact deadline, and no
   server permission to run. A customer who never connects to the
   internet runs the full program for the whole license term.
@@ -470,15 +470,15 @@ disclosure is the EULA clause itself (§9).
 - **Layer 2 (server):** an affirmative signed verdict of
   MISMATCH-CONFIRMED (§7.2), received during a voluntary check-in.
 - Both produce the same demo state (§7.4) with a different recorded
-  reason category. Neither deletes, corrupts, encrypts-away, or
+  reason class. Neither deletes, corrupts, encrypts-away, or
   otherwise touches the customer's data (§7.7).
 
 ### 7.2 The signed verdict (the only server→client control channel)
 
-- Verdict object: `{ installationId, licenseId, verdict, reasonCategory, seq, issuedAtUtc, detailRef }`
+- Verdict object: `{ installationId, licenseId, verdict, reasonClass, seq, issuedAtUtc, detailRef }`
   where `verdict ∈ { OK, MISMATCH-CONFIRMED, EXEMPT, CLEARED }` and
-  `reasonCategory ∈ { fingerprint, duplicate-device, license-unknown, license-revoked, local-binding, term }`
-  (categories are customer-presentable; `detailRef` points at the
+  `reasonClass ∈ { fingerprint, duplicate-device, license-unknown, license-revoked, local-binding, term }`
+  (classes are customer-presentable; `detailRef` points at the
   vendor-side case record, not at raw evidence).
 - **Signature:** RSA-PSS-SHA256 over the canonical verdict, verified
   by the client against the release-embedded vendor public key —
@@ -564,7 +564,7 @@ owner's reasoning, a warning does not deter a hacker, and the honest
 customer's protection is §7.3's threshold plus §7.6's fast
 regularization, not a delay.
 
-The persistent demo banner shows: the reason category, the
+The persistent demo banner shows: the reason class, the
 installation and license identifiers to quote, the vendor contact /
 regularization path, and a **"check now"** action (re-fetches the
 verdict immediately, §6.1). The banner is **not a warning** — it
@@ -576,7 +576,7 @@ study records that distinction in one line as instructed.
 Because there is no grace period, an honest false positive must be
 resolvable in **one** support interaction:
 
-1. Customer reads the identifiers + reason category off the banner
+1. Customer reads the identifiers + reason class off the banner
    and contacts the vendor.
 2. Vendor verifies against the registry (e.g. a legitimate hardware
    change: board replaced → two strong components changed → candidate
@@ -634,7 +634,7 @@ the same surface rather than duplicating it):
 - Last report: date/time, result, fingerprint quality.
 - Last backup upload: date, package date, size, short hash; server
   copies currently held (from the last inventory response, §6.5).
-- Enforcement state: full function / demo, with reason category and
+- Enforcement state: full function / demo, with reason class and
   the banner's identifiers when in demo.
 - Manual actions: "send report now", "upload today's backup now",
   "check now" (verdict). These are *triggers*, not switches — per
@@ -643,7 +643,7 @@ the same surface rather than duplicating it):
 
 **Local audit/logging:** every check-in outcome, upload, verdict and
 state change is logged through the existing conventions —
-`ILogServ` categories (`Telemetry`, `Backup`, `Verdict`) into
+`ILogServ` classes (`Telemetry`, `Backup`, `Verdict`) into
 `log.log`, and failures through the error catalog. The build phase
 adds an **ONL-85xx** error family (ranges in use: LIC-80xx, DSG-81xx,
 BIN-82xx, NUM-83xx, INF-84xx) with entries in all four language

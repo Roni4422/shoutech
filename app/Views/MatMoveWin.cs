@@ -311,7 +311,7 @@ public sealed class MatListWin : RptBase
         {
             new("", T("Reports.Filter.All"))
         };
-        choices.AddRange(MatRepo.LoadGroups()
+        choices.AddRange(MatRepo.LoadItemsGroups()
             .Where(group => !group.IsDeleted)
             .Select(group => new KeyValuePair<string, string>(
                 group.Code,
@@ -330,7 +330,7 @@ public sealed class MatListWin : RptBase
             App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
 
         // Both lookups run off the UI thread.
-        var groupNames = await Task.Run(() => MatRepo.LoadGroups()
+        var groupNames = await Task.Run(() => MatRepo.LoadItemsGroups()
             .Where(g => !g.IsDeleted)
             .ToDictionary(
                 g => g.Code,
@@ -550,7 +550,7 @@ public sealed class MatMoveWin : RptBase
 /// Material GROUP movement report (R3 — the dedicated window behind
 /// Inventory.MaterialGroupMovementReport, replacing the router's
 /// approximation to the per-material movement report): period stock
-/// movement aggregated per material group, with an Ungrouped bucket
+/// movement aggregated per items group, with an Ungrouped bucket
 /// for materials in no group. A material in several groups
 /// contributes to each (membership semantics, see
 /// RptQuery.GroupMovesAsync).
@@ -924,7 +924,7 @@ public sealed class ShortListWin : RptBase
         {
             new("", T("Reports.Filter.All"))
         };
-        choices.AddRange(MatRepo.LoadGroups()
+        choices.AddRange(MatRepo.LoadItemsGroups()
             .Where(group => !group.IsDeleted)
             .Select(group => new KeyValuePair<string, string>(
                 group.Code,
@@ -1172,7 +1172,7 @@ public sealed class StkBalWin : RptBase
         {
             new("", T("Reports.Filter.All"))
         };
-        choices.AddRange(MatRepo.LoadGroups()
+        choices.AddRange(MatRepo.LoadItemsGroups()
             .Where(group => !group.IsDeleted)
             .Select(group => new KeyValuePair<string, string>(
                 group.Code,

@@ -10,11 +10,11 @@ namespace ShouTech.Infrastructure;
 /// Central (bins optional per location, bin-mandatory tier, in-transit
 /// buffer that cannot be sold), ERPNext (putaway rule = item/warehouse
 /// to target location with capacity and priority) and Odoo (most
-/// specific rule wins: product before category); adapted as ShouTech's
+/// specific rule wins: product before class); adapted as ShouTech's
 /// own: bins are an optional sub-location layer inside a warehouse,
 /// bin balances/movements are the bin ledger under the warehouse
 /// stock ledger and never change warehouse totals, putaway resolves
-/// material &gt; category &gt; group then priority then capacity, and
+/// material &gt; class &gt; group then priority then capacity, and
 /// in-transit stock is shipped-not-received between two warehouses.
 /// Migration 171 adds the FEFO lot sub-ledger (bin x material x batch,
 /// expiry-ordered directed picking, Dynamics/Odoo FEFO removal) and
@@ -170,7 +170,7 @@ public static class WarehouseBins
     /// THE bin effect of one posting line, shared by every posting
     /// path (native invoice via BinRepo, order conversion, chain
     /// delivery, receipt/return and their reversals): inbound lines
-    /// put away into the suggested bin (material/category/group rule,
+    /// put away into the suggested bin (material/class/group rule,
     /// else first bin) carrying batch/expiry captures into FEFO lots;
     /// outbound lines pick directed FEFO across bins, consuming the
     /// named owner's bin hold and never taking another owner's.
@@ -230,24 +230,24 @@ public static class WarehouseBins
     public static async Task<long> CreatePutawayRuleAsync(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyId, long warehouseId, long binId,
-        long? materialId = null, string? category = null, string? groupCode = null,
+        long? materialId = null, string? classCode = null, string? groupCode = null,
         int priority = 100, decimal capacityQty = 0m, string? actor = null,
         CancellationToken cancellationToken = default)
     {
         var isPg = IsPg(provider);
-        if (materialId is null && string.IsNullOrWhiteSpace(category) && string.IsNullOrWhiteSpace(groupCode))
+        if (materialId is null && string.IsNullOrWhiteSpace(classCode) && string.IsNullOrWhiteSpace(groupCode))
             throw new AppError(ErrorCodes.PutawayRuleInvalid,
-                "Putaway rule names no material, category or group.", "no target");
+                "Putaway rule names no material, class or group.", "no target");
         if (priority < 1 || capacityQty < 0m)
             throw new AppError(ErrorCodes.PutawayRuleInvalid,
                 "Putaway priority or capacity is invalid.", "priority/capacity");
         await RequireBinAsync(connection, transaction, isPg, companyId, warehouseId, binId, cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, transaction, isPg
-            ? """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, category, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cat,@grp,@pri,@cap,@by) RETURNING rule_id"""
-            : """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, category, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cat,@grp,@pri,@cap,@by); SELECT last_insert_rowid();""");
+            ? """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cat,@grp,@pri,@cap,@by) RETURNING rule_id"""
+            : """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cat,@grp,@pri,@cap,@by); SELECT last_insert_rowid();""");
         Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@b", binId);
         Add(command, "@m", (object?)materialId ?? DBNull.Value);
-        Add(command, "@cat", string.IsNullOrWhiteSpace(category) ? DBNull.Value : category.Trim());
+        Add(command, "@cls", string.IsNullOrWhiteSpace(classCode) ? DBNull.Value : classCode.Trim());
         Add(command, "@grp", string.IsNullOrWhiteSpace(groupCode) ? DBNull.Value : groupCode.Trim());
         Add(command, "@pri", priority); Add(command, "@cap", capacityQty);
         Add(command, "@by", (object?)actor ?? DBNull.Value);
@@ -256,7 +256,7 @@ public static class WarehouseBins
     }
 
     /// <summary>
-    /// Best putaway bin for a receipt line: material rule beats category
+    /// Best putaway bin for a receipt line: material rule beats class
     /// beats group (Odoo specificity), then lowest priority number
     /// (ERPNext), skipping bins whose rule/bin capacity cannot take the
     /// quantity; falls back to the warehouse default bin, else null.
@@ -267,20 +267,20 @@ public static class WarehouseBins
         CancellationToken cancellationToken = default)
     {
         var isPg = IsPg(provider);
-        string? category = null, groupCode = null;
+        string? classCode = null, groupCode = null;
         await using (var mat = CreateCommand(connection, transaction,
-            "SELECT category, group_code FROM materials WHERE material_id = @m"))
+            "SELECT class_code, group_code FROM materials WHERE material_id = @m"))
         {
             Add(mat, "@m", materialId);
             await using var r = await mat.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             if (await r.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                category = r.IsDBNull(0) ? null : r.GetString(0);
+                classCode = r.IsDBNull(0) ? null : r.GetString(0);
                 groupCode = r.IsDBNull(1) ? null : r.GetString(1);
             }
         }
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT r.rule_id, r.bin_id, b.bin_code, r.material_id, r.category, r.group_code,
+            SELECT r.rule_id, r.bin_id, b.bin_code, r.material_id, r.class_code, r.group_code,
                    r.priority, r.capacity_qty, b.capacity_qty,
                    COALESCE((SELECT SUM(bb.qty) FROM bin_stock_balances bb
                              WHERE bb.company_id = r.company_id AND bb.bin_id = r.bin_id), 0)
@@ -290,11 +290,11 @@ public static class WarehouseBins
               AND r.is_active = {(isPg ? "TRUE" : "1")}
               AND b.is_active = {(isPg ? "TRUE" : "1")} AND b.is_deleted = {(isPg ? "FALSE" : "0")}
               AND (r.material_id = @m
-                   OR (r.material_id IS NULL AND r.category IS NOT NULL AND r.category = @cat)
-                   OR (r.material_id IS NULL AND r.category IS NULL AND r.group_code IS NOT NULL AND r.group_code = @grp))
+                   OR (r.material_id IS NULL AND r.class_code IS NOT NULL AND r.class_code = @cat)
+                   OR (r.material_id IS NULL AND r.class_code IS NULL AND r.group_code IS NOT NULL AND r.group_code = @grp))
             """);
         Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", materialId);
-        Add(command, "@cat", (object?)category ?? DBNull.Value);
+        Add(command, "@cls", (object?)classCode ?? DBNull.Value);
         Add(command, "@grp", (object?)groupCode ?? DBNull.Value);
         var candidates = new List<(int Rank, int Priority, long RuleId, long BinId, string Code, string By, decimal Room)>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
@@ -302,19 +302,19 @@ public static class WarehouseBins
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
                 var byMaterial = !reader.IsDBNull(3);
-                var byCategory = !byMaterial && !reader.IsDBNull(4);
+                var byClass = !byMaterial && !reader.IsDBNull(4);
                 var ruleCap = Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture);
                 var binCap = Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture);
                 var used = Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture);
                 var cap = ruleCap > 0m && binCap > 0m ? Math.Min(ruleCap, binCap)
                     : Math.Max(ruleCap, binCap);
                 var room = cap > 0m ? cap - used : decimal.MaxValue;
-                candidates.Add((byMaterial ? 0 : byCategory ? 1 : 2,
+                candidates.Add((byMaterial ? 0 : byClass ? 1 : 2,
                     Convert.ToInt32(reader.GetValue(6), CultureInfo.InvariantCulture),
                     Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                     Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
                     reader.GetString(2),
-                    byMaterial ? "Material" : byCategory ? "Category" : "Group",
+                    byMaterial ? "Material" : byClass ? "Class" : "Group",
                     room));
             }
         }

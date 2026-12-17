@@ -74,7 +74,7 @@ public sealed class TreeHierarchyTests
     }
 
     [Fact]
-    public void CodeComparerSortsCategoriesAndMaterialsAscending()
+    public void CodeComparerSortsClassesAndMaterialsAscending()
     {
         var codes = new[] { "10", "2", "1", "A10", "A2", "01-10", "01-2" };
         var sorted = codes.OrderBy(c => c, TreeHierarchy.CodeComparer).ToArray();

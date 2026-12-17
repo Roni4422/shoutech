@@ -98,13 +98,13 @@ public static class GroupPromotionRepo
                 var groupNotDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
                 groupCheck.CommandText = $"""
                     SELECT COUNT(*) FROM material_groups
-                    WHERE company_id = @company AND group_id = @group
+                    WHERE company_id = @company AND group_id = @group AND kind = 'itemsGroup'
                       AND {groupNotDeleted};
                     """;
                 Add(groupCheck, "@company", company);
                 Add(groupCheck, "@group", rule.GroupId);
                 if (Convert.ToInt32(groupCheck.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
-                    throw new InvalidOperationException("The selected material group is unavailable.");
+                    throw new InvalidOperationException("The selected items group is unavailable.");
             }
 
             if (rule.OfferType == "GIFT")

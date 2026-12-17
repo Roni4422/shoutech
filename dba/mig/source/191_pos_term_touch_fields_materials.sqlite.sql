@@ -1,7 +1,7 @@
--- 191 - POS terminal definition: touch enable, material groups,
+-- 191 - POS terminal definition: touch enable, items groups,
 -- POS fields, customized materials (SQLite).
 -- Owner definition-window video (2026-12-17), legible functions:
--- touch enable, customize materials, show material groups,
+-- touch enable, customize materials, show items groups,
 -- POS-fields button. Touch/field options live on
 -- pos_terminal_touch; the customized assortment is one row per
 -- material assigned to the point.

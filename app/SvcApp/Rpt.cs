@@ -710,7 +710,7 @@ public static class RptQuery
 
     /// <summary>
     /// Material GROUP movement (R3): stock movements aggregated per
-    /// material group over the period. A material belonging to
+    /// items group over the period. A material belonging to
     /// several groups contributes its movement to EACH of them
     /// (membership is many-to-many — see MatGroupRepo); materials
     /// with no group land in the empty-code bucket the window
@@ -741,7 +741,7 @@ public static class RptQuery
             LEFT JOIN material_group_items gi
               ON gi.company_id = sm.company_id AND gi.material_id = sm.material_id
             LEFT JOIN material_groups g
-              ON g.company_id = sm.company_id AND g.group_id = gi.group_id AND COALESCE(g.is_deleted, 0) = 0
+              ON g.company_id = sm.company_id AND g.group_id = gi.group_id AND g.kind = 'itemsGroup' AND COALESCE(g.is_deleted, 0) = 0
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
               AND sm.movement_date >= $from AND sm.movement_date < $to
               AND ($wh = '' OR CAST(sm.warehouse_id AS TEXT) = $wh)
@@ -1947,6 +1947,7 @@ public static class RptQuery
             SELECT group_code, COALESCE(group_name, ''), COALESCE(group_name_en, '')
             FROM material_groups
             WHERE company_id = $company
+              AND kind = 'itemsGroup'
               AND CAST(is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY group_code;
             """);
@@ -3104,7 +3105,7 @@ public static class RptQuery
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
-    // ---------------- Sales catalog (spec section 13 categories) ----------------
+    // ---------------- Sales catalog (spec section 13 classes) ----------------
 
     /// <summary>Net sales per day/month/year from posted documents:
     /// invoices (SAL/POS) minus returns (SRT), so the period total
@@ -3170,7 +3171,7 @@ public static class RptQuery
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
-    /// <summary>Net posted sales grouped by material group
+    /// <summary>Net posted sales grouped by items group
     /// (materials.group_code, S2-R1): returns subtract, amounts are
     /// base-currency; lines whose material carries no group (or no
     /// material) fall in the empty-code bucket, never dropped.</summary>
@@ -3186,7 +3187,7 @@ public static class RptQuery
             SELECT agg.GroupCode AS GroupCode,
                    COALESCE((SELECT COALESCE(NULLIF(g.group_name_en, ''), g.group_name)
                              FROM material_groups g
-                             WHERE g.company_id = $company AND g.group_code = agg.GroupCode
+                             WHERE g.company_id = $company AND g.kind = 'itemsGroup' AND g.group_code = agg.GroupCode
                              ORDER BY g.group_id LIMIT 1), '') AS GroupName,
                    agg.DocCount AS DocCount,
                    agg.Qty AS Qty,
@@ -3467,7 +3468,7 @@ public static class RptQuery
         DateTime from, DateTime to, CancellationToken ct)
         => PurchasesByGroupAsync(from, to, null, ct);
 
-    /// <summary>Net posted purchases grouped by material group
+    /// <summary>Net posted purchases grouped by items group
     /// (materials.group_code): returns subtract, amounts are
     /// base-currency; lines whose material carries no group (or no
     /// material) fall in the empty-code bucket, never dropped.</summary>
@@ -3479,7 +3480,7 @@ public static class RptQuery
             SELECT agg.GroupCode AS GroupCode,
                    COALESCE((SELECT COALESCE(NULLIF(g.group_name_en, ''), g.group_name)
                              FROM material_groups g
-                             WHERE g.company_id = $company AND g.group_code = agg.GroupCode
+                             WHERE g.company_id = $company AND g.kind = 'itemsGroup' AND g.group_code = agg.GroupCode
                              ORDER BY g.group_id LIMIT 1), '') AS GroupName,
                    agg.DocCount AS DocCount,
                    agg.Qty AS Qty,
@@ -4391,7 +4392,7 @@ public static class RptQuery
             ("$to", FmtDate(to)));
     }
 
-    // ---------------- Catalog completion (17 sales categories +
+    // ---------------- Catalog completion (17 sales classes +
     // purchase mirror): pricing/discount, open orders, open
     // deliveries, collections/payments. All posted-only (orders and
     // deliveries count when Posted; drafts/cancelled never enter),

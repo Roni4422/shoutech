@@ -126,7 +126,7 @@ design-time strings: BinWin, BcdDesWin, AccCard.
    triggers, no trimming), exactly the local-copy pattern the
    label contract forbids. Removed; all 13 usages now take the
    central `VisuTextBlockLabelStyle`.
-2. **CatWin** (the owner's compact card) duplicated the alignment
+2. **ClsWin** (the owner's compact card) duplicated the alignment
    triggers in its local `FieldLabel`. The style is now BasedOn
    the central `VisuTextBlockLabelStyle` and keeps only the card's
    compact deltas (FontSize11, SemiBold, secondary foreground,
@@ -295,7 +295,7 @@ the Reports subfolder):
 majority already follow the rule — F2Ui.BottomBar / bottom-docked
 bars / last-row bars (verified per window, including InvoiceWin's
 row-3 actionBar, RptBase's row-5 actionBar under the status line,
-DatWin's explicitly-commented bottom bar, CatWin/WhsWin/AccCard
+DatWin's explicitly-commented bottom bar, ClsWin/WhsWin/AccCard
 bottom borders, OptWin, CustomReportsWin, MaintenanceWin, the POS
 dialogs, StpWiz/Lang/LogWin/SerWin dialogs).
 
@@ -310,7 +310,7 @@ dialogs, StpWiz/Lang/LogWin/SerWin dialogs).
 - Section-scoped buttons inside master-detail windows (CRM / HR /
   QC section headers, CrmOppWin link bar, RmaWin load-source,
   MfgPlanWin feasibility check, OrdWin invite/decline, ColChsWin
-  reorder arrows, MatGroupWin select/clear-visible, CatWin image
+  reorder arrows, MatGroupWin select/clear-visible, ClsWin image
   pick/clear, DatWin browse "…" and mode cards): each acts on its
   own section, grid or field; the window command set is in the
   bottom bar.

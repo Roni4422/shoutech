@@ -24,7 +24,7 @@ place; only digits that actually changed flip.
 
 ## Daily insight policy
 
-The dashboard displays up to three educational items per day as plain text from the categories enabled by the user: finance, markets, standards, Excel, reports, analysis, cost, inventory, audit and ShouTech program guidance. The selected categories rotate deterministically through a seven-day content cycle. If all categories are disabled, the cards are hidden.
+The dashboard displays up to three educational items per day as plain text from the classes enabled by the user: finance, markets, standards, Excel, reports, analysis, cost, inventory, audit and ShouTech program guidance. The selected classes rotate deterministically through a seven-day content cycle. If all classes are disabled, the cards are hidden.
 
 The market material is explicitly educational and does not claim to show live exchange prices or investment signals. No fabricated quotes, indices, exchange rates, or performance figures are displayed. Online educational/news retrieval is not yet wired to the dashboard; the bundled Help library remains the offline source until a verified provider adapter and cache are implemented.
 
@@ -41,7 +41,7 @@ Report slot selections are stored with the existing preference store under the a
 
 ## Validation targets
 
-- Daily text shows up to three facts from the user's enabled categories on the language-direction side, without cards or boxes.
+- Daily text shows up to three facts from the user's enabled classes on the language-direction side, without cards or boxes.
 - Report selections persist per company and user.
 - All four supported language catalogs provide the dashboard labels and all seven fact rotations.
 - Arabic RTL and English/French/Turkish LTR inherit the shell direction.

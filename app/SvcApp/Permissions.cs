@@ -248,10 +248,10 @@ namespace ShouTech.App.Services
             public const string ItemUpdate = "INV.ITEM.UPDATE";
             public const string ItemDelete = "INV.ITEM.DELETE";
 
-            public const string CategoryView = "INV.CATEGORY.VIEW";
-            public const string CategoryCreate = "INV.CATEGORY.CREATE";
-            public const string CategoryUpdate = "INV.CATEGORY.UPDATE";
-            public const string CategoryDelete = "INV.CATEGORY.DELETE";
+            public const string ClassView = "INV.CLASS.VIEW";
+            public const string ClassCreate = "INV.CLASS.CREATE";
+            public const string ClassUpdate = "INV.CLASS.UPDATE";
+            public const string ClassDelete = "INV.CLASS.DELETE";
 
             public const string WarehouseView = "INV.WAREHOUSE.VIEW";
             public const string WarehouseCreate = "INV.WAREHOUSE.CREATE";

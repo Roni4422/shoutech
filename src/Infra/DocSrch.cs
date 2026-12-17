@@ -613,8 +613,8 @@ public sealed class DocSearchService
         var pendingSpace = false;
         foreach (var ch in source)
         {
-            var category = CharUnicodeInfo.GetUnicodeCategory(ch);
-            if (category is UnicodeCategory.NonSpacingMark
+            var unicodeClass = CharUnicodeInfo.GetUnicodeCategory(ch);
+            if (unicodeClass is UnicodeCategory.NonSpacingMark
                 or UnicodeCategory.SpacingCombiningMark
                 or UnicodeCategory.EnclosingMark
                 || ch == '\u0640')

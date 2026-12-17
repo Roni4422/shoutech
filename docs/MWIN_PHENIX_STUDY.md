@@ -1,13 +1,13 @@
 # MWin vs Phenix main window — comparison study
 
 Evidence: owner photo 2026-12-02 (Phenix Accounting System main
-window, Arabic RTL). Functional benchmark only: menu categories,
+window, Arabic RTL). Functional benchmark only: menu classes,
 toolbar actions, company/user identity, clock, alerts, recycle bin.
 ShouTech keeps its own form: one native ribbon menu bar, text-only
 quick bar beneath it (owner directive 2026-12-02 — no icons), central
 Win11 styling, whole-window RTL mirroring in Arabic.
 
-## Menu bar (ribbon tabs) vs Phenix menu categories
+## Menu bar (ribbon tabs) vs Phenix menu classes
 
 | Phenix menu (photo) | ShouTech ribbon tab | Verdict |
 |---|---|---|

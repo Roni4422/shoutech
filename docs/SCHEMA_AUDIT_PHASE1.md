@@ -37,7 +37,7 @@
 - **dbo.fifolayers**: dba/inv/stock.sql:179, dba/inv/inv.sql:347
 - **dbo.posterminals**: dba/pos/pos.sql:36, dba/inv/inv.sql:517
 - **dbo.productattributes**: dba/inv/inv.sql:232, dba/inv/prod.sql:280
-- **dbo.productcategories**: dba/fin/inv.sql:54, dba/inv/inv.sql:33, dba/inv/prod.sql:28
+- **dbo.productclasses**: dba/fin/inv.sql:54, dba/inv/inv.sql:33, dba/inv/prod.sql:28
 - **dbo.products**: dba/fin/inv.sql:123, dba/inv/inv.sql:128, dba/inv/prod.sql:130
 - **dbo.productvaluation**: dba/inv/inv.sql:489, dba/inv/val.sql:60
 - **dbo.schemaversion**: dba/tmpl/TMPL.sql:53, dba/post/post.sql:45
@@ -177,7 +177,7 @@
 - cod/app/src/Services/Data.cs:872 — CREATE TABLE user_roles
 - cod/app/src/Services/Data.cs:883 — CREATE TABLE role_permissions
 - cod/app/src/Services/Data.cs:924 — CREATE TABLE units_of_measure
-- cod/app/src/Services/Data.cs:951 — CREATE TABLE product_categories
+- cod/app/src/Services/Data.cs:951 — CREATE TABLE material_classes
 - cod/app/src/Services/Data.cs:980 — CREATE TABLE brands
 - cod/app/src/Services/Data.cs:1014 — CREATE TABLE products
 - cod/app/src/Services/Data.cs:1127 — CREATE TABLE journal_entries

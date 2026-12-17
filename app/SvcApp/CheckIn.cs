@@ -394,7 +394,7 @@ namespace ShouTech.App.Services
         public string InstallationId { get; set; } = string.Empty;
         public string LicenseId { get; set; } = string.Empty;
         public string Verdict { get; set; } = string.Empty;
-        public string? ReasonCategory { get; set; }
+        public string? ReasonClass { get; set; }
         public long Seq { get; set; }
         public DateTime IssuedAtUtc { get; set; }
         public string? DetailRef { get; set; }
@@ -901,16 +901,16 @@ namespace ShouTech.App.Services
             _state.Update(s =>
             {
                 s.LastVerdict = payload.Verdict;
-                s.LastVerdictReason = payload.ReasonCategory;
+                s.LastVerdictReason = payload.ReasonClass;
                 s.LastVerdictSeq = payload.Seq;
             });
 
             switch (payload.Verdict.Trim().ToUpperInvariant())
             {
                 case "MISMATCH-CONFIRMED":
-                    entitlements?.ApplyVerdictOverlay(payload.ReasonCategory ?? "fingerprint");
+                    entitlements?.ApplyVerdictOverlay(payload.ReasonClass ?? "fingerprint");
                     _log.LogWarning("CheckIn",
-                        $"Signed verdict applied{(fromCache ? " from cache" : string.Empty)}: MISMATCH-CONFIRMED (reason {payload.ReasonCategory}, seq {payload.Seq}) — installation is now view-only.");
+                        $"Signed verdict applied{(fromCache ? " from cache" : string.Empty)}: MISMATCH-CONFIRMED (reason {payload.ReasonClass}, seq {payload.Seq}) — installation is now view-only.");
                     break;
                 case "OK":
                 case "CLEARED":

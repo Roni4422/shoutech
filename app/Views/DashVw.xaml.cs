@@ -16,7 +16,7 @@ namespace ShouTech.App.Views.Modules
 {
     public partial class DashVw : UserControl
     {
-        private sealed record DailyFact(string Number, string Category, string Text)
+        private sealed record DailyFact(string Number, string Class, string Text)
         {
             // One paragraph per fact (number + sentence): separate
             // Runs let bidi ordering interleave the fragments and
@@ -184,7 +184,7 @@ namespace ShouTech.App.Views.Modules
             // the filter name missed the catalog and fell back to
             // the English sentence inside the Arabic panel (owner
             // video 2026-12-17).
-            var categories = new (string Key, string TitleKey, string FactPrefix, string Fallback)[]
+            var classes = new (string Key, string TitleKey, string FactPrefix, string Fallback)[]
             {
                 ("Finance", "FinancialTitle", "Financial", "Accrual accounting records transactions when earned or incurred."),
                 ("Markets", "MarketsTitle", "Market", "A stock-market index measures a defined basket of securities."),
@@ -198,7 +198,7 @@ namespace ShouTech.App.Views.Modules
                 ("Program", "ProgramTitle", "Program", "ShouTech keeps each company's accounting records in its selected company database.")
             };
 
-            var selected = categories.Where(item => LoadFactFilter(item.Key, true)).ToArray();
+            var selected = classes.Where(item => LoadFactFilter(item.Key, true)).ToArray();
             if (selected.Length > 0)
             {
                 var startIndex = (DateTime.Today.DayOfYear - 1) % selected.Length;

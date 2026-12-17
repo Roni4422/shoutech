@@ -42,7 +42,7 @@ public static class BinRepo
     /// <summary>
     /// Bin effects of a posting document, inside the posting
     /// transaction (friend-review bin integration): receipts put away
-    /// into the suggested bin (material/category/group rule, else
+    /// into the suggested bin (material/class/group rule, else
     /// default), carrying the line's batch/expiry capture into FEFO
     /// lots (migration 171); issues pick directed FEFO across bins
     /// (earliest expiry first, untracked last), never taking quantity

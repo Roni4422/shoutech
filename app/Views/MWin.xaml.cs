@@ -82,6 +82,8 @@ namespace ShouTech.App.Views
                             CollapseRibbonCaptionRow();
                         }));
                 Loaded += (_, _) => ApplyShellBehaviorPreferences();
+                Loaded += async (_, _) => await RefreshCompanyShellStateAsync();
+                Activated += async (_, _) => await RefreshCompanyShellStateAsync();
                 Loaded += (_, _) => RptSch.StartLoop();
                 if (RibbonControl != null)
                 {
@@ -239,7 +241,7 @@ namespace ShouTech.App.Views
         {
             public required string Key { get; init; }
             public required string Title { get; init; }
-            public required string Category { get; init; }
+            public required string Class { get; init; }
             public required string SearchText { get; init; }
             public RibbonButton? Button { get; init; }
             public Action? Action { get; init; }
@@ -320,7 +322,7 @@ namespace ShouTech.App.Views
                             {
                                 var titles = SearchLanguages
                                     .Select(lang => AppHost.Localization.GetString(key, lang, string.Empty));
-                                var category =
+                                var cmdClass =
                                     key.Contains("Report", StringComparison.OrdinalIgnoreCase) ||
                                     tab.Contains("Report", StringComparison.OrdinalIgnoreCase)
                                         ? "Reports"
@@ -334,7 +336,7 @@ namespace ShouTech.App.Views
                                 {
                                     Key = key,
                                     Title = title,
-                                    Category = category,
+                                    Class = cmdClass,
                                     SearchText = string.Join(" ", titles.Append(key).Append(tab).Append(group)),
                                     Button = button
                                 });
@@ -357,7 +359,7 @@ namespace ShouTech.App.Views
                     {
                         Key = "Help.Title",
                         Title = Loc.Get("Help.Title", "Help"),
-                        Category = "Help",
+                        Class = "Help",
                         SearchText = string.Join(" ",
                             SearchLanguages.Select(lang =>
                                 AppHost.Localization.GetString("Help.Title", lang, string.Empty))),
@@ -375,7 +377,7 @@ namespace ShouTech.App.Views
                     {
                         Key = "QuickAccess.Customize",
                         Title = Loc.Get("QuickAccess.Customize", "Customize Quick Access"),
-                        Category = "Settings",
+                        Class = "Settings",
                         SearchText = string.Join(" ",
                             SearchLanguages.Select(lang =>
                                 AppHost.Localization.GetString("QuickAccess.Customize", lang, string.Empty))),
@@ -482,8 +484,8 @@ namespace ShouTech.App.Views
                 layout.Children.Add(bottom);
                 dialog.Content = layout;
 
-                string CategoryLabel(PaletteCommand command) =>
-                    Loc.Get("CommandSearch." + command.Category, command.Category);
+                string ClassLabel(PaletteCommand command) =>
+                    Loc.Get("CommandSearch." + command.Class, command.Class);
 
                 void RefreshFavoriteButton()
                 {
@@ -506,7 +508,7 @@ namespace ShouTech.App.Views
                             ? Loc.Get("CommandSearch.Favorites", "Favorites")
                             : query.Length == 0 && command.RecentRank != int.MaxValue
                                 ? Loc.Get("CommandSearch.Recent", "Recent")
-                                : CategoryLabel(command);
+                                : ClassLabel(command);
                     }
                     filtered = query.Length == 0
                         ? filtered
@@ -1711,7 +1713,7 @@ namespace ShouTech.App.Views
             }
 
             // =====================================================
-            // Material Groups (Inventory)
+            // Items groups (Inventory)
             // =====================================================
 
             if (ReferenceEquals(
@@ -2194,6 +2196,72 @@ namespace ShouTech.App.Views
             }
         }
 
+
+        // No-company shell state (owner 2026-12-17): when no company
+        // exists/is open, every menu disappears except File, Help and
+        // Exit. In File only New (new company) is active; Help/About
+        // and Exit stay usable, company-dependent items disabled.
+        // Creating/opening a company restores the full menus.
+        private bool _noCompanyShell;
+
+        internal async System.Threading.Tasks.Task RefreshCompanyShellStateAsync()
+        {
+            try
+            {
+                var hasCompanies = await new CoRegSvc().HasCompaniesAsync();
+                ApplyCompanyShellState(hasCompanies
+                    && !string.IsNullOrWhiteSpace(AppState.CurrentCompanyCode));
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex,
+                    "MWin.RefreshCompanyShellStateAsync");
+            }
+        }
+
+        internal void ApplyCompanyShellState(bool hasOpenCompany)
+        {
+            _noCompanyShell = !hasOpenCompany;
+            foreach (var tab in RibbonControl.Items.OfType<RibbonTab>())
+            {
+                var keep = ReferenceEquals(tab, TabFile)
+                    || ReferenceEquals(tab, TabHelp)
+                    || ReferenceEquals(tab, TabExit);
+                tab.Visibility = hasOpenCompany || keep
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+                tab.IsEnabled = true;
+            }
+
+            if (hasOpenCompany)
+            {
+                foreach (var button in GetVisualDescendants<RibbonButton>(RibbonControl))
+                    button.IsEnabled = true;
+                QuickAccessBar.IsEnabled = true;
+                return;
+            }
+
+            foreach (var button in GetVisualDescendants<RibbonButton>(TabFile))
+                button.IsEnabled = ReferenceEquals(button, RibbonNewCompanyButton);
+
+            RibbonLockScreenButton.IsEnabled = false;
+            RibbonSwitchCompanyButton.IsEnabled = false;
+            RibbonExitTabButton.IsEnabled = true;
+            RibbonExitShutdownButton.IsEnabled = true;
+
+            RibbonCheckUpdatesButton.IsEnabled = true;
+            RibbonUpdateFromFileButton.IsEnabled = false;
+            RibbonHelpDocsButton.IsEnabled = true;
+            RibbonTechSupportButton.IsEnabled = true;
+            RibbonFeedbackButton.IsEnabled = true;
+            RibbonRenewLicenseButton.IsEnabled = true;
+            RibbonAboutButton.IsEnabled = true;
+
+            QuickAccessBar.IsEnabled = false;
+            TabFile.IsSelected = true;
+            _currentTab = TabFile.Name;
+        }
+
         internal void FreezeForCompanySwitch()
         {
             // Recovery/company-switch mode:
@@ -2286,6 +2354,7 @@ namespace ShouTech.App.Views
                 }
             }
 
+            ApplyCompanyShellState(true);
             RefreshBackupAlert();
             _ = RefreshRecycleBinBadgeAsync();
         }
@@ -2391,7 +2460,7 @@ namespace ShouTech.App.Views
             {
                 foreach (Window w in WpfApp.Current.Windows)
                 {
-                    if (w is CatWin existing &&
+                    if (w is ClsWin existing &&
                         existing.IsVisible)
                     {
                         if (existing.WindowState ==
@@ -2408,7 +2477,7 @@ namespace ShouTech.App.Views
                     }
                 }
 
-                var win = new CatWin
+                var win = new ClsWin
                 {
                     Owner = this,
                     WindowStartupLocation =
@@ -2460,7 +2529,7 @@ namespace ShouTech.App.Views
 
         private void OpenMaterialDirectory()
         {
-            // Materials directory is search + tree only; category and
+            // Materials directory is search + tree only; class and
             // material cards open as separate windows from its nodes.
             WindowActivator.Show(MatDirWin.CreateDirectory(), this);
         }

@@ -320,13 +320,13 @@ error line by forgetting to paste a code into message text.
 `ILogServ` has a coded overload:
 
 ```csharp
-void LogError(string category, string code, string message, Exception? ex = null);
+void LogError(string class, string code, string message, Exception? ex = null);
 ```
 
 Every error line carries a unique incident ID and source metadata:
 
 ```
-[yyyy-MM-dd HH:mm:ss.fff] [SYS-ERROR] [Category] [Company=001] [User=admin]
+[yyyy-MM-dd HH:mm:ss.fff] [SYS-ERROR] [Class] [Company=001] [User=admin]
 [ErrorId=GUID] [Code=AUTH-2002] [Name=AccountLocked]
 [Window=LogWin] [SourceFile=LogWin.xaml.cs] [Method=LoginAsync] [Line=142]
 <message> | Exception: <type>: <message> | StackTrace: <trace>
@@ -341,7 +341,7 @@ Every error line carries a unique incident ID and source metadata:
   source line numbers require matching PDB symbols at runtime; otherwise
   the line is 0 and the exception stack remains available.
 - Inner exception type/message chains are written up to eight levels deep.
-- The standard prefix remains timestamp, level, category, company, and user.
+- The standard prefix remains timestamp, level, class, company, and user.
   Error metadata follows it in a fixed, machine-readable position.
 - The English catalog in `app/Resources/Errors/En.json` is checked first.
   If an error is not in that catalog, `LogServ` checks the persistent
@@ -357,7 +357,7 @@ Every error line carries a unique incident ID and source metadata:
   identifies the error kind; the incident ID identifies one occurrence.
 - The runtime index stores technical metadata in English only. It does not
   copy localized UI messages into the index.
-- The pre-existing un-coded `LogError(category, message, ex)` overload
+- The pre-existing un-coded `LogError(class, message, ex)` overload
   keeps working for all current call sites: it derives the code from the
   exception (`AppError.Code` when present, otherwise `Classify`) and
   delegates to the coded overload. Un-coded calls therefore still emit

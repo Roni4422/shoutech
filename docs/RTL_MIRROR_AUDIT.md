@@ -5,7 +5,7 @@ content. The window-level FlowDirection must flip the full layout
 tree (navigation, panes, grids, scrollbars, bars, dialog ownership)
 as a mirror image; in English/French/Turkish the same window is
 fully LTR. The mechanism must live in the central files and its
-application must be VERIFIED per window. CatWin (نافذة الصنف) is
+application must be VERIFIED per window. ClsWin (نافذة الصنف) is
 named first by the owner.
 
 COMPLETION PASS 2026-11-24 (branch feat/rtl-complete): the sweep
@@ -49,7 +49,7 @@ LeftToRight setter left in any window file.
   in a window file again; the census in the Gates section proves
   none remains.
 
-## CatWin — explicit verdict (owner-named)
+## ClsWin — explicit verdict (owner-named)
 
 - Inherits `BaseWin` ✓; window direction comes from the central
   mechanism at open and on live language change ✓.
@@ -64,7 +64,7 @@ LeftToRight setter left in any window file.
   direction literal.
 - One bottom-bar StackPanel pinned physical Right (line 458) was a
   genuine deviation — FIXED in this pass (`FlowAlign.AlignEnd`).
-- Verdict: CatWin mirrors as a whole window. Runtime visual proof
+- Verdict: ClsWin mirrors as a whole window. Runtime visual proof
   remains Windows-owed, like every window here.
 
 ## Deviation found and fixed at the cause: physical end-pins
@@ -87,7 +87,7 @@ re-mirroring is preserved. Applied to:
 - 86 code sites across 59 window files (mechanical transform,
   handlers untouched; build-verified 0/0).
 - 10 XAML sites via `local:FlowAlign.AlignEnd/AlignStart`:
-  AccCard, CatWin, ComWin, DatWin, MatDirWin, ReportGridVw,
+  AccCard, ClsWin, ComWin, DatWin, MatDirWin, ReportGridVw,
   SerWin, StpWiz, PrmWin (start), RestoreCoWin (start).
   ComWin note: the owner's exception for ComWin covers button
   PLACEMENT (bottom-bar rule); mirroring its bar's alignment does
@@ -104,11 +104,11 @@ unless marked KEPT with its reason.
 
 1. **Content pins → central bundle.** The 6 window-file LTR pins
    the audit counted (AccCard TxtNameEn — named in the owner's
-   Idea — CatWin card number + folder glyph, MatCard English name +
+   Idea — ClsWin card number + folder glyph, MatCard English name +
    item number, WhsWin English name) now set
    `FlowAlign.LtrContent` instead of a literal FlowDirection.
 2. **Style-internal setters the audit script does not scan.**
-   CatWin `FieldBoxLtr`, MatCard `CodeBox` (which also set
+   ClsWin `FieldBoxLtr`, MatCard `CodeBox` (which also set
    Language/NumberSubstitution inline) and MatCard's units-grid
    number styles (`UnitNumberTextStyle`, `UnitNumberEditStyle`)
    set the same bundle through a style setter on the attached
@@ -194,7 +194,7 @@ superseding the 9/12 scale. Fixes, all central unless named:
   18 in this branch (the 24px field height is a separate pending
   merge); 11pt text in 18px fields/rows is the recorded clipping
   risk for the Windows visual check.
-- **Local pins fixed at the cause:** CatWin tree title local
+- **Local pins fixed at the cause:** ClsWin tree title local
   `TextAlignment="Left"` removed (it defeated its own RTL
   trigger) and its TreeViewItem style now BasedOn the central
   style; MatCard implicit CheckBox style and unit-grid styles now
@@ -210,7 +210,7 @@ superseding the 9/12 scale. Fixes, all central unless named:
   stretch to their column, tooltip/status-bar styles without
   alignment, and any window-local text style that bypasses the
   central contract without BasedOn or its own alignment coverage;
-  the CatWin residual allowlist entry is gone.
+  the ClsWin residual allowlist entry is gone.
   `tools/audit_new_look.py` pins the 11/13 tokens and the
   alignment-pass wiring.
 - **Census (this pass):** `tools/rtl_audit.py` — 210 windows,
@@ -299,7 +299,7 @@ are the classified-kept content/mechanics pins above.
 | BudgetWin | BaseWin | 1 | 0 | mirrors centrally (BaseWin + App handler); 1 cluster(s) end/start-bound |
 | CalculatorWin | BaseWin | 0 | 0 | mirrors centrally (BaseWin + App handler) |
 | CashDrawerOptionsWin | BaseWin | 0 | 0 | mirrors centrally (BaseWin + App handler) |
-| CatWin | BaseWin | 1 | 0 | mirrors centrally (BaseWin + App handler); 1 cluster(s) end/start-bound |
+| ClsWin | BaseWin | 1 | 0 | mirrors centrally (BaseWin + App handler); 1 cluster(s) end/start-bound |
 | CcCard | BaseWin | 1 | 0 | mirrors centrally (BaseWin + App handler); 1 cluster(s) end/start-bound |
 | CcListWin | BaseWin | 1 | 0 | mirrors centrally (BaseWin + App handler); 1 cluster(s) end/start-bound |
 | ChangePasswordWin | BaseWin | 0 | 0 | mirrors centrally (BaseWin + App handler) |
@@ -402,7 +402,7 @@ UserControls (DashVw, ReportGridVw) hold no direction of their own:
 they inherit the host window's FlowDirection. ReportGridVw's
 numeric cell style uses the central LtrContent bundle (completion
 pass item 3). Ad-hoc code-built dialogs (~19 `new Window` sites:
-PosWin, OrdWin, DeliveryDeskWin, SalesDeliveryWin, CatWin toast,
+PosWin, OrdWin, DeliveryDeskWin, SalesDeliveryWin, ClsWin toast,
 ChqListWin, CoaWin, CstCard, DocSearchWin, InvoiceWin, WhsWin
 toast) set no direction of their own — each is covered by the
 App's Window.Loaded class handler; several also copy their
@@ -433,7 +433,7 @@ Completion pass (feat/rtl-complete, base reduce 4eafea21):
   FlowAlign.LtrContent itself (F2WinUi.cs) and
   BaseWin.CreateRecordNumberBar (BaseWin.cs, by design) — plus
   the classified MWin corner layer. Everything else matching the
-  pattern is a DataTrigger COMPARISON (CatWin/MatCard alignment
+  pattern is a DataTrigger COMPARISON (ClsWin/MatCard alignment
   triggers), StpWiz's binding FallbackValue, App.xaml's
   ArabicTextStyle RightToLeft setters (central, correct), or the
   print path (InvPrn/RptRend, input-driven).
@@ -500,7 +500,7 @@ Changed local overrides:
   alignment resources instead of local direction triggers; footer
   actions use `FlowAlign.AlignEnd`; the material-description
   heading and color label carry the central text alignment.
-- `CatWin`: field, combo, search, and tree-title alignment use the
+- `ClsWin`: field, combo, search, and tree-title alignment use the
   central alignment resources instead of local Left/Right triggers;
   the search icon padding remains direction-aware.
 - `InvoiceWin`: the fallback-aware translation helper now formats
@@ -517,7 +517,7 @@ sanctioned pins: LtrContent codes/Latin content 2, caption cluster
 part 3, numeric Right convention 24, print/export visual 5.
 
 - Changed: the central mechanism above and the four surfaces with
-  local overrides (`StpWiz`, `MatCard`, `CatWin`, `InvoiceWin`).
+  local overrides (`StpWiz`, `MatCard`, `ClsWin`, `InvoiceWin`).
   Startup surfaces are included through the same central pass:
   `SplWin`, `Lang`, `StpWiz`, `ComWin`, `LogWin`, `MWin`,
   `UnlicensedWin`, and `VendorPgWin` remain manual-direction

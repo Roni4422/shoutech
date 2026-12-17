@@ -10,7 +10,7 @@ using ShouTech.App.Services;
 namespace ShouTech.App.Views.Reports;
 
 // Sales report catalog completion (sales spec section 13): the five
-// categories that had no window at the formula-upgrade base. Every
+// classes that had no window at the formula-upgrade base. Every
 // window reads posted documents through RptQuery and totals reconcile
 // across the set (period net == by-customer == by-warehouse).
 
@@ -30,7 +30,7 @@ internal static class SalRptUtil
     // choice combos over the company masters; empty = all. No
     // project filter: sales_documents has no project column.
     // Full catalog filter matrix: customer / rep / warehouse /
-    // material / material group / cost center / currency. Status is
+    // material / items group / cost center / currency. Status is
     // offered where it varies (invoice list, open orders/deliveries);
     // aggregate reports are posted-only by definition.
     public static RptFlt[] SalesFilters() => new RptFlt[]
@@ -281,7 +281,7 @@ public sealed class NewCustWin : RptBase
     }
 }
 
-/// <summary>Net posted sales grouped by material group (S2-R1).</summary>
+/// <summary>Net posted sales grouped by items group (S2-R1).</summary>
 public sealed class SalByGroupWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()

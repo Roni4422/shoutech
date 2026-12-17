@@ -33,7 +33,7 @@ void set_diagnostic(status s, const char* diagnostic_id, const wchar_t* safe_mes
         e.last_diagnostic = safe_message;
 }
 
-const char* status_category(status s) noexcept
+const char* status_class(status s) noexcept
 {
     const auto v = static_cast<std::uint32_t>(s);
     if (v == 0)

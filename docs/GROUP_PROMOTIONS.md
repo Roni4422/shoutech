@@ -1,8 +1,8 @@
-# Material Group Promotions
+# Items group Promotions
 
 ## Purpose
 
-A material group is a reusable qualifying set. Promotions are stored separately from material master prices and are scoped to the active company and one material group. Editing or disabling a promotion never rewrites a material's base price.
+A items group is a reusable qualifying set. Promotions are stored separately from material master prices and are scoped to the active company and one items group. Editing or disabling a promotion never rewrites a material's base price.
 
 ## Current promotion types
 
@@ -36,7 +36,7 @@ Migration `163_group_promotions.sql` creates `group_promotion_rules` in both pro
 - **Phenix ERP 10:** public product material describes POS gifts and discounts, quantity offers, group-level item points, and showing active material discounts/quantity offers to the cashier in the information window. This reinforces that a promotion must be visible at sale time, not merely stored in setup.
 - **Microsoft Dynamics 365 Commerce:** distinguishes simple, quantity, mix-and-match, and threshold discounts; gift-with-purchase separates qualifying products from reward products; and concurrency settings control best-price, exclusive, or compound behavior.
 - **ERPNext:** Pricing Rules support Item Groups, mixed conditions, amount and quantity thresholds, free items, party restrictions, dates, warehouse and priority. Promotional Schemes are the authoring layer for multiple slabs.
-- **Odoo:** discount and loyalty programs combine minimum quantity/purchase conditions with product/category scopes and free-product or discount rewards.
+- **Odoo:** discount and loyalty programs combine minimum quantity/purchase conditions with product/class scopes and free-product or discount rewards.
 
 These references are design benchmarks, not claims of feature parity. ShouTech keeps the current evaluator deterministic and company-scoped; advanced campaign types must be added as explicit rule data and transaction-level evaluation, not simulated by stacking line discounts.
 
@@ -63,17 +63,17 @@ only fields with a real ShouTech consumer and persistence:
 
 | Benchmark | Group fields / rule fields | Adopted in ShouTech |
 | --- | --- | --- |
-| ERPNext Item Group | Name, is-group/parent; per-company defaults: warehouse, price list, discount account, buying/selling cost center, supplier, expense/income accounts; item-tax template/category/valid-from/min-max rate | Name (local + English), parent, default warehouse, active status. Price-list/account/cost-center/supplier/tax defaults are **not** shown: ShouTech has no schema or consumer for group-level values yet, and a decorative field that silently does nothing is worse than none. They are the documented next step if group defaults are extended. |
+| ERPNext Item Group | Name, is-group/parent; per-company defaults: warehouse, price list, discount account, buying/selling cost center, supplier, expense/income accounts; item-tax template/class/valid-from/min-max rate | Name (local + English), parent, default warehouse, active status. Price-list/account/cost-center/supplier/tax defaults are **not** shown: ShouTech has no schema or consumer for group-level values yet, and a decorative field that silently does nothing is worse than none. They are the documented next step if group defaults are extended. |
 | ERPNext Pricing Rule | Customer/group/territory, valid dates, quantity/amount slabs, rate/%/fixed/margin/free item, priority | Already in the group-offer editor: customer, validity, min quantity (slabs = multiple rules), discount % or gift, priority, channel, quantity basis, concurrency. Fixed price/amount and margin outcomes remain a documented boundary above. |
 | Dynamics 365 Commerce | Assortments separate membership from channel; discounts carry status, currency, unit, concurrency mode and pricing priority; simple/quantity/mix-and-match/threshold types | The separation itself: membership (`material_group_items`), conditions (offer rules), caller (invoice/POS/order channel) stay separate and resolve centrally. Status and concurrency adopted; mix-and-match/threshold remain boundaries. |
-| Odoo pricelists | Discount/surcharge/fixed price, category or product scope, minimum quantity, validity, specificity ordering (product rule beats category rule) | Minimum quantity, validity and deterministic priority ordering adopted. Scope stays the explicit itemsGroup membership, distinct from `class`. |
+| Odoo pricelists | Discount/surcharge/fixed price, class or product scope, minimum quantity, validity, specificity ordering (product rule beats class rule) | Minimum quantity, validity and deterministic priority ordering adopted. Scope stays the explicit itemsGroup membership, distinct from `class`. |
 | Al-Ameen aggregate groups | Aggregate groups enumerate materials (and ordinary groups) for offers/reports; special offers separate discount, buy-one-get-one, slabs, bundle and spend-and-get types with customer/bill-type restrictions | Aggregate membership + offer types subset (discount, gift, slabs via multiple rules) adopted; bundle/spend types remain boundaries. |
 
 Chosen model: ShouTech's own policy entity — membership, conditions and
 caller separate (Dynamics separation), ERPNext-style group defaults only
 where a consumer exists (warehouse today), offer conditions in the
 offer editor rather than duplicated on the group card. `class` (الصنف,
-category card) and `itemsGroup` (مجموعات المواد) stay distinct concepts
+class card) and `itemsGroup` (مجموعات المواد) stay distinct concepts
 even though both currently store headers in `material_groups`; the
 fields column edits the itemsGroup view and preserves class-card fields
 (specs, image, sales-class flag) untouched.
@@ -111,5 +111,5 @@ fields column edits the itemsGroup view and preserves class-card fields
 - **Reports:** sales/purchase/inventory group filters read the same
   `material_group_items` membership, so window edits are reflected
   without a second linkage.
-- **Commissions:** commission policies may scope by material group code
+- **Commissions:** commission policies may scope by items group code
   (existing consumer, unchanged).

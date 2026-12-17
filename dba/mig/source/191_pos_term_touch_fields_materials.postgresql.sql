@@ -1,4 +1,4 @@
--- 191 - POS terminal definition: touch enable, material groups,
+-- 191 - POS terminal definition: touch enable, items groups,
 -- POS fields, customized materials (PostgreSQL).
 -- Mirror of the SQLite variant; see that file for the design.
 -- @if-column-missing pos_terminal_touch.touch_enabled

@@ -12,7 +12,7 @@ using ShouTech.Domain;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Maintains promotions owned by one material group. The group is the
+/// Maintains promotions owned by one items group. The group is the
 /// qualifying set; a gift can be a different material. Rules are disabled
 /// by default and only become active after the user explicitly enables them.
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class GroupOfferWin : BaseWin
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly TextBlock _groupHeader = new();
     private readonly TextBlock _hint = new();
-    private readonly System.Collections.Generic.List<MatRepo.CatMatRec> _materials = new();
+    private readonly System.Collections.Generic.List<MatRepo.ClsMatRec> _materials = new();
     private readonly DataGrid _grid = new();
     private readonly TextBox _title = new();
     private readonly ComboBox _type = new();
@@ -124,7 +124,7 @@ public sealed class GroupOfferWin : BaseWin
         AddFormField(_labels, form, 1, 1, "GroupPromotions.MinQty", _minQty);
         AddFormField(_labels, form, 1, 2, "GroupPromotions.Customer", _customer);
 
-        _materials.AddRange(MatRepo.LoadCategoryMaterials());
+        _materials.AddRange(MatRepo.LoadClassMaterials());
         _giftMaterial.ItemsSource = _materials;
         _giftMaterial.DisplayMemberPath = "Name";
         _giftMaterial.SelectedValuePath = "Code";

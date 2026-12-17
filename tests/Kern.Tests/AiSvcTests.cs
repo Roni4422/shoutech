@@ -11,7 +11,7 @@ public sealed class AiSvcTests
     [InlineData("receivables", AiSvc.Intent.Receivables)]
     [InlineData("sales this month", AiSvc.Intent.Sales)]
     [InlineData("dashboard analysis", AiSvc.Intent.Dashboard)]
-    [InlineData("categorize rent", AiSvc.Intent.Categorize)]
+    [InlineData("classify rent", AiSvc.Intent.Classify)]
     [InlineData("reconcile accounts", AiSvc.Intent.Reconcile)]
     [InlineData("invoice for 250", AiSvc.Intent.DraftInvoice)]
     [InlineData("bill from supplier 90", AiSvc.Intent.DraftBill)]
@@ -54,6 +54,6 @@ public sealed class AiSvcTests
         var period = AiSvc.ParsePeriod("sales last month", new DateTime(2026, 12, 9));
         Assert.Equal(new DateTime(2026, 11, 1), period.From);
         Assert.Equal(new DateTime(2026, 11, 30), period.To);
-        Assert.Equal("office rent", AiSvc.ExtractSubject("categorize: office rent"));
+        Assert.Equal("office rent", AiSvc.ExtractSubject("classify: office rent"));
     }
 }

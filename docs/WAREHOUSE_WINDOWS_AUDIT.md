@@ -38,7 +38,7 @@ Base: `reduce-latest-2026-12-04` at c8fc2213. Branch:
    match placed in place, several open the suggestion list).
    Per-window Enter search added: material directory (select +
    highlight first match, focus tree, Enter opens), barcode
-   generate, material groups, barcode create (code/name opens
+   generate, items groups, barcode create (code/name opens
    material search), stock count/adjustment material filter,
    material-history transfer source/target. Posting buttons in
    stock count and material transfer were `IsDefault`, so Enter in
@@ -60,9 +60,9 @@ filter search Enter searches/opens; Row = selected row color.
 | # | Ribbon button | Window | Before | After |
 |---|---|---|---|---|
 | 1 | Material card | MatCard | Close/save bottom OK; serial Enter OK | unchanged, Esc wired |
-| 2 | Category card | CatWin | Close/save bottom OK | unchanged, Esc wired |
+| 2 | Class card | ClsWin | Close/save bottom OK | unchanged, Esc wired |
 | 3 | Warehouse card | WhsWin | Close/save/delete/bins bottom OK | unchanged, Esc wired |
-| 4 | Material Groups | MatGroupWin | Close/save bottom; search Enter dead | Enter selects first match |
+| 4 | Items groups | MatGroupWin | Close/save bottom; search Enter dead | Enter selects first match |
 | 5 | Generate barcode | BcdGenWin | Close bottom; search Enter dead | Enter selects first match |
 | 6 | Design and print barcode | BcdDesWin | **No Close** (8 buttons, overflow) | central bottom Close, ranked visible |
 | 7 | Create barcode | BarWin | **No Close**; button keys were localized text (relocalize broken); code Enter dead | central Close; keys fixed; Enter opens material search |
@@ -123,10 +123,10 @@ en/ar/fr/tr.
 
 | # | Defect | Before | After |
 |---|---|---|---|
-| 1 | CatWin arrows opposite + schedules start middle | Local nav style forced Right/Left against central FlowAlign/RTL mirroring; 12,10 margin and star split pushed schedule down; cell selection | Local alignment removed (central mirroring owns arrows); margin 0, details Auto, materials schedule fills remaining height; FullRow selection |
+| 1 | ClsWin arrows opposite + schedules start middle | Local nav style forced Right/Left against central FlowAlign/RTL mirroring; 12,10 margin and star split pushed schedule down; cell selection | Local alignment removed (central mirroring owns arrows); margin 0, details Auto, materials schedule fills remaining height; FullRow selection |
 | 2 | MatGroup tables middle | Root margin 4, group padding, unequal sections, centered buttons | Margin/padding 0, equal vertical sections tight to edge, bottom buttons AlignEnd, Enter selects first material |
 | 3 | Barcode generation save fails but says saved | Whole material-card save could fail on unrelated card validation; if any row saved, every changed row was marked Saved | Narrow `MatRepo.SaveBarcode` updates only barcode (and optional retail price), read-back verifies; each row marked Saved/Save failed from its own verified outcome; summary counts verified outcomes |
-| 4 | Barcode design fields incomplete | Only name/price/barcode code | Designer elements + persisted design + label rendering for company name, phone, address, barcode, retail/wholesale prices, item code, unit, category, brand, expiry date, production date, print date; company values from company record, item values from material, print date generated (Western digits) |
+| 4 | Barcode design fields incomplete | Only name/price/barcode code | Designer elements + persisted design + label rendering for company name, phone, address, barcode, retail/wholesale prices, item code, unit, class, brand, expiry date, production date, print date; company values from company record, item values from material, print date generated (Western digits) |
 | 5 | Create-barcode print schedule essential | Single material/copies print only | BarWin schedule grid (code/name/barcode/price/copies), Add to print schedule, editable copies, delete rows, Print prints whole schedule when non-empty via `BarcodeLabelPrinter.PrintSchedule` |
 | 6 | Price list no close, search Enter | RptBase had no Close; Enter dead | Bottom Close (Esc), Enter refresh/search, material Enter opens search and jumps |
 | 7 | Year-end inventory missing items, no close | Query started from movements, so stocked items with no movements vanished; no Close | Query starts from stocked non-service materials LEFT JOIN movement aggregates; no-movement items show card qty/cost; Close added |

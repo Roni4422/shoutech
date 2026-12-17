@@ -316,14 +316,14 @@ public sealed class PrnDesWin : BaseWin
     private void BuildVarsTree()
     {
         _varsTree.Items.Clear();
-        foreach (var category in RcptVars.Categories)
+        foreach (var cls in RcptVars.Classes)
         {
             var node = new TreeViewItem
             {
-                Header = T("PrnDes.VarCat" + category),
+                Header = T("PrnDes.VarClass" + cls),
                 IsExpanded = true
             };
-            foreach (var variable in RcptVars.All.Where(v => v.Category == category))
+            foreach (var variable in RcptVars.All.Where(v => v.Class == cls))
                 node.Items.Add(new TreeViewItem
                 {
                     Header = T(variable.LangKey),

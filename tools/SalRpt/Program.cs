@@ -5,7 +5,7 @@
 //   * period net == by-customer net (SRT subtracted) == by-warehouse net;
 //   * S2-R1: customer/rep/cost-center/currency filters, base-currency
 //     totals (grand_total * exchange_rate), invoice list SAL/POS only,
-//     sales by material group net of returns;
+//     sales by items group net of returns;
 //   * the returns report carries the recorded reason name;
 //   * the invoice-list status filter separates Posted/Draft/Cancelled;
 //   * contract fulfillment math (contracted/delivered/invoiced/%);
