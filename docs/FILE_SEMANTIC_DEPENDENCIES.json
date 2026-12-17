@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "932aee9e82b6065204ee46071d93cb02a0f46cc6",
+  "generated_from_commit": "645ad13ca63fd2a50499f5bc2df310e732fdd153",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 560,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 678386,
+    "resolved_symbol_nodes": 680491,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -5048,6 +5048,7 @@
       "tests/Kern.Tests/TstMig.cs"
     ],
     "tests/Kern.Tests/TaxEgT.cs": [
+      "app/SvcApp/Rpt.cs",
       "app/SvcApp/TaxEngine.cs"
     ],
     "tests/Kern.Tests/TreeHierarchyTests.cs": [
@@ -7618,6 +7619,7 @@
       "tests/Kern.Tests/RptCatT.cs",
       "tests/Kern.Tests/RptFxT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
+      "tests/Kern.Tests/TaxEgT.cs",
       "tools/FinT/Program.cs",
       "tools/P2pT/Program.cs",
       "tools/SalRpt/Program.cs",
