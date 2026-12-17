@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8f4de9e1405ae4449b665fb9dd3542bb9c8ca005",
+  "generated_from_commit": "5e92d1c9e3ec895078ee7ea30fb139935269f54e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 58164,
-      "lines": 1409,
-      "sha256": "b8cb640a3aeb767039991ff5951bbbfb92d61cefbbe38632ce9b5b2ad7c04062",
-      "git_blob": "dd77cd3ab0ad1f65e0f3cc50f663903250c241a3",
+      "bytes": 58436,
+      "lines": 1414,
+      "sha256": "d515569348dd6223c02215d5cabf57de8b6109179b4dcce675be8e10e93cc371",
+      "git_blob": "358f0f6d11756879b2433c84ffd4f70f6a4002c7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -945,10 +945,10 @@
     },
     {
       "path": "app/SvcApp/Entitlements.cs",
-      "bytes": 71023,
-      "lines": 1553,
-      "sha256": "29d02cc1dea46fa6017d1f37f2905946513767413db6fb6e07bfb2bdbc4cf28b",
-      "git_blob": "3b7a00a99744b1966f632d8726aec946f5f0d907",
+      "bytes": 71664,
+      "lines": 1560,
+      "sha256": "e47908ce564406607495cd6e79a1c0494293d7ac6fd7a3b319cfd67a0a78dac0",
+      "git_blob": "ca745ec96bd77bfd568341c8a0449e25b863ef9e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Immutable entitlement snapshot — the only license truth the shell and services consult."
@@ -1035,10 +1035,10 @@
     },
     {
       "path": "app/SvcApp/GroupPromotionRepo.cs",
-      "bytes": 13504,
-      "lines": 247,
-      "sha256": "43c7615ff39e509e3fe4dae092ee886f41908954f439a4ff87f95a7af2292349",
-      "git_blob": "ceb379c3de47ef80e29ee887ee9d43fd4b0dc9ec",
+      "bytes": 13816,
+      "lines": 254,
+      "sha256": "1952b5739fa54578d1b02ed846213bf8ee4658d324b19f1abf2d16bb8325ac88",
+      "git_blob": "8e551702edd72e1f4d361a69057c1adfde859965",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares GroupPromotionRepo, PromotionRec"
@@ -1105,10 +1105,10 @@
     },
     {
       "path": "app/SvcApp/LicenseGate.cs",
-      "bytes": 8243,
-      "lines": 170,
-      "sha256": "da5ee3c5d295102921959a52c7f0a28eeeb4fae6616ea362cc0eba3555276add",
-      "git_blob": "a512806be8cb8c386eb3a7b3c84fccc780ec84a2",
+      "bytes": 9015,
+      "lines": 182,
+      "sha256": "8b4e08aa6e9223cdc8511ddf8e824209d87366637028d05e673c14adc7363bc0",
+      "git_blob": "1d700c8997b2ebf9bc5e1c2c38ca9f7082927f90",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The startup/company license gate. A usable license or active trial proceeds silently. Otherwise the dialog states the ACTUAL failure reason from the signed snapshot / trial evaluation (expired, tampered, binding mismatch, signature invalid,"
@@ -1465,10 +1465,10 @@
     },
     {
       "path": "app/SvcApp/Trial.cs",
-      "bytes": 27682,
-      "lines": 643,
-      "sha256": "2a5f0a7e7cc7768724e6c746aa741b35014cfc8ae5ef6f203c647f3ddb631c23",
-      "git_blob": "1c5b290d66663f132e89e37fc6c73d67316e313e",
+      "bytes": 28329,
+      "lines": 653,
+      "sha256": "1312f483d2dee5ff3fd04f78161a37891dbb14c641a921094c89df55154afab0",
+      "git_blob": "9c1185ed4a2d3875b382a02cd1e61272464aba7a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The signed trial payload. Serialized once, signed verbatim, carried in a LicenseEnvelope — a trial record means the same thing however it was stored."
@@ -4367,8 +4367,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 733658,
       "lines": 17115,
-      "sha256": "1a54eafa82d4037101d3a67a2a31bd06fbbc4cd0f6d0c69d96ad9998d440d248",
-      "git_blob": "30259472abb31e962d7db279c1ba28e3c402cf65",
+      "sha256": "eb90bd32ed735a06ea3cce5c2c26726e7c9190e99e51cd19694ef8eb31098413",
+      "git_blob": "3f728ccd473b32ac34e649d198dee579ea8d8d5f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4377,8 +4377,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "9398542a24bf60fa1c8862ec992e2bb58a4e1dbe776b36e7d722a4d8648328f0",
-      "git_blob": "342f96b4c750f78eaa5fab80843b53e24a839684",
+      "sha256": "d030f478964d607740eec5bd8967ce402c253be92b06a904a0af531229f4349e",
+      "git_blob": "971e05321628c32b7af1514fd5bbd99bff451895",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4387,8 +4387,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 251510,
       "lines": 980,
-      "sha256": "d944cd7ad824f5778af5f85b975965ca5c02d1375609d8b8fdbfd12bdf964f15",
-      "git_blob": "723f3ba030dee1eb9f6d9f46bcc0cdb1f3291373",
+      "sha256": "b10ed131b7d82ad524a34041bd726ca67328d205d4bc88fc55ee7c205dbdd0f4",
+      "git_blob": "d205f005e0fdeb207705bf8e0f6d95971baa44ef",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4397,8 +4397,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403771,
       "lines": 13122,
-      "sha256": "5260126e717bb2056207d2766d34c14d46919ba86420b90cfbd8d920944ef111",
-      "git_blob": "028730f5afaad08541affad70b2f84df606a3b0a",
+      "sha256": "55315e1676983e99aee7aca3209b07dbc6d9924d0ea035c5e1036fa35c8d9612",
+      "git_blob": "23df5057789ef7bd901a7f1548c975dfedf00a9e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5242,6 +5242,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Unified Tools Window — Study (feat/tools-window)"
+    },
+    {
+      "path": "docs/TRUSTED_TIME.md",
+      "bytes": 3266,
+      "lines": 23,
+      "sha256": "7cbe6d9847dbb085075b140e3dec8a46ba4c84d5b14960a2918064f7abd4f0f8",
+      "git_blob": "9fee34ea9d22db46e275ad91a385a563a57bcb1a",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Trusted Time Architecture"
     },
     {
       "path": "docs/UI_2030_AI_REPORT_ASSISTANT.md",
@@ -6955,10 +6965,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 56780,
-      "lines": 1152,
-      "sha256": "f3642c7906c6098e941beda0568f46d005b0e1496cbdc6ebd8831b1a0b55aa6a",
-      "git_blob": "b9313a4a2eb0c1868c4e2649db3226279f0877ce",
+      "bytes": 57052,
+      "lines": 1155,
+      "sha256": "0ca410c1a68164d6e04b188b929811e15636995cc720254c80bcc31cf8b4fd89",
+      "git_blob": "8048023c1606136735232f01d3868baec0cbc412",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -7002,6 +7012,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "One movement to value and record. Exactly one of QtyIn / QtyOut is positive. Receipt pricing is resolved by the caller into at most one of: ReceiptCostAmount (exact value — transfers in), LinkedRate (the original movement's rate — linked re"
+    },
+    {
+      "path": "src/Infra/TrustedTime.cs",
+      "bytes": 14525,
+      "lines": 354,
+      "sha256": "70ad98eae7c86f15b91324c891735774f986b0a69382cd444fe6a8e9b1271376",
+      "git_blob": "872155a96ac6019044f1abca115fed8d6422c4f0",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Database providers and infrastructure adapters",
+      "description": "Provides a UTC estimate based on a quorum of independent public NTP sources. Once synchronized, elapsed time is measured with the monotonic TimeProvider timestamp so later changes to the Windows wall clock do not move this clock."
     },
     {
       "path": "src/Infra/UntEq.cs",
@@ -7325,10 +7345,10 @@
     },
     {
       "path": "tests/Kern.Tests/GroupPromotionMathTests.cs",
-      "bytes": 6271,
-      "lines": 144,
-      "sha256": "34a619d9d028d5b2fa97c966396195e13b31f1a9ef94b176a7a3e9b3a7bfe6bf",
-      "git_blob": "a3cf761f3ea3839136d6447df728686f354a5dc3",
+      "bytes": 6349,
+      "lines": 145,
+      "sha256": "ca659698ebbf5b29be9339bb0973b6f8297efdcf011e7f3fe10ff5ab1a2c4538",
+      "git_blob": "7846167d83716a872285e1002a95a45820d76198",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares GroupPromotionMathTests"
@@ -7782,6 +7802,16 @@
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares TreeHierarchyTests"
+    },
+    {
+      "path": "tests/Kern.Tests/TrustedTimeTests.cs",
+      "bytes": 5224,
+      "lines": 128,
+      "sha256": "41989f0b4ab6f2cd9a4ca55273c7fc3e6506b95bc1d0c3c802a68fb272c08815",
+      "git_blob": "0d79c09613566965d4d361207c3788fe25cbe3a9",
+      "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares TrustedTimeTests"
     },
     {
       "path": "tests/Kern.Tests/TstAsm.cs",

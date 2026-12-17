@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "8f4de9e1405ae4449b665fb9dd3542bb9c8ca005",
+  "generated_from_commit": "5e92d1c9e3ec895078ee7ea30fb139935269f54e",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 513,
+    "csharp_files": 515,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 611787,
+    "resolved_symbol_nodes": 612583,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -39,7 +39,8 @@
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/NumFmt.cs",
-      "src/Dom/WarnRules.cs"
+      "src/Dom/WarnRules.cs",
+      "src/Infra/TrustedTime.cs"
     ],
     "app/AppConfig.cs": [
       "app/Common.cs",
@@ -516,7 +517,8 @@
       "app/SvcApp/Trial.cs",
       "app/Views/AppState.cs",
       "src/Dom/AppError.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/TrustedTime.cs"
     ],
     "app/SvcApp/ErrorCatalog.cs": [
       "app/SvcApp/AppHost.cs",
@@ -568,7 +570,8 @@
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
       "app/Views/AppState.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/TrustedTime.cs"
     ],
     "app/SvcApp/InfoSvc.cs": [
       "app/SvcApp/Auth.cs",
@@ -666,10 +669,12 @@
       "app/SvcApp/Company.cs",
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/IServices.cs",
       "app/SvcApp/Trial.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/UnlW.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/TrustedTime.cs"
     ],
     "app/SvcApp/Localization.cs": [
       "App.xaml.cs",
@@ -1094,7 +1099,8 @@
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/IServices.cs",
       "app/Views/AppState.cs",
-      "src/Dom/ErrorCodes.cs"
+      "src/Dom/ErrorCodes.cs",
+      "src/Infra/TrustedTime.cs"
     ],
     "app/SvcApp/TxRpS.cs": [
       "app/SvcApp/AppHost.cs",
@@ -3906,7 +3912,8 @@
       "src/Dom/Entty/Pricing.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Infra/CtrRp.cs",
-      "src/Infra/PartyLedger.cs"
+      "src/Infra/PartyLedger.cs",
+      "src/Infra/TrustedTime.cs"
     ],
     "src/Infra/SeqAl.cs": [
       "src/Dom/AppError.cs",
@@ -4609,6 +4616,9 @@
     ],
     "tests/Kern.Tests/TreeHierarchyTests.cs": [
       "app/SvcApp/TreeHierarchy.cs"
+    ],
+    "tests/Kern.Tests/TrustedTimeTests.cs": [
+      "src/Infra/TrustedTime.cs"
     ],
     "tests/Kern.Tests/UiScaleMetricsT.cs": [
       "app/SvcApp/UiScaleSvc.cs",
@@ -6672,6 +6682,7 @@
       "app/SvcApp/Entitlements.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Inventory.cs",
+      "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/PrefReset.cs",
@@ -10462,6 +10473,15 @@
       "tests/Kern.Tests/ValEnT.cs",
       "tools/P2pT/Program.cs",
       "tools/StkRv/Program.cs"
+    ],
+    "src/Infra/TrustedTime.cs": [
+      "App.xaml.cs",
+      "app/SvcApp/Entitlements.cs",
+      "app/SvcApp/GroupPromotionRepo.cs",
+      "app/SvcApp/LicenseGate.cs",
+      "app/SvcApp/Trial.cs",
+      "src/Infra/SalesPricing.cs",
+      "tests/Kern.Tests/TrustedTimeTests.cs"
     ],
     "src/Infra/UntEq.cs": [
       "app/SvcApp/StkPost.cs",
