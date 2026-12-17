@@ -14,8 +14,11 @@ human-readable index behind it.
 - Exception type: `AppError` (`src/Dom/AppError.cs`) with the
   code constants in `src/Dom/ErrorCodes.cs`.
 - A legacy, unrelated in-app helper also exists
-  (`app/LocRes/ErrorCatalog.cs` + `app/Resources/Errors/Errors.json`, with
-  `SYS-1xxx`-style codes used by a few windows for grid validation). It is
+  `app/LocRes/ErrorCatalog.cs` + `app/Resources/Errors/Errors.json`, with 143
+  historical grid/spreadsheet codes across APP, EXL, INV, SYS and USR domains.
+  The old `INV-CNT-001` through `INV-CNT-003` stock-count identifiers remain
+  indexed there for log-history compatibility; active stock-count paths now
+  report the primary `INV-6022` through `INV-6024` codes. It is
   **not** this catalog and its code space does not overlap; it is left
   untouched.
 
@@ -56,8 +59,8 @@ from a reserved range per domain.
 
 1. Pick the next free number in the right domain range (check this index
    and `ErrorCodes.cs`).
-2. Add a constant to `src/ShouTech.Domain/ErrorCodes.cs`.
-3. Add the entry to all four `Resources/Errors/*.json` files (at minimum
+2. Add a constant to `src/Dom/ErrorCodes.cs`.
+3. Add the entry to all four `app/Resources/Errors/{En,Ar,Fr,Tr}.json` files (at minimum
    `En.json`; the entry is incomplete until the other three carry real
    translations).
 4. Add a row to the index table in §3 of this document.
@@ -97,7 +100,7 @@ dialog for a known error.
 
 ### AppError placement
 
-`AppError` and `ErrorCodes` live in `src/ShouTech.Domain`, which has no
+`AppError` and `ErrorCodes` live in `src/Dom`, which has no
 project references, so every library (Application, Infrastructure) and the
 app can carry catalog codes without circular dependencies. Library code
 throws; the app layer reports (see §6).
@@ -477,7 +480,7 @@ This is a permanent coding standard for ShouTech (owner directive,
 
 ### Documented exemptions (the only non-reporting catches)
 
-- **LogServ's own sink guards** (`Services/Data.cs`: `WriteHeader`,
+- **LogServ's own sink guards** (`app/SvcApp/Data.cs`: `WriteHeader`,
   `Write`, `TrimIfTooLarge`). The logger cannot report through itself —
   calling `Report` there would recurse into the failing write path. These
   three catches exist so logging can never crash the application.
