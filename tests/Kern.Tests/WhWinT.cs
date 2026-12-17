@@ -127,6 +127,31 @@ public sealed class WhWinT
     }
 
     [Fact]
+    public void PrintBarcodeTableColumnsAndCellSearch()
+    {
+        // Owner spec 2026-12-17: name (search by name/barcode),
+        // unit, count, color, size, barcode last; single click or
+        // Enter on unit/color/size/barcode shows that material's
+        // values; every cell auto-filled and editable.
+        var bar = Read("app", "Views", "BarWin.cs");
+        var name = bar.IndexOf("MatCard.Name", StringComparison.Ordinal);
+        var unit = bar.IndexOf("Invoice.Col.Unit", StringComparison.Ordinal);
+        var count = bar.IndexOf("BarcodeTool.Count", StringComparison.Ordinal);
+        var color = bar.IndexOf("MatCard.Color", StringComparison.Ordinal);
+        var size = bar.IndexOf("MatCard.SizeSpec", StringComparison.Ordinal);
+        var barcode = bar.IndexOf("Inventory.Barcode", StringComparison.Ordinal);
+        Assert.True(0 <= name && name < unit && unit < count
+            && count < color && color < size && size < barcode,
+            "Print Barcode columns must be name, unit, count, color, size, barcode");
+        Assert.Contains("SearchRowMaterial(row, query)", bar);
+        Assert.Contains("ScheduleGrid_PreviewMouseLeftButtonDown", bar);
+        Assert.Contains("combo.IsDropDownOpen = true", bar);
+        Assert.Contains("IsEditable = true", bar);
+        Assert.Contains("SwitchVariant(row)", bar);
+        Assert.Contains("row.Barcodes", bar);
+    }
+
+    [Fact]
     public void FourteenWarehouseDefectsAreGuarded()
     {
         // 1 CatWin: no local nav alignment fighting central RTL

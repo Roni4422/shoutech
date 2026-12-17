@@ -2853,6 +2853,7 @@
     "IncludePrice": "Include Price",
     "IncludeName": "Include Name",
     "Copies": "Print Copies",
+    "Count": "Count",
     "Print": "Print Label",
     "Preview": "Preview",
     "PrintSuccess": "Print job dispatched successfully",
