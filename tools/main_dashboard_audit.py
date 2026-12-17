@@ -71,9 +71,13 @@ if root is not None:
           and "ClockCaption" not in xaml and "ClockDate" not in xaml
           and "ClockCaption" not in code and "ClockDate" not in code
           and 'MaxWidth="680"' not in xaml)
+    # Fact text 15px / category 14px, natural line height: the old
+    # fixed LineHeight="21" collided Arabic lines (Man 2026-12-17).
     check("daily information font is large and readable",
           'Text="DAILY INSIGHTS" FontSize="16"' in xaml
-          and 'FontSize="14"' in xaml and 'LineHeight="21"' in xaml
+          and 'Text="{Binding Display, Mode=OneWay}" FontSize="15"' in xaml
+          and 'Text="{Binding Category}" FontSize="14"' in xaml
+          and 'LineHeight="21"' not in xaml
           and 'FontSize="13"' in xaml)
     mwin = (ROOT / "app" / "Views" / "MWin.xaml").read_text(encoding="utf-8")
     mwin_code = (ROOT / "app" / "Views" / "MWin.xaml.cs").read_text(encoding="utf-8")
