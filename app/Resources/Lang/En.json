@@ -6620,5 +6620,7 @@
   "PosLookup.PostedReadOnly": "Posted POS invoices are protected. Use the authorized correction or reversal workflow.",
   "POS.TenderAmount": "Amount to apply",
   "POS.TenderExceedsRemaining": "This payment exceeds the remaining invoice balance.",
-  "POS.OnAccountNeedsCustomer": "Select a customer before applying an on-account payment."
+  "POS.OnAccountNeedsCustomer": "Select a customer before applying an on-account payment.",
+  "POS.Commission": "Fee",
+  "POS.NetSettlement": "Net bank"
 }
