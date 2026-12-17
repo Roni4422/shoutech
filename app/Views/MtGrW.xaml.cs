@@ -473,8 +473,8 @@ public partial class MatGroupWin : BaseWin
             type, type == "DISCOUNT" ? discount : 0m, minQty,
             type == "GIFT" ? giftCode : null, type == "GIFT" ? giftQty : 0m,
             string.IsNullOrWhiteSpace(TxtCustomerCode.Text) ? null : TxtCustomerCode.Text.Trim(),
-            from.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
-            to.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+            from.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+            to.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
             priority, ChkOfferActive.IsChecked == true);
         GroupPromotionRepo.Save(row);
         _promotionId = row.Id;
@@ -516,7 +516,7 @@ public partial class MatGroupWin : BaseWin
     private static DateTime? ParsePromotionDateTime(string? value)
         => DateTime.TryParseExact(value, "yyyy-MM-dd'T'HH:mm:ss",
             System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed)
-            ? parsed : null;
+            ? DateTime.SpecifyKind(parsed, DateTimeKind.Utc).ToLocalTime() : null;
 
     private void UpdateSelectionCount()
     {
