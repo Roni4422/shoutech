@@ -222,7 +222,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
 
         _lblTotDr.Margin = new Thickness(24, 0, 0, 0);
         _lblTotCr.Margin = new Thickness(24, 0, 0, 0);
-        var metricsPanel = new StackPanel { Orientation = Orientation.Horizontal };
+        var metricsPanel = new WrapPanel();
         metricsPanel.Children.Add(_lblCurBal);
         metricsPanel.Children.Add(_lblTotDr);
         metricsPanel.Children.Add(_lblTotCr);

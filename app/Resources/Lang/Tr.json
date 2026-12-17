@@ -2220,7 +2220,9 @@
     "GroupSearchHint": "Ürün grubunu adın bir parçasıyla arayın",
     "SearchGroup": "Ürün gruplarını ara",
     "SelectMaterialGroup": "Ürün grubu seçin",
-    "GroupInactive": "Pasif"
+    "GroupInactive": "Pasif",
+    "NoGroup": "Grup yok",
+    "NoGroupsEmpty": "Henüz ürün grubu yok. Ürün grupları penceresinde bir grup oluşturup bu listeyi yeniden açın."
   },
   "CatWin": {
     "Title": "Kategori Kartı",

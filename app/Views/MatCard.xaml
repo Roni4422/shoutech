@@ -38,7 +38,7 @@
                TargetType="TextBox"
                BasedOn="{StaticResource AppTextBoxStyle}">
 
-            <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
+            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
             <Setter Property="Padding" Value="8,0"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -70,7 +70,7 @@
                TargetType="ComboBox"
                BasedOn="{StaticResource AppComboBoxStyle}">
 
-            <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
+            <Setter Property="Height" Value="{StaticResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
 
             <Setter Property="Margin" Value="0,2,0,2"/>
@@ -206,7 +206,7 @@
                BasedOn="{StaticResource SecondaryButtonStyle}">
 
             <Setter Property="MinWidth"
-                    Value="72"/>
+                    Value="64"/>
 
             <Setter Property="Height"
                     Value="29"/>
@@ -335,7 +335,7 @@
         <Grid Grid.Row="0">
 
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="148"/>
+                <ColumnDefinition Width="136"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
@@ -347,8 +347,11 @@
             <Border Grid.Column="0"
                     Background="{DynamicResource SideBackground}"
                     BorderBrush="{DynamicResource FieldBorder}"
-                    BorderThickness="0,0,1,0">
+                    BorderThickness="0,0,1,0"
+                    ClipToBounds="True">
 
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
                 <Grid>
 
                     <Grid.RowDefinitions>
@@ -451,8 +454,8 @@
 
                         <Button Grid.Column="1"
                                 Content="🔎"
-                                Width="{StaticResource ControlHeight}"
-                                Height="{StaticResource ControlHeight}"
+                                Width="{StaticResource FieldHeight}"
+                                Height="{StaticResource FieldHeight}"
                                 Click="Goto_Click"
                                 Margin="4,0,0,0"
                                 Background="{DynamicResource FieldBackgroundBrush}"
@@ -493,8 +496,8 @@
 
                         <Button Grid.Column="1"
                                 Content="..."
-                                Width="{StaticResource ControlHeight}"
-                                Height="{StaticResource ControlHeight}"
+                                Width="{StaticResource FieldHeight}"
+                                Height="{StaticResource FieldHeight}"
                                 Click="BrowseImage_Click"
                                 Margin="4,0,0,0"
                                 Background="{DynamicResource FieldBackgroundBrush}"
@@ -581,6 +584,7 @@
                     </Border>
 
                 </Grid>
+                </ScrollViewer>
 
             </Border>
 
@@ -589,10 +593,9 @@
                  CONTENT
                  ===================================================== -->
 
-            <Grid Grid.Column="1">
+            <Grid Grid.Column="1" ClipToBounds="True">
 
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
@@ -622,150 +625,31 @@
                      MATERIAL HEADER
                      ================================================= -->
 
-                <Border Grid.Row="1"
-                        Background="{DynamicResource PanelBackground}"
+                <!-- Header + section panels scroll together at the
+                     capped opening size (684x384 on a 1366x768 screen):
+                     nothing clips or overlaps, the footer stays pinned. -->
+                <ScrollViewer Grid.Row="1"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                <Border Background="{DynamicResource PanelBackground}"
                         BorderBrush="{DynamicResource FieldBorder}"
                         BorderThickness="0,0,0,1"
                         Padding="11,9">
 
                     <Grid>
 
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-
-                        <!-- Fields -->
-
-                        <Grid Grid.Column="0">
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
-
-                            <!-- Code -->
-
-                            <TextBlock Grid.Row="0"
-                                       Grid.Column="0"
-                                       Text="Code"
-                                       loc:LocProps.Key="MatCard.Code"
-                                       Style="{StaticResource VisuTextBlockLabelStyle}"/>
-
-                            <!-- The item number lives in the record navigator
-                                 (owner directive 2026-11-17): it replaces the
-                                 old "1 / 4" position text between the arrows.
-                                 The Code field spans the freed field columns so
-                                 every field edge stays on the shared grid. -->
-
-                            <TextBox x:Name="TxtCode"
-                                     Grid.Row="0"
-                                     Grid.Column="1"
-                                     Grid.ColumnSpan="3"
-                                     Style="{StaticResource CodeBox}"
-                                     Margin="0,3,12,3"/>
-
-
-                            <!-- Inactive -->
-
-                            <CheckBox x:Name="ChkInactive"
-                                      Grid.Row="0"
-                                      Grid.Column="4"
-                                      Content="Inactive"
-                                      loc:LocProps.Key="MatCard.Inactive"
-                                      VerticalAlignment="Center"
-                                      Margin="6,0,0,0"
-                                      Checked="Inactive_Changed"
-                                      Unchecked="Inactive_Changed"/>
-
-
-                            <!-- Group -->
-
-                            <TextBlock Grid.Row="1"
-                                       Grid.Column="0"
-                                       Text="Group"
-                                       loc:LocProps.Key="MatCard.Group"
-                                       Style="{StaticResource VisuTextBlockLabelStyle}"/>
-
-                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,3,12,3">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="TxtGroupName"
-                                         Style="{StaticResource FieldBox}"
-                                         loc:LocProps.ToolTipKey="MatCard.GroupSearchHint"/>
-                                <Button Grid.Column="1"
-                                        Width="34"
-                                        Margin="4,0,0,0"
-                                        Padding="0"
-                                        Content="&#xE721;"
-                                        FontFamily="Segoe MDL2 Assets"
-                                        Click="GroupSearch_Click"
-                                        loc:LocProps.ToolTipKey="MatCard.SearchGroup"
-                                        AutomationProperties.Name="Search material groups"/>
-                            </Grid>
-
-
-                            <!-- Type -->
-
-                            <TextBlock Grid.Row="1"
-                                       Grid.Column="2"
-                                       Text="Type"
-                                       loc:LocProps.Key="MatCard.Type"
-                                       Style="{StaticResource VisuTextBlockLabelStyle}"/>
-
-                            <ComboBox x:Name="CmbItemType"
-                                      Grid.Row="1"
-                                      Grid.Column="3"
-                                      Grid.ColumnSpan="2"
-                                      Style="{StaticResource FieldCombo}"
-                                      Margin="0,3,0,3"
-                                      SelectionChanged="ItemType_SelectionChanged"/>
-
-
-                            <!-- Name -->
-
-                            <TextBlock Grid.Row="2"
-                                       Grid.Column="0"
-                                       Text="Name"
-                                       loc:LocProps.Key="MatCard.Name"
-                                       Style="{StaticResource VisuTextBlockLabelStyle}"/>
-
-                            <TextBox x:Name="TxtName"
-                                     Grid.Row="2"
-                                     Grid.Column="1"
-                                     Grid.ColumnSpan="4"
-                                     Style="{StaticResource FieldBox}"
-                                     FontWeight="SemiBold"
-                                     Margin="0,3,0,3"/>
-
-
-
-
-                        </Grid>
-
-
-                        <!-- Record navigation -->
-
-                        <StackPanel Grid.Column="1"
+                        <StackPanel Grid.Row="0"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Top"
                                     local:FlowAlign.AlignEnd="True"
                                     Tag="RecordNavigationBar"
-                                    Margin="9,1,0,0">
+                                    Margin="0,0,0,4">
 
                             <Button x:Name="BtnNavFirst"
                                     Tag="Common.First"
@@ -849,6 +733,129 @@
 
                         </StackPanel>
 
+                        <!-- Fields -->
+
+                        <Grid Grid.Row="1">
+
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+
+                            <!-- Code -->
+
+                            <TextBlock Grid.Row="0"
+                                       Grid.Column="0"
+                                       Text="Code"
+                                       loc:LocProps.Key="MatCard.Code"
+                                       Style="{StaticResource VisuTextBlockLabelStyle}"/>
+
+                            <!-- The item number lives in the record navigator
+                                 (owner directive 2026-11-17): it replaces the
+                                 old "1 / 4" position text between the arrows.
+                                 The Code field spans the freed field columns so
+                                 every field edge stays on the shared grid. -->
+
+                            <TextBox x:Name="TxtCode"
+                                     Grid.Row="0"
+                                     Grid.Column="1"
+                                     Grid.ColumnSpan="3"
+                                     Style="{StaticResource CodeBox}"
+                                     Margin="0,2,12,2"/>
+
+
+                            <!-- Inactive -->
+
+                            <CheckBox x:Name="ChkInactive"
+                                      Grid.Row="0"
+                                      Grid.Column="4"
+                                      Content="Inactive"
+                                      loc:LocProps.Key="MatCard.Inactive"
+                                      VerticalAlignment="Center"
+                                      Margin="6,0,0,0"
+                                      Checked="Inactive_Changed"
+                                      Unchecked="Inactive_Changed"/>
+
+
+                            <!-- Group -->
+
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="0"
+                                       Text="Group"
+                                       loc:LocProps.Key="MatCard.Group"
+                                       Style="{StaticResource VisuTextBlockLabelStyle}"/>
+
+                            <Grid Grid.Row="1" Grid.Column="1" Margin="0,2,12,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TxtGroupName"
+                                         Style="{StaticResource FieldBox}"
+                                         loc:LocProps.ToolTipKey="MatCard.GroupSearchHint"/>
+                                <Button Grid.Column="1"
+                                        Width="34"
+                                        Margin="4,0,0,0"
+                                        Padding="0"
+                                        Content="&#xE721;"
+                                        FontFamily="Segoe MDL2 Assets"
+                                        Click="GroupSearch_Click"
+                                        loc:LocProps.ToolTipKey="MatCard.SearchGroup"
+                                        AutomationProperties.Name="Search material groups"/>
+                            </Grid>
+
+
+                            <!-- Type -->
+
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="2"
+                                       Text="Type"
+                                       loc:LocProps.Key="MatCard.Type"
+                                       Style="{StaticResource VisuTextBlockLabelStyle}"/>
+
+                            <ComboBox x:Name="CmbItemType"
+                                      Grid.Row="1"
+                                      Grid.Column="3"
+                                      Grid.ColumnSpan="2"
+                                      Style="{StaticResource FieldCombo}"
+                                      Margin="0,2,0,2"
+                                      SelectionChanged="ItemType_SelectionChanged"/>
+
+
+                            <!-- Name -->
+
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="0"
+                                       Text="Name"
+                                       loc:LocProps.Key="MatCard.Name"
+                                       Style="{StaticResource VisuTextBlockLabelStyle}"/>
+
+                            <TextBox x:Name="TxtName"
+                                     Grid.Row="2"
+                                     Grid.Column="1"
+                                     Grid.ColumnSpan="4"
+                                     Style="{StaticResource FieldBox}"
+                                     FontWeight="SemiBold"
+                                     Margin="0,2,0,2"/>
+
+
+
+
+                        </Grid>
+
+
+
                     </Grid>
 
                 </Border>
@@ -858,8 +865,7 @@
                      PANELS
                      ================================================= -->
 
-                <Border Grid.Row="2"
-                        Background="{DynamicResource PanelBackground}"
+                <Border Background="{DynamicResource PanelBackground}"
                         Padding="8,6">
 
                     <Grid>
@@ -1074,10 +1080,9 @@
 
                             <!-- Flags -->
 
-                            <StackPanel Grid.Row="7"
+                            <WrapPanel Grid.Row="7"
                                         Grid.Column="0"
                                         Grid.ColumnSpan="4"
-                                        Orientation="Horizontal"
                                         Margin="0,5,0,3">
 
                                 <CheckBox x:Name="ChkIsStocked"
@@ -1110,7 +1115,7 @@
                                           Checked="IsService_Changed"
                                           Unchecked="IsService_Changed"/>
 
-                            </StackPanel>
+                            </WrapPanel>
 
 
                             <!-- Notes -->
@@ -1273,10 +1278,9 @@
 
                                 <!-- Unit flags -->
 
-                                <StackPanel Grid.Row="2"
+                                <WrapPanel Grid.Row="2"
                                             Grid.Column="0"
                                             Grid.ColumnSpan="7"
-                                            Orientation="Horizontal"
                                             Margin="0,4,0,0">
 
                                     <CheckBox x:Name="ChkHasSerial"
@@ -1313,7 +1317,7 @@
                                              Width="50"
                                              Style="{StaticResource CodeBox}"/>
 
-                                </StackPanel>
+                                </WrapPanel>
 
                             </Grid>
 
@@ -1780,10 +1784,9 @@
                                      Style="{StaticResource CodeBox}"/>
 
 
-                            <StackPanel Grid.Row="5"
+                            <WrapPanel Grid.Row="5"
                                         Grid.Column="0"
                                         Grid.ColumnSpan="4"
-                                        Orientation="Horizontal"
                                         Margin="0,9,0,0">
 
                                 <CheckBox x:Name="ChkAllowNegative"
@@ -1800,7 +1803,7 @@
                                           Content="Quality Check"
                                           loc:LocProps.Key="MatCard.QualityCheck"/>
 
-                            </StackPanel>
+                            </WrapPanel>
 
 
                             <TextBlock x:Name="TxtStockHint"
@@ -1951,10 +1954,9 @@
                                      Style="{StaticResource CodeBox}"/>
 
 
-                            <StackPanel Grid.Row="5"
+                            <WrapPanel Grid.Row="5"
                                         Grid.Column="0"
                                         Grid.ColumnSpan="4"
-                                        Orientation="Horizontal"
                                         Margin="0,9,0,0">
 
                                 <CheckBox x:Name="ChkAllowSale"
@@ -1979,7 +1981,7 @@
                                           Content="Sales Blocked"
                                           loc:LocProps.Key="MatCard.SalesBlocked"/>
 
-                            </StackPanel>
+                            </WrapPanel>
 
                         </Grid>
 
@@ -2060,6 +2062,8 @@
                     </Grid>
 
                 </Border>
+                </StackPanel>
+                </ScrollViewer>
 
             </Grid>
 
@@ -2092,6 +2096,7 @@
 
                 <StackPanel Grid.Column="1"
                             Orientation="Horizontal"
+                            ClipToBounds="True"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center">
 
@@ -2127,8 +2132,7 @@
 
                 <!-- Actions -->
 
-                <StackPanel Grid.Column="2"
-                            Orientation="Horizontal"
+                <WrapPanel Grid.Column="2"
                             Style="{StaticResource FooterActions}"
                             VerticalAlignment="Center">
 
@@ -2169,7 +2173,7 @@
                             Style="{StaticResource FootBtn}"
                             Click="Close_Click"/>
 
-                </StackPanel>
+                </WrapPanel>
 
             </Grid>
 

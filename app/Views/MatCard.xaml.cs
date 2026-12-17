@@ -1025,6 +1025,19 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private void InitGroups(string? preferredValue = null)
     {
         preferredValue ??= _selectedGroupCode;
+        RefreshGroupOptions();
+        SetSelectedGroup(preferredValue);
+    }
+
+    // Reloads the itemsGroup options from the database without
+    // touching the field text. The picker and the live search call
+    // this on every open/query: the constructor snapshot went stale
+    // (groups created in the itemsGroup window while this card was
+    // open never appeared, so the picker opened empty). A blank
+    // legacy status counts as active, and a group with no name in
+    // either language still lists by its code instead of vanishing.
+    private void RefreshGroupOptions()
+    {
         _groupOptions = new List<MatComboOption>();
         _activeGroupCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
@@ -1034,13 +1047,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             {
                 if (item == null || item.IsDeleted || string.IsNullOrWhiteSpace(item.Code))
                     continue;
+                var code = item.Code.Trim();
                 var name = language == "ar"
                     ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
                     : (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn);
                 if (string.IsNullOrWhiteSpace(name))
-                    continue;
-                var code = item.Code.Trim();
-                var active = string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase);
+                    name = code;
+                var active = string.IsNullOrWhiteSpace(item.Status)
+                    || string.Equals(item.Status.Trim(), "Active", StringComparison.OrdinalIgnoreCase);
                 if (active) _activeGroupCodes.Add(code);
                 var display = active ? name.Trim() : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
                 _groupOptions.Add(new MatComboOption(code, display));
@@ -1050,8 +1064,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitGroups");
         }
-
-        SetSelectedGroup(preferredValue);
     }
 
     private void SetSelectedGroup(string? groupCode)
@@ -1079,7 +1091,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         _ = new LookupSuggest<MatComboOption>(
             TxtGroupName,
-            query => Task.FromResult<IReadOnlyList<MatComboOption>>(
+            query =>
+            {
+                RefreshGroupOptions();
+                return Task.FromResult<IReadOnlyList<MatComboOption>>(
                 _groupOptions
                     .Where(item => _activeGroupCodes.Contains(item.Key)
                         || string.Equals(item.Key, _selectedGroupCode, StringComparison.OrdinalIgnoreCase))
@@ -1087,7 +1102,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                         || item.Display.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase)
                         || item.Key.Contains(query.Trim(), StringComparison.OrdinalIgnoreCase))
                     .OrderBy(item => item.Display, StringComparer.CurrentCultureIgnoreCase)
-                    .ToList()),
+                    .ToList());
+            },
             item => item.Display,
             item => SetSelectedGroup(item.Key),
             _ =>
@@ -1116,6 +1132,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         try
         {
+            RefreshGroupOptions();
             var options = _groupOptions.Where(item => _activeGroupCodes.Contains(item.Key)).ToList();
             var dialog = new Window
             {
@@ -1182,10 +1199,24 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             };
             Grid.SetRow(list, 1);
             root.Children.Add(list);
-
-            var buttons = new StackPanel
+            if (options.Count == 0)
             {
-                Orientation = Orientation.Horizontal,
+                var empty = new TextBlock
+                {
+                    Text = L("MatCard.NoGroupsEmpty", "No items groups yet. Create one in the items groups window, then reopen this picker."),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(12),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    TextAlignment = TextAlignment.Center,
+                    Foreground = (Brush)FindResource("TextSecondary")
+                };
+                Grid.SetRow(empty, 1);
+                root.Children.Add(empty);
+            }
+
+            var buttons = new WrapPanel
+            {
                 Margin = new Thickness(0, 10, 0, 0)
             };
             var clear = new Button
