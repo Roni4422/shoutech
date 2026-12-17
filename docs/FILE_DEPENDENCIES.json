@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9fe6d3eafc33efadb0b43026012de9852135d530",
+  "generated_from_commit": "5009e44cdd729d8b0c33ec2f54fb5b11d974251b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4375,10 +4375,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 735978,
-      "lines": 17167,
-      "sha256": "7580b37ea4f0042d63f07aa9be75ea25dcbef067210b5b065ffd5444ec4685ea",
-      "git_blob": "516343ff8a4f798feb2aeda75141fd655db20996",
+      "bytes": 737023,
+      "lines": 17187,
+      "sha256": "4f027724d8606f0bda8995eba2ce35ecaf1eb574d859ea99d1d139a51d77d19e",
+      "git_blob": "4354ed4723e8e56a3cb856154d96c5ea191bfc76",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4387,28 +4387,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "58fbf2cb9011a980d8e6f6ede184ef4b5b66204922b21344d1acee4f44b9a4a5",
-      "git_blob": "94bce9d5224922f52c519412bd058e7de2adae39",
+      "sha256": "1d9e0d562dd906583612101252f934c656210a9ea626fedde1ffe1bc7a0a2bd6",
+      "git_blob": "af89c30a6bfc195fb7f27efeca7919b18ed9edb1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 252325,
-      "lines": 983,
-      "sha256": "1b4043920081be3e2f2d074587bb97e694e608a5f971844d521cb063fa733ef2",
-      "git_blob": "da8a4f8504e66c659929e864d7a9f8a38c5e6fe5",
+      "bytes": 252858,
+      "lines": 985,
+      "sha256": "86d5b7a1f52cd5918fb6831d337ac2b03e682f121c633f4473e15e05a03cc028",
+      "git_blob": "d95614f3baa04a2a4b39d0689d3201736f271beb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 404433,
-      "lines": 13142,
-      "sha256": "61126bf3eebbf254e09e3553c73859910a4549be445b3dc414fc33596679035c",
-      "git_blob": "9bcef7aa2c1e806bb2902a18fd19c51f2d02b12f",
+      "bytes": 404793,
+      "lines": 13152,
+      "sha256": "713497a361bc69d1cd16d8002422604b6247d08f63eee6d742269c1283e2ec06",
+      "git_blob": "14d8c3a7fa793c79dcf231d4a6501b1efb3676d5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4562,6 +4562,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Invoice family — Phenix reference pass + posting rule (INV1, 2026-11-24)"
+    },
+    {
+      "path": "docs/KUWAIT_TAX_XBRL_SPEC.md",
+      "bytes": 16044,
+      "lines": 217,
+      "sha256": "3df7bb79011758187b832ee91756ae38c81061d84c3c560ad31bc3f6dcf72ca0",
+      "git_blob": "ad53c8e775911031705b960fb48d842e662ebddc",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Kuwait Tax and XBRL Filing Specification"
     },
     {
       "path": "docs/LICENSING_BUILD.md",
@@ -5225,20 +5235,20 @@
     },
     {
       "path": "docs/TaxRoadmap.md",
-      "bytes": 16660,
-      "lines": 168,
-      "sha256": "ea020b3cbf761c9df864a66d783c31dbf2d676efb1a21b59b98f0e68ad4f72bc",
-      "git_blob": "c97e049225025fcf00f2ab8e10daa012882d58bd",
+      "bytes": 16999,
+      "lines": 169,
+      "sha256": "4960043029f6ae125d57743865f7eed000b974efbc515abad6c49aff0c938784",
+      "git_blob": "c9a975c07579f6acbaac8a11305447859e18a6ce",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Multi-Country Tax Engine — Product and Engineering Specification"
     },
     {
       "path": "docs/TaxStatus.md",
-      "bytes": 6672,
-      "lines": 53,
-      "sha256": "55ae78b5acf052b05169de7abb28a69a02cff70f021e2e8e5914384968304b32",
-      "git_blob": "690cc27020894ba5e7f50da6127a0310c38f6523",
+      "bytes": 7371,
+      "lines": 60,
+      "sha256": "8c2ce6f044febc6cd3fce170e77e6815224398b5f312a0a443b304f2e99b4b84",
+      "git_blob": "c73652d166913d31de72c99d68616e212368855c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Tax Engine Implementation Status"
@@ -9465,6 +9475,7 @@
       "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/OperationStatusContext.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosDraft.cs",
@@ -9864,6 +9875,7 @@
       "docs/STRUCTURE_AUDIT.md",
       "docs/SUPERIORITY_2026-12-09.md",
       "docs/SVC1_STUDY.md",
+      "docs/SYSTEM_TIME_AND_AUDIT_CONTRACT.md",
       "docs/TaxRoadmap.md",
       "docs/TaxStatus.md",
       "docs/TELEMETRY_BACKUP_STUDY.md",
@@ -10350,6 +10362,7 @@
       "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/OperationStatusContext.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosDraft.cs",
@@ -10749,6 +10762,7 @@
       "docs/STRUCTURE_AUDIT.md",
       "docs/SUPERIORITY_2026-12-09.md",
       "docs/SVC1_STUDY.md",
+      "docs/SYSTEM_TIME_AND_AUDIT_CONTRACT.md",
       "docs/TaxRoadmap.md",
       "docs/TaxStatus.md",
       "docs/TELEMETRY_BACKUP_STUDY.md",
@@ -11167,6 +11181,7 @@
       "app/SvcApp/ModuleMap.cs",
       "app/SvcApp/NumWords.cs",
       "app/SvcApp/Online.cs",
+      "app/SvcApp/OperationStatusContext.cs",
       "app/SvcApp/PdfWrt.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosDraft.cs",
@@ -11927,6 +11942,9 @@
     ],
     "docs/TOOLS_WINDOW_STUDY.md": [
       "cfg/appset.json"
+    ],
+    "docs/TaxStatus.md": [
+      "docs/KUWAIT_TAX_XBRL_SPEC.md"
     ],
     "docs/UI_2030_AI_REPORT_ASSISTANT.md": [
       "docs/COMPETITIVE_GAP_ASSESSMENT_2026-11-21.md"
@@ -12862,6 +12880,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Online.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/OperationStatusContext.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -14847,6 +14870,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/KUWAIT_TAX_XBRL_SPEC.md": [
+      "docs/TaxStatus.md"
+    ],
     "docs/LICENSING_BUILD.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -15194,6 +15220,10 @@
       "docs/SALE_PHASE_2026-12-09.md"
     ],
     "docs/SVC1_STUDY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/SYSTEM_TIME_AND_AUDIT_CONTRACT.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
