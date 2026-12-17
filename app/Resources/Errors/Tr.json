@@ -1462,5 +1462,23 @@
     "name": "PosIdempotencyConflict",
     "message": "POS ödeme girişimi önceki bir girişimle çakışıyor: {0}",
     "hint": "Özgün belgeyi almak için aynı satışı yeniden deneyin veya yeni bir satış başlatmak için sepeti temizleyin."
+  },
+  "INV-6022": {
+    "code": "INV-6022",
+    "name": "StockCountValidationFailed",
+    "message": "Stok sayımı girdisi geçersiz: {0}.",
+    "hint": "Vurgulanan miktarı veya birim maliyetini düzeltip yeniden deneyin."
+  },
+  "INV-6023": {
+    "code": "INV-6023",
+    "name": "StockCountLoadFailed",
+    "message": "'{0}' deposu için stok sayımı yüklenemedi.",
+    "hint": "Depo durumunu ve stok veritabanını kontrol edip sayımı yeniden yükleyin."
+  },
+  "INV-6024": {
+    "code": "INV-6024",
+    "name": "StockCountPostFailed",
+    "message": "'{0}' deposu için stok sayımı kaydedilemedi.",
+    "hint": "Hata günlüğünü inceleyin; yeniden denemeden önce stok dönemini ve bakiyeleri doğrulayın."
   }
 }
