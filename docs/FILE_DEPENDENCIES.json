@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fe412da3e9bb640c9544f0b2933372e43cb2efad",
+  "generated_from_commit": "197bfc08b11b04810be3feefa5f9a79b0607d6dc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -568,7 +568,7 @@
       "bytes": 388797,
       "lines": 7160,
       "sha256": "3bc688395897c6c59975ac2ac3bde49531ada787ea6a19fe46b0062680711998",
-      "git_blob": "01a59bb623d2a2ce3593a7a0d815ceca59781bf6",
+      "git_blob": "e589cd348c0a014e34d857c878f8a0c129196aee",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -578,7 +578,7 @@
       "bytes": 290484,
       "lines": 7018,
       "sha256": "3c28189adecc7c43ee5c7a90e889aed0468f9298aa06dd294d9813e445a5e186",
-      "git_blob": "8d096031a81f99e50059f03ca1f60ae34968d719",
+      "git_blob": "c240a3a03a3d2b1d6c0ff27cd0985c28f9ef07cc",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -588,7 +588,7 @@
       "bytes": 323517,
       "lines": 7030,
       "sha256": "5610ba7b674f049c6873b479b9d3a98083fc2290d77fbb7e0932cc0a49851ca7",
-      "git_blob": "d3af114cfedf67b3649eca084e28b2e31e249f4a",
+      "git_blob": "80bef8f9b501796705c7d96ce74700e6e30b13ed",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -598,7 +598,7 @@
       "bytes": 304650,
       "lines": 7030,
       "sha256": "c64881bff287ae3b3e54eaff05b119846a5af6579a9043e3b62c3c54aaefc3bd",
-      "git_blob": "b99b1f34a9212a0b80c6fddabc62872630d5c18c",
+      "git_blob": "68bb3f0ea9d64fc6009452d9593a3bf3914a7d51",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -828,7 +828,7 @@
       "bytes": 169039,
       "lines": 3471,
       "sha256": "d743fa19d729d3d9da0763dc35d567db066fcfa780f51368cb12a0ec32ec4c45",
-      "git_blob": "037579e00e71963114f88ba11ea9f3ceb0af0b82",
+      "git_blob": "8b647fd2b952837c505aa5a34c33b41c5ec2afa4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Catalog error code (AUTH-2xxx) when creation is refused."
@@ -2058,7 +2058,7 @@
       "bytes": 61669,
       "lines": 1400,
       "sha256": "7237bf68a3c1c0de8bd6d27ac8a3bcc0a263a70a626fcf24bb223801d6c79766",
-      "git_blob": "5b67cac9e7f291c041c9d2c50a3bf0f2dccb92e1",
+      "git_blob": "44734e94beaf8fa4534f98da714c08326a3f589b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The mode this window was opened in (Step 11 router identity: Startup company picker vs Management — the two are different surfaces and must never reactivate each other)."
@@ -3538,7 +3538,7 @@
       "bytes": 131736,
       "lines": 3006,
       "sha256": "9f039dfd3b9e3a9b90814efaa63744dd13062309f1d5e459d1233117b46fadf0",
-      "git_blob": "5c11f66c365a36ee5ca99346710e50d570a3a59f",
+      "git_blob": "994d98e81174267da875aa626c7b3dbaf8371012",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3578,7 +3578,7 @@
       "bytes": 54097,
       "lines": 923,
       "sha256": "6d50598ed471c37a1b0ac3874f703709964c0808e705573f72818820aa88de01",
-      "git_blob": "db24513ff2d6d1e2d3c6e827c934e3b23d8a4bfc",
+      "git_blob": "d6408eaa599c9149aa88ca533749fd4318189b85",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4855,10 +4855,30 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 814470,
-      "lines": 19263,
-      "sha256": "a998bd66eb8e1e3b3a6e91c7fb2468b6ea2349d41bc152b0f5ff4615e3494693",
-      "git_blob": "c1e6adfb94a83fb4bd69ec7d5c78d366ae4dda59",
+      "bytes": 815178,
+      "lines": 19273,
+      "sha256": "e3ea4693fcd70ba7159c100dd8464b525d883dea4ba8d77cc1641d1f6227142b",
+      "git_blob": "c792f7a0d9db2c55cc3d1db5e6a5b06fe617413e",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 815178,
+      "lines": 19273,
+      "sha256": "e3ea4693fcd70ba7159c100dd8464b525d883dea4ba8d77cc1641d1f6227142b",
+      "git_blob": "c792f7a0d9db2c55cc3d1db5e6a5b06fe617413e",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 815178,
+      "lines": 19273,
+      "sha256": "e3ea4693fcd70ba7159c100dd8464b525d883dea4ba8d77cc1641d1f6227142b",
+      "git_blob": "c792f7a0d9db2c55cc3d1db5e6a5b06fe617413e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,28 +4887,48 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2607,
       "lines": 59,
-      "sha256": "77683d004ebdfb85be1167209df915ea5cda761aa53bff9e3cb40b1caa9f77c0",
-      "git_blob": "f3b904909ae8a7e8ca600db18990109b2b0de505",
+      "sha256": "1a6288ff8e5246233b6ef9a36ce9a6351837c244eec797bebc56dbb453f6ecec",
+      "git_blob": "ac54da19f4f41909de8a6ae7bc0b5607118b1fe7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 287518,
-      "lines": 1105,
-      "sha256": "20a1104123ec84fb21c731c7fb762ae8869220a17bf00810c993311c511f1b3d",
-      "git_blob": "d762982bf960729d1ed668fb5c89a3c2280cae85",
+      "bytes": 287975,
+      "lines": 1106,
+      "sha256": "a6a823900715ffd0e29b4dce00339f785283e409e223a7484688b68cd73c1227",
+      "git_blob": "beb1845edf6aad0763d85b65db2f1341dbd75294",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 287975,
+      "lines": 1106,
+      "sha256": "a6a823900715ffd0e29b4dce00339f785283e409e223a7484688b68cd73c1227",
+      "git_blob": "beb1845edf6aad0763d85b65db2f1341dbd75294",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 287975,
+      "lines": 1106,
+      "sha256": "a6a823900715ffd0e29b4dce00339f785283e409e223a7484688b68cd73c1227",
+      "git_blob": "beb1845edf6aad0763d85b65db2f1341dbd75294",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 427701,
-      "lines": 14315,
-      "sha256": "94e183e152e760be5adc01b4f8e28727a86b9dc8cfffd219a0550287d778e778",
-      "git_blob": "b6e3bcaabd663e99bcbea555cdef08b369456dc8",
+      "bytes": 427764,
+      "lines": 14317,
+      "sha256": "dd852e8cc02a5ebe7e5f15bb1cf51043a98a3047c6c0a0ac941bbee381566edc",
+      "git_blob": "77307f2409cd2e2516d38d3076fe96c850eb9c2b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7958,7 +7998,7 @@
       "bytes": 5911,
       "lines": 127,
       "sha256": "71cddf034754ca323260c0a9ee99b991177827eda680a0eabef8c04c09eef644",
-      "git_blob": "52f342a456baaf5b3f9faf9ed10556be23031f4c",
+      "git_blob": "bd902a12106cb6b95ee52780085e3d9256f687ab",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Class vs itemsGroup separation guards (owner live defect 2026-12-17: MatCard's material-group field listed classes \"عصير ودبس\"/\"أجبان وألبان\"). صنف = class (CatWin/Class Card), مجموعات المواد = itemsGroup (MatGroupWin); both historically sh"
@@ -11315,6 +11355,7 @@
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/ClsGrpT.cs",
       "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
@@ -12317,6 +12358,7 @@
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/ClsGrpT.cs",
       "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
@@ -12659,6 +12701,8 @@
       "app/Views/ChqListWin.cs",
       "app/Views/ChqWin.cs",
       "app/Views/CloAcW.cs",
+      "app/Views/ClsWin.xaml",
+      "app/Views/ClsWin.xaml.cs",
       "app/Views/CoaWin.xaml",
       "app/Views/CoaWin.xaml.cs",
       "app/Views/ColChW.xaml",
@@ -14857,11 +14901,13 @@
     ],
     "app/Views/ClsWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/ClsWin.xaml.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
     "app/Views/CoaWin.xaml": [
@@ -18177,6 +18223,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/ClsGrpT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/CmbDispT.cs": [
       "docs/FILE_DEPENDENCIES.json",
