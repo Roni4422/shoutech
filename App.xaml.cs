@@ -1399,6 +1399,15 @@ namespace ShouTech.App
 
             try
             {
+                TrustedTimeService.Shared.StopAutoRefresh();
+            }
+            catch (Exception exTime)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exTime, "App.xaml.OnExit.TrustedTime");
+            }
+
+            try
+            {
                 AppHost.Logging.LogLifecycle(
                     "Application exit completed",
                     $"ExitCode={e.ApplicationExitCode}");
