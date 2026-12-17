@@ -18,7 +18,7 @@ namespace ShouTech.App.Views;
 public partial class MatGroupWin : BaseWin
 {
     protected override string? ScheduleTintName => "Honey";
-    protected override string[] EssentialActionKeys => new[] { "MatGroupWin.New", "MatGroupWin.Save", "MatGroupWin.Refresh", "MatGroupWin.Promotions", "MatGroupWin.Close" };
+    protected override string[] EssentialActionKeys => new[] { "MatGroupWin.New", "MatGroupWin.Save", "MatGroupWin.Refresh", "MatGroupWin.Close" };
     private readonly ObservableCollection<GroupMaterialRow> _rows = new();
     private readonly ObservableCollection<GroupOption> _groups = new();
     private bool _isNewGroup;
@@ -28,6 +28,8 @@ public partial class MatGroupWin : BaseWin
     private bool _saving;
     private bool _isDirty;
     private long? _loadedGroupId;
+    private readonly List<MatRepo.CatMatRec> _promotionMaterials = new();
+    private string? _promotionId;
 
     public MatGroupWin()
     {
@@ -35,6 +37,12 @@ public partial class MatGroupWin : BaseWin
         VisuId.ApplyWindow(this);
         GridMaterials.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
+        _promotionMaterials.AddRange(MatRepo.LoadCategoryMaterials());
+        CmbGiftMaterial.ItemsSource = _promotionMaterials;
+        CmbOfferType.Items.Add(new ComboBoxItem { Content = L("Discount", "Discount"), Tag = "DISCOUNT" });
+        CmbOfferType.Items.Add(new ComboBoxItem { Content = L("Gift", "Gift"), Tag = "GIFT" });
+        CmbOfferType.SelectedIndex = 0;
+        CmbOfferType.SelectionChanged += (_, _) => UpdatePromotionFields();
         _view = CollectionViewSource.GetDefaultView(_rows);
         _view.Filter = FilterRow;
         Loaded += OnWindowLoaded;
@@ -48,9 +56,24 @@ public partial class MatGroupWin : BaseWin
         BtnSelectVisible.Content = L("SelectVisible", "Select visible");
         BtnClearVisible.Content = L("ClearVisible", "Clear visible");
         BtnNew.Content = L("New", "New");
-        BtnPromotions.Content = L("Promotions", "Promotions & conditions");
-        BtnPromotions.ToolTip = L("PromotionsHint", "Define the rules applied when this group is used in sales invoices or POS.");
-        UpdatePromotionButtonState();
+        GrpPromotion.Header = L("Promotion", "Promotion conditions");
+        LblOfferName.Text = L("OfferName", "Offer name");
+        LblOfferType.Text = L("OfferType", "Offer type");
+        LblDiscount.Text = L("DiscountPct", "Discount %");
+        LblMinQty.Text = L("MinQty", "Min qty");
+        LblGiftMaterial.Text = L("GiftMaterial", "Gift material");
+        LblGiftQty.Text = L("GiftQty", "Gift qty");
+        LblCustomer.Text = L("Customer", "Customer");
+        LblOfferFrom.Text = L("Start", "Start");
+        LblOfferTo.Text = L("End", "End");
+        LblPriority.Text = L("Priority", "Priority");
+        ChkOfferActive.Content = L("Active", "Active");
+        if (CmbOfferType.Items.Count >= 2)
+        {
+            ((ComboBoxItem)CmbOfferType.Items[0]).Content = L("Discount", "Discount");
+            ((ComboBoxItem)CmbOfferType.Items[1]).Content = L("Gift", "Gift");
+        }
+        UpdatePromotionFields();
         BtnRefresh.Content = L("Refresh", "Refresh");
         BtnSave.Content = L("Save", "Save");
         BtnClose.Content = L("Close", "Close");
@@ -137,7 +160,7 @@ public partial class MatGroupWin : BaseWin
 
         if (GridGroups.SelectedItem is GroupOption option)
             LoadGroupMaterials(option.Id);
-        UpdatePromotionButtonState();
+        GrpPromotion.IsEnabled = AppHost.Permissions.Has(PermCat.Sales.PromotionManage);
     }
 
     private static string ResolveGroupName(MatRepo.MatGroupRec group)
@@ -203,6 +226,7 @@ public partial class MatGroupWin : BaseWin
         {
             _loading = false;
         }
+        LoadPromotionEditor(groupId);
     }
 
     private bool FilterRow(object value)
@@ -233,7 +257,6 @@ public partial class MatGroupWin : BaseWin
         _isNewGroup = false;
         TxtGroupName.Text = group.Name;
         LoadGroupMaterials(group.Id);
-        UpdatePromotionButtonState();
     }
 
     private void BtnNew_Click(object sender, RoutedEventArgs e)
@@ -250,7 +273,6 @@ public partial class MatGroupWin : BaseWin
         LoadGroupMaterials(0);
         TxtStatus.Text = L("NewHint", "Enter the group name, select its materials, then Save.");
         TxtGroupName.Focus();
-        UpdatePromotionButtonState();
     }
 
     private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
@@ -271,40 +293,6 @@ public partial class MatGroupWin : BaseWin
         foreach (var row in _rows.Where(FilterRow))
             row.IsAssigned = false;
         UpdateSelectionCount();
-    }
-
-    private void BtnPromotions_Click(object sender, RoutedEventArgs e)
-    {
-        if (GridGroups.SelectedItem is not GroupOption group || group.Id <= 0)
-            return;
-        if (_isDirty)
-        {
-            ShowWarn(L("SaveMembershipBeforePromotions", "Save the group membership changes before defining promotions."));
-            return;
-        }
-        if (!AppHost.Permissions.Require(PermCat.Sales.PromotionManage, "SALES"))
-        {
-            ShowWarn(L("PromotionPermission", "You do not have permission to manage sales promotions."));
-            UpdatePromotionButtonState();
-            return;
-        }
-
-        var window = new GroupOfferWin(group.Id, group.Name)
-        {
-            Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        };
-        window.ShowDialog();
-    }
-
-    private void UpdatePromotionButtonState()
-    {
-        if (BtnPromotions is null)
-            return;
-        BtnPromotions.IsEnabled = !_isNewGroup
-            && GridGroups.SelectedItem is GroupOption selected
-            && selected.Id > 0
-            && AppHost.Permissions.Has(PermCat.Sales.PromotionManage);
     }
 
     private void BtnRefresh_Click(object sender, RoutedEventArgs e)
@@ -367,6 +355,8 @@ public partial class MatGroupWin : BaseWin
                 }
             }
             MatGroupRepo.SaveMembers(groupId, _rows.Where(row => row.IsAssigned).Select(row => row.Id));
+            if (AppHost.Permissions.Has(PermCat.Sales.PromotionManage))
+                SavePromotion(groupId);
             _isNewGroup = false;
             ReloadGroups(groupId);
             _isDirty = false;
@@ -385,6 +375,139 @@ public partial class MatGroupWin : BaseWin
             BtnSave.IsEnabled = true;
         }
     }
+
+
+    private void LoadPromotionEditor(long groupId)
+    {
+        _promotionId = null;
+        if (groupId <= 0)
+        {
+            var now = DateTime.Now;
+            var end = now.AddDays(1);
+            TxtOfferTitle.Text = string.Empty;
+            CmbOfferType.SelectedIndex = 0;
+            TxtDiscountPct.Text = "0";
+            TxtMinQty.Text = "0";
+            CmbGiftMaterial.SelectedItem = null;
+            CmbGiftMaterial.Text = string.Empty;
+            TxtGiftQty.Text = "0";
+            TxtCustomerCode.Clear();
+            DpOfferFrom.SelectedDate = now.Date;
+            TxtOfferFromTime.Text = now.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            DpOfferTo.SelectedDate = end.Date;
+            TxtOfferToTime.Text = end.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            TxtOfferPriority.Text = "100";
+            ChkOfferActive.IsChecked = true;
+            UpdatePromotionFields();
+            return;
+        }
+
+        try
+        {
+            var row = GroupPromotionRepo.Load(groupId).OrderBy(item => item.Priority).FirstOrDefault();
+            if (row is null)
+            {
+                LoadPromotionEditor(0);
+                return;
+            }
+
+            _promotionId = row.Id;
+            TxtOfferTitle.Text = row.Title;
+            CmbOfferType.SelectedIndex = row.OfferType == "GIFT" ? 1 : 0;
+            TxtDiscountPct.Text = row.DiscountPct.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            TxtMinQty.Text = row.MinQty.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            CmbGiftMaterial.SelectedValue = row.GiftMaterialCode;
+            TxtGiftQty.Text = row.GiftQty.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            TxtCustomerCode.Text = row.CustomerCode ?? string.Empty;
+            var from = ParsePromotionDateTime(row.ValidFrom);
+            var to = ParsePromotionDateTime(row.ValidTo);
+            DpOfferFrom.SelectedDate = from?.Date;
+            TxtOfferFromTime.Text = from?.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+            DpOfferTo.SelectedDate = to?.Date;
+            TxtOfferToTime.Text = to?.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+            TxtOfferPriority.Text = row.Priority.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            ChkOfferActive.IsChecked = row.IsActive;
+            UpdatePromotionFields();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.LoadPromotionEditor");
+            TxtStatus.Text = L("PromotionLoadFailed", "Promotion settings could not be loaded.");
+        }
+    }
+
+    private void SavePromotion(long groupId)
+    {
+        if (!AppHost.Permissions.Require(PermCat.Sales.PromotionManage, "SALES"))
+            throw new UnauthorizedAccessException("Sales promotion management permission is required.");
+
+        var type = (CmbOfferType.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "DISCOUNT";
+        var title = TxtOfferTitle.Text.Trim();
+        if (string.IsNullOrWhiteSpace(title))
+            title = (TxtGroupName.Text.Trim() + " Offer").Trim();
+        var discount = ParsePromotionNumber(TxtDiscountPct.Text, "Discount");
+        var minQty = ParsePromotionNumber(TxtMinQty.Text, "Minimum quantity");
+        var giftQty = ParsePromotionNumber(TxtGiftQty.Text, "Gift quantity");
+        if (!int.TryParse(TxtOfferPriority.Text, System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out var priority) || priority < 1 || priority > 9999)
+            throw new InvalidOperationException("Promotion priority must be between 1 and 9999.");
+
+        var from = BuildPromotionDateTime(DpOfferFrom.SelectedDate, TxtOfferFromTime.Text, "Start");
+        var to = BuildPromotionDateTime(DpOfferTo.SelectedDate, TxtOfferToTime.Text, "End");
+        if (to <= from)
+            throw new InvalidOperationException("The promotion end date and time must be later than its start date and time.");
+
+        var giftCode = CmbGiftMaterial.SelectedValue?.ToString();
+        if (type == "GIFT" && string.IsNullOrWhiteSpace(giftCode))
+            throw new InvalidOperationException("Select a valid gift material.");
+
+        var row = new GroupPromotionRepo.PromotionRec(
+            _promotionId ?? Guid.NewGuid().ToString("N"), groupId, title,
+            type, type == "DISCOUNT" ? discount : 0m, minQty,
+            type == "GIFT" ? giftCode : null, type == "GIFT" ? giftQty : 0m,
+            string.IsNullOrWhiteSpace(TxtCustomerCode.Text) ? null : TxtCustomerCode.Text.Trim(),
+            from.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+            to.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+            priority, ChkOfferActive.IsChecked == true);
+        GroupPromotionRepo.Save(row);
+        _promotionId = row.Id;
+    }
+
+    private void UpdatePromotionFields()
+    {
+        if (CmbOfferType is null)
+            return;
+        var gift = (CmbOfferType.SelectedItem as ComboBoxItem)?.Tag?.ToString() == "GIFT";
+        TxtDiscountPct.IsEnabled = !gift;
+        CmbGiftMaterial.IsEnabled = gift;
+        TxtGiftQty.IsEnabled = gift;
+    }
+
+    private static decimal ParsePromotionNumber(string value, string field)
+    {
+        if (decimal.TryParse(value, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.CurrentCulture, out var result)
+            || decimal.TryParse(value, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out result))
+        {
+            if (result >= 0m)
+                return result;
+        }
+        throw new InvalidOperationException(field + " must be a valid non-negative number.");
+    }
+
+    private static DateTime BuildPromotionDateTime(DateTime? date, string time, string field)
+    {
+        if (date is null || !DateTime.TryParseExact(time?.Trim(), "HH:mm:ss",
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed))
+            throw new InvalidOperationException(field + " requires a date and a time in HH:mm:ss format.");
+        return date.Value.Date.Add(parsed.TimeOfDay);
+    }
+
+    private static DateTime? ParsePromotionDateTime(string? value)
+        => DateTime.TryParseExact(value, "yyyy-MM-dd'T'HH:mm:ss",
+            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed)
+            ? parsed : null;
 
     private void UpdateSelectionCount()
     {
