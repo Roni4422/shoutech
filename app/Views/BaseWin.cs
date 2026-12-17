@@ -1429,6 +1429,29 @@ public abstract class BaseWin : Window
         OperationStatusContext.Publish(this, occurredAtUtc, eventName);
     }
 
+    /// <summary>
+    /// Convenience overload for legacy entity audit fields stored as UTC
+    /// DateTime values. Unspecified database values are interpreted as UTC;
+    /// local values are normalized to UTC before publication.
+    /// </summary>
+    protected void SetStatusOperationTime(DateTime? occurredAtUtc, string? eventName = null)
+    {
+        if (!occurredAtUtc.HasValue)
+        {
+            OperationStatusContext.Publish(this, null, eventName);
+            return;
+        }
+
+        var value = occurredAtUtc.Value;
+        var utc = value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        };
+        OperationStatusContext.Publish(this, new DateTimeOffset(utc), eventName);
+    }
+
     private void OnBaseLoaded(object sender, RoutedEventArgs e)
     {
         ApplyBehaviorPreferences();
