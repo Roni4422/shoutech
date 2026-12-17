@@ -85,7 +85,7 @@ public sealed class TrustedTimeService
     {
         lock (_gate)
         {
-            if (!_anchorUtc.HasValue || _state == TrustedTimeState.ClockConflict)
+            if (!_anchorUtc.HasValue || _state is not (TrustedTimeState.Synchronized or TrustedTimeState.Holdover))
             {
                 utcNow = default;
                 return false;
