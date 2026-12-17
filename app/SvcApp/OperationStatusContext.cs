@@ -1,5 +1,6 @@
 using System;
 using System.Windows;
+using System.Windows.Threading;
 
 namespace ShouTech.App.Services;
 
@@ -47,10 +48,20 @@ public static class OperationStatusContext
 
     public static void Publish(Window owner, DateTimeOffset? occurredAtUtc, string? eventName = null)
     {
-        if (owner is null) return;
+        if (owner is null || owner.Dispatcher.HasShutdownStarted || owner.Dispatcher.HasShutdownFinished)
+            return;
+
+        if (!owner.Dispatcher.CheckAccess())
+        {
+            owner.Dispatcher.BeginInvoke(
+                DispatcherPriority.DataBind,
+                new Action(() => Publish(owner, occurredAtUtc, eventName)));
+            return;
+        }
+
         lock (Gate)
         {
-            if (!ReferenceEquals(_activeWindow, owner) || !owner.IsActive)
+            if (!ReferenceEquals(_activeWindow, owner))
                 return;
 
             _operationTime = occurredAtUtc?.ToUniversalTime();
