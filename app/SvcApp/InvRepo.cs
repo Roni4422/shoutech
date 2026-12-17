@@ -3612,23 +3612,6 @@ public static class InvRepo
     }
 
 
-    private static bool HasPendingReversalReservation(string company, InvDocKind kind, long originalDocId)
-    {
-        var cs = DatabaseRuntime.GetConnectionString()
-            ?? throw new InvalidOperationException("No database connection.");
-        using var connection = Open(cs);
-        using var cmd = connection.CreateCommand();
-        cmd.CommandText = """
-            SELECT COUNT(*) FROM document_reversals
-            WHERE company_id=$company AND original_doc_kind=$kind
-              AND original_doc_id=$id AND status='Pending'
-            """;
-        Add(cmd, "$company", company);
-        Add(cmd, "$kind", kind.ToString());
-        Add(cmd, "$id", originalDocId);
-        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
-    }
-
     /// <summary>Creates a linked credit/return document for a posted invoice without deleting the source.</summary>
     public static long ReversePostedInvoice(long originalDocId, InvDocKind originalKind, string reason, string userId,
         Func<string, bool>? hasPermission = null)
@@ -3683,39 +3666,108 @@ public static class InvRepo
         var cs = DatabaseRuntime.GetConnectionString()
             ?? throw new InvalidOperationException("No database connection.");
 
-        // Resumable saga: a Pending reservation from a crashed attempt is
-        // resumed, never locked forever. NULL draft -> create it; Draft ->
-        // post it; Posted -> finalize only.
+        // Resumable saga: a Pending reservation from a crashed attempt
+        // AND a Failed reservation from a refused post/finalize are
+        // both resumed, never locked forever. NULL draft -> create (or
+        // adopt the orphan below); Draft -> post it; Posted ->
+        // finalize only. The finalize transaction is atomic, so
+        // re-running it after a crash between Post and finalize
+        // cannot double-apply settlement/allocation transfer.
         long resumeDraftId = 0;
         var resumePosted = false;
+        string? resumeStatus = null;
         using (var probe = Open(cs))
         using (var cmd = probe.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT reversal_doc_id FROM document_reversals
+                SELECT status, reversal_doc_id FROM document_reversals
                 WHERE company_id=$company AND original_doc_kind=$kind
-                  AND original_doc_id=$id AND status='Pending'
+                  AND original_doc_id=$id AND status IN ('Pending','Failed')
                 """;
             Add(cmd, "$company", company);
             Add(cmd, "$kind", originalKind.ToString());
             Add(cmd, "$id", originalDocId);
-            var v = cmd.ExecuteScalar();
-            if (v is not null and not DBNull)
-                resumeDraftId = Convert.ToInt64(v, CultureInfo.InvariantCulture);
+            using var reader = cmd.ExecuteReader();
+            if (reader.Read())
+            {
+                resumeStatus = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
+                if (!reader.IsDBNull(1))
+                    resumeDraftId = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
+            }
+        }
+        if (resumeStatus is not null && resumeDraftId == 0)
+        {
+            // Crash window between SaveDraft and linking the draft to
+            // its reservation: the generated draft exists but the
+            // reservation still says NULL. Adopt it only when exactly
+            // one Draft carries this workflow's own generated-reversal
+            // note for this original; a manual return draft (different
+            // note) is never adopted, and ambiguity creates a fresh
+            // draft rather than guessing.
+            var table = reversalKind.IsSales() ? "sales_documents" : "purchase_documents";
+            var reversalCode = new InvDoc { Kind = reversalKind }.KindCode;
+            using var probe = Open(cs);
+            using var cmd = probe.CreateCommand();
+            cmd.CommandText = $"""
+                SELECT doc_id FROM {table}
+                WHERE doc_kind=$code AND status='Draft'
+                  AND original_doc_id=$id AND original_doc_kind=$kind
+                  AND substr(COALESCE(notes,''), 1, length($note)) = $note
+                """;
+            Add(cmd, "$code", reversalCode);
+            Add(cmd, "$id", originalDocId);
+            Add(cmd, "$kind", originalKind.ToString());
+            Add(cmd, "$note", $"Automatic reversal of {original.DocNo} (ID {original.DocId}).");
+            var orphans = new List<long>();
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                orphans.Add(Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture));
+            if (orphans.Count == 1)
+                resumeDraftId = orphans[0];
         }
         InvDoc? resumeDoc = null;
         if (resumeDraftId > 0)
         {
             resumeDoc = Load(resumeDraftId, reversalKind)
                 ?? throw new InvalidOperationException("Pending reversal draft is missing; reconcile before retrying.");
+            // Never post/finalize a document the reservation merely
+            // points at: it must be this original's reversal.
+            if (resumeDoc.OriginalDocId != originalDocId || resumeDoc.OriginalDocKind != originalKind)
+                throw new InvalidOperationException(
+                    "The recorded reversal document does not belong to this invoice; reconcile before retrying.");
             resumePosted = resumeDoc.Status == InvDocStatus.Posted;
             if (!resumePosted && resumeDoc.Status != InvDocStatus.Draft)
                 throw new InvalidOperationException("Pending reversal document is in an unexpected state; reconcile before retrying.");
         }
-        var hasPendingReservation = resumeDraftId > 0 || HasPendingReversalReservation(company, originalKind, originalDocId);
+        var hasPendingReservation = resumeStatus is not null;
 
-        // Reuse a failed reservation only when no reversal draft was ever created.
-        if (!hasPendingReservation)
+        if (hasPendingReservation)
+        {
+            // Re-arm the reservation (Failed -> Pending, link an
+            // adopted orphan) and record the resuming actor/reason.
+            using var connection = Open(cs);
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = """
+                UPDATE document_reversals
+                SET status='Pending', reversal_doc_kind=$reversalKind, reason=$reason,
+                    actor=$actor,
+                    reversal_doc_id=CASE WHEN reversal_doc_id IS NULL AND $draftId > 0
+                                         THEN $draftId ELSE reversal_doc_id END
+                WHERE company_id=$company AND original_doc_kind=$originalKind
+                  AND original_doc_id=$originalId AND status IN ('Pending','Failed');
+                """;
+            Add(cmd, "$reversalKind", reversalKind.ToString());
+            Add(cmd, "$reason", reason);
+            Add(cmd, "$actor", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
+            Add(cmd, "$draftId", resumeDraftId);
+            Add(cmd, "$company", company);
+            Add(cmd, "$originalKind", originalKind.ToString());
+            Add(cmd, "$originalId", originalDocId);
+            if (cmd.ExecuteNonQuery() != 1)
+                throw new InvalidOperationException(
+                    "The reversal reservation changed while resuming; check reversal history before retrying.");
+        }
+        else
         using (var connection = Open(cs))
         using (var tx = connection.BeginTransaction())
         using (var cmd = connection.CreateCommand())

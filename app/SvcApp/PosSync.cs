@@ -2,6 +2,7 @@ using System;
 using System.Data.Common;
 using System.Globalization;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -47,6 +48,40 @@ public static class PosSyncEngine
     /// backoff schedule. 408/429/5xx stay transient.</summary>
     public static bool IsPermanentFailure(int status) =>
         status is 400 or 401 or 403 or 404 or 410 or 422;
+
+    /// <summary>Environment variable holding the POS sync signing
+    /// secret. Environment only — never the company database or
+    /// Options, where a copied company file would leak it. Distinct
+    /// from SHOUTECH_WEBHOOK_SECRET: the POS receiver is a different
+    /// party than the generic webhook receiver.</summary>
+    public const string SecretEnvironmentVariable = "SHOUTECH_POS_SYNC_SECRET";
+    public const string SignatureHeaderName = "X-ShouTech-Signature";
+    public const string TimestampHeaderName = "X-ShouTech-Timestamp";
+
+    /// <summary>Configured signing secret, or null when signing is
+    /// disabled (deliveries then go unsigned for receiver
+    /// compatibility; see docs/POS_SYNC_RECEIVER.md).</summary>
+    public static string? GetConfiguredSecret()
+    {
+        var secret = Environment.GetEnvironmentVariable(SecretEnvironmentVariable);
+        return string.IsNullOrWhiteSpace(secret) ? null : secret;
+    }
+
+    /// <summary>Header value <c>sha256=&lt;hex HMAC-SHA256&gt;</c> over
+    /// <c>timestamp.idempotencyKey.rawBody</c>. Binding the timestamp
+    /// and key stops replaying a captured body under a fresh key or
+    /// at a later time; receivers reject timestamps beyond a
+    /// 5-minute window. Pure so the vector is unit-testable.</summary>
+    public static string ComputeSignatureHeaderValue(
+        string secret, long timestampSeconds, string idempotencyKey, string json)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(secret);
+        var signed = string.Create(CultureInfo.InvariantCulture,
+            $"{timestampSeconds}.{idempotencyKey}.{json}");
+        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+        var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes(signed));
+        return "sha256=" + Convert.ToHexString(hash).ToLowerInvariant();
+    }
 
     /// <summary>Backoff minutes after attempt n (1-based): 1,2,4,... capped.</summary>
     public static int BackoffMinutes(int attempt) =>
@@ -270,6 +305,16 @@ public static class PosSyncEngine
         if (!string.IsNullOrWhiteSpace(idempotencyKey))
             request.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         request.Headers.TryAddWithoutValidation("User-Agent", "ShouTech-POS-Sync/1");
+        // Sign each attempt fresh (new timestamp; key/body stable)
+        // when the operator configured the secret.
+        if (GetConfiguredSecret() is string secret)
+        {
+            var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            request.Headers.TryAddWithoutValidation(TimestampHeaderName,
+                timestamp.ToString(CultureInfo.InvariantCulture));
+            request.Headers.TryAddWithoutValidation(SignatureHeaderName,
+                ComputeSignatureHeaderValue(secret, timestamp, idempotencyKey, json));
+        }
         using var response = await http.SendAsync(request, ct).ConfigureAwait(false);
         return (int)response.StatusCode;
     }

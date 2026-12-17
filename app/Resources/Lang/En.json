@@ -1629,6 +1629,8 @@
     "SectionDeliveredNotInvoiced": "Delivered Not Invoiced",
     "SectionDeliveryPerformance": "Delivery Performance",
     "SectionArReconciliation": "AR Reconciliation",
+    "SectionApReconciliation": "AP Reconciliation",
+    "SectionAdvanceReconciliation": "Advances Reconciliation",
     "SectionInventoryReconciliation": "Inventory Reconciliation",
     "VarianceFlag": "Variance",
     "Unassigned": "Unassigned",
@@ -3443,6 +3445,8 @@
     "Bounce": "Bounce",
     "Endorse": "Endorse",
     "CancelCheque": "Cancel Cheque",
+    "ReverseClearance": "Reverse Clearance",
+    "ReverseClearanceReason": "Clearance Reversal Reason",
     "DepositBankAccount": "Deposit Bank Account",
     "EndorsedToAccount": "Endorsed-To Account",
     "PermissionDenied": "You do not have permission for securities and cheques.",
@@ -3964,7 +3968,12 @@
     "ClosedOk": "The fiscal year was closed.",
     "SelectYear": "Select a fiscal year first.",
     "AlreadyClosed": "This fiscal year is already closed.",
-    "ConfirmClose": "Close the selected fiscal year? It will be locked against further posting."
+    "ConfirmClose": "Close the selected fiscal year? It will be locked against further posting.",
+    "ReopenYear": "Reopen year",
+    "ReopenedOk": "The fiscal year was reopened. Its periods remain closed; reopen a period separately before posting corrections.",
+    "NotClosed": "This fiscal year is not closed.",
+    "ConfirmReopen": "Reopen the selected fiscal year? A reason is recorded; its periods remain closed.",
+    "ReopenReason": "Reopen reason"
   },
   "Compress": {
     "Title": "Compress Invoices",

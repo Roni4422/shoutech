@@ -1634,6 +1634,43 @@ public sealed class OperationsRepository : IOperationsRepository
         await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Compensating reversal of a year close: company
+    /// ownership is proven here (the engine keys by fiscal_year_id
+    /// alone), then the checked engine records the REOPEN event +
+    /// audit row and flips is_closed in one transaction. Periods
+    /// stay closed; see AccountingStructureRepository.</summary>
+    public async Task ReopenFiscalYearAsync(string companyId, long fiscalYearId, string userId, string reason, CancellationToken cancellationToken = default)
+    {
+        RequireCompany(companyId);
+        if (fiscalYearId <= 0)
+            throw new ArgumentException("Fiscal year is required.", nameof(fiscalYearId));
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("A user is required.", nameof(userId));
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("Reopening a fiscal year requires a recorded reason.");
+        await using (var connection = CreateConnection())
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            var resolved = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
+            await using var cmd = CreateCommand(connection, null, """
+                SELECT CAST(company_id AS TEXT), is_closed FROM fiscal_years
+                WHERE fiscal_year_id = @id
+                """);
+            Add(cmd, "@id", fiscalYearId);
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException("Fiscal year was not found.");
+            var owner = ReadString(reader, 0) ?? string.Empty;
+            if (!string.Equals(owner, resolved, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(owner, companyId.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Fiscal year does not belong to the current company.");
+            if (!ReadBool(reader, 1))
+                throw new InvalidOperationException("Fiscal year is not closed; there is nothing to reopen.");
+        }
+        var engine = new AccountingStructureRepository(_provider, _connectionString);
+        await engine.ReopenFiscalYearAsync(fiscalYearId, userId.Trim(), reason.Trim(), cancellationToken).ConfigureAwait(false);
+    }
+
     // ------------------------------------------------------------ Compression
 
     // ---- Period close (docs/PERIOD_CLOSE_STUDY.md) ----------------------

@@ -11,7 +11,7 @@ public static class ChequeDirections
 
 /// <summary>
 /// Cheque lifecycle statuses (RS-4). Incoming cheques start InPortfolio;
-/// outgoing cheques start Issued. Terminal: Cleared, Bounced, Endorsed,
+/// outgoing cheques start Issued. Terminal: Bounced, Endorsed,
 /// Cancelled. Legal transitions are enforced by ChequeService.
 /// </summary>
 public static class ChequeStatuses
@@ -129,4 +129,10 @@ public sealed record ChequeTransitionPlan(
     string? ReversalDetails,
     IReadOnlyList<GlDocumentRequest> Entries,
     string AuditAction,
-    string AuditDetails);
+    string AuditDetails,
+    // Cleared-cheque reversal (un-clear): the repository resolves the
+    // cheque's one posted CHQ-CLEAR entry inside the transaction and
+    // reverses it as a linked compensating entry dated
+    // ReversalDate, so GL nets without rewriting the clearance.
+    bool ReverseClearanceEntry = false,
+    DateOnly? ReversalDate = null);

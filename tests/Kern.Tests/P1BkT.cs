@@ -80,6 +80,97 @@ public class P1BankChequeTests
     }
 
     [Fact]
+    public async Task ClearedCheque_ReverseClearance_InAndOut_ReclearAndBounceStillWork()
+    {
+        using var db = await SeededAsync();
+        var service = db.Cheques();
+        // IN: clear to the wrong bank date, reverse, clear again,
+        // then bounce after collection — the bounce guard must see
+        // exactly one live CHQ-CLEAR (the reversed one excluded).
+        var ids = await service.SaveBatchAsync(CompanyCode,
+            new List<Cheque> { NewCheque("8010", 500m) }, Portfolio, Actor, new DateOnly(2026, 11, 17));
+        await service.DepositAsync(CompanyCode, ids[0], Bank, new DateOnly(2026, 11, 18), Actor, transitionAuthorized: true);
+        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 19), Actor, transitionAuthorized: true);
+        Assert.Equal(500m, db.AccountNetDebit(Bank));
+
+        var denied = await Assert.ThrowsAsync<AppError>(() =>
+            service.ReverseClearanceAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 20), "Wrong bank", Actor));
+        Assert.Equal(ErrorCodes.PermissionDenied, denied.Code);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ReverseClearanceAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 20), " ", Actor, transitionAuthorized: true));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ReverseClearanceAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 18), "Too early", Actor, transitionAuthorized: true));
+
+        await service.ReverseClearanceAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 20),
+            "Cleared to the wrong bank", Actor, transitionAuthorized: true);
+        var deposited = await service.GetByIdAsync(CompanyCode, ids[0]);
+        Assert.Equal(ChequeStatuses.Deposited, deposited!.Status);
+        Assert.Null(deposited.ClearanceDate);
+        Assert.Equal(0m, db.AccountNetDebit(Bank));
+        Assert.Equal(500m, db.AccountNetDebit(Portfolio));
+        Assert.Equal(-500m, db.AccountNetDebit(Party));
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE status = 1 AND source_doc_type = 'CHQ-CLEAR'"));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE reversal_of_entry_id IS NOT NULL AND status = 1"));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'CHEQUE_CLEARANCE_REVERSED'"));
+
+        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 21), Actor, transitionAuthorized: true);
+        Assert.Equal(500m, db.AccountNetDebit(Bank));
+        await service.BounceAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 25),
+            "Returned unpaid", 0m, Actor, bounceAuthorized: true);
+        Assert.Equal(ChequeStatuses.Bounced, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
+        Assert.Equal(0m, db.AccountNetDebit(Bank));
+        Assert.Equal(0m, db.AccountNetDebit(Party));
+
+        // OUT: clear, reverse back to Issued, then cancel normally.
+        var outgoing = NewCheque("8011", 400m);
+        outgoing.Direction = ChequeDirections.Out;
+        var outIds = await service.SaveBatchAsync(CompanyCode,
+            new List<Cheque> { outgoing }, Portfolio, Actor, new DateOnly(2026, 11, 17));
+        await service.ClearAsync(CompanyCode, outIds[0], new DateOnly(2026, 11, 19), Actor, Bank, transitionAuthorized: true);
+        Assert.Equal(-400m, db.AccountNetDebit(Bank));
+        Assert.Equal(0m, db.AccountNetDebit(Portfolio));
+        await service.ReverseClearanceAsync(CompanyCode, outIds[0], new DateOnly(2026, 11, 20),
+            "Bank did not pay", Actor, transitionAuthorized: true);
+        var issued = await service.GetByIdAsync(CompanyCode, outIds[0]);
+        Assert.Equal(ChequeStatuses.Issued, issued!.Status);
+        Assert.Null(issued.ClearanceDate);
+        Assert.Equal(0m, db.AccountNetDebit(Bank));
+        Assert.Equal(-400m, db.AccountNetDebit(Portfolio));
+        await service.CancelOutgoingAsync(CompanyCode, outIds[0], Actor, "Stop payment",
+            new DateOnly(2026, 11, 21), transitionAuthorized: true);
+        Assert.Equal(ChequeStatuses.Cancelled, (await service.GetByIdAsync(CompanyCode, outIds[0]))!.Status);
+        Assert.Equal(0m, db.AccountNetDebit(Portfolio));
+    }
+
+    [Fact]
+    public async Task ClearedCheque_ReverseClearance_BankReconciledClearanceRefused()
+    {
+        using var db = await SeededAsync();
+        var service = db.Cheques();
+        var ids = await service.SaveBatchAsync(CompanyCode,
+            new List<Cheque> { NewCheque("8012", 250m) }, Portfolio, Actor, new DateOnly(2026, 11, 17));
+        await service.DepositAsync(CompanyCode, ids[0], Bank, new DateOnly(2026, 11, 18), Actor, transitionAuthorized: true);
+        await service.ClearAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 19), Actor, transitionAuthorized: true);
+        // Match the clearance bank line in bank reconciliation.
+        db.Exec($"""
+            INSERT INTO bank_reconciliation_marks
+                (id, company_id, journal_entry_id, journal_line_key, account_code, statement_date, cleared_amount, is_cleared, created_by)
+            SELECT 'mark-8012', '{CompanyCode}', CAST(e.journal_entry_id AS TEXT),
+                   CAST(l.journal_entry_line_id AS TEXT), '{Bank}', '2026-11-19', 250, 1, '{Actor}'
+            FROM journal_entries e
+            JOIN journal_entry_lines l ON l.journal_entry_id = e.journal_entry_id
+            JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.account_code = '{Bank}'
+            WHERE e.source_doc_type = 'CHQ-CLEAR' AND e.status = 1;
+            """);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ReverseClearanceAsync(CompanyCode, ids[0], new DateOnly(2026, 11, 20),
+                "Wrong bank", Actor, transitionAuthorized: true));
+        Assert.Contains("bank reconciliation", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ChequeStatuses.Cleared, (await service.GetByIdAsync(CompanyCode, ids[0]))!.Status);
+        Assert.Equal(250m, db.AccountNetDebit(Bank));
+    }
+
+    [Fact]
     public async Task Bounce_FeePostingFails_RollsBackStatusAndReversal()
     {
         using var db = await SeededAsync();

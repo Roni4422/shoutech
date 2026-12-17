@@ -341,12 +341,89 @@ public sealed class AccountingStructureRepository
                 if (Convert.ToInt64(await pnl.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
                     throw new InvalidOperationException("Year cannot be closed: revenue/expense accounts still have balances. Post the approved income-statement closing entry first.");
             }
+            // ISO stamp like the period close, so the reopen
+            // trigger's recorded_at >= closed_at comparison is exact.
             await using var update = CreateCommand(connection, transaction,
-                "UPDATE fiscal_years SET is_closed=" + (_provider == "PostgreSQL" ? "true" : "1") + ",closed_by=@actor,closed_at=CURRENT_TIMESTAMP WHERE fiscal_year_id=@year AND is_closed=" + (_provider == "PostgreSQL" ? "false" : "0"));
+                "UPDATE fiscal_years SET is_closed=" + (_provider == "PostgreSQL" ? "true" : "1") + ",closed_by=@actor,closed_at=" + (_provider == "PostgreSQL" ? "CURRENT_TIMESTAMP" : "strftime('%Y-%m-%dT%H:%M:%fZ','now')") + " WHERE fiscal_year_id=@year AND is_closed=" + (_provider == "PostgreSQL" ? "false" : "0"));
             Add(update, "@actor", actor.Trim());
             Add(update, "@year", fiscalYearId);
             if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                 throw new InvalidOperationException("Fiscal year was not found or is already closed.");
+            if (await TableExistsAsync(connection, transaction, "fiscal_year_events", cancellationToken).ConfigureAwait(false))
+            {
+                await using var evt = CreateCommand(connection, transaction,
+                    "INSERT INTO fiscal_year_events (fiscal_year_id, company_id, event_type, actor, reason) " +
+                    "SELECT fiscal_year_id, company_id, 'CLOSE', @actor, NULL FROM fiscal_years WHERE fiscal_year_id=@year");
+                Add(evt, "@actor", actor.Trim());
+                Add(evt, "@year", fiscalYearId);
+                await evt.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); throw; }
+    }
+
+    /// <summary>
+    /// Compensating reversal of a year close (migration 188): the
+    /// recorded exception to a closed year, mirroring the period
+    /// reopen. A mandatory reason, a REOPEN row in
+    /// fiscal_year_events (what re-arms the database trigger) and a
+    /// FISCAL_YEAR_REOPEN audit row commit in the same transaction
+    /// as the is_closed flip. Periods stay closed — reopening the
+    /// year alone lets nothing post; each period still needs its
+    /// own audited reopen, and the closing entry is then reversed
+    /// through the normal journal-reversal path. Re-closing runs
+    /// the full checked engine again (P&amp;L must be re-cleared).
+    /// </summary>
+    public async Task ReopenFiscalYearAsync(long fiscalYearId, string actor, string reason, CancellationToken cancellationToken = default)
+    {
+        if (fiscalYearId <= 0) throw new ArgumentOutOfRangeException(nameof(fiscalYearId));
+        if (string.IsNullOrWhiteSpace(actor)) throw new ArgumentException("Actor is required.", nameof(actor));
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("Reopening a fiscal year requires a recorded reason.");
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!await TableExistsAsync(connection, transaction, "fiscal_year_events", cancellationToken).ConfigureAwait(false))
+                throw new InvalidOperationException("Fiscal year events are unavailable; apply migration 188 before reopening a year.");
+            string? companyText = null;
+            var isClosed = false;
+            await using (var check = CreateCommand(connection, transaction,
+                "SELECT CAST(company_id AS TEXT), is_closed FROM fiscal_years WHERE fiscal_year_id=@year"))
+            {
+                Add(check, "@year", fiscalYearId);
+                await using var reader = await check.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    companyText = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
+                    isClosed = Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
+                }
+            }
+            if (companyText is null)
+                throw new InvalidOperationException("Fiscal year was not found.");
+            if (!isClosed)
+                throw new InvalidOperationException("Fiscal year is not closed; there is nothing to reopen.");
+            await using (var evt = CreateCommand(connection, transaction,
+                "INSERT INTO fiscal_year_events (fiscal_year_id, company_id, event_type, actor, reason) " +
+                "SELECT fiscal_year_id, company_id, 'REOPEN', @actor, @reason FROM fiscal_years WHERE fiscal_year_id=@year"))
+            {
+                Add(evt, "@actor", actor.Trim());
+                Add(evt, "@reason", reason.Trim());
+                Add(evt, "@year", fiscalYearId);
+                await evt.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            await AuditTx.WriteAsync(connection, transaction, _provider,
+                companyText, actor, "FISCAL_YEAR_REOPEN",
+                $"Reopened fiscal year {fiscalYearId}: {reason.Trim()}",
+                cancellationToken).ConfigureAwait(false);
+            await using var update = CreateCommand(connection, transaction,
+                "UPDATE fiscal_years SET is_closed=" + (_provider == "PostgreSQL" ? "false" : "0") +
+                ",closed_by=NULL,closed_at=NULL WHERE fiscal_year_id=@year AND is_closed=" + (_provider == "PostgreSQL" ? "true" : "1"));
+            Add(update, "@year", fiscalYearId);
+            if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                throw new InvalidOperationException("Fiscal year was not found or is not closed.");
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); throw; }

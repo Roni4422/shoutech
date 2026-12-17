@@ -89,6 +89,7 @@ public sealed class SalExceptWin : RptBase
                     new KeyValuePair<string, string>("DeliveredNotInvoiced", "Reports.SectionDeliveredNotInvoiced"),
                     new KeyValuePair<string, string>("DeliveryPerformance", "Reports.SectionDeliveryPerformance"),
                     new KeyValuePair<string, string>("ArReconciliation", "Reports.SectionArReconciliation"),
+                    new KeyValuePair<string, string>("ApReconciliation", "Reports.SectionApReconciliation"),
                     new KeyValuePair<string, string>("InventoryReconciliation", "Reports.SectionInventoryReconciliation")
                 },
                 DefaultValue = "OrderedNotDelivered"
@@ -103,26 +104,51 @@ public sealed class SalExceptWin : RptBase
     {
         var section = filters.GetString("Section");
         if (string.Equals(section, "ArReconciliation", StringComparison.Ordinal) ||
+            string.Equals(section, "ApReconciliation", StringComparison.Ordinal) ||
             string.Equals(section, "InventoryReconciliation", StringComparison.Ordinal))
         {
             var asOf = filters.GetDateOr("To", DateTime.Today);
-            var recon = string.Equals(section, "ArReconciliation", StringComparison.Ordinal)
-                ? await RptQuery.AccountsReceivableReconciliationAsync(asOf, ct)
-                : await RptQuery.InventoryReconciliationAsync(asOf, ct);
-            var label = string.Equals(section, "ArReconciliation", StringComparison.Ordinal)
-                ? T("Reports.SectionArReconciliation")
-                : T("Reports.SectionInventoryReconciliation");
-            var reconRows = recon.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+            var recon = section switch
             {
-                ["Section"] = label,
-                ["DocDate"] = asOf.Date,
-                ["SubledgerBase"] = RptWinUtil.Dec(r.GetValueOrDefault("SubledgerBase")),
-                ["GlBalanceBase"] = RptWinUtil.Dec(r.GetValueOrDefault("GlBalanceBase")),
-                ["DifferenceBase"] = RptWinUtil.Dec(r.GetValueOrDefault("DifferenceBase")),
-                ["Overdue"] = Math.Abs(RptWinUtil.Dec(r.GetValueOrDefault("DifferenceBase"))) > 0.005m
-                    ? T("Reports.VarianceFlag")
-                    : string.Empty,
-            }).ToList();
+                "ArReconciliation" => await RptQuery.AccountsReceivableReconciliationAsync(asOf, ct),
+                "ApReconciliation" => await RptQuery.AccountsPayableReconciliationAsync(asOf, ct),
+                _ => await RptQuery.InventoryReconciliationAsync(asOf, ct)
+            };
+            var label = section switch
+            {
+                "ArReconciliation" => T("Reports.SectionArReconciliation"),
+                "ApReconciliation" => T("Reports.SectionApReconciliation"),
+                _ => T("Reports.SectionInventoryReconciliation")
+            };
+            var reconRows = new List<IReadOnlyDictionary<string, object?>>();
+            foreach (var r in recon)
+            {
+                reconRows.Add(new Dictionary<string, object?>
+                {
+                    ["Section"] = label,
+                    ["DocDate"] = asOf.Date,
+                    ["SubledgerBase"] = RptWinUtil.Dec(r.GetValueOrDefault("SubledgerBase")),
+                    ["GlBalanceBase"] = RptWinUtil.Dec(r.GetValueOrDefault("GlBalanceBase")),
+                    ["DifferenceBase"] = RptWinUtil.Dec(r.GetValueOrDefault("DifferenceBase")),
+                    ["Overdue"] = Math.Abs(RptWinUtil.Dec(r.GetValueOrDefault("DifferenceBase"))) > 0.005m
+                        ? T("Reports.VarianceFlag")
+                        : string.Empty,
+                });
+                // AR/AP advances reconcile on their own control
+                // (2206 / 1216): a second row, never pooled above.
+                if (r.ContainsKey("AdvanceDifferenceBase"))
+                    reconRows.Add(new Dictionary<string, object?>
+                    {
+                        ["Section"] = T("Reports.SectionAdvanceReconciliation"),
+                        ["DocDate"] = asOf.Date,
+                        ["SubledgerBase"] = RptWinUtil.Dec(r.GetValueOrDefault("AdvanceSubledgerBase")),
+                        ["GlBalanceBase"] = RptWinUtil.Dec(r.GetValueOrDefault("AdvanceGlBase")),
+                        ["DifferenceBase"] = RptWinUtil.Dec(r.GetValueOrDefault("AdvanceDifferenceBase")),
+                        ["Overdue"] = Math.Abs(RptWinUtil.Dec(r.GetValueOrDefault("AdvanceDifferenceBase"))) > 0.005m
+                            ? T("Reports.VarianceFlag")
+                            : string.Empty,
+                    });
+            }
             return new RptData
             {
                 Columns = BuildDefinition().Columns,

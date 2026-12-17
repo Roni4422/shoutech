@@ -75,6 +75,43 @@ public static class DlgSvc
                 ("Common.Cancel", "Cancel", Choice.Cancel, destructive)
             });
 
+    /// <summary>Single-field text prompt (mandatory-reason inputs
+    /// such as fiscal-year reopen). Returns the trimmed text, or
+    /// null when cancelled. Follows the owner direction/theme like
+    /// every central dialog; OK is the Enter default, Esc cancels.</summary>
+    public static string? PromptText(Window? owner, string title, string label)
+    {
+        var box = new TextBox { Margin = new Thickness(0, 0, 0, 12), MinWidth = 320 };
+        var window = new Window
+        {
+            Title = title,
+            Owner = owner is { IsVisible: true } ? owner : null,
+            WindowStartupLocation = owner is { IsVisible: true }
+                ? WindowStartupLocation.CenterOwner
+                : WindowStartupLocation.CenterScreen,
+            ResizeMode = ResizeMode.NoResize,
+            ShowInTaskbar = false,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            FlowDirection = owner?.FlowDirection ?? FlowDirection.LeftToRight
+        };
+        AutomationProperties.SetName(window, title);
+        window.SetResourceReference(Control.BackgroundProperty, "DialogSurfaceBrush");
+        window.SetResourceReference(Control.ForegroundProperty, "TextBrush");
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 6), TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(box);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var ok = new Button { Content = T("Common.OK", "OK"), MinWidth = 84, Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var cancel = new Button { Content = T("Common.Cancel", "Cancel"), MinWidth = 84, IsCancel = true };
+        ok.Click += (_, _) => window.DialogResult = true;
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+        panel.Children.Add(buttons);
+        window.Content = panel;
+        window.Loaded += (_, _) => box.Focus();
+        return window.ShowDialog() == true ? box.Text.Trim() : null;
+    }
+
     private static string T(string key, string fallback)
     {
         try

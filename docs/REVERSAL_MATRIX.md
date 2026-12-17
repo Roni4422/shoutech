@@ -112,12 +112,12 @@ draft linked is intentionally unretryable, see Atomicity):
 | Receipt/payment voucher settlement | Yes | Journal reversal above; consumed supplier advances block until their allocations are reversed (catalogued error). | One transaction |
 | Advance allocation | Yes | `UnallocateAsync` / `UnallocateLatestAdvanceAsync`: clearing journal reversed, invoice `paid_amount` released, audit row. | One transaction |
 | Cheque in — bounce | Partial | Reverses the cheque's own issue entry (historical shared batch entry: compensating entry, shared entry never reversed) + optional fees. | **Multi-transaction**: status CAS claim, then GL; compensating CAS rollback on GL failure |
-| Cheque out — cancel | Partial | Same pattern as bounce. Only from Issued; a Cleared cheque has no reversal (correct via journal + new cheque). | Multi-transaction, as above |
-| Cheque clear/endorse/deposit | No | No un-clear/un-endorse transition; bounce is the only post-clearing correction for incoming cheques. | — |
+| Cheque out — cancel | Partial | Same pattern as bounce. Only from Issued (a Cleared cheque un-clears first, below). | One transaction (TransitionAtomicAsync) |
+| Cheque clear (un-clear) | **Yes, guarded** | `ChequeService.ReverseClearanceAsync` (VCH.SECURITY.MANAGE, mandatory reason): IN Cleared→Deposited, OUT Cleared→Issued; the cheque's own CHQ-CLEAR journal is reversed as a linked compensating entry dated the reversal date (never before clearance), clearance date cleared, party leg never moves (that is bounce, a different correction). Refused while the clearance lines are matched in bank reconciliation. Re-clear, bounce-after-collection and cancel then work through the normal paths. UI: Cheques register Reverse Clearance. Un-endorse still has no transition. | One transaction |
 | Landed cost voucher | Yes | `PurLcR.ReverseAsync`: reversal voucher with stored allocation split replayed exactly, original Cancelled. | One transaction |
 | Bank reconciliation marks / statement lines | Partial | Unmark/unmatch/remove-line operations; no reversal document (no GL of their own). | One transaction each |
 | Fixed asset depreciation | **Yes, guarded** | `AssetService.ReverseDepreciationAsync` → `AssetRepository.ReverseDepreciationAsync`: linked compensating journal mirroring the original AST-DEP entry's stored lines exactly (`GlPosting.ReverseInTransaction`, original marked Reversed, `reversal_of_entry_id` link, mandatory reason in the journal audit trail). The GL-derived accumulated figure nets, so the asset card and a later re-post see the reversal. Only the LATEST live run may reverse (later runs are increments over it — LIFO); already-reversed / reversal entries / another asset's entry and Disposed assets are refused; a closed original period blocks like any journal reversal. UI: AssetWin Reverse Depreciation button with mandatory-reason prompt (AST.ASSET.UPDATE, enforced in AssetService when wired with the session predicate). | One transaction |
-| Period close / year close | Partial | Reopen period with reason exists; year-close reversal is not a compensating-document flow. | One transaction |
+| Period close / year close | **Yes, guarded** | Reopen period with reason; year close reverses via audited reopen (migration 188): mandatory reason, REOPEN row in `fiscal_year_events` re-arms the database trigger, `FISCAL_YEAR_REOPEN` audit, same transaction. Periods stay closed (each needs its own audited reopen) and the closing entry is then reversed through journal reversal; re-close reruns the checked engine. UI: Rollover Reopen year. | One transaction |
 
 ### Operations
 
@@ -143,21 +143,19 @@ draft linked is intentionally unretryable, see Atomicity):
   (`ReversePostedInvoice`: reservation transaction → draft save → draft
   link → `Post` transaction → finalize transaction) and cheque
   bounce/cancel (status CAS → GL → compensating CAS on failure).
-  - Invoice family crash windows: (1) after reservation, before draft —
-    Failed reservation with no draft is reusable on retry. (2) After
-    draft save/post failure — reservation marked Failed **with** the
-    draft linked and is intentionally locked for manual reconciliation;
-    retry is refused by the unique constraint. (3) After reversal
-    `Post` commits, before finalize commits — reversal document is
-    posted but `document_reversals` stays Pending, settlement
-    unsettling/allocation transfer has not run, and retry is refused;
-    an administrator must reconcile. Aggregate balances still net in
-    window (3) for SRT reversal, but the credit-note remainder remains
-    allocatable until reconciled.
-  - There is **no crash-injection test** for window (3) or for cheque
-    CAS/GL interleaving; the SRT tests added here cover the
-    post-failure window (2) state (Failed reservation, allocations and
-    balances untouched, retry refused) but not a killed process.
+  - Invoice family crash windows are **resumable on retry**
+    (`fix/cycles-gaps`): a Pending **or Failed** reservation resumes
+    from wherever it stopped — no draft yet (create it, or adopt the
+    single orphan generated draft left by a crash between draft save
+    and linking, matched on original pointers + generated note),
+    draft linked (post that same draft), reversal already posted
+    (finalize only; finalize is one transaction, so re-running it
+    after window (3) is exact). The resume document's original
+    pointers are validated before anything posts; a mismatched link
+    still refuses for manual reconciliation. Tests seed each window
+    state directly (Failed+draft retry, Pending+posted finalize,
+    orphan-draft adoption) — a killed-process crash-injection test
+    still does not exist.
 - Cheque batch save posts per-cheque journals then inserts the batch,
   reversing posted entries as compensation on failure; if compensation
   itself fails the error names the orphan journal entries for manual
@@ -177,10 +175,10 @@ draft linked is intentionally unretryable, see Atomicity):
    quantity/value, it does not rewrite opening.)
 2. SRT reversal guards above: POS-sourced, DLV-sourced, no-invoice,
    damaged/quarantine, batch/serial-tracked, discounted/FX allocations.
-3. Invoice-family reversal crash window (3) recovery (resume finalize
-   from Pending + posted reversal doc) and crash-injection tests for it
-   and for cheque transitions.
-4. Cleared-cheque reversal, PRT
+3. Killed-process crash-injection tests for invoice-family reversal
+   resume and cheque transitions (window states are seeded in tests;
+   the process kill itself is not simulated).
+4. PRT
    stays-Posted/report-netting inconsistency, commission generation for
    a reversed SAL if entries were never generated before reversal,
    e-invoice submission of the SRT re-invoice is a manual user step
