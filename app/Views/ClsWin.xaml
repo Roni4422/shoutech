@@ -5,8 +5,8 @@
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         Title="Class Card"
         loc:LocProps.WindowKey="ClsWin.Title"
-        Width="760"
-        Height="540"
+        Width="680"
+        Height="500"
         MinWidth="660"
         MinHeight="360"
         WindowStartupLocation="CenterOwner"
@@ -207,135 +207,63 @@
              painted form and table over the footer buttons
              (owner video 2026-12-17). ClipToBounds stops any
              squeezed child painting over its neighbours. -->
-        <Grid Grid.Row="1" Margin="0" ClipToBounds="True">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="1.15*"/>
-                <RowDefinition Height="6"/>
-                <RowDefinition Height="*" MinHeight="96"/>
-            </Grid.RowDefinitions>
-            <Border Grid.Row="0" Style="{StaticResource CardBorder}">
+        <!-- Owner redesign 2026-12-17: two vertical sections, no
+             materials table. Directory of classes on the reading
+             side (right in Arabic), class fields on the other side
+             (left in Arabic): number, name, parent, warehouse,
+             image (click box to choose), delete-image button. -->
+        <Grid Grid.Row="1" Margin="8" ClipToBounds="True">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="300"/>
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
                 <DockPanel LastChildFill="True">
                     <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
                             Padding="10,5" Margin="-10,-8,-10,6">
-                        <TextBlock Text="Class Details" loc:LocProps.Key="ClsWin.ClassDetailsTitle"
+                        <TextBlock Text="Classes Directory" loc:LocProps.Key="ClsWin.ClassesDirectory"
                                    FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
                                    Foreground="{DynamicResource AccentDark}"/>
                     </Border>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/>
-                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Class Code" loc:LocProps.Key="ClsWin.ItemCode" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtCode" Style="{StaticResource FieldBoxLtr}" MaxLength="40"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Class Name" loc:LocProps.Key="ClsWin.ItemName" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtName" Style="{StaticResource FieldBox}" MaxLength="120"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="4">
-                                    <TextBlock Text="Latin Name" loc:LocProps.Key="ClsWin.NameLatin" Style="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="TxtNameEn" Style="{StaticResource FieldBoxLtr}" MaxLength="120"/>
-                                </StackPanel>
-                            </Grid>
-                            <Grid Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Parent Class" loc:LocProps.Key="ClsWin.Parent" Style="{StaticResource FieldLabel}"/>
-                                    <ComboBox x:Name="CmbParent" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Warehouse" loc:LocProps.Key="ClsWin.Warehouse" Style="{StaticResource FieldLabel}"/>
-                                    <ComboBox x:Name="CmbWarehouse" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock Text="General Specifications" loc:LocProps.Key="ClsWin.GeneralSpecs" Style="{StaticResource FieldLabel}" Margin="0,4,0,2"/>
-                            <TextBox x:Name="TxtSpecs" Style="{StaticResource FieldBox}" Padding="3,2"
-                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
-                                     VerticalScrollBarVisibility="Auto" MaxLength="2000"/>
-                            <Grid Margin="0,5,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Width="48" Height="48" BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1" Background="{DynamicResource FieldBackgroundBrush}" CornerRadius="3" Margin="0,0,10,0">
-                                    <Image x:Name="ImgPreview" Stretch="Uniform" Margin="3"/>
-                                </Border>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <Button x:Name="BtnPickImage" Content="Choose Image..." loc:LocProps.Key="ClsWin.PickImage"
-                                            Style="{StaticResource ToolbarButton}" Margin="0,0,0,3"
-                                            Click="PickImage_Click"/>
-                                    <Button x:Name="BtnClearImage" Content="Remove Image" loc:LocProps.Key="ClsWin.ClearImage"
-                                            Style="{StaticResource ToolbarButton}" Click="ClearImage_Click"/>
-                                </StackPanel>
-                                <Border Grid.Column="2" Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                                        BorderThickness="1" CornerRadius="3" Padding="10,5" VerticalAlignment="Center">
-                                    <TextBlock x:Name="TxtMode" FontSize="{DynamicResource FontSize10_5}" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource AccentDark}" Text="Ready"/>
-                                </Border>
-                            </Grid>
-                        </StackPanel>
-                    </ScrollViewer>
-                </DockPanel>
-            </Border>
-            <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                    BorderThickness="1" CornerRadius="4" ClipToBounds="True">
-                <DockPanel>
-                    <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
-                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,4">
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="Materials in Selected Class" loc:LocProps.Key="ClsWin.ClassMaterialsTitle"
-                                       FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
-                                       Foreground="{DynamicResource AccentDark}" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TxtMaterialsCount" Grid.Column="1" Margin="8,0"
-                                       FontSize="{DynamicResource FontSize10_5}"
-                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
-                            <Button x:Name="BtnOffers" Grid.Column="2" Content="Promotions"
-                                    loc:LocProps.Key="ClsWin.ClassPromotions"
-                                    Click="BtnOffers_Click" MinWidth="104" Padding="8,3"/>
-                        </Grid>
-                    </Border>
-                    <DataGrid x:Name="DgMaterials" AutoGenerateColumns="False" CanUserAddRows="False"
-                              CanUserDeleteRows="False" IsReadOnly="False" SelectionMode="Single"
-                              SelectionUnit="FullRow" BorderThickness="0" Background="Transparent"
+                    <TreeView x:Name="TreeClasses" BorderThickness="0" Background="Transparent"
                               FontSize="{DynamicResource FontSize11}"
-                              Style="{StaticResource VisuDataGridStyle}"
-                              ColumnHeaderStyle="{StaticResource VisuDataGridHeaderStyle}"
-                              RowStyle="{StaticResource VisuDataGridRowStyle}"
-                              CellStyle="{StaticResource VisuDataGridCellStyle}">
-                        <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="Material Name" loc:LocProps.HeaderKey="ClsWin.ColMaterialName" Width="2*">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding MaterialName}" VerticalAlignment="Center"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                                <DataGridTemplateColumn.CellEditingTemplate>
-                                    <DataTemplate>
-                                        <ComboBox IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
-                                                  TextSearch.TextPath="Name"
-                                                  ItemsSource="{Binding MaterialSuggestions, RelativeSource={RelativeSource AncestorType={x:Type Window}}}"
-                                                  DisplayMemberPath="Name" SelectedValuePath="Id"
-                                                  SelectedValue="{Binding MaterialId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                  SelectionChanged="MaterialPicker_SelectionChanged"
-                                                  GotKeyboardFocus="MaterialPicker_GotKeyboardFocus"
-                                                  MinWidth="180"/>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellEditingTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Code" loc:LocProps.HeaderKey="ClsWin.ColCode" Binding="{Binding Code}" Width="110" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Class" loc:LocProps.HeaderKey="ClsWin.ColClass" Binding="{Binding Class}" Width="*" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Class Code" loc:LocProps.HeaderKey="ClsWin.ColClassCode" Binding="{Binding GroupCode}" Width="*" IsReadOnly="True"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                              SelectedItemChanged="TreeClasses_SelectedItemChanged"/>
                 </DockPanel>
             </Border>
-            <TreeView x:Name="TreeClasses" Visibility="Collapsed"
-                      SelectedItemChanged="TreeClasses_SelectedItemChanged"/>
+            <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock Text="Class Number" loc:LocProps.Key="ClsWin.ItemCode" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="TxtCode" Style="{StaticResource FieldBoxLtr}" MaxLength="40"/>
+                        <TextBlock Text="Class Name" loc:LocProps.Key="ClsWin.ItemName" Style="{StaticResource FieldLabel}" Margin="0,6,0,2"/>
+                        <TextBox x:Name="TxtName" Style="{StaticResource FieldBox}" MaxLength="120"/>
+                        <TextBlock Text="Parent Class" loc:LocProps.Key="ClsWin.Parent" Style="{StaticResource FieldLabel}" Margin="0,6,0,2"/>
+                        <ComboBox x:Name="CmbParent" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
+                        <TextBlock Text="Warehouse" loc:LocProps.Key="ClsWin.Warehouse" Style="{StaticResource FieldLabel}" Margin="0,6,0,2"/>
+                        <ComboBox x:Name="CmbWarehouse" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
+                        <TextBlock Text="Image" loc:LocProps.Key="ClsWin.Image" Style="{StaticResource FieldLabel}" Margin="0,8,0,2"/>
+                        <Border x:Name="ImgBox" Height="150" BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" Background="{DynamicResource FieldBackgroundBrush}"
+                                CornerRadius="3" Cursor="Hand" MouseLeftButtonUp="PickImage_Click">
+                            <Image x:Name="ImgPreview" Stretch="Uniform" Margin="4"/>
+                        </Border>
+                        <Button x:Name="BtnClearImage" Content="Delete Image" loc:LocProps.Key="ClsWin.ClearImage"
+                                Style="{StaticResource ToolbarButton}" Margin="0,6,0,0"
+                                HorizontalAlignment="Stretch" Click="ClearImage_Click"/>
+                        <Border Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="1" CornerRadius="3" Padding="10,5" Margin="0,8,0,0">
+                            <TextBlock x:Name="TxtMode" FontSize="{DynamicResource FontSize10_5}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource AccentDark}" Text="Ready"/>
+                        </Border>
+                        <!-- Preserved data, not part of the redesigned
+                             visible fields (owner spec 2026-12-17). -->
+                        <TextBox x:Name="TxtNameEn" Visibility="Collapsed" MaxLength="120"/>
+                        <TextBox x:Name="TxtSpecs" Visibility="Collapsed" MaxLength="2000"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
         </Grid>
 
         <!-- =========================================================
@@ -381,11 +309,6 @@
                             loc:LocProps.Key="Buttons.Save"
                             Style="{StaticResource FooterPrimaryButton}"
                             Click="Save_Click"/>
-                    <Button x:Name="BtnRefresh"
-                            Content="Refresh"
-                            loc:LocProps.Key="ClsWin.Refresh"
-                            Style="{StaticResource FooterButton}"
-                            Click="Refresh_Click"/>
                     <Button x:Name="BtnClose"
                             Content="Close"
                             loc:LocProps.Key="Buttons.Close"

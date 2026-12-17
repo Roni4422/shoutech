@@ -238,7 +238,7 @@
 
 
         <Style x:Key="FooterActions"
-               TargetType="StackPanel">
+               TargetType="Panel">
             <Setter Property="local:FlowAlign.AlignEnd" Value="True"/>
         </Style>
 

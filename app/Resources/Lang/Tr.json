@@ -2237,7 +2237,7 @@
     "GeneralSpecs": "Genel Özellikler",
     "Image": "Sınıf Görseli",
     "PickImage": "Görsel Seç…",
-    "ClearImage": "Görseli Kaldır",
+    "ClearImage": "Resmi Sil",
     "TreeTitle": "Sınıf Ağacı",
     "SearchTooltip": "Kod veya ad ile ara — Enter",
     "Refresh": "Yenile",
@@ -2293,7 +2293,8 @@
     "ClassMaterialsTitle": "Seçili Sınıftaki Malzemeler",
     "ColClassCode": "Sınıf Kodu",
     "ClassPromotions": "Promosyonlar",
-    "SaveClassBeforeOffers": "Promosyon tanımlamadan önce sınıf kartını kaydedin."
+    "SaveClassBeforeOffers": "Promosyon tanımlamadan önce sınıf kartını kaydedin.",
+    "ClassesDirectory": "Sınıf Dizini"
   },
   "WhsWin": {
     "Title": "Depo Kartı",

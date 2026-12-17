@@ -2293,7 +2293,8 @@
     "ClassMaterialsTitle": "Articles de la classe sélectionnée",
     "ColClassCode": "Code de classe",
     "ClassPromotions": "Promotions",
-    "SaveClassBeforeOffers": "Enregistrez la fiche de classe avant de définir ses promotions."
+    "SaveClassBeforeOffers": "Enregistrez la fiche de classe avant de définir ses promotions.",
+    "ClassesDirectory": "Répertoire des classes"
   },
   "WhsWin": {
     "Title": "Fiche entrepôt",
