@@ -76,7 +76,7 @@ public sealed class PayMethWin : BaseWin
         Loaded += OnLoaded;
     }
 
-    private bool CanManage() => AppHost.Permissions.Has(PermCat.Vouchers.PaymentMethodManage);
+    private static bool CanManage() => AppHost.Permissions.Has(PermCat.Vouchers.PaymentMethodManage);
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -488,7 +488,7 @@ public sealed class PayMethWin : BaseWin
             return matches[0].Code;
         }
         if (!openPicker)
-            throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, T("PayMeth.AccountNotFound"), typed));
+            throw new InvalidOperationException(T("PayMeth.AccountNotFound").Replace("{0}", typed, StringComparison.Ordinal));
         var picked = PickAccount(matches.Count > 0 ? matches : accounts);
         if (picked is not null)
         {

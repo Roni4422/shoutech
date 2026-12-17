@@ -21,6 +21,13 @@ namespace ShouTech.App.Services;
 /// </summary>
 public sealed class PageSetup
 {
+    private static readonly string[] PrintConditions =
+        { "Always", "SaleOnly", "ReturnOnly", "PaidInFull", "HasDiscount", "HasChange", "CreditOnly" };
+    private static readonly string[] Directions = { "Auto", "LTR", "RTL" };
+    private static readonly string[] PageTypes = { "Sheet", "Roll", "Label", "Custom" };
+    internal static readonly string[] ReceiptElementKinds =
+        { "AutoText", "Text", "Line", "Items", "Summary", "Payments" };
+
     public const string PaperA4 = "A4";
     public const string PaperA5 = "A5";
     public const string PaperA3 = "A3";
@@ -201,12 +208,11 @@ public sealed class PageSetup
         if (PrinterName.Length > 200) PrinterName = PrinterName[..200];
         PageName = (PageName ?? string.Empty).Trim();
         if (PageName.Length > 100) PageName = PageName[..100];
-        PrintCondition = NormalizeChoice(PrintCondition,
-            new[] { "Always", "SaleOnly", "ReturnOnly", "PaidInFull", "HasDiscount", "HasChange", "CreditOnly" }, "Always");
-        Direction = NormalizeChoice(Direction, new[] { "Auto", "LTR", "RTL" }, "Auto");
+        PrintCondition = NormalizeChoice(PrintCondition, PrintConditions, "Always");
+        Direction = NormalizeChoice(Direction, Directions, "Auto");
         PageType = string.IsNullOrWhiteSpace(PageType)
             ? IsThermal ? "Roll" : IsLabelRoll ? "Label" : PaperKey == PaperCustom ? "Custom" : "Sheet"
-            : NormalizeChoice(PageType, new[] { "Sheet", "Roll", "Label", "Custom" }, "Sheet");
+            : NormalizeChoice(PageType, PageTypes, "Sheet");
         if (IsThermal) RollPrinting = true;
         DesignHeightMm = DesignHeightMm <= 0 ? 0 : Clamp(DesignHeightMm, HeightMm, 5000, 0);
         BackgroundImageBase64 = (BackgroundImageBase64 ?? string.Empty).Trim();
@@ -591,7 +597,7 @@ public sealed class RcptDes
             .Select(e =>
             {
                 e.Kind = PageSetup.NormalizeChoice(e.Kind,
-                    new[] { "AutoText", "Text", "Line", "Items", "Summary", "Payments" }, "Text");
+                    PageSetup.ReceiptElementKinds, "Text");
                 e.VariableKey = (e.VariableKey ?? string.Empty).Trim();
                 if (e.Kind == "AutoText" && !RcptVars.IsKnown(e.VariableKey))
                     e.Kind = "Text";
@@ -633,7 +639,7 @@ public sealed class RcptDes
             using var doc = JsonDocument.Parse(json);
             if (doc.RootElement.ValueKind != JsonValueKind.Object)
                 return null;
-            if (!doc.RootElement.TryGetProperty("Elements", out _))
+            if (!doc.RootElement.TryGetProperty(nameof(Elements), out _))
             {
                 var setup = PageSetup.FromJson(json);
                 return setup is null ? null : new RcptDes { PageSetup = setup }.Normalized();

@@ -339,7 +339,7 @@ public sealed class PrnDesWin : BaseWin
         _elementsGrid.Columns.Add(new DataGridComboBoxColumn
         {
             Header = T("PrnDes.ElementKind"), Width = new DataGridLength(90),
-            ItemsSource = new[] { "AutoText", "Text", "Line", "Items", "Summary", "Payments" },
+            ItemsSource = PageSetup.ReceiptElementKinds,
             SelectedItemBinding = new Binding(nameof(RcptEl.Kind))
         });
         _elementsGrid.Columns.Add(new DataGridComboBoxColumn
@@ -516,7 +516,7 @@ public sealed class PrnDesWin : BaseWin
         if (_companyId == Guid.Empty)
             return null;
         var items = await DocDesignRepo.ListAsync(_companyId, PrnTgts.PosReceipt.Key);
-        var item = items.FirstOrDefault(i => i.IsDefault) ?? items.FirstOrDefault();
+        var item = items.FirstOrDefault(i => i.IsDefault) ?? (items.Count > 0 ? items[0] : null);
         if (item is null)
             return null;
         var payload = await DocDesignRepo.LoadPayloadAsync(item.DesignID);
