@@ -171,7 +171,7 @@ public sealed class WhWinT
             "ItemsSource=\"{Binding MaterialSuggestions, RelativeSource={RelativeSource AncestorType={x:Type Window}}}\"",
             cat);
         Assert.Equal(1, cat.Split("AncestorType={x:Type Window}").Length - 1);
-        Assert.Contains("<Grid Grid.Row=\"1\" Margin=\"0\">", cat);
+        Assert.Contains("<Grid Grid.Row=\"1\" Margin=\"0\" ClipToBounds=\"True\">", cat);
         Assert.Contains("SelectionUnit=\"FullRow\"", cat);
 
         // 2 MatGroup: tables tight to the window edge.
