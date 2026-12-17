@@ -201,6 +201,7 @@
     "MaterialFilter": "Article",
     "MaterialFilterHint": "Saisissez une partie du code ou du nom, ou utilisez la recherche pour sélectionner un article.",
     "MaterialGroupFilter": "Groupe d'articles",
+    "ClassFilter": "Classe",
     "StockStatusFilter": "État du stock",
     "StockStatus": {
       "InStock": "En stock",
@@ -2876,7 +2877,7 @@
     "INV-TRF-005": "Échec de la Comptabilisation du Transfert de Stock",
     "INV-MRG-001": "Déplacement d'Historique de Matière Invalide",
     "INV-MRG-002": "Contexte de Déplacement d'Historique de Matière Indisponible",
-    "INV-MRG-003": "Incompatibilité d'Unité d'Historique de Matière",
+    "INV-MRG-003": "Les premières unités des deux matières doivent correspondre exactement ; transfert refusé.",
     "INV-MRG-004": "Historique de Matière Introuvable",
     "INV-MRG-005": "Échec du Déplacement d'Historique de Matière",
     "INV-CNT-001": "Saisie d'Inventaire Invalide",

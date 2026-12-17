@@ -127,6 +127,15 @@ public abstract class RptBase : BaseWin
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
         => RptQuery.MaterialGroupChoices();
 
+    /// <summary>Choices for class (صنف) filters — classes only,
+    /// never items groups (owner 2026-12-18).</summary>
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadClassChoices()
+        => RptQuery.ClassChoices();
+
+    /// <summary>One-table reports (owner 2026-12-18 Shortage
+    /// List): no Analysis tab, the table is the whole window.</summary>
+    protected virtual bool HideAnalysisTab => false;
+
     // Sales filters (S2-R1): choices come from the company masters
     // through RptQuery by default; a window may override.
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCustomerChoices()
@@ -231,7 +240,7 @@ public abstract class RptBase : BaseWin
                 {
                     if (exAction is not ShouTech.Domain.AppError)
                         AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exAction, "RptBase.ExtraAction");
-                    ShowError("Report.LoadFailed");
+                    ShowError("Report.LoadFailed", exAction);
                 }
                 finally { extra.IsEnabled = true; }
             };
@@ -438,6 +447,7 @@ public abstract class RptBase : BaseWin
                 RptFltKind.Choice => BuildCombo(flt.Choices, localizeItems: true),
                 RptFltKind.Warehouse => BuildCombo(LoadWarehouseChoices()),
                 RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
+                RptFltKind.MaterialClass => BuildCombo(LoadClassChoices()),
                 RptFltKind.Customer => BuildCombo(LoadCustomerChoices()),
                 RptFltKind.Supplier => BuildCombo(LoadSupplierChoices()),
                 RptFltKind.Rep => BuildCombo(LoadRepChoices()),
@@ -672,7 +682,7 @@ public abstract class RptBase : BaseWin
             // failures that arrive unreported, so one failure = one log.
             if (exL366 is not ShouTech.Domain.AppError)
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL366, "RptBase.RefreshAsync");
-            ShowError("Report.LoadFailed");
+            ShowError("Report.LoadFailed", exL366);
         }
         finally
         {
@@ -684,7 +694,7 @@ public abstract class RptBase : BaseWin
     /// grid shows, with the visible columns as its fields.</summary>
     private void BindAnalysis()
     {
-        _analysisTab.Visibility = AppHost.Permissions.Has(
+        _analysisTab.Visibility = !HideAnalysisTab && AppHost.Permissions.Has(
             PermCat.Reporting.AnalysisView)
             ? Visibility.Visible : Visibility.Collapsed;
         if (_data is null || _def is null)

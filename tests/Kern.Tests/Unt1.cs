@@ -829,10 +829,10 @@ namespace Kern.Tests
                 {
                     connection.Open();
                     Execute(connection, """
-                        INSERT INTO materials (company_id, code, name, default_unit)
+                        INSERT INTO materials (company_id, code, name, default_unit, unit1)
                         VALUES
-                          ('TEST-MERGE', 'SRC', 'Source name', 'kg'),
-                          ('TEST-MERGE', 'DST', 'Target name', 'kg');
+                          ('TEST-MERGE', 'SRC', 'Source name', 'kg', 'كغ'),
+                          ('TEST-MERGE', 'DST', 'Target name', 'kg', 'كيلوغرام');
                         INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date)
                         VALUES ('TEST-MERGE', 'SAL', 'S-1', '2024-01-02');
                         INSERT INTO purchase_documents (company_id, doc_kind, doc_no, doc_date)
@@ -865,7 +865,9 @@ namespace Kern.Tests
                 using (var connection = new SqliteConnection($"Data Source={databasePath}"))
                 {
                     connection.Open();
-                    Execute(connection, "UPDATE materials SET default_unit='box' WHERE material_id=2;");
+                    // First units كغ vs كيلوغرام: exact-match rule
+                    // refuses even though the meaning is the same.
+                    Execute(connection, "UPDATE materials SET unit1='كيلوغرام' WHERE material_id=2;");
                 }
                 var unitError = Assert.Throws<StkPost.MaterialHistoryMoveException>(
                     () => StkPost.MoveMaterialHistory(1, 2));
@@ -875,7 +877,7 @@ namespace Kern.Tests
                     connection.Open();
                     Assert.Equal(1L, ScalarLong(connection,
                         "SELECT COUNT(1) FROM sales_document_lines WHERE material_id=1;"));
-                    Execute(connection, "UPDATE materials SET default_unit='kg' WHERE material_id=2;");
+                    Execute(connection, "UPDATE materials SET unit1='كغ' WHERE material_id=2;");
                 }
 
                 var result = StkPost.MoveMaterialHistory(1, 2);

@@ -480,4 +480,49 @@ public sealed class MatCardT
         var code = Read("app", "Views", "BaseWin.cs");
         Assert.Contains("BtnNew -> New", code, StringComparison.Ordinal);
     }
+    [Fact]
+    public void ReportQueriesUseLiveMaterialNameColumns()
+    {
+        // Owner 2026-12-18: End of Period Stock failed to load —
+        // query referenced materials.name_ar/name_en, dropped from
+        // the fresh schema (name/short_name only).
+        foreach (var f in new[] { "Rpt.cs", "Inventory.cs" })
+        {
+            var code = Read("app", "SvcApp", f);
+            Assert.DoesNotContain("m.name_ar", code, StringComparison.Ordinal);
+            Assert.DoesNotContain("m.name_en", code, StringComparison.Ordinal);
+        }
+        var rptBase = Read("app", "Views", "RptBase.cs");
+        Assert.Contains("ShowError(\"Report.LoadFailed\", ex", rptBase, StringComparison.Ordinal);
+    }
+    [Fact]
+    public void PrintBarcodeWindowIsTableOnly()
+    {
+        // Owner 2026-12-18: whole window is the table — no header
+        // fields, no preview; first column searches material names.
+        var code = Read("app", "Views", "BarWin.cs");
+        Assert.DoesNotContain("splitGrid", code, StringComparison.Ordinal);
+        Assert.DoesNotContain("previewContainer", code, StringComparison.Ordinal);
+        Assert.Contains("root.Children.Add(_scheduleGrid)", code, StringComparison.Ordinal);
+        Assert.Contains("IsTextSearchEnabled", code, StringComparison.Ordinal);
+    }
+    [Fact]
+    public void ShortageListClassAndDatesNoTabs()
+    {
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        Assert.Contains("RptFltKind.MaterialClass", win, StringComparison.Ordinal);
+        Assert.Contains("HideAnalysisTab => true", win, StringComparison.Ordinal);
+        var q = Read("app", "SvcApp", "Rpt.cs");
+        Assert.Contains("kind = 'class'", q, StringComparison.Ordinal);
+        Assert.Contains("m.class_code", q, StringComparison.Ordinal);
+    }
+    [Fact]
+    public void OkCancelDialogsGetNoSixButtonBar()
+    {
+        var code = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("OK/Cancel dialogs", code, StringComparison.Ordinal);
+        var whs = Read("app", "Views", "WhsWin.xaml.cs");
+        Assert.Contains("MaterialHistoryMoveWin", whs, StringComparison.Ordinal);
+        Assert.Contains("ButtonMinimumExempt => true", whs, StringComparison.Ordinal);
+    }
 }

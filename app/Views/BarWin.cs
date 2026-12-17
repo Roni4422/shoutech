@@ -64,7 +64,8 @@ public sealed class BarWin : BaseWin
         public string Size { get => _size; set { _size = value; Raise(nameof(Size)); } }
         private string _barcode = string.Empty;
         public string Barcode { get => _barcode; set { _barcode = value; Raise(nameof(Barcode)); } }
-        public string Price { get; set; } = string.Empty;
+        private string _price = string.Empty;
+        public string Price { get => _price; set { _price = value; Raise(nameof(Price)); } }
         private List<string> _units = new();
         public List<string> Units { get => _units; set { _units = value; Raise(nameof(Units)); } }
         private List<string> _colors = new();
@@ -141,20 +142,20 @@ public sealed class BarWin : BaseWin
         _btnPrint.Click += (_, _) => PrintCopies();
         _btnGen.Click += (_, _) =>
         {
-            // A random but VALID EAN-13 — the checksum digit is computed,
-            // so the generated value is genuinely scannable.
-            _txtBarcode.Text = Code128.BuildEan13(
-                "628",
-                new Random().Next(100000, 999999));
-            UpdatePreview();
+            _schedule.Clear();
+            _schedule.Add(new PrintRow());
+            _scheduleGrid.SelectedItem = _schedule[0];
+            _scheduleGrid.CurrentCell = new DataGridCellInfo(
+                _schedule[0], _scheduleGrid.Columns[0]);
+            _scheduleGrid.Focus();
+            _scheduleGrid.BeginEdit();
         };
 
-        toolbar.Children.Add(_btnPick);
+        // Table-only window (owner 2026-12-18): no header fields,
+        // no preview image — the whole window is the table, with
+        // the main buttons at the bottom.
         toolbar.Children.Add(_btnGen);
-        toolbar.Children.Add(_btnSave);
         toolbar.Children.Add(_btnPrint);
-        toolbar.Children.Add(_btnAddSchedule);
-        _btnAddSchedule.Click += (_, _) => AddToSchedule();
         toolbar.Children.Add(_btnClose);
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
@@ -175,20 +176,31 @@ public sealed class BarWin : BaseWin
         _scheduleGrid.CanUserAddRows = false;
         _scheduleGrid.CanUserDeleteRows = true;
         _scheduleGrid.IsReadOnly = false;
-        _scheduleGrid.Height = 176;
         _scheduleGrid.Margin = new Thickness(0, 8, 0, 0);
         _scheduleGrid.ItemsSource = _schedule;
         _scheduleGrid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         _scheduleGrid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
         _scheduleGrid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
-        _scheduleGrid.Columns.Add(new DataGridTextColumn
+        // First column IS the search field (owner 2026-12-18):
+        // typing part of a material name searches live in the
+        // dropdown; choosing fills unit/barcode/price/data.
+        var nameColumn = new DataGridComboBoxColumn
         {
             Header = T("MatCard.Name"),
-            Binding = new System.Windows.Data.Binding(nameof(PrintRow.Name))
-            { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged },
             Width = new DataGridLength(1, DataGridLengthUnitType.Star),
-            MinWidth = 170
-        });
+            MinWidth = 200,
+            TextBinding = new System.Windows.Data.Binding(nameof(PrintRow.Name))
+            { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged }
+        };
+        var nameStyle = new Style(typeof(ComboBox));
+        nameStyle.Setters.Add(new Setter(ComboBox.IsEditableProperty, true));
+        nameStyle.Setters.Add(new Setter(ComboBox.IsTextSearchEnabledProperty, true));
+        nameStyle.Setters.Add(new Setter(ComboBox.ItemsSourceProperty,
+            Materials().Select(m => m.Name).Where(n => !string.IsNullOrWhiteSpace(n))
+                .Distinct().OrderBy(n => n).ToList()));
+        nameColumn.EditingElementStyle = nameStyle;
+        nameColumn.ElementStyle = nameStyle;
+        _scheduleGrid.Columns.Add(nameColumn);
         _scheduleGrid.Columns.Add(ComboColumn("Invoice.Col.Unit",
             nameof(PrintRow.Unit), nameof(PrintRow.Units), 110));
         _scheduleGrid.Columns.Add(new DataGridTextColumn
@@ -201,6 +213,13 @@ public sealed class BarWin : BaseWin
             nameof(PrintRow.Color), nameof(PrintRow.Colors), 110));
         _scheduleGrid.Columns.Add(ComboColumn("MatCard.SizeSpec",
             nameof(PrintRow.Size), nameof(PrintRow.Sizes), 120));
+        _scheduleGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = T("Invoice.Col.SalePrice"),
+            Binding = new System.Windows.Data.Binding(nameof(PrintRow.Price))
+            { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged },
+            Width = 90
+        });
         _scheduleGrid.Columns.Add(ComboColumn("Inventory.Barcode",
             nameof(PrintRow.Barcode), nameof(PrintRow.Barcodes), 160));
         // Single click on unit/color/size/barcode opens that
@@ -215,116 +234,8 @@ public sealed class BarWin : BaseWin
                 SyncFormFromRow(row);
         };
         _schedule.Add(new PrintRow());
-        DockPanel.SetDock(_scheduleGrid, Dock.Bottom);
+
         root.Children.Add(_scheduleGrid);
-
-        // 2. Main split layout
-        var splitGrid = new Grid();
-        // Step 12 screen-fit: star-proportioned split (was a fixed
-        // 380-DIP form column that left the 240-DIP preview card no room
-        // at the 660-wide minimum); the form scrolls (below).
-        splitGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star), MinWidth = 250 });
-        splitGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
-        splitGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        // Left panel = a one-pair form grid: side labels, fields stretch to
-        // the panel width, edges aligned down the whole panel (Phenix rule).
-        var formPanel = CreateFormGrid(1);
-        formPanel.Margin = new Thickness(2);
-        AddFormField(formPanel, 0, 0, "Invoice.Col.Code", _txtItemCode);
-        AddFormField(formPanel, 1, 0, "BarcodeTool.Type", _cbType);
-        AddFormField(formPanel, 2, 0, "Invoice.Col.Description", _txtItemName);
-        AddFormField(formPanel, 3, 0, "BarcodeTool.Value", _txtBarcode);
-        AddFormField(formPanel, 4, 0, "Invoice.Col.SalePrice", _txtPrice);
-        AddFormElement(formPanel, 5, 0, _chkIncludeName);
-        AddFormElement(formPanel, 6, 0, _chkIncludePrice);
-        AddFormField(formPanel, 7, 0, "BarcodeTool.Copies", _txtCopies);
-
-        // Enter in the material code/name field searches/opens
-        // the material search (owner directive 2026-12-16).
-        foreach (var field in new[] { _txtItemCode, _txtItemName })
-            field.PreviewKeyDown += (_, e) =>
-            {
-                if (e.Key != System.Windows.Input.Key.Enter) return;
-                e.Handled = true;
-                PickMaterial();
-            };
-        _txtItemName.TextChanged += (_, _) => UpdatePreview();
-        _txtBarcode.TextChanged += (_, _) => UpdatePreview();
-        _txtPrice.TextChanged += (_, _) => UpdatePreview();
-        _chkIncludeName.Checked += (_, _) => UpdatePreview();
-        _chkIncludeName.Unchecked += (_, _) => UpdatePreview();
-        _chkIncludePrice.Checked += (_, _) => UpdatePreview();
-        _chkIncludePrice.Unchecked += (_, _) => UpdatePreview();
-
-        var formScroll = new ScrollViewer { Content = formPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        Grid.SetColumn(formScroll, 0);
-        splitGrid.Children.Add(formScroll);
-
-        // Right Preview Container
-        var previewContainer = new Border
-        {
-            Padding = new Thickness(16),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8)
-        };
-        previewContainer.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
-        previewContainer.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-
-        var previewStack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var previewLabel = new TextBlock
-        {
-            Text = T("BarcodeTool.Preview"),
-            Tag = "BarcodeTool.Preview",
-            Margin = new Thickness(0, 0, 0, 10),
-            FontWeight = FontWeights.SemiBold,
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
-        previewStack.Children.Add(previewLabel);
-
-        _previewCard.Width = 240;
-        _previewCard.Height = 150;
-        _previewCard.Background = Brushes.White;
-        _previewCard.SetResourceReference(Border.BorderBrushProperty, "BorderStrongBrush");
-        _previewCard.BorderThickness = new Thickness(1.5);
-        _previewCard.CornerRadius = new CornerRadius(5);
-        _previewCard.Padding = new Thickness(10);
-
-        var cardContent = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-
-        _prevName.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(13);
-        _prevName.FontWeight = FontWeights.Bold;
-        _prevName.Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("TextPrimary", "#202124");
-        _prevName.HorizontalAlignment = HorizontalAlignment.Center;
-        _prevName.Margin = new Thickness(0, 0, 0, 4);
-        cardContent.Children.Add(_prevName);
-
-        _prevPrice.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(14);
-        _prevPrice.FontWeight = FontWeights.Bold;
-        _prevPrice.SetResourceReference(TextBlock.ForegroundProperty, "InfoBrush");
-        _prevPrice.HorizontalAlignment = HorizontalAlignment.Center;
-        _prevPrice.Margin = new Thickness(0, 0, 0, 6);
-        cardContent.Children.Add(_prevPrice);
-
-        _prevBarcodeBars.Orientation = Orientation.Horizontal;
-        _prevBarcodeBars.HorizontalAlignment = HorizontalAlignment.Center;
-        _prevBarcodeBars.Margin = new Thickness(0, 0, 0, 4);
-        cardContent.Children.Add(_prevBarcodeBars);
-
-        _prevCode.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11);
-        _prevCode.FontFamily = ShouTech.App.Services.VisuId.ResolveFontFamily("MonospaceFontFamily", "Consolas");
-        _prevCode.Foreground = ShouTech.App.Services.VisuId.ResolveBrushResource("TextPrimary", "#202124");
-        _prevCode.HorizontalAlignment = HorizontalAlignment.Center;
-        cardContent.Children.Add(_prevCode);
-
-        _previewCard.Child = cardContent;
-        previewStack.Children.Add(_previewCard);
-
-        previewContainer.Child = previewStack;
-        Grid.SetColumn(previewContainer, 2);
-        splitGrid.Children.Add(previewContainer);
-
-        root.Children.Add(splitGrid);
         Content = root;
     }
 
@@ -689,7 +600,7 @@ public sealed class BarWin : BaseWin
         var cell = CellFrom(e.OriginalSource);
         if (cell == null || cell.IsEditing) return;
         var columnIndex = _scheduleGrid.Columns.IndexOf(cell.Column);
-        if (columnIndex is not (1 or 3 or 4 or 5)) return;
+        if (columnIndex is not (1 or 3 or 4 or 6)) return;
         if (cell.DataContext is not PrintRow row) return;
         e.Handled = true;
         if (row.MaterialId == null)
@@ -718,7 +629,7 @@ public sealed class BarWin : BaseWin
             _scheduleGrid.CancelEdit();
             SearchRowMaterial(row, query);
         }
-        else if (columnIndex is 1 or 3 or 4 or 5
+        else if (columnIndex is 1 or 3 or 4 or 6
                  && Keyboard.FocusedElement is not ComboBox { IsDropDownOpen: true })
         {
             e.Handled = true;
@@ -747,13 +658,7 @@ public sealed class BarWin : BaseWin
                     // Typed exact barcode/code or unique name fills
                     // the row without needing Enter.
                     if (text.Length > 0 && row.MaterialId == null)
-                    {
-                        var before = row.MaterialId;
-                        var match = Materials().FirstOrDefault(m =>
-                            string.Equals(m.Code, text, StringComparison.OrdinalIgnoreCase)
-                            || AnyBarcode(m, text));
-                        if (match != null && before == null) FillRow(row, match);
-                    }
+                        SearchRowMaterial(row, text);
                     break;
                 case 1:
                     row.Unit = text;
@@ -775,7 +680,7 @@ public sealed class BarWin : BaseWin
                     if (columnIndex == 3) row.Color = text; else row.Size = text;
                     SwitchVariant(row);
                     break;
-                case 5:
+                case 6:
                     row.Barcode = text;
                     if (row.MaterialId != null
                         && Materials().FirstOrDefault(m => m.Id == row.MaterialId)
@@ -916,7 +821,8 @@ public sealed class BarWin : BaseWin
         string[] headerKeys =
         {
             "MatCard.Name", "Invoice.Col.Unit", "BarcodeTool.Count",
-            "MatCard.Color", "MatCard.SizeSpec", "Inventory.Barcode"
+            "MatCard.Color", "MatCard.SizeSpec", "Invoice.Col.SalePrice",
+            "Inventory.Barcode"
         };
         for (var i = 0; i < headerKeys.Length && i < _scheduleGrid.Columns.Count; i++)
             _scheduleGrid.Columns[i].Header = T(headerKeys[i]);

@@ -900,50 +900,46 @@ public sealed class ShortListWin : RptBase
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 120 },
             new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 120 },
             new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 240 },
+            new() { Key = "ClassName", HeaderTextKey = "Reports.Col.Class", Type = RptColType.Text, Width = 130 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
             new() { Key = "OnHand", HeaderTextKey = "Reports.Col.OnHand", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
             new() { Key = "MinQty", HeaderTextKey = "Reports.Col.MinQty", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
             new() { Key = "Needed", HeaderTextKey = "Inventory.ShortageNeeded", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
+            new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
+            new() { Key = "QtyOut", HeaderTextKey = "Reports.Col.QtyOut", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "NeededValue", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120, Format = "N2" },
         },
+        // Owner design 2026-12-18: material, CLASS (صنف — not
+        // items group), from date, to date, warehouse.
         Filters = new RptFlt[]
         {
-            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
-            new() { Key = "Group", LabelTextKey = "Inventory.MaterialGroupFilter", Kind = RptFltKind.MaterialGroup },
+            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.MaterialClass },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
         }
     };
 
     protected override IReadOnlyList<KeyValuePair<string, string>> LoadWarehouseChoices()
         => RptQuery.WarehouseChoices();
 
-    protected override IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
-    {
-        var choices = new List<KeyValuePair<string, string>>
-        {
-            new("", T("Reports.Filter.All"))
-        };
-        choices.AddRange(MatRepo.LoadItemsGroups()
-            .Where(group => !group.IsDeleted)
-            .Select(group => new KeyValuePair<string, string>(
-                group.Code,
-                string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-                    ? group.Name
-                    : string.IsNullOrWhiteSpace(group.NameEn) ? group.Name : group.NameEn)));
-        return choices;
-    }
+    // One table, no tabs (owner 2026-12-18).
+    protected override bool HideAnalysisTab => true;
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var wh = filters.GetString("Warehouse");
         var material = filters.GetString("Material");
-        var group = filters.GetString("Group");
+        var classCode = filters.GetString("Class");
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", DateTime.Today);
 
         // Shortages come from the dedicated query: available quantity
         // only (reserved stock is not available), including materials
         // with a minimum but no balance row.
-        var raw = await RptQuery.ShortagesAsync(wh, material, group, ct);
+        var raw = await RptQuery.ShortagesAsync(wh, material, classCode, ct, from, to);
 
         // Needed quantity comes from the one replenishment evaluator
         // (effective level, max target, EOQ, lot/multiple rounding),
@@ -967,6 +963,9 @@ public sealed class ShortListWin : RptBase
                     ["Warehouse"] = r.GetValueOrDefault("Warehouse"),
                     ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
                     ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+                    ["ClassName"] = r.GetValueOrDefault("ClassName"),
+                    ["QtyIn"] = ToDec(r.GetValueOrDefault("QtyIn")),
+                    ["QtyOut"] = ToDec(r.GetValueOrDefault("QtyOut")),
                     ["Unit"] = r.GetValueOrDefault("Unit"),
                     ["OnHand"] = onHand,
                     ["MinQty"] = result.EffectiveLevel,
