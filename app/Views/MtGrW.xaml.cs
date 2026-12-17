@@ -308,6 +308,8 @@ public partial class MatGroupWin : BaseWin
     {
         if (_saving)
             return;
+        if (!AppHost.Permissions.Require(PermCat.Sales.PromotionManage, "SALES"))
+            return;
         var group = GridGroups.SelectedItem as GroupOption;
         var groupName = LangDirSv.WesternDigits((TxtGroupName.Text ?? string.Empty).Trim());
         if (string.IsNullOrWhiteSpace(groupName))
@@ -357,8 +359,7 @@ public partial class MatGroupWin : BaseWin
                 }
             }
             MatGroupRepo.SaveMembers(groupId, _rows.Where(row => row.IsAssigned).Select(row => row.Id));
-            if (AppHost.Permissions.Has(PermCat.Sales.PromotionManage))
-                SavePromotion(groupId);
+            SavePromotion(groupId);
             _isNewGroup = false;
             ReloadGroups(groupId);
             _isDirty = false;
