@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "01fc87eeacac7b2fb17317bb3f8c521af2155882",
+  "generated_from_commit": "b9c757fd19df283c273ffe9253b5e03cd4d45518",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 524,

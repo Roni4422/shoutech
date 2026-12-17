@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "01fc87eeacac7b2fb17317bb3f8c521af2155882",
+  "generated_from_commit": "b9c757fd19df283c273ffe9253b5e03cd4d45518",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/InfoSvc.cs",
-      "bytes": 50624,
-      "lines": 1050,
-      "sha256": "5e7f3cf9f8c6bdd653eb00ed99a4e1a649dacc9997417db626f5ca213c03a55d",
-      "git_blob": "8d88e2629cabfdb76ecf01cf431be46449927b39",
+      "bytes": 51012,
+      "lines": 1055,
+      "sha256": "ac0b5dc558025e8ec5423f8bddbd9c2d7e16e2d9cbcf3f1ab703be7795b24ac0",
+      "git_blob": "ab042c105fad033fa640d2271c766d5fbafeab16",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Entity kinds the global Information Window can describe."
@@ -4445,10 +4445,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 746817,
-      "lines": 17415,
-      "sha256": "4f29533650acfd78d54989ca0bf00c1561c1d3e3d6589255674a9c7a68c3507a",
-      "git_blob": "6ee9946b9852fada6f3b6fc5c391fe807c2ed1ed",
+      "bytes": 749581,
+      "lines": 17497,
+      "sha256": "69f465689999e17c786ae18cbc5a890810cc77c4f3b5b2f8fab9123af87f81ca",
+      "git_blob": "1b4f0e156cff9e360c0582c7676a5db1f3d4ddd4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4457,18 +4457,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "8184cb945f7850286d1881d1cb7752b199f353c5d88bd56e0179fae3b690fac4",
-      "git_blob": "391c2f6d7e523e6f87b516acb3439586f1eb3622",
+      "sha256": "c14b7ae6567de1651801d10da542075c672da4a1906dfe2870307ce46a9ee144",
+      "git_blob": "0694ef4678c66dfa6ede0c104d375cba7e101682",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 256571,
+      "bytes": 256572,
       "lines": 1005,
-      "sha256": "ebad6f6fb0a6c4bab93bbb8d891ec55e46a53b15d5eee221fe260a45febb7cdc",
-      "git_blob": "b0c73814125dca6072f36470c86eb06c4774cfda",
+      "sha256": "905ab2eeb6dda12a94ad5ce12837f54e6eef145c27e98f918ee00a134be1ae9d",
+      "git_blob": "08d80e6f3775f2b545b95c2f42dbc01181a9fc30",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 406632,
       "lines": 13214,
-      "sha256": "cb1c90daabb7b006f9be2601a4d8bd8676cac0a7480aecd2c14ecf38ceec769a",
-      "git_blob": "69facbd2ee163dea24f57e90694d87bcd8b75c64",
+      "sha256": "7dbe4d1a7a6ebc9b2e412c5a11064ea7be19f0f4e8f93921b58817ceace2fbfe",
+      "git_blob": "9df56dc2120f0e88f7f385df10731932ebda86c6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
