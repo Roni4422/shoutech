@@ -378,8 +378,15 @@ public sealed class PosCheckoutWin : BaseWin
         ChangeDue = change;
         _change.Text = $"{T("POS.Change")}: {change:N2} {_doc.CurrencyCode}";
         foreach (var method in _methods)
-            if (_methodDisplays.TryGetValue(method.Code, out var display))
-                display.Text = CompanyNumberFormat.FormatMoney(Parse(_methodAmounts[method.Code]), CultureInfo.CurrentCulture);
+        {
+            if (!_methodDisplays.TryGetValue(method.Code, out var display)) continue;
+            var amount = Parse(_methodAmounts[method.Code]);
+            var commission = PosPaymentMethodMath.CommissionFor(method, amount);
+            var net = amount - commission;
+            display.Text = commission > 0m
+                ? $"{CompanyNumberFormat.FormatMoney(amount, CultureInfo.CurrentCulture)}\n{T("POS.Commission")}: {CompanyNumberFormat.FormatMoney(commission, CultureInfo.CurrentCulture)} · {T("POS.NetSettlement")}: {CompanyNumberFormat.FormatMoney(net, CultureInfo.CurrentCulture)}"
+                : CompanyNumberFormat.FormatMoney(amount, CultureInfo.CurrentCulture);
+        }
         var remaining = _doc.GrandTotal - applied;
         _remaining.Text = remaining == 0m
             ? T("POS.TendersBalanced")
