@@ -2374,7 +2374,7 @@
     "GeneralSpecs": "مواصفات عامة",
     "Image": "صورة الصنف",
     "PickImage": "اختيار صورة…",
-    "ClearImage": "إزالة الصورة",
+    "ClearImage": "حذف الصورة",
     "TreeTitle": "شجرة الأصناف",
     "SearchTooltip": "بحث بالكود أو الاسم — اضغط Enter",
     "Refresh": "تحديث",
@@ -2430,7 +2430,8 @@
     "ClassMaterialsTitle": "المواد في الصنف المحدد",
     "ColClassCode": "رمز الصنف",
     "ClassPromotions": "العروض",
-    "SaveClassBeforeOffers": "احفظ بطاقة الصنف قبل تعريف عروضها."
+    "SaveClassBeforeOffers": "احفظ بطاقة الصنف قبل تعريف عروضها.",
+    "ClassesDirectory": "دليل الأصناف"
   },
   "WhsWin": {
     "Title": "بطاقة المستودع",

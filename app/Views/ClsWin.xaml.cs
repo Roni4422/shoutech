@@ -512,8 +512,6 @@ namespace ShouTech.App.Views
                 AttachChildren(node, child.Code, byCode, selectId, ref toSelect);
             }
 
-            foreach (var material in MaterialsOf(parentCode))
-                parentNode.Items.Add(CreateMaterialNode(material));
         }
 
         private IEnumerable<MatRepo.ClsMatRec> MaterialsOf(string classCode)
@@ -607,9 +605,6 @@ namespace ShouTech.App.Views
                 }
                 _materialRows.Add(new ClsMatRow());
             }
-            DgMaterials.ItemsSource = _materialRows;
-            TxtMaterialsCount.Text = _materialRows.Count(r => r.MaterialId.HasValue)
-                .ToString(CultureInfo.InvariantCulture);
         }
 
         private void MaterialPicker_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -677,7 +672,6 @@ namespace ShouTech.App.Views
                 MatGroupRepo.SaveMembers(_current.Id, ids);
                 if (_materialRows.All(r => r.MaterialId.HasValue))
                     _materialRows.Add(new ClsMatRow());
-                TxtMaterialsCount.Text = _materialRows.Count(r => r.MaterialId.HasValue).ToString(CultureInfo.InvariantCulture);
             }
             catch (Exception ex)
             {
@@ -955,8 +949,7 @@ namespace ShouTech.App.Views
                 if (TxtNameEn != null) TxtNameEn.IsEnabled = enabled && _repoAvailable;
                 if (CmbWarehouse != null) CmbWarehouse.IsEnabled = enabled && _repoAvailable;
                 if (TxtSpecs != null) TxtSpecs.IsEnabled = enabled && _repoAvailable;
-                if (BtnPickImage != null) BtnPickImage.IsEnabled = enabled && _repoAvailable;
-                if (BtnClearImage != null) BtnClearImage.IsEnabled = enabled && _repoAvailable;
+                    if (BtnClearImage != null) BtnClearImage.IsEnabled = enabled && _repoAvailable;
             }
             catch (Exception exL563)
             {
@@ -1018,7 +1011,7 @@ namespace ShouTech.App.Views
         // ================================================================
         //  Image
         // ================================================================
-        private void PickImage_Click(object sender, RoutedEventArgs e)
+        private void PickImage_Click(object sender, MouseButtonEventArgs e)
         {
             try
             {

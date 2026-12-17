@@ -209,7 +209,7 @@
     "GeneralSpecs": "General Specifications",
     "Image": "Class Image",
     "PickImage": "Choose Image…",
-    "ClearImage": "Remove Image",
+    "ClearImage": "Delete Image",
     "TreeTitle": "Class Tree",
     "SearchTooltip": "Search by code or name — press Enter",
     "Refresh": "Refresh",
@@ -265,7 +265,8 @@
     "ClassMaterialsTitle": "Materials in Selected Class",
     "ColClassCode": "Class Code",
     "ClassPromotions": "Promotions",
-    "SaveClassBeforeOffers": "Save the class card before defining its promotions."
+    "SaveClassBeforeOffers": "Save the class card before defining its promotions.",
+    "ClassesDirectory": "Classes Directory"
   },
   "Common": {
     "Close": "Close",

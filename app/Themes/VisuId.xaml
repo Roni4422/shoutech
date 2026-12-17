@@ -2059,6 +2059,17 @@
     </Style>
 
 
+
+    <!-- Semantic button roles (owner 2026-12-17): button colors for
+         the whole project live in this central file only; windows
+         reference these styles/tokens, never literal colors. -->
+    <Style x:Key="PrimaryButtonStyle" TargetType="{x:Type Button}"
+           BasedOn="{StaticResource VisuAccentButtonStyle}"/>
+    <Style x:Key="DangerButtonStyle" TargetType="{x:Type Button}"
+           BasedOn="{StaticResource VisuDangerButtonStyle}"/>
+    <Style x:Key="NeutralButtonStyle" TargetType="{x:Type Button}"
+           BasedOn="{StaticResource VisuSecondaryButtonStyle}"/>
+
     <!-- =========================================================
          CARD
          ========================================================= -->

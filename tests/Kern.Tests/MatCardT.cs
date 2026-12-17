@@ -422,4 +422,22 @@ public sealed class MatCardT
             code, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ButtonColorsCentralAndClassCardRedesigned()
+    {
+        // Owner 2026-12-17: button colors central file only;
+        // Class Card two sections, no materials table, five buttons.
+        var theme = Read("app", "Themes", "VisuId.xaml");
+        Assert.Contains("PrimaryButtonStyle", theme, StringComparison.Ordinal);
+        Assert.Contains("DangerButtonStyle", theme, StringComparison.Ordinal);
+        Assert.Contains("NeutralButtonStyle", theme, StringComparison.Ordinal);
+        var cls = Read("app", "Views", "ClsWin.xaml");
+        Assert.DoesNotContain("DgMaterials", cls, StringComparison.Ordinal);
+        Assert.DoesNotContain("BtnPickImage", cls, StringComparison.Ordinal);
+        Assert.DoesNotContain("BtnRefresh", cls, StringComparison.Ordinal);
+        Assert.Contains("TreeClasses", cls, StringComparison.Ordinal);
+        Assert.Contains("MouseLeftButtonUp=\"PickImage_Click\"", cls, StringComparison.Ordinal);
+        foreach (var b in new[] { "BtnNew", "BtnEdit", "BtnDelete", "BtnSave", "BtnClose" })
+            Assert.Contains(b, cls, StringComparison.Ordinal);
+    }
 }
