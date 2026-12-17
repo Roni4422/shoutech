@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "05cc3f1eeefd0c9b8006e4bcafb902bb8e9e14cf",
+  "generated_from_commit": "1efde1fe3a9dd4f464c8671d078f68925f8c56bb",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 516,
+    "csharp_files": 518,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 613241,
+    "resolved_symbol_nodes": 613555,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1068,6 +1068,9 @@
       "src/Infra/QualityGate.cs",
       "src/Infra/StkVlE.cs",
       "src/Infra/UntEq.cs"
+    ],
+    "app/SvcApp/TaxEngine.cs": [
+      "app/SvcApp/GccPack.cs"
     ],
     "app/SvcApp/TaxSvc.cs": [
       "app/SvcApp/AppHost.cs",
@@ -4119,6 +4122,10 @@
     "tests/Kern.Tests/FinStmtT.cs": [
       "app/SvcApp/Rpt.cs"
     ],
+    "tests/Kern.Tests/GccPackT.cs": [
+      "app/SvcApp/GccPack.cs",
+      "app/SvcApp/TaxEngine.cs"
+    ],
     "tests/Kern.Tests/GlPstT.cs": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
@@ -6547,6 +6554,10 @@
       "tools/FinT/Program.cs",
       "tools/Period/Program.cs"
     ],
+    "app/SvcApp/GccPack.cs": [
+      "app/SvcApp/TaxEngine.cs",
+      "tests/Kern.Tests/GccPackT.cs"
+    ],
     "app/SvcApp/GridEngine.cs": [
       "app/Views/BomWin.cs",
       "app/Views/ChqWin.cs",
@@ -7242,6 +7253,7 @@
       "app/Views/StpWiz.xaml.cs",
       "app/Views/TaxProgWin.cs",
       "app/Views/TaxSetupWin.cs",
+      "tests/Kern.Tests/GccPackT.cs",
       "tests/Kern.Tests/TaxEgT.cs"
     ],
     "app/SvcApp/TaxSvc.cs": [

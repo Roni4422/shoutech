@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "05cc3f1eeefd0c9b8006e4bcafb902bb8e9e14cf",
+  "generated_from_commit": "1efde1fe3a9dd4f464c8671d078f68925f8c56bb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -994,6 +994,16 @@
       "description": "Declares FinancialStatementAccountChoice, FinancialStatementLine, FinancialStatementAccountMapping, CashFlowAccountMapping and related implementation members"
     },
     {
+      "path": "app/SvcApp/GccPack.cs",
+      "bytes": 10341,
+      "lines": 173,
+      "sha256": "a1eb15f35c9af3d45f01308da5e5e0a01ca3684530737306d2dc218b138198bc",
+      "git_blob": "98ca8cad8b3078335b7065c319a70f20b162a8b4",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Declares GccCapabilityState, GccRegime, GccCountryPack, GccPackCatalog"
+    },
+    {
       "path": "app/SvcApp/GridEngine.cs",
       "bytes": 2383,
       "lines": 46,
@@ -1445,10 +1455,10 @@
     },
     {
       "path": "app/SvcApp/TaxEngine.cs",
-      "bytes": 28887,
-      "lines": 397,
-      "sha256": "39e4fb2ad07cb4c5398e7e54489bb09287e5fa15c24da6baf4642aea5e152868",
-      "git_blob": "08ff806e6019ae64da2c051e446b5f82cc4f4583",
+      "bytes": 29119,
+      "lines": 402,
+      "sha256": "1ca23e055d206f512cdff2eac056564658f3ba034b0315d409883b20d683e5b2",
+      "git_blob": "267a9006b57f6f04d143eda71575ed15a16686e6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Returns the jurisdiction's safe starter rules. These are baseline standard-rate rules only; they do not classify products or replace reduced-rate, exemption, place-of-supply, or filing rules. Jurisdictions without a single general indirect-"
@@ -4375,10 +4385,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 738166,
-      "lines": 17217,
-      "sha256": "c0c59953412a085ca0c028fc5424142a425377f0b957560d1c59ed68c885768c",
-      "git_blob": "13291580fd18f631eb38e29534d1d91ee921ac72",
+      "bytes": 738797,
+      "lines": 17231,
+      "sha256": "173fea05dd881dad341e963920b4324ca321e600727fc05098a5f3bfd337b6ac",
+      "git_blob": "8f258ed7e79ce5f8a8926eb8e48d1fa89bd7055c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4387,18 +4397,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "48c681bf3a22d0fbcc36a6eed7deeaf54ffef7ff6f49757301cd5cd59b2f7e8c",
-      "git_blob": "e8af8327bdbbd627baba732ca26f9654a51497c9",
+      "sha256": "bc1ca08a1424a5178170378086939c494cb5ecf013bc1f47b94092e19957e804",
+      "git_blob": "501a64c16cc827a7194f3bd39cd6d3c925d3a478",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 253067,
-      "lines": 986,
-      "sha256": "be8f0fa80b2ee1769624d673c25eb26e7982b45f2a2e7a789b5ebb9a63c0fdc7",
-      "git_blob": "abbaaa0f66fa1b21f970ed85670268b9cebcff46",
+      "bytes": 253297,
+      "lines": 987,
+      "sha256": "e453ef14f04509bdb3d0272d19e01ed92dd89fdbcbfd16444f74fa3406344a34",
+      "git_blob": "303908db2cc1f953cead27daaf5ca948a45cf0cd",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4407,8 +4417,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 404793,
       "lines": 13152,
-      "sha256": "fdf49e1015b776128ca7756ddba0dda22fe8060de9e4848742187b8a3f7fccd4",
-      "git_blob": "f16aa113246b8d78da76c68ccd17ba44b08fe21b",
+      "sha256": "eb48fc526648bd3b56298f5d0e932d9c8d60b055d68c6dd7697104253f0ced31",
+      "git_blob": "2dc26224e1262d605de0e8a07b84c18e5411c8dc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4472,6 +4482,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: GCC-Wide Regulatory Compliance Architecture"
+    },
+    {
+      "path": "docs/GccStatus.md",
+      "bytes": 3540,
+      "lines": 37,
+      "sha256": "9e487b71875941734e5d3786343fd7fe7346e2a4f24875fee758a464c4cdc250",
+      "git_blob": "e4b545385c8b7ac059042b8a3661602e24a52c21",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: GCC Compliance Implementation Status"
     },
     {
       "path": "docs/GRID_PROGRAM.md",
@@ -7344,6 +7364,16 @@
       "description": "Declares FinStmtT"
     },
     {
+      "path": "tests/Kern.Tests/GccPackT.cs",
+      "bytes": 1962,
+      "lines": 60,
+      "sha256": "3a1b14ffd5b8a5c6b391da1ae8c695f6856242ebcdf08fc4875945e48e5cfe7e",
+      "git_blob": "ed381b688872f5dbedd64cd5b4bcec50b59f3306",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares GccPackTests"
+    },
+    {
       "path": "tests/Kern.Tests/GlPstT.cs",
       "bytes": 44853,
       "lines": 882,
@@ -9810,6 +9840,7 @@
       "docs/FIX_PHASE_STEP1.md",
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
+      "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md",
       "docs/GRID_PROGRAM.md",
       "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
@@ -10698,6 +10729,7 @@
       "docs/FIX_PHASE_STEP1.md",
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
+      "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md",
       "docs/GRID_PROGRAM.md",
       "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
@@ -14834,6 +14866,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/MFG_OPS_STUDY.md"
+    ],
+    "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/GRID_PROGRAM.md": [
       "docs/FILE_DEPENDENCIES.json",
