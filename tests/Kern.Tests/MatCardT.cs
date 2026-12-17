@@ -170,8 +170,8 @@ public sealed class MatCardT
 
         // Form and table share the height as star rows; the table
         // keeps a minimum visible height and overflow is clipped.
-        Assert.Contains("<RowDefinition Height=\"1.15*\"/>", xaml, StringComparison.Ordinal);
-        Assert.Contains("<RowDefinition Height=\"*\" MinHeight=\"96\"/>", xaml, StringComparison.Ordinal);
+        Assert.Contains("TreeClasses", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("DgMaterials", xaml, StringComparison.Ordinal);
         Assert.Contains("ClipToBounds=\"True\"", xaml, StringComparison.Ordinal);
         Assert.Contains("<ScrollViewer VerticalScrollBarVisibility=\"Auto\"", xaml, StringComparison.Ordinal);
 
@@ -181,8 +181,8 @@ public sealed class MatCardT
             "ClsWin field styles must pin the central FieldHeight");
 
         // Headings and every grid column carry a localization key.
-        Assert.Contains("LocProps.Key=\"ClsWin.ClassDetailsTitle\"", xaml, StringComparison.Ordinal);
-        Assert.Contains("LocProps.Key=\"ClsWin.ClassMaterialsTitle\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("LocProps.Key=\"ClsWin.ClassesDirectory\"", xaml, StringComparison.Ordinal);
+        
         foreach (Match column in Regex.Matches(xaml,
                      "<DataGrid\\w*Column(?=[\\s>])[^>]*?(?:/>|>)", RegexOptions.Singleline))
         {
