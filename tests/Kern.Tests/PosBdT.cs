@@ -860,6 +860,18 @@ public class PosBuildTests
                 cmd.ExecuteNonQuery();
             }
             Exec($"INSERT INTO sales_reps (id, company_id, code, name_en) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP-1', 'Rania');");
+            // Taxed sale: enable the company tax system with its
+            // rule, as every other taxed fixture does.
+            Exec($"""
+                INSERT INTO company_tax_settings(company_code, country_code, tax_enabled, tax_scheme)
+                VALUES ('{CompanyCode}', 'SA', 1, 'VAT');
+                INSERT INTO company_tax_rules
+                    (company_code, country_code, tax_code, tax_name, tax_type, tax_treatment,
+                     rate, calculation_mode, is_recoverable, output_account_code, input_account_code,
+                     effective_from, is_default, is_active)
+                VALUES ('{CompanyCode}', 'SA', 'VAT15', 'Standard VAT', 'VAT', 'Standard',
+                        15, 'Exclusive', 1, '2205', '1205', '2026-01-01', 1, 1);
+                """);
             Exec($"""
                 INSERT INTO sco_commission_policies
                     (policy_id, company_id, policy_name, basis, rate_pct, rep_scope, rep_code, created_by)
@@ -1421,7 +1433,7 @@ public class PosBuildTests
         foreach (var (code, name) in new[]
         {
             ("131", "Cash"), ("132", "Bank"), ("1201", "Receivable"), ("1203", "Inventory"),
-            ("2201", "Payable"), ("2205", "Output VAT"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
+            ("1205", "Input VAT"), ("2201", "Payable"), ("2205", "Output VAT"), ("301", "Sales"), ("302", "Sales Returns"), ("401", "COGS"),
             ("402", "Purchases"), ("403", "Purchase Returns"),
             ("306", "Other Income"), ("518", "Miscellaneous Expenses"), ("1217", "POS Drawer Clearing")
         })
