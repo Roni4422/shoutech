@@ -55,6 +55,57 @@ public sealed class FamT
         }
     }
 
+
+    // Owner rule (2026-12-17): every non-report window, cards and
+    // table-less windows included, carries New/Edit/Delete/
+    // Preview/Save/Close; reports carry only Preview/Refresh/
+    // Print/Close with Refresh (icon + word) at the top inside
+    // the window, and Refresh re-queries so another user's
+    // operations appear.
+    [Fact]
+    public void MainButtonsGuaranteedCentrally()
+    {
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        Assert.Contains("EnsureMainButtons();", baseWin);
+        Assert.Contains(
+            "internal static readonly string[] MainButtonVerbs =\n        { \"New\", \"Edit\", \"Delete\", \"Preview\", \"Save\", \"Close\" };",
+            baseWin.Replace("\r\n", "\n"));
+        Assert.Contains("AttachTableGrid(grids[ordinal], ordinal)", baseWin);
+        var crm = File.ReadAllText(Path.Combine(root, "app", "Views", "CrmPlW.cs"));
+        Assert.Contains("AttachTableGrid(grid, 10 + _boardGrids.Count)", crm);
+    }
+
+    [Theory]
+    [InlineData("Add", "New")]
+    [InlineData("Open", "Edit")]
+    [InlineData("Remove", "Delete")]
+    [InlineData("Preview", "Preview")]
+    [InlineData("Post", "Save")]
+    [InlineData("Cancel", "Close")]
+    [InlineData("Print", "Print")]
+    [InlineData("Refresh", "Refresh")]
+    [InlineData("Approve", null)]
+    public void MainVerbSynonyms(string segment, string? expected)
+        => Assert.Equal(expected, BaseWin.MainVerbForSegment(segment));
+
+    [Fact]
+    public void ReportButtonsAndRefreshRequery()
+    {
+        var root = FindRepoRoot();
+        var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
+        Assert.Contains("protected override bool IsReportWindow => true;", rpt);
+        Assert.Contains("protected override bool HasTopRefresh => true;", rpt);
+        Assert.Contains("\"Common.Preview\", \"Common.Print\", \"Common.Close\"", rpt);
+        Assert.Contains("Grid.SetColumn(_refresh, 1);", rpt);
+        Assert.Contains("Segoe MDL2 Assets", rpt);
+        // Refresh always re-queries rows and filter choices.
+        Assert.Contains("_data = await LoadDataAsync(CollectFilters(), CancellationToken.None);", rpt);
+        Assert.Contains("filter choices are rebuilt from the", rpt);
+        var xpt = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "XptServ.cs"));
+        Assert.Contains("public static void Preview(Window owner, ExportModel model)", xpt);
+    }
+
     // Owner rule (2026-12-11): every card carries the serial
     // navigator/search-only number bar with a last+1 preview on a
     // new card, like the material/account/category/warehouse cards.

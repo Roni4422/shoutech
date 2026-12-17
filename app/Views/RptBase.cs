@@ -13,6 +13,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Input;
+using System.Windows.Automation;
 using ShouTech.App.Configuration;
 using ShouTech.App.Interaction;
 using ShouTech.App.Reporting;
@@ -42,10 +43,15 @@ public abstract class RptBase : BaseWin
     // from the entry windows they summarize.
     protected override string? ScheduleTintName => "Silver";
 
-    // Report family bottom bar: Refresh/Search/Print/Close always stay
-    // visible; Columns/Export (and any report extra) overflow first.
+    // Report family (owner rule 2026-12-17): only Preview /
+    // Refresh / Print / Close. Refresh (icon + word) sits at the
+    // top inside the window; Preview/Print/Close stay visible in
+    // the bottom bar; Columns/Export/Search and any report extra
+    // overflow into More.
+    protected override bool IsReportWindow => true;
+    protected override bool HasTopRefresh => true;
     protected override string[]? EssentialActionKeys => new[]
-        { "Common.Refresh", "Common.Search", "Common.Print", "Common.Close" };
+        { "Common.Preview", "Common.Print", "Common.Close" };
 
     private static readonly ConcurrentDictionary<string, CompositeFormat> StatusFormats = new(StringComparer.Ordinal);
     private readonly Grid _root = new();
@@ -58,6 +64,7 @@ public abstract class RptBase : BaseWin
     private readonly TextBlock _status = new();
     private readonly TextBlock _totals = new();
     private readonly Button _refresh = new();
+    private readonly Button _preview = new();
     private readonly Button _columns = new();
     private readonly Button _export = new();
     private readonly Button _print = new();
@@ -182,6 +189,10 @@ public abstract class RptBase : BaseWin
         FlowAlign.End(toolbar);
         _refresh.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _refresh.Click += async (_, _) => await RefreshAsync();
+        _preview.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+        _preview.Margin = new Thickness(8, 0, 0, 0);
+        _preview.Tag = "Common.Preview";
+        _preview.Click += OnPreviewClick;
         _columns.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _columns.Margin = new Thickness(8, 0, 0, 0);
         _columns.Click += OnColumnsClick;
@@ -205,7 +216,7 @@ public abstract class RptBase : BaseWin
         _export.Tag = "Common.Export";
         _print.Tag = "Common.Print";
         _refresh.IsDefault = true;
-        foreach (var button in new[] { _refresh, _columns, _export, _print, _search, _close })
+        foreach (var button in new[] { _refresh, _preview, _columns, _export, _print, _search, _close })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         foreach (var action in BuildExtraActions())
         {
@@ -233,7 +244,11 @@ public abstract class RptBase : BaseWin
         heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         Grid.SetColumn(_title, 0);
         heading.Children.Add(_title);
-        toolbar.Children.Add(_refresh);
+        // Refresh at the top inside the window (owner rule
+        // 2026-12-17): icon + the word Refresh inside the button.
+        Grid.SetColumn(_refresh, 1);
+        heading.Children.Add(_refresh);
+        toolbar.Children.Add(_preview);
         foreach (var (extra, _) in _extraButtons)
             toolbar.Children.Add(extra);
         toolbar.Children.Add(_columns);
@@ -623,7 +638,27 @@ public abstract class RptBase : BaseWin
             _def ??= BuildDefinition();
             if (_filterControls.Count == 0 && _def.Filters.Count > 0)
                 BuildFilters();
+            else if (_filterControls.Count > 0)
+            {
+                // Refresh re-queries everything (owner rule
+                // 2026-12-17): filter choices are rebuilt from the
+                // database too, so masters another user just added
+                // appear, with the current filter values preserved.
+                var values = _filterControls.ToDictionary(
+                    entry => entry.Key,
+                    entry => CaptureFilterValue(entry.Value),
+                    StringComparer.Ordinal);
+                BuildFilters();
+                foreach (var (key, value) in values)
+                {
+                    if (_filterControls.TryGetValue(key, out var control))
+                        RestoreFilterValue(control, value);
+                }
+            }
 
+            // Always a fresh database query, never the cached rows:
+            // operations another user posted since the last load
+            // appear on Refresh.
             _data = await LoadDataAsync(CollectFilters(), CancellationToken.None);
             ApplyColumnLayout();
             BindGrid();
@@ -1015,6 +1050,34 @@ public abstract class RptBase : BaseWin
         return string.Join("   ·   ", parts);
     }
 
+    private static StackPanel RefreshButtonContent()
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "\uE72C",
+            FontFamily = new FontFamily("Segoe MDL2 Assets"),
+            Margin = new Thickness(0, 0, 6, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = T("Common.Refresh"),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        return panel;
+    }
+
+    private void OnPreviewClick(object sender, RoutedEventArgs e)
+    {
+        if (_data == null || _data.Rows.Count == 0)
+        {
+            ShowInfo("Report.NoData");
+            return;
+        }
+        XptServ.Preview(this, BuildExportModel());
+    }
+
     private void OnPrintClick(object sender, RoutedEventArgs e)
     {
         if (_data == null || _data.Rows.Count == 0)
@@ -1035,7 +1098,9 @@ public abstract class RptBase : BaseWin
         _def ??= BuildDefinition();
         Title = $"{T(_def.TitleTextKey)} - {CurrentCompanyDisplay}";
         _title.Text = T(_def.TitleTextKey);
-        _refresh.Content = T("Common.Refresh");
+        _refresh.Content = RefreshButtonContent();
+        AutomationProperties.SetName(_refresh, T("Common.Refresh"));
+        _preview.Content = T("Common.Preview");
         _columns.Content = T("Common.Columns");
         _export.Content = T("Common.Export");
         _print.Content = T("Common.Print");

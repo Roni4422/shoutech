@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using Microsoft.Win32;
 using ShouTech.App.Reporting;
 
@@ -254,6 +255,78 @@ public static class XptServ
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "XptServ.Print");
+            MessageBox.Show(owner, ex.Message, model.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+
+    /// <summary>Print preview window for a report model: the same
+    /// paged rendering Print/PDF use, shown in a DocumentViewer
+    /// with Print and Close (owner Preview button, 2026-12-17).</summary>
+    public static void Preview(Window owner, ExportModel model)
+    {
+        try
+        {
+            model = WithEffectiveStyle(model);
+            var pageCount = PageCount(model);
+            var size = RptRend.PageSizeFor(model.Style);
+            var document = new FixedDocument();
+            for (var i = 0; i < pageCount; i++)
+            {
+                var page = new FixedPage { Width = size.Width, Height = size.Height };
+                var visual = RptRend.BuildPage(BuildPageModel(model, i, pageCount));
+                visual.Width = size.Width;
+                visual.Height = size.Height;
+                page.Children.Add(visual);
+                document.Pages.Add(new PageContent { Child = page });
+            }
+            var viewer = new DocumentViewer { Document = document };
+            var print = new Button
+            {
+                Content = model.Translate("Common.Print"),
+                MinWidth = 90,
+                Margin = new Thickness(8, 0, 0, 0),
+                Padding = new Thickness(14, 4, 14, 4)
+            };
+            var close = new Button
+            {
+                Content = model.Translate("Common.Close"),
+                MinWidth = 90,
+                Margin = new Thickness(8, 0, 0, 0),
+                Padding = new Thickness(14, 4, 14, 4),
+                IsCancel = true
+            };
+            var bar = new StackPanel { Orientation = Orientation.Horizontal };
+            bar.Children.Add(print);
+            bar.Children.Add(close);
+            var barHost = new Border
+            {
+                Child = bar,
+                Padding = new Thickness(8, 6, 8, 6)
+            };
+            var root = new Grid();
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(viewer, 0);
+            Grid.SetRow(barHost, 1);
+            root.Children.Add(viewer);
+            root.Children.Add(barHost);
+            var preview = new Window
+            {
+                Title = model.Title,
+                Owner = owner,
+                Width = Math.Min(1100, size.Width + 80),
+                Height = Math.Min(850, size.Height + 120),
+                FlowDirection = model.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+                Content = root
+            };
+            print.Click += (_, _) => Print(preview, model);
+            close.Click += (_, _) => preview.Close();
+            preview.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "XptServ.Preview");
             MessageBox.Show(owner, ex.Message, model.Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

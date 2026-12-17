@@ -252,6 +252,10 @@ public sealed class CrmPipelineWin : BaseWin
                 grid.Columns.Add(TextCol("Crm.Col.Weighted", nameof(CrmOpportunity.WeightedValue), 90));
                 grid.Columns.Add(TextCol("Crm.Col.CloseDate", nameof(CrmOpportunity.ExpectedCloseDate), 90));
                 grid.ItemsSource = column.Opportunities;
+                // Board grids are recreated on every refresh, after
+                // the central Loaded pass: attach the same table
+                // contract (search/layout/highlight) explicitly.
+                AttachTableGrid(grid, 10 + _boardGrids.Count);
                 _board.Children.Add(grid);
                 _boardGrids.Add((grid, column.Stage));
             }

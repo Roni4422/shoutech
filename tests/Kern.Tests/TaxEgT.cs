@@ -206,4 +206,81 @@ public sealed class TaxEngineTests
                 currencyPrecision: precision));
     }
 
+    [Theory]
+    [InlineData("SA", 15d, 375000d)]
+    [InlineData("AE", 5d, 375000d)]
+    [InlineData("BH", 10d, 37500d)]
+    [InlineData("OM", 5d, 38500d)]
+    public void GulfLawProfile_VatCountriesCarryRateAndThreshold(string code, double rate, double threshold)
+    {
+        Assert.True(GulfTaxLawCatalog.TryGet(code, out var law));
+        Assert.True(law.VatInForce);
+        Assert.Equal((decimal)rate, law.VatStandardRate);
+        Assert.Equal((decimal)threshold, law.VatMandatoryThreshold);
+        Assert.False(string.IsNullOrWhiteSpace(law.OfficialSources));
+        Assert.Equal(VatRegistrationObligation.Mandatory,
+            GulfTaxLawCatalog.RegistrationObligation(code, (decimal)threshold + 1m));
+    }
+
+    [Theory]
+    [InlineData("KW")]
+    [InlineData("QA")]
+    public void GulfLawProfile_NoVatCountriesChargeNoVat(string code)
+    {
+        Assert.True(GulfTaxLawCatalog.TryGet(code, out var law));
+        Assert.False(law.VatInForce);
+        Assert.Null(law.VatStandardRate);
+        Assert.Empty(TaxCountryPackCatalog.GetInitialRules(code));
+        Assert.Equal(VatRegistrationObligation.NoVatInForce,
+            GulfTaxLawCatalog.RegistrationObligation(code, 100000000m));
+    }
+
+    [Fact]
+    public void GulfLawCatalog_HasSixIndependentCountryPacks()
+    {
+        Assert.Equal(6, GulfTaxLawCatalog.All.Count);
+        Assert.True(GulfTaxLawCatalog.TryGet("KW", out var kw));
+        Assert.Contains("Qayd", kw.NationalSystem);
+        Assert.Contains("separate from tax", kw.EInvoicing);
+        Assert.True(GulfTaxLawCatalog.TryGet("SA", out var sa));
+        Assert.Contains("Fatoora", sa.NationalSystem);
+    }
+
+    [Fact]
+    public void QaydXbrl_BalancedStatementsProduceTaggedInstance()
+    {
+        var bs = new List<IReadOnlyDictionary<string, object?>>
+        {
+            new Dictionary<string, object?> { ["Type"] = "ASSET", ["Amount"] = 1000m },
+            new Dictionary<string, object?> { ["Type"] = "LIABILITY", ["Amount"] = 400m },
+            new Dictionary<string, object?> { ["Type"] = "EQUITY", ["Amount"] = 600m }
+        };
+        var income = new List<IReadOnlyDictionary<string, object?>>
+        {
+            new Dictionary<string, object?> { ["Type"] = "REVENUE", ["Amount"] = 500m },
+            new Dictionary<string, object?> { ["Type"] = "EXPENSE", ["Amount"] = 300m }
+        };
+        var result = QaydXbrl.Build("123456", "KWD",
+            new System.DateTime(2026, 1, 1), new System.DateTime(2026, 12, 31), bs, income);
+        Assert.Empty(result.Issues);
+        Assert.Contains("ifrs-full:Assets", result.Xml);
+        Assert.Contains("iso4217:KWD", result.Xml);
+        Assert.Contains(">200.000</ifrs-full:ProfitLoss>", result.Xml);
+        System.Xml.Linq.XDocument.Parse(result.Xml);
+    }
+
+    [Fact]
+    public void QaydXbrl_UnbalancedStatementsAreFlagged()
+    {
+        var bs = new List<IReadOnlyDictionary<string, object?>>
+        {
+            new Dictionary<string, object?> { ["Type"] = "ASSET", ["Amount"] = 1000m },
+            new Dictionary<string, object?> { ["Type"] = "EQUITY", ["Amount"] = 600m }
+        };
+        var result = QaydXbrl.Build("123456", "KWD",
+            new System.DateTime(2026, 1, 1), new System.DateTime(2026, 12, 31),
+            bs, new List<IReadOnlyDictionary<string, object?>>());
+        Assert.NotEmpty(result.Issues);
+    }
+
 }

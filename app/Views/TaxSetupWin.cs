@@ -23,6 +23,7 @@ public sealed class TaxSetupWin : BaseWin
     private readonly Button _jurisdictionAction = new();
     private readonly DataGrid _rules = new() { AutoGenerateColumns = true, IsReadOnly = true, CanUserAddRows = false };
     private readonly TextBlock _status = new();
+    private readonly TextBlock _law = new();
     private readonly TextBox _registrationNumber = new();
     private readonly TextBox _code = new();
     private readonly TextBox _name = new();
@@ -142,6 +143,9 @@ public sealed class TaxSetupWin : BaseWin
         _status.TextWrapping = TextWrapping.Wrap;
         _status.Margin = new Thickness(0, 0, 0, 4);
         top.Children.Add(_status);
+        _law.TextWrapping = TextWrapping.Wrap;
+        _law.Margin = new Thickness(0, 0, 0, 4);
+        top.Children.Add(_law);
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
 
@@ -247,6 +251,7 @@ public sealed class TaxSetupWin : BaseWin
 
         _country.SelectionChanged += (_, _) =>
         {
+            RefreshLawProfile();
             if (_loadingCountry || !IsLoaded) return;
             var selectedCode = _country.SelectedValue?.ToString();
             var settings = TaxSvc.LoadSettings();
@@ -295,6 +300,21 @@ public sealed class TaxSetupWin : BaseWin
         button.MinWidth = 82;
         button.Margin = new Thickness(4, 0, 0, 0);
         button.Padding = new Thickness(10, 5, 10, 5);
+    }
+
+    private void RefreshLawProfile()
+    {
+        var code = _country.SelectedValue?.ToString() ?? string.Empty;
+        if (!GulfTaxLawCatalog.TryGet(code, out var law))
+        {
+            _law.Text = string.Empty;
+            return;
+        }
+
+        var vat = law.VatInForce
+            ? $"VAT {law.VatStandardRate}% | {law.CurrencyCode} {law.VatMandatoryThreshold:N0} / {law.VatVoluntaryThreshold:N0} | {law.VatReturnPeriod}"
+            : T("TaxSetup.LawProfileNoVat");
+        _law.Text = $"{T("TaxSetup.LawProfile")}: {law.Authority} | {law.NationalSystem}\n{vat}\n{law.EInvoicing}\n{law.CorporateTax} {law.Withholding}";
     }
 
     private void RefreshPermissions()
@@ -353,6 +373,7 @@ public sealed class TaxSetupWin : BaseWin
             _rules.ItemsSource = loadedRules;
             _jurisdictionAction.IsEnabled = AppHost.Permissions.Has(PermCat.Accounting.TaxManage);
         }
+        RefreshLawProfile();
         RefreshPermissions();
     }
 

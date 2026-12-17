@@ -1315,6 +1315,7 @@
     "Columns": "Sütunlar",
     "Export": "Dışa Aktar",
     "Print": "Yazdır",
+    "Preview": "Önizleme",
     "OK": "Tamam",
     "Cancel": "İptal",
     "SelectAll": "Tümünü Seç",
@@ -4992,7 +4993,9 @@
     "WithholdingThresholdMode": "Eşik modu",
     "Program": "Vergi programı",
     "EnabledReviewStatus": "{0} için vergi etkin. Düzen: {1}. {2} başlangıç kuralı hâlâ inceleme gerektiriyor; {3} yapılandırılmış kural kayıtlı. Başlangıç kuralları kayıt için kullanılamaz.",
-    "EnabledConfiguredStatus": "{0} için vergi etkin. Düzen: {1}. {3} yapılandırılmış kural kayıtlı. Kullanmadan önce geçerli yerel yasal gereklilikleri doğrulayın."
+    "EnabledConfiguredStatus": "{0} için vergi etkin. Düzen: {1}. {3} yapılandırılmış kural kayıtlı. Kullanmadan önce geçerli yerel yasal gereklilikleri doğrulayın.",
+    "LawProfile": "Ülke yasa profili",
+    "LawProfileNoVat": "KDV yürürlükte değil - KDV oranı uygulanamaz."
   },
   "TaxReport": {
     "Title": "Vergi Dönem Raporu",

@@ -1315,6 +1315,7 @@
     "Columns": "Colonnes",
     "Export": "Exporter",
     "Print": "Imprimer",
+    "Preview": "Aperçu",
     "OK": "OK",
     "Cancel": "Annuler",
     "SelectAll": "Tout sélectionner",
@@ -4992,7 +4993,9 @@
     "WithholdingThresholdMode": "Mode de seuil",
     "Program": "Programme fiscal",
     "EnabledReviewStatus": "La taxe est activée pour {0}. Régime : {1}. {2} règle(s) de démarrage nécessitent encore une révision ; {3} règle(s) configurée(s) sont enregistrées. Les règles de démarrage ne peuvent pas servir à la comptabilisation.",
-    "EnabledConfiguredStatus": "La taxe est activée pour {0}. Régime : {1}. {3} règle(s) configurée(s) sont enregistrées. Confirmez les exigences légales locales applicables avant utilisation."
+    "EnabledConfiguredStatus": "La taxe est activée pour {0}. Régime : {1}. {3} règle(s) configurée(s) sont enregistrées. Confirmez les exigences légales locales applicables avant utilisation.",
+    "LawProfile": "Profil juridique du pays",
+    "LawProfileNoVat": "TVA non en vigueur - aucun taux de TVA ne peut être appliqué."
   },
   "TaxReport": {
     "Title": "Rapport de période fiscale",
