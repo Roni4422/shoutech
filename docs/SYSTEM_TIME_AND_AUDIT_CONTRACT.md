@@ -73,3 +73,13 @@ Do not call this requirement complete until:
 4. Verify closing the historical window restores the live clock.
 5. Verify company switching, language/direction changes, and company time-zone changes re-render the same UTC instant correctly without mutating it.
 6. Verify legacy records without event timestamps never display a fabricated timestamp.
+
+## 9. Scope: every data-entry window
+This behavior applies to **all data-entry and transaction-entry windows**, not only a selected subset of document screens. This includes every sales, purchase, return, inventory, warehouse, cash/bank, receipt/payment, journal, reconciliation, HR, manufacturing, POS, and master-data entry window, plus any future entry window added to the application.
+- Use one shared shell/status-context contract rather than implementing different timestamp rules in individual windows.
+- Each entry window must publish its currently selected/loaded record context (record identity and immutable event timestamp, where available) to the shared status-context service when it becomes active or changes its selected record.
+- The active entry window is authoritative. A background or inactive window must never replace the timestamp shown for the foreground window.
+- New/unsaved records show the live clock, clearly distinguished from a saved record's historical event time. After save, refresh the displayed event time from the committed audit record.
+- When a saved record is reopened, loaded from search, or navigated through previous/next controls, show its recorded event time. For edits, the status area should identify the relevant event being shown (such as last modified or posted time) and must not conflate creation time with modification time.
+- Provide consistent behavior for windows deriving from BaseWin and windows deriving directly from Window; central window activation/context wiring must cover both.
+- A window that cannot supply a trustworthy event timestamp must explicitly report that the timestamp is unavailable; it must not fall back to the business date or current workstation time as though either were the historical event time.
