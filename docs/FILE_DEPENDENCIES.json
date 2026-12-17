@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1c5d103f0471aa35961e00ff6eba0235902ad599",
+  "generated_from_commit": "969196600f0dbb50042cfddf72a7e287c9d70472",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2525,10 +2525,10 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 80938,
-      "lines": 1853,
-      "sha256": "25357acd07ff4c4713fce5d0869439e100e4c4fdb8ec8a37ff1817dc00612c47",
-      "git_blob": "5255e36e8ba97e83bcb1fc0f2a44505883ada88e",
+      "bytes": 82080,
+      "lines": 1882,
+      "sha256": "fa39401369d7c715e1cec4f933f8ca66a15be17ca3f2ab226f148acce49a2104",
+      "git_blob": "12557cf9ab151a6faa0a75dad5b10c26b9be8d62",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
@@ -4737,8 +4737,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 821667,
       "lines": 19017,
-      "sha256": "71c0068806d9f55cadc1d5516c42543343bf953cdb1729446cf67ff193422ff9",
-      "git_blob": "732cb5e3548bce63fed5a4352396c4185e5c7981",
+      "sha256": "739afdf2fbabcdaf63729c5bbd070876ffe3c9ae13d9d00071d6c3952a7c6679",
+      "git_blob": "bfe81b7a87492524ab1eb9f6224da086943968fc",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4747,8 +4747,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "f36f4c8a77d32287ebf9581c70aa481ea42505e3b9446b46f859d0c082e45e81",
-      "git_blob": "e9de5cccbade9419c0a54be8901c2088c0ee596a",
+      "sha256": "1ccda830556400faff6406ecaa6cbbd1247c6d4932650ccd15bc089e6e711e31",
+      "git_blob": "ff0342d10fb10f790cfe9edd58a99af5c94d5c52",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4757,8 +4757,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 284427,
       "lines": 1090,
-      "sha256": "c328e1268b32ac1f24248a055528ce9d71db959765ac822e43afaec58dd3912d",
-      "git_blob": "ae50d9fed67d58eccc91973699edaf8ffc16dd95",
+      "sha256": "061962e5744d114893325b271b972e5442f11823b3973872fa8556edf591620c",
+      "git_blob": "0a8d28c89a75d6dcf7607927cbc6699f41bdda2e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4767,8 +4767,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 438585,
       "lines": 14205,
-      "sha256": "fec3d2887859d948f6ec63d3efcff9666ac6894b8d96dd0fde4d9233daf4cddd",
-      "git_blob": "0ddcceea6bb4fd7203e7747ca5e831a724e99e41",
+      "sha256": "d3217e3a325ec0d1a1ad00826a53b4a477dc504094741c9623dcffa0f1d630e3",
+      "git_blob": "a56e9918a97a6c7027c5924e3724975fed453cab",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8065,10 +8065,10 @@
     },
     {
       "path": "tests/Kern.Tests/HrPayT.cs",
-      "bytes": 42929,
-      "lines": 818,
-      "sha256": "22c4aa57849bc71cdb136db4b52791e51197162ff84d90eb67710445315c683c",
-      "git_blob": "3a6517583ed90e510f772bed669074e6cbde4b9d",
+      "bytes": 43246,
+      "lines": 823,
+      "sha256": "fe1b19f5e55f49373ecc4e20f9f3dfbee9e9decfe5bcc6bc787261156e0ca7b9",
+      "git_blob": "5871c319c44fea972ac62bd9584302dc507c88ac",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "BUILD HR/Payroll (migration 065) — pins, against real migrated SQLite databases: * the pure PayrollCalculator: the design's worked case nets exactly 1213.33, % -of-gross is order-independent, employer components never touch gross/net, per-l"
@@ -8355,10 +8355,10 @@
     },
     {
       "path": "tests/Kern.Tests/P1BkT.cs",
-      "bytes": 35809,
-      "lines": 626,
-      "sha256": "59ab18911eda8a57674791be25762b196da6724af256d5cc9bad5463a67803bb",
-      "git_blob": "9e06c87cf2cd93c6206827889683f532933323a6",
+      "bytes": 36211,
+      "lines": 630,
+      "sha256": "9cfb6c0dc2641983d1bb61c28d698468576d18630e8cb43279e7f1337dbe0bec",
+      "git_blob": "88fadb1b1d7446cef48bbb692c0d14e83e3fbadc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "P1 bank/cheque integrity (cycles audit backlog): atomic cheque bounce (status + GL reversal/clawback + fees + audit in ONE transaction), collected-cheque bounce as bank clawback, bank match stealing refused, closed statement immutable with "
@@ -8597,8 +8597,8 @@
       "path": "tests/Kern.Tests/RowFillT.cs",
       "bytes": 10915,
       "lines": 259,
-      "sha256": "93d5c9d230ba88a6d8b06967091f7c66be88d0711699f57387631d5f928a5308",
-      "git_blob": "6852d718ea36d635e1186efedfd3ae1e8d70f6da",
+      "sha256": "e33eaa2524f9ad1c6e3e6843e1f565005f291a5344b9643026860223852d46b4",
+      "git_blob": "529c336e38dd2cb4a9723fa9c39623cde760a6c6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Entry-table row-fill guards (owner rule 2026-12-17): the first column is name-search and choosing a record fills the remaining visible columns from the database. Covers the central engine semantics (changed record refills, same record prese"
@@ -8625,10 +8625,10 @@
     },
     {
       "path": "tests/Kern.Tests/RptFxT.cs",
-      "bytes": 18638,
+      "bytes": 18637,
       "lines": 343,
-      "sha256": "b70743e928aa464961d0c41d2ea49eb55260e8d18a6783b39056b9e00bd11754",
-      "git_blob": "5607fd0a1f85b50f9014b86d4f347f2937a76b0e",
+      "sha256": "b9ea690ffa7098cde85e5738912165570302e9863ddb7a4f93316d06ad2d44bf",
+      "git_blob": "75d9b1dbd20cf30cb563c6843bdab5a30ce6697c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Report audit fixes (RptQuery): * sales reports scope DUAL-KEY -- chain documents carry the company Guid, manual documents the company code, and both must appear (the SalWhere rep subquery keys on the code-keyed sales_reps master); * AR reco"
