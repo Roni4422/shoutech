@@ -364,7 +364,7 @@ public sealed class SalesPriceResolver
 
         // Promotion validity is checked against the actual local sale time,
         // not only the invoice date, so an offer expires at its configured second.
-        var promotionNow = DateTime.Now.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+        var promotionNow = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
 
         // ---- Group promotions ------------------------------------------
         // One active group rule wins by explicit priority, then newest
