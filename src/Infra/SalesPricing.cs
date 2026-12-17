@@ -616,6 +616,14 @@ public sealed class SalesPriceResolver
             return ReadPrice(last.ExecuteScalar());
         }
 
+        if (level.Equals("Cost", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!IsDefaultUnit()) return null;
+            var currentCost = SalesPriceGuard.GetCurrentCost(
+                connection, transaction, provider, keys, resolvedId);
+            return currentCost > 0m ? currentCost : null;
+        }
+
         var listLevels = level.Equals("Purchase", StringComparison.OrdinalIgnoreCase)
             ? new[] { "PURCHASE", "BUYING", "BUY", "PURCHASEPRICE" }
             : level.Equals("HalfWholesale", StringComparison.OrdinalIgnoreCase)
