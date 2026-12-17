@@ -6758,5 +6758,6 @@
   "PosLookup.Title": "فواتير مبيعات نقاط البيع",
   "PosLookup.InvoiceNumber": "رقم الفاتورة",
   "PosLookup.SearchTip": "ابحث عن فواتير نقاط البيع برقم الفاتورة",
-  "PosLookup.SelectInvoice": "اختر فاتورة أولاً."
+  "PosLookup.SelectInvoice": "اختر فاتورة أولاً.",
+  "PosLookup.PostedReadOnly": "فواتير نقاط البيع المرحلة محمية. استخدم مسار التصحيح أو العكس المعتمد."
 }
