@@ -62,6 +62,11 @@ public static class TaxCountryPackCatalog
     public static IReadOnlyCollection<TaxCountryPack> All =>
         Packs.Values.OrderBy(x => x.CountryName, StringComparer.Ordinal).ToArray();
 
+    public static IReadOnlyCollection<GccCountryPack> GccPacks => GccPackCatalog.All;
+
+    public static bool TryGetGccPack(string countryCode, out GccCountryPack pack)
+        => GccPackCatalog.TryGet(countryCode, out pack);
+
     public static bool TryGet(string countryCode, out TaxCountryPack pack)
     {
         if (Packs.TryGetValue((countryCode ?? string.Empty).Trim().ToUpperInvariant(), out var found))
