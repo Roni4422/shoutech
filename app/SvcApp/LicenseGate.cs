@@ -81,7 +81,7 @@ namespace ShouTech.App.Services
 
                 entitlements.ApplyCompanyLimitExceeded(false);
                 var trial = entitlements.EvaluateTrial();
-                var canStartTrial = trial.State == TrialState.NotStarted;
+                var canStartTrial = trial.State == TrialState.NotStarted && TrustedTimeService.Shared.IsTrusted;
 
                 var window = new UnlicensedWin(
                     message: FailureMessage(snapshot, trial, canStartTrial),
@@ -154,6 +154,10 @@ namespace ShouTech.App.Services
         private static string FailureMessage(
             EntitlementSnapshot snapshot, TrialEvaluation trial, bool canStartTrial)
         {
+            if (trial.State == TrialState.NotStarted && !TrustedTimeService.Shared.IsTrusted)
+                return Loc.Get("License.TrustedTimeRequired",
+                    "Connect to the internet so ShouTech can verify the current time before starting a trial.");
+
             // No license and no trial yet: the plain unlicensed
             // message (it no longer claims a dongle was searched).
             if (canStartTrial && snapshot.Status == EntitlementStatus.NotFound)
