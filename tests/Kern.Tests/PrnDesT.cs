@@ -189,6 +189,18 @@ namespace Kern.Tests
             Assert.Equal(80, thermal.WidthMm);
             Assert.Equal(400, thermal.HeightMm);
 
+            // Fixed receipt rolls round-trip through the report
+            // PageSize string at their preset size, never A4.
+            var roll72 = PageSetup.FromReportPageSize(
+                PageSetup.ForPaper(PageSetup.PaperRoll72).ToReportPageSize(), 3, false);
+            Assert.Equal(PageSetup.PaperRoll72, roll72.PaperKey);
+            Assert.Equal(72, roll72.WidthMm);
+            Assert.Equal(280, roll72.HeightMm);
+            var roll48 = PageSetup.FromReportPageSize("ROLL48X210:210", 3, false);
+            Assert.Equal(PageSetup.PaperRoll48, roll48.PaperKey);
+            Assert.Equal(48, roll48.WidthMm);
+            Assert.Equal(210, roll48.HeightMm);
+
             var label = PageSetup.FromReportPageSize("LABEL:50x30x3x2.5", 2, false);
             Assert.Equal(PageSetup.PaperLabelRoll, label.PaperKey);
             Assert.Equal(50, label.WidthMm);

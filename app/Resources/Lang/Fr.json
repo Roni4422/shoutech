@@ -2220,7 +2220,9 @@
     "GroupSearchHint": "Rechercher un groupe d'articles par une partie du nom",
     "SearchGroup": "Rechercher des groupes d'articles",
     "SelectMaterialGroup": "Sélectionner un groupe d'articles",
-    "GroupInactive": "Inactif"
+    "GroupInactive": "Inactif",
+    "NoGroup": "Aucun groupe",
+    "NoGroupsEmpty": "Aucun groupe d’articles pour le moment. Créez-en un dans la fenêtre des groupes d’articles, puis rouvrez cette liste."
   },
   "CatWin": {
     "Title": "Fiche catégorie",

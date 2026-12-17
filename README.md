@@ -28,12 +28,14 @@ dotnet run
 dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release
 ```
 
-Always name the project explicitly. WPF markup compilation can leave a
+Plain `dotnet build` / `dotnet run` from the repository root are the
+rule: the root holds exactly one project (`ShouTech.ERP.csproj`, no
+root solution beside it). WPF markup compilation can leave a
 generated `ShouTech.ERP_<hash>_wpftmp.csproj` beside the real project
-after an interrupted or failed build; a bare `dotnet run` then fails
-with "more than one project file". The explicit `--project` form is
-unambiguous, the build deletes stale `*_wpftmp.csproj` files, and any
-leftover can safely be deleted by hand.
+after an interrupted or failed build; the build deletes stale
+`*_wpftmp.csproj` files, any leftover can safely be deleted by hand,
+and `dotnet run --project ShouTech.ERP.csproj` remains an unambiguous
+fallback while one exists.
 
 The Windows background worker, SQL migration CLI, libraries, and tests remain separate supporting projects. They are not alternate startup points for the desktop ERP.
 
