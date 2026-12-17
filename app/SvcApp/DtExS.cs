@@ -1576,6 +1576,8 @@ public static class DataExportSvc
             {
                 "internalid" or "materialid" or "id" => "material_id",
                 "itemno" or "itemnumber" or "itemcode" or "itemnumbercode" => "code",
+                // Export header is "Class" (الصنف); the column is class_code.
+                "class" => "class_code",
                 _ => null
             };
             if (target != null)
