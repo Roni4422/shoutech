@@ -362,8 +362,8 @@ public sealed class SalesPriceResolver
             ? Math.Floor(qty / bonusBuyQty) * bonusQty
             : 0m;
 
-        // Promotion validity is checked against the actual local sale time,
-        // not only the invoice date, so an offer expires at its configured second.
+        // Promotion timestamps are stored in UTC and compared with the current UTC instant,
+        // so the offer expires at the configured second regardless of machine locale.
         var promotionNow = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
 
         // ---- Group promotions ------------------------------------------
