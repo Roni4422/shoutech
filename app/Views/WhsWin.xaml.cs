@@ -695,6 +695,9 @@ namespace ShouTech.App.Views
             _advanced = TglAdvanced?.IsChecked == true;
             if (PnlAdvanced != null)
                 PnlAdvanced.Visibility = _advanced ? Visibility.Visible : Visibility.Collapsed;
+            // Owner 2026-12-18: Advanced on grows the window to fit
+            // the advanced fields; off returns to the small size.
+            Height = _advanced ? 560 : 440;
         }
 
         // -----------------------------------------------------------------
