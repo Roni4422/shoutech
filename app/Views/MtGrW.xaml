@@ -2,60 +2,108 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:ShouTech.App.Views"
-        Title="Material Groups" Width="900" Height="720" MinWidth="560" MinHeight="360"
+        Title="Material Groups" Width="1040" Height="680" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterOwner">
-    <Grid Margin="4">
+    <Grid Margin="6">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/><RowDefinition Height="120"/>
-            <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Grid Grid.Row="0" Margin="0,0,0,4">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="LblGroup" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBox x:Name="TxtGroupName" Grid.Column="1" VerticalContentAlignment="Center" Style="{DynamicResource VisuTextBoxStyle}"/>
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="2.1*"/>
+                <ColumnDefinition Width="1.1*"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0" Margin="0,0,6,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="LblSearch" Grid.Column="0" Style="{DynamicResource VisuTextBlockLabelStyle}"
+                               VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox x:Name="TxtSearch" Grid.Column="1" VerticalContentAlignment="Center"
+                             TextChanged="TxtSearch_TextChanged" Style="{DynamicResource VisuTextBoxStyle}"/>
+                    <Button x:Name="BtnSelectVisible" Grid.Column="2" Tag="MatGroupWin.SelectVisible"
+                            Margin="6,0,0,0" Click="BtnSelectVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
+                    <Button x:Name="BtnClearVisible" Grid.Column="3" Tag="MatGroupWin.ClearVisible"
+                            Margin="6,0,0,0" Click="BtnClearVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
+                </Grid>
+                <DataGrid x:Name="GridMaterials" Grid.Row="1" AutoGenerateColumns="False"
+                          CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="False"
+                          SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal" AlternationCount="2" Margin="0"
+                          Style="{DynamicResource VisuDataGridStyle}"
+                          ColumnHeaderStyle="{DynamicResource VisuDataGridHeaderStyle}"
+                          RowStyle="{DynamicResource VisuDataGridRowStyle}"
+                          CellStyle="{DynamicResource VisuDataGridCellStyle}">
+                    <DataGrid.Columns>
+                        <DataGridCheckBoxColumn Width="76" Binding="{Binding IsAssigned, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <DataGridTextColumn Width="112" Binding="{Binding Code}" IsReadOnly="True"/>
+                        <DataGridTextColumn Width="*" Binding="{Binding DisplayName}" IsReadOnly="True"/>
+                        <DataGridTextColumn Width="76" Binding="{Binding Status}" IsReadOnly="True"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Row="2" Margin="0,4,0,0">
+                    <TextBlock x:Name="TxtSelectionCount" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="TxtStatus" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Column="1" Margin="6,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="LblGroup" Style="{DynamicResource VisuTextBlockLabelStyle}"
+                               VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBox x:Name="TxtGroupName" Grid.Column="1" VerticalContentAlignment="Center"
+                             Style="{DynamicResource VisuTextBoxStyle}"/>
+                </Grid>
+                <DataGrid x:Name="GridGroups" Grid.Row="1" AutoGenerateColumns="False"
+                          CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                          SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal" AlternationCount="2" Margin="0"
+                          SelectionChanged="GridGroups_SelectionChanged"
+                          Style="{DynamicResource VisuDataGridStyle}"
+                          ColumnHeaderStyle="{DynamicResource VisuDataGridHeaderStyle}"
+                          RowStyle="{DynamicResource VisuDataGridRowStyle}"
+                          CellStyle="{DynamicResource VisuDataGridCellStyle}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Width="72" Binding="{Binding Code}"/>
+                        <DataGridTextColumn Width="*" Binding="{Binding DisplayName}"/>
+                        <DataGridTextColumn Width="74" Binding="{Binding MemberCount}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
         </Grid>
-        <DataGrid x:Name="GridGroups" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                  IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column"
-                  GridLinesVisibility="Horizontal" AlternationCount="2" Margin="0" Height="120" MinHeight="84" MaxHeight="120"
-                  SelectionChanged="GridGroups_SelectionChanged"
-                  Style="{DynamicResource VisuDataGridStyle}" ColumnHeaderStyle="{DynamicResource VisuDataGridHeaderStyle}"
-                  RowStyle="{DynamicResource VisuDataGridRowStyle}" CellStyle="{DynamicResource VisuDataGridCellStyle}">
-            <DataGrid.Columns>
-                <DataGridTextColumn Width="100" Binding="{Binding Code}"/>
-                <DataGridTextColumn Width="*" Binding="{Binding DisplayName}"/>
-                <DataGridTextColumn Width="110" Binding="{Binding MemberCount}"/>
-            </DataGrid.Columns>
-        </DataGrid>
-        <Grid Grid.Row="2" Margin="0,6,0,4">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="LblSearch" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBox x:Name="TxtSearch" Grid.Column="1" VerticalContentAlignment="Center" TextChanged="TxtSearch_TextChanged" Style="{DynamicResource VisuTextBoxStyle}"/>
-            <Button x:Name="BtnSelectVisible" Grid.Column="2" Tag="MatGroupWin.SelectVisible" Margin="6,0,0,0" Click="BtnSelectVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
-            <Button x:Name="BtnClearVisible" Grid.Column="3" Tag="MatGroupWin.ClearVisible" Margin="6,0,0,0" Click="BtnClearVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
-        </Grid>
-        <DataGrid x:Name="GridMaterials" Grid.Row="3" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                  IsReadOnly="False" SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column"
-                  GridLinesVisibility="Horizontal" AlternationCount="2" Margin="0"
-                  Style="{DynamicResource VisuDataGridStyle}" ColumnHeaderStyle="{DynamicResource VisuDataGridHeaderStyle}"
-                  RowStyle="{DynamicResource VisuDataGridRowStyle}" CellStyle="{DynamicResource VisuDataGridCellStyle}">
-            <DataGrid.Columns>
-                <DataGridCheckBoxColumn Width="80" Binding="{Binding IsAssigned, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                <DataGridTextColumn Width="130" Binding="{Binding Code}" IsReadOnly="True"/>
-                <DataGridTextColumn Width="*" Binding="{Binding DisplayName}" IsReadOnly="True"/>
-                <DataGridTextColumn Width="100" Binding="{Binding Status}" IsReadOnly="True"/>
-            </DataGrid.Columns>
-        </DataGrid>
-        <StackPanel Grid.Row="4" Margin="0,4,0,0">
-            <TextBlock x:Name="TxtSelectionCount" FontWeight="SemiBold"/>
-            <TextBlock x:Name="TxtStatus" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
-        </StackPanel>
-        <WrapPanel Grid.Row="5" HorizontalAlignment="Center" Margin="0,6,0,0">
-            <Button x:Name="BtnNew" Tag="MatGroupWin.New" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnNew_Click" Style="{DynamicResource VisuButtonStyle}"/>
-            <Button x:Name="BtnSave" Tag="MatGroupWin.Save" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnSave_Click" Style="{DynamicResource VisuAccentButtonStyle}"/>
-            <Button x:Name="BtnRefresh" Tag="MatGroupWin.Refresh" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnRefresh_Click" Style="{DynamicResource VisuButtonStyle}"/>
-            <Button x:Name="BtnPromotions" Tag="MatGroupWin.Promotions" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnPromotions_Click" Style="{DynamicResource VisuButtonStyle}" IsEnabled="False"/>
-            <Button x:Name="BtnClose" Tag="MatGroupWin.Close" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnClose_Click" Style="{DynamicResource VisuButtonStyle}"/>
+
+        <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,6,0,0">
+            <Button x:Name="BtnNew" Tag="MatGroupWin.New" MinWidth="{StaticResource ButtonMinWidth}"
+                    Margin="4" Click="BtnNew_Click" Style="{DynamicResource VisuButtonStyle}"/>
+            <Button x:Name="BtnSave" Tag="MatGroupWin.Save" MinWidth="{StaticResource ButtonMinWidth}"
+                    Margin="4" Click="BtnSave_Click" Style="{DynamicResource VisuAccentButtonStyle}"/>
+            <Button x:Name="BtnRefresh" Tag="MatGroupWin.Refresh" MinWidth="{StaticResource ButtonMinWidth}"
+                    Margin="4" Click="BtnRefresh_Click" Style="{DynamicResource VisuButtonStyle}"/>
+            <Button x:Name="BtnPromotions" Tag="MatGroupWin.Promotions" MinWidth="{StaticResource ButtonMinWidth}"
+                    Margin="4" Click="BtnPromotions_Click" Style="{DynamicResource VisuButtonStyle}" IsEnabled="False"/>
+            <Button x:Name="BtnClose" Tag="MatGroupWin.Close" MinWidth="{StaticResource ButtonMinWidth}"
+                    Margin="4" Click="BtnClose_Click" Style="{DynamicResource VisuButtonStyle}"/>
         </WrapPanel>
+        <TextBlock Grid.Row="2" x:Name="LayoutFooter" Visibility="Collapsed"/>
     </Grid>
 </views:BaseWin>
