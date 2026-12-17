@@ -146,7 +146,7 @@ public sealed class WhWinT
         Assert.Contains("SearchRowMaterial(row, query)", bar);
         Assert.Contains("ScheduleGrid_PreviewMouseLeftButtonDown", bar);
         Assert.Contains("combo.IsDropDownOpen = true", bar);
-        Assert.Contains("IsEditable = true", bar);
+        Assert.Contains("ComboBox.IsEditableProperty", bar);
         Assert.Contains("SwitchVariant(row)", bar);
         Assert.Contains("row.Barcodes", bar);
     }
