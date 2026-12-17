@@ -217,6 +217,10 @@ public sealed class PosPaymentMethod
     public string? GlAccountCode { get; set; }
     public string? SettlementBankCode { get; set; }
     public decimal CommissionPct { get; set; }
+    /// <summary>Fixed commission charged per payment (migration
+    /// 189), added to the percentage part — the payment-methods
+    /// definition carries both fields.</summary>
+    public decimal CommissionFixed { get; set; }
     public decimal CommissionCap { get; set; }
     public string? CommissionAccountCode { get; set; }
     public bool RequiresReference { get; set; }
@@ -252,15 +256,29 @@ public static class PosPaymentMethodMath
         };
     }
 
-    /// <summary>Commission for one tender amount: pct of the amount,
-    /// capped by CommissionCap when a cap is configured (&gt; 0).</summary>
+    /// <summary>Commission for one tender amount: the fixed amount
+    /// plus pct of the amount (owner 2026-12-17, e.g. Visa 2.5%),
+    /// capped by CommissionCap when a cap is configured (&gt; 0).
+    /// A zero tender charges nothing; a return tender reverses the
+    /// same total with the opposite sign. This is THE commission
+    /// formula — POS checkout, split payment and posting all call it
+    /// so the till and the GL can never disagree.</summary>
     public static decimal CommissionFor(PosPaymentMethod method, decimal amount)
+        => CommissionFor(method, amount, 2);
+
+    /// <summary>Commission rounded to the tender currency's minor
+    /// unit (KWD/BHD/OMR/JOD carry 3 decimals: 2.5% of 50.000 is
+    /// exactly 1.250, so the bank leg is 48.750 — never 48.75
+    /// rounded at 2 decimals and never a fils lost).</summary>
+    public static decimal CommissionFor(PosPaymentMethod method, decimal amount, int decimals)
     {
         ArgumentNullException.ThrowIfNull(method);
-        if (method.CommissionPct <= 0m || amount == 0m) return 0m;
-        var commission = PosTenderMath.Round(Math.Abs(amount) * method.CommissionPct / 100m);
+        if ((method.CommissionPct <= 0m && method.CommissionFixed <= 0m) || amount == 0m) return 0m;
+        var commission = PosTenderMath.Round(
+            Math.Max(0m, method.CommissionFixed)
+            + Math.Abs(amount) * Math.Max(0m, method.CommissionPct) / 100m, decimals);
         if (method.CommissionCap > 0m)
-            commission = Math.Min(commission, PosTenderMath.Round(method.CommissionCap));
+            commission = Math.Min(commission, PosTenderMath.Round(method.CommissionCap, decimals));
         return amount < 0m ? -commission : commission;
     }
 }
@@ -290,6 +308,15 @@ public sealed class PosTerminalTouch
     public int ProductButtonHeight { get; set; } = 96;
     public bool ShowProductImages { get; set; } = true;
     public bool ShowProductStock { get; set; } = true;
+    /// <summary>Touch product strip enabled at this point
+    /// (migration 191); off = scan/keyboard selling only.</summary>
+    public bool TouchEnabled { get; set; } = true;
+    /// <summary>Group headings over the touch strip materials.</summary>
+    public bool ShowMaterialGroups { get; set; }
+    /// <summary>POS-fields visibility (migration 191).</summary>
+    public bool ShowCustomerField { get; set; } = true;
+    public bool ShowRepField { get; set; } = true;
+    public bool ShowDiscountField { get; set; } = true;
 }
 
 /// <summary>One denomination row of a cash count (migration 138):
@@ -350,23 +377,23 @@ public static class PosCashCountMath
 /// and only once the balance reaches the configured minimum.</summary>
 public static class PosLoyaltyMath
 {
-    public static decimal EarnFor(decimal billTotal, PosSettings settings)
+    public static decimal EarnFor(decimal billTotal, PosSettings settings, int decimals = 2)
     {
         ArgumentNullException.ThrowIfNull(settings);
         if (!settings.LoyaltyEnabled || billTotal <= 0m || settings.LoyaltyEarnPct <= 0m) return 0m;
-        return PosTenderMath.Round(billTotal * settings.LoyaltyEarnPct / 100m);
+        return PosTenderMath.Round(billTotal * settings.LoyaltyEarnPct / 100m, decimals);
     }
 
-    public static decimal MaxRedeemable(decimal billTotal, decimal balance, PosSettings settings)
+    public static decimal MaxRedeemable(decimal billTotal, decimal balance, PosSettings settings, int decimals = 2)
     {
         ArgumentNullException.ThrowIfNull(settings);
         if (!settings.LoyaltyEnabled || billTotal <= 0m || balance <= 0m) return 0m;
         if (balance < settings.LoyaltyMinPoints) return 0m;
-        var cap = PosTenderMath.Round(billTotal * settings.LoyaltyRedeemPct / 100m);
-        return Math.Min(PosTenderMath.Round(balance), cap);
+        var cap = PosTenderMath.Round(billTotal * settings.LoyaltyRedeemPct / 100m, decimals);
+        return Math.Min(PosTenderMath.Round(balance, decimals), cap);
     }
 
-    public static void ValidateRedeem(decimal points, decimal billTotal, decimal balance, PosSettings settings)
+    public static void ValidateRedeem(decimal points, decimal billTotal, decimal balance, PosSettings settings, int decimals = 2)
     {
         ArgumentNullException.ThrowIfNull(settings);
         if (points <= 0m) return;
@@ -374,11 +401,11 @@ public static class PosLoyaltyMath
             throw new AppError(ErrorCodes.PosLoyaltyInvalid, "Loyalty points cannot be redeemed while loyalty is disabled for this company.");
         if (balance < settings.LoyaltyMinPoints)
             throw new AppError(ErrorCodes.PosLoyaltyInvalid,
-                $"The loyalty balance {PosTenderMath.Round(balance)} has not reached the minimum {settings.LoyaltyMinPoints} points required to redeem.");
-        var max = MaxRedeemable(billTotal, balance, settings);
-        if (PosTenderMath.Round(points) > max)
+                $"The loyalty balance {PosTenderMath.Round(balance, decimals)} has not reached the minimum {settings.LoyaltyMinPoints} points required to redeem.");
+        var max = MaxRedeemable(billTotal, balance, settings, decimals);
+        if (PosTenderMath.Round(points, decimals) > max)
             throw new AppError(ErrorCodes.PosLoyaltyInvalid,
-                $"Points redeemed {PosTenderMath.Round(points)} exceed the redeemable maximum {max} for this bill.");
+                $"Points redeemed {PosTenderMath.Round(points, decimals)} exceed the redeemable maximum {max} for this bill.");
     }
 }
 
@@ -396,6 +423,11 @@ public sealed class PosProduct
     public string? ImagePath { get; set; }
     public bool HasBatch { get; set; }
     public bool HasSerial { get; set; }
+    /// <summary>Service / non-stock material (is_service): sellable
+    /// at the till, never stock. Drives the POS service screen.</summary>
+    public bool IsService { get; set; }
+    /// <summary>Material group code for touch-strip grouping.</summary>
+    public string? GroupCode { get; set; }
     public decimal OnHandQty { get; set; }
     public decimal ReservedQty { get; set; }
     public decimal SellableQty => Math.Max(0m, OnHandQty - ReservedQty);
@@ -579,7 +611,23 @@ public sealed class PosZReport
 /// </summary>
 public static class PosTenderMath
 {
-    public static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);
+    public static decimal Round(decimal value) => Round(value, 2);
+
+    public static decimal Round(decimal value, int decimals)
+        => decimal.Round(value, Math.Clamp(decimals, 0, 4), MidpointRounding.AwayFromZero);
+
+    /// <summary>Minor-unit decimals of a tender currency: the Gulf
+    /// dinar/rial currencies (KWD, BHD, OMR, JOD) carry 3 (fils),
+    /// everything else the usual 2. Split allocation, commission and
+    /// exact-total validation all round at this precision so a
+    /// 100.125 KWD bill settles exactly instead of failing a
+    /// 2-decimal comparison.</summary>
+    public static int DecimalsForCurrency(string? currencyCode)
+        => (currencyCode ?? string.Empty).Trim().ToUpperInvariant() switch
+        {
+            "KWD" or "BHD" or "OMR" or "JOD" => 3,
+            _ => 2
+        };
 
     /// <summary>Validates a sale's tenders against its bill total and
     /// returns the cash change due. Throws AppError POS-1004/POS-1005.
@@ -589,7 +637,7 @@ public static class PosTenderMath
     /// leg the exchange's return document posts — so it is allowed
     /// for a walk-in up to that amount; any on-account beyond it
     /// still requires a named party.</summary>
-    public static decimal ValidateSaleTenders(decimal billTotal, IReadOnlyList<PosTender> tenders, bool hasParty, decimal exchangeCredit = 0m)
+    public static decimal ValidateSaleTenders(decimal billTotal, IReadOnlyList<PosTender> tenders, bool hasParty, decimal exchangeCredit = 0m, int decimals = 2)
     {
         if (billTotal < 0) throw new AppError(ErrorCodes.PosTenderInvalid, "A bill total cannot be negative.");
         if (exchangeCredit < 0) throw new AppError(ErrorCodes.PosTenderInvalid, "An exchange credit cannot be negative.");
@@ -603,13 +651,13 @@ public static class PosTenderMath
             if (t.Amount < 0)
                 throw new AppError(ErrorCodes.PosTenderInvalid, "A sale tender amount cannot be negative.");
             applied += t.Amount;
-            if (t.TenderType == PosTenderTypes.OnAccount && t.Amount > Round(exchangeCredit) && !hasParty)
+            if (t.TenderType == PosTenderTypes.OnAccount && t.Amount > Round(exchangeCredit, decimals) && !hasParty)
                 throw new AppError(ErrorCodes.PosTenderInvalid,
                     "An on-account tender requires a named customer; a walk-in sale cannot be put on account.");
             if (t.TenderType == PosTenderTypes.Points && t.Amount > 0 && !hasParty)
                 throw new AppError(ErrorCodes.PosTenderInvalid,
                     "A points tender requires a named customer; a walk-in has no loyalty balance to redeem.");
-            if (t.TenderType == PosTenderTypes.Points && t.TenderedAmount is decimal pointsTendered && Round(pointsTendered) != Round(t.Amount))
+            if (t.TenderType == PosTenderTypes.Points && t.TenderedAmount is decimal pointsTendered && Round(pointsTendered, decimals) != Round(t.Amount, decimals))
                 throw new AppError(ErrorCodes.PosTenderInvalid,
                     "A points tender redeems its exact amount; it cannot over-tender.");
             if (t.TenderType == PosTenderTypes.Cash)
@@ -619,7 +667,7 @@ public static class PosTenderMath
                     throw new AppError(ErrorCodes.PosTenderInvalid,
                         "The cash handed over cannot be less than the cash amount applied to the bill.");
                 change += tendered - t.Amount;
-                if (t.ChangeAmount != 0m && Round(t.ChangeAmount) != Round(tendered - t.Amount))
+                if (t.ChangeAmount != 0m && Round(t.ChangeAmount, decimals) != Round(tendered - t.Amount, decimals))
                     throw new AppError(ErrorCodes.PosTenderInvalid,
                         "The recorded change does not equal the cash over-tender.");
             }
@@ -627,10 +675,10 @@ public static class PosTenderMath
                 throw new AppError(ErrorCodes.PosTenderInvalid,
                     "A card tender is authorised for its exact amount; it cannot over-tender.");
         }
-        if (Round(applied) != Round(billTotal))
+        if (Round(applied, decimals) != Round(billTotal, decimals))
             throw new AppError(ErrorCodes.PosTenderMismatch,
-                $"Tenders settle {Round(applied)} but the bill total is {Round(billTotal)}; the applied tenders must equal the bill exactly (over-tendered cash is change, not settlement).");
-        return Round(change);
+                $"Tenders settle {Round(applied, decimals)} but the bill total is {Round(billTotal, decimals)}; the applied tenders must equal the bill exactly (over-tendered cash is change, not settlement).");
+        return Round(change, decimals);
     }
 
     /// <summary>The amount of a sale that was actually collected at the
@@ -711,6 +759,159 @@ public static class PosTenderMath
     }
 }
 
+
+/// <summary>
+/// Pure split-payment allocation for the POS payment window (the
+/// Total button): the cashier types an amount, presses a payment
+/// method (cash / K-Net / Visa / credit / any configured method) and
+/// that amount is allocated to the method; pressing a method with no
+/// typed amount allocates the whole remainder. Allocated + remaining
+/// always equals the bill total at the currency's minor unit (KWD 3
+/// decimals); over-allocation is refused, under-allocation cannot
+/// complete (IsBalanced gates OK), and a credit (on-account)
+/// allocation requires a named customer. No I/O: the window, posting
+/// validation (PosTenderMath.ValidateSaleTenders) and the tests share
+/// this one rule set.
+/// </summary>
+public sealed class PosSplitAllocator
+{
+    private readonly List<(PosPaymentMethod Method, decimal Amount, string? CardRef)> _allocations = new();
+
+    public PosSplitAllocator(decimal billTotal, int decimals, bool hasParty)
+    {
+        if (billTotal < 0) throw new AppError(ErrorCodes.PosTenderInvalid, "A bill total cannot be negative.");
+        Decimals = Math.Clamp(decimals, 0, 4);
+        BillTotal = PosTenderMath.Round(billTotal, Decimals);
+        HasParty = hasParty;
+    }
+
+    public decimal BillTotal { get; }
+    public int Decimals { get; }
+    public bool HasParty { get; }
+    public IReadOnlyList<(PosPaymentMethod Method, decimal Amount, string? CardRef)> Allocations => _allocations;
+    public decimal Allocated => PosTenderMath.Round(_allocations.Sum(a => a.Amount), Decimals);
+    public decimal Remaining => PosTenderMath.Round(BillTotal - Allocated, Decimals);
+    public bool IsBalanced => Remaining == 0m;
+
+    public decimal AmountFor(string methodCode)
+        => _allocations.Where(a => string.Equals(a.Method.Code, methodCode, StringComparison.OrdinalIgnoreCase))
+            .Sum(a => a.Amount);
+
+    /// <summary>Allocates <paramref name="typedAmount"/> to the method
+    /// (accumulating onto an earlier allocation to the same method);
+    /// a typed amount of zero allocates the whole remainder. Returns
+    /// the amount allocated by this press.</summary>
+    public decimal Allocate(PosPaymentMethod method, decimal typedAmount, string? cardRef = null)
+    {
+        ArgumentNullException.ThrowIfNull(method);
+        if (method.TenderType == PosTenderTypes.OnAccount && !HasParty)
+            throw new AppError(ErrorCodes.PosTenderInvalid,
+                "A credit (on-account) allocation requires a named customer; a walk-in sale cannot be put on account.");
+        if (typedAmount < 0)
+            throw new AppError(ErrorCodes.PosTenderInvalid, "An allocated amount cannot be negative.");
+        var amount = typedAmount == 0m ? Remaining : PosTenderMath.Round(typedAmount, Decimals);
+        if (amount <= 0m)
+            throw new AppError(ErrorCodes.PosTenderMismatch,
+                "The bill is already fully allocated; clear an allocation before allocating more.");
+        if (amount > Remaining)
+            throw new AppError(ErrorCodes.PosTenderMismatch,
+                $"Allocating {amount} to {method.Code} exceeds the remaining {Remaining} of the {BillTotal} bill; split allocations must equal the bill exactly.");
+        var index = _allocations.FindIndex(a =>
+            string.Equals(a.Method.Code, method.Code, StringComparison.OrdinalIgnoreCase));
+        if (index >= 0)
+        {
+            var existing = _allocations[index];
+            _allocations[index] = (existing.Method,
+                PosTenderMath.Round(existing.Amount + amount, Decimals),
+                string.IsNullOrWhiteSpace(cardRef) ? existing.CardRef : cardRef.Trim());
+        }
+        else
+        {
+            _allocations.Add((method, amount,
+                string.IsNullOrWhiteSpace(cardRef) ? null : cardRef.Trim()));
+        }
+        return amount;
+    }
+
+    public void Clear(string methodCode)
+        => _allocations.RemoveAll(a =>
+            string.Equals(a.Method.Code, methodCode, StringComparison.OrdinalIgnoreCase));
+
+    public void ClearAll() => _allocations.Clear();
+
+    /// <summary>The tenders to post. Refuses while under-allocated;
+    /// cash handed over above the cash allocation is change.</summary>
+    public List<PosTender> BuildTenders(decimal cashTendered = 0m)
+    {
+        if (!IsBalanced)
+            throw new AppError(ErrorCodes.PosTenderMismatch,
+                $"Allocations settle {Allocated} but the bill total is {BillTotal}; {Remaining} is still to allocate.");
+        var tenders = new List<PosTender>();
+        var cashTotal = _allocations.Where(a => a.Method.TenderType == PosTenderTypes.Cash).Sum(a => a.Amount);
+        var firstCash = true;
+        foreach (var (method, amount, cardRef) in _allocations)
+        {
+            if (amount <= 0) continue;
+            var tender = new PosTender
+            {
+                TenderType = method.TenderType, Amount = amount,
+                PaymentMethodCode = method.Code, CardRef = cardRef
+            };
+            if (method.TenderType == PosTenderTypes.Cash)
+            {
+                tender.TenderedAmount = firstCash
+                    ? (cashTendered > 0 ? cashTendered : cashTotal)
+                    : amount;
+                firstCash = false;
+            }
+            tenders.Add(tender);
+        }
+        PosTenderMath.ValidateSaleTenders(BillTotal, tenders, HasParty, decimals: Decimals);
+        return tenders;
+    }
+
+    /// <summary>Commission the allocations will charge, per method —
+    /// the payment window shows it before OK so the cashier sees the
+    /// net bank leg (gross − commission) the voucher will carry.</summary>
+    public decimal CommissionFor(PosPaymentMethod method)
+        => PosPaymentMethodMath.CommissionFor(method, AmountFor(method.Code), Decimals);
+}
+
+/// <summary>
+/// Pure on-screen keypad entry for the POS payment window (and any
+/// till amount box): digits and one decimal point append to the
+/// current text, a leading zero is replaced, fraction digits stop
+/// at the currency's minor unit (KWD 3), backspace removes one
+/// character and clear empties. Western digits only, invariant —
+/// the amount never depends on the shell language. The percent key
+/// is separate: it converts the typed percent of the bill total
+/// into an amount (PosDiscountMath.AmountFromPercent).
+/// </summary>
+public static class PosKeypadMath
+{
+    public static string Press(string? current, string key, int decimals)
+    {
+        var text = (current ?? string.Empty).Trim();
+        switch (key)
+        {
+            case "C":
+                return string.Empty;
+            case "⌫":
+                return text.Length == 0 ? text : text[..^1];
+            case ".":
+                if (text.Contains('.')) return text;
+                return text.Length == 0 ? "0." : text + ".";
+            default:
+                if (key.Length != 1 || !char.IsDigit(key[0])) return text;
+                var dot = text.IndexOf('.');
+                if (dot >= 0 && text.Length - dot - 1 >= Math.Clamp(decimals, 0, 4))
+                    return text;
+                if (text is "0" or "-0") return key;
+                return text + key;
+        }
+    }
+}
+
 /// <summary>
 /// Pure cashier-discount authority math (migration 104) — no I/O, so
 /// the till, the checkout and the Kern.Tests facts can never disagree.
@@ -758,6 +959,19 @@ public static class PosDiscountMath
             decimal.Round(gross, 4, MidpointRounding.AwayFromZero),
             decimal.Round(discount, 4, MidpointRounding.AwayFromZero),
             effective, maxLine);
+    }
+
+    /// <summary>Bill-discount amount for a keypad-entered percent
+    /// of the invoice value (subtotal + tax, before the discount):
+    /// the percent clamps to 0..100 and the amount rounds at the
+    /// currency's minor unit (KWD 3 decimals), never above the
+    /// invoice value itself.</summary>
+    public static decimal AmountFromPercent(decimal invoiceValue, decimal percent, int decimals = 2)
+    {
+        if (invoiceValue <= 0m || percent <= 0m) return 0m;
+        var pct = Math.Min(percent, 100m);
+        return Math.Min(PosTenderMath.Round(invoiceValue, decimals),
+            PosTenderMath.Round(invoiceValue * pct / 100m, decimals));
     }
 
     /// <summary>The cashier's authority ceiling (%): 0 without the

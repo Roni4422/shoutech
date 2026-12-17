@@ -22,7 +22,15 @@ public sealed record DataExportOption(
     string TableName,
     DataExportFilter Filter = DataExportFilter.None,
     bool IsSystemInfo = false,
-    DatasetImportPolicy Policy = DatasetImportPolicy.Master);
+    DatasetImportPolicy Policy = DatasetImportPolicy.Master)
+{
+    /// <summary>Never surface the internal record dump (Key / Policy /
+    /// flags) in a field: any combo/list surface that does not honour
+    /// DisplayMemberPath (selection-box text, editable text, automation)
+    /// shows the display name only. Owner live defect 2026-12-17:
+    /// DatWin dataset combo showed the raw record ToString.</summary>
+    public override string ToString() => DisplayName;
+}
 
 /// <summary>
 /// How a dataset may be imported (Step 10). Export is always allowed

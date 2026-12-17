@@ -22,7 +22,10 @@ verifies, from the XAML/code in app/Views:
      - AccCard: the bottom bar is a WrapPanel and the card is 700 wide
        (the 3-pair header strip no longer squeezes fields to ~10 DIP);
      - PosWin: opens maximized, ignores saved geometry, keeps a compact
-       single-line barcode input, and the summary rail is scrollable.
+       single-line barcode input, the side command panel is
+       scrollable, and totals sit in the fixed bottom zone
+       (POS layout 2026-12-17; the till opens maximized, so the
+       bottom zone is pinned rather than scrollable).
 
 Usage:
     python3 tools/verify_screenfit.py [--base <git-rev>]
@@ -266,11 +269,13 @@ def main():
         failures.append("PosWin scan input padding is not compact")
     if "TextWrapping = TextWrapping.NoWrap" not in pos:
         failures.append("PosWin scan input must remain single-line")
-    if "ScrollViewer { Content = note" not in pos or "Grid.SetRow(_actionsPanel, 3)" not in pos:
-        failures.append("PosWin totals/checkout rail is not pinned with scrollable note")
+    if "ScrollViewer { Content = sidePanel" not in pos:
+        failures.append("PosWin side command panel is not scrollable")
+    if "bottom zone (totals always visible)" not in pos:
+        failures.append("PosWin totals are not in the fixed bottom zone")
 
     print("Clip regions: InvoiceWin bands scrollable, ProjWin task editor "
-          "scrollable, AccCard bar wraps, PosWin rail pinned"
+          "scrollable, AccCard bar wraps, PosWin side panel scrollable, totals pinned"
           if not any(k in f for f in failures
                      for k in ("InvoiceWin", "ProjWin", "AccCard", "PosWin"))
           else "Clip regions: FAIL")

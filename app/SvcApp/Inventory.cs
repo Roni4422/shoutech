@@ -994,6 +994,33 @@ internal static class MatRepo
         return rows;
     }
 
+    /// <summary>Live stock balance per material (all warehouses,
+    /// available quantity) for search windows that show balance
+    /// beside price (POS layout 2026-12-17). One grouped query;
+    /// service/non-stock materials simply have no row.</summary>
+    public static Dictionary<long, decimal> StockBalanceMap()
+    {
+        var result = new Dictionary<long, decimal>();
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return result;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT material_id, COALESCE(SUM(available_qty), 0)
+            FROM material_stock_balances
+            WHERE company_id = $company
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+            GROUP BY material_id;
+            """;
+        Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            result[Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture)] =
+                reader.IsDBNull(1) ? 0m : Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
+        return result;
+    }
+
     public static List<MatRec> LoadAll()
     {
         var cs = DatabaseRuntime.GetConnectionString();

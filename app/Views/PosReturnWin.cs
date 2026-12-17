@@ -374,14 +374,15 @@ public sealed class PosReturnWin : BaseWin
             _exchangeKey = null;
             _originalTenders = await service.GetTendersForDocAsync(CurrentCompanyCode, _original.DocId, "POS");
             // The exchange's new sale follows the terminal's bound
-            // sales document kind (P4): SAL terminals exchange into a
-            // sales invoice, others into a POS sale.
+            // exchange document kind (migration 190), falling back
+            // to its sales kind: SAL exchanges into a sales invoice,
+            // others into a POS sale.
             _exchangeKind = InvDocKind.PosSale;
             if (_sessionId is { } sessionId)
             {
                 var session = await service.GetSessionAsync(CurrentCompanyCode, sessionId);
                 var terminal = session is null ? null : PosTermRepo.FindByCode(session.TerminalCode);
-                if (string.Equals(terminal?.SalesDocKind, "SAL", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(terminal?.ExchangeDocKind ?? terminal?.SalesDocKind, "SAL", StringComparison.OrdinalIgnoreCase))
                     _exchangeKind = InvDocKind.SalesInvoice;
             }
             _rows.Clear();
@@ -434,12 +435,13 @@ public sealed class PosReturnWin : BaseWin
             && decimal.TryParse(_cardRefund.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var card) && card == 0m
             && decimal.TryParse(_pointsRefund.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var points) && points == 0m)
         {
+            var decimals = PosTenderMath.DecimalsForCurrency(_original.CurrencyCode);
             decimal ProRataType(string type) => _original.GrandTotal > 0
-                ? PosTenderMath.Round(_originalTenders.Where(t => t.TenderType == type).Sum(t => t.Amount) * total / _original.GrandTotal)
+                ? PosTenderMath.Round(_originalTenders.Where(t => t.TenderType == type).Sum(t => t.Amount) * total / _original.GrandTotal, decimals)
                 : 0m;
-            _cashRefund.Text = ProRataType(PosTenderTypes.Cash).ToString("N2", CultureInfo.CurrentCulture);
-            _cardRefund.Text = ProRataType(PosTenderTypes.Card).ToString("N2", CultureInfo.CurrentCulture);
-            _pointsRefund.Text = ProRataType(PosTenderTypes.Points).ToString("N2", CultureInfo.CurrentCulture);
+            _cashRefund.Text = ProRataType(PosTenderTypes.Cash).ToString("F" + decimals, CultureInfo.InvariantCulture);
+            _cardRefund.Text = ProRataType(PosTenderTypes.Card).ToString("F" + decimals, CultureInfo.InvariantCulture);
+            _pointsRefund.Text = ProRataType(PosTenderTypes.Points).ToString("F" + decimals, CultureInfo.InvariantCulture);
         }
     }
 

@@ -235,7 +235,9 @@ public static class RibbonNav
             case "OtherTools.RestoreCompany.Restore":
             case "RestoreCompany.Restore": Show(new RestoreCoWin(), owner); return true;
             case "OtherTools.UnitsOfMeasure": ShowDef(DefSets.UnitsOfMeasure, owner); return true;
-            case "OtherTools.PaymentMethods": ShowDef(DefSets.PaymentMethods, owner); return true;
+            // Dedicated small definition window (owner 2026-12-17)
+            // over the same payment_methods schedule / service.
+            case "OtherTools.PaymentMethods": Show(new PayMethWin(), owner); return true;
             case "OtherTools.MaterialSpecs": ShowDef(DefSets.MaterialSpecs, owner); return true;
             case "OtherTools.DriverCard": ShowDef(DefSets.Drivers, owner); return true;
             case "OtherTools.DeliveryPrices": ShowDef(DefSets.DeliveryPrices, owner); return true;

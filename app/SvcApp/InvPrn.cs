@@ -35,12 +35,38 @@ public static class InvPrn
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "InvPrn.Print.Copies");
         }
         var setup = (design?.PageSetup ?? PageSetup.Default()).Normalized();
+        if (!PrintConditions.ShouldPrint(setup, Facts(doc, change: 0m)))
+            return;
         if (setup.Copies > 1)
             copies = setup.Copies;
         PrintSetSvc.ApplyDialogSettings(dlg, copies);
         PrintSetSvc.ApplyPageSetup(dlg, setup);
         if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, doc.DocNo);
+            PrintJobs(dlg, paginator, JobName(doc.DocNo, setup), copies, setup.SeparateJobPerCopy);
+    }
+
+    private static PrintFacts Facts(InvDoc doc, decimal change) => new(
+        IsReturn: doc.Kind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn,
+        PaidInFull: doc.RemainingAmount <= 0m && doc.GrandTotal > 0m,
+        HasDiscount: doc.LinesDiscountAmount > 0m || doc.Lines.Any(l => l.DiscountPct > 0m),
+        HasChange: change > 0m,
+        IsCredit: doc.PaymentMethod == InvPaymentMethod.Credit);
+
+    private static string JobName(string docNo, PageSetup setup)
+        => string.IsNullOrWhiteSpace(setup.PageName) ? docNo : $"{docNo} - {setup.PageName}";
+
+    /// <summary>One job with CopyCount, or one separate spooler
+    /// job per copy when the design asks for it.</summary>
+    private static void PrintJobs(PrintDialog dlg, DocumentPaginator paginator,
+        string jobName, int copies, bool separateJobPerCopy)
+    {
+        if (!separateJobPerCopy || copies <= 1)
+        {
+            dlg.PrintDocument(paginator, jobName);
+            return;
+        }
+        for (var i = 1; i <= copies; i++)
+            dlg.PrintDocument(paginator, $"{jobName} ({i}/{copies})");
     }
 
     /// <summary>Resolves the Options-governed extras for one
@@ -153,6 +179,13 @@ public static class InvPrn
             Width = pageSize.Width,
             Height = pageSize.Height
         };
+        root.FlowDirection = setup.Direction switch
+        {
+            "RTL" => FlowDirection.RightToLeft,
+            "LTR" => FlowDirection.LeftToRight,
+            _ => LangDirSv.GetFlowDirection(AppHost.Localization.GetCurrentLanguage())
+        };
+        ApplyBackground(root, setup);
         var stack = new StackPanel();
         root.Child = stack;
 
@@ -450,12 +483,15 @@ public static class InvPrn
         ArgumentNullException.ThrowIfNull(doc);
         ArgumentNullException.ThrowIfNull(tenders);
         settings ??= new ShouTech.Domain.Entities.PosSettings();
-        // Unified print designer: a stored POS receipt page setup
-        // (thermal 58/80, custom roll, margins, copies) governs
+        // Unified print designer: the stored POS receipt design
+        // (page setup + elements + items columns + terms) governs
         // the receipt; without one the Options receipt settings
-        // keep their historic behavior.
-        var setup = PrintSetSvc.LoadTargetPageSetup(PrnTgts.PosReceipt.Key);
-        var visual = BuildReceiptPage(doc, tenders, change, companyName, sessionNo, cashier, settings, setup);
+        // keep their historic behavior with default elements.
+        var design = PrintSetSvc.LoadTargetReceiptDesign();
+        var setup = design?.PageSetup;
+        if (setup is not null && !PrintConditions.ShouldPrint(setup, Facts(doc, change)))
+            return;
+        var visual = BuildReceiptPage(doc, tenders, change, companyName, sessionNo, cashier, settings, design, useDesignPage: design is not null);
         var paginator = new InvDocumentPaginator(visual)
         {
             PageSize = setup?.SizeDip() ?? new Size(MmToDip(settings.ReceiptWidthMm), 1123)
@@ -465,7 +501,9 @@ public static class InvPrn
         if (setup is not null)
             PrintSetSvc.ApplyPageSetup(dlg, setup);
         if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, doc.DocNo);
+            PrintJobs(dlg, paginator,
+                setup is null ? doc.DocNo : JobName(doc.DocNo, setup),
+                setup?.Copies ?? 1, setup?.SeparateJobPerCopy ?? false);
     }
 
     private static string L(string key, string fallback)
@@ -474,97 +512,432 @@ public static class InvPrn
         return string.IsNullOrWhiteSpace(value) || value == "POS." + key ? fallback : value;
     }
 
+    private static string VarLabel(string variableKey)
+    {
+        var value = AppHost.Localization.GetString("PrnDes.Var" + variableKey);
+        return string.IsNullOrWhiteSpace(value) || value == "PrnDes.Var" + variableKey
+            ? variableKey : value;
+    }
+
     private static double MmToDip(int mm) => mm * 96.0 / 25.4;
+
+    /// <summary>Gift receipt (POS layout, 2026-12-17): the same
+    /// thermal page with every price, discount, tax, total and
+    /// tender suppressed — quantities and materials only, so the
+    /// recipient can exchange without seeing what was paid. It is a
+    /// print of an existing/current sale, never a posting path.</summary>
+    public static void PrintGiftReceipt(
+        InvDoc doc, string companyName, string? sessionNo, string? cashier,
+        ShouTech.Domain.Entities.PosSettings? settings = null)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        settings ??= new ShouTech.Domain.Entities.PosSettings();
+        var design = PrintSetSvc.LoadTargetReceiptDesign();
+        var setup = design?.PageSetup;
+        var visual = BuildReceiptPage(doc,
+            Array.Empty<ShouTech.Domain.Entities.PosTender>(), 0m,
+            companyName, sessionNo, cashier, settings, design,
+            useDesignPage: design is not null, gift: true);
+        var paginator = new InvDocumentPaginator(visual)
+        {
+            PageSize = setup?.SizeDip() ?? new Size(MmToDip(settings.ReceiptWidthMm), 1123)
+        };
+        var dlg = new PrintDialog();
+        PrintSetSvc.ApplyDialogSettings(dlg, setup?.Copies ?? 1);
+        if (setup is not null)
+            PrintSetSvc.ApplyPageSetup(dlg, setup);
+        if (dlg.ShowDialog() == true)
+            PrintJobs(dlg, paginator,
+                setup is null ? doc.DocNo : JobName(doc.DocNo, setup),
+                setup?.Copies ?? 1, setup?.SeparateJobPerCopy ?? false);
+    }
+
+    /// <summary>Resolves every catalog variable for one receipt.
+    /// Values are formatted through NumFmt (Western digits always);
+    /// an empty value suppresses its auto-text element.</summary>
+    private static Dictionary<string, string> ReceiptValues(
+        InvDoc doc, IReadOnlyList<ShouTech.Domain.Entities.PosTender> tenders,
+        decimal change, string companyName, string? sessionNo, string? cashier,
+        ShouTech.Domain.Entities.PosSettings settings, RcptDes design)
+    {
+        PrintSetSvc.CompanyProfileRec? profile = null;
+        try { profile = PrintSetSvc.LoadProfile(); }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "InvPrn.ReceiptValues.Profile");
+        }
+        string Money(decimal v) => NumFmt.FormatMoney(v) + " " + doc.CurrencyCode;
+        var paid = tenders.Sum(t => Math.Abs(t.Amount));
+        if (paid == 0m) paid = doc.PaidAmount;
+        var lineDiscount = doc.Lines.Sum(l =>
+            decimal.Round(l.Qty * l.UnitPrice * l.DiscountPct / 100m, 4, MidpointRounding.AwayFromZero));
+        var rounded = decimal.Round(doc.GrandTotal, NumFmt.Current.PriceDigits, MidpointRounding.AwayFromZero);
+        var contact = string.Join("  ",
+            new[] { profile?.Address, profile?.Phone, profile?.Mobile, profile?.Email }
+                .Where(v => !string.IsNullOrWhiteSpace(v)));
+        if (contact.Length == 0 && !string.IsNullOrWhiteSpace(settings.ReceiptHeaderText))
+            contact = settings.ReceiptHeaderText.Replace("\n", "  ");
+        var paymentDetails = string.Join("\n", tenders.Select(t =>
+        {
+            var label = TenderLabel(t);
+            var text = $"{label}: {Money(Math.Abs(t.Amount))}";
+            if (!string.IsNullOrWhiteSpace(t.CardRef))
+                text += $"  {L("ReceiptCardRef", "Card ref")}: {t.CardRef}";
+            return text;
+        }));
+        var now = DateTime.Now;
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["PrintDate"] = NumFmt.FormatDate(now),
+            ["PrintTime"] = NumFmt.FormatTimeOfDay(now),
+            ["PrinterName"] = design.PageSetup.PrinterName,
+            ["PageName"] = design.PageSetup.PageName,
+            ["CreatedBy"] = doc.PostedBy ?? cashier ?? AppState.CurrentUser?.Username ?? string.Empty,
+            ["Cashier"] = cashier ?? string.Empty,
+            ["SessionNo"] = sessionNo ?? string.Empty,
+            ["CompanyName"] = companyName,
+            ["CompanyContact"] = contact,
+            ["CompanyAddress"] = profile?.Address ?? string.Empty,
+            ["CompanyPhone"] = profile?.Phone ?? string.Empty,
+            ["CompanyMobile"] = profile?.Mobile ?? string.Empty,
+            ["CompanyEmail"] = profile?.Email ?? string.Empty,
+            ["CompanyTaxNo"] = profile?.TaxNumber ?? string.Empty,
+            ["ReceiptTitle"] = doc.Kind == InvDocKind.SalesReturn
+                ? L("ReceiptReturnTitle", "POS RETURN") : L("ReceiptTitle", "POS RECEIPT"),
+            ["BillNo"] = doc.DocNo,
+            ["ReferenceNo"] = !string.IsNullOrWhiteSpace(doc.Reference) ? doc.Reference : doc.OriginalDocNo,
+            ["InvoiceDate"] = NumFmt.FormatDate(doc.DocDate),
+            ["InvoiceTime"] = NumFmt.FormatTimeOfDay(now),
+            ["PaymentMethod"] = tenders.Count > 0
+                ? string.Join(" + ", tenders.Select(TenderLabel).Distinct())
+                : doc.PaymentMethod.ToString(),
+            ["PaymentDetails"] = paymentDetails,
+            ["Account"] = !string.IsNullOrWhiteSpace(doc.PartyAccountName)
+                ? doc.PartyAccountName
+                : string.Join("  ", new[] { doc.PartyCode, doc.PartyName }.Where(v => !string.IsNullOrWhiteSpace(v))),
+            ["Customer"] = string.Join("  ",
+                new[] { doc.PartyCode, doc.PartyName }.Where(v => !string.IsNullOrWhiteSpace(v))),
+            ["CustomerMobile"] = doc.PartyId is long partyId
+                ? PrintSetSvc.PartyMobile(partyId) ?? string.Empty : string.Empty,
+            ["CostCenter"] = doc.CostCenter,
+            ["CreatedTime"] = !string.IsNullOrWhiteSpace(doc.PostedAt)
+                ? doc.PostedAt : $"{NumFmt.FormatDate(doc.DocDate)} {NumFmt.FormatTimeOfDay(now)}",
+            ["DueDate"] = doc.DueDate is DateTime due ? NumFmt.FormatDate(due) : string.Empty,
+            ["Statement"] = doc.Notes ?? string.Empty,
+            ["SalesRep"] = doc.SalesRepName,
+            ["Warehouse"] = doc.WarehouseName,
+            ["Currency"] = doc.CurrencyCode,
+            ["TotalQty"] = NumFmt.FormatQty(doc.Lines.Sum(l => l.Qty)),
+            ["LineCount"] = doc.Lines.Count.ToString(CultureInfo.InvariantCulture),
+            ["LineDiscount"] = Money(lineDiscount),
+            ["Additional"] = Money(doc.LinesExtraAmount),
+            ["Rounding"] = Money(doc.GrandTotal - rounded),
+            ["InvoiceDiscount"] = Money(doc.LinesDiscountAmount),
+            ["SubTotal"] = Money(doc.Subtotal),
+            ["TaxTotal"] = Money(doc.TaxAmount),
+            ["GrandTotal"] = Money(doc.GrandTotal),
+            ["Paid"] = Money(paid),
+            ["Remaining"] = Money(Math.Max(0m, doc.GrandTotal - paid)),
+            ["Change"] = change > 0m ? Money(change) : string.Empty,
+            ["Terms"] = design.TermsText,
+            ["ExchangeReturnTerms"] = design.ExchangeReturnTerms,
+            ["Thanks"] = !string.IsNullOrWhiteSpace(settings.ReceiptFooterText)
+                ? settings.ReceiptFooterText : L("ReceiptThanks", "Thank you")
+        };
+    }
+
+    private static string TenderLabel(ShouTech.Domain.Entities.PosTender tender)
+    {
+        var label = tender.TenderType switch
+        {
+            ShouTech.Domain.Entities.PosTenderTypes.Card => L("Card", "Card"),
+            ShouTech.Domain.Entities.PosTenderTypes.OnAccount => L("OnAccount", "On account"),
+            ShouTech.Domain.Entities.PosTenderTypes.Points => L("Points", "Points"),
+            _ => L("Cash", "Cash")
+        };
+        if (!string.IsNullOrWhiteSpace(tender.PaymentMethodCode) &&
+            tender.TenderType != ShouTech.Domain.Entities.PosTenderTypes.Points)
+            label = $"{label} ({tender.PaymentMethodCode})";
+        return label;
+    }
+
+    private static void ApplyBackground(Border root, PageSetup setup)
+    {
+        if (string.IsNullOrWhiteSpace(setup.BackgroundImageBase64))
+            return;
+        try
+        {
+            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+            using (var stream = new System.IO.MemoryStream(
+                       Convert.FromBase64String(setup.BackgroundImageBase64)))
+            {
+                bitmap.BeginInit();
+                bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bitmap.StreamSource = stream;
+                bitmap.EndInit();
+            }
+            bitmap.Freeze();
+            root.Background = new ImageBrush(bitmap)
+            {
+                Stretch = Stretch.UniformToFill,
+                Opacity = 0.12
+            };
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "InvPrn.ApplyBackground");
+        }
+    }
+
+    /// <summary>Designer preview: a sample POS bill rendered
+    /// through the production receipt builder, at the design
+    /// canvas height when a large design height is set.</summary>
+    public static FrameworkElement BuildReceiptPreview(RcptDes design)
+    {
+        design = (design ?? new RcptDes()).Normalized();
+        var doc = new InvDoc
+        {
+            Kind = InvDocKind.PosSale,
+            DocNo = "POS-1001",
+            DocDate = DateTime.Today,
+            PartyCode = "C-100",
+            PartyName = "Sample Customer",
+            PartyAccountName = "Cash box",
+            WarehouseName = "Main Warehouse",
+            CurrencyCode = "SAR",
+            SalesRepName = "Sample Rep",
+            CostCenter = "Main",
+            Reference = "REF-1",
+            Notes = "Sample statement",
+            LinesDiscountAmount = 5m,
+            PaidAmount = 200m
+        };
+        doc.Lines.Add(new InvLine
+        {
+            LineNo = 1, MaterialCode = "M-001", Description = "Sample material A",
+            Unit = "pcs", Qty = 2, UnitPrice = 50m, WarehouseName = "Main Warehouse"
+        });
+        doc.Lines.Add(new InvLine
+        {
+            LineNo = 2, MaterialCode = "M-002", Description = "Sample material B",
+            Unit = "pcs", Qty = 1, UnitPrice = 40m, DiscountPct = 10m,
+            WarehouseName = "Main Warehouse"
+        });
+        var tenders = new List<ShouTech.Domain.Entities.PosTender>
+        {
+            new()
+            {
+                TenderType = ShouTech.Domain.Entities.PosTenderTypes.Cash,
+                Amount = 100m, TenderedAmount = 100m
+            },
+            new()
+            {
+                TenderType = ShouTech.Domain.Entities.PosTenderTypes.Card,
+                Amount = doc.GrandTotal - 100m, PaymentMethodCode = "VISA", CardRef = "1234"
+            }
+        };
+        var page = BuildReceiptPage(doc, tenders, 0m, "Sample Company", "S-1", "Cashier",
+            new ShouTech.Domain.Entities.PosSettings(), design, useDesignPage: true);
+        if (design.PageSetup.DesignHeightMm > 0)
+            page.MinHeight = design.PageSetup.DesignSizeDip().Height;
+        return page;
+    }
 
     private static Border BuildReceiptPage(
         InvDoc doc, IReadOnlyList<ShouTech.Domain.Entities.PosTender> tenders,
         decimal change, string companyName, string? sessionNo, string? cashier,
-        ShouTech.Domain.Entities.PosSettings settings, PageSetup? setup = null)
+        ShouTech.Domain.Entities.PosSettings settings, RcptDes? design = null,
+        bool useDesignPage = false, bool gift = false)
     {
+        design = (design ?? new RcptDes()).Normalized();
+        var setup = design.PageSetup;
+        var hasStoredDesign = useDesignPage;
+        var direction = setup.Direction switch
+        {
+            "RTL" => FlowDirection.RightToLeft,
+            "LTR" => FlowDirection.LeftToRight,
+            _ => LangDirSv.GetFlowDirection(AppHost.Localization.GetCurrentLanguage())
+        };
         var root = new Border
         {
             Background = Brushes.White,
-            Padding = setup is not null
+            Padding = hasStoredDesign
                 ? setup.MarginDip()
                 : new Thickness(
                     MmToDip(settings.ReceiptMarginLeftMm), MmToDip(settings.ReceiptMarginTopMm),
                     MmToDip(settings.ReceiptMarginRightMm), 14),
-            Width = setup is not null ? PageSetup.MmToDip(setup.WidthMm) : MmToDip(settings.ReceiptWidthMm),
-            FlowDirection = LangDirSv.GetFlowDirection(AppHost.Localization.GetCurrentLanguage())
+            Width = hasStoredDesign ? setup.SizeDip().Width : MmToDip(settings.ReceiptWidthMm),
+            FlowDirection = direction
         };
+        ApplyBackground(root, setup);
         var stack = new StackPanel();
         root.Child = stack;
+        var values = ReceiptValues(doc, tenders, change, companyName, sessionNo, cashier, settings, design);
+        if (gift)
+        {
+            // Gift receipt: no price-bearing variable may print,
+            // whatever elements the design carries.
+            values["ReceiptTitle"] = L("GiftReceiptTitle", "GIFT RECEIPT");
+            foreach (var moneyKey in new[]
+                     {
+                         "LineDiscount", "Additional", "Rounding", "InvoiceDiscount",
+                         "SubTotal", "TaxTotal", "GrandTotal", "Paid", "Remaining",
+                         "Change", "PaymentMethod", "PaymentDetails"
+                     })
+                values[moneyKey] = string.Empty;
+        }
+        string Money(decimal value) => NumFmt.FormatMoney(value) + " " + doc.CurrencyCode;
 
         void Line(string text, double size = 11, bool bold = false, bool center = false)
-            => stack.Children.Add(new TextBlock
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                return;
+            stack.Children.Add(new TextBlock
             {
                 Text = text,
                 FontSize = size,
                 FontWeight = bold ? FontWeights.Bold : FontWeights.Normal,
                 TextWrapping = TextWrapping.Wrap,
+                TextAlignment = center ? TextAlignment.Center : TextAlignment.Left,
                 HorizontalAlignment = center ? HorizontalAlignment.Center : HorizontalAlignment.Stretch,
                 Margin = new Thickness(0, 1, 0, 1)
             });
-        void Rule() => stack.Children.Add(new Border { Height = 1, Background = Brushes.Gray, Margin = new Thickness(0, 5, 0, 5) });
-        string Money(decimal value) => NumFmt.FormatMoney(value) + " " + doc.CurrencyCode;
+        }
+        void Rule() => stack.Children.Add(new Border
+            { Height = 1, Background = Brushes.Gray, Margin = new Thickness(0, 5, 0, 5) });
 
-        Line(companyName, 15, bold: true, center: true);
-        if (!string.IsNullOrWhiteSpace(settings.ReceiptHeaderText))
-            foreach (var headerLine in settings.ReceiptHeaderText.Split('\n'))
-                if (!string.IsNullOrWhiteSpace(headerLine)) Line(headerLine.Trim(), 11, center: true);
-        Line(doc.Kind == InvDocKind.SalesReturn ? L("ReceiptReturnTitle", "POS RETURN") : L("ReceiptTitle", "POS RECEIPT"), 11, bold: true, center: true);
-        Rule();
-        Line($"{L("ReceiptNo", "Receipt")}: {doc.DocNo}");
-        Line($"{L("ReceiptDate", "Date")}: {NumFmt.FormatDate(doc.DocDate)} {NumFmt.FormatTimeOfDay(DateTime.Now)}");
-        if (!string.IsNullOrWhiteSpace(sessionNo)) Line($"{L("SessionNo", "Session")}: {sessionNo}");
-        if (!string.IsNullOrWhiteSpace(cashier)) Line($"{L("Cashier", "Cashier")}: {cashier}");
-        if (!string.IsNullOrWhiteSpace(doc.PartyName)) Line($"{L("ReceiptCustomer", "Customer")}: {doc.PartyCode} {doc.PartyName}");
-        Rule();
-        foreach (var line in doc.Lines)
+        void ItemsTable()
         {
-            Line($"{line.Description}", 11, bold: true);
-            var discount = line.DiscountPct > 0 ? $"  -{NumFmt.FormatPercent(line.DiscountPct)}%" : string.Empty;
-            Line($"{NumFmt.FormatQty(line.Qty)} {line.Unit} x {NumFmt.FormatPrice(line.UnitPrice)}{discount}    {NumFmt.FormatMoney(line.LineTotal)}");
-        }
-        Rule();
-        Line($"{L("Subtotal", "Subtotal")}: {Money(doc.Subtotal)}");
-        if (doc.LinesDiscountAmount > 0) Line($"{L("ReceiptDiscount", "Discount")}: -{Money(doc.LinesDiscountAmount)}");
-        if (doc.LinesExtraAmount > 0) Line($"{L("ReceiptExtra", "Extra")}: {Money(doc.LinesExtraAmount)}");
-        Line($"{L("Tax", "Tax")}: {Money(doc.TaxAmount)}");
-        Line($"{L("ReceiptTotal", "TOTAL")}: {Money(doc.GrandTotal)}", 13, bold: true);
-        Rule();
-        foreach (var tender in tenders)
-        {
-            var label = tender.TenderType switch
+            var columns = design.ItemColumns.Where(c => c.Visible).ToList();
+            if (gift)
+                columns = columns.Where(c => c.FieldKey is
+                    "LineNo" or "MaterialCode" or "Description" or "Unit" or "Qty"
+                    or "WarehouseName").ToList();
+            if (columns.Count == 0)
+                columns = RcptDes.DefaultItemColumns();
+            var grid = new Grid();
+            foreach (var col in columns)
+                grid.ColumnDefinitions.Add(new ColumnDefinition
+                    { Width = new GridLength(Math.Max(0.1, col.Width), GridUnitType.Star) });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (var c = 0; c < columns.Count; c++)
             {
-                ShouTech.Domain.Entities.PosTenderTypes.Card => L("Card", "Card"),
-                ShouTech.Domain.Entities.PosTenderTypes.OnAccount => L("OnAccount", "On account"),
-                ShouTech.Domain.Entities.PosTenderTypes.Points => L("Points", "Points"),
-                _ => L("Cash", "Cash")
-            };
-            if (!string.IsNullOrWhiteSpace(tender.PaymentMethodCode) &&
-                tender.TenderType != ShouTech.Domain.Entities.PosTenderTypes.Points)
-                label = $"{label} ({tender.PaymentMethodCode})";
-            var amount = tender.Amount < 0 ? -tender.Amount : tender.Amount;
-            Line($"{label}: {Money(amount)}");
-            if (tender.TenderedAmount is decimal handed && tender.TenderType == ShouTech.Domain.Entities.PosTenderTypes.Cash)
-                Line($"{L("ReceiptTendered", "Tendered")}: {Money(handed)}");
-            if (!string.IsNullOrWhiteSpace(tender.CardRef))
-                Line($"{L("ReceiptCardRef", "Card ref")}: {tender.CardRef}");
+                var caption = columns[c].Caption;
+                var localized = AppHost.Localization.GetString("PrnDes.Col" + columns[c].FieldKey);
+                if (!string.IsNullOrWhiteSpace(localized) &&
+                    localized != "PrnDes.Col" + columns[c].FieldKey &&
+                    string.Equals(caption, RcptDes.DefaultItemColumns()
+                        .FirstOrDefault(d => d.FieldKey == columns[c].FieldKey)?.Caption,
+                        StringComparison.Ordinal))
+                    caption = localized;
+                var h = new TextBlock
+                {
+                    Text = caption, FontSize = 10, FontWeight = FontWeights.Bold,
+                    Padding = new Thickness(2), TextWrapping = TextWrapping.Wrap
+                };
+                Grid.SetColumn(h, c);
+                grid.Children.Add(h);
+            }
+            var row = 1;
+            foreach (var line in doc.Lines)
+            {
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                for (var c = 0; c < columns.Count; c++)
+                {
+                    var cell = new TextBlock
+                    {
+                        Text = ReceiptLineValue(line, columns[c].FieldKey),
+                        FontSize = 10.5, Padding = new Thickness(2),
+                        TextWrapping = TextWrapping.Wrap
+                    };
+                    Grid.SetRow(cell, row);
+                    Grid.SetColumn(cell, c);
+                    grid.Children.Add(cell);
+                }
+                row++;
+            }
+            stack.Children.Add(grid);
         }
-        if (change > 0) Line($"{L("ReceiptChange", "Change")}: {Money(change)}", 12, bold: true);
-        Rule();
-        if (!string.IsNullOrWhiteSpace(settings.ReceiptFooterText))
+
+        void Summary()
         {
-            foreach (var footerLine in settings.ReceiptFooterText.Split('\n'))
-                if (!string.IsNullOrWhiteSpace(footerLine)) Line(footerLine.Trim(), 11, bold: true, center: true);
+            Line($"{VarLabel("SubTotal")}: {Money(doc.Subtotal)}");
+            if (doc.LinesDiscountAmount > 0)
+                Line($"{VarLabel("InvoiceDiscount")}: -{Money(doc.LinesDiscountAmount)}");
+            if (doc.LinesExtraAmount > 0)
+                Line($"{VarLabel("Additional")}: {Money(doc.LinesExtraAmount)}");
+            Line($"{L("Tax", "Tax")}: {Money(doc.TaxAmount)}");
+            Line($"{VarLabel("GrandTotal")}: {Money(doc.GrandTotal)}", 13, bold: true);
+            var paid = tenders.Sum(t => Math.Abs(t.Amount));
+            if (paid == 0m) paid = doc.PaidAmount;
+            Line($"{VarLabel("Paid")}: {Money(paid)}");
         }
-        else
+
+        void Payments()
         {
-            Line(L("ReceiptThanks", "Thank you"), 11, bold: true, center: true);
+            foreach (var tender in tenders)
+            {
+                Line($"{TenderLabel(tender)}: {Money(Math.Abs(tender.Amount))}");
+                if (tender.TenderedAmount is decimal handed &&
+                    tender.TenderType == ShouTech.Domain.Entities.PosTenderTypes.Cash)
+                    Line($"{L("ReceiptTendered", "Tendered")}: {Money(handed)}");
+                if (!string.IsNullOrWhiteSpace(tender.CardRef))
+                    Line($"{L("ReceiptCardRef", "Card ref")}: {tender.CardRef}");
+            }
         }
+
+        foreach (var element in design.Elements.Where(e => e.Visible))
+        {
+            switch (element.Kind)
+            {
+                case "Line":
+                    Rule();
+                    break;
+                case "Items":
+                    ItemsTable();
+                    break;
+                case "Summary":
+                    if (!gift) Summary();
+                    break;
+                case "Payments":
+                    if (!gift) Payments();
+                    break;
+                case "Text":
+                    Line(element.Text, element.FontSize, element.Bold, element.Center);
+                    break;
+                default: // AutoText
+                    var key = RcptVars.CanonicalKey(element.VariableKey);
+                    if (key.Length == 0 || !values.TryGetValue(key, out var value) ||
+                        string.IsNullOrWhiteSpace(value))
+                        break;
+                    Line(element.ShowLabel ? $"{VarLabel(key)}: {value}" : value,
+                        element.FontSize, element.Bold, element.Center);
+                    break;
+            }
+        }
+        if (gift)
+            Line(L("GiftReceiptNote", "Gift receipt - no prices shown."), 11, bold: true, center: true);
         return root;
     }
+
+    private static string ReceiptLineValue(InvLine line, string fieldKey) => fieldKey switch
+    {
+        "LineNo" => line.LineNo.ToString(CultureInfo.InvariantCulture),
+        "MaterialCode" => line.MaterialCode,
+        "Description" => line.Description,
+        "Unit" => line.Unit,
+        "Qty" => NumFmt.FormatQty(line.Qty),
+        "UnitPrice" => NumFmt.FormatPrice(line.UnitPrice),
+        "DiscountPct" => NumFmt.FormatPercent(line.DiscountPct),
+        "LineDiscount" => NumFmt.FormatMoney(decimal.Round(
+            line.Qty * line.UnitPrice * line.DiscountPct / 100m, 4, MidpointRounding.AwayFromZero)),
+        "TaxRate" => NumFmt.FormatPercent(line.TaxRate),
+        "LineSubtotal" => NumFmt.FormatMoney(line.LineSubtotal),
+        "LineTax" => NumFmt.FormatMoney(line.LineTax),
+        "LineTotal" => NumFmt.FormatMoney(line.LineTotal),
+        "WarehouseName" => line.WarehouseName,
+        _ => string.Empty
+    };
 
     private sealed class InvDocumentPaginator : DocumentPaginator
     {

@@ -1155,3 +1155,115 @@ DELETE FROM permission_template_grants
 WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
   AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN
     ('POS.INVOICE.CORRECT','POS.INVOICE.DELETE','DOC.POS.UPDATE','DOC.POS.DELETE','DOC.POS.ACCOUNT','DOC.POS.FIELDS'));
+-- @shoutech-migration 189_pos_split_knet.sql 66915881D99DE9E8D3BCE3EDAA3727BA6A6C8C720E03B218C15DBF243389A683 E0375AFDBC369CD0D34EB328C2CEB3146EF486C2EEFEC2DB12152E5BBE518057 E0375AFDBC369CD0D34EB328C2CEB3146EF486C2EEFEC2DB12152E5BBE518057 8E8BB0D8AF74C611BCE8EA332BB9A45276A57BFD0F9A84A52521769909EBD537 D333961BE295AB77665F6B9FD1FDA0AA2EABAD66534BCFDD086BFFCE4EE2443D 6E9464DBB68A7935BF312A0DE80AA0FAEDBC496260F8552C059D79AD537EAC2D F9292FC0F4BFE984C388968DF661A016FFB1262B99305A19079BEF9B51B8703A E0375AFDBC369CD0D34EB328C2CEB3146EF486C2EEFEC2DB12152E5BBE518057
+-- 189 - Payment-method fixed commission + POS split payment K-Net seed.
+-- Integrated from the payment-methods definition slice (fixed +
+-- percent commission, Tools -> Payment Methods) and the POS split-
+-- payment slice: ONE migration adds commission_fixed and seeds
+-- K-Net POS-enabled for the till; historical checksums of both
+-- pre-integration variants are accepted in the marker above.
+-- The POS payment window allocates one bill across cash / K-Net /
+-- Visa / credit; K-Net was missing from the seeded methods, so a
+-- Kuwait till could not tender it (or configure its commission rate
+-- per method in Options / payment methods). Seeded POS-enabled
+-- between Cash and Visa; commission_pct stays 0 until the company
+-- sets its acquirer rate. Card commission debits the method's
+-- commission account, else the BANK_CHARGES role account (Bank
+-- Charges 508, backfilled here by code+type like migration 183) —
+-- a selling expense; revenue stays gross. commission_fixed is
+-- the fixed amount charged per payment, added to the % part.
+-- @if-column-missing payment_methods.commission_fixed
+ALTER TABLE payment_methods ADD COLUMN commission_fixed REAL NOT NULL DEFAULT 0 CHECK (commission_fixed >= 0);
+INSERT OR IGNORE INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, shortcut, is_active, created_by)
+VALUES ('seed-pm-knet', '', 'KNET', 'K-Net', 'كي نت', 'Card', 1, 2, 'Ctrl+6', 1, 'seed');
+UPDATE payment_methods SET pos_sort_order = 3
+WHERE company_id = '' AND code = 'VISA' AND pos_sort_order = 4;
+UPDATE chart_of_accounts SET account_role = 'BANK_CHARGES'
+WHERE account_role IS NULL AND account_code = '508' AND account_type = 'EXPENSE';
+-- F6 is the till Total key (opens/completes split payment) and F7
+-- the program material-card key, so the seeded Cash F6 / Visa F7
+-- shortcuts move to Ctrl+5 / Ctrl+7 (K-Net Ctrl+6 between them,
+-- credit keeps F8); only the exact seeded values move, a company
+-- shortcut choice is untouched.
+UPDATE payment_methods SET shortcut = 'Ctrl+5'
+WHERE company_id = '' AND code = 'CASH' AND shortcut = 'F6';
+UPDATE payment_methods SET shortcut = 'Ctrl+7'
+WHERE company_id = '' AND code = 'VISA' AND shortcut = 'F7';
+-- @shoutech-migration 189_pos_layout_tenders_drawer.sql DBEB92141FE76688BBF1691BF066C917C05DA65887FCE2BA8C04AD1CC78F5431 BB3A2CE653C7504FFDB12266689521A88137FAC21909AC0419ADD55EC0D2CD91 BB3A2CE653C7504FFDB12266689521A88137FAC21909AC0419ADD55EC0D2CD91 48E96F018CFFDC0B8FA435A2A4E41513A8CBB46DA347AD52A7966CA666D68843 45CD1278B4B4F938A05FF2BF2C682CB472A2407519F31053DC5B2C457F3141CC BB3A2CE653C7504FFDB12266689521A88137FAC21909AC0419ADD55EC0D2CD91
+-- 189 - POS layout tenders + drawer permission (SQLite).
+-- Owner POS screenshot structure (2026-12-17): the till payment
+-- cluster offers cash / on account / credit card / K-Net /
+-- Visa-Mastercard. CASH, CREDIT, VISA and MC already seed and
+-- KNET is seeded once by 189_pos_split_knet; a generic CARD
+-- method was missing, so it seeds here as a global POS-enabled
+-- card method; a company row with the same code still overrides
+-- by code.
+-- POS.DRAWER.OPEN: no-sale drawer opening from the till command
+-- panel is a sensitive manager right, seeded to
+-- ROLE_ADMINISTRATOR only and removed from the SYS_CASHIER
+-- template (which sweeps the POS group). The automatic drawer
+-- kick after a completed cash sale is not gated by it.
+INSERT OR IGNORE INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, created_by)
+VALUES ('seed-pm-card', '', 'CARD', 'Credit card', 'بطاقة ائتمان', 'Card', 1, 10, 'seed');
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.DRAWER.OPEN','Drawer - Open (No Sale)','POS','DRAWER','OPEN','الدرج - فتح (بدون بيع)','Drawer - Open (No Sale)','Open the cash drawer from the POS command panel without a sale (migration 189)',403,1);
+UPDATE permissions SET group_code='POS',feature_code='DRAWER',operation_code='OPEN',name_ar='الدرج - فتح (بدون بيع)',name_en='Drawer - Open (No Sale)',display_order=403,is_sensitive=1 WHERE permission_code='POS.DRAWER.OPEN';
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'POS.DRAWER.OPEN';
+DELETE FROM permission_template_grants
+WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
+  AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code = 'POS.DRAWER.OPEN');
+-- @shoutech-migration 190_pos_term_return_exchange_protection.sql 8DF14812410587D0A5D87230CD2714551FD1DD0538046B6971C4A64C2FB413BF 8FAD32B9D991B6B1120514DCE0445BD9AB46CB863461F4904D91419C9E448A1B 8FAD32B9D991B6B1120514DCE0445BD9AB46CB863461F4904D91419C9E448A1B 8FAD32B9D991B6B1120514DCE0445BD9AB46CB863461F4904D91419C9E448A1B
+-- 190 - POS terminal definition: returns/exchange invoice
+-- bindings + protection screen options (SQLite).
+-- Owner video of the POS definition window (2026-12-17), legible
+-- fields only: sales / returns / exchange invoices, touch /
+-- protection screen. Sales binding exists (124); returns and
+-- exchange bindings and the protection options were missing.
+-- return_doc_kind: 'SRT' (sales return, the only return kind the
+-- posting engine issues). exchange_doc_kind: 'POS' or 'SAL' for
+-- the exchange's new sale leg. protection_enabled defaults on;
+-- protection_auto_lock_minutes 0 = manual only.
+-- @if-column-missing pos_terminals.return_doc_kind
+ALTER TABLE pos_terminals ADD COLUMN return_doc_kind TEXT;
+-- @if-column-missing pos_terminals.exchange_doc_kind
+ALTER TABLE pos_terminals ADD COLUMN exchange_doc_kind TEXT;
+-- @if-column-missing pos_terminals.protection_enabled
+ALTER TABLE pos_terminals ADD COLUMN protection_enabled INTEGER NOT NULL DEFAULT 1;
+-- @if-column-missing pos_terminals.protection_auto_lock_minutes
+ALTER TABLE pos_terminals ADD COLUMN protection_auto_lock_minutes INTEGER NOT NULL DEFAULT 0;
+-- @shoutech-migration 191_pos_term_touch_fields_materials.sql A61A2C840BF884D0D7FD482696F2EF6C540BCFE672EA1B66FB75831E1B58F039 E5881B8C676B968BA4FE589A555A94AEE88837A85D35CE6DD0EE93DFDE8AFC05 E5881B8C676B968BA4FE589A555A94AEE88837A85D35CE6DD0EE93DFDE8AFC05 E5881B8C676B968BA4FE589A555A94AEE88837A85D35CE6DD0EE93DFDE8AFC05
+-- 191 - POS terminal definition: touch enable, material groups,
+-- POS fields, customized materials (SQLite).
+-- Owner definition-window video (2026-12-17), legible functions:
+-- touch enable, customize materials, show material groups,
+-- POS-fields button. Touch/field options live on
+-- pos_terminal_touch; the customized assortment is one row per
+-- material assigned to the point.
+-- @if-column-missing pos_terminal_touch.touch_enabled
+ALTER TABLE pos_terminal_touch ADD COLUMN touch_enabled INTEGER NOT NULL DEFAULT 1;
+-- @if-column-missing pos_terminal_touch.show_material_groups
+ALTER TABLE pos_terminal_touch ADD COLUMN show_material_groups INTEGER NOT NULL DEFAULT 0;
+-- @if-column-missing pos_terminal_touch.show_customer_field
+ALTER TABLE pos_terminal_touch ADD COLUMN show_customer_field INTEGER NOT NULL DEFAULT 1;
+-- @if-column-missing pos_terminal_touch.show_rep_field
+ALTER TABLE pos_terminal_touch ADD COLUMN show_rep_field INTEGER NOT NULL DEFAULT 1;
+-- @if-column-missing pos_terminal_touch.show_discount_field
+ALTER TABLE pos_terminal_touch ADD COLUMN show_discount_field INTEGER NOT NULL DEFAULT 1;
+CREATE TABLE IF NOT EXISTS pos_terminal_materials (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    terminal_code TEXT NOT NULL,
+    material_code TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_by TEXT,
+    updated_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pos_terminal_materials
+    ON pos_terminal_materials(company_id, terminal_code, material_code)
+    WHERE is_deleted = 0;

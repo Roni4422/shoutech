@@ -194,6 +194,12 @@ public static class ErrorCodes
     // Material replenishment levels invalid (negative level, or
     // maximum below the effective reorder level).
     public const string MaterialLevelsInvalid = "INV-6031";
+    // Invoice payment-method allocations (migration 189) do not settle
+    // the invoice total exactly, or apply to a kind with no payment leg.
+    public const string InvoicePaymentAllocationInvalid = "INV-6032";
+    // An allocation names a payment method that is missing, inactive,
+    // or missing its required reference / commission account.
+    public const string InvoicePaymentMethodInvalid = "INV-6033";
 
     // ---- UI 7000-7999 --------------------------------------------------
     public const string WindowOperationFailed = "UI-7001";

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using ShouTech.App.Services;
 using Xunit;
 
@@ -86,6 +87,98 @@ namespace Kern.Tests
             Assert.Equal(PrnTgts.PosSessionReport.Key,
                 PrnTgts.ForPosReportKey("POS.ZReport")?.Key);
             Assert.Null(PrnTgts.ForPosReportKey("Inv.StockStatus"));
+        }
+
+        [Fact]
+        public void ReceiptDesign_RoundTripsPageElementsColumnsAndTerms()
+        {
+            var design = new RcptDes
+            {
+                PageSetup = new PageSetup
+                {
+                    PaperKey = PageSetup.PaperRoll72, Landscape = true,
+                    PrinterName = "ReceiptPrinter", Copies = 3, Collate = false,
+                    SeparateJobPerCopy = true, PrintCondition = "HasChange",
+                    PageName = "Till roll", Direction = "RTL", RollPrinting = true,
+                    DesignHeightMm = 1200,
+                    BackgroundImageBase64 = Convert.ToBase64String(new byte[] { 1, 2, 3 })
+                },
+                TermsText = "Terms", ExchangeReturnTerms = "Exchange within 7 days"
+            };
+            design.Elements.Add(new RcptEl { Kind = "Text", Text = "Own identity" });
+            design.Elements.Add(new RcptEl { Kind = "AutoText", VariableKey = "NoSuchVariable" });
+
+            var loaded = RcptDes.FromJson(design.ToJson());
+            Assert.NotNull(loaded);
+            Assert.Equal(72, loaded!.PageSetup.WidthMm);
+            Assert.Equal(280, loaded.PageSetup.HeightMm);
+            Assert.Equal(7.2, loaded.PageSetup.SizeCm.WidthCm, 3);
+            Assert.Equal(28, loaded.PageSetup.SizeCm.HeightCm, 3);
+            Assert.True(loaded.PageSetup.Landscape);
+            Assert.Equal("ReceiptPrinter", loaded.PageSetup.PrinterName);
+            Assert.False(loaded.PageSetup.Collate);
+            Assert.True(loaded.PageSetup.SeparateJobPerCopy);
+            Assert.Equal("HasChange", loaded.PageSetup.PrintCondition);
+            Assert.Equal("RTL", loaded.PageSetup.Direction);
+            Assert.True(loaded.PageSetup.IsRoll);
+            Assert.Equal(1200, loaded.PageSetup.DesignHeightMm);
+            Assert.NotEmpty(loaded.PageSetup.BackgroundImageBase64);
+            Assert.Equal("Exchange within 7 days", loaded.ExchangeReturnTerms);
+            // Unknown auto-text variables degrade to free text, never print raw keys.
+            Assert.Equal("Text", loaded.Elements[^1].Kind);
+            Assert.Contains(loaded.Elements, e => e.Kind == "Items");
+            Assert.Contains(loaded.Elements, e => e.Kind == "Summary");
+            Assert.Contains(loaded.Elements, e => e.Kind == "Payments");
+            Assert.Equal(
+                new[] { "LineNo", "Description", "Unit", "Qty", "UnitPrice", "LineTotal" },
+                loaded.ItemColumns.Where(c => c.Visible).Select(c => c.FieldKey).ToArray());
+            // Nested page setup is readable through the legacy entry point.
+            Assert.Equal(PageSetup.PaperRoll72, PageSetup.FromJson(design.ToJson())?.PaperKey);
+        }
+
+        [Fact]
+        public void ReceiptDesign_LegacyBarePageSetupStillLoads()
+        {
+            var legacy = PageSetup.ForPaper(PageSetup.PaperRoll48).ToJson();
+            var loaded = RcptDes.FromJson(legacy);
+            Assert.NotNull(loaded);
+            Assert.Equal(48, loaded!.PageSetup.WidthMm);
+            Assert.Equal(210, loaded.PageSetup.HeightMm);
+            Assert.NotEmpty(loaded.Elements);
+        }
+
+        [Fact]
+        public void CustomCmSize_AndConditionalPrinting()
+        {
+            var setup = PageSetup.CustomCm(7.20, 28, landscape: true);
+            Assert.Equal(72, setup.WidthMm);
+            Assert.Equal(280, setup.HeightMm);
+            Assert.True(setup.SizeDip().Width > setup.SizeDip().Height);
+
+            setup.PrintCondition = "ReturnOnly";
+            Assert.False(PrintConditions.ShouldPrint(setup,
+                new PrintFacts(false, true, false, false, false)));
+            Assert.True(PrintConditions.ShouldPrint(setup,
+                new PrintFacts(true, false, false, false, false)));
+            setup.PrintCondition = "bogus";
+            Assert.Equal("Always", setup.Normalized().PrintCondition);
+            Assert.True(PrintConditions.ShouldPrint(setup,
+                new PrintFacts(false, false, false, false, false)));
+        }
+
+        [Fact]
+        public void VariableCatalog_CoversReceiptSpec()
+        {
+            foreach (var key in new[]
+                     {
+                         "BillNo", "ReferenceNo", "PaymentMethod", "PaymentDetails",
+                         "CostCenter", "CreatedBy", "CreatedTime", "DueDate", "Statement",
+                         "SalesRep", "TotalQty", "LineDiscount", "Additional", "Rounding",
+                         "InvoiceDiscount", "LineCount", "SubTotal", "GrandTotal", "Paid",
+                         "Change", "CustomerMobile", "Account", "CompanyContact"
+                     })
+                Assert.True(RcptVars.IsKnown(key), key);
+            Assert.Equal(new[] { "System", "User", "Company", "Invoice" }, RcptVars.Categories);
         }
 
         [Fact]

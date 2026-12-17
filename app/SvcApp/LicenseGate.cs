@@ -34,10 +34,10 @@ namespace ShouTech.App.Services
     {
         /// <summary>Legacy entry: the caller is opening an existing
         /// company (ComWin), so read-only access is available.</summary>
-        public static Task<bool> EnsureAccessAsync(Window owner)
+        public static Task<bool> EnsureAccessAsync(Window? owner)
             => EnsureAccessAsync(owner, hasExistingCompany: true);
 
-        public static async Task<bool> EnsureAccessAsync(Window owner, bool hasExistingCompany)
+        public static async Task<bool> EnsureAccessAsync(Window? owner, bool hasExistingCompany)
         {
             var entitlements = AppHost.Entitlements;
             if (entitlements is null)
@@ -102,15 +102,25 @@ namespace ShouTech.App.Services
                 }
             }
 
+            // Attempts exhausted: this used to return false with only
+            // a log line, and the caller shut the program down with
+            // no final word. State the reason visibly before exit.
+            var exhausted = new InvalidOperationException(
+                "Startup license gate closed without a usable license, trial, or read-only choice.");
             AppHost.Errors.Report(
                 snapshot.FailureCode ?? ErrorCodes.LicenseNotFound,
-                new InvalidOperationException("Startup license gate closed without a usable license, trial, or read-only choice."),
+                exhausted,
                 "LicenseGate.EnsureAccess");
+            MessageBox.Show(
+                FailureMessage(snapshot, entitlements.EvaluateTrial(), canStartTrial: false),
+                "ShouTech ERP",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
             return false;
         }
 
         private static async Task<EntitlementSnapshot> ContactUsAsync(
-            Window owner, EntitlementService entitlements)
+            Window? owner, EntitlementService entitlements)
         {
             var licenseWin = new LicenseWin { Owner = owner };
             licenseWin.ShowDialog();

@@ -191,6 +191,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly TextBox _txtPaid = new() { Text = "0" };
     private readonly TextBox _txtLinesDiscount = new() { Text = "0" };
     private readonly TextBox _txtPaymentValue = new() { Text = "0" };
+    /// <summary>Payment-methods button beside the payment amount
+    /// field (owner direction 2026-12-17, migration 189): opens the
+    /// split-allocation window on every commercial invoice kind.
+    /// Stock documents have no payment leg and hide it.</summary>
+    private readonly Button _btnPayMethods = new();
     private readonly TextBox _txtRemaining = new() { IsReadOnly = true };
     private readonly TextBox _txtLinesExtra = new() { Text = "0" };
     private readonly TextBox _txtNet = new() { IsReadOnly = true };
@@ -510,12 +515,29 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         void OnFooterEdit(object s, TextChangedEventArgs e) => RefreshTotalsFromFooterInputs();
         _txtLinesDiscount.TextChanged += OnFooterEdit;
         _txtLinesExtra.TextChanged += OnFooterEdit;
-        _txtPaid.TextChanged += OnFooterEdit;
+        _txtPaid.TextChanged += (_, _) =>
+        {
+            // A hand-typed paid amount is the single-situation path:
+            // it supersedes any payment-method split (migration 189),
+            // which would otherwise no longer describe the document.
+            if (_txtPaid.IsFocused && _doc.PaymentAllocations.Count > 0 &&
+                ParseDec(_txtPaid.Text, 0) != InvPayAllocMath.Collected(_doc.PaymentAllocations))
+                _doc.PaymentAllocations.Clear();
+            RefreshTotalsFromFooterInputs();
+        };
         _txtPaymentValue.TextChanged += (_, _) =>
         {
             // Payment value mirrors the paid amount when the user edits either.
+            // A hand-typed value here is the same single-situation path
+            // as typing the paid amount: it supersedes any split
+            // (migration 189) it no longer matches.
             if (_txtPaymentValue.IsFocused)
+            {
+                if (_doc.PaymentAllocations.Count > 0 &&
+                    ParseDec(_txtPaymentValue.Text, 0) != InvPayAllocMath.Collected(_doc.PaymentAllocations))
+                    _doc.PaymentAllocations.Clear();
                 _txtPaid.Text = _txtPaymentValue.Text;
+            }
             RefreshTotalsFromFooterInputs();
         };
     }
@@ -829,7 +851,9 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
     private bool EnsureCreditCustomer()
     {
-        if (_doc.Kind != InvDocKind.SalesInvoice || _doc.PaymentMethod != InvPaymentMethod.Credit)
+        var creditApplies = _doc.PaymentMethod == InvPaymentMethod.Credit ||
+            InvPayAllocMath.Credit(_doc.PaymentAllocations) > 0m;
+        if (_doc.Kind is not (InvDocKind.SalesInvoice or InvDocKind.SalesReturn) || !creditApplies)
             return true;
 
         if (_doc.PartyId is long partyId && partyId > 0 &&
@@ -847,6 +871,11 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_cmbPayment.SelectedItem is not ComboBoxItem item) return;
 
         var tag = item.Tag?.ToString() ?? "Cash";
+        // Choosing a single payment situation supersedes any
+        // payment-method split (migration 189); programmatic syncs
+        // (load, allocation confirm) run under _syncingPayment and
+        // never reach here.
+        _doc.PaymentAllocations.Clear();
         _doc.PaymentMethod = tag switch
         {
             "Credit" => InvPaymentMethod.Credit,
@@ -1504,6 +1533,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _txtParty.Text, _txtNotes.Text, _txtReceiptNo.Text,
             _txtReference.Text, _txtBranch.Text, _txtSalesRep.Text,
             _txtCostCenter.Text, _txtPaid.Text,
+            string.Join(",", _doc.PaymentAllocations.Select(a => $"{a.MethodCode}:{a.Amount}")),
             string.Join("\u001e", _lines.Select(line =>
                 $"{line.MaterialCode}|{line.Description}|{line.QtyText}|{line.UnitPriceText}")));
 
@@ -1670,6 +1700,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         // (Cash/Cheque kinds) plus Credit, the party-ledger situation;
         // tags are exactly the stored payment_method values.
         var selected = (_cmbPayment.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+        // Rebuilding captions (language switch) is not a user choice
+        // of a single situation: guard it so a payment-method split
+        // (migration 189) survives.
+        var wasSyncing = _syncingPayment;
+        _syncingPayment = true;
+        try
+        {
         _cmbPayment.Items.Clear();
         foreach (var situation in CardStore.LoadPaymentSituations())
         {
@@ -1682,6 +1719,8 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var idx = _cmbPayment.Items.Cast<ComboBoxItem>()
             .ToList().FindIndex(x => string.Equals(x.Tag?.ToString(), selected, StringComparison.Ordinal));
         _cmbPayment.SelectedIndex = idx >= 0 ? idx : 0;
+        }
+        finally { _syncingPayment = wasSyncing; }
     }
 
     /// <summary>Footer totals: three equal columns, uniform fields, tight spacing.</summary>
@@ -1724,7 +1763,29 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         for (var i = 0; i < 3; i++)
             colDisc.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         AddLabeledCell(colDisc, 0, Tf("Invoice.LinesDiscount", "Lines discount"), _txtLinesDiscount);
-        AddLabeledCell(colDisc, 1, Tf("Invoice.PaymentValue", "Payment amount"), _txtPaymentValue);
+        // Payment amount + its payment-methods button, adjacent in
+        // one cell: the button opens the split window (InvPayWin).
+        var payCell = new Grid();
+        payCell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        payCell.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(_txtPaymentValue, 0);
+        payCell.Children.Add(_txtPaymentValue);
+        _btnPayMethods.Content = Tf("Invoice.PayMethodsButton", "Methods");
+        _btnPayMethods.Tag = "Invoice.PayMethodsButton";
+        _btnPayMethods.ToolTip = Tf("Invoice.PayMethodsTitle", "Payment methods");
+        _btnPayMethods.Margin = new Thickness(4, 0, 0, 0);
+        _btnPayMethods.Padding = new Thickness(8, 0, 8, 0);
+        _btnPayMethods.Visibility = InvPayAllocMath.AppliesTo(_doc.Kind)
+            ? Visibility.Visible : Visibility.Collapsed;
+        try { _btnPayMethods.SetResourceReference(StyleProperty, "VisuButtonStyle"); }
+        catch (Exception exPay)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exPay, "InvoiceWin.BuildFooterPanel");
+        }
+        _btnPayMethods.Click += (_, _) => OpenPaymentMethods();
+        Grid.SetColumn(_btnPayMethods, 1);
+        payCell.Children.Add(_btnPayMethods);
+        AddLabeledCell(colDisc, 1, Tf("Invoice.PaymentValue", "Payment amount"), payCell);
         AddLabeledCell(colDisc, 2, Tf("Invoice.Remaining", "Remaining"), _txtRemaining);
 
         var colTotals = new Grid { Margin = new Thickness(2, 0, 2, 0) };
@@ -3332,6 +3393,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _doc.LinesDiscountAmount = doc.LinesDiscountAmount;
         _doc.LinesExtraAmount = doc.LinesExtraAmount;
         _doc.PaidAmount = doc.PaidAmount;
+        _doc.PaymentAllocations = doc.PaymentAllocations.Select(a => a.Clone()).ToList();
         _doc.ValidTill = doc.ValidTill;
         _dtValidTill.SelectedDate = doc.ValidTill;
         // W5: export header round-trip (sales invoices).
@@ -3924,6 +3986,51 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _txtPartyAccount.IsEnabled = allowed;
         _txtPartyAccount.IsReadOnly = _doc.PaymentMethod == InvPaymentMethod.Credit;
         _txtGoodsAccount.IsEnabled = allowed;
+    }
+
+    /// <summary>Opens the payment-methods split window beside the
+    /// payment amount field (migration 189). Drafts allocate;
+    /// posted/cancelled documents view their stored split read-only
+    /// (manager/posted rules preserved — no silent edit of a posted
+    /// settlement). Confirming sets the split and derives the paid
+    /// amount + legacy payment situation from it; an empty confirmed
+    /// set clears the split. Persistence and exact-total validation
+    /// run again in InvRepo.SaveDraft/Post.</summary>
+    private void OpenPaymentMethods()
+    {
+        if (!InvPayAllocMath.AppliesTo(_doc.Kind)) return;
+        RefreshTotals();
+        var readOnly = _doc.Status != InvDocStatus.Draft;
+        var win = new InvPayWin(_doc.InvoiceValue, _doc.CurrencyCode,
+            _doc.PaymentAllocations, readOnly) { Owner = this };
+        if (win.ShowDialog() != true || readOnly) return;
+        _doc.PaymentAllocations = win.Allocations;
+        if (_doc.PaymentAllocations.Count > 0)
+        {
+            _doc.PaidAmount = InvPayAllocMath.Collected(_doc.PaymentAllocations);
+            _txtPaid.Text = FormatAmt(_doc.PaidAmount);
+            _txtPaymentValue.Text = FormatAmt(_doc.PaidAmount);
+            var tag = _doc.PaidAmount <= 0m ? "Credit"
+                : _doc.PaymentAllocations.All(a => a.IsCredit ||
+                      string.Equals(a.MethodKind, "Cheque", StringComparison.OrdinalIgnoreCase))
+                    ? "Checks" : "Cash";
+            _syncingPayment = true;
+            try
+            {
+                var idx = _cmbPayment.Items.Cast<ComboBoxItem>().ToList()
+                    .FindIndex(x => string.Equals(x.Tag?.ToString(), tag, StringComparison.Ordinal));
+                if (idx >= 0) _cmbPayment.SelectedIndex = idx;
+            }
+            finally { _syncingPayment = false; }
+            _doc.PaymentMethod = tag switch
+            {
+                "Credit" => InvPaymentMethod.Credit,
+                "Checks" => InvPaymentMethod.Checks,
+                _ => InvPaymentMethod.Cash
+            };
+        }
+        WarnDirty = true;
+        RefreshTotals();
     }
 
     private void SaveDraft()
@@ -4556,7 +4663,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _ => "Invoice.SalesTitle"
         }, WindowTitleFor(_doc.Kind));
 
-        foreach (var btn in new[] { _btnNew, _btnClose, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv })
+        foreach (var btn in new[] { _btnNew, _btnClose, _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv, _btnPayMethods })
         {
             if (btn.Tag is string key)
                 btn.Content = Tf(key, btn.Content?.ToString());

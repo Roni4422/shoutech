@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using ShouTech.App;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 using Xunit;
@@ -176,5 +177,24 @@ public class ErrorCatalogTests
 
         var blank = new AppError("  ", "no code");
         Assert.Equal(ErrorCodes.Unknown, blank.Code);
+    }
+
+    [Fact]
+    public void StartupGuard_ExitDecisionAndFallbackLogLine()
+    {
+        // No visible window: unhandled error must exit (after the
+        // visible message), never zombie/silent. Visible window: stay.
+        Assert.True(StartupGuard.ShouldExitAfterUnhandled(anyVisibleWindow: false));
+        Assert.False(StartupGuard.ShouldExitAfterUnhandled(anyVisibleWindow: true));
+
+        var line = StartupGuard.FormatFallbackLogLine(
+            ErrorCodes.StartupFailed, "StartupFailed", "Program.Main",
+            new FileNotFoundException("missing DI"),
+            new DateTime(2026, 12, 17, 20, 24, 46));
+        Assert.Contains("[SYS-ERROR]", line);
+        Assert.Contains("Code=SYS-0009", line);
+        Assert.Contains("Program.Main", line);
+        Assert.Contains("FileNotFoundException", line);
+        Assert.Contains("missing DI", line);
     }
 }

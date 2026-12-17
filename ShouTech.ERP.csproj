@@ -45,7 +45,20 @@
          AppDomain per markup pass. The XAML set is fixed and trusted
          (our own windows), so the isolation buys nothing here. -->
     <AlwaysCompileMarkupFilesInSeparateDomain>false</AlwaysCompileMarkupFilesInSeparateDomain>
-    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- MUST stay true: this is a framework-dependent WinExe launched
+         straight from bin (dotnet run / double-click). With false the
+         NuGet runtime assemblies (Microsoft.Extensions.DependencyInjection
+         .Abstractions, Microsoft.Data.Sqlite, Npgsql, Dapper, ...) are
+         absent from the output folder and the process dies with an
+         unhandled FileNotFoundException (0xE0434352) at the first DI
+         touch in App.OnStartup, before splash or logging. Regression
+         introduced by the 2026-12-16 perf round (51e0f013); guarded by
+         PerfBudgetT.StartupOutputCarriesNuGetRuntimeAssemblies. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <!-- Custom entry point (Program.Main in App.xaml.cs) so the crash
+         handlers and earliest-possible startup logging are installed
+         before the App object / App.xaml resources are touched. -->
+    <StartupObject>ShouTech.App.Program</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using Microsoft.Win32;
 using ShouTech.App.Reporting;
 using ShouTech.App.Reporting.Invoices;
@@ -54,7 +56,29 @@ public sealed class PrnDesWin : BaseWin
     private readonly CheckBox _thermalCut = new();
     private readonly TextBox _labelColumns = new();
     private readonly TextBox _labelGapMm = new();
+    private readonly ComboBox _printer = new() { IsEditable = true };
+    private readonly CheckBox _collate = new();
+    private readonly CheckBox _separateJob = new();
+    private readonly ComboBox _condition = new();
+    private readonly ComboBox _pageType = new();
+    private readonly TextBox _pageName = new();
+    private readonly ComboBox _direction = new();
+    private readonly CheckBox _rollPrinting = new();
+    private readonly TextBox _designHeightMm = new();
+    private readonly TextBox _widthCm = new();
+    private readonly TextBox _heightCm = new();
+    private readonly TextBox _background = new() { IsReadOnly = true };
+    private readonly TextBox _terms = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 44 };
+    private readonly TextBox _exchangeTerms = new() { AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 44 };
     private readonly TextBlock _summary = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TreeView _varsTree = new();
+    private TabControl? _tabs;
+    private readonly Border _previewHost = new();
+    private readonly DataGrid _elementsGrid = new();
+    private readonly DataGrid _colsGrid = new();
+    private readonly ObservableCollection<RcptEl> _elements = new();
+    private readonly ObservableCollection<RcptCol> _itemCols = new();
+    private string _backgroundBase64 = string.Empty;
     private readonly TextBlock _statusBar = new();
 
     private readonly Button _saveButton = new();
@@ -62,6 +86,14 @@ public sealed class PrnDesWin : BaseWin
     private readonly Button _exportButton = new();
     private readonly Button _importButton = new();
     private readonly Button _closeButton = new();
+    private readonly Button _addTextButton = new();
+    private readonly Button _addLineButton = new();
+    private readonly Button _addAutoButton = new();
+    private readonly Button _removeElButton = new();
+    private readonly Button _upElButton = new();
+    private readonly Button _downElButton = new();
+    private readonly Button _browseBgButton = new();
+    private readonly Button _clearBgButton = new();
 
     private Guid _companyId;
 
@@ -110,8 +142,21 @@ public sealed class PrnDesWin : BaseWin
                 var preset = PageSetup.ForPaper(key);
                 _pageWidthMm.Text = preset.WidthMm.ToString(CultureInfo.InvariantCulture);
                 _pageHeightMm.Text = preset.HeightMm.ToString(CultureInfo.InvariantCulture);
+                _widthCm.Text = (preset.WidthMm / 10.0).ToString("0.00", CultureInfo.InvariantCulture);
+                _heightCm.Text = (preset.HeightMm / 10.0).ToString("0.00", CultureInfo.InvariantCulture);
+                _rollPrinting.IsChecked = preset.RollPrinting;
+                _pageType.SelectedItem = preset.Normalized().PageType;
             }
         };
+
+        _printer.ItemsSource = new[] { string.Empty }
+            .Concat(CashDrawerService.GetInstalledPrinters()).ToList();
+        _condition.ItemsSource = PrintConditions.All;
+        _condition.SelectedItem = "Always";
+        _pageType.ItemsSource = new[] { "Sheet", "Roll", "Label", "Custom" };
+        _direction.ItemsSource = new[] { "Auto", "LTR", "RTL" };
+        _direction.SelectedItem = "Auto";
+        BuildVarsTree();
 
         var companies = await CoLocalStore.LoadAsync();
         var rec = companies.FirstOrDefault(c =>
@@ -137,8 +182,30 @@ public sealed class PrnDesWin : BaseWin
         _exportButton.Click += async (_, _) => await ExportAsync();
         _importButton.Click += async (_, _) => await ImportAsync();
         _closeButton.Click += (_, _) => Close();
+        F2Ui.StyleButton(_addTextButton, "PrnDes.AddText");
+        F2Ui.StyleButton(_addLineButton, "PrnDes.AddLine");
+        F2Ui.StyleButton(_addAutoButton, "PrnDes.AddVariable");
+        F2Ui.StyleButton(_removeElButton, "PrnDes.RemoveElement");
+        F2Ui.StyleButton(_upElButton, "InvDesigner.MoveUp");
+        F2Ui.StyleButton(_downElButton, "InvDesigner.MoveDown");
+        F2Ui.StyleButton(_browseBgButton, "PrnDes.BackgroundBrowse");
+        F2Ui.StyleButton(_clearBgButton, "PrnDes.BackgroundClear");
+        _addTextButton.Click += (_, _) => _elements.Add(new RcptEl { Kind = "Text", Text = T("PrnDes.NewText") });
+        _addLineButton.Click += (_, _) => _elements.Add(new RcptEl { Kind = "Line" });
+        _addAutoButton.Click += (_, _) => AddSelectedVariable();
+        _removeElButton.Click += (_, _) =>
+        {
+            if (_elementsGrid.SelectedItem is RcptEl el) _elements.Remove(el);
+        };
+        _upElButton.Click += (_, _) => MoveElement(-1);
+        _downElButton.Click += (_, _) => MoveElement(1);
+        _browseBgButton.Click += (_, _) => BrowseBackground();
+        _clearBgButton.Click += (_, _) => { _backgroundBase64 = string.Empty; _background.Text = string.Empty; };
+        _varsTree.MouseDoubleClick += (_, _) => AddSelectedVariable();
         root.Children.Add(F2Ui.BottomBar(
-            _saveButton, _openSurfaceButton, _exportButton, _importButton, _closeButton));
+            _saveButton, _openSurfaceButton, _exportButton, _importButton,
+            _addTextButton, _addLineButton, _addAutoButton, _removeElButton,
+            _upElButton, _downElButton, _browseBgButton, _clearBgButton, _closeButton));
 
         var content = new Grid();
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
@@ -164,6 +231,20 @@ public sealed class PrnDesWin : BaseWin
         F2Ui.AddField(_labels, form, 15, 0, "PrnDes.ThermalCut", _thermalCut);
         F2Ui.AddField(_labels, form, 16, 0, "PrnDes.LabelColumns", _labelColumns);
         F2Ui.AddField(_labels, form, 17, 0, "PrnDes.LabelGapMm", _labelGapMm);
+        F2Ui.AddField(_labels, form, 18, 0, "PrnDes.Printer", _printer);
+        F2Ui.AddField(_labels, form, 19, 0, "PrnDes.Collate", _collate);
+        F2Ui.AddField(_labels, form, 20, 0, "PrnDes.SeparateJobPerCopy", _separateJob);
+        F2Ui.AddField(_labels, form, 21, 0, "PrnDes.PrintCondition", _condition);
+        F2Ui.AddField(_labels, form, 22, 0, "PrnDes.PageType", _pageType);
+        F2Ui.AddField(_labels, form, 23, 0, "PrnDes.PageName", _pageName);
+        F2Ui.AddField(_labels, form, 24, 0, "PrnDes.Direction", _direction);
+        F2Ui.AddField(_labels, form, 25, 0, "PrnDes.RollPrinting", _rollPrinting);
+        F2Ui.AddField(_labels, form, 26, 0, "PrnDes.DesignHeightMm", _designHeightMm);
+        F2Ui.AddField(_labels, form, 27, 0, "PrnDes.WidthCm", _widthCm);
+        F2Ui.AddField(_labels, form, 28, 0, "PrnDes.HeightCm", _heightCm);
+        F2Ui.AddField(_labels, form, 29, 0, "PrnDes.BackgroundImage", _background);
+        F2Ui.AddField(_labels, form, 30, 0, "PrnDes.Terms", _terms);
+        F2Ui.AddField(_labels, form, 31, 0, "PrnDes.ExchangeReturnTerms", _exchangeTerms);
         var formScroll = new ScrollViewer
         {
             Content = form,
@@ -174,13 +255,27 @@ public sealed class PrnDesWin : BaseWin
         Grid.SetColumn(formScroll, 0);
         content.Children.Add(formScroll);
 
-        var summaryHost = new Border { Padding = new Thickness(12) };
-        summaryHost.SetResourceReference(Border.BackgroundProperty, "CardBackgroundBrush");
-        summaryHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        summaryHost.BorderThickness = new Thickness(1);
-        summaryHost.Child = _summary;
-        Grid.SetColumn(summaryHost, 1);
-        content.Children.Add(summaryHost);
+        // Right: summary / variables tree / table info / elements.
+        // The last three edit the POS receipt design; for other
+        // targets they are disabled (their surfaces own content).
+        F2Ui.ConfigureGrid(_elementsGrid);
+        _elementsGrid.AutoGenerateColumns = false;
+        _elementsGrid.CanUserAddRows = false;
+        _elementsGrid.ItemsSource = _elements;
+        F2Ui.ConfigureGrid(_colsGrid);
+        _colsGrid.AutoGenerateColumns = false;
+        _colsGrid.CanUserAddRows = false;
+        _colsGrid.ItemsSource = _itemCols;
+        var tabs = new TabControl();
+        _tabs = tabs;
+        tabs.Items.Add(new TabItem { Header = T("PrnDes.TabSummary"), Content = _summary });
+        tabs.Items.Add(new TabItem { Header = T("PrnDes.TabVariables"), Content = _varsTree });
+        tabs.Items.Add(new TabItem { Header = T("PrnDes.TabTableInfo"), Content = _colsGrid });
+        tabs.Items.Add(new TabItem { Header = T("PrnDes.TabElements"), Content = _elementsGrid });
+        tabs.Items.Add(new TabItem { Header = T("InvDesigner.Preview"), Content = _previewHost });
+        tabs.SelectionChanged += (_, _) => RefreshReceiptPreview();
+        Grid.SetColumn(tabs, 1);
+        content.Children.Add(tabs);
 
         root.Children.Add(content);
         Content = root;
@@ -192,8 +287,20 @@ public sealed class PrnDesWin : BaseWin
         Title = T("PrnDes.Title");
         F2Ui.ApplyTexts(_labels, _headers, new[]
         {
-            _saveButton, _openSurfaceButton, _exportButton, _importButton, _closeButton
+            _saveButton, _openSurfaceButton, _exportButton, _importButton, _closeButton,
+            _addTextButton, _addLineButton, _addAutoButton, _removeElButton,
+            _upElButton, _downElButton, _browseBgButton, _clearBgButton
         }, T);
+        if (_tabs is not null && _tabs.Items.Count == 5)
+        {
+            ((TabItem)_tabs.Items[0]).Header = T("PrnDes.TabSummary");
+            ((TabItem)_tabs.Items[1]).Header = T("PrnDes.TabVariables");
+            ((TabItem)_tabs.Items[2]).Header = T("PrnDes.TabTableInfo");
+            ((TabItem)_tabs.Items[3]).Header = T("PrnDes.TabElements");
+            ((TabItem)_tabs.Items[4]).Header = T("InvDesigner.Preview");
+        }
+        BuildVarsTree();
+        BuildElementColumns();
         if (_target.ItemsSource is List<TargetChoice>)
         {
             var selected = SelectedTarget;
@@ -206,6 +313,178 @@ public sealed class PrnDesWin : BaseWin
         UpdateSummary();
     }
 
+    private void BuildVarsTree()
+    {
+        _varsTree.Items.Clear();
+        foreach (var category in RcptVars.Categories)
+        {
+            var node = new TreeViewItem
+            {
+                Header = T("PrnDes.VarCat" + category),
+                IsExpanded = true
+            };
+            foreach (var variable in RcptVars.All.Where(v => v.Category == category))
+                node.Items.Add(new TreeViewItem
+                {
+                    Header = T(variable.LangKey),
+                    Tag = variable.Key
+                });
+            _varsTree.Items.Add(node);
+        }
+    }
+
+    private void BuildElementColumns()
+    {
+        _elementsGrid.Columns.Clear();
+        _elementsGrid.Columns.Add(new DataGridComboBoxColumn
+        {
+            Header = T("PrnDes.ElementKind"), Width = new DataGridLength(90),
+            ItemsSource = PageSetup.ReceiptElementKinds,
+            SelectedItemBinding = new Binding(nameof(RcptEl.Kind))
+        });
+        _elementsGrid.Columns.Add(new DataGridComboBoxColumn
+        {
+            Header = T("PrnDes.TabVariables"), Width = new DataGridLength(130),
+            ItemsSource = RcptVars.All.Select(v => v.Key).ToList(),
+            SelectedItemBinding = new Binding(nameof(RcptEl.VariableKey))
+        });
+        _elementsGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = T("PrnDes.ElementText"), Width = new DataGridLength(1, DataGridLengthUnitType.Star),
+            Binding = new Binding(nameof(RcptEl.Text))
+        });
+        foreach (var (header, prop) in new[]
+                 {
+                     ("PrnDes.ShowLabel", nameof(RcptEl.ShowLabel)),
+                     ("InvDesigner.Visible", nameof(RcptEl.Visible)),
+                     ("PrnDes.Bold", nameof(RcptEl.Bold)),
+                     ("PrnDes.Center", nameof(RcptEl.Center))
+                 })
+            _elementsGrid.Columns.Add(new DataGridCheckBoxColumn
+            {
+                Header = T(header), Width = new DataGridLength(52),
+                Binding = new Binding(prop)
+            });
+        _elementsGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = T("PrnDes.FontSize"), Width = new DataGridLength(56),
+            Binding = new Binding(nameof(RcptEl.FontSize))
+        });
+
+        _colsGrid.Columns.Clear();
+        _colsGrid.Columns.Add(new DataGridComboBoxColumn
+        {
+            Header = T("InvDesigner.Field"), Width = new DataGridLength(130),
+            ItemsSource = RcptDes.ItemFieldKeys,
+            SelectedItemBinding = new Binding(nameof(RcptCol.FieldKey))
+        });
+        _colsGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = T("InvDesigner.Caption"), Width = new DataGridLength(1, DataGridLengthUnitType.Star),
+            Binding = new Binding(nameof(RcptCol.Caption))
+        });
+        _colsGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = T("InvDesigner.Width"), Width = new DataGridLength(64),
+            Binding = new Binding(nameof(RcptCol.Width))
+        });
+        _colsGrid.Columns.Add(new DataGridCheckBoxColumn
+        {
+            Header = T("InvDesigner.Visible"), Width = new DataGridLength(56),
+            Binding = new Binding(nameof(RcptCol.Visible))
+        });
+    }
+
+    private void AddSelectedVariable()
+    {
+        if (_varsTree.SelectedItem is TreeViewItem { Tag: string key })
+            _elements.Add(new RcptEl { Kind = "AutoText", VariableKey = key });
+    }
+
+    private void MoveElement(int delta)
+    {
+        if (_elementsGrid.SelectedItem is not RcptEl el)
+            return;
+        var index = _elements.IndexOf(el);
+        var target = index + delta;
+        if (index < 0 || target < 0 || target >= _elements.Count)
+            return;
+        _elements.Move(index, target);
+        _elementsGrid.SelectedItem = el;
+    }
+
+    private void BrowseBackground()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Images (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+        var bytes = System.IO.File.ReadAllBytes(dialog.FileName);
+        if (bytes.Length > 2_000_000)
+        {
+            _statusBar.Text = T("PrnDes.BackgroundTooLarge");
+            return;
+        }
+        _backgroundBase64 = Convert.ToBase64String(bytes);
+        _background.Text = System.IO.Path.GetFileName(dialog.FileName);
+    }
+
+    private bool IsPosReceipt => SelectedTarget.Key == PrnTgts.PosReceipt.Key;
+
+    private void RefreshReceiptPreview()
+    {
+        if (!IsPosReceipt)
+            return;
+        try
+        {
+            _previewHost.Child = new ScrollViewer
+            {
+                Content = new Viewbox
+                {
+                    Child = InvPrn.BuildReceiptPreview(ReceiptDesignFromForm()),
+                    Stretch = System.Windows.Media.Stretch.Uniform,
+                    Margin = new Thickness(8)
+                },
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+            };
+        }
+        catch (Exception ex)
+        {
+            _statusBar.Text = ex.Message;
+        }
+    }
+
+    private RcptDes ReceiptDesignFromForm() => new RcptDes
+    {
+        PageSetup = SetupFromForm(),
+        Elements = _elements.Select(e => new RcptEl
+        {
+            Kind = e.Kind, VariableKey = e.VariableKey, Text = e.Text,
+            ShowLabel = e.ShowLabel, Visible = e.Visible,
+            Bold = e.Bold, Center = e.Center, FontSize = e.FontSize
+        }).ToList(),
+        ItemColumns = _itemCols.Select(c => new RcptCol
+        {
+            FieldKey = c.FieldKey, Caption = c.Caption,
+            Width = c.Width, Visible = c.Visible
+        }).ToList(),
+        TermsText = _terms.Text.Trim(),
+        ExchangeReturnTerms = _exchangeTerms.Text.Trim()
+    }.Normalized();
+
+    private void LoadReceiptDesign(RcptDes design)
+    {
+        design = design.Normalized();
+        _elements.Clear();
+        foreach (var e in design.Elements) _elements.Add(e);
+        _itemCols.Clear();
+        foreach (var c in design.ItemColumns) _itemCols.Add(c);
+        _terms.Text = design.TermsText;
+        _exchangeTerms.Text = design.ExchangeReturnTerms;
+    }
+
     private async Task LoadTargetAsync()
     {
         try
@@ -214,12 +493,34 @@ public sealed class PrnDesWin : BaseWin
             _extension.Text = target.Extension;
             var setup = await LoadPageSetupAsync(target);
             LoadSetupIntoForm(setup);
+            var pos = target.Key == PrnTgts.PosReceipt.Key;
+            _varsTree.IsEnabled = _elementsGrid.IsEnabled = _colsGrid.IsEnabled = pos;
+            _terms.IsEnabled = _exchangeTerms.IsEnabled = pos;
+            _addTextButton.IsEnabled = _addLineButton.IsEnabled = _addAutoButton.IsEnabled =
+                _removeElButton.IsEnabled = _upElButton.IsEnabled = _downElButton.IsEnabled = pos;
+            if (pos)
+            {
+                LoadReceiptDesign(await LoadReceiptDesignAsync() ?? new RcptDes { PageSetup = setup });
+                RefreshReceiptPreview();
+            }
             UpdateSummary();
         }
         catch (Exception ex)
         {
             ReportWindowError(ex, MessageBoxImage.Error);
         }
+    }
+
+    private async Task<RcptDes?> LoadReceiptDesignAsync()
+    {
+        if (_companyId == Guid.Empty)
+            return null;
+        var items = await DocDesignRepo.ListAsync(_companyId, PrnTgts.PosReceipt.Key);
+        var item = items.FirstOrDefault(i => i.IsDefault) ?? (items.Count > 0 ? items[0] : null);
+        if (item is null)
+            return null;
+        var payload = await DocDesignRepo.LoadPayloadAsync(item.DesignID);
+        return RcptDes.FromJson(payload);
     }
 
     private async Task<PageSetup> LoadPageSetupAsync(PrnTgt target)
@@ -286,6 +587,19 @@ public sealed class PrnDesWin : BaseWin
         _thermalCut.IsChecked = setup.ThermalCut;
         _labelColumns.Text = setup.LabelColumns.ToString(CultureInfo.InvariantCulture);
         _labelGapMm.Text = setup.LabelGapMm.ToString(CultureInfo.InvariantCulture);
+        _printer.Text = setup.PrinterName;
+        _collate.IsChecked = setup.Collate;
+        _separateJob.IsChecked = setup.SeparateJobPerCopy;
+        _condition.SelectedItem = setup.PrintCondition;
+        _pageType.SelectedItem = setup.PageType;
+        _pageName.Text = setup.PageName;
+        _direction.SelectedItem = setup.Direction;
+        _rollPrinting.IsChecked = setup.RollPrinting;
+        _designHeightMm.Text = setup.DesignHeightMm.ToString(CultureInfo.InvariantCulture);
+        _widthCm.Text = (setup.WidthMm / 10.0).ToString("0.00", CultureInfo.InvariantCulture);
+        _heightCm.Text = (setup.HeightMm / 10.0).ToString("0.00", CultureInfo.InvariantCulture);
+        _backgroundBase64 = setup.BackgroundImageBase64;
+        _background.Text = string.IsNullOrEmpty(_backgroundBase64) ? string.Empty : T("PrnDes.BackgroundSet");
     }
 
     private PageSetup SetupFromForm()
@@ -319,6 +633,30 @@ public sealed class PrnDesWin : BaseWin
             ? cols
             : 1;
         setup.LabelGapMm = Num(_labelGapMm, setup.LabelGapMm);
+        // Centimetre fields win when edited away from the mm size
+        // (custom roll sizes are specified in cm, e.g. 7.20x28).
+        var widthCm = Num(_widthCm, setup.WidthMm / 10.0);
+        var heightCm = Num(_heightCm, setup.HeightMm / 10.0);
+        if (Math.Abs(widthCm * 10.0 - setup.WidthMm) > 0.11 ||
+            Math.Abs(heightCm * 10.0 - setup.HeightMm) > 0.11)
+        {
+            setup.WidthMm = widthCm * 10.0;
+            setup.HeightMm = heightCm * 10.0;
+            if (setup.PaperKey is PageSetup.PaperA4 or PageSetup.PaperA5 or PageSetup.PaperA3 or
+                PageSetup.PaperLetter or PageSetup.PaperLegal or
+                PageSetup.PaperThermal58 or PageSetup.PaperThermal80)
+                setup.PaperKey = PageSetup.PaperCustom;
+        }
+        setup.PrinterName = _printer.Text.Trim();
+        setup.Collate = _collate.IsChecked == true;
+        setup.SeparateJobPerCopy = _separateJob.IsChecked == true;
+        setup.PrintCondition = _condition.SelectedItem as string ?? "Always";
+        setup.PageType = _pageType.SelectedItem as string ?? string.Empty;
+        setup.PageName = _pageName.Text.Trim();
+        setup.Direction = _direction.SelectedItem as string ?? "Auto";
+        setup.RollPrinting = _rollPrinting.IsChecked == true;
+        setup.DesignHeightMm = Num(_designHeightMm, 0);
+        setup.BackgroundImageBase64 = _backgroundBase64;
         return setup.Normalized();
     }
 
@@ -328,7 +666,11 @@ public sealed class PrnDesWin : BaseWin
         var setup = SetupFromForm();
         _summary.Text =
             $"{T(target.LangKey)}\n{target.Extension}\n" +
-            $"{setup.PaperKey} · {setup.WidthMm:0.##}×{setup.HeightMm:0.##} mm\n" +
+            $"{setup.PaperKey} · {setup.WidthMm:0.##}×{setup.HeightMm:0.##} mm " +
+            $"({setup.SizeCm.WidthCm:0.00}×{setup.SizeCm.HeightCm:0.00} cm)" +
+            (setup.Landscape ? " · Landscape" : " · Portrait") + "\n" +
+            (string.IsNullOrWhiteSpace(setup.PageName) ? string.Empty : setup.PageName + "\n") +
+            (string.IsNullOrWhiteSpace(setup.PrinterName) ? string.Empty : setup.PrinterName + "\n") +
             (target.Key == PrnTgts.CustomReport.Key ? T("PrnDes.ReportSurfaceNote") : T("PrnDes.SurfaceNote"));
     }
 
@@ -400,6 +742,11 @@ public sealed class PrnDesWin : BaseWin
             return;
         }
 
+        if (target.Key == PrnTgts.PosReceipt.Key)
+        {
+            await DocDesignRepo.SaveReceiptDesignAsync(_companyId, ReceiptDesignFromForm(), UserId);
+            return;
+        }
         await DocDesignRepo.SavePageSetupAsync(_companyId, target.Key, setup, UserId);
     }
 
@@ -483,6 +830,11 @@ public sealed class PrnDesWin : BaseWin
             label.CutAfterLabel = setup.ThermalCut;
             return (label.Name, label.ToJson());
         }
+        if (target.Key == PrnTgts.PosReceipt.Key)
+        {
+            var receipt = ReceiptDesignFromForm();
+            return (receipt.Name, receipt.ToJson());
+        }
         return (target.Key, setup.ToJson());
     }
 
@@ -535,6 +887,15 @@ public sealed class PrnDesWin : BaseWin
                 label.Name = designName;
             await LabelDesignRepo.SaveAsync(
                 _companyId, label, makeDefault: false, existingId: null, UserId);
+            return;
+        }
+        if (target.Key == PrnTgts.PosReceipt.Key)
+        {
+            var receipt = RcptDes.FromJson(json)
+                          ?? throw new InvalidOperationException(T("PrnDes.ImportFailed"));
+            if (!string.IsNullOrWhiteSpace(designName))
+                receipt.Name = designName;
+            await DocDesignRepo.SaveReceiptDesignAsync(_companyId, receipt, UserId);
             return;
         }
         var setup = PageSetup.FromJson(json)

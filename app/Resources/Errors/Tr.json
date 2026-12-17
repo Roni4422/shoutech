@@ -1648,6 +1648,18 @@
     "message": "Malzeme stok seviyeleri geçersiz: {0}",
     "hint": "Seviyeler negatif olamaz ve maksimum; minimum, sipariş noktası veya güvenlik stoğundan düşük olamaz."
   },
+  "INV-6032": {
+    "code": "INV-6032",
+    "name": "InvoicePaymentAllocationInvalid",
+    "message": "Ödeme yöntemi dağıtımları fatura toplamını tam olarak karşılamıyor.",
+    "hint": "Ödeme tutarının yanındaki ödeme yöntemleri penceresini açın ve kredi dahil toplamın tamamını dağıtın ya da dağıtımı temizleyin."
+  },
+  "INV-6033": {
+    "code": "INV-6033",
+    "name": "InvoicePaymentMethodInvalid",
+    "message": "Dağıtımdaki bir ödeme yöntemi bu şirket için geçerli değil: {0}",
+    "hint": "Araçlar'da ödeme yöntemi tanımını (aktif, referans, komisyon gider hesabı) kontrol edip yeniden dağıtın."
+  },
   "APR-8701": {
     "code": "APR-8701",
     "name": "ApprovalRequired",

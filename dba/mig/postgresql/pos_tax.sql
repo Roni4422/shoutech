@@ -997,3 +997,94 @@ DELETE FROM permission_template_grants
 WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
   AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN
     ('POS.INVOICE.CORRECT','POS.INVOICE.DELETE','DOC.POS.UPDATE','DOC.POS.DELETE','DOC.POS.ACCOUNT','DOC.POS.FIELDS'));
+-- @shoutech-migration 189_pos_split_knet.sql BC45F21434BE69A2F16E1D600F5FCFFBD035A446AA9086C5500F52D3CE77890F 5E93405E05058ECA4428A59E7687FB72602F8B7F81AA93A60240B4079BC3E8B5 5E93405E05058ECA4428A59E7687FB72602F8B7F81AA93A60240B4079BC3E8B5 A76A99341791362913D87E1011DDC3C423199CCF88EB5C008886EC328E4B02F8 B1100B8A6D574DDB0E65F364E9BDF78FEB60952BBD9C7A35EAA8E44923022741 A513C39660CA86FC90B8303D0654A340F04F276E16D07F4CE239AE6065F48AA7 A9332EE6FC21D8FF2554C5F37EDA77248B750314159502481E9ED4542BB2A9CC 5E93405E05058ECA4428A59E7687FB72602F8B7F81AA93A60240B4079BC3E8B5
+-- 189 - Payment-method fixed commission + POS split payment K-Net seed.
+-- Integrated from the payment-methods definition slice (fixed +
+-- percent commission, Tools -> Payment Methods) and the POS split-
+-- payment slice: ONE migration adds commission_fixed and seeds
+-- K-Net POS-enabled for the till; historical checksums of both
+-- pre-integration variants are accepted in the marker above.
+-- The POS payment window allocates one bill across cash / K-Net /
+-- Visa / credit; K-Net was missing from the seeded methods, so a
+-- Kuwait till could not tender it (or configure its commission rate
+-- per method in Options / payment methods). Seeded POS-enabled
+-- between Cash and Visa; commission_pct stays 0 until the company
+-- sets its acquirer rate. Card commission debits the method's
+-- commission account, else the BANK_CHARGES role account (Bank
+-- Charges 508, backfilled here by code+type like migration 183) —
+-- a selling expense; revenue stays gross. commission_fixed is
+-- the fixed amount charged per payment, added to the % part.
+ALTER TABLE payment_methods ADD COLUMN IF NOT EXISTS commission_fixed NUMERIC NOT NULL DEFAULT 0 CHECK (commission_fixed >= 0);
+INSERT INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, shortcut, is_active, created_by)
+VALUES ('seed-pm-knet', '', 'KNET', 'K-Net', 'كي نت', 'Card', TRUE, 2, 'Ctrl+6', TRUE, 'seed')
+ON CONFLICT DO NOTHING;
+UPDATE payment_methods SET pos_sort_order = 3
+WHERE company_id = '' AND code = 'VISA' AND pos_sort_order = 4;
+UPDATE chart_of_accounts SET account_role = 'BANK_CHARGES'
+WHERE account_role IS NULL AND account_code = '508' AND account_type = 'EXPENSE';
+-- F6 is the till Total key (opens/completes split payment) and F7
+-- the program material-card key, so the seeded Cash F6 / Visa F7
+-- shortcuts move to Ctrl+5 / Ctrl+7 (K-Net Ctrl+6 between them,
+-- credit keeps F8); only the exact seeded values move, a company
+-- shortcut choice is untouched.
+UPDATE payment_methods SET shortcut = 'Ctrl+5'
+WHERE company_id = '' AND code = 'CASH' AND shortcut = 'F6';
+UPDATE payment_methods SET shortcut = 'Ctrl+7'
+WHERE company_id = '' AND code = 'VISA' AND shortcut = 'F7';
+-- @shoutech-migration 189_pos_layout_tenders_drawer.sql 437C477A02931177085C28FA12FEF97BDA95D3BBC50616059C0AB17F3AFCBE9A 8797F249CAC13AAC706FDA7D52BDDC0FD8897DA679CEA118AB153D7FCA1ADDB9 8797F249CAC13AAC706FDA7D52BDDC0FD8897DA679CEA118AB153D7FCA1ADDB9 F8059B8E00825FE15CA391B48179C2442D795BA34378B4C2658866266284E77C C0F82809B8C9CD845A25AEBDBE0C912C5E6D521AEC2F42FFDF294535F44EDD60 8797F249CAC13AAC706FDA7D52BDDC0FD8897DA679CEA118AB153D7FCA1ADDB9
+-- 189 - POS layout tenders + drawer permission (PostgreSQL).
+-- Mirror of the SQLite variant; see that file for the design.
+INSERT INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, created_by)
+VALUES ('seed-pm-card', '', 'CARD', 'Credit card', 'بطاقة ائتمان', 'Card', TRUE, 10, 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.DRAWER.OPEN','Drawer - Open (No Sale)','POS','DRAWER','OPEN','الدرج - فتح (بدون بيع)','Drawer - Open (No Sale)','Open the cash drawer from the POS command panel without a sale (migration 189)',403,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'POS.DRAWER.OPEN'
+ON CONFLICT DO NOTHING;
+DELETE FROM permission_template_grants
+WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
+  AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code = 'POS.DRAWER.OPEN');
+-- @shoutech-migration 190_pos_term_return_exchange_protection.sql F3495067502390D60401BA35553D4582088A61F2D8ED86F49203648E22864C43 13E5211413B79FE790DE5137F96B02E9463887CB42A340762275E0595BBCB9AF 13E5211413B79FE790DE5137F96B02E9463887CB42A340762275E0595BBCB9AF 13E5211413B79FE790DE5137F96B02E9463887CB42A340762275E0595BBCB9AF
+-- 190 - POS terminal definition: returns/exchange invoice
+-- bindings + protection screen options (PostgreSQL).
+-- Mirror of the SQLite variant; see that file for the design.
+-- @if-column-missing pos_terminals.return_doc_kind
+ALTER TABLE pos_terminals ADD COLUMN return_doc_kind TEXT;
+-- @if-column-missing pos_terminals.exchange_doc_kind
+ALTER TABLE pos_terminals ADD COLUMN exchange_doc_kind TEXT;
+-- @if-column-missing pos_terminals.protection_enabled
+ALTER TABLE pos_terminals ADD COLUMN protection_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+-- @if-column-missing pos_terminals.protection_auto_lock_minutes
+ALTER TABLE pos_terminals ADD COLUMN protection_auto_lock_minutes INTEGER NOT NULL DEFAULT 0;
+-- @shoutech-migration 191_pos_term_touch_fields_materials.sql EF5340176D2A97C2A5EEEF08C619A94F7FDD2D0AD4FC1A7F9FCB81101276B7C1 A7FE519E950A06699EF297C89FAB266FFEDDA66900ABFC79347EF560A944142B A7FE519E950A06699EF297C89FAB266FFEDDA66900ABFC79347EF560A944142B A7FE519E950A06699EF297C89FAB266FFEDDA66900ABFC79347EF560A944142B
+-- 191 - POS terminal definition: touch enable, material groups,
+-- POS fields, customized materials (PostgreSQL).
+-- Mirror of the SQLite variant; see that file for the design.
+-- @if-column-missing pos_terminal_touch.touch_enabled
+ALTER TABLE pos_terminal_touch ADD COLUMN touch_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+-- @if-column-missing pos_terminal_touch.show_material_groups
+ALTER TABLE pos_terminal_touch ADD COLUMN show_material_groups BOOLEAN NOT NULL DEFAULT FALSE;
+-- @if-column-missing pos_terminal_touch.show_customer_field
+ALTER TABLE pos_terminal_touch ADD COLUMN show_customer_field BOOLEAN NOT NULL DEFAULT TRUE;
+-- @if-column-missing pos_terminal_touch.show_rep_field
+ALTER TABLE pos_terminal_touch ADD COLUMN show_rep_field BOOLEAN NOT NULL DEFAULT TRUE;
+-- @if-column-missing pos_terminal_touch.show_discount_field
+ALTER TABLE pos_terminal_touch ADD COLUMN show_discount_field BOOLEAN NOT NULL DEFAULT TRUE;
+CREATE TABLE IF NOT EXISTS pos_terminal_materials (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    terminal_code TEXT NOT NULL,
+    material_code TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pos_terminal_materials
+    ON pos_terminal_materials(company_id, terminal_code, material_code)
+    WHERE is_deleted = FALSE;

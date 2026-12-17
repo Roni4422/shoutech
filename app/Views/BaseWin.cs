@@ -126,6 +126,36 @@ public abstract class BaseWin : Window
     /// to login, F1 help, F9 information) keep working.</summary>
     protected virtual bool ShellShortcutsConfined => false;
 
+    /// <summary>POS Total key (video/Phenix till pattern, ShouTech
+    /// identity): a till window may claim plain F6 as its Total /
+    /// payment key instead of region cycling. Returning true marks
+    /// the key handled; Shift+F6 always keeps region cycling, and
+    /// every non-till window keeps the Outlook F6 behaviour.</summary>
+    protected virtual bool OnF6TotalKey() => false;
+    /// <summary>Confinement is inherited through the owner chain
+    /// (POS layout, 2026-12-17): a modal child opened from the
+    /// standalone till (material card, barcode printing, movement
+    /// report, customer card) is still inside the till session, so
+    /// its shell-escape chords and Options context item stay
+    /// swallowed exactly as on the till itself. Owner is assigned
+    /// after construction, so this is evaluated at event time.</summary>
+    protected bool EffectiveShellConfined
+    {
+        get
+        {
+            for (Window? window = this; window is BaseWin baseWin; window = window.Owner)
+                if (baseWin.ShellShortcutsConfined)
+                    return true;
+            return false;
+        }
+    }
+
+    /// <summary>F6 region cycling (Microsoft phase). A window whose
+    /// F6 has a stronger domain meaning (the POS Total key,
+    /// 2026-12-17) opts out here so the central handler does not
+    /// swallow the key before the window's own handler runs.</summary>
+    protected virtual bool RegionCycleKeyEnabled => true;
+
     protected BaseWin()
     {
         // Direction FIRST, before the derived constructor builds any
@@ -287,14 +317,15 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 OpenWindowSearch();
             }
-            else if (key == Key.F6 && !ctrl && !alt)
+            else if (key == Key.F6 && !ctrl && !alt && RegionCycleKeyEnabled)
             {
-                // Outlook/Windows region navigation (Microsoft phase
-                // 2026-12-09): F6 cycles the window's major regions,
-                // Shift+F6 reverses. Tab order inside a region is
-                // unchanged.
+                // Till windows claim plain F6 as Total/payment
+                // (OnF6TotalKey); otherwise Outlook/Windows region
+                // navigation (Microsoft phase 2026-12-09): F6 cycles
+                // the window's major regions, Shift+F6 reverses.
                 e.Handled = true;
-                FocusNextRegion(shift);
+                if (shift || !OnF6TotalKey())
+                    FocusNextRegion(shift);
             }
             else if (ctrl && key == Key.W && !alt)
             {
@@ -306,7 +337,11 @@ public abstract class BaseWin : Window
             else if (alt && key == Key.X)
             {
                 e.Handled = true;
-                (WpfApp.Current.MainWindow as Window)?.Close();
+                // A modal child of the standalone till must not
+                // close the session window behind it; on the till
+                // itself Alt+X still closes back to login.
+                if (!EffectiveShellConfined || ShellShortcutsConfined)
+                    (WpfApp.Current.MainWindow as Window)?.Close();
             }
             else if (key == Key.F3 && !shift && !ctrl && !alt)
             {
@@ -316,7 +351,7 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 OpenWindowSearch();
             }
-            else if (ShellShortcutsConfined
+            else if (EffectiveShellConfined
                      && ((shift && key == Key.F3) || key == Key.F11
                          || key == Key.F5 || key == Key.F7))
             {
@@ -454,7 +489,7 @@ public abstract class BaseWin : Window
                 AddSeparator();
             }
             Add("Common.Search", OpenWindowSearch);
-            if (this is not OptWin && !ShellShortcutsConfined)
+            if (this is not OptWin && !EffectiveShellConfined)
                 Add("Options.Title", () => new OptWin { Owner = this }.ShowDialog());
             if (this is not HelpWin && AppHost.Permissions.Has(PermCat.Help.View))
                 Add("Menu.Help", () => new HelpWin(HelpTopicKey) { Owner = this }.ShowDialog());
