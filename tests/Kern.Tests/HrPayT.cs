@@ -512,6 +512,47 @@ public class HrPayrollTests
         Assert.Single(await repo.GetAttendanceAsync(Company, 2026, 3));
     }
 
+    [Fact]
+    public async Task Payroll_LoanCollectedBySettlement_PostingDraftBlockedOverRecovery()
+    {
+        using var db = await SeededAsync();
+        var repo = new HrRepository("SQLite", db.ConnectionString);
+        var employee = FullEmployee("E-P2", null, null);
+        employee.HireDate = "2025-01-01";
+        employee.BaseSalary = 3100m;
+        await repo.SaveEmployeeAsync(Company, employee, Actor);
+
+        var loan = new HrEmployeeLoan
+        {
+            LoanNo = "LN-P2", EmployeeId = employee.Id, Kind = HrLoanKinds.Advance,
+            Principal = 1000m, InstallmentAmount = 1000m,
+            DisbursementDate = "2026-02-15", FirstRecoveryDate = "2026-03-31",
+            ReceivableAccount = "1206", PaymentAccount = "131", CurrencyCode = "SAR"
+        };
+        await repo.CreateLoanAsync(Company, loan, Actor);
+
+        // March draft plans the full 1000 recovery.
+        var march = await repo.GenerateRunAsync(Company, 2026, 3, Actor);
+        Assert.Equal(2100m, march.Payslips.Single().NetPay);
+
+        // The employee then leaves: the final settlement collects the
+        // same loan in full and settles it.
+        var settlement = await repo.CreateSettlementAsync(Company, new HrFinalSettlement
+        {
+            EmployeeId = employee.Id, TerminationDate = "2026-03-15",
+            TerminationReason = "Resigned", EosFactorPercent = 100m
+        }, Actor);
+        Assert.Equal(1000m, settlement.LoanDeductions);
+        await repo.PostSettlementAsync(Company, settlement.Id, Actor);
+        Assert.Equal(HrLoanStatuses.Settled, Assert.Single(await repo.GetLoansAsync(Company)).Status);
+
+        // Posting the stale draft would recover the principal twice:
+        // refused at posting, run stays unposted.
+        var blocked = await Assert.ThrowsAsync<AppError>(
+            () => repo.PostRunAsync(Company, march.Id, Actor));
+        Assert.Equal(ErrorCodes.HrLoanOverRecovery, blocked.Code);
+    }
+
     // ------------------------------------------------------------------
     // End-of-service / final settlement (migration 173)
     // ------------------------------------------------------------------

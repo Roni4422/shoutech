@@ -148,6 +148,63 @@ public class ReportAuditFixTests
     }
 
     [Fact]
+    public async Task ApReconciliation_SplitsSupplierAdvancesAndCustomSettlementAccounts()
+    {
+        using var db = await NewDbAsync();
+        SeedAccounts(db, "2201", "2209", "1216", "2215");
+        // Supplier 7 settles on its own account 2209; supplier 8 on 2201.
+        Exec(db, $"""
+            INSERT INTO parties (id, company_id, kind, code, name_en, is_active, is_deleted, ledger_id, gl_account_code)
+            VALUES ('{Guid.NewGuid():D}', '{Company}', 'S', 'SUP-7', 'Supplier Seven', 1, 0, 7, '2209'),
+                   ('{Guid.NewGuid():D}', '{Company}', 'S', 'SUP-8', 'Supplier Eight', 1, 0, 8, NULL);
+            INSERT INTO party_ledger
+                (company_id, party_kind, party_id, doc_kind, doc_no, entry_date,
+                 debit, credit, base_debit, base_credit, currency_code)
+            VALUES
+                ('{Company}', 'S', 8, 'PUR', 'PUR-1', '2026-06-01', 0, 500, 0, 500, 'SAR'),
+                ('{Company}', 'S', 7, 'PUR', 'PUR-2', '2026-06-01', 0, 300, 0, 300, 'SAR'),
+                ('{Company}', 'S', 8, 'ADR', 'PAY-ADV', '2026-06-03', 0, 100, 0, 100, 'SAR');
+            """);
+        long advanceLedgerId;
+        using (var con = new SqliteConnection(db.ConnectionString))
+        {
+            con.Open();
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = $"""
+                INSERT INTO party_ledger
+                    (company_id, party_kind, party_id, doc_kind, doc_no, entry_date,
+                     debit, credit, base_debit, base_credit, currency_code)
+                VALUES ('{Company}', 'S', 8, 'ADV', 'PAY-ADV', '2026-06-02',
+                        1000, 0, 1000, 0, 'SAR')
+                RETURNING ledger_id;
+                """;
+            advanceLedgerId = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+        // 400 of the advance allocated to PUR-1; 100 refunded (ADR above).
+        Exec(db, $"""
+            INSERT INTO payment_allocations
+                (allocation_id, company_id, party_kind, party_id, payment_ledger_id,
+                 doc_table, doc_id, doc_no, amount, allocated_by, source_kind, allocated_at)
+            VALUES ('{Guid.NewGuid():D}', '{Company}', 'S', 8, {advanceLedgerId},
+                    'PURCHASES', 1, 'PUR-1', 400, 'test', 'ADVANCE', '2026-06-02 10:00:00');
+            """);
+        // GL: invoices Cr 2201 500 / Cr 2209 300; advance Dr 1216 1000;
+        // allocation Dr 2201 / Cr 1216 400; refund Cr 1216 100.
+        // Withholding Cr 2215 50 is NOT supplier subledger: excluded.
+        SeedGl(db, ("2201", 400m, 500m), ("2209", 0m, 300m), ("1216", 1000m, 500m), ("2215", 0m, 50m));
+
+        var rows = await RptQuery.AccountsPayableReconciliationAsync(
+            new DateTime(2026, 6, 30), CancellationToken.None);
+        var row = Assert.Single(rows);
+        Assert.Equal(400m, Dec(row, "SubledgerBase"));        // 800 invoiced - 400 allocated
+        Assert.Equal(400m, Dec(row, "GlBalanceBase"));        // 2201 (100) + 2209 (300)
+        Assert.Equal(0m, Dec(row, "DifferenceBase"));
+        Assert.Equal(500m, Dec(row, "AdvanceSubledgerBase")); // 1000 - 100 refund - 400 allocated
+        Assert.Equal(500m, Dec(row, "AdvanceGlBase"));        // 1216 debit balance
+        Assert.Equal(0m, Dec(row, "AdvanceDifferenceBase"));
+    }
+
+    [Fact]
     public async Task InventoryReconciliation_BindsAsOf_ValuesSignedCostAmount_Separates1215()
     {
         using var db = await NewDbAsync();

@@ -1034,6 +1034,8 @@
     "SectionDeliveredNotInvoiced": "Livré non facturé",
     "SectionDeliveryPerformance": "Performance de livraison",
     "SectionArReconciliation": "Rapprochement clients",
+    "SectionApReconciliation": "Rapprochement fournisseurs",
+    "SectionAdvanceReconciliation": "Rapprochement des avances",
     "SectionInventoryReconciliation": "Rapprochement des stocks",
     "VarianceFlag": "Écart",
     "Unassigned": "Non affecté",
@@ -3383,6 +3385,8 @@
     "Bounce": "Rejeter",
     "Endorse": "Endosser",
     "CancelCheque": "Annuler le cheque",
+    "ReverseClearance": "Annuler la compensation",
+    "ReverseClearanceReason": "Motif d'annulation de la compensation",
     "DepositBankAccount": "Compte bancaire de depot",
     "EndorsedToAccount": "Compte du beneficiaire de l'endos",
     "PermissionDenied": "Vous n'avez pas l'autorisation pour les titres et cheques.",
@@ -3973,7 +3977,12 @@
     "ClosedOk": "L'exercice a été clôturé.",
     "SelectYear": "Sélectionnez d'abord un exercice.",
     "AlreadyClosed": "Cet exercice est déjà clôturé.",
-    "ConfirmClose": "Clôturer l'exercice sélectionné ? Il sera verrouillé."
+    "ConfirmClose": "Clôturer l'exercice sélectionné ? Il sera verrouillé.",
+    "ReopenYear": "Rouvrir l'exercice",
+    "ReopenedOk": "L'exercice a ete rouvert. Ses periodes restent fermees ; rouvrez une periode separement avant de comptabiliser des corrections.",
+    "NotClosed": "Cet exercice n'est pas ferme.",
+    "ConfirmReopen": "Rouvrir l'exercice selectionne ? Un motif est enregistre ; ses periodes restent fermees.",
+    "ReopenReason": "Motif de reouverture"
   },
   "Compress": {
     "Title": "Compression des factures",

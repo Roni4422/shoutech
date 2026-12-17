@@ -1036,6 +1036,8 @@
     "SectionDeliveredNotInvoiced": "سُلِّم ولم يُفوتر",
     "SectionDeliveryPerformance": "أداء التوصيل",
     "SectionArReconciliation": "مطابقة الذمم المدينة",
+    "SectionApReconciliation": "مطابقة الذمم الدائنة",
+    "SectionAdvanceReconciliation": "مطابقة السلف",
     "SectionInventoryReconciliation": "مطابقة المخزون",
     "VarianceFlag": "يوجد فرق",
     "Unassigned": "غير مُسند",
@@ -3599,6 +3601,8 @@
     "Bounce": "ارتجاع",
     "Endorse": "تظهير",
     "CancelCheque": "الغاء الشيك",
+    "ReverseClearance": "عكس التحصيل",
+    "ReverseClearanceReason": "سبب عكس التحصيل",
     "DepositBankAccount": "حساب بنك الايداع",
     "EndorsedToAccount": "حساب المظهر له",
     "PermissionDenied": "ليس لديك صلاحيه للاوراق الماليه والشيكات.",
@@ -4121,7 +4125,12 @@
     "ClosedOk": "تم إغلاق السنة المالية.",
     "SelectYear": "حدد سنة مالية أولًا.",
     "AlreadyClosed": "هذه السنة المالية مغلقة مسبقًا.",
-    "ConfirmClose": "إغلاق السنة المالية المحددة؟ سيتم قفلها أمام أي ترحيل إضافي."
+    "ConfirmClose": "إغلاق السنة المالية المحددة؟ سيتم قفلها أمام أي ترحيل إضافي.",
+    "ReopenYear": "إعادة فتح السنة",
+    "ReopenedOk": "أُعيد فتح السنة المالية. تبقى فتراتها مغلقة؛ أعد فتح الفترة على حدة قبل ترحيل التصحيحات.",
+    "NotClosed": "هذه السنة المالية ليست مغلقة.",
+    "ConfirmReopen": "إعادة فتح السنة المالية المحددة؟ سيُسجَّل سبب، وتبقى فتراتها مغلقة.",
+    "ReopenReason": "سبب إعادة الفتح"
   },
   "Compress": {
     "Title": "ضغط الفواتير",

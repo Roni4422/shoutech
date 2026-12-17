@@ -59,6 +59,7 @@ public sealed class ChqListWin : BaseWin
     private readonly Button _bounceButton = new();
     private readonly Button _endorseButton = new();
     private readonly Button _cancelButton = new();
+    private readonly Button _reverseClearanceButton = new();
     private readonly Button _printButton = new();
     private readonly Button _closeButton = new();
 
@@ -104,6 +105,7 @@ public sealed class ChqListWin : BaseWin
         StyleButton(_bounceButton, "Cheques.Bounce");
         StyleButton(_endorseButton, "Cheques.Endorse");
         StyleButton(_cancelButton, "Cheques.CancelCheque");
+        StyleButton(_reverseClearanceButton, "Cheques.ReverseClearance");
         StyleButton(_printButton, "Cheques.PrintRegister");
         StyleButton(_refreshButton, "Common.Refresh");
         StyleButton(_closeButton, "Common.Close");
@@ -112,10 +114,11 @@ public sealed class ChqListWin : BaseWin
         _bounceButton.Click += async (_, _) => await BounceAsync();
         _endorseButton.Click += async (_, _) => await EndorseAsync();
         _cancelButton.Click += async (_, _) => await CancelAsync();
+        _reverseClearanceButton.Click += async (_, _) => await ReverseClearanceAsync();
         _printButton.Click += (_, _) => PrintRegister();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _closeButton.Click += (_, _) => Close();
-        foreach (var b in new[] { _depositButton, _clearButton, _bounceButton, _endorseButton, _cancelButton, _printButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _depositButton, _clearButton, _bounceButton, _endorseButton, _cancelButton, _reverseClearanceButton, _printButton, _refreshButton, _closeButton })
             bar.Children.Add(b);
         var barBorder = new Border
         {
@@ -171,7 +174,7 @@ public sealed class ChqListWin : BaseWin
             label.Text = T(key);
         foreach (var (column, key) in _headers)
             column.Header = T(key);
-        foreach (var b in new[] { _depositButton, _clearButton, _bounceButton, _endorseButton, _cancelButton, _printButton, _refreshButton, _closeButton })
+        foreach (var b in new[] { _depositButton, _clearButton, _bounceButton, _endorseButton, _cancelButton, _reverseClearanceButton, _printButton, _refreshButton, _closeButton })
             if (b.Tag is string key)
                 b.Content = T(key);
         UpdateStatusBar();
@@ -316,6 +319,23 @@ public sealed class ChqListWin : BaseWin
             await RefreshAsync();
         }
         catch (Exception ex) { ReportFailure("Cancel", ex); }
+    }
+
+    private async Task ReverseClearanceAsync()
+    {
+        try
+        {
+            RequireManage();
+            var row = SelectedRow() ?? throw new InvalidOperationException(T("Cheques.SelectSavedCheque"));
+            var input = PromptDialog.Show(this, T("Cheques.ReverseClearance"),
+                (T("Cheques.ReverseClearanceReason"), string.Empty));
+            if (input is null) return;
+            await AppHost.Cheques!.ReverseClearanceAsync(CurrentCompanyCode, row.Id,
+                DateOnly.FromDateTime(DateTime.Today), input[0], CurrentUserId,
+                transitionAuthorized: AppHost.Permissions.Has(PermCat.Vouchers.SecuritiesManage));
+            await RefreshAsync();
+        }
+        catch (Exception ex) { ReportFailure("ReverseClearance", ex); }
     }
 
     /// <summary>Central error reporting (CHQ-18): every failure is

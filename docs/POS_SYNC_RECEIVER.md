@@ -22,6 +22,8 @@ enqueue time). Headers:
 | `Content-Type` | `application/json; charset=utf-8` |
 | `Idempotency-Key` | The checkout attempt key (stable across retries and redeliveries of the same sale) |
 | `User-Agent` | `ShouTech-POS-Sync/1` |
+| `X-ShouTech-Timestamp` | Unix seconds at send time; present only when signing is configured |
+| `X-ShouTech-Signature` | `sha256=<hex HMAC-SHA256>`; present only when signing is configured (see Security) |
 
 Body (schema version 1; unknown fields must be ignored by receivers):
 
@@ -101,11 +103,25 @@ store it and reconcile, do not reject it as unknown.
 
 - HTTPS is enforced by the sender; receivers should present a valid
   certificate (the sender uses platform TLS validation).
-- The sender does not yet sign payloads or present a client
-  credential. Until it does, protect the endpoint at the edge:
-  unguessable path token in the configured URL, IP allowlist, or a
-  reverse proxy requiring client certificates / basic auth in front
-  of the receiver. Treat this as a known gap, not a solved control.
+- Payload signing: when the operator sets the environment variable
+  `SHOUTECH_POS_SYNC_SECRET` on the POS machine, every delivery
+  carries `X-ShouTech-Timestamp` (Unix seconds) and
+  `X-ShouTech-Signature: sha256=<hex>`, where the HMAC-SHA256 is
+  keyed by the secret over the exact string
+  `<timestamp>.<idempotency-key>.<raw body>`. Binding the timestamp
+  and the idempotency key stops replaying a captured body under a
+  fresh key or at a later time. The receiver must recompute the
+  HMAC over the raw request body (never a re-serialized JSON),
+  compare in constant time, and reject timestamps more than
+  5 minutes from its clock. Each retry is re-signed with a fresh
+  timestamp; the idempotency key and body never change.
+- The secret is read from the environment only; it is never stored
+  in the company database or Options. When the variable is absent,
+  deliveries are sent unsigned so existing receivers keep working —
+  in that mode protect the endpoint at the edge (unguessable path
+  token, IP allowlist, or a reverse proxy requiring client
+  certificates / basic auth) and treat signing as not yet enabled
+  for that company, not as a solved control.
 - Payloads contain sales totals and material codes; keep receiver
   logs free of full bodies where policy requires.
 
@@ -113,8 +129,8 @@ store it and reconcile, do not reject it as unknown.
 
 Proven by code + unit tests (`PosSyncT`): backoff schedule, accepted
 and permanent status sets, producer wiring, HTTPS refusal, claim and
-stale-claim reclaim SQL. Not proven: a live end-to-end run against a
-real receiver (none exists yet), Windows printer/drawer behavior, and
-payload signing. The first company receiver should be exercised with
+stale-claim reclaim SQL, and the signing vector (HMAC over
+timestamp.key.body). Not proven: a live end-to-end run against a
+real receiver (none exists yet) and Windows printer/drawer behavior. The first company receiver should be exercised with
 the duplicate (409), permanent-failure (422) and crash-redelivery
 cases above before go-live.

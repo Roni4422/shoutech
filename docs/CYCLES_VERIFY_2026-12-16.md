@@ -83,8 +83,11 @@ adapted to ShouTech (offline-first, SQLite + PostgreSQL, Arabic-first).
 - Warranty parts have no window UI yet (menu agents own windows); the
   service API is ready for it. Batch-tracked parts need batch allocation
   input on the part record before a window exposes them.
-- Partial-receipt header allocation is pro-rata per receipt with 2dp
-  rounding; a final-receipt true-up for accumulated rounding cents is not
-  implemented (bounded by 0.01 per partial receipt).
+- Partial-receipt header allocation rounding: **closed** after this
+  note — allocation is cumulative (`CumulativeCarriedShare` in
+  `OrdDcR.cs`: rounded share through this document minus rounded
+  share before it), so partial receipts/invoices/returns sum to the
+  PO header total exactly at completion; proven by
+  `PartialReceipts_HeaderTermsCumulativeRounding_SumsToPoTotal`.
 - Windows visual run + live PostgreSQL proof still owed (cannot run here);
   build/test success is not Windows proof.

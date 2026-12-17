@@ -654,6 +654,15 @@ public sealed class OperationsService
         return _repository.CloseFiscalYearAsync(RequireCompany(companyId), fiscalYearId, RequireUser(userId), ct);
     }
 
+    public Task ReopenFiscalYearAsync(string companyId, long fiscalYearId, string userId, string reason, CancellationToken ct = default)
+    {
+        if (fiscalYearId <= 0)
+            throw new ArgumentException("Fiscal year is required.", nameof(fiscalYearId));
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("Reopening a fiscal year requires a recorded reason.");
+        return _repository.ReopenFiscalYearAsync(RequireCompany(companyId), fiscalYearId, RequireUser(userId), reason.Trim(), ct);
+    }
+
     // ------------------------------------------------------------ Period close
 
     public Task<IReadOnlyList<FiscalPeriodRow>> GetFiscalPeriodsAsync(string companyId, long fiscalYearId, CancellationToken ct = default)

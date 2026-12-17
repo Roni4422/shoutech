@@ -1034,6 +1034,8 @@
     "SectionDeliveredNotInvoiced": "Teslim Edildi Faturalanmadı",
     "SectionDeliveryPerformance": "Teslimat Performansı",
     "SectionArReconciliation": "Alacak Mutabakatı",
+    "SectionApReconciliation": "Borclar Mutabakati",
+    "SectionAdvanceReconciliation": "Avans Mutabakati",
     "SectionInventoryReconciliation": "Stok Mutabakatı",
     "VarianceFlag": "Fark var",
     "Unassigned": "Atanmamış",
@@ -3383,6 +3385,8 @@
     "Bounce": "Karsiliksiz",
     "Endorse": "Ciro Et",
     "CancelCheque": "Ceki Iptal Et",
+    "ReverseClearance": "Takasi Geri Al",
+    "ReverseClearanceReason": "Takas Geri Alma Nedeni",
     "DepositBankAccount": "Yatirma Banka Hesabi",
     "EndorsedToAccount": "Ciro Edilen Hesap",
     "PermissionDenied": "Kıymetli evrak ve cekler icin yetkiniz yok.",
@@ -3973,7 +3977,12 @@
     "ClosedOk": "Mali yıl kapatıldı.",
     "SelectYear": "Önce bir mali yıl seçin.",
     "AlreadyClosed": "Bu mali yıl zaten kapalı.",
-    "ConfirmClose": "Seçilen mali yıl kapatılsın mı? Kayıtlara kilitlenecektir."
+    "ConfirmClose": "Seçilen mali yıl kapatılsın mı? Kayıtlara kilitlenecektir.",
+    "ReopenYear": "Yili Yeniden Ac",
+    "ReopenedOk": "Mali yil yeniden acildi. Donemleri kapali kalir; duzeltme kaydetmeden once donemi ayrica acin.",
+    "NotClosed": "Bu mali yil kapali degil.",
+    "ConfirmReopen": "Secili mali yil yeniden acilsin mi? Bir neden kaydedilir; donemleri kapali kalir.",
+    "ReopenReason": "Yeniden acma nedeni"
   },
   "Compress": {
     "Title": "Faturaları Sıkıştır",

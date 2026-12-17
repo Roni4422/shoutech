@@ -2524,8 +2524,10 @@ public sealed class InvPostCorrectnessTests
 
         // Multi-transaction failure state (REVERSAL_MATRIX atomicity):
         // reservation Failed with the draft linked, settlement and
-        // balances untouched, no posted re-invoice, retry refused
-        // pending manual reconciliation.
+        // balances untouched, no posted re-invoice. The Failed
+        // reservation is RESUMABLE (crash-window recovery): once the
+        // cause is fixed the same draft posts and finalizes, instead
+        // of locking the document for manual reconciliation forever.
         Assert.Equal(1m, Scalar(db,
             $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'SalesReturn' AND original_doc_id = {creditNote.DocId} AND status = 'Failed' AND reversal_doc_id IS NOT NULL;"));
         Assert.Equal(InvDocStatus.Posted, InvRepo.Load(creditNote.DocId, InvDocKind.SalesReturn)!.Status);
@@ -2534,8 +2536,119 @@ public sealed class InvPostCorrectnessTests
             $"SELECT COUNT(*) FROM sales_documents WHERE doc_kind = 'SAL' AND status = 'Posted' AND original_doc_id = {creditNote.DocId};"));
         var repo = new MasterCardRepository("SQLite", db.ConnectionString);
         Assert.Equal(90m, (await repo.GetPartyBalanceAsync(CompanyCode, "C", party.Code)).Balance);
-        Assert.Throws<InvalidOperationException>(() =>
-            InvRepo.ReversePostedInvoice(creditNote.DocId, InvDocKind.SalesReturn, "retry", Actor));
+        var failedDraftId = (long)Scalar(db,
+            $"SELECT reversal_doc_id FROM document_reversals WHERE original_doc_id = {creditNote.DocId};");
+
+        var restock = BuildDoc(InvDocKind.StockIn, null, string.Empty,
+            qty: 997m, price: 0m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(restock);
+        InvRepo.Post(restock.DocId, InvDocKind.StockIn, Actor);
+
+        var reversalId = InvRepo.ReversePostedInvoice(
+            creditNote.DocId, InvDocKind.SalesReturn, "retry after restock", Actor);
+        Assert.Equal(failedDraftId, reversalId);
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(reversalId, InvDocKind.SalesInvoice)!.Status);
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {creditNote.DocId} AND status = 'Completed' AND reversal_doc_id = {reversalId};"));
+        Assert.Equal(60m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {reversalId};"));
+        Assert.Equal(0m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
+        Assert.Equal(150m, (await repo.GetPartyBalanceAsync(CompanyCode, "C", party.Code)).Balance);
+    }
+
+    [Fact]
+    public async Task SalesReturnReversal_CrashAfterPostBeforeFinalize_ResumeFinalizesOnly()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-SRT-REV-6", 100000m);
+        var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 5m, price: 30m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(original);
+        InvRepo.Post(original.DocId, original.Kind, Actor);
+        var creditNote = BuildReturn(original, party, qty: 2m, refund: 0m, InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(creditNote);
+        InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
+
+        // Simulate crash window (3): reversal document Posted,
+        // reservation still Pending, finalize never ran.
+        var reinvoice = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 2m, price: 30m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        reinvoice.OriginalDocId = creditNote.DocId;
+        reinvoice.OriginalDocKind = InvDocKind.SalesReturn;
+        reinvoice.OriginalDocNo = creditNote.DocNo;
+        reinvoice.Notes = $"Automatic reversal of {creditNote.DocNo} (ID {creditNote.DocId}). Reason: crash";
+        InvRepo.SaveDraft(reinvoice);
+        InvRepo.Post(reinvoice.DocId, InvDocKind.SalesInvoice, Actor);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"""
+                INSERT INTO document_reversals
+                    (reversal_id, company_id, original_doc_kind, original_doc_id,
+                     reversal_doc_kind, reversal_doc_id, reason, actor, created_at, status)
+                VALUES ('crash3', '{CompanyCode}', 'SalesReturn', {creditNote.DocId},
+                        'SalesInvoice', {reinvoice.DocId}, 'crash', '{Actor}', '2026-12-17T00:00:00Z', 'Pending');
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        Assert.Equal(60m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
+
+        var reversalId = InvRepo.ReversePostedInvoice(
+            creditNote.DocId, InvDocKind.SalesReturn, "resume finalize", Actor);
+
+        // Same document finalized (not re-posted): allocation moved,
+        // origin reopened, reservation Completed exactly once.
+        Assert.Equal(reinvoice.DocId, reversalId);
+        Assert.Equal(60m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {reversalId};"));
+        Assert.Equal(0m, Scalar(db, $"SELECT paid_amount FROM sales_documents WHERE doc_id = {original.DocId};"));
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {creditNote.DocId} AND status = 'Completed';"));
+        var repo = new MasterCardRepository("SQLite", db.ConnectionString);
+        Assert.Equal(150m, (await repo.GetPartyBalanceAsync(CompanyCode, "C", party.Code)).Balance);
+    }
+
+    [Fact]
+    public async Task SalesReturnReversal_OrphanDraftBeforeLink_IsAdoptedNotDuplicated()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-SRT-REV-7", 100000m);
+        var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 5m, price: 30m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(original);
+        InvRepo.Post(original.DocId, original.Kind, Actor);
+        var creditNote = BuildReturn(original, party, qty: 2m, refund: 0m, InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(creditNote);
+        InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
+
+        // Crash between SaveDraft and linking: generated Draft exists,
+        // reservation still Pending with reversal_doc_id NULL.
+        var orphan = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 2m, price: 30m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        orphan.OriginalDocId = creditNote.DocId;
+        orphan.OriginalDocKind = InvDocKind.SalesReturn;
+        orphan.OriginalDocNo = creditNote.DocNo;
+        orphan.Notes = $"Automatic reversal of {creditNote.DocNo} (ID {creditNote.DocId}). Reason: crash";
+        InvRepo.SaveDraft(orphan);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"""
+                INSERT INTO document_reversals
+                    (reversal_id, company_id, original_doc_kind, original_doc_id,
+                     reversal_doc_kind, reversal_doc_id, reason, actor, created_at, status)
+                VALUES ('crash2', '{CompanyCode}', 'SalesReturn', {creditNote.DocId},
+                        'SalesInvoice', NULL, 'crash', '{Actor}', '2026-12-17T00:00:00Z', 'Pending');
+                """;
+            cmd.ExecuteNonQuery();
+        }
+
+        var reversalId = InvRepo.ReversePostedInvoice(
+            creditNote.DocId, InvDocKind.SalesReturn, "resume orphan", Actor);
+        Assert.Equal(orphan.DocId, reversalId);
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(reversalId, InvDocKind.SalesInvoice)!.Status);
+        Assert.Equal(1m, Scalar(db,
+            $"SELECT COUNT(*) FROM sales_documents WHERE doc_kind = 'SAL' AND original_doc_id = {creditNote.DocId};"));
     }
 
     [Fact]

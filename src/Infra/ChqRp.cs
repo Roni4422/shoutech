@@ -491,6 +491,50 @@ public sealed class ChequeRepository : IChequeRepository
                 throw new InvalidOperationException(
                     $"Cheque in status '{plan.ExpectedStatus}' ({direction}) cannot move to '{plan.TargetStatus}'.");
 
+            // Cleared-cheque reversal: resolve the cheque's ONE posted
+            // CHQ-CLEAR entry inside the transaction (never a caller-
+            // supplied id) and refuse while bank reconciliation holds
+            // any of its lines — reversing a matched clearance would
+            // strand the statement match.
+            Guid? clearanceEntryId = null;
+            if (plan.ReverseClearanceEntry)
+            {
+                if (plan.ExpectedStatus != ChequeStatuses.Cleared || plan.Entries.Count != 0)
+                    throw new InvalidOperationException(
+                        "A clearance-reversal plan must start from Cleared and carry no planned entries.");
+                var clearIds = new List<Guid>();
+                await using (var clearCheck = CreateCommand(connection, transaction,
+                    "SELECT journal_entry_id FROM journal_entries WHERE company_id = @company AND source_doc_type = @type AND source_doc_id = @source AND reversal_of_entry_id IS NULL AND status = 1"))
+                {
+                    Add(clearCheck, "@company", FormatGuid(plan.CompanyGuid));
+                    Add(clearCheck, "@type", ChequeSourceTypes.Clear);
+                    Add(clearCheck, "@source", cheque.Id.ToString("D"));
+                    await using var reader = await clearCheck.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                        clearIds.Add(ReadGuid(reader, 0));
+                }
+                if (clearIds.Count != 1)
+                    throw new InvalidOperationException(
+                        $"Cheque '{cheque.ChequeNo}' is marked cleared but has {clearIds.Count} posted clearance entries; reconcile before reversing its clearance.");
+                clearanceEntryId = clearIds[0];
+                foreach (var (table, column) in new[]
+                         {
+                             ("bank_reconciliation_marks", "journal_line_key"),
+                             ("bank_statement_lines", "matched_journal_line_key")
+                         })
+                {
+                    if (!PartyLedger.TableExists(connection, transaction, _provider, table))
+                        continue;
+                    await using var matched = CreateCommand(connection, transaction,
+                        $"SELECT COUNT(*) FROM {table} WHERE {column} IN " +
+                        "(SELECT CAST(journal_entry_line_id AS TEXT) FROM journal_entry_lines WHERE journal_entry_id = @entry)");
+                    Add(matched, "@entry", FormatGuid(clearanceEntryId.Value));
+                    if (Convert.ToInt64(await matched.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
+                        throw new InvalidOperationException(
+                            $"Cheque '{cheque.ChequeNo}' clearance is matched in bank reconciliation; unmatch it there before reversing the clearance.");
+                }
+            }
+
             // Status CAS first: a concurrent transition loses here and
             // its GL never posts. Only the transition fields are
             // written; bounce/fee/journal/notes are never touched.
@@ -513,6 +557,10 @@ public sealed class ChequeRepository : IChequeRepository
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Cheque could not be updated (missing, deleted, or status changed).");
             }
+
+            if (clearanceEntryId is Guid clearId)
+                GlPosting.ReverseInTransaction(connection, transaction, _provider, clearId, userId,
+                    plan.ReversalDetails, plan.ReversalDate);
 
             var postPlannedEntries = true;
             if (plan.ReverseEntryId is Guid reverseId)
@@ -560,6 +608,8 @@ public sealed class ChequeRepository : IChequeRepository
             (ChequeDirections.In, ChequeStatuses.InPortfolio, ChequeStatuses.Endorsed) => true,
             (ChequeDirections.Out, ChequeStatuses.Issued, ChequeStatuses.Cleared) => true,
             (ChequeDirections.Out, ChequeStatuses.Issued, ChequeStatuses.Cancelled) => true,
+            (ChequeDirections.In, ChequeStatuses.Cleared, ChequeStatuses.Deposited) => true,
+            (ChequeDirections.Out, ChequeStatuses.Cleared, ChequeStatuses.Issued) => true,
             _ => false
         };
 
