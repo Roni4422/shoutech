@@ -92,6 +92,7 @@ Exec($"INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_
 Exec($"INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, qty, unit_price, line_total) VALUES (601, 2, 42, 'MAT-42', 'Item', 2, 20, 40);");
 Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, grand_total, paid_amount, status, is_deleted) VALUES (501, '{CompanyCode}', 'PUR', 'PUR-501', '2026-01-20', {supplier.LedgerId}, 'Info Supplier', 1, 5000, 2000, 'Posted', 0);");
 Exec($"INSERT INTO purchase_document_lines (doc_id, line_no, material_id, material_code, description, qty, unit_price, line_total) VALUES (501, 1, 42, 'MAT-42', 'Item', 10, 45, 450);");
+Exec($"INSERT INTO customer_prices (id, company_id, party_code, cls_code, price, is_active, is_deleted) VALUES ('CP-INFO-1', '{CompanyCode}', 'CUS-I', 'MAT-42', 17, 1, 0);");
 
 // Party ledger: customer owes 5,000 net; supplier is owed 3,000 net.
 Exec($"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_id, doc_no, entry_date, debit, credit, currency_code) VALUES ('{CompanyCode}', 'C', {customer.LedgerId}, 'SAL', 601, 'SAL-601', '2026-02-01', 8000, 0, 'SAR');");
@@ -144,8 +145,10 @@ Check("material: sale price from card 25", Num(material, "SalePrice") == 25m);
 Check("material: last purchase 45 on 2026-01-20 from the supplier",
     Num(material, "LastPurchasePrice") == 45m
     && Prop(material, "LastPurchaseDate")?.Text == "2026-01-20"
-    && Prop(material, "LastPurchaseSupplier")?.Text == "Info Supplier");
-Check("material: last sale price 20 (newest doc wins over 18)", Num(material, "LastSalePrice") == 20m);
+    && Prop(material, "LastPurchaseSupplier")?.Text == "Info Supplier"
+    && Prop(material, "LastPurchaseDoc")?.Text == "PUR-501");
+Check("material: last sale price 20 (newest doc wins over 18)",
+    Num(material, "LastSalePrice") == 20m && Prop(material, "LastSaleDoc")?.Text == "SAL-601");
 Check("material: sale price stats min 18 / max 20",
     Num(material, "MinSalePrice") == 18m && Num(material, "MaxSalePrice") == 20m);
 Check("material: no last-sale-to-customer without context", Prop(material, "LastSalePriceToCustomer") is null);
@@ -154,7 +157,17 @@ var projected = InfoSvc.Resolve(new InfoRef(InfoKind.Material, Id: 42),
     new InfoContext(PartyLedgerId: customer.LedgerId, PartyKind: "C", PendingOutQty: 30m));
 Check("material: projected balance 150 - 30 = 120", Num(projected, "ProjectedBalance") == 120m,
     $"{Num(projected, "ProjectedBalance")}");
-Check("material: last sale price to THIS customer 20", Num(projected, "LastSalePriceToCustomer") == 20m);
+Check("material: saved customer price 17", Num(projected, "CustomerPrice") == 17m);
+Check("material: last sale price to THIS customer includes date and document",
+    Num(projected, "LastSalePriceToCustomer") == 20m
+    && Prop(projected, "LastSaleDateToCustomer")?.Text == "2026-02-01"
+    && Prop(projected, "LastSaleDocToCustomer")?.Text == "SAL-601");
+var supplierContext = InfoSvc.Resolve(new InfoRef(InfoKind.Material, Id: 42),
+    new InfoContext(PartyLedgerId: supplier.LedgerId, PartyKind: "S"));
+Check("material: last purchase price from THIS supplier includes date and document",
+    Num(supplierContext, "LastPurchasePriceToSupplier") == 45m
+    && Prop(supplierContext, "LastPurchaseDateToSupplier")?.Text == "2026-01-20"
+    && Prop(supplierContext, "LastPurchaseDocToSupplier")?.Text == "PUR-501");
 
 var otherParty = InfoSvc.Resolve(new InfoRef(InfoKind.Material, Id: 42),
     new InfoContext(PartyLedgerId: supplier.LedgerId, PartyKind: "C"));
