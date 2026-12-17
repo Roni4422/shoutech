@@ -214,6 +214,7 @@ ServiceMatWin	RptBase	central
 ShortListWin	RptBase	central	
 SplWin	Window	manual	
 StagnantWin	RptBase	central	
+StatisticsWin	RptBase	central	
 StkAdjRptWin	RptBase	central	
 StkBalWin	RptBase	central	
 StockCountDialog	BaseWin	central	
