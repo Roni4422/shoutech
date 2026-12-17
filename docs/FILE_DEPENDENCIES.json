@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a8916994534d42e61febf3e78cf7b346b76d2c66",
+  "generated_from_commit": "fc15d5d9bcbf4b63d7364d65143b88bad1def2c2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1765,10 +1765,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 141810,
-      "lines": 3317,
-      "sha256": "cbfe91844e0f7d487ca226c846fac5e57db8e5f4707026632e7b4e388adb70d7",
-      "git_blob": "089bd4f4d207ba06e61bce1867a61c187f705531",
+      "bytes": 142318,
+      "lines": 3327,
+      "sha256": "4cb0a929a742e57919a73ac28798a9443139bd5eba2fedfda648ee44d9c16f92",
+      "git_blob": "4b9d1c6ed92376e149ee63e8f7035b2d6887c4bc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "9b9a9809a60743327ef6fecb907d46e9fa65082bc8323fe392d964bce4c5de40",
-      "git_blob": "1d3e49731d438570cf5de7362663fdcaa732e215",
+      "sha256": "7545a22b6f771ecbc6bcc27a697602128a81dfc2ed72167b6f8bd76b9592d64f",
+      "git_blob": "a613958efeefc43ce54519642628f5eef553bfca",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "62d2fb0f4509f50bf85998f2281966667f41f0591ddd590454a557fcca83e607",
-      "git_blob": "5187db921f397c5c84d88f99c35c85788afd840f",
+      "sha256": "e73d46efd20d0689e3b8d7310770f139ad4812134005330b7b1fed09a4dfe16f",
+      "git_blob": "68cff213280fa8e2e018a36e791e21e92b7b07bc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "3eb6252b6628da6f67621b14cca2b0b5d58885e59ddc72514c8d648f21b40fc9",
-      "git_blob": "4e14c4223685d5fc5347bd2b970f941e43fc1a24",
+      "sha256": "7716fb747dd5d6635a1af2de088e6bea41428b4a0f140e2907e8a9bfe4da65f4",
+      "git_blob": "9c29f00605d84797eb82148621c2a2725a14dc09",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442029,
       "lines": 14315,
-      "sha256": "9336c8ca154415033fca17fd83a4e5a9426759ed62e38b43c04457615a25d340",
-      "git_blob": "96e1aa92002b564c3a600519a6ddea14119863fa",
+      "sha256": "cb9eb200ea5c85d790569874435614d4f0bf34b576a66ded25d4d71af9dd3119",
+      "git_blob": "b97f04c19f7c3b7621ea4f7cd1882ecdbc34a385",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8315,10 +8315,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 25329,
-      "lines": 477,
-      "sha256": "869bc3085e26ef6266b60fc624738b1ff6137a1e1a7b79d12aee0d2a708b599f",
-      "git_blob": "f5f85e384390a0f5f9b8e71a6a996e8775b2e7c9",
+      "bytes": 25550,
+      "lines": 483,
+      "sha256": "24de011e1aecd551f20cc59a2434fbd253b9af31df2de4cac152e96628f00311",
+      "git_blob": "493c6d59b312d057bd7f6b82dec1cdfa748f4581",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
