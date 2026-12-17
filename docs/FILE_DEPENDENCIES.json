@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "396791b3338061ac130e173ed69840a7370afc59",
+  "generated_from_commit": "e013049ee576d1bda8b18e2148a256b6b875bad6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4345,10 +4345,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 730723,
-      "lines": 17051,
-      "sha256": "89f0fe1f5c62bbebc386d5525927b70a758b8524e08bacfb33508a542b7d33d5",
-      "git_blob": "effa257d04274a9fc096ea70b894f0e843237546",
+      "bytes": 731639,
+      "lines": 17071,
+      "sha256": "bf39575f07112bc0f6c1db896c15b919bd3cd216dc8c55a0f5cc75a773c09f72",
+      "git_blob": "deae9b85865294c9b3f1bda98e72d6bc1f6f605f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4357,18 +4357,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "c41ed5fb6b3674acb54e7bfcd1058755b7c1e8c8dfc8e4761b470716cacc0600",
-      "git_blob": "dc5076ecd2f9eef75a8c47262ce21b0cb42a7b81",
+      "sha256": "20f1148b26af1be0d6f7365e89f78e4c54c1d5debaff95c365ec4da96e0f4abb",
+      "git_blob": "74f349df377022fac8e4d162969f514fd25a424e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 250681,
-      "lines": 976,
-      "sha256": "40ed11f24cc0dcf91d97f278b5814aeb660e4b3c1998babfaef8a207c7d23ad9",
-      "git_blob": "6717818e5a15f700d4940c1adf21939494e7f943",
+      "bytes": 251085,
+      "lines": 978,
+      "sha256": "504849593dbe5b722fafaf3480468ad45951c64b93be436f2874f83f79eb1c79",
+      "git_blob": "a3ab425ef5c556aec6c187316a85f81b41dfb291",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4377,8 +4377,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 403809,
       "lines": 13124,
-      "sha256": "4f3f6df3f7093e7639ffb6625511418815e8c7af049212593ca01eca03f98e2b",
-      "git_blob": "8b4467016968c58c62257f28893730518302b6ae",
+      "sha256": "4e4aba5661bcf8cc7517e4fbc3a796edc0bde7fdc2101c7c713257f1b27baba9",
+      "git_blob": "dbbe31bce1de730784ef2ce8403698908fba8f19",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6695,10 +6695,10 @@
     },
     {
       "path": "src/Infra/GlPosting.cs",
-      "bytes": 71400,
-      "lines": 1208,
-      "sha256": "cd82290a1b74f14ca2630ed638209e074c4a0ddc93aa83bf087cf030380f3870",
-      "git_blob": "75a36c06700592f9e9da1e2c331cfadf40f4d2b4",
+      "bytes": 71840,
+      "lines": 1216,
+      "sha256": "dc27320429d00811fdef5197e1f1d8ae5d15a568becdffe4ed582ebd4f373ba0",
+      "git_blob": "f190111d6cf6dc4591eeccbb4a3d4c5fe8601f1e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Canonical GL account codes of the seeded chart templates (cod/app/src/Resources/COA/*.shc — every template carries these codes). Per-material acc_* columns override the inventory / sales / COGS legs when they hold an account CODE; these con"
@@ -9648,6 +9648,8 @@
       "dba/mig/source/162_inventory_compact_schema.sqlite.sql",
       "dba/mig/source/163_financial_statement_mapping.postgresql.sql",
       "dba/mig/source/163_financial_statement_mapping.sqlite.sql",
+      "dba/mig/source/164_chart_account_roles.postgresql.sql",
+      "dba/mig/source/164_chart_account_roles.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10526,6 +10528,8 @@
       "dba/mig/source/162_inventory_compact_schema.sqlite.sql",
       "dba/mig/source/163_financial_statement_mapping.postgresql.sql",
       "dba/mig/source/163_financial_statement_mapping.sqlite.sql",
+      "dba/mig/source/164_chart_account_roles.postgresql.sql",
+      "dba/mig/source/164_chart_account_roles.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -14295,6 +14299,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/163_financial_statement_mapping.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/164_chart_account_roles.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/164_chart_account_roles.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
