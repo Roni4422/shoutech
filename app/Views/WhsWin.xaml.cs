@@ -1252,11 +1252,9 @@ namespace ShouTech.App.Views
                     }
                     catch (Exception ex)
                     {
-                        AppHost.Logging?.LogError(
-                            "InventoryCount",
-                            $"[INV-CNT-002] Loading stock count rows failed for warehouse {selectedId}.",
-                            ex);
-                        MessageBox.Show(dialog, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002]", T("Common.Error"),
+                        AppHost.Errors.Report(
+                            ErrorCodes.StockCountLoadFailed, ex, $"Warehouse={selectedId}");
+                        MessageBox.Show(dialog, $"{T("Inventory.StockCountLoadFailed")}\n[{ErrorCodes.StockCountLoadFailed}]", T("Common.Error"),
                             MessageBoxButton.OK, MessageBoxImage.Error);
                         changingWarehouse = true;
                         picker.SelectedValue = priorWarehouseId;
@@ -1396,10 +1394,11 @@ namespace ShouTech.App.Views
                     DispatcherPriority.Background);
                 void ShowCountValidation(string message)
                 {
-                    AppHost.Logging?.LogError("InventoryCount", $"[INV-CNT-001] {message}");
+                    AppHost.Errors.Report(
+                        ErrorCodes.StockCountValidationFailed, context: message);
                     MessageBox.Show(
                         dialog,
-                        $"{message}\n[INV-CNT-001]",
+                        $"{message}\n[{ErrorCodes.StockCountValidationFailed}]",
                         T("Common.Warning"),
                         MessageBoxButton.OK,
                         MessageBoxImage.Warning);
@@ -1453,11 +1452,10 @@ namespace ShouTech.App.Views
                     }
                     catch (Exception ex)
                     {
-                        AppHost.Logging?.LogError(
-                            "InventoryCount",
-                            "[INV-CNT-003] Posting the stock count failed.",
-                            ex);
-                        MessageBox.Show(dialog, $"{T("Inventory.StockCountPostFailed")}\n[INV-CNT-003]", T("Common.Error"),
+                        AppHost.Errors.Report(
+                            ErrorCodes.StockCountPostFailed, ex,
+                            $"Warehouse={loadedWarehouseId?.ToString(CultureInfo.InvariantCulture) ?? "Unknown"}");
+                        MessageBox.Show(dialog, $"{T("Inventory.StockCountPostFailed")}\n[{ErrorCodes.StockCountPostFailed}]", T("Common.Error"),
                             MessageBoxButton.OK, MessageBoxImage.Error);
                     }
                 };
@@ -1494,11 +1492,10 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Logging?.LogError(
-                    "InventoryCount",
-                    "[INV-CNT-002] Opening the stock count window failed.",
-                    ex);
-                MessageBox.Show(owner, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002]", T("Common.Error"),
+                AppHost.Errors.Report(
+                    ErrorCodes.StockCountLoadFailed, ex,
+                    $"Warehouse={warehouseId?.ToString(CultureInfo.InvariantCulture) ?? "Unknown"}");
+                MessageBox.Show(owner, $"{T("Inventory.StockCountLoadFailed")}\n[{ErrorCodes.StockCountLoadFailed}]", T("Common.Error"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
