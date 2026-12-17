@@ -112,14 +112,14 @@ if root is not None:
 
     central_gap = menu_gap(ribbon_theme, "RibbonTabHeaderStyle")
     mwin_gap = menu_gap(mwin, "MWinTabHeaderStyle")
-    check("menu text gap <= 9px with restored 13px menu font",
+    check("menu text gap <= 9px with 14.5px menu font (owner 2026-12-17)",
           central_gap is not None and central_gap <= 9
           and mwin_gap is not None and mwin_gap <= 9
           and 'x:Name="PART_OuterBorder"' in ribbon_theme
           and 'Padding="{TemplateBinding Padding}"' in ribbon_theme
           and '<ContentPresenter Margin="0"' in ribbon_theme
           and 'BasedOn="{StaticResource RibbonTabHeaderStyle}"' in mwin
-          and mwin.count('StartupShellTitleFontSize') >= 3
+          and mwin.count('MenuFontSize') >= 3
           and 'FontSize="{DynamicResource StartupShellFontSize}"' not in mwin.split(
               'x:Key="RibbonTabTextTemplate"')[1].split('</DataTemplate>')[0]
           and '<Setter Property="MinWidth" Value="0"/>' in mwin
