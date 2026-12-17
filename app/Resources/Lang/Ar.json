@@ -6762,5 +6762,7 @@
   "PosLookup.PostedReadOnly": "فواتير نقاط البيع المرحلة محمية. استخدم مسار التصحيح أو العكس المعتمد.",
   "POS.TenderAmount": "مبلغ الدفعة",
   "POS.TenderExceedsRemaining": "مبلغ الدفعة أكبر من المبلغ المتبقي في الفاتورة.",
-  "POS.OnAccountNeedsCustomer": "اختر العميل قبل تسجيل دفعة آجلة."
+  "POS.OnAccountNeedsCustomer": "اختر العميل قبل تسجيل دفعة آجلة.",
+  "POS.Commission": "العمولة",
+  "POS.NetSettlement": "صافي البنك"
 }
