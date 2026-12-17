@@ -6616,5 +6616,6 @@
   "PosLookup.Title": "POS sales invoices",
   "PosLookup.InvoiceNumber": "Invoice number",
   "PosLookup.SearchTip": "Search POS invoices by invoice number",
-  "PosLookup.SelectInvoice": "Select an invoice first."
+  "PosLookup.SelectInvoice": "Select an invoice first.",
+  "PosLookup.PostedReadOnly": "Posted POS invoices are protected. Use the authorized correction or reversal workflow."
 }
