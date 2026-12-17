@@ -6,6 +6,7 @@ using System.Linq;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 
 namespace ShouTech.App.Services;
 
@@ -166,9 +167,12 @@ public static class GroupPromotionRepo
             Add(command, "@active", DatabaseRuntime.IsPostgreSql() ? rule.IsActive : (rule.IsActive ? 1 : 0));
             if (!isUpdate) Add(command, "@deleted", DatabaseRuntime.IsPostgreSql() ? false : 0);
             Add(command, "@actor", AppState.CurrentUser?.Username ?? string.Empty);
+            var stamp = TrustedTimeService.Shared.TryGetUtcNow(out var trustedStamp)
+                ? trustedStamp
+                : DateTimeOffset.UtcNow;
             Add(command, "@stamp", DatabaseRuntime.IsPostgreSql()
-                ? DateTimeOffset.UtcNow
-                : DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+                ? stamp
+                : stamp.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
             command.ExecuteNonQuery();
             transaction.Commit();
         }
@@ -203,9 +207,12 @@ public static class GroupPromotionRepo
         Add(command, "@inactive", DatabaseRuntime.IsPostgreSql() ? false : 0);
         Add(command, "@deleted", DatabaseRuntime.IsPostgreSql() ? true : 1);
         Add(command, "@actor", AppState.CurrentUser?.Username ?? string.Empty);
+        var stamp = TrustedTimeService.Shared.TryGetUtcNow(out var trustedStamp)
+            ? trustedStamp
+            : DateTimeOffset.UtcNow;
         Add(command, "@stamp", DatabaseRuntime.IsPostgreSql()
-            ? DateTimeOffset.UtcNow
-            : DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            ? stamp
+            : stamp.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
         Add(command, "@company", company);
         Add(command, "@group", groupId);
         Add(command, "@id", id.Trim());
