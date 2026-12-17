@@ -159,7 +159,8 @@ public static class InfoSvc
                 "Code", "Name", "Barcode", "Category", "Group", "DefaultUnit",
                 "TotalBalance", "ProjectedBalance", "WarehouseBalances", "ReservedQty", "AvailableQty",
                 "StockValue", "AvgCost",
-                "SalePrice", "WholesalePrice", "SpecialPrice", "ExportPrice",
+                "SalePrice", "WholesalePrice", "CostPrice", "WorkPrice",
+                "SupplierPrice", "ApprovedPrice", "SpecialPrice", "ExportPrice",
                 "DistributorPrice", "OnlinePrice", "MinPrice",
                 "LastPurchasePrice", "LastPurchaseDate", "LastPurchaseSupplier",
                 "LastSalePrice", "LastSaleDate", "LastSalePriceToCustomer",
@@ -376,6 +377,10 @@ public static class InfoSvc
         // Card prices (the material's own price levels).
         AddMoney(props, "SalePrice", rec.PriceRetail);
         AddMoney(props, "WholesalePrice", rec.PriceWholesale);
+        AddMoney(props, "CostPrice", rec.PriceCost);
+        AddMoney(props, "WorkPrice", rec.PriceWork);
+        AddMoney(props, "SupplierPrice", rec.PriceSupplier);
+        AddMoney(props, "ApprovedPrice", rec.PriceApproved);
         AddMoney(props, "SpecialPrice", rec.PriceSpecial);
         AddMoney(props, "ExportPrice", rec.PriceExport);
         AddMoney(props, "DistributorPrice", rec.PriceDistributor);
