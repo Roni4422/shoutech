@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ShouTech.App.Services;
+using ShouTech.Domain;
+using ShouTech.Domain.Entities;
 
 namespace ShouTech.App.Reporting.Invoices;
 
@@ -150,6 +152,100 @@ public sealed record PosGlLeg(
     string? CommissionAccountCode,
     decimal CommissionAmount);
 
+/// <summary>One payment-method allocation on a commercial invoice
+/// (migration 189, owner direction 2026-12-17): the part of the
+/// invoice total settled through one payment_methods row — cash,
+/// K-Net, Visa, cheque, bank transfer, or CREDIT (the on-account
+/// remainder that stays on the party ledger). Allocations, when
+/// present, must settle the invoice total EXACTLY (credit included);
+/// PaidAmount is then the collected (non-credit) part. GlAccountCode
+/// / CommissionAmount / CommissionAccountCode are snapshots stamped
+/// at posting from the method definition, so a later method edit —
+/// or a generated reversal copying these rows — never rewrites the
+/// posted settlement legs.</summary>
+public sealed class InvPayAlloc
+{
+    public string MethodCode { get; set; } = string.Empty;
+    /// <summary>payment_methods.kind snapshot (Cash/Card/Cheque/
+    /// BankTransfer/Other); refreshed from the definition at save.</summary>
+    public string MethodKind { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public string? Reference { get; set; }
+    public string? GlAccountCode { get; set; }
+    public decimal CommissionAmount { get; set; }
+    public string? CommissionAccountCode { get; set; }
+
+    public bool IsCredit => string.Equals(MethodCode?.Trim(),
+        PosPaymentMethodMath.CreditCode, StringComparison.OrdinalIgnoreCase);
+
+    public InvPayAlloc Clone() => new()
+    {
+        MethodCode = MethodCode,
+        MethodKind = MethodKind,
+        Amount = Amount,
+        Reference = Reference,
+        GlAccountCode = GlAccountCode,
+        CommissionAmount = CommissionAmount,
+        CommissionAccountCode = CommissionAccountCode
+    };
+}
+
+/// <summary>Pure invoice payment-allocation rules (migration 189) —
+/// no I/O, so the window, SaveDraft, posting and the tests can never
+/// disagree. Amounts are compared at the POS tender rounding (2dp),
+/// the same exactness the till enforces.</summary>
+public static class InvPayAllocMath
+{
+    /// <summary>Kinds carrying a payment leg. Stock entry/exit (and
+    /// transfer/count/opening) are inventory-only with no journal, a
+    /// quotation is not settled, and POS settles through its own
+    /// tenders — none of those take allocations.</summary>
+    public static bool AppliesTo(InvDocKind kind) => kind is
+        InvDocKind.SalesInvoice or InvDocKind.SalesReturn or
+        InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn;
+
+    public static decimal Collected(IEnumerable<InvPayAlloc> allocs)
+        => PosTenderMath.Round(allocs.Where(a => !a.IsCredit).Sum(a => a.Amount));
+
+    public static decimal Credit(IEnumerable<InvPayAlloc> allocs)
+        => PosTenderMath.Round(allocs.Where(a => a.IsCredit).Sum(a => a.Amount));
+
+    /// <summary>Validates a non-empty allocation set against the
+    /// invoice total and paid amount. Throws INV-6032 on any
+    /// mismatch — an allocation set that no longer settles the total
+    /// (lines edited after allocating) must be reopened, never
+    /// silently rescaled.</summary>
+    public static void Validate(InvDocKind kind, decimal total, decimal paidAmount,
+        IReadOnlyList<InvPayAlloc> allocs)
+    {
+        ArgumentNullException.ThrowIfNull(allocs);
+        if (allocs.Count == 0) return;
+        if (!AppliesTo(kind))
+            throw new AppError(ErrorCodes.InvoicePaymentAllocationInvalid,
+                $"Payment-method allocations do not apply to a {kind} document.", kind.ToString());
+        foreach (var alloc in allocs)
+        {
+            if (string.IsNullOrWhiteSpace(alloc.MethodCode))
+                throw new AppError(ErrorCodes.InvoicePaymentAllocationInvalid,
+                    "A payment allocation has no payment method.");
+            if (PosTenderMath.Round(alloc.Amount) <= 0m)
+                throw new AppError(ErrorCodes.InvoicePaymentAllocationInvalid,
+                    $"The {alloc.MethodCode} allocation must be greater than zero.", alloc.MethodCode);
+            if (alloc.CommissionAmount < 0m || alloc.CommissionAmount > alloc.Amount)
+                throw new AppError(ErrorCodes.InvoicePaymentAllocationInvalid,
+                    $"The {alloc.MethodCode} commission cannot exceed its allocation.", alloc.MethodCode);
+        }
+        var allocated = PosTenderMath.Round(allocs.Sum(a => a.Amount));
+        if (allocated != PosTenderMath.Round(total))
+            throw new AppError(ErrorCodes.InvoicePaymentAllocationInvalid,
+                $"Payment allocations {allocated} do not settle the invoice total {PosTenderMath.Round(total)} exactly. Reopen the payment methods window and allocate the full total, credit included.");
+        var collected = Collected(allocs);
+        if (collected != PosTenderMath.Round(paidAmount))
+            throw new AppError(ErrorCodes.InvoicePaymentAllocationInvalid,
+                $"The paid amount {PosTenderMath.Round(paidAmount)} does not equal the collected allocations {collected} (cash/card/bank/cheque, credit excluded).");
+    }
+}
+
 /// <summary>
 /// Full commercial document model (sales or purchase).
 /// Header accounts, payment method, and footer amounts follow Phoenix-style invoice windows.
@@ -290,6 +386,13 @@ public sealed class InvDoc
     public decimal LinesExtraAmount { get; set; }
     /// <summary>Payment value / paid amount on this document.</summary>
     public decimal PaidAmount { get; set; }
+
+    /// <summary>Payment-method split of the invoice total (migration
+    /// 189), persisted in invoice_payment_allocations. Empty = the
+    /// legacy single PaymentMethod leg. When present the set settles
+    /// the total exactly and PaidAmount is its collected part;
+    /// InvRepo derives PaidAmount / PaymentMethod from it at save.</summary>
+    public List<InvPayAlloc> PaymentAllocations { get; set; } = new();
 
     // ---- POS split tenders (Build POS 066, transient) ------------------
     // When a POS sale / POS return is settled by MORE THAN ONE tender,

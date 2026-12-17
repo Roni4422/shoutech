@@ -610,6 +610,43 @@ public static class InvRepo
         // be persisted.
         InvoiceTotalGuard.RequirePositiveTotal(doc.KindCode, doc.InvoiceValue, doc.DocNo);
 
+        // Payment-method allocations (migration 189): when present
+        // they are the settlement truth — PaidAmount is their
+        // collected part and the legacy single PaymentMethod derives
+        // from them for reports/filters, never the other way round.
+        // Validation is exact against the total being persisted; a
+        // stale set (lines edited after allocating) refuses the save
+        // so the user reopens the payment window. Fresh rows resolve
+        // for validation only and their stamps clear again — the
+        // snapshot stamps at posting, from the definition then in
+        // force; rows copied from a posted original (generated
+        // reversal) keep their snapshot through the save.
+        if (doc.PaymentAllocations.Count > 0)
+        {
+            doc.PaidAmount = InvPayAllocMath.Collected(doc.PaymentAllocations);
+            if (InvPayAllocMath.Credit(doc.PaymentAllocations) > 0m &&
+                doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn &&
+                (doc.PartyId is not long creditPartyId || creditPartyId <= 0))
+                throw new InvalidOperationException(
+                    "A customer must be selected when part of the invoice stays on account (credit).");
+            var stampedBefore = doc.PaymentAllocations
+                .Select(a => !string.IsNullOrWhiteSpace(a.GlAccountCode)).ToList();
+            ResolveAllocations(connection, tx, doc, doc.InvoiceValue);
+            for (var i = 0; i < doc.PaymentAllocations.Count; i++)
+            {
+                if (stampedBefore[i]) continue;
+                doc.PaymentAllocations[i].GlAccountCode = null;
+                doc.PaymentAllocations[i].CommissionAmount = 0m;
+                doc.PaymentAllocations[i].CommissionAccountCode = null;
+            }
+            doc.PaymentMethod = doc.PaidAmount <= 0m
+                ? InvPaymentMethod.Credit
+                : doc.PaymentAllocations.All(a => a.IsCredit ||
+                      string.Equals(a.MethodKind, "Cheque", StringComparison.OrdinalIgnoreCase))
+                    ? InvPaymentMethod.Checks
+                    : InvPaymentMethod.Cash;
+        }
+
         long docId = doc.DocId;
         if (docId <= 0)
         {
@@ -854,6 +891,10 @@ public static class InvRepo
                 AppState.CurrentUser?.Username ?? Environment.UserName)
                 .GetAwaiter().GetResult();
 
+        // Allocations persist with the draft in the same transaction
+        // (migration 189); clearing the set deletes the stored rows.
+        WriteAllocations(connection, tx, doc, docId, actor);
+
         if (posDraftPriorTotal is not null)
             DocEvents.Write(connection, tx, Provider,
                 ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? Company,
@@ -1094,6 +1135,16 @@ public static class InvRepo
         // delivery already issued stock, so the invoice must not issue it again.
         if (kind == InvDocKind.SalesInvoice && IsDeliveryLinkedSalesInvoice(docId))
         {
+            // The chain posting path settles through the single
+            // header leg; a payment-method split on a delivery-linked
+            // invoice would be silently flattened there, so refuse it
+            // until the chain path posts per-method legs (gap noted).
+            using (var allocConnection = Open(cs))
+            {
+                if (ReadAllocations(allocConnection, null, docId, kind).Count > 0)
+                    throw new AppError(ErrorCodes.InvoicePaymentAllocationInvalid,
+                        "A delivery-linked invoice cannot carry payment-method allocations yet; clear the split or post it as a direct invoice.");
+            }
             var chainRepository = new CommercialDocumentRepository(
                 DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite", cs);
             chainRepository.PostSalesAsync(docId, userId).GetAwaiter().GetResult();
@@ -1231,6 +1282,15 @@ public static class InvRepo
         // Legacy/imported drafts cannot bypass the positive-total rule
         // at posting. Stock entry/exit remains exempt (no journal).
         InvoiceTotalGuard.RequirePositiveTotal(doc.KindCode, doc.PostingTotal, doc.DocNo);
+
+        // Payment-method allocations (migration 189) load with the
+        // posting document and resolve/stamp inside this transaction,
+        // before stock/GL/ledger writes: a stale or unresolvable set
+        // refuses the whole posting. BuildGlLines then posts one
+        // settlement leg per method (bank/cashbox net of commission,
+        // commission expense, party-ledger remainder).
+        doc.PaymentAllocations = ReadAllocations(connection, tx, docId, kind);
+        ResolveAllocations(connection, tx, doc, doc.PostingTotal);
 
         // POS session / tender gate (Build POS 066): when the caller
         // supplies a POS context (the PosWin / PosCheckoutWin /
@@ -1543,6 +1603,10 @@ public static class InvRepo
         // expected cash a plain SUM in the Z report.
         if (pos is not null)
             WritePosTenders(connection, tx, doc, pos, userId);
+
+        // Allocation snapshots stamp in the same transaction as the
+        // journal they produced (migration 189).
+        StampAllocations(connection, tx, doc);
 
         // POS refunds must reverse the original at-posting settlement in
         // this same transaction. Keeping this inside the document posting
@@ -2400,10 +2464,21 @@ public static class InvRepo
     }
 
     private static List<PosPaymentMethod> ReadPosPaymentMethods(DbConnection connection, DbTransaction tx)
+        => ReadPaymentMethods(connection, tx, posOnly: true);
+
+    /// <summary>payment_methods resolved for the company (company rows
+    /// override the global defaults by code). POS reads only
+    /// POS-enabled rows (its historical behaviour); invoice payment
+    /// allocations read every ACTIVE method, POS-enabled or not —
+    /// a bank-transfer or cheque method need not be a till button to
+    /// settle an invoice.</summary>
+    private static List<PosPaymentMethod> ReadPaymentMethods(
+        DbConnection connection, DbTransaction? tx, bool posOnly)
     {
         var isPg = DatabaseRuntime.IsPostgreSql();
         var boolTrue = isPg ? "true" : "1";
         var notDeleted = isPg ? "is_deleted = false" : "is_deleted = 0";
+        var scope = posOnly ? $"is_pos_enabled = {boolTrue}" : $"is_active = {boolTrue}";
         var byCode = new Dictionary<string, PosPaymentMethod>(StringComparer.OrdinalIgnoreCase);
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
@@ -2412,7 +2487,7 @@ public static class InvRepo
                    commission_pct, commission_cap, commission_account_code, requires_reference, commission_fixed,
                    shortcut, pos_sort_order
             FROM payment_methods
-            WHERE (company_id = '' OR company_id = $company) AND is_pos_enabled = {boolTrue}
+            WHERE (company_id = '' OR company_id = $company) AND {scope}
               AND COALESCE(is_active, {boolTrue}) = {boolTrue} AND {notDeleted}
             ORDER BY CASE WHEN company_id = '' THEN 0 ELSE 1 END, pos_sort_order, code;
             """;
@@ -2439,6 +2514,232 @@ public static class InvRepo
             if (method.Code.Length > 0) byCode[method.Code] = method;
         }
         return byCode.Values.OrderBy(m => m.SortOrder).ThenBy(m => m.Code, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // ---- Invoice payment-method allocations (migration 189) ----------
+    // The invoice counterpart of the POS tenders above: the split the
+    // user allocates in the payment-methods window beside the payment
+    // amount field. Same payment_methods definitions, same commission
+    // math (PosPaymentMethodMath.CommissionFor — the single point the
+    // Tools definition's fixed/percent fields will feed), same
+    // snapshot discipline; only the document kinds and the GL sides
+    // differ (sales/purchase invoices and returns).
+
+    private static bool HasAllocTable(DbConnection connection, DbTransaction? tx)
+        => PartyLedger.TableExists(connection, tx, Provider, "invoice_payment_allocations");
+
+    /// <summary>Loads a document's stored allocations (empty when the
+    /// table is absent on a pre-189 database or none were allocated).</summary>
+    private static List<InvPayAlloc> ReadAllocations(
+        DbConnection connection, DbTransaction? tx, long docId, InvDocKind kind)
+    {
+        var allocs = new List<InvPayAlloc>();
+        if (docId <= 0 || !HasAllocTable(connection, tx)) return allocs;
+        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = false" : "is_deleted = 0";
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = $"""
+            SELECT method_code, method_kind, amount, reference,
+                   gl_account_code, commission_amount, commission_account_code
+            FROM invoice_payment_allocations
+            WHERE company_id = $company AND doc_id = $id AND doc_kind = $kind AND {notDeleted}
+            ORDER BY line_no;
+            """;
+        Add(cmd, "$company", Company);
+        Add(cmd, "$id", docId);
+        Add(cmd, "$kind", new InvDoc { Kind = kind }.KindCode);
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            allocs.Add(new InvPayAlloc
+            {
+                MethodCode = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                MethodKind = reader.IsDBNull(1) ? string.Empty
+                    : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                Amount = PosDec(reader.GetValue(2)),
+                Reference = reader.IsDBNull(3) ? null
+                    : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture),
+                GlAccountCode = reader.IsDBNull(4) ? null
+                    : Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture),
+                CommissionAmount = PosDec(reader.GetValue(5)),
+                CommissionAccountCode = reader.IsDBNull(6) ? null
+                    : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture)
+            });
+        }
+        return allocs;
+    }
+
+    /// <summary>Replaces a draft's stored allocations inside the save
+    /// transaction. Snapshots ride as carried on the document (null on
+    /// a fresh allocation; a generated reversal's copied rows keep the
+    /// original posting's snapshots so its GL mirrors exactly).</summary>
+    private static void WriteAllocations(
+        DbConnection connection, DbTransaction tx, InvDoc doc, long docId, string? actor)
+    {
+        if (!HasAllocTable(connection, tx))
+        {
+            if (doc.PaymentAllocations.Count > 0)
+                throw new AppError(ErrorCodes.InvoicePaymentAllocationInvalid,
+                    "Payment-method allocations need migration 189; this database has not applied it yet.");
+            return;
+        }
+        using (var del = connection.CreateCommand())
+        {
+            del.Transaction = tx;
+            del.CommandText = """
+                DELETE FROM invoice_payment_allocations
+                WHERE company_id = $company AND doc_id = $id AND doc_kind = $kind;
+                """;
+            Add(del, "$company", Company);
+            Add(del, "$id", docId);
+            Add(del, "$kind", doc.KindCode);
+            del.ExecuteNonQuery();
+        }
+        var lineNo = 0;
+        foreach (var alloc in doc.PaymentAllocations)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                INSERT INTO invoice_payment_allocations
+                    (id, company_id, doc_id, doc_kind, line_no, method_code, method_kind,
+                     amount, reference, gl_account_code, commission_amount,
+                     commission_account_code, is_deleted, created_by)
+                VALUES ($id, $company, $doc, $kind, $line, $method, $mkind,
+                        $amount, $ref, $gl, $comm, $commAcc, 0, $user);
+                """;
+            Add(cmd, "$id", Guid.NewGuid().ToString("D"));
+            Add(cmd, "$company", Company);
+            Add(cmd, "$doc", docId);
+            Add(cmd, "$kind", doc.KindCode);
+            Add(cmd, "$line", ++lineNo);
+            Add(cmd, "$method", alloc.MethodCode.Trim());
+            Add(cmd, "$mkind", alloc.MethodKind ?? string.Empty);
+            Add(cmd, "$amount", alloc.Amount);
+            Add(cmd, "$ref", string.IsNullOrWhiteSpace(alloc.Reference) ? null : alloc.Reference.Trim());
+            Add(cmd, "$gl", string.IsNullOrWhiteSpace(alloc.GlAccountCode) ? null : alloc.GlAccountCode.Trim());
+            Add(cmd, "$comm", alloc.CommissionAmount);
+            Add(cmd, "$commAcc", string.IsNullOrWhiteSpace(alloc.CommissionAccountCode)
+                ? null : alloc.CommissionAccountCode.Trim());
+            Add(cmd, "$user", string.IsNullOrWhiteSpace(actor)
+                ? AppState.CurrentUser?.Username ?? Environment.UserName : actor.Trim());
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Validates the document's allocations against the
+    /// payment_methods definitions and stamps each row's kind, GL
+    /// account and commission. Settlement account chain: the method's
+    /// own GL account, else its deposit bank's GL account
+    /// (settlement_bank_code → banks.gl_account_code), else the
+    /// canonical cash box (Cash kind) / bank (every other collected
+    /// kind). CREDIT stamps no account — BuildGlLines leaves that
+    /// remainder on Receivable/Payable. A row already carrying a
+    /// posted snapshot (generated reversal) keeps it verbatim.
+    /// Commission uses the one shared math; a method charging
+    /// commission without a commission account refuses (INV-6033),
+    /// never silently drops it.</summary>
+    private static void ResolveAllocations(DbConnection connection, DbTransaction tx, InvDoc doc, decimal total)
+    {
+        if (doc.PaymentAllocations.Count == 0) return;
+        InvPayAllocMath.Validate(doc.Kind, total, doc.PaidAmount, doc.PaymentAllocations);
+        if (doc.Kind == InvDocKind.SalesReturn &&
+            string.Equals(doc.ReturnSourceKind, "DLV", StringComparison.OrdinalIgnoreCase))
+            throw new AppError(ErrorCodes.InvoicePaymentAllocationInvalid,
+                "A delivery-sourced return has no payment leg to allocate; its only GL is the stock-delivered relief.");
+        var methods = ReadPaymentMethods(connection, tx, posOnly: false)
+            .ToDictionary(m => m.Code, StringComparer.OrdinalIgnoreCase);
+        foreach (var alloc in doc.PaymentAllocations)
+        {
+            if (!methods.TryGetValue(alloc.MethodCode.Trim(), out var method))
+                throw new AppError(ErrorCodes.InvoicePaymentMethodInvalid,
+                    $"Payment method '{alloc.MethodCode}' is not an active payment method for this company.",
+                    alloc.MethodCode);
+            alloc.MethodCode = method.Code;
+            alloc.MethodKind = method.Kind;
+            if (method.RequiresReference && string.IsNullOrWhiteSpace(alloc.Reference))
+                throw new AppError(ErrorCodes.InvoicePaymentMethodInvalid,
+                    $"Payment method '{method.Code}' requires a reference for this allocation.", method.Code);
+            if (alloc.IsCredit)
+            {
+                alloc.GlAccountCode = null;
+                alloc.CommissionAmount = 0m;
+                alloc.CommissionAccountCode = null;
+                continue;
+            }
+            var hasSnapshot = !string.IsNullOrWhiteSpace(alloc.GlAccountCode);
+            if (!hasSnapshot)
+            {
+                var gl = string.IsNullOrWhiteSpace(method.GlAccountCode)
+                    ? ResolveDepositBankAccount(connection, tx, method.SettlementBankCode)
+                    : method.GlAccountCode!.Trim();
+                alloc.GlAccountCode = gl ?? (string.Equals(method.Kind, "Cash", StringComparison.OrdinalIgnoreCase)
+                    ? GlAccounts.Cash : GlAccounts.Bank);
+                alloc.CommissionAmount = PosPaymentMethodMath.CommissionFor(method, alloc.Amount,
+                    PosTenderMath.DecimalsForCurrency(doc.CurrencyCode));
+                alloc.CommissionAccountCode = string.IsNullOrWhiteSpace(method.CommissionAccountCode)
+                    ? null : method.CommissionAccountCode.Trim();
+            }
+            if (alloc.CommissionAmount > 0m && string.IsNullOrWhiteSpace(alloc.CommissionAccountCode))
+                throw new AppError(ErrorCodes.InvoicePaymentMethodInvalid,
+                    $"Payment method '{method.Code}' charges commission but has no commission expense account.",
+                    method.Code);
+            if (alloc.CommissionAmount > alloc.Amount)
+                throw new AppError(ErrorCodes.InvoicePaymentMethodInvalid,
+                    $"The {method.Code} commission cannot exceed its allocation.", method.Code);
+        }
+    }
+
+    /// <summary>The GL account of a payment method's deposit bank
+    /// (settlement_bank_code → banks.code), or null when the method
+    /// names no bank or the bank carries no GL account.</summary>
+    private static string? ResolveDepositBankAccount(
+        DbConnection connection, DbTransaction tx, string? bankCode)
+    {
+        if (string.IsNullOrWhiteSpace(bankCode)) return null;
+        if (!PartyLedger.TableExists(connection, tx, Provider, "banks")) return null;
+        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = false" : "is_deleted = 0";
+        using var cmd = connection.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = $"""
+            SELECT gl_account_code FROM banks
+            WHERE company_id = $company AND code = $code AND {notDeleted};
+            """;
+        Add(cmd, "$company", Company);
+        Add(cmd, "$code", bankCode.Trim());
+        var value = cmd.ExecuteScalar();
+        var account = value is null or DBNull
+            ? null : Convert.ToString(value, CultureInfo.InvariantCulture)?.Trim();
+        return string.IsNullOrWhiteSpace(account) ? null : account;
+    }
+
+    /// <summary>Stamps the resolved snapshots back onto the stored
+    /// rows at posting, in the posting transaction.</summary>
+    private static void StampAllocations(DbConnection connection, DbTransaction tx, InvDoc doc)
+    {
+        if (doc.PaymentAllocations.Count == 0 || !HasAllocTable(connection, tx)) return;
+        var lineNo = 0;
+        foreach (var alloc in doc.PaymentAllocations)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                UPDATE invoice_payment_allocations
+                SET method_kind = $mkind, gl_account_code = $gl,
+                    commission_amount = $comm, commission_account_code = $commAcc
+                WHERE company_id = $company AND doc_id = $id AND doc_kind = $kind
+                  AND line_no = $line;
+                """;
+            Add(cmd, "$mkind", alloc.MethodKind ?? string.Empty);
+            Add(cmd, "$gl", alloc.GlAccountCode);
+            Add(cmd, "$comm", alloc.CommissionAmount);
+            Add(cmd, "$commAcc", alloc.CommissionAccountCode);
+            Add(cmd, "$company", Company);
+            Add(cmd, "$id", doc.DocId);
+            Add(cmd, "$kind", doc.KindCode);
+            Add(cmd, "$line", ++lineNo);
+            cmd.ExecuteNonQuery();
+        }
     }
 
     /// <summary>The configured drawer accounts of the terminal this
@@ -3688,6 +3989,9 @@ public static class InvRepo
                 });
             }
         }
+        // Payment-method split (migration 189) round-trips with the
+        // document; posted rows carry their GL/commission snapshots.
+        doc.PaymentAllocations = ReadAllocations(connection, null, docId, kind);
         return doc;
     }
 
@@ -3959,6 +4263,11 @@ public static class InvRepo
                 LinesExtraAmount = original.LinesExtraAmount,
                 PaidAmount = original.PaidAmount,
                 PaymentMethod = original.PaymentMethod,
+                // The split mirrors with its posted snapshots
+                // (migration 189), so the reversal's settlement legs
+                // net the original's per method — commission included
+                // — even if a method definition changed since.
+                PaymentAllocations = original.PaymentAllocations.Select(a => a.Clone()).ToList(),
                 ReceiptNo = original.ReceiptNo,
                 Reference = original.Reference,
                 BranchName = original.BranchName,
@@ -6007,7 +6316,8 @@ public static class InvRepo
             connection, tx, provider, companyGuid, doc.GoodsAccountName);
         // Cash and cheque documents carry a chart account in this field;
         // credit documents carry the selected party name instead.
-        if (usesHeaderSettlement && !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
+        if (usesHeaderSettlement && doc.PaymentAllocations.Count == 0 &&
+            !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
         if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null)
             throw new InvalidOperationException($"The goods account '{doc.GoodsAccountName.Trim()}' does not match exactly one postable chart account.");
@@ -6061,11 +6371,29 @@ public static class InvRepo
             case InvDocKind.PosSale:
             {
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
-                if (doc.Kind == InvDocKind.SalesInvoice && paid > 0m &&
+                if (doc.Kind == InvDocKind.SalesInvoice && paid > 0m && doc.PaymentAllocations.Count == 0 &&
                     (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
                     headerSettleAccount is null)
                     throw new InvalidOperationException("Select a valid cash or bank account from the chart of accounts before posting the paid amount.");
-                if (doc.Kind == InvDocKind.PosSale && doc.PosTenderLegs is { } tenderLegs)
+                if (doc.Kind == InvDocKind.SalesInvoice && doc.PaymentAllocations.Count > 0)
+                {
+                    // Payment-method split (migration 189): each
+                    // collected method debits its cashbox/bank NET of
+                    // commission, the commission debits its expense
+                    // account, and only the CREDIT remainder rides on
+                    // the customer's account — the POS tender shape,
+                    // on the invoice's own settlement accounts.
+                    var collectedGross = 0m;
+                    foreach (var alloc in doc.PaymentAllocations.Where(a => !a.IsCredit))
+                    {
+                        Add(alloc.GlAccountCode ?? GlAccounts.Bank, alloc.Amount - alloc.CommissionAmount, 0);
+                        if (alloc.CommissionAmount > 0 && alloc.CommissionAccountCode is not null)
+                            Add(alloc.CommissionAccountCode, alloc.CommissionAmount, 0);
+                        collectedGross += alloc.Amount;
+                    }
+                    Add(customerAccount, grand - collectedGross, 0);
+                }
+                else if (doc.Kind == InvDocKind.PosSale && doc.PosTenderLegs is { } tenderLegs)
                 {
                     // Method tenders (migration 136): each collected
                     // tender settles through its payment method's GL
@@ -6199,13 +6527,30 @@ public static class InvRepo
                 // accounts / cash-card split below) and need no
                 // header settlement account; only a plain collected
                 // return settling through the header does.
-                if (paid > 0m &&
+                if (paid > 0m && doc.PaymentAllocations.Count == 0 &&
                     (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
                     headerSettleAccount is null &&
                     doc.PosTenderLegs is null &&
                     !(doc.PosCashApplied is decimal && doc.PosCardApplied is decimal))
                     throw new InvalidOperationException("Select a valid cash or bank account from the chart of accounts before posting the refund.");
-                if (doc.PosTenderLegs is { } refundLegs)
+                if (doc.PaymentAllocations.Count > 0)
+                {
+                    // Payment-method refund (migration 189): money
+                    // goes back through the same method accounts it
+                    // came in — settlement credited net of the
+                    // commission reversal, commission expense credited
+                    // back, CREDIT remainder off the customer account.
+                    var refundedGross = 0m;
+                    foreach (var alloc in doc.PaymentAllocations.Where(a => !a.IsCredit))
+                    {
+                        Add(alloc.GlAccountCode ?? GlAccounts.Bank, 0, alloc.Amount - alloc.CommissionAmount);
+                        if (alloc.CommissionAmount > 0 && alloc.CommissionAccountCode is not null)
+                            Add(alloc.CommissionAccountCode, 0, alloc.CommissionAmount);
+                        refundedGross += alloc.Amount;
+                    }
+                    Add(customerAccount, 0, grand - refundedGross);
+                }
+                else if (doc.PosTenderLegs is { } refundLegs)
                 {
                     // Method refund (migration 136): money goes back
                     // through the same method accounts it came in —
@@ -6251,8 +6596,28 @@ public static class InvRepo
                     Add(PurchaseLegAccount(i, mirrorOriginal: true), leg[i], 0, cc);
                 if (splitTax) foreach (var taxGroup in taxAccountGroups) Add(taxGroup.Account, taxGroup.Amount, 0);
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
-                Add(settleAccount, 0, paid);
-                Add(GlAccounts.Payable, 0, grand - paid);
+                if (doc.PaymentAllocations.Count > 0)
+                {
+                    // Payment-method split (migration 189), paying
+                    // side: the bank/cashbox is credited the amount
+                    // PLUS its commission (the supplier receives the
+                    // gross, the fee is our expense), and only the
+                    // CREDIT remainder rides on Payable.
+                    var paidGross = 0m;
+                    foreach (var alloc in doc.PaymentAllocations.Where(a => !a.IsCredit))
+                    {
+                        Add(alloc.GlAccountCode ?? GlAccounts.Bank, 0, alloc.Amount + alloc.CommissionAmount);
+                        if (alloc.CommissionAmount > 0 && alloc.CommissionAccountCode is not null)
+                            Add(alloc.CommissionAccountCode, alloc.CommissionAmount, 0);
+                        paidGross += alloc.Amount;
+                    }
+                    Add(GlAccounts.Payable, 0, grand - paidGross);
+                }
+                else
+                {
+                    Add(settleAccount, 0, paid);
+                    Add(GlAccounts.Payable, 0, grand - paid);
+                }
                 // Withholding (W1): AP was credited GROSS above; the
                 // deduction leg moves the withheld part out of AP into
                 // the withholding payable account, so the AP balance is
@@ -6270,8 +6635,31 @@ public static class InvRepo
                 // SalesReturn above): the paid part comes back through
                 // the settlement account, the unpaid part off Payable.
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
-                Add(GlAccounts.Payable, grand - paid, 0);
-                Add(settleAccount, paid, 0);
+                if (doc.PaymentAllocations.Count > 0)
+                {
+                    // Payment-method refund (migration 189): the
+                    // supplier's money comes back through the same
+                    // method accounts GROSS plus the commission
+                    // reversal credited back to its expense account —
+                    // the exact mirror of the purchase leg above
+                    // (bank credited amount + commission there), so a
+                    // generated reversal nets every method leg to
+                    // zero; the CREDIT remainder comes off Payable.
+                    var refundedGross = 0m;
+                    foreach (var alloc in doc.PaymentAllocations.Where(a => !a.IsCredit))
+                    {
+                        Add(alloc.GlAccountCode ?? GlAccounts.Bank, alloc.Amount + alloc.CommissionAmount, 0);
+                        if (alloc.CommissionAmount > 0 && alloc.CommissionAccountCode is not null)
+                            Add(alloc.CommissionAccountCode, 0, alloc.CommissionAmount);
+                        refundedGross += alloc.Amount;
+                    }
+                    Add(GlAccounts.Payable, grand - refundedGross, 0);
+                }
+                else
+                {
+                    Add(GlAccounts.Payable, grand - paid, 0);
+                    Add(settleAccount, paid, 0);
+                }
                 // A generated full reversal mirrors the original purchase
                 // account. A normal supplier return remains classified in
                 // the purchase-return contra account. Stockable lines

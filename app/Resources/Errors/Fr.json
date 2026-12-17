@@ -1648,6 +1648,18 @@
     "message": "Les niveaux de stock de l'article sont invalides : {0}",
     "hint": "Les niveaux ne peuvent pas être négatifs et le maximum ne peut pas être inférieur au minimum, au seuil de commande ou au stock de sécurité."
   },
+  "INV-6032": {
+    "code": "INV-6032",
+    "name": "InvoicePaymentAllocationInvalid",
+    "message": "Les répartitions par mode de paiement ne règlent pas exactement le total de la facture.",
+    "hint": "Ouvrez la fenêtre des modes de paiement à côté du montant et répartissez le total complet, crédit inclus, ou effacez la répartition."
+  },
+  "INV-6033": {
+    "code": "INV-6033",
+    "name": "InvoicePaymentMethodInvalid",
+    "message": "Un mode de paiement de la répartition n'est pas valide pour cette société : {0}",
+    "hint": "Vérifiez la définition du mode de paiement (actif, référence, compte de frais de commission) dans Outils, puis répartissez à nouveau."
+  },
   "APR-8701": {
     "code": "APR-8701",
     "name": "ApprovalRequired",
