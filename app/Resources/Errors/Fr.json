@@ -175,8 +175,8 @@
   "CO-3009": {
     "code": "CO-3009",
     "name": "PostgresSettingsRequired",
-    "message": "Les paramètres PostgreSQL sont incomplets.",
-    "hint": "Saisissez l'hôte du serveur, le nom de la base de données et le nom d'utilisateur, avec un port de 1 à 65535."
+    "message": "Les paramètres PostgreSQL sont incomplets. Choisissez PostgreSQL (intégré) pour utiliser le PostgreSQL géré par l'application et activé par les employés ShouTech, ou remplissez l'hôte, le port, le nom de la base, l'utilisateur et le mot de passe du serveur.",
+    "hint": "Les paramètres PostgreSQL sont incomplets. Choisissez PostgreSQL (intégré) pour utiliser le PostgreSQL géré par l'application et activé par les employés ShouTech, ou remplissez l'hôte, le port, le nom de la base, l'utilisateur et le mot de passe du serveur."
   },
   "CO-3010": {
     "code": "CO-3010",

@@ -1105,6 +1105,11 @@ namespace ShouTech.App.Views
 
             if (IsPostgreSqlSelected)
             {
+                // Never a dead end: prefill an editable database name
+                // so the bundled choice needs no server settings from
+                // the end user at all.
+                if (string.IsNullOrWhiteSpace(txtPgDatabase.Text))
+                    txtPgDatabase.Text = "shoutech";
                 // The storage page names the PostgreSQL database, not a file.
                 txtDbPath.Text = txtPgDatabase.Text.Trim();
             }

@@ -175,8 +175,8 @@
   "CO-3009": {
     "code": "CO-3009",
     "name": "PostgresSettingsRequired",
-    "message": "PostgreSQL settings are incomplete.",
-    "hint": "Enter the server host, database name, and user name, with a port from 1 to 65535."
+    "message": "PostgreSQL settings are incomplete. Choose PostgreSQL (bundled) to use the app-managed PostgreSQL activated by ShouTech employees, or fill the server host, port, database name, user name and password.",
+    "hint": "PostgreSQL settings are incomplete. Choose PostgreSQL (bundled) to use the app-managed PostgreSQL activated by ShouTech employees, or fill the server host, port, database name, user name and password."
   },
   "CO-3010": {
     "code": "CO-3010",

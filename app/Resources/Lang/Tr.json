@@ -1501,7 +1501,6 @@
     "ConfirmPermanentDelete": "Seçili şirket kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam edilsin mi?",
     "PermanentDeleteTitle": "Kalıcı Silme",
     "PermanentlyDeleted": "Şirket kalıcı olarak silindi.",
-
     "DeleteIncomplete": "Şirket silindi ancak bazı dosyaları kaldırılamadı. Hata günlüğüne bakın.",
     "PermissionDenied": "Bir şirketi kalıcı olarak silme izniniz yok."
   },
@@ -2678,7 +2677,7 @@
       "LoggedForReview": "İşlem inceleme için kaydedildi.",
       "CreateFailedTitle": "Şirket oluşturma başarısız",
       "UnexpectedCreateError": "Beklenmeyen bir hata nedeniyle şirket oluşturulamadı. Ayrıntılar inceleme için kaydedildi.",
-      "PgSettingsRequired": "PostgreSQL ayarları eksik.",
+      "PgSettingsRequired": "PostgreSQL ayarları eksik. ShouTech çalışanları tarafından etkinleştirilen uygulama yönetimli PostgreSQL için PostgreSQL (gömülü) seçeneğini seçin veya sunucu ana bilgisayarı, bağlantı noktası, veritabanı adı, kullanıcı adı ve parolayı doldurun.",
       "PgTesting": "Bağlantı test ediliyor...",
       "PgTestOk": "Bağlantı başarılı.",
       "PgTestWillCreate": "Bağlantı başarılı. Veritabanı oluşturulacak.",

@@ -1502,7 +1502,6 @@
     "ConfirmPermanentDelete": "سيتم حذف الشركة المحددة نهائيًا. لا يمكن التراجع عن هذا الإجراء. هل تريد المتابعة؟",
     "PermanentDeleteTitle": "حذف نهائي",
     "PermanentlyDeleted": "تم حذف الشركة نهائيًا",
-
     "DeleteIncomplete": "حُذفت الشركة، لكن تعذر حذف بعض ملفاتها. راجع سجل الأخطاء.",
     "PermissionDenied": "ليس لديك صلاحية حذف شركة نهائياً."
   },
@@ -3252,7 +3251,7 @@
       "LoggedForReview": "تم تسجيل العملية للمراجعة.",
       "CreateFailedTitle": "فشل إنشاء الشركة",
       "UnexpectedCreateError": "تعذر إنشاء الشركة بسبب خطأ غير متوقع. تم تسجيل التفاصيل للمراجعة.",
-      "PgSettingsRequired": "إعدادات PostgreSQL غير مكتملة.",
+      "PgSettingsRequired": "إعدادات PostgreSQL غير مكتملة. اختر PostgreSQL (المدمج) لاستخدام PostgreSQL الذي تديره ShouTech ويُفعّله موظفوها، أو املأ مضيف الخادم والمنفذ واسم قاعدة البيانات واسم المستخدم وكلمة المرور.",
       "PgTesting": "جارٍ اختبار الاتصال...",
       "PgTestOk": "نجح الاتصال.",
       "PgTestWillCreate": "نجح الاتصال. سيتم إنشاء قاعدة البيانات.",

@@ -1935,7 +1935,6 @@
     "ConfirmPermanentDelete": "La société sélectionnée sera définitivement supprimée. Cette action est irréversible. Continuer ?",
     "PermanentDeleteTitle": "Suppression Définitive",
     "PermanentlyDeleted": "Société définitivement supprimée.",
-
     "DeleteIncomplete": "Société supprimée, mais certains de ses fichiers n'ont pas pu être supprimés. Voir le journal d'erreurs.",
     "PermissionDenied": "Vous n'avez pas l'autorisation de supprimer définitivement une société."
   },
@@ -2678,7 +2677,7 @@
       "LoggedForReview": "L'opération a été journalisée pour examen.",
       "CreateFailedTitle": "Échec de création de la société",
       "UnexpectedCreateError": "La société n'a pas pu être créée en raison d'une erreur inattendue. Les détails ont été journalisés.",
-      "PgSettingsRequired": "Les paramètres PostgreSQL sont incomplets.",
+      "PgSettingsRequired": "Les paramètres PostgreSQL sont incomplets. Choisissez PostgreSQL (intégré) pour utiliser le PostgreSQL géré par l'application et activé par les employés ShouTech, ou remplissez l'hôte, le port, le nom de la base, l'utilisateur et le mot de passe du serveur.",
       "PgTesting": "Test de connexion...",
       "PgTestOk": "Connexion réussie.",
       "PgTestWillCreate": "Connexion réussie. La base de données sera créée.",
