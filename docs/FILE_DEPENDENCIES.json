@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fc15d5d9bcbf4b63d7364d65143b88bad1def2c2",
+  "generated_from_commit": "d8124b78c5520d771b6d1f078707ccbb0be69d51",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3405,20 +3405,20 @@
     },
     {
       "path": "app/Views/WhsWin.xaml",
-      "bytes": 29286,
-      "lines": 506,
-      "sha256": "765ec211c3c5a0d4901eeeb95d4fe5a1321788ed20f008d86c359414cdbda994",
-      "git_blob": "426c6f4e2e31aedeaeccb9e2db05b333b6a705b7",
+      "bytes": 29021,
+      "lines": 502,
+      "sha256": "8cad028444e6202a629af536c524e011ed2dcf0e6f99e505c0edb4fc91fbc279",
+      "git_blob": "d724c6442a2a4757e0aaef14a8d8dd0d2ca19fb3",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.WhsWin"
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 107313,
-      "lines": 2382,
-      "sha256": "8fdce617c6106fbc84b8f7cb34538869c49c2b1981240ed718b25b0189ca8006",
-      "git_blob": "f44d1c34334290ebb5f09f90f4bcbafa983a2adb",
+      "bytes": 107251,
+      "lines": 2381,
+      "sha256": "7fa4b19d1852ccf18844b48fd2635f341166a8332c6d50a710c8b210b2bb2023",
+      "git_blob": "4b7c977dcbb37a1e5d1673d8e140705ab61aa5d0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "7545a22b6f771ecbc6bcc27a697602128a81dfc2ed72167b6f8bd76b9592d64f",
-      "git_blob": "a613958efeefc43ce54519642628f5eef553bfca",
+      "sha256": "b2d3e70a6299b28a35aa3a18d0d7d1e896e70b726d1795cd0d6d0bcf6eadc4ee",
+      "git_blob": "64ff9dff1e352583f69737a756544b42fa36f1b9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "e73d46efd20d0689e3b8d7310770f139ad4812134005330b7b1fed09a4dfe16f",
-      "git_blob": "68cff213280fa8e2e018a36e791e21e92b7b07bc",
+      "sha256": "e0df372d45920bbc4ff34b1187b0e98b07714b6bd12807959fe958821dcc930b",
+      "git_blob": "0e1cbd2935b35ba8883dcc04d63bff46192afaca",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "7716fb747dd5d6635a1af2de088e6bea41428b4a0f140e2907e8a9bfe4da65f4",
-      "git_blob": "9c29f00605d84797eb82148621c2a2725a14dc09",
+      "sha256": "bf4c2dead28c410a6a728b423d6bbe4b6363e9dea15eb1ce725095358447ee6f",
+      "git_blob": "bb5ee291c9e78cd01cbbc69c4048088d9a74f08c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442029,
       "lines": 14315,
-      "sha256": "cb9eb200ea5c85d790569874435614d4f0bf34b576a66ded25d4d71af9dd3119",
-      "git_blob": "b97f04c19f7c3b7621ea4f7cd1882ecdbc34a385",
+      "sha256": "7c1b9dfc9de1dba1940f2d9cb7c857ccb27e3edb6e204bffbb367c0796235181",
+      "git_blob": "7c4d5bb8a5542cf49fd6ceb3468b88a20c8df55b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
