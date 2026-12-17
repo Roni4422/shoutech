@@ -5924,6 +5924,14 @@
       "Balanced": "Dengeli"
     },
     "Prop": {
+      "CustomerPrice": "Müşteriye özel fiyat",
+      "LastPurchaseDoc": "Son satın alma belgesi",
+      "LastPurchasePriceToSupplier": "Bu tedarikçiden son satın alma fiyatı",
+      "LastPurchaseDateToSupplier": "Bu tedarikçiden son satın alma tarihi",
+      "LastPurchaseDocToSupplier": "Bu tedarikçiden son satın alma belgesi",
+      "LastSaleDoc": "Son satış belgesi",
+      "LastSaleDateToCustomer": "Bu müşteriye son satış tarihi",
+      "LastSaleDocToCustomer": "Bu müşteriye son satış belgesi",
       "Code": "Kod",
       "Name": "Ad",
       "Barcode": "Barkod",
