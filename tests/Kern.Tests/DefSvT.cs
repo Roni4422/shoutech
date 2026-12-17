@@ -245,30 +245,33 @@ public class DefinitionServiceTests
                     ("gl_account_code", "9999"), ("commission_account_code", "635")), "tester"));
 
             // Fixed + percent persist; the code is stored upper-case.
+            // Ctrl+8 is free: the till seeds claim Ctrl+5 (CASH),
+            // Ctrl+6 (KNET) and Ctrl+7 (VISA) since migration 189.
             var id = await service.SaveAsync(DefSets.PaymentMethods, Company, null,
                 Values(("code", "pay1"), ("name_en", "Pay One"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
                     ("commission_fixed", 0.25m), ("commission_pct", 2.5m),
-                    ("shortcut", "Ctrl + 5"), ("is_pos_enabled", true)), "tester");
+                    ("shortcut", "Ctrl + 8"), ("is_pos_enabled", true)), "tester");
             var saved = (await service.ListAsync(DefSets.PaymentMethods, Company))
                 .Single(m => m.Id == id);
             Assert.Equal("PAY1", saved.Values["code"]);
             Assert.Equal(0.25m, Convert.ToDecimal(saved.Values["commission_fixed"]));
             Assert.Equal(2.5m, Convert.ToDecimal(saved.Values["commission_pct"]));
-            Assert.Equal("Ctrl+5", saved.Values["shortcut"]);
+            Assert.Equal("Ctrl+8", saved.Values["shortcut"]);
 
             // The same shortcut on a different method is refused,
-            // including a global seed's shortcut (VISA = F7).
+            // including a global seed's shortcut (CASH = Ctrl+5,
+            // VISA = Ctrl+7 since migration 189).
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
                 DefSets.PaymentMethods, Company, null,
                 Values(("code", "PAY2"), ("name_en", "Pay Two"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
-                    ("shortcut", "ctrl+5")), "tester"));
+                    ("shortcut", "ctrl+8")), "tester"));
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
                 DefSets.PaymentMethods, Company, null,
                 Values(("code", "PAY2"), ("name_en", "Pay Two"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
-                    ("shortcut", "F7")), "tester"));
+                    ("shortcut", "Ctrl+5")), "tester"));
 
             // Activating K-Net creates the company override; the seed stays inactive.
             var knetOverrideId = await service.SaveAsync(DefSets.PaymentMethods, Company, knet.Id,
@@ -287,7 +290,7 @@ public class DefinitionServiceTests
                 Values(("code", "PAY9"), ("name_en", "Pay One"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
                     ("commission_fixed", 0.25m), ("commission_pct", 2.5m),
-                    ("shortcut", "Ctrl+5"), ("is_pos_enabled", true)), "tester");
+                    ("shortcut", "Ctrl+8"), ("is_pos_enabled", true)), "tester");
 
             // An inactive chart account cannot be a deposit account.
             await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(
@@ -296,18 +299,18 @@ public class DefinitionServiceTests
                     ("gl_account_code", "998"), ("commission_account_code", "635")), "tester"));
 
             // Shadowing the VISA seed with a different shortcut frees
-            // the seed's F7 for another method (effective set only).
+            // the seed's Ctrl+7 for another method (effective set only).
             var visa = methods.Single(m => Convert.ToString(m.Values["code"]) == "VISA");
             await service.SaveAsync(DefSets.PaymentMethods, Company, visa.Id,
                 Values(("code", "VISA"), ("name_en", "Visa"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
-                    ("commission_pct", 2.5m), ("shortcut", "Ctrl+7"),
+                    ("commission_pct", 2.5m), ("shortcut", "Ctrl+9"),
                     ("is_pos_enabled", true)), "tester");
-            var f7Id = await service.SaveAsync(DefSets.PaymentMethods, Company, null,
+            var freedId = await service.SaveAsync(DefSets.PaymentMethods, Company, null,
                 Values(("code", "PAY4"), ("name_en", "Pay Four"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
-                    ("shortcut", "F7")), "tester");
-            Assert.False(string.IsNullOrWhiteSpace(f7Id));
+                    ("shortcut", "Ctrl+7")), "tester");
+            Assert.False(string.IsNullOrWhiteSpace(freedId));
         }
         finally
         {

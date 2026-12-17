@@ -182,16 +182,22 @@ public sealed class PageSetup
     public PageSetup Normalized()
     {
         PaperKey = NormalizePaperKey(PaperKey);
-        if (PaperKey is PaperA4 or PaperA5 or PaperA3 or PaperLetter or PaperLegal)
+        if (PaperKey is PaperA4 or PaperA5 or PaperA3 or PaperLetter or PaperLegal
+            or PaperRoll72 or PaperRoll48)
         {
+            // Fixed-size papers, including the 7.20x28 cm and
+            // 4.80x21 cm receipt rolls: both dimensions are the
+            // preset, so a setup that only names the paper (or a
+            // stored default 210x297) round-trips to the preset
+            // size instead of keeping a stale sheet height.
             var preset = ForPaper(PaperKey);
             WidthMm = preset.WidthMm;
             HeightMm = preset.HeightMm;
         }
         else if (IsThermal)
         {
-            // Roll width is fixed by the roll; page length stays
-            // editable for continuous thermal output.
+            // Continuous thermal roll (58/80): width is fixed by
+            // the roll; page length stays editable.
             WidthMm = ForPaper(PaperKey).WidthMm;
         }
         WidthMm = Clamp(WidthMm, 20, 1000, 210);
@@ -342,11 +348,14 @@ public sealed class PageSetup
                 setup.LabelGapMm = gap;
         }
         else if (upper.StartsWith(PaperThermal58, StringComparison.Ordinal) ||
-                 upper.StartsWith(PaperThermal80, StringComparison.Ordinal))
+                 upper.StartsWith(PaperThermal80, StringComparison.Ordinal) ||
+                 upper.StartsWith(PaperRoll72, StringComparison.Ordinal) ||
+                 upper.StartsWith(PaperRoll48, StringComparison.Ordinal))
         {
-            setup = ForPaper(upper.StartsWith(PaperThermal58, StringComparison.Ordinal)
-                ? PaperThermal58
-                : PaperThermal80);
+            // ToReportPageSize writes "KEY:heightMm" for every roll;
+            // parse the key before the colon (a bare ForPaper on
+            // "ROLL72X280:280" would degrade to A4).
+            setup = ForPaper(upper.Split(':')[0]);
             var colon = raw.IndexOf(':');
             if (colon >= 0 &&
                 double.TryParse(raw[(colon + 1)..], NumberStyles.Float, CultureInfo.InvariantCulture, out var h))

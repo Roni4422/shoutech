@@ -11,8 +11,9 @@ namespace Kern.Tests;
 /// the real root project; a leftover from an interrupted/failed build
 /// made a bare `dotnet run` in PowerShell fail with "more than one
 /// project file". The build must delete stale *_wpftmp.csproj files
-/// and every documented/CI run command must name the project
-/// explicitly so it stays unambiguous even if a leftover exists.</summary>
+/// and the root must hold exactly one project (no root .slnx beside
+/// the .csproj, owner defect 2026-12-17 MSB1011) so the documented
+/// and CI plain `dotnet build` / `dotnet run` stay unambiguous.</summary>
 public sealed class WpfTmpTests
 {
     private static string RepoRoot()
@@ -53,7 +54,7 @@ public sealed class WpfTmpTests
     }
 
     [Fact]
-    public void RunCommands_NameProjectExplicitly()
+    public void RunCommands_PlainInRoot()
     {
         foreach (var doc in new[]
                  {
@@ -71,8 +72,9 @@ public sealed class WpfTmpTests
         }
 
         var ci = ReadRepo(".github", "workflows", "windows-ci.yml");
+        // CI smoke-tests the default root `dotnet run` itself.
         Assert.Contains(
-            "-ArgumentList 'run','--project','ShouTech.ERP.csproj'", ci, StringComparison.Ordinal);
+            "-ArgumentList 'run'", ci, StringComparison.Ordinal);
         Assert.False(File.Exists(Path.Combine(RepoRoot(), "ShouTech.slnx")));
     }
 }

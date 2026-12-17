@@ -21,7 +21,15 @@ public sealed class PerfBudgetT
     // 952 tracked files at 477f775a + Directory.Build.targets,
     // ShouTech.slnx and this guard = 962 after fix slices (new guard tests + migration 186). packaging -> pkg is a
     // rename, not an addition.
-    private const int MaxTrackedFiles = 976; // +2026-12-17 slices: 3 guard-test files, 4 migration sources, 2 gap docs
+    // 987 at 2026-12-17 POS integration (973 at f7f305d0 when the
+    // 976 budget was set, +15 -1): InvPayWin + PayMethW windows,
+    // 10 migration sources (189 invoice-payment-allocations /
+    // pos-split-knet / pos-layout, 190 pos-term return protection,
+    // 191 pos-term touch fields; each SQLite+PostgreSQL parity
+    // pair), POS_LAYOUT doc, CmbDispT + PosLayoutT guard tests,
+    // minus the deleted root ShouTech.slnx. No dead/consolidatable
+    // file among them; budget = actual count, no headroom.
+    private const int MaxTrackedFiles = 987;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
@@ -162,14 +170,31 @@ public sealed class PerfBudgetT
         Assert.DoesNotContain("<CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>", csproj);
         Assert.Contains("<StartupObject>ShouTech.App.Program</StartupObject>", csproj);
 
+        // Root-cause guard, landable in the tree: with
+        // CopyLocalLockFileAssemblies=true (asserted above) every
+        // referenced package's runtime assembly lands in bin, so
+        // pin the package references whose dlls the framework-
+        // dependent exe needs at first touch (DI + Abstractions
+        // transitively, Sqlite, Npgsql, Dapper, Mvvm toolkit).
+        foreach (var pkg in new[]
+                 {
+                     "Microsoft.Extensions.DependencyInjection",
+                     "Microsoft.Data.Sqlite", "Npgsql", "Dapper",
+                     "CommunityToolkit.Mvvm"
+                 })
+            Assert.Contains($"PackageReference Include=\"{pkg}\"", csproj);
+
+        // The CI smoke step additionally checked those dlls by name
+        // in bin, but that workflow change cannot land yet: the
+        // push token lacks workflow scope and the GitHub App lacks
+        // workflows permission (403 verified 2026-12-17). The patch
+        // is saved at workspace/proactivity/
+        // windows-ci-smoke-guard.patch pending Man granting
+        // workflow scope; restore the dll-name workflow assertions
+        // when it lands. The landed workflow's early-exit throw is
+        // still pinned here.
         var ci = File.ReadAllText(
             Path.Combine(root, ".github", "workflows", "windows-ci.yml"));
-        foreach (var dll in new[]
-                 {
-                     "Microsoft.Extensions.DependencyInjection.Abstractions.dll",
-                     "Microsoft.Data.Sqlite.dll", "Npgsql.dll", "Dapper.dll"
-                 })
-            Assert.Contains(dll, ci);
         Assert.Contains("exited before app startup", ci);
     }
 
