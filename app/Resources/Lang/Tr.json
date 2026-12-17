@@ -1,9 +1,15 @@
 {
-    "Status": {
-    "CurrentTime": "Geçerli saat",
-    "OperationTime": "İşlem saati"
+  "Status": {
+    "Ready": "Hazır",
+    "Connected": "Bağlı",
+    "Disconnected": "Bağlantı kesildi",
+    "Processing": "İşleniyor...",
+    "Completed": "Tamamlandı",
+    "Cancelled": "İptal edildi",
+    "Pending": "Bekliyor",
+    "InProgress": "Devam ediyor"
   },
-"Pricing": {
+  "Pricing": {
     "Resolved": "Fiyat {0}, kaynak {1}",
     "OverrideConfirm": "Fiyat aşımı ile yine de kaydedilsin mi? Aşım kayıt altına alınacak."
   },
@@ -1316,16 +1322,6 @@
     "ThemeLight": "Açık Mod",
     "ToggleTheme": "Temayı Değiştir",
     "WindowFallback": "Pencere"
-  },
-  "Status": {
-    "Ready": "Hazır",
-    "Connected": "Bağlı",
-    "Disconnected": "Bağlantı kesildi",
-    "Processing": "İşleniyor...",
-    "Completed": "Tamamlandı",
-    "Cancelled": "İptal edildi",
-    "Pending": "Bekliyor",
-    "InProgress": "Devam ediyor"
   },
   "Buttons": {
     "Save": "Kaydet",
@@ -6624,5 +6620,13 @@
   "FinStmt.OpenToolTip": "Bu kayıt hesabını finansal tablolarda, nakit akışında ve kapanışta sınıflandırın",
   "FinStmt.SelectPostingAccount": "Finansal sınıflandırmayı açmadan önce kayıt yapılabilir bir hesap seçin.",
   "Accounts.ClassifiedTrialBalance": "Sınıflandırılmış mizan",
-  "FinancialStatements.Purchases": "Net satın almalar"
+  "FinancialStatements.Purchases": "Net satın almalar",
+  "POS.PrintBarcode": "Barkod yazdır",
+  "POS.OpenDrawer": "Para çekmecesini aç",
+  "POS.SelectCustomer": "Müşteri seç",
+  "POS.BrowseInvoices": "POS faturalarını bul",
+  "PosLookup.Title": "POS satış faturaları",
+  "PosLookup.InvoiceNumber": "Fatura numarası",
+  "PosLookup.SearchTip": "POS faturalarını numaraya göre ara",
+  "PosLookup.SelectInvoice": "Önce bir fatura seçin."
 }
