@@ -1,9 +1,15 @@
 {
-    "Status": {
-    "CurrentTime": "Current",
-    "OperationTime": "Record"
+  "Status": {
+    "Cancelled": "Cancelled",
+    "Completed": "Completed",
+    "Connected": "Connected",
+    "Disconnected": "Disconnected",
+    "InProgress": "In Progress",
+    "Pending": "Pending",
+    "Processing": "Processing...",
+    "Ready": "Ready"
   },
-"Pricing": {
+  "Pricing": {
     "Resolved": "Price {0} from {1}",
     "OverrideConfirm": "Post anyway with a price override? The override will be recorded."
   },
@@ -1784,16 +1790,6 @@
     "StartingBackgroundJobs": "Starting background services...",
     "StartupError": "Startup error",
     "CheckingCompanies": "Checking registered companies..."
-  },
-  "Status": {
-    "Cancelled": "Cancelled",
-    "Completed": "Completed",
-    "Connected": "Connected",
-    "Disconnected": "Disconnected",
-    "InProgress": "In Progress",
-    "Pending": "Pending",
-    "Processing": "Processing...",
-    "Ready": "Ready"
   },
   "Tools": {
     "AI": "AI Assistant (free, local)",
@@ -6612,5 +6608,13 @@
   "FinStmt.OpenToolTip": "Classify this posting account in financial statements, cash flows and closing",
   "FinStmt.SelectPostingAccount": "Select a posting account before opening financial classification.",
   "Accounts.ClassifiedTrialBalance": "Classified trial balance",
-  "FinancialStatements.Purchases": "Net Purchases"
+  "FinancialStatements.Purchases": "Net Purchases",
+  "POS.PrintBarcode": "Print barcode",
+  "POS.OpenDrawer": "Open cash drawer",
+  "POS.SelectCustomer": "Select customer",
+  "POS.BrowseInvoices": "Find POS invoice",
+  "PosLookup.Title": "POS sales invoices",
+  "PosLookup.InvoiceNumber": "Invoice number",
+  "PosLookup.SearchTip": "Search POS invoices by invoice number",
+  "PosLookup.SelectInvoice": "Select an invoice first."
 }
