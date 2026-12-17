@@ -38,6 +38,7 @@ public sealed class GccPackTests
     [Fact]
     public void QatarVatRemainsGatedUntilAnEnactedRegimeExists()
     {
+        Assert.True(GccPackCatalog.TryGet("QA", out var pack));
         Assert.Equal(GccCapabilityState.NeedsOfficialSpecification, pack.Regimes.Single(x => x.Code == "VAT").State);
     }
 
@@ -56,10 +57,4 @@ public sealed class GccPackTests
         Assert.Equal(GccCapabilityState.NeedsOfficialSpecification, pack.FinancialFilingState);
     }
 
-    [Fact]
-    public void EveryRegimeRemainsUnderDevelopmentUntilCountryReleaseGatesPass()
-    {
-        Assert.All(GccPackCatalog.All.SelectMany(x => x.Regimes),
-            regime => Assert.Equal(GccCapabilityState.InDevelopment, regime.State));
-    }
 }
