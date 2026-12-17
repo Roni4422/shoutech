@@ -2,6 +2,9 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace ShouTech.Infrastructure;
 
@@ -48,6 +51,22 @@ public sealed class TrustedTimeService
     private readonly Func<CancellationToken, Task<IReadOnlyList<TrustedTimeSample>>> _sampleProvider;
     private readonly object _gate = new();
     private Timer? _refreshTimer;
+    private Timer? _checkpointTimer;
+    private DateTimeOffset? _persistedCheckpointUtc;
+    private long _checkpointSequence;
+    private string _checkpointStatus = "No persisted checkpoint has been loaded.";
+    private static readonly byte[] CheckpointEntropy = Encoding.UTF8.GetBytes("ShouTech.TrustedTime.Checkpoint.v1");
+    private static readonly JsonSerializerOptions CheckpointJson = new(JsonSerializerDefaults.Web);
+    private static string CheckpointPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "ShouTech", "ERP", "Settings", "Security", "trusted-time.dat");
+
+    private sealed record TrustedTimeCheckpoint(
+        int Version,
+        long Sequence,
+        DateTimeOffset LastTrustedUtc,
+        DateTimeOffset SavedAtUtc,
+        string[] Sources);
     private DateTimeOffset? _anchorUtc;
     private long _anchorTimestamp;
     private TrustedTimeState _state = TrustedTimeState.Unavailable;
@@ -61,6 +80,7 @@ public sealed class TrustedTimeService
     {
         _timeProvider = timeProvider ?? TimeProvider.System;
         _sampleProvider = sampleProvider ?? QueryPublicSourcesAsync;
+        LoadCheckpoint();
     }
 
     public TrustedTimeState State
@@ -82,6 +102,20 @@ public sealed class TrustedTimeService
         get { lock (_gate) return _lastMessage; }
     }
 
+    /// <summary>
+    /// Describes the encrypted historical anchor. It is deliberately
+    /// not treated as a current trusted clock after process restart.
+    /// </summary>
+    public string CheckpointStatus
+    {
+        get { lock (_gate) return _checkpointStatus; }
+    }
+
+    public DateTimeOffset? LastPersistedTrustedUtc
+    {
+        get { lock (_gate) return _persistedCheckpointUtc; }
+    }
+
     /// <summary>Starts periodic synchronization so a device that comes online after launch can establish trusted time.</summary>
     public void StartAutoRefresh(TimeSpan? interval = null)
     {
@@ -90,7 +124,10 @@ public sealed class TrustedTimeService
             throw new ArgumentOutOfRangeException(nameof(interval), "The synchronization interval must be at least one minute.");
 
         lock (_gate)
+        {
             _refreshTimer ??= new Timer(_ => _ = SynchronizeAsync(), null, TimeSpan.Zero, period);
+            _checkpointTimer ??= new Timer(_ => PersistCurrentAnchor(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+        }
     }
 
     /// <summary>
@@ -159,10 +196,18 @@ public sealed class TrustedTimeService
                 }
             }
 
+            if (_persistedCheckpointUtc is { } checkpoint && selected < checkpoint - SourceAgreement)
+            {
+                _state = TrustedTimeState.ClockConflict;
+                _lastMessage = "The network time quorum is earlier than the last persisted trusted-time checkpoint.";
+                return new TrustedTimeSyncResult(_state, checkpoint, samples.Count, cluster.Count, _lastMessage);
+            }
+
             _anchorUtc = selected;
             _anchorTimestamp = _timeProvider.GetTimestamp();
             _state = TrustedTimeState.Synchronized;
-            _lastMessage = $"Synchronized from {cluster.Count} independent NTP sources.";
+            _lastMessage = $"Synchronized from {cluster.Count} independent time providers.";
+            PersistCheckpointLocked(selected, cluster.Select(s => s.Source).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
             return new TrustedTimeSyncResult(_state, selected, samples.Count, cluster.Count, _lastMessage);
         }
     }
@@ -220,8 +265,115 @@ public sealed class TrustedTimeService
     {
         lock (_gate)
         {
+            PersistCurrentAnchorLocked();
             _refreshTimer?.Dispose();
             _refreshTimer = null;
+            _checkpointTimer?.Dispose();
+            _checkpointTimer = null;
+        }
+    }
+
+    private void PersistCurrentAnchor()
+    {
+        lock (_gate)
+            PersistCurrentAnchorLocked();
+    }
+
+    private void PersistCurrentAnchorLocked()
+    {
+        if (!_anchorUtc.HasValue || _state is not (TrustedTimeState.Synchronized or TrustedTimeState.Holdover))
+            return;
+
+        var now = _anchorUtc.Value + _timeProvider.GetElapsedTime(_anchorTimestamp);
+        PersistCheckpointLocked(now, []);
+    }
+
+    private void PersistCheckpointLocked(DateTimeOffset utc, string[] sources)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            _checkpointStatus = "Persistent trusted-time checkpoints require Windows DPAPI.";
+            return;
+        }
+
+        var directory = Path.GetDirectoryName(CheckpointPath);
+        if (string.IsNullOrWhiteSpace(directory))
+            return;
+
+        var checkpoint = new TrustedTimeCheckpoint(
+            1,
+            ++_checkpointSequence,
+            utc.ToUniversalTime(),
+            DateTimeOffset.UtcNow,
+            sources);
+        var temporaryPath = CheckpointPath + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(directory);
+            var json = JsonSerializer.SerializeToUtf8Bytes(checkpoint, CheckpointJson);
+            var protectedBytes = ProtectedData.Protect(json, CheckpointEntropy, DataProtectionScope.CurrentUser);
+            using (var stream = new FileStream(
+                temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None,
+                4096, FileOptions.WriteThrough))
+            {
+                stream.Write(protectedBytes);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(temporaryPath, CheckpointPath, overwrite: true);
+            _persistedCheckpointUtc = checkpoint.LastTrustedUtc;
+            _checkpointStatus = "Encrypted checkpoint saved with Windows DPAPI (CurrentUser).";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+            or CryptographicException or JsonException or PlatformNotSupportedException)
+        {
+            _checkpointStatus = $"Checkpoint save failed: {ex.GetType().Name}.";
+            try
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    private void LoadCheckpoint()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        try
+        {
+            if (!File.Exists(CheckpointPath))
+            {
+                _checkpointStatus = "No persisted checkpoint exists.";
+                return;
+            }
+
+            var protectedBytes = File.ReadAllBytes(CheckpointPath);
+            var json = ProtectedData.Unprotect(protectedBytes, CheckpointEntropy, DataProtectionScope.CurrentUser);
+            var checkpoint = JsonSerializer.Deserialize<TrustedTimeCheckpoint>(json, CheckpointJson);
+            if (checkpoint is null || checkpoint.Version != 1 || checkpoint.Sequence < 1
+                || checkpoint.LastTrustedUtc.Year is < 2020 or > 2100
+                || checkpoint.SavedAtUtc.Year is < 2020 or > 2100
+                || checkpoint.Sources is null)
+            {
+                _checkpointStatus = "Persisted checkpoint failed structural validation.";
+                return;
+            }
+
+            _persistedCheckpointUtc = checkpoint.LastTrustedUtc.ToUniversalTime();
+            _checkpointSequence = checkpoint.Sequence;
+            _checkpointStatus = "Encrypted historical checkpoint loaded; it is not a current clock after restart.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+            or CryptographicException or JsonException or PlatformNotSupportedException)
+        {
+            _checkpointStatus = $"Persisted checkpoint unavailable: {ex.GetType().Name}.";
+            _persistedCheckpointUtc = null;
+            _checkpointSequence = 0;
         }
     }
 
