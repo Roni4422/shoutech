@@ -184,7 +184,7 @@ public sealed class MatCardT
         Assert.Contains("LocProps.Key=\"CatWin.ClassDetailsTitle\"", xaml, StringComparison.Ordinal);
         Assert.Contains("LocProps.Key=\"CatWin.ClassMaterialsTitle\"", xaml, StringComparison.Ordinal);
         foreach (Match column in Regex.Matches(xaml,
-                     "<DataGrid\\w*Column\\b[^>]*?(?:/>|>)", RegexOptions.Singleline))
+                     "<DataGrid\\w*Column(?=[\\s>])[^>]*?(?:/>|>)", RegexOptions.Singleline))
         {
             Assert.True(column.Value.Contains("LocProps.HeaderKey=", StringComparison.Ordinal),
                 "unlocalized CatWin column: " + column.Value[..Math.Min(120, column.Value.Length)]);
@@ -243,7 +243,7 @@ public sealed class MatCardT
         {
             var xaml = File.ReadAllText(file);
             foreach (Match column in Regex.Matches(xaml,
-                         "<DataGrid\\w*Column\\b[^>]*?(?:/>|>)", RegexOptions.Singleline))
+                         "<DataGrid\\w*Column(?=[\\s>])[^>]*?(?:/>|>)", RegexOptions.Singleline))
             {
                 var header = Regex.Match(column.Value, "\\bHeader=\"([A-Za-z][^\"]*)\"");
                 if (!header.Success
