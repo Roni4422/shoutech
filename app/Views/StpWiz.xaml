@@ -264,7 +264,7 @@
                             <ComboBoxItem Content="PostgreSQL (bundled)" Tag="PostgreSQLBundled"/>
                             <ComboBoxItem Content="PostgreSQL (server)" Tag="PostgreSQL"/>
                         </ComboBox>
-                        <TextBlock Grid.Row="11" Grid.Column="2" Grid.ColumnSpan="2" x:Name="lblDbHint" Text="SQLite is the default. Choose PostgreSQL for a server database." Style="{StaticResource WizardLabelStyle}"/>
+                        <TextBlock Grid.Row="11" Grid.Column="2" Grid.ColumnSpan="2" x:Name="lblDbHint" Text="SQLite is the default. Choose PostgreSQL for a server database." Style="{StaticResource WizardLabelStyle}" TextWrapping="Wrap"/>
 
                         <TextBlock Grid.Row="12" Grid.Column="0" x:Name="lblPgHost" Text="PostgreSQL host *" Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
                         <TextBox x:Name="txtPgHost" Grid.Row="12" Grid.Column="1" Margin="{StaticResource MarginFormField}" Style="{StaticResource WizardTextBoxStyle}" Text="localhost" Visibility="Collapsed"/>
@@ -289,7 +289,7 @@
                             <TextBox x:Name="txtPgPasswordVisible" Style="{StaticResource WizardTextBoxStyle}" Visibility="Collapsed"/>
                             <ToggleButton Grid.Column="2" x:Name="btnPgPasswordEye" Width="{StaticResource ControlHeight}" Height="{StaticResource ControlHeight}" Style="{DynamicResource VisuPasswordEyeToggleStyle}" VerticalAlignment="Center" AutomationProperties.Name="Show password"/>
                         </Grid>
-                        <TextBlock Grid.Row="14" Grid.Column="2" Grid.ColumnSpan="2" x:Name="lblPgPasswordHint" Text="The password you chose when PostgreSQL was installed. Only you know it." Style="{StaticResource WizardLabelStyle}" Visibility="Collapsed"/>
+                        <TextBlock Grid.Row="14" Grid.Column="2" Grid.ColumnSpan="2" x:Name="lblPgPasswordHint" Text="The password you chose when PostgreSQL was installed. Only you know it." Style="{StaticResource WizardLabelStyle}" TextWrapping="Wrap" Visibility="Collapsed"/>
 
                         <Button Grid.Row="15" Grid.Column="1" x:Name="btnTestPg" Content="Test connection" Margin="{StaticResource MarginFormField}" Style="{DynamicResource SecondaryButtonStyle}" Visibility="Collapsed"/>
                         <TextBlock Grid.Row="15" Grid.Column="2" Grid.ColumnSpan="2" x:Name="txtPgTestStatus" TextWrapping="Wrap" FontSize="{DynamicResource FontSize11}" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Visibility="Collapsed"/>

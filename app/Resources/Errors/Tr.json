@@ -175,8 +175,8 @@
   "CO-3009": {
     "code": "CO-3009",
     "name": "PostgresSettingsRequired",
-    "message": "PostgreSQL ayarları eksik.",
-    "hint": "Sunucu ana bilgisayarını, veritabanı adını ve kullanıcı adını, 1 ile 65535 arasında bir bağlantı noktasıyla girin."
+    "message": "PostgreSQL ayarları eksik. ShouTech çalışanları tarafından etkinleştirilen uygulama yönetimli PostgreSQL için PostgreSQL (gömülü) seçeneğini seçin veya sunucu ana bilgisayarı, bağlantı noktası, veritabanı adı, kullanıcı adı ve parolayı doldurun.",
+    "hint": "PostgreSQL ayarları eksik. ShouTech çalışanları tarafından etkinleştirilen uygulama yönetimli PostgreSQL için PostgreSQL (gömülü) seçeneğini seçin veya sunucu ana bilgisayarı, bağlantı noktası, veritabanı adı, kullanıcı adı ve parolayı doldurun."
   },
   "CO-3010": {
     "code": "CO-3010",
