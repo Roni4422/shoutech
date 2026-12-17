@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1739df657e3cebc33d2a19d2dba201e952661dff",
+  "generated_from_commit": "3090ff2b6ad71366a695d1a3529c49a8bdfb7d6d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 58436,
-      "lines": 1414,
-      "sha256": "d515569348dd6223c02215d5cabf57de8b6109179b4dcce675be8e10e93cc371",
-      "git_blob": "358f0f6d11756879b2433c84ffd4f70f6a4002c7",
+      "bytes": 58730,
+      "lines": 1423,
+      "sha256": "3a32a390c78cec4a18b173323adfc3e33aa5d7dc1cb18ce0e0f028ac3338ad3a",
+      "git_blob": "d57e372f4e6560b560dd2e150aa34d604b15a8f7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -1465,10 +1465,10 @@
     },
     {
       "path": "app/SvcApp/Trial.cs",
-      "bytes": 28118,
-      "lines": 650,
-      "sha256": "ec0a004ef141e070eb2e20a5d4d2a682ae500bb6c5e58eee53ef0662b1e1b5b6",
-      "git_blob": "59f60b5c3b9c07b2a25e76296747891ff7bb235d",
+      "bytes": 28526,
+      "lines": 658,
+      "sha256": "d4f75766199dba042c2d11c91c301afd686235b3075dc39a983353c777874af6",
+      "git_blob": "c355b03334bbec07bacdd649f7b0ebcba58ca53a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The signed trial payload. Serialized once, signed verbatim, carried in a LicenseEnvelope — a trial record means the same thing however it was stored."
@@ -4365,10 +4365,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 735238,
-      "lines": 17145,
-      "sha256": "07efded6d71ae80dd408574f2249b2e25cb24fbf3ca15397f441df2555a5d767",
-      "git_blob": "05418d954424d8b218213be2b15db2a7d8b48bbd",
+      "bytes": 735975,
+      "lines": 17167,
+      "sha256": "e27e9744cd709473bf768a2b181604ad7e0df70e890d358c712419134d6b943e",
+      "git_blob": "33c0b3ecfbb0e62b847d16323fefccf1d17a4403",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4377,8 +4377,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "caa7f88ce24ee67627fe6059d84498b8b7c48c487d7bb7497ee97e5d7fb097f9",
-      "git_blob": "5e8f41f1fb636a729437b80a835b40b7cc38be61",
+      "sha256": "a6ff61c9944ecc3b5b9ec3e743d304b106dc9abe7e99e4fc1087ec2478b39ccf",
+      "git_blob": "793aa6e837ad9023aa86f3ce9905f4a189825fcf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4387,8 +4387,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 252322,
       "lines": 983,
-      "sha256": "b34bd0057afae66b4142ea2c0bdb5dbb7acd16da470399c87f8f5e0032e6e64f",
-      "git_blob": "d6c63a5a45b3e257df0e2c1f76b3e432c9859402",
+      "sha256": "1a55613be73b6e17e61a582a5c8026366bb95e19476b95510d7de90454642ab9",
+      "git_blob": "bf6a47c356d8360cc48e9be31e3c851c493ad271",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4397,8 +4397,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 404433,
       "lines": 13142,
-      "sha256": "09ce80381d9bb1e659f1d9423ee068062223b554e13f71ddcd38602dbb72e19a",
-      "git_blob": "c6971d1a3778dd584538efe3c5f69ae7fd4a1289",
+      "sha256": "200c1a5b235943a72737c7ea3e5907f4bb001e78784ec84eef4f2055e816ea94",
+      "git_blob": "5d836e89b55df48936a707d2db3063c3b93f8108",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5245,10 +5245,10 @@
     },
     {
       "path": "docs/TRUSTED_TIME.md",
-      "bytes": 4501,
+      "bytes": 5394,
       "lines": 29,
-      "sha256": "fb266860c4c955dd90e67da386e8e9c7712fe4b021d95caac1c75e46a01d585d",
-      "git_blob": "31236566abfcdf09a4ffade5d59b4e0fc39beabf",
+      "sha256": "fdd03ebae47356a592b4340e1c4fb31e8524da8bf32a2e3184566e7082f14211",
+      "git_blob": "4bd8033b2c878cb77386f8f738285a42f170dfd7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Trusted Time Architecture"
@@ -6745,10 +6745,10 @@
     },
     {
       "path": "src/Infra/Infra.csproj",
-      "bytes": 438,
-      "lines": 15,
-      "sha256": "cb1eef2c11c764412594eab84e906f622bdd012b8d9689247a8cce3fb45083a8",
-      "git_blob": "2fe4db264650e49ae383b3c4c3dc797fb0b1911e",
+      "bytes": 534,
+      "lines": 16,
+      "sha256": "19685f5609673ffd0427e00ced33b0656120e9620e654895c66f436f24977aba",
+      "git_blob": "46147880fea8a42c0ae925520696fd3d74a4ca44",
       "role": ".NET project/build configuration",
       "area": "Database providers and infrastructure adapters",
       "description": ".NET build configuration for target net10.0"
@@ -7015,13 +7015,13 @@
     },
     {
       "path": "src/Infra/TrustedTime.cs",
-      "bytes": 14525,
-      "lines": 354,
-      "sha256": "70ad98eae7c86f15b91324c891735774f986b0a69382cd444fe6a8e9b1271376",
-      "git_blob": "872155a96ac6019044f1abca115fed8d6422c4f0",
+      "bytes": 21370,
+      "lines": 517,
+      "sha256": "ac93d8883c407fb7a73a89f70287264291d18dfc1e0f21c42dc30cf89794b9b4",
+      "git_blob": "849a66ede8180ea47f812a3524723c0bff43079e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
-      "description": "Provides a UTC estimate based on a quorum of independent public NTP sources. Once synchronized, elapsed time is measured with the monotonic TimeProvider timestamp so later changes to the Windows wall clock do not move this clock."
+      "description": "Provides a UTC estimate based on a quorum of independent public time providers. Once synchronized, elapsed time is measured with the monotonic TimeProvider timestamp so later changes to the Windows wall clock do not move this clock."
     },
     {
       "path": "src/Infra/UntEq.cs",
@@ -7805,10 +7805,10 @@
     },
     {
       "path": "tests/Kern.Tests/TrustedTimeTests.cs",
-      "bytes": 5224,
-      "lines": 128,
-      "sha256": "41989f0b4ab6f2cd9a4ca55273c7fc3e6506b95bc1d0c3c802a68fb272c08815",
-      "git_blob": "0d79c09613566965d4d361207c3788fe25cbe3a9",
+      "bytes": 8310,
+      "lines": 212,
+      "sha256": "c2d7bea9b766e12e3d21192f19f45bae3705efe0de86dbaa7e35d9d39646bbab",
+      "git_blob": "885f748d1405cefe19a59f4ee66410557ce2427e",
       "role": "Automated test coverage; C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares TrustedTimeTests"
