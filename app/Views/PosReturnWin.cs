@@ -26,6 +26,11 @@ public sealed class PosReturnWin : BaseWin
 {
     protected override string? ScheduleTintName => "Celadon";
     private readonly Guid? _sessionId;
+    // Manager correction of a searched posted POS invoice
+    // (POS.INVOICE.CORRECT + mandatory reason) vs an ordinary
+    // customer return (POS.INVOICE.REFUND). PosPosting enforces
+    // the same rule in the service layer.
+    private readonly bool _managerCorrection;
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
 
@@ -71,9 +76,10 @@ public sealed class PosReturnWin : BaseWin
     private string? _exchangeKey;
     private InvDocKind _exchangeKind = InvDocKind.PosSale;
 
-    public PosReturnWin(Guid? sessionId, string? initialDocNo = null)
+    public PosReturnWin(Guid? sessionId, string? initialDocNo = null, bool managerCorrection = false)
     {
         _sessionId = sessionId;
+        _managerCorrection = managerCorrection;
         Width = 980;
         Height = 620;
         MinWidth = 660;
@@ -81,7 +87,9 @@ public sealed class PosReturnWin : BaseWin
         BuildUi();
         Loaded += async (_, _) =>
         {
-            if (!AppHost.Permissions.Has(PermCat.Pos.InvoiceRefund))
+            if (!AppHost.Permissions.Has(_managerCorrection
+                    ? PermCat.Pos.InvoiceCorrect
+                    : PermCat.Pos.InvoiceRefund))
             {
                 ShowWarn("POS.PermissionDenied");
                 Close();
@@ -334,7 +342,8 @@ public sealed class PosReturnWin : BaseWin
                 _original, qty, newSale, netTenders, cashRefund, cardRefund,
                 _sessionId, _reason.Text.Trim(), CurrentUserId,
                 doc => BatchSerialCaptureSvc.CaptureForPosting(doc, this), pointsRefund,
-                _exchangeKey ??= PosPosting.NewIdempotencyKey());
+                _exchangeKey ??= PosPosting.NewIdempotencyKey(),
+                AppHost.Permissions.Has, _managerCorrection);
             if (result.SaleDoc.Status == InvDocStatus.Posted && result.ReturnDoc.Status == InvDocStatus.Posted)
             {
                 ShowInfo("POS.ExchangePosted");
@@ -451,7 +460,8 @@ public sealed class PosReturnWin : BaseWin
                 _sessionId, _reason.Text.Trim(), CurrentUserId,
                 doc => BatchSerialCaptureSvc.CaptureForPosting(doc, this),
                 F2Ui.ParseDecimal(_pointsRefund.Text),
-                _returnKey ??= PosPosting.NewIdempotencyKey());
+                _returnKey ??= PosPosting.NewIdempotencyKey(),
+                AppHost.Permissions.Has, _managerCorrection);
             if (posted.Status == InvDocStatus.Posted)
             {
                 ShowInfo("POS.ReturnPosted");

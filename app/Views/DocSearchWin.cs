@@ -394,7 +394,11 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                 From: _dtFrom.SelectedDate is { } f ? DateOnly.FromDateTime(f) : null,
                 To: _dtTo.SelectedDate is { } t ? DateOnly.FromDateTime(t) : null,
                 Limit: DocSearchService.DefaultLimit,
-                Offset: _offset));
+                Offset: _offset,
+                // Ordinary users search only their own POS bills; a
+                // manager (POS.INVOICE.CORRECT) searches all of them.
+                PosOwnerScope: AppHost.Permissions.Has(PermCat.Pos.InvoiceCorrect)
+                    ? null : CurrentUserId));
             foreach (var doc in page.Rows)
             {
                 _rows.Add(new DocRow
@@ -635,6 +639,7 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         if (_grid.SelectedItem is not DocRow row ||
             row.StatusText != CommercialDocumentStatus.Posted ||
             row.Kind is not (DocSearchService.Kinds.SalesInvoice
+                or DocSearchService.Kinds.PosSale
                 or DocSearchService.Kinds.SalesReturn
                 or DocSearchService.Kinds.PurchaseReturn
                 or DocSearchService.Kinds.StockIn or DocSearchService.Kinds.StockOut
@@ -648,6 +653,20 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         var isSalesReturn = row.Side == CommercialDocSide.Sales && row.DocKind == "SRT";
         var isSalesInvoice = row.Side == CommercialDocSide.Sales &&
             row.DocKind == CommercialDocKinds.SalesInvoice && AppHost.Orders is not null;
+        if (row.Kind == DocSearchService.Kinds.PosSale)
+        {
+            // Manager correction of a searched POS bill: linked
+            // return/exchange with mandatory reason inside POS, so
+            // tenders/session settlement stay consistent. Ordinary
+            // users are refused here and in PosPosting.
+            if (!AppHost.Permissions.Require(PermCat.Pos.InvoiceCorrect,
+                    "SALES", row.DocKind, row.DocId, row.DocNo))
+                return;
+            var correction = new PosReturnWin(null, row.DocNo, managerCorrection: true) { Owner = this };
+            correction.ShowDialog();
+            await SearchAsync();
+            return;
+        }
         if (!isPurchaseReturn && !isStockDocument && !isSalesReturn && !isSalesInvoice)
             return;
 
@@ -664,7 +683,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                         "PURCHASE", row.DocKind, row.DocId, row.DocNo))
                     return;
                 InvRepo.ReversePostedInvoice(
-                    row.DocId, InvDocKind.PurchaseReturn, input[0], CurrentUserId);
+                    row.DocId, InvDocKind.PurchaseReturn, input[0], CurrentUserId,
+                    AppHost.Permissions.Has);
             }
             else if (isStockDocument)
             {
@@ -694,7 +714,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
                 // Re-invoice commission entries generate atomically
                 // inside the reversal document's posting transaction.
                 InvRepo.ReversePostedInvoice(
-                    row.DocId, InvDocKind.SalesReturn, input[0], CurrentUserId);
+                    row.DocId, InvDocKind.SalesReturn, input[0], CurrentUserId,
+                    AppHost.Permissions.Has);
             }
             else if (row.Side == CommercialDocSide.Sales &&
                      row.DocKind == CommercialDocKinds.SalesInvoice && AppHost.Orders is not null)

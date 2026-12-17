@@ -1130,3 +1130,28 @@ WHERE EXISTS (SELECT 1 FROM chart_of_accounts a
               WHERE a.company_id = c.company_id AND a.account_code = '131')
   AND NOT EXISTS (SELECT 1 FROM chart_of_accounts a
                   WHERE a.company_id = c.company_id AND a.account_code = '518');
+-- @shoutech-migration 188_pos_invoice_correct.sql 456754E700CF6B87D97E7B613DD6187B1A34B98B5A1AF462E5FB2E44071458D0 9B771BD4C592CA761504B4805836EB1C3CC28A5445C1672828EA72BAA8D46082 9B771BD4C592CA761504B4805836EB1C3CC28A5445C1672828EA72BAA8D46082 9B771BD4C592CA761504B4805836EB1C3CC28A5445C1672828EA72BAA8D46082
+-- 188 - POS invoice manager correction permission.
+-- POS.INVOICE.CORRECT is the manager right over a searched POS
+-- invoice: edit an existing POS draft and initiate correction of a
+-- posted POS bill (linked return/exchange with a mandatory reason).
+-- Sensitive and seeded to ROLE_ADMINISTRATOR only; a manager role
+-- is granted it explicitly by the administrator. Ordinary cashiers
+-- keep search/view of their own bills, selling and customer returns.
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.INVOICE.CORRECT','Invoice - Correct (Manager)','POS','INVOICE','CORRECT','الفواتير - تصحيح (مدير)','Invoice - Correct (Manager)','Manager correction of a POS invoice: edit a POS draft and correct a posted POS bill by linked return/exchange with a reason (migration 188)',402,1);
+UPDATE permissions SET group_code='POS',feature_code='INVOICE',operation_code='CORRECT',name_ar='الفواتير - تصحيح (مدير)',name_en='Invoice - Correct (Manager)',display_order=402,is_sensitive=1 WHERE permission_code='POS.INVOICE.CORRECT';
+INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'POS.INVOICE.CORRECT';
+-- The SYS_CASHIER system template (migration 125) swept in the whole
+-- POS group and every DOC.POS.* right, including UPDATE/DELETE/
+-- ACCOUNT/FIELDS: a cashier built from it could edit or delete a
+-- searched POS invoice. Remove the manager-grade rights from the
+-- template so newly built cashiers are ordinary users. Existing
+-- role grants are left for the administrator to review; the service
+-- layer (POS.INVOICE.CORRECT) no longer honours DOC.POS.UPDATE for
+-- editing a searched POS invoice either way.
+DELETE FROM permission_template_grants
+WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
+  AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN
+    ('POS.INVOICE.CORRECT','POS.INVOICE.DELETE','DOC.POS.UPDATE','DOC.POS.DELETE','DOC.POS.ACCOUNT','DOC.POS.FIELDS'));

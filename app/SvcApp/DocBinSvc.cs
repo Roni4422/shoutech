@@ -195,9 +195,17 @@ public static class DocBinSvc
     // Documents — restore
     // ------------------------------------------------------------------
     public static void RestoreDocument(long docId, InvDocKind kind, string actor)
-        => RestoreDocumentCore(
+    {
+        // Same POS exclusion as soft delete: a POS bill never enters
+        // or leaves through the bin, so no bin path can silently
+        // neutralise/reinstate its session settlement.
+        if (kind == InvDocKind.PosSale)
+            throw new AppError(ErrorCodes.BinKindExcluded,
+                "POS sales are corrected inside the POS session flow, not through the recycle bin.");
+        RestoreDocumentCore(
             kind.IsSales() ? "sales_documents" : "purchase_documents",
             docId, KindCodeOf(kind), actor);
+    }
 
     public static void RestoreChainDocument(bool isSalesSide, long docId, string kindCode, string actor)
         => RestoreDocumentCore(
@@ -251,9 +259,17 @@ public static class DocBinSvc
     // ledger chain (which nets to zero) remains as the audit trail.
     // ------------------------------------------------------------------
     public static void PurgeDocument(long docId, InvDocKind kind, string actor)
-        => PurgeDocumentCore(
+    {
+        // Same POS exclusion as soft delete: a POS bill never enters
+        // or leaves through the bin, so no bin path can silently
+        // neutralise/reinstate its session settlement.
+        if (kind == InvDocKind.PosSale)
+            throw new AppError(ErrorCodes.BinKindExcluded,
+                "POS sales are corrected inside the POS session flow, not through the recycle bin.");
+        PurgeDocumentCore(
             kind.IsSales() ? "sales_documents" : "purchase_documents",
             docId, KindCodeOf(kind), actor);
+    }
 
     public static void PurgeChainDocument(bool isSalesSide, long docId, string kindCode, string actor)
         => PurgeDocumentCore(
