@@ -1,5 +1,9 @@
 {
-  "Pricing": {
+    "Status": {
+    "CurrentTime": "الوقت الحالي",
+    "OperationTime": "وقت العملية"
+  },
+"Pricing": {
     "Resolved": "السعر {0} من {1}",
     "OverrideConfirm": "الترحيل على أي حال بتجاوز سعري؟ سيتم تسجيل التجاوز."
   },
