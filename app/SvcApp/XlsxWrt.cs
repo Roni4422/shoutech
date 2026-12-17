@@ -250,6 +250,16 @@ public static class XlsxWrt
                 sb.Append(CultureInfo.InvariantCulture,
                     $"<c r=\"{reference}\" s=\"{style}\" t=\"inlineStr\"><is><t>{Xml(dt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))}</t></is></c>");
                 break;
+            case double d when double.IsFinite(d):
+                // Money/price travel as decimal: never write binary
+                // float artifacts (2305.7199999999998) into files.
+                sb.Append(CultureInfo.InvariantCulture,
+                    $"<c r=\"{reference}\" s=\"{style}\"><v>{decimal.Round(Convert.ToDecimal(d, CultureInfo.InvariantCulture), 6, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture)}</v></c>");
+                break;
+            case float fl when float.IsFinite(fl):
+                sb.Append(CultureInfo.InvariantCulture,
+                    $"<c r=\"{reference}\" s=\"{style}\"><v>{decimal.Round(Convert.ToDecimal(fl, CultureInfo.InvariantCulture), 6, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture)}</v></c>");
+                break;
             case IFormattable f when IsNumeric(value):
                 sb.Append(CultureInfo.InvariantCulture,
                     $"<c r=\"{reference}\" s=\"{style}\"><v>{f.ToString(null, CultureInfo.InvariantCulture)}</v></c>");
