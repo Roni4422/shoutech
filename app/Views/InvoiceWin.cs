@@ -1905,7 +1905,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
 
         var pastePrices = new MenuItem
         {
-            Header = Tf("Invoice.CtxPrice", "Price"),
+            Header = Tf("Invoice.CtxPastePrices", "Price"),
             Padding = new Thickness(8, 2, 8, 2),
             MinHeight = 21,
             FontSize = 12,
