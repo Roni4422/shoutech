@@ -362,9 +362,12 @@ public sealed class SalesPriceResolver
             ? Math.Floor(qty / bonusBuyQty) * bonusQty
             : 0m;
 
-        // Promotion timestamps are stored in UTC and compared with the current UTC instant,
-        // so the offer expires at the configured second regardless of machine locale.
-        var promotionNow = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+        // Group offers require a network-established UTC timeline. If no quorum has
+        // been obtained during this process lifetime, use a future sentinel so no
+        // time-limited promotion or gift can be granted from the Windows clock alone.
+        var promotionNow = TrustedTimeService.Shared.TryGetUtcNow(out var trustedPromotionNow)
+            ? trustedPromotionNow.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture)
+            : DateTime.MaxValue.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
 
         // ---- Group promotions ------------------------------------------
         // One active group rule wins by explicit priority, then newest
