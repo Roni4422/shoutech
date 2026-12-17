@@ -323,8 +323,16 @@ namespace ShouTech.App.Services
                 if (!File.Exists(_securityPath))
                     return null;
                 var raw = File.ReadAllBytes(_securityPath);
+                if (!OperatingSystem.IsWindows())
+                    return Encoding.UTF8.GetString(raw);
+
                 var plain = Unprotect(raw);
-                return plain is null ? Encoding.UTF8.GetString(raw) : Encoding.UTF8.GetString(plain);
+                // Never downgrade a failed DPAPI decrypt to interpreting the
+                // protected blob as plaintext. Return a non-empty invalid
+                // envelope so Evaluate classifies the present copy as tampered.
+                return plain is null
+                    ? "INVALID-DPAPI:" + Convert.ToBase64String(raw)
+                    : Encoding.UTF8.GetString(plain);
             }
             catch (Exception ex)
             {
