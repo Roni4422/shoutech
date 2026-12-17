@@ -506,7 +506,7 @@
     "Barcode": "Barcode",
     "BranchMaterials": "Branch Materials",
     "CategoryCard": "Category Card",
-    "CreateBarcode": "Create Barcode",
+    "PrintBarcode": "Print Barcode",
     "Customers": "Customers and Material Intersection",
     "DesignBarcode": "Design Barcode",
     "EditMaterialSpecs": "Edit Material Specifications",

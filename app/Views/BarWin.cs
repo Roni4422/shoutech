@@ -11,7 +11,7 @@ using ShouTech.Domain;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// "Create barcode" (Inventory > Barcode) — Phase 7B role 3.
+/// "Print Barcode" (Inventory > Barcode) — Phase 7B role 3.
 /// Creates a barcode label for ONE material (picked from the materials
 /// card or entered manually) and prints the requested number of copies.
 /// The preview and print output use the real Code-128 encoder.
@@ -451,7 +451,7 @@ public sealed class BarWin : BaseWin
 
     protected override void ApplyLocalizedText()
     {
-        Title = L("Inventory.CreateBarcode", "Create barcode");
+        Title = L("Inventory.PrintBarcode", "Print Barcode");
         _chkIncludeName.Content = T("BarcodeTool.IncludeName");
         _chkIncludePrice.Content = T("BarcodeTool.IncludePrice");
 

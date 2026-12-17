@@ -189,10 +189,11 @@ public static class RptNav
             case "Purchasing.RequestForQuotation":
                 OpenRequestForQuotation(owner); return true;
             // Phase 7B - three DISTINCT barcode windows:
-            //   Create   = single material, N copies      (BarWin)
+            //   Print    = single material, N copies      (BarWin)
             //   Generate = auto-assign barcodes for ALL materials (BcdGenWin)
             //   Design  = label designer with style toolbar (BcdDesWin)
-            case "Inventory.CreateBarcode":
+            case "Inventory.PrintBarcode":
+            case "Inventory.CreateBarcode": // legacy saved-favorite key
             case "Invoices.PrintBarcode":
             case "BarcodeTool.Title":
                 OpenBarcodeTool(owner); return true;

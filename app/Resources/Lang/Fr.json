@@ -103,7 +103,7 @@
     "GenerateBarcode": "Générer Code-barres",
     "Group": "Groupe",
     "DesignBarcode": "Concevoir Code-barres",
-    "CreateBarcode": "Créer Code-barres",
+    "PrintBarcode": "Imprimer Code-barres",
     "PriceList": "Liste des Prix",
     "EndOfPeriod": "Stock de Fin de Période",
     "ShortageList": "Liste des Pénuries",
