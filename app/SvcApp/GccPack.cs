@@ -18,6 +18,25 @@ public sealed record GccRegime(
     GccCapabilityState State,
     string Applicability);
 
+public enum GccLegalSourceState
+{
+    OfficialLawListed,
+    OfficialRegulationListed,
+    OfficialGuidance,
+    PrimaryTextReviewRequired
+}
+
+public sealed record GccLegalInstrument(
+    string InstrumentId,
+    string Title,
+    string InstrumentType,
+    string Authority,
+    string OfficialSourceUrl,
+    string PublicationDate,
+    string EffectiveDate,
+    GccLegalSourceState SourceState,
+    string ScopeNote);
+
 public sealed record GccCountryPack(
     string CountryCode,
     string CountryName,
@@ -32,7 +51,10 @@ public sealed record GccCountryPack(
     GccCapabilityState EInvoiceState,
     string FinancialFilingTrack,
     GccCapabilityState FinancialFilingState,
-    IReadOnlyList<string> OfficialSources);
+    IReadOnlyList<string> OfficialSources)
+{
+    public IReadOnlyList<GccLegalInstrument> LegalInstruments { get; init; } = Array.Empty<GccLegalInstrument>();
+}
 
 
 internal static class GccPackFactory
@@ -60,6 +82,23 @@ internal static class GccPackFactory
 
     internal static GccRegime Regime(string code, string name, string applicability, GccCapabilityState state = GccCapabilityState.InDevelopment)
         => new(code, name, state, applicability);
+
+    internal static GccCountryPack WithLegalInstruments(
+        GccCountryPack pack,
+        params GccLegalInstrument[] instruments)
+        => pack with { LegalInstruments = Array.AsReadOnly(instruments.ToArray()) };
+
+    internal static GccLegalInstrument Instrument(
+        string id,
+        string title,
+        string type,
+        string authority,
+        string sourceUrl,
+        string publicationDate,
+        string effectiveDate,
+        GccLegalSourceState sourceState,
+        string scopeNote)
+        => new(id, title, type, authority, sourceUrl, publicationDate, effectiveDate, sourceState, scopeNote);
 }
 
 public static class GccPackCatalog
