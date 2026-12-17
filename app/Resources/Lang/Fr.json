@@ -6629,5 +6629,8 @@
   "PosLookup.InvoiceNumber": "Numéro de facture",
   "PosLookup.SearchTip": "Rechercher les factures POS par numéro",
   "PosLookup.SelectInvoice": "Sélectionnez d’abord une facture.",
-  "PosLookup.PostedReadOnly": "Les factures POS validées sont protégées. Utilisez le processus autorisé de correction ou d’extourne."
+  "PosLookup.PostedReadOnly": "Les factures POS validées sont protégées. Utilisez le processus autorisé de correction ou d’extourne.",
+  "POS.TenderAmount": "Montant du paiement",
+  "POS.TenderExceedsRemaining": "Ce paiement dépasse le solde restant de la facture.",
+  "POS.OnAccountNeedsCustomer": "Sélectionnez un client avant d’appliquer un paiement à crédit."
 }
