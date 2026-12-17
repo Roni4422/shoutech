@@ -2688,6 +2688,7 @@
     "Col": {
       "Step": "Step",
       "WorkCenter": "Work Center",
+      "WorkCenterName": "Work Center Name",
       "Operation": "Operation",
       "SetupMinutes": "Setup Minutes",
       "RunMinutes": "Run Minutes/Unit",
@@ -4423,6 +4424,8 @@
     "Lines": "Lines",
     "Account": "Account",
     "Dimension": "Dimension",
+    "AccountName": "Account Name",
+    "DimensionName": "Dimension Name",
     "AnnualAmount": "Annual Amount",
     "Distribution": "Monthly Distribution",
     "Month": "Month {0}",
@@ -5571,7 +5574,7 @@
     "Guarantee": "Guarantee",
     "GuaranteeAmount": "Guarantee Amount",
     "Notes": "Notes",
-    "Lines": "Lines (material, qty, price, next date, interval days, scheduled qty)",
+    "Lines": "Lines",
     "StatusCount": "{0} contract(s)",
     "ExpiringStatus": "{0} contract(s) expiring within 30 days",
     "Fulfillment": "Contracted {0} · Delivered {1} · Invoiced {2} · Remaining {3} · Revenue {4} · COGS {5} · Margin {6} ({7}%)",
@@ -5596,7 +5599,9 @@
       "Delivered": "Delivered",
       "Invoiced": "Invoiced",
       "Remaining": "Remaining",
-      "NextDelivery": "Next Delivery"
+      "NextDelivery": "Next Delivery",
+      "Interval": "Interval Days",
+      "Scheduled": "Scheduled Qty"
     }
   },
   "Campaign": {

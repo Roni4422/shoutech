@@ -81,6 +81,9 @@ public sealed class BudgetLine
     /// <summary>The line's dimension code for display (cost center or
     /// project, whichever the budget is against).</summary>
     public string? DimensionCode => CostCenterCode ?? ProjectCode;
+    /// <summary>Dimension display name, resolved by the editor from
+    /// the chosen cost center / project (not stored on the line).</summary>
+    public string? DimensionName { get; set; }
 }
 
 /// <summary>One budget-vs-actual row (the BudgetVarWin / service answer

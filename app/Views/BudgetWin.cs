@@ -56,8 +56,11 @@ public sealed class BudgetWin : BaseWin
     private readonly ComboBox _actionAnnual = new();
     private readonly ComboBox _actionMonthly = new();
     private readonly TextBox _notes = new();
-    private readonly ComboBox _lineAccount = new();
-    private readonly ComboBox _lineDimension = new();
+    // Editable: typing a partial account/dimension name searches
+    // (central contextual search on the account; unique-match
+    // resolve on the dimension), the choice fills the line row.
+    private readonly ComboBox _lineAccount = new() { IsEditable = true };
+    private readonly ComboBox _lineDimension = new() { IsEditable = true };
     private readonly TextBox _lineAmount = new();
     private readonly TextBlock _budgetsHeader = new();
     private readonly TextBlock _linesHeader = new();
@@ -199,6 +202,15 @@ public sealed class BudgetWin : BaseWin
         AddFormField(_labels, editor, 4, 0, "Budget.ActionAnnual", _actionAnnual);
         AddFormField(_labels, editor, 5, 0, "Budget.ActionMonthly", _actionMonthly);
         AddFormField(_labels, editor, 6, 0, "Budget.Notes", _notes);
+        _lineDimension.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is System.Windows.Input.Key.Enter
+                or System.Windows.Input.Key.Return)
+            {
+                ResolveDimensionChoice();
+                e.Handled = true;
+            }
+        };
         _against.ItemsSource = BudgetAgainstKinds.All;
         _against.SelectedItem = BudgetAgainstKinds.CostCenter;
         _against.SelectionChanged += (_, _) => RefreshDimensionChoices();
@@ -224,7 +236,9 @@ public sealed class BudgetWin : BaseWin
         linesPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 240 });
         ConfigureGrid(_linesGrid);
         _linesGrid.Columns.Add(TextCol("Budget.Account", nameof(BudgetLine.AccountCode), 110));
-        _linesGrid.Columns.Add(TextCol("Budget.Dimension", nameof(BudgetLine.DimensionCode), 130));
+        _linesGrid.Columns.Add(TextCol("Budget.AccountName", nameof(BudgetLine.AccountName), 170));
+        _linesGrid.Columns.Add(TextCol("Budget.Dimension", nameof(BudgetLine.DimensionCode), 110));
+        _linesGrid.Columns.Add(TextCol("Budget.DimensionName", nameof(BudgetLine.DimensionName), 150));
         _linesGrid.Columns.Add(TextCol("Budget.AnnualAmount", nameof(BudgetLine.AnnualAmount), 120, numeric: true));
         _linesGrid.SelectionChanged += (_, _) => OnLineSelected();
         var linesHost = new DockPanel { Margin = new Thickness(0, 0, 12, 0) };
@@ -360,6 +374,10 @@ public sealed class BudgetWin : BaseWin
         _notes.Text = budget.Notes ?? string.Empty;
         _lines.Clear();
         _lines.AddRange(budget.Lines.Select(CloneLine));
+        foreach (var line in _lines)
+            line.DimensionName ??= _costCenters.FirstOrDefault(
+                    c => c.Id == line.CostCenterId)?.Name
+                ?? _projects.FirstOrDefault(p => p.Id == line.ProjectId)?.Name;
         _linesGrid.ItemsSource = null;
         _linesGrid.ItemsSource = _lines;
         ClearLineEditor();
@@ -433,25 +451,25 @@ public sealed class BudgetWin : BaseWin
         try
         {
             var against = _against.SelectedItem as string ?? BudgetAgainstKinds.CostCenter;
-            if (_lineAccount.SelectedIndex < 0 || _lineAccount.SelectedIndex >= _accounts.Count)
-                throw new InvalidOperationException(T("Budget.SelectLine"));
-            var account = _accounts[_lineAccount.SelectedIndex];
+            var account = ResolveAccountChoice()
+                ?? throw new InvalidOperationException(T("Budget.SelectLine"));
             string? centerId = null, centerCode = null, projectId = null, projectCode = null;
+            string? dimensionName = null;
             if (against == BudgetAgainstKinds.CostCenter)
             {
-                if (_lineDimension.SelectedIndex < 0 || _lineDimension.SelectedIndex >= _costCenters.Count)
-                    throw new InvalidOperationException(T("Budget.SelectLine"));
-                var center = _costCenters[_lineDimension.SelectedIndex];
+                var center = ResolveDimensionChoice()
+                    ?? throw new InvalidOperationException(T("Budget.SelectLine"));
                 centerId = center.Id;
                 centerCode = center.Code;
+                dimensionName = center.Name;
             }
             else if (against == BudgetAgainstKinds.Project)
             {
-                if (_lineDimension.SelectedIndex < 0 || _lineDimension.SelectedIndex >= _projects.Count)
-                    throw new InvalidOperationException(T("Budget.SelectLine"));
-                var project = _projects[_lineDimension.SelectedIndex];
+                var project = ResolveDimensionChoice()
+                    ?? throw new InvalidOperationException(T("Budget.SelectLine"));
                 projectId = project.Id;
                 projectCode = project.Code;
+                dimensionName = project.Name;
             }
 
             var existing = _selectedLineId is Guid id ? _lines.FirstOrDefault(l => l.Id == id) : null;
@@ -463,6 +481,7 @@ public sealed class BudgetWin : BaseWin
             line.CostCenterCode = centerCode;
             line.ProjectId = projectId;
             line.ProjectCode = projectCode;
+            line.DimensionName = dimensionName;
             line.AnnualAmount = ParseDecimal(_lineAmount.Text);
             if (existing is null)
             {
@@ -480,6 +499,56 @@ public sealed class BudgetWin : BaseWin
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BudgetWin.AddLine");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    /// <summary>Typed partial account code/name resolves to the
+    /// exact or unique matching account and selects it, so the
+    /// line row fills code + name; ambiguous text resolves to
+    /// null instead of silently taking the first match.</summary>
+    private BudgetAccountOption? ResolveAccountChoice()
+    {
+        var text = _lineAccount.Text.Trim();
+        if (text.Length == 0)
+            return _lineAccount.SelectedIndex >= 0
+                && _lineAccount.SelectedIndex < _accounts.Count
+                ? _accounts[_lineAccount.SelectedIndex] : null;
+        var exact = _accounts.FirstOrDefault(a =>
+            string.Equals(a.Code, text, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(a.Name, text, StringComparison.OrdinalIgnoreCase)
+            || string.Equals($"{a.Code} — {a.Name}", text, StringComparison.OrdinalIgnoreCase));
+        var matches = exact is not null
+            ? new List<BudgetAccountOption> { exact }
+            : _accounts.Where(a =>
+                a.Code.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || a.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count != 1)
+            return null;
+        _lineAccount.SelectedIndex = _accounts.IndexOf(matches[0]);
+        return matches[0];
+    }
+
+    private BudgetDimensionOption? ResolveDimensionChoice()
+    {
+        var against = _against.SelectedItem as string ?? BudgetAgainstKinds.CostCenter;
+        var options = against == BudgetAgainstKinds.Project ? _projects : _costCenters;
+        var text = _lineDimension.Text.Trim();
+        if (text.Length == 0)
+            return _lineDimension.SelectedIndex >= 0
+                && _lineDimension.SelectedIndex < options.Count
+                ? options[_lineDimension.SelectedIndex] : null;
+        var exact = options.FirstOrDefault(o =>
+            string.Equals(o.Code, text, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(o.Name, text, StringComparison.OrdinalIgnoreCase)
+            || string.Equals($"{o.Code} — {o.Name}", text, StringComparison.OrdinalIgnoreCase));
+        var matches = exact is not null
+            ? new List<BudgetDimensionOption> { exact }
+            : options.Where(o =>
+                o.Code.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || o.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (matches.Count != 1)
+            return null;
+        _lineDimension.SelectedIndex = options.IndexOf(matches[0]);
+        return matches[0];
     }
 
     private void RemoveLine()
@@ -602,7 +671,9 @@ public sealed class BudgetWin : BaseWin
         _selectedLineId = null;
         _linesGrid.SelectedItem = null;
         _lineAccount.SelectedIndex = -1;
+        _lineAccount.Text = string.Empty;
         _lineDimension.SelectedIndex = -1;
+        _lineDimension.Text = string.Empty;
         _lineAmount.Clear();
         _loadingDistribution = true;
         try
@@ -633,6 +704,7 @@ public sealed class BudgetWin : BaseWin
         CostCenterCode = line.CostCenterCode,
         ProjectId = line.ProjectId,
         ProjectCode = line.ProjectCode,
+        DimensionName = line.DimensionName,
         AnnualAmount = line.AnnualAmount,
         PeriodAmounts = new Dictionary<int, decimal>(line.PeriodAmounts)
     };

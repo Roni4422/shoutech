@@ -3100,6 +3100,7 @@
     "Col": {
       "Step": "Adim",
       "WorkCenter": "Is Merkezi",
+      "WorkCenterName": "Is Merkezi Adi",
       "Operation": "Operasyon",
       "SetupMinutes": "Hazirlik Dakikasi",
       "RunMinutes": "Calisma Dakikasi/Birim",
@@ -4434,6 +4435,8 @@
     "Lines": "Satırlar",
     "Account": "Hesap",
     "Dimension": "Boyut",
+    "AccountName": "Hesap Adi",
+    "DimensionName": "Boyut Adi",
     "AnnualAmount": "Yıllık Tutar",
     "Distribution": "Aylık Dağılım",
     "Month": "Ay {0}",
@@ -5571,7 +5574,7 @@
     "Guarantee": "Teminat",
     "GuaranteeAmount": "Teminat Tutarı",
     "Notes": "Notlar",
-    "Lines": "Satırlar (malzeme, miktar, fiyat, sonraki tarih, gün aralığı, planlanan miktar)",
+    "Lines": "Satirlar",
     "StatusCount": "{0} sözleşme",
     "ExpiringStatus": "30 gün içinde {0} sözleşmenin süresi doluyor",
     "Fulfillment": "Sözleşme {0} · Teslim {1} · Faturalı {2} · Kalan {3} · Gelir {4} · Maliyet {5} · Marj {6} (%{7})",
@@ -5596,7 +5599,9 @@
       "Delivered": "Teslim",
       "Invoiced": "Faturalı",
       "Remaining": "Kalan",
-      "NextDelivery": "Sonraki Teslim"
+      "NextDelivery": "Sonraki Teslim",
+      "Interval": "Aralik (gun)",
+      "Scheduled": "Planlanan Miktar"
     }
   },
   "Campaign": {

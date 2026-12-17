@@ -85,12 +85,17 @@ public sealed class PurchaseRequisitionWin : BaseWin
             supplierField.PreviewKeyDown+=(_,e)=>{if(e.Key is Key.Enter or Key.Return){e.Handled=true;PickSupplier();}};
             ContextualSearchRegistry.Register(supplierField,()=>{PickSupplier();return true;});
         }
-        // Material code cell: type to search, Enter/unique match fills
-        // the line; none/multiple opens the material search window.
+        // Material code AND description cells: type to search,
+        // Enter/unique match fills the line; none/multiple opens
+        // the material search window. The description cell
+        // previously had no search of its own.
         _lines.PreparingCellForEdit+=AttachMaterialSuggestions;
         _lines.CellEditEnding+=(_,e)=>{
-            if(e.Row.Item is LineVm line&&e.Column is DataGridTextColumn col&&col.Binding is Binding binding&&binding.Path?.Path==nameof(LineVm.MaterialCode))
-                ResolveMaterial(line);
+            if(e.Row.Item is LineVm line&&e.Column is DataGridTextColumn col&&col.Binding is Binding binding)
+            {
+                if(binding.Path?.Path==nameof(LineVm.MaterialCode))ResolveMaterial(line);
+                else if(binding.Path?.Path==nameof(LineVm.Description))ResolveMaterialByDescription(line);
+            }
         };
     }
     private static void RelocalizeLabels(DependencyObject parent)
@@ -209,17 +214,33 @@ public sealed class PurchaseRequisitionWin : BaseWin
     }
     private void AttachMaterialSuggestions(object? sender,DataGridPreparingCellForEditEventArgs e)
     {
-        if(e.Column is not DataGridBoundColumn bound||bound.Binding is not Binding binding||binding.Path?.Path!=nameof(LineVm.MaterialCode)||e.EditingElement is not TextBox editor||e.Row.Item is not LineVm line)return;
+        if(e.Column is not DataGridBoundColumn bound||bound.Binding is not Binding binding||binding.Path?.Path is not (nameof(LineVm.MaterialCode) or nameof(LineVm.Description))||e.EditingElement is not TextBox editor||e.Row.Item is not LineVm line)return;
+        var byDescription=binding.Path.Path==nameof(LineVm.Description);
         _materialSuggest?.Detach();
         _materialSuggest=new LookupSuggest<MatRepo.MatLookupRec>(
             editor,
             query=>Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(()=>MatRepo.SearchLookup(query,8)),
             material=>$"{material.Name}  |  {material.Code}  |  {material.Gtin}",
-            selected=>{line.MaterialCode=selected.Code;editor.Text=selected.Code;ResolveMaterial(line);_lines.Items.Refresh();_lines.SelectedItem=line;_lines.ScrollIntoView(line);},
+            selected=>{line.MaterialCode=selected.Code;line.Description=selected.Name;editor.Text=byDescription?selected.Name:selected.Code;ResolveMaterial(line);_lines.Items.Refresh();_lines.SelectedItem=line;_lines.ScrollIntoView(line);},
             query=>ContextSearch.Material(this,query,picked=>{
-                line.MaterialCode=picked[0].Code;line.Description=picked[0].Name;editor.Text=picked[0].Code;
+                line.MaterialCode=picked[0].Code;line.Description=picked[0].Name;editor.Text=byDescription?picked[0].Name:picked[0].Code;
                 ResolveMaterial(line);_lines.Items.Refresh();_lines.SelectedItem=line;_lines.ScrollIntoView(line);
             }));
+    }
+    // Typed description committed without a pick: exact/unique
+    // partial name resolves and fills the line; other text stays
+    // a custom description snapshot.
+    private void ResolveMaterialByDescription(LineVm line)
+    {
+        var typed=line.Description.Trim();
+        if(typed.Length==0)return;
+        var match=TaxSvc.MatchMaterial(typed,TaxSvc.GetDefaultProgramCode(),_date.SelectedDate??DateTime.Today);
+        if(match is {Kind:TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial})
+        {
+            line.MaterialCode=match.Code;
+            ResolveMaterial(line);
+            _lines.Items.Refresh();
+        }
     }
     private void ResolveMaterial(LineVm line)
     {
@@ -230,8 +251,14 @@ public sealed class PurchaseRequisitionWin : BaseWin
         line.MaterialId=match.Id.ToString(CultureInfo.InvariantCulture);
         line.MaterialCode=match.Code;
         if(changed||string.IsNullOrWhiteSpace(line.Description))line.Description=match.Name;
-        if(changed||string.IsNullOrWhiteSpace(line.Unit))line.Unit=match.Unit;
-        if(changed||ParseDecimal(line.EstimatedPrice)<=0m)line.EstimatedPrice=match.Price.ToString(CultureInfo.InvariantCulture);
+        // Purchase side: purchase unit + last purchase price fill
+        // the row (owner example), not the sales unit/retail price.
+        var card=MatRepo.LoadById(match.Id,includeChildren:false);
+        var unit=card is not null&&!string.IsNullOrWhiteSpace(card.PurchaseUnit)?card.PurchaseUnit:match.Unit;
+        if(changed||string.IsNullOrWhiteSpace(line.Unit))line.Unit=unit;
+        var price=card is not null&&card.LastPurchaseCost>0m?card.LastPurchaseCost
+            :card is not null&&card.AvgCost>0m?card.AvgCost:match.Price;
+        if(changed||ParseDecimal(line.EstimatedPrice)<=0m)line.EstimatedPrice=price.ToString(CultureInfo.InvariantCulture);
     }
     private void OpenAttachments()
     {

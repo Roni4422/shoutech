@@ -212,6 +212,7 @@ public sealed class BomWin : BaseWin
         ConfigureGrid(_opsGrid, readOnly: false);
         _opsGrid.Columns.Add(TextCol(_opHeaders, "Bom.Col.Step", nameof(BomOpVm.StepNo), 50, readOnly: true));
         _opsGrid.Columns.Add(TextCol(_opHeaders, "Bom.Col.WorkCenter", nameof(BomOpVm.WorkCenterCode), 110));
+        _opsGrid.Columns.Add(TextCol(_opHeaders, "Bom.Col.WorkCenterName", nameof(BomOpVm.WorkCenterName), 150));
         _opsGrid.Columns.Add(TextCol(_opHeaders, "Bom.Col.Operation", nameof(BomOpVm.OperationName), 170));
         _opsGrid.Columns.Add(TextCol(_opHeaders, "Bom.Col.SetupMinutes", nameof(BomOpVm.SetupText), 100));
         _opsGrid.Columns.Add(TextCol(_opHeaders, "Bom.Col.RunMinutes", nameof(BomOpVm.RunText), 110));
@@ -297,6 +298,7 @@ public sealed class BomWin : BaseWin
         if (_grid.SelectedItem is not Bom bom)
             return;
         _selectedId = bom.Id;
+        _headerMaterialCode = bom.MaterialCode;
         _material.Text = bom.MaterialCode;
         _materialName.Text = bom.MaterialName ?? string.Empty;
         _version.Text = bom.Version.ToString(CultureInfo.InvariantCulture);
@@ -318,6 +320,7 @@ public sealed class BomWin : BaseWin
     {
         _selectedId = null;
         _grid.SelectedItem = null;
+        _headerMaterialCode = string.Empty;
         _material.Text = string.Empty;
         _materialName.Text = string.Empty;
         _version.Text = "1";
@@ -332,17 +335,31 @@ public sealed class BomWin : BaseWin
         _explosionGrid.ItemsSource = null;
     }
 
+    private string _headerMaterialCode = string.Empty;
+
+    /// <summary>Header row-fill: choosing the finished material
+    /// fills its name and the output unit from the material card;
+    /// a changed material refills the unit, re-selecting the same
+    /// one preserves a manual unit.</summary>
     private void SyncMaterialName()
     {
         var code = _material.Text.Trim();
         var option = _materialOptions.FirstOrDefault(m => string.Equals(m.Code, code, StringComparison.OrdinalIgnoreCase));
-        if (option is not null)
-            _materialName.Text = option.Name ?? string.Empty;
+        if (option is null)
+            return;
+        var changed = !string.Equals(
+            _headerMaterialCode, option.Code, StringComparison.OrdinalIgnoreCase);
+        _headerMaterialCode = option.Code;
+        _materialName.Text = option.Name ?? string.Empty;
+        if ((changed || string.IsNullOrWhiteSpace(_outputUnit.Text)
+                || _outputUnit.Text.Trim() == "PCS")
+            && !string.IsNullOrWhiteSpace(option.BaseUnit))
+            _outputUnit.Text = option.BaseUnit;
     }
 
     private void AddLine()
     {
-        _lines.Add(new BomLineVm { Qty = 1, Unit = "KG" });
+        _lines.Add(new BomLineVm { Qty = 1 });
         Renumber();
     }
 
@@ -578,13 +595,14 @@ public sealed class BomWin : BaseWin
     private sealed class BomOpVm : INotifyPropertyChanged
     {
         private int _stepNo;
-        private string _workCenterCode = "", _operationName = "";
+        private string _workCenterCode = "", _workCenterName = "", _operationName = "";
         private decimal _setup, _run;
 
         public static BomOpVm From(BomOperation operation) => new()
         {
             StepNo = operation.StepNo,
             WorkCenterCode = operation.WorkCenterCode,
+            WorkCenterName = operation.WorkCenterName ?? string.Empty,
             OperationName = operation.OperationName,
             SetupMinutes = operation.SetupMinutes,
             RunMinutes = operation.RunMinutesPerUnit
@@ -592,6 +610,7 @@ public sealed class BomWin : BaseWin
 
         public int StepNo { get => _stepNo; set { _stepNo = value; OnChanged(); } }
         public string WorkCenterCode { get => _workCenterCode; set { _workCenterCode = value; OnChanged(); } }
+        public string WorkCenterName { get => _workCenterName; set { _workCenterName = value; OnChanged(); } }
         public string OperationName { get => _operationName; set { _operationName = value; OnChanged(); } }
         public decimal SetupMinutes { get => _setup; set { _setup = value; OnChanged(nameof(SetupText)); } }
         public decimal RunMinutes { get => _run; set { _run = value; OnChanged(nameof(RunText)); } }

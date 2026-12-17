@@ -224,6 +224,7 @@ public sealed class WarrantyWin : BaseWin
         AddActionField(actions, "Warranty.PartWarehouse", _partWarehouse, 170);
         AddActionField(actions, "Warranty.PartQty", _partQty, 60);
         AddActionField(actions, "Warranty.PartSerial", _partSerial, 130);
+        _partMaterial.SelectionChanged += (_, _) => FillPartWarehouse();
         _claimAction.ItemsSource = WarrantyClaimActions.All;
         _claimAction.SelectedItem = WarrantyClaimActions.Repair;
         _claimDate.SelectedDate = DateTime.Today;
@@ -511,28 +512,87 @@ public sealed class WarrantyWin : BaseWin
             _replacementWarehouse.SelectedItem = warehouses.FirstOrDefault(w => w.WarehouseId == replacementWarehouse.WarehouseId);
     }
 
+    /// <summary>Typed partial material code/name resolves only on
+    /// an exact or unique match; ambiguous text never silently
+    /// takes the first material. A stale selection under edited
+    /// text does not win over the typed text.</summary>
     private WarrantyPartMaterial? SelectedMaterial()
     {
-        if (_partMaterial.SelectedItem is WarrantyPartMaterial selected) return selected;
         var text = _partMaterial.Text.Trim();
+        if (_partMaterial.SelectedItem is WarrantyPartMaterial selected
+            && (text.Length == 0
+                || string.Equals(selected.Code, text, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(selected.ToString(), text, StringComparison.OrdinalIgnoreCase)))
+            return selected;
         if (text.Length == 0) return null;
-        return (_partMaterial.ItemsSource as IEnumerable<WarrantyPartMaterial>)?.FirstOrDefault(m =>
+        var options = (_partMaterial.ItemsSource as IEnumerable<WarrantyPartMaterial>)
+            ?.ToList() ?? new List<WarrantyPartMaterial>();
+        var exact = options.FirstOrDefault(m =>
             string.Equals(m.Code, text, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(m.ToString(), text, StringComparison.OrdinalIgnoreCase)
-            || m.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+            || string.Equals(m.Name, text, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(m.ToString(), text, StringComparison.OrdinalIgnoreCase));
+        if (exact is not null) return exact;
+        var matches = options.Where(m =>
+            m.Code.Contains(text, StringComparison.OrdinalIgnoreCase)
+            || m.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
+        return matches.Count == 1 ? matches[0] : null;
     }
 
     private static WarrantyWarehouse? SelectedWarehouse(ComboBox combo)
     {
-        if (combo.SelectedItem is WarrantyWarehouse selected) return selected;
         var text = combo.Text.Trim();
+        if (combo.SelectedItem is WarrantyWarehouse selected
+            && (text.Length == 0
+                || string.Equals(selected.Code, text, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(selected.ToString(), text, StringComparison.OrdinalIgnoreCase)))
+            return selected;
         if (text.Length == 0) return null;
         if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) && id > 0)
             return new WarrantyWarehouse(id, text, string.Empty);
-        return (combo.ItemsSource as IEnumerable<WarrantyWarehouse>)?.FirstOrDefault(w =>
+        var options = (combo.ItemsSource as IEnumerable<WarrantyWarehouse>)
+            ?.ToList() ?? new List<WarrantyWarehouse>();
+        var exact = options.FirstOrDefault(w =>
             string.Equals(w.Code, text, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(w.ToString(), text, StringComparison.OrdinalIgnoreCase)
-            || w.Name.Contains(text, StringComparison.OrdinalIgnoreCase));
+            || string.Equals(w.Name, text, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(w.ToString(), text, StringComparison.OrdinalIgnoreCase));
+        if (exact is not null) return exact;
+        var matches = options.Where(w =>
+            w.Code.Contains(text, StringComparison.OrdinalIgnoreCase)
+            || w.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
+        return matches.Count == 1 ? matches[0] : null;
+    }
+
+    private long _partMaterialId;
+
+    /// <summary>Part row-fill: choosing the part material fills
+    /// the warehouse from the material card's default warehouse
+    /// (a changed material refills it; the same material keeps a
+    /// manual warehouse) and defaults the quantity to 1.</summary>
+    private void FillPartWarehouse()
+    {
+        try
+        {
+            var material = SelectedMaterial();
+            if (material is null)
+                return;
+            var changed = _partMaterialId != material.MaterialId;
+            _partMaterialId = material.MaterialId;
+            if (string.IsNullOrWhiteSpace(_partQty.Text)
+                || _partQty.Text.Trim() == "0")
+                _partQty.Text = "1";
+            if (!changed && SelectedWarehouse(_partWarehouse) is not null)
+                return;
+            var card = MatRepo.LoadById(material.MaterialId, includeChildren: false);
+            var code = card?.DefaultWarehouse?.Trim();
+            if (string.IsNullOrWhiteSpace(code))
+                return;
+            var warehouse = (_partWarehouse.ItemsSource as IEnumerable<WarrantyWarehouse>)
+                ?.FirstOrDefault(w => string.Equals(
+                    w.Code, code, StringComparison.OrdinalIgnoreCase));
+            if (warehouse is not null)
+                _partWarehouse.SelectedItem = warehouse;
+        }
+        catch (Exception ex) { Report(ex, "WarrantyWin.FillPartWarehouse"); }
     }
 
     private void AddPendingPart()

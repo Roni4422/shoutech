@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -17,9 +20,9 @@ namespace ShouTech.App.Views;
 /// <summary>
 /// Sales contracts console (owner sales spec section 10, migration
 /// 101, workstream W7c): the one window for the contracts pillar —
-/// master list + header editor + lines grid (edited as
-/// "material, qty, price, next date, interval days, scheduled qty"
-/// lines, the CommWin tiers pattern), status actions
+/// master list + header editor + editable lines entry grid (first
+/// column is the material name-search; choosing a material fills
+/// description / unit / price from the card), status actions
 /// (Activate / Suspend / Renew), the scheduled-delivery generation
 /// run, the expiry sweep, an expiring-soon view, and the selected
 /// contract's fulfillment + profitability figures (contracted vs
@@ -32,8 +35,6 @@ namespace ShouTech.App.Views;
 public sealed class ContractWin : BaseWin
 {
     protected override string? ScheduleTintName => "Quince";
-
-    private static readonly char[] NewLineSeparators = { '\r', '\n' };
 
     private readonly ContractService? _service;
     private readonly List<SalesContract> _contracts = new();
@@ -56,7 +57,8 @@ public sealed class ContractWin : BaseWin
     private readonly TextBox _guaranteeText = new();
     private readonly TextBox _guaranteeAmount = new();
     private readonly TextBox _notes = new();
-    private readonly TextBox _lines = new();
+    private readonly ObservableCollection<ContractLineVm> _lineRows = new();
+    private readonly TextBlock _linesHeader = new();
 
     private readonly Button _newButton = new();
     private readonly Button _saveButton = new();
@@ -175,11 +177,7 @@ public sealed class ContractWin : BaseWin
         AddFormField(_labels, form, 8, 0, "Contract.Guarantee", _guaranteeText);
         AddFormField(_labels, form, 9, 0, "Contract.GuaranteeAmount", _guaranteeAmount);
         AddFormField(_labels, form, 10, 0, "Contract.Notes", _notes);
-        AddFormField(_labels, form, 11, 0, "Contract.Lines", _lines);
         _currency.Text = "SAR";
-        _lines.TextWrapping = TextWrapping.Wrap;
-        _lines.AcceptsReturn = true;
-        _lines.MinHeight = 64;
         var formScroll = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetColumn(formScroll, 0);
         lower.Children.Add(formScroll);
@@ -189,14 +187,32 @@ public sealed class ContractWin : BaseWin
         _fulfillmentBar.Margin = new Thickness(0, 0, 0, 8);
         DockPanel.SetDock(_fulfillmentBar, Dock.Top);
         right.Children.Add(_fulfillmentBar);
+        _linesHeader.FontWeight = FontWeights.SemiBold;
+        _linesHeader.Margin = new Thickness(0, 0, 0, 6);
+        DockPanel.SetDock(_linesHeader, Dock.Top);
+        right.Children.Add(_linesHeader);
+        // Entry table (owner rule): first column is the material
+        // name-search; description is its own search cell too, and
+        // a choice fills unit / price / identity from the card
+        // (central row-fill). Progress columns stay read-only.
         ConfigureGrid(_lineGrid);
-        _lineGrid.Columns.Add(TextCol("Contract.Col.Material", nameof(SalesContractLine.MaterialId), 80));
-        _lineGrid.Columns.Add(TextCol("Contract.Col.Contracted", nameof(SalesContractLine.ContractedQty), 90));
-        _lineGrid.Columns.Add(TextCol("Contract.Col.Price", nameof(SalesContractLine.UnitPrice), 80));
-        _lineGrid.Columns.Add(TextCol("Contract.Col.Delivered", nameof(SalesContractLine.DeliveredQty), 90));
-        _lineGrid.Columns.Add(TextCol("Contract.Col.Invoiced", nameof(SalesContractLine.InvoicedQty), 90));
-        _lineGrid.Columns.Add(TextCol("Contract.Col.Remaining", nameof(SalesContractLine.RemainingQty), 90));
-        _lineGrid.Columns.Add(TextCol("Contract.Col.NextDelivery", nameof(SalesContractLine.NextDeliveryDate), 100));
+        _lineGrid.IsReadOnly = false;
+        _lineGrid.CanUserAddRows = true;
+        _lineGrid.CanUserDeleteRows = true;
+        _lineGrid.SelectionMode = DataGridSelectionMode.Single;
+        _lineGrid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
+        _lineGrid.Columns.Add(TextCol("Contract.Col.Material", nameof(ContractLineVm.MaterialCode), 110));
+        _lineGrid.Columns.Add(TextCol("Invoice.Col.Description", nameof(ContractLineVm.Description), 180));
+        _lineGrid.Columns.Add(TextCol("MfgOrder.Unit", nameof(ContractLineVm.Unit), 60));
+        _lineGrid.Columns.Add(TextCol("Contract.Col.Contracted", nameof(ContractLineVm.ContractedQty), 90));
+        _lineGrid.Columns.Add(TextCol("Contract.Col.Price", nameof(ContractLineVm.UnitPrice), 80));
+        _lineGrid.Columns.Add(TextCol("Contract.Col.NextDelivery", nameof(ContractLineVm.NextDeliveryDate), 100));
+        _lineGrid.Columns.Add(TextCol("Contract.Col.Interval", nameof(ContractLineVm.IntervalDaysText), 80));
+        _lineGrid.Columns.Add(TextCol("Contract.Col.Scheduled", nameof(ContractLineVm.ScheduledQty), 90));
+        _lineGrid.Columns.Add(TextCol("Contract.Col.Delivered", nameof(ContractLineVm.DeliveredQty), 90, readOnly: true));
+        _lineGrid.Columns.Add(TextCol("Contract.Col.Invoiced", nameof(ContractLineVm.InvoicedQty), 90, readOnly: true));
+        _lineGrid.Columns.Add(TextCol("Contract.Col.Remaining", nameof(ContractLineVm.RemainingQty), 90, readOnly: true));
+        _lineGrid.ItemsSource = _lineRows;
         right.Children.Add(_lineGrid);
         Grid.SetColumn(right, 1);
         lower.Children.Add(right);
@@ -211,6 +227,7 @@ public sealed class ContractWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("Contract.Title");
+        _linesHeader.Text = T("Contract.Lines");
         foreach (var (label, key) in _labels)
             label.Text = T(key);
         foreach (var (column, key) in _headers)
@@ -279,9 +296,9 @@ public sealed class ContractWin : BaseWin
         _guaranteeText.Text = contract.GuaranteeText ?? string.Empty;
         _guaranteeAmount.Text = contract.GuaranteeAmount.ToString(CultureInfo.InvariantCulture);
         _notes.Text = contract.Notes ?? string.Empty;
-        _lines.Text = string.Join(Environment.NewLine, contract.Lines.OrderBy(l => l.LineNo).Select(FormatLine));
-        _lineGrid.ItemsSource = null;
-        _lineGrid.ItemsSource = contract.Lines;
+        _lineRows.Clear();
+        foreach (var line in contract.Lines.OrderBy(l => l.LineNo))
+            _lineRows.Add(ContractLineVm.From(line));
         try
         {
             if (_service is null) return;
@@ -297,8 +314,15 @@ public sealed class ContractWin : BaseWin
                     var fresh = await _service.GetContractAsync(CurrentCompanyCode, contract.Id);
                     if (fresh is not null)
                     {
-                        _lineGrid.ItemsSource = null;
-                        _lineGrid.ItemsSource = fresh.Lines;
+                        // Merge stored progress only; replacing the
+                        // editor rows would discard unsaved edits.
+                        foreach (var row in _lineRows)
+                        {
+                            var stored = fresh.Lines.FirstOrDefault(l => l.Id == row.Id);
+                            if (stored is null) continue;
+                            row.DeliveredQty = stored.DeliveredQty;
+                            row.InvoicedQty = stored.InvoicedQty;
+                        }
                     }
                 }
             }
@@ -323,8 +347,7 @@ public sealed class ContractWin : BaseWin
         _guaranteeText.Text = string.Empty;
         _guaranteeAmount.Text = "0";
         _notes.Text = string.Empty;
-        _lines.Text = string.Empty;
-        _lineGrid.ItemsSource = null;
+        _lineRows.Clear();
         _fulfillmentBar.Text = string.Empty;
     }
 
@@ -347,7 +370,9 @@ public sealed class ContractWin : BaseWin
             contract.GuaranteeText = NullIfBlank(_guaranteeText.Text);
             contract.GuaranteeAmount = ParseDecimal(_guaranteeAmount.Text);
             contract.Notes = NullIfBlank(_notes.Text);
-            contract.Lines = ParseLines(contract.Id);
+            _lineGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            _lineGrid.CommitEdit(DataGridEditingUnit.Row, true);
+            contract.Lines = BuildLines(contract.Id);
             await _service.SaveContractAsync(CurrentCompanyCode, contract, CurrentUserId);
             _selectedId = contract.Id;
             _statusBar.Text = Tf("Contract.Saved", contract.ContractNo);
@@ -424,39 +449,106 @@ public sealed class ContractWin : BaseWin
         catch (Exception ex) { Report(ex, "ContractWin.ExpireSweepAsync"); }
     }
 
-    private List<SalesContractLine> ParseLines(Guid contractId)
+    /// <summary>Editor rows to contract lines. A row with a typed
+    /// material that never resolved to a card is refused by name,
+    /// never saved against a guessed id; stored progress and line
+    /// identity survive the edit.</summary>
+    private List<SalesContractLine> BuildLines(Guid contractId)
     {
         var lines = new List<SalesContractLine>();
-        foreach (var raw in _lines.Text.Split(NewLineSeparators, StringSplitOptions.RemoveEmptyEntries))
+        foreach (var row in _lineRows)
         {
-            var parts = raw.Split(',').Select(p => p.Trim()).ToArray();
-            if (parts.Length < 3 || !long.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var materialId))
-                throw new InvalidOperationException(Tf("Contract.LineInvalid", raw));
-            var line = new SalesContractLine
+            if (row.MaterialId <= 0
+                && string.IsNullOrWhiteSpace(row.MaterialCode)
+                && string.IsNullOrWhiteSpace(row.Description))
+                continue;
+            if (row.MaterialId <= 0)
+                throw new InvalidOperationException(Tf(
+                    "Contract.LineInvalid",
+                    string.IsNullOrWhiteSpace(row.MaterialCode)
+                        ? row.Description : row.MaterialCode));
+            lines.Add(new SalesContractLine
             {
+                Id = row.Id,
                 ContractId = contractId,
-                MaterialId = materialId,
-                ContractedQty = ParseDecimal(parts[1]),
-                UnitPrice = ParseDecimal(parts[2]),
-                NextDeliveryDate = parts.Length > 3 && parts[3] != "-" ? parts[3] : null,
-                IntervalDays = parts.Length > 4 && parts[4] != "-" ? (int)ParseDecimal(parts[4]) : null,
-                ScheduledQty = parts.Length > 5 ? ParseDecimal(parts[5]) : 0m
-            };
-            lines.Add(line);
+                LineNo = lines.Count + 1,
+                MaterialId = row.MaterialId,
+                MaterialCode = NullIfBlank(row.MaterialCode),
+                Description = NullIfBlank(row.Description),
+                Unit = NullIfBlank(row.Unit),
+                ContractedQty = row.ContractedQty,
+                UnitPrice = row.UnitPrice,
+                DeliveredQty = row.DeliveredQty,
+                InvoicedQty = row.InvoicedQty,
+                NextDeliveryDate = NullIfBlank(row.NextDeliveryDate),
+                IntervalDays = row.IntervalDays,
+                ScheduledQty = row.ScheduledQty
+            });
         }
         return lines;
     }
 
-    private static string FormatLine(SalesContractLine line)
-        => string.Join(", ", new[]
+    /// <summary>Editable contract line row. INotifyPropertyChanged
+    /// so a material pick visibly fills description / unit / price
+    /// at once (central row-fill).</summary>
+    private sealed class ContractLineVm : INotifyPropertyChanged
+    {
+        private long _materialId;
+        private string _materialCode = string.Empty;
+        private string _description = string.Empty;
+        private string _unit = string.Empty;
+        private decimal _contractedQty;
+        private decimal _unitPrice;
+        private string _nextDeliveryDate = string.Empty;
+        private int? _intervalDays;
+        private decimal _scheduledQty;
+        private decimal _deliveredQty;
+        private decimal _invoicedQty;
+
+        public Guid Id { get; set; } = Guid.NewGuid();
+
+        public static ContractLineVm From(SalesContractLine line) => new()
         {
-            line.MaterialId.ToString(CultureInfo.InvariantCulture),
-            line.ContractedQty.ToString(CultureInfo.InvariantCulture),
-            line.UnitPrice.ToString(CultureInfo.InvariantCulture),
-            line.NextDeliveryDate ?? "-",
-            line.IntervalDays?.ToString(CultureInfo.InvariantCulture) ?? "-",
-            line.ScheduledQty.ToString(CultureInfo.InvariantCulture)
-        });
+            Id = line.Id,
+            MaterialId = line.MaterialId,
+            MaterialCode = line.MaterialCode ?? string.Empty,
+            Description = line.Description ?? string.Empty,
+            Unit = line.Unit ?? string.Empty,
+            ContractedQty = line.ContractedQty,
+            UnitPrice = line.UnitPrice,
+            NextDeliveryDate = line.NextDeliveryDate ?? string.Empty,
+            IntervalDays = line.IntervalDays,
+            ScheduledQty = line.ScheduledQty,
+            DeliveredQty = line.DeliveredQty,
+            InvoicedQty = line.InvoicedQty
+        };
+
+        public long MaterialId { get => _materialId; set { _materialId = value; OnChanged(); } }
+        public string MaterialCode { get => _materialCode; set { _materialCode = value; OnChanged(); } }
+        public string Description { get => _description; set { _description = value; OnChanged(); } }
+        public string Unit { get => _unit; set { _unit = value; OnChanged(); } }
+        public decimal ContractedQty { get => _contractedQty; set { _contractedQty = value; OnChanged(); OnChanged(nameof(RemainingQty)); } }
+        public decimal UnitPrice { get => _unitPrice; set { _unitPrice = value; OnChanged(); } }
+        public string NextDeliveryDate { get => _nextDeliveryDate; set { _nextDeliveryDate = value; OnChanged(); } }
+        public int? IntervalDays { get => _intervalDays; set { _intervalDays = value; OnChanged(); OnChanged(nameof(IntervalDaysText)); } }
+        public decimal ScheduledQty { get => _scheduledQty; set { _scheduledQty = value; OnChanged(); } }
+        public decimal DeliveredQty { get => _deliveredQty; set { _deliveredQty = value; OnChanged(); OnChanged(nameof(RemainingQty)); } }
+        public decimal InvoicedQty { get => _invoicedQty; set { _invoicedQty = value; OnChanged(); OnChanged(nameof(RemainingQty)); } }
+        public decimal RemainingQty
+            => Math.Max(0m, _contractedQty - Math.Max(_deliveredQty, _invoicedQty));
+
+        public string IntervalDaysText
+        {
+            get => _intervalDays?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+            set => IntervalDays = int.TryParse(
+                value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var days)
+                ? days : null;
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+        private void OnChanged([CallerMemberName] string? name = null)
+            => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
 
     // ------------------------------------------------------------------
     // Helpers (CommWin pattern)
@@ -491,12 +583,15 @@ public sealed class ContractWin : BaseWin
 
     private static void ConfigureGrid(DataGrid grid) => F2Ui.ConfigureGrid(grid);
 
-    private DataGridTextColumn TextCol(string key, string path, double width)
+    private DataGridTextColumn TextCol(
+        string key, string path, double width, bool readOnly = false)
     {
         var column = new DataGridTextColumn
         {
-            Binding = new Binding(path),
-            Width = new DataGridLength(width)
+            Binding = new Binding(path)
+                { UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
+            Width = new DataGridLength(width),
+            IsReadOnly = readOnly
         };
         _headers.Add((column, key));
         return column;

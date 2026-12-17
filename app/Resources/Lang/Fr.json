@@ -3100,6 +3100,7 @@
     "Col": {
       "Step": "Etape",
       "WorkCenter": "Poste de travail",
+      "WorkCenterName": "Nom du poste",
       "Operation": "Operation",
       "SetupMinutes": "Minutes de preparation",
       "RunMinutes": "Minutes/unite",
@@ -4434,6 +4435,8 @@
     "Lines": "Lignes",
     "Account": "Compte",
     "Dimension": "Dimension",
+    "AccountName": "Nom du compte",
+    "DimensionName": "Nom de la dimension",
     "AnnualAmount": "Montant annuel",
     "Distribution": "Répartition mensuelle",
     "Month": "Mois {0}",
@@ -5571,7 +5574,7 @@
     "Guarantee": "Garantie",
     "GuaranteeAmount": "Montant de la garantie",
     "Notes": "Notes",
-    "Lines": "Lignes (article, qté, prix, prochaine date, intervalle en jours, qté planifiée)",
+    "Lines": "Lignes",
     "StatusCount": "{0} contrat(s)",
     "ExpiringStatus": "{0} contrat(s) expirant sous 30 jours",
     "Fulfillment": "Contracté {0} · Livré {1} · Facturé {2} · Restant {3} · Revenu {4} · Coût {5} · Marge {6} ({7} %)",
@@ -5596,7 +5599,9 @@
       "Delivered": "Livré",
       "Invoiced": "Facturé",
       "Remaining": "Restant",
-      "NextDelivery": "Prochaine livraison"
+      "NextDelivery": "Prochaine livraison",
+      "Interval": "Intervalle (jours)",
+      "Scheduled": "Qté planifiée"
     }
   },
   "Campaign": {
