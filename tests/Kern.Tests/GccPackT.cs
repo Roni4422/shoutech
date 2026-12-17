@@ -15,7 +15,7 @@ public sealed class GccPackTests
     [InlineData("OM", "OMR")]
     public void Catalog_ContainsEachGccCountryAndCurrency(string countryCode, string currencyCode)
     {
-        Assert.True(GccPackCatalog.TryGet(countryCode, out var pack));
+        Assert.True(TaxCountryPackCatalog.TryGetGccPack(countryCode, out var pack));
         Assert.Equal(countryCode, pack.CountryCode);
         Assert.Equal(currencyCode, pack.CurrencyCode);
         Assert.NotEmpty(pack.Regimes);
@@ -57,7 +57,7 @@ public sealed class GccPackTests
     }
 
     [Fact]
-    public void EveryRegimeRequiresExplicitCompanyActivation()
+    public void EveryRegimeRemainsUnderDevelopmentUntilCountryReleaseGatesPass()
     {
         Assert.All(GccPackCatalog.All.SelectMany(x => x.Regimes),
             regime => Assert.Equal(GccCapabilityState.InDevelopment, regime.State));
