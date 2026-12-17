@@ -729,3 +729,34 @@ ALTER TABLE product_categories DROP COLUMN category_name_en;
 -- district; party_addresses gains both columns.
 ALTER TABLE party_addresses ADD COLUMN building_no TEXT;
 ALTER TABLE party_addresses ADD COLUMN district TEXT;
+-- @shoutech-migration 187_material_unit_usage.sql 4807D2E0791803A71A3EF0915E65A6CC9A5A51FEF8FEADC06CB7459C0269A86D 9BFA1CD2BE40F2C8CA30CDDDDA28594F6E3CC19C486E54DD9EEF7B76D5D1C671 9BFA1CD2BE40F2C8CA30CDDDDA28594F6E3CC19C486E54DD9EEF7B76D5D1C671 9BFA1CD2BE40F2C8CA30CDDDDA28594F6E3CC19C486E54DD9EEF7B76D5D1C671
+-- 187 - Material unit usage flag (SQLite).
+-- Phenix units-table last column (owner 2026-12-17): each unit row
+-- carries Sale, Purchase, Sale+Purchase (Both) or empty. Empty is
+-- the legacy default and appears on both sides, so existing cards
+-- keep working; Sale units appear only in sales invoices/POS and
+-- barcode printing, Purchase units only in purchase invoices.
+-- units_json carries the flag for every row (MatUnitRow.Usage);
+-- these columns mirror the first five rows for SQL-side filtering
+-- (POS product search) and legacy cards without units_json.
+-- PostgreSQL counterpart: postgresql/187_material_unit_usage.sql.
+
+-- @if-column-missing materials.unit1_usage
+ALTER TABLE materials ADD COLUMN unit1_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit1_usage IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- @if-column-missing materials.unit2_usage
+ALTER TABLE materials ADD COLUMN unit2_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit2_usage IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- @if-column-missing materials.unit3_usage
+ALTER TABLE materials ADD COLUMN unit3_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit3_usage IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- @if-column-missing materials.unit4_usage
+ALTER TABLE materials ADD COLUMN unit4_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit4_usage IN ('', 'Sale', 'Purchase', 'Both'));
+
+-- @if-column-missing materials.unit5_usage
+ALTER TABLE materials ADD COLUMN unit5_usage TEXT NOT NULL DEFAULT ''
+    CHECK (unit5_usage IN ('', 'Sale', 'Purchase', 'Both'));

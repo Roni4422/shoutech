@@ -654,19 +654,29 @@ public sealed class PosRepository : IPosRepository
             "code", "name", "pos_name", "short_name", "search_name",
             "alt_code", "old_code", "supplier_code", "customer_code",
             "manufacturer_code", "hs_code", "gtin", "sku_external",
-            "unit1_barcode", "unit2_barcode", "unit3_barcode", "unit4_barcode", "unit5_barcode",
             "group_code", "category", "sub_category", "brand", "model", "color",
             "size_spec", "grade", "class1", "class2", "class3", "class4", "class5",
             "product_line", "abc_class", "season", "item_type", "manufacturer",
             "brand_owner", "catalogue_ref", "origin_country", "tags"
         };
-        var predicates = string.Join(" OR ", searchColumns.Select(column => $"{SearchColumn(column)} LIKE @like"));
+        // Unit usage (owner 2026-12-17): POS is sales side, so a
+        // Purchase-only unit's barcode never matches a scan/search;
+        // empty (legacy), Sale and Both units do.
+        var barcodeColumns = Enumerable.Range(1, 5)
+            .Select(i => $"(COALESCE(unit{i}_usage, '') <> 'Purchase' AND {{0}})")
+            .ToList();
+        string BarcodePredicate(string op) => string.Join(" OR ",
+            barcodeColumns.Select((template, i) => string.Format(
+                CultureInfo.InvariantCulture, template,
+                $"{SearchColumn($"unit{i + 1}_barcode")} {op}")));
+        var predicates = string.Join(" OR ", searchColumns.Select(column => $"{SearchColumn(column)} LIKE @like"))
+            + " OR " + BarcodePredicate("LIKE @like");
         var exactColumns = new[]
         {
-            "code", "alt_code", "old_code", "gtin", "sku_external",
-            "unit1_barcode", "unit2_barcode", "unit3_barcode", "unit4_barcode", "unit5_barcode"
+            "code", "alt_code", "old_code", "gtin", "sku_external"
         };
-        var exactPredicates = string.Join(" OR ", exactColumns.Select(column => $"{SearchColumn(column)} = @term"));
+        var exactPredicates = string.Join(" OR ", exactColumns.Select(column => $"{SearchColumn(column)} = @term"))
+            + " OR " + BarcodePredicate("= @term");
         var orderBy = text.Length == 0
             ? "code"
             : $"CASE WHEN ({exactPredicates}) THEN 0 ELSE 1 END, code";
@@ -675,7 +685,13 @@ public sealed class PosRepository : IPosRepository
             SELECT material_id, code,
                    COALESCE(NULLIF(pos_name,''), NULLIF(name,''), code),
                    COALESCE(price_retail, price_list, 0),
-                   COALESCE(default_unit, unit1, ''),
+                   COALESCE(
+                       CASE WHEN COALESCE(unit1_usage,'') <> 'Purchase' THEN NULLIF(unit1,'') END,
+                       CASE WHEN COALESCE(unit2_usage,'') <> 'Purchase' THEN NULLIF(unit2,'') END,
+                       CASE WHEN COALESCE(unit3_usage,'') <> 'Purchase' THEN NULLIF(unit3,'') END,
+                       CASE WHEN COALESCE(unit4_usage,'') <> 'Purchase' THEN NULLIF(unit4,'') END,
+                       CASE WHEN COALESCE(unit5_usage,'') <> 'Purchase' THEN NULLIF(unit5,'') END,
+                       ''),
                    COALESCE(tax_rate, 0), image_path,
                    COALESCE(has_batch, 0), COALESCE(has_serial, 0),
                    COALESCE((SELECT SUM(sb.available_qty) FROM material_stock_balances sb

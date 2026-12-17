@@ -1462,17 +1462,22 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 units = JsonSerializer.Deserialize<System.Collections.Generic.List<MatUnitRow>>(material.UnitsJson) ?? new();
             if (units.Count == 0 && material != null)
             {
-                void AddLegacy(string? name, decimal factor, decimal price, string? barcode)
+                void AddLegacy(string? name, decimal factor, decimal price, string? barcode, string? usage)
                 {
-                    if (!string.IsNullOrWhiteSpace(name)) units.Add(new MatUnitRow { LineNo = units.Count + 1, UnitName = name, Factor = factor > 0 ? factor : 1m, PriceSale = price > 0 ? price : null, Barcode = barcode ?? string.Empty });
+                    if (!string.IsNullOrWhiteSpace(name)) units.Add(new MatUnitRow { LineNo = units.Count + 1, UnitName = name, Factor = factor > 0 ? factor : 1m, PriceSale = price > 0 ? price : null, Barcode = barcode ?? string.Empty, Usage = usage ?? string.Empty });
                 }
-                AddLegacy(material.Unit1, material.Unit1Factor, material.PriceRetail, material.Unit1Barcode);
-                AddLegacy(material.Unit2, material.Unit2Factor, 0, material.Unit2Barcode);
-                AddLegacy(material.Unit3, material.Unit3Factor, 0, material.Unit3Barcode);
-                AddLegacy(material.Unit4, material.Unit4Factor, 0, material.Unit4Barcode);
-                AddLegacy(material.Unit5, material.Unit5Factor, 0, material.Unit5Barcode);
+                AddLegacy(material.Unit1, material.Unit1Factor, material.PriceRetail, material.Unit1Barcode, material.Unit1Usage);
+                AddLegacy(material.Unit2, material.Unit2Factor, 0, material.Unit2Barcode, material.Unit2Usage);
+                AddLegacy(material.Unit3, material.Unit3Factor, 0, material.Unit3Barcode, material.Unit3Usage);
+                AddLegacy(material.Unit4, material.Unit4Factor, 0, material.Unit4Barcode, material.Unit4Usage);
+                AddLegacy(material.Unit5, material.Unit5Factor, 0, material.Unit5Barcode, material.Unit5Usage);
             }
-            units = units.Where(u => !string.IsNullOrWhiteSpace(u.UnitName)).ToList();
+            // POS is sales side: Purchase-only units never appear
+            // (owner unit-usage rule 2026-12-17); the line's current
+            // unit is grandfathered.
+            units = units.Where(u => !string.IsNullOrWhiteSpace(u.UnitName)
+                && (u.AllowsSale || string.Equals(u.UnitName, line.Unit,
+                    StringComparison.OrdinalIgnoreCase))).ToList();
             if (units.Count == 0)
             { SetStatus("No units are configured for this material.", true); return; }
 
