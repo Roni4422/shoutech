@@ -230,11 +230,10 @@ public sealed class InfoWin : BaseWin
     }
 
     /// <summary>
-    /// The Phenix properties pattern: a checkable list of every
-    /// property the current entity type can serve; toggling persists
-    /// the visible set for this entity type (WinPref) and re-renders.
+    /// Configures the current entity's visible properties, including
+    /// selection and display order, and persists them per user/company.
     /// </summary>
-    private void ShowPropertiesMenu(FrameworkElement target)
+    private void ShowPropertiesDialog()
     {
         if (_ref is null)
             return;
@@ -255,7 +254,9 @@ public sealed class InfoWin : BaseWin
             ShowInTaskbar = false,
             FlowDirection = FlowDirection,
             FontFamily = FontFamily,
-            FontSize = FontSize
+            FontSize = FontSize,
+            Background = Background,
+            Foreground = Foreground
         };
 
         var root = new Grid { Margin = new Thickness(12) };
@@ -392,7 +393,7 @@ public sealed class InfoWin : BaseWin
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // Header — right-click opens the property checklist (Phenix).
+        // Header — right-click opens the property configuration dialog.
         var headerPanel = new StackPanel { Margin = new Thickness(14, 10, 14, 10) };
         _kindLabel.FontSize = 11;
         _kindLabel.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
@@ -408,7 +409,7 @@ public sealed class InfoWin : BaseWin
         _header.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
         _header.MouseRightButtonUp += (_, e) =>
         {
-            ShowPropertiesMenu(_header);
+            ShowPropertiesDialog();
             e.Handled = true;
         };
         Grid.SetRow(_header, 0);
@@ -452,7 +453,7 @@ public sealed class InfoWin : BaseWin
             Grid.SetColumn(button, column++);
             bar.Children.Add(button);
         }
-        _btnProperties.Click += (_, _) => ShowPropertiesMenu(_btnProperties);
+        _btnProperties.Click += (_, _) => ShowPropertiesDialog();
         _btnRefresh.Click += (_, _) => RefreshSheet();
         _btnClose.Click += (_, _) => Close();
         var barBorder = new Border
