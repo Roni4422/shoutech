@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3cc0e859ba2270d463b24e74f2051e18eaed2155",
+  "generated_from_commit": "983ee60c76de00acb5d579fb195ec59ad75c6829",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -935,10 +935,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 106219,
-      "lines": 2081,
-      "sha256": "f2573e40be3418e728e3986276592db16c626b99006bafffe787d10860e56c56",
-      "git_blob": "83c1972fbf6882ed71a337e2503e90b5237bdec1",
+      "bytes": 106380,
+      "lines": 2085,
+      "sha256": "c079bb72cbf57111fe132a6c96f264776c311104aeb0e54657eb5745ce4e02c3",
+      "git_blob": "8a0c2f361bd24cda8dca9d0fa50482067d2b38f3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -1565,10 +1565,10 @@
     },
     {
       "path": "app/SvcApp/XlsxWrt.cs",
-      "bytes": 13842,
-      "lines": 293,
-      "sha256": "a7cb42d89517cdee41f7dfbcb73793ff1930d33e5f0b07d60a5ddc738ca2e56f",
-      "git_blob": "a9ed9cb36865b64f2dff162316bd8d5d4fb608eb",
+      "bytes": 14674,
+      "lines": 303,
+      "sha256": "d48a9c10eac684bfb9f85106fece1431297250ed237170f6cb0d0ff221ee3cc8",
+      "git_blob": "97b122e4ef7f7d90c09fc0cabb968a6e5ce92682",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Dependency-free XLSX writer (Open Packaging Conventions, inline strings). Produces a professional worksheet: frozen styled header row, zebra striping, column widths, auto filter, RTL sheet view when requested. No third-party packages requir"
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "1c291178785d9b84ab292b3bbd63e946b4ea45c99ac96d92d3fdddc6ba0a2a2c",
-      "git_blob": "01d94fa17a1f89e24b0b530e516b4bb4f62dd891",
+      "sha256": "3bac495841dd865ac1312f3a4df89470e439ffe5db9a43bc5d25f9213a554039",
+      "git_blob": "24d39b1f5eca4ad87cae9263ee05d006f1539122",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "994d832a55c52718df5b320754147f0836fc939ff7dc50135381a80ceb353d79",
-      "git_blob": "78f5eb0708260fb367ab00fed1df31be0a4318eb",
+      "sha256": "c0afe2ad0512e3127f04d5b4b7482aee76cf38fdf12b1062eed6005caaf867e4",
+      "git_blob": "7a68e52eeb4754dc436dda9bf9bffed00765564b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "9ad1e7a75ce5c2617fea97808a539a084ea1483041e4311a46ce90a91f7cdd02",
-      "git_blob": "20091dfd9bd4be625afa4919bd965fb6780e9ba2",
+      "sha256": "4178a22089619c68ba1e5937a240a449ca92bd7598f226fafa1656487ca6493a",
+      "git_blob": "3c7082b7f66047ad30529e43f768e933964a0fcf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442029,
       "lines": 14315,
-      "sha256": "c1a8c853743105ba15d00cbee4dd97e9f807dfabc496a1e296c86305f291cedd",
-      "git_blob": "40c9c80846285a6ae3d2e1807864c9478f3144b9",
+      "sha256": "e8dfe65bbd3346694f5795096a949010f0040cee539af5712784fd5c87742433",
+      "git_blob": "7d1fe7b7f2d572d09b6c5c6a1b94cb5fd97e0acb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8315,10 +8315,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 24494,
-      "lines": 460,
-      "sha256": "705f383f5fcda9224e2363634d7e9f09bd9bf87e5e10e308e6d78bf3ef5a9c80",
-      "git_blob": "e59dff81666ec6f7bbc39dba4bd843523b2148f7",
+      "bytes": 25103,
+      "lines": 471,
+      "sha256": "c332eb70eba28456db6c67ed0c783de19c30c6ea8229a8450cfbff7b1f65c5c8",
+      "git_blob": "cf42699676a1b1e56a2578be382659b6656e90cb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
