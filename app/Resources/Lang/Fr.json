@@ -6628,5 +6628,6 @@
   "PosLookup.Title": "Factures de vente POS",
   "PosLookup.InvoiceNumber": "Numéro de facture",
   "PosLookup.SearchTip": "Rechercher les factures POS par numéro",
-  "PosLookup.SelectInvoice": "Sélectionnez d’abord une facture."
+  "PosLookup.SelectInvoice": "Sélectionnez d’abord une facture.",
+  "PosLookup.PostedReadOnly": "Les factures POS validées sont protégées. Utilisez le processus autorisé de correction ou d’extourne."
 }
