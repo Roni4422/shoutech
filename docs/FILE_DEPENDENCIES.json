@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "df3465cf4b25144ab55a3f1c924166c769b5bbfd",
+  "generated_from_commit": "d11b13bdacda4ebcb3c231ef0e9de7c454f33e8b",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2565,10 +2565,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 104182,
-      "lines": 2184,
-      "sha256": "95f2274d27827807feb0e907c148b8a4b7ea1b511f86b2faf6f07012bbb4d852",
-      "git_blob": "88585f656a2ca7a954b3834fda86fbfe5a198c89",
+      "bytes": 103585,
+      "lines": 2175,
+      "sha256": "f145fd9f6dcb28271e9305024cec9f17991fa3ce411885756b5ef418016f6067",
+      "git_blob": "c4aa00d9a248eced111e89f4e46db2340e936c40",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "7091d4113233729780d2138b50c39124aa91d1d85e70542ceb1a2f312116b102",
-      "git_blob": "b94bf5b885c84ac1f91e89f8666bd92164abd783",
+      "sha256": "754c04a75aa7dac132c8f5d791956713464ba4309b5c415e92d4447d3293aa77",
+      "git_blob": "4120a55b52d7dfc3c2459471794b30bf4810f9dd",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "135a5f5daa75eab5c2199e5b8cd2ea8bef6b57a14ce98e153e56e83232d3cf45",
-      "git_blob": "e49f04dda5d809b61f64aafdcbf7ab4ff6e4ec34",
+      "sha256": "c49cf5322a304395ed582b0090d2e5090a59401c489aea46a9941a3671cd3604",
+      "git_blob": "1d1c9f8685dd9c2bd0bd7dee81cefa0c9651fdba",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "fedd4c636b2fcf85b8f6f8aa3df99cd7b057a29913f3e05d9672504b6af18829",
-      "git_blob": "7002a3be10b363b779f67bfd3f5bcc6abe55d232",
+      "sha256": "7f846fb555be93cca7f3b9e4ddf35850ae190f1808920b72354cbf61448094e1",
+      "git_blob": "6e97066d49d83690d057d620e735ebb7d3280b74",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442081,
       "lines": 14317,
-      "sha256": "987445bd57aefe02176fff94f3d18cbf1247026a58268e87db5b077327a7a8d3",
-      "git_blob": "61f0d867147329b03a06c68fbd0531e63cf1d0e7",
+      "sha256": "1ddc9efbea2bb5ae1a377a90e2454bfa1b700c057a6bdafa3290f47b86bfe049",
+      "git_blob": "c9d4c289a0ab2db8c613a15bbadca5fba57effbf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8315,10 +8315,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 24340,
+      "bytes": 24193,
       "lines": 453,
-      "sha256": "f3a0ea4689260e5a516f2f802979c3595b6ce34c81156ecdc8b68f0ff26979a0",
-      "git_blob": "4aa3066c2016ce683ac90b0a89c87a746e21e9a3",
+      "sha256": "685242d847819fc26da609199893674d8cb6f9acddd585fcc3fb65e71af96e84",
+      "git_blob": "42c7ae80d61a092706d3fc7aa11fe223f3dd0543",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
