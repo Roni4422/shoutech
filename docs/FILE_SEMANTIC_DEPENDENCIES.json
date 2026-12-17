@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "51d671398344812c2b711638f9cb609dd95bf2ad",
+  "generated_from_commit": "463cdb1e9a6abc6dbc31215513104628e863188a",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 525,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 616167,
+    "resolved_symbol_nodes": 616171,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2309,7 +2309,6 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/Localization.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/VisuId.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs",
@@ -6902,7 +6901,6 @@
     ],
     "app/SvcApp/MatGroupRepo.cs": [
       "app/Views/BcdGenWin.cs",
-      "app/Views/MatCard.xaml.cs",
       "app/Views/MtGrW.xaml.cs",
       "tests/Kern.Tests/MtCdTt.cs"
     ],
