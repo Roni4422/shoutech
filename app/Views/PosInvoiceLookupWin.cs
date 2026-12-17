@@ -52,8 +52,9 @@ public sealed class PosInvoiceLookupWin : BaseWin
     private void BuildUi()
     {
         var root = new DockPanel { Margin = new Thickness(8) };
-        DockPanel.SetDock(F2Ui.StatusBar(_status), Dock.Bottom);
-        root.Children.Add(F2Ui.StatusBar(_status));
+        var statusBar = F2Ui.StatusBar(_status);
+        DockPanel.SetDock(statusBar, Dock.Bottom);
+        root.Children.Add(statusBar);
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
         FlowAlign.End(actions);
