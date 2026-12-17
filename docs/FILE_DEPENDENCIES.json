@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "b9c757fd19df283c273ffe9253b5e03cd4d45518",
+  "generated_from_commit": "a1f7bee1c9a152f101381e81b5bb52052c15bcab",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -55,10 +55,10 @@
     },
     {
       "path": ".github/workflows/windows-ci.yml",
-      "bytes": 7474,
-      "lines": 159,
-      "sha256": "ef47a61a891565b0ffc78eff81b9353c497189254ad8a4d3fcd4c53ec4bc4f4c",
-      "git_blob": "c887caab3d727abd66ec329f042c3d3ec4844335",
+      "bytes": 7790,
+      "lines": 165,
+      "sha256": "0c1812ca5c77566026be334dec9a770c03120d0e6f936cf1a0d2a029cfb2567d",
+      "git_blob": "3405178d763951cf1d79ef8b4356db45293889d3",
       "role": "Automation workflow or YAML configuration",
       "area": "CI workflows and repository automation",
       "description": "Automation workflow or YAML configuration"
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 374252,
-      "lines": 6743,
-      "sha256": "facaac165e82e1881e018016f84557fdfa4a9c5b086232cf3c3bd6447d7adecc",
-      "git_blob": "77dc1a0b2dc01e31b835cccfe516a51b67c7d18d",
+      "bytes": 375391,
+      "lines": 6758,
+      "sha256": "6b0233cde33e0ede2baa2df4dcb3945a1bee7389a3748cbea2a01ae33008ae4b",
+      "git_blob": "5f4b82c14e152e979d3e4b7712acd1a25e420b63",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 280530,
-      "lines": 6601,
-      "sha256": "5bed272733c868d0c04c8eead79a12c774ba3377e07dc62ba26ba516ad5614f5",
-      "git_blob": "ee0c4efe79d323b43718adcacfd0d859db1324b8",
+      "bytes": 281415,
+      "lines": 6616,
+      "sha256": "ff44c965371ba133ab1715de9168ec16e19aafaf17321f5be8217cb45a862921",
+      "git_blob": "2b9cbee216b13f3b4b18eb6a50a30ea542b7c140",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 311979,
-      "lines": 6613,
-      "sha256": "a5522665ca197dfd3f5811d084c6cd2f45405dcef0d72fdd3eb053742eb5a8ab",
-      "git_blob": "674f9ff3e760e6eb5199b8ccf7141425e9207bf4",
+      "bytes": 313004,
+      "lines": 6628,
+      "sha256": "1007b188228bce8d36344af8d2afd66bcb715bff2b8adaad5e5666ae00d27052",
+      "git_blob": "01903a25bd942cc80780a5060ae9e6d5135238ad",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 293969,
-      "lines": 6613,
-      "sha256": "9e16627425095e126d6b610a662fb3583765d306f0dce1ab24c622bc57e64e66",
-      "git_blob": "9cf63b660b1473805dca16f4b8d1d17e0a265dc5",
+      "bytes": 294979,
+      "lines": 6628,
+      "sha256": "cee9596bac7e5d4dcefaba446dab359e0c43d7338d098ad0dc18b8db0ae960e9",
+      "git_blob": "edf4c9328d9fd2885c71a56e0af087df5059f64d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/InfoSvc.cs",
-      "bytes": 51012,
-      "lines": 1055,
-      "sha256": "ac0b5dc558025e8ec5423f8bddbd9c2d7e16e2d9cbcf3f1ab703be7795b24ac0",
-      "git_blob": "ab042c105fad033fa640d2271c766d5fbafeab16",
+      "bytes": 54473,
+      "lines": 1110,
+      "sha256": "a447c07ead31a4d840d6968dc3db0b9ae2451dff2af296eccb87e0789caeaec0",
+      "git_blob": "02af56b149cca8e18991b789f631535ecf8e75cf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Entity kinds the global Information Window can describe."
@@ -2105,10 +2105,10 @@
     },
     {
       "path": "app/Views/ComWin.xaml.cs",
-      "bytes": 63069,
-      "lines": 1400,
-      "sha256": "df4573bdb71068d86ea1a651d1b5b832334009d402e650cd047e641b61b4a957",
-      "git_blob": "ccda8f2ef3a22a4a5ca60b24cbe01fcf5e6bf9cf",
+      "bytes": 63179,
+      "lines": 1402,
+      "sha256": "2162758e58ee3d8a9f1218697b0be6edc1b683816874d66a1302d79e599aa7a4",
+      "git_blob": "de7531083a9850f9d964211cfc1dead074f10f23",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The mode this window was opened in (Step 11 router identity: Startup company picker vs Management — the two are different surfaces and must never reactivate each other)."
@@ -2475,10 +2475,10 @@
     },
     {
       "path": "app/Views/InfoWin.cs",
-      "bytes": 14724,
-      "lines": 373,
-      "sha256": "eb3e4d86356a484a535c2256ef4d3063a7cc6ffb21c438f9e0a8523ad6f099cd",
-      "git_blob": "700224a706fcaf24ac916f4d8a11ada084e38c79",
+      "bytes": 21436,
+      "lines": 541,
+      "sha256": "b377479e4e8871bf245c993b8d25f23a2b24793509ffb5f5f6555aa2187efdab",
+      "git_blob": "30fb1406af1ee73f7a02ea6a59d1dffc5190a367",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "The global Information Window (INFO_WINDOW_STUDY): one modeless singleton that shows the property sheet of whatever entity the user has selected anywhere in the program. Opened with F9 from any BaseWin window (the host publishes its selecti"
@@ -2765,10 +2765,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 103816,
-      "lines": 2704,
-      "sha256": "9c2e2de8d6c761e495e24398e6b4a5d8c03d8bf1c7608ac70c431943a46b1baf",
-      "git_blob": "976d8625cd93c6cb86eee0e2d684c10edb51d311",
+      "bytes": 103876,
+      "lines": 2705,
+      "sha256": "00d6237074f1db5d42d98cd99407ab91b1bc34102082c1e633e8b309f8f46763",
+      "git_blob": "94fd256d241fe22648bdbc33800d428b5ec49262",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -4447,8 +4447,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 749581,
       "lines": 17497,
-      "sha256": "69f465689999e17c786ae18cbc5a890810cc77c4f3b5b2f8fab9123af87f81ca",
-      "git_blob": "1b4f0e156cff9e360c0582c7676a5db1f3d4ddd4",
+      "sha256": "b95ae03b9bea5574589bdfc501cf509648050149acbf943617223c8aea9ba6ad",
+      "git_blob": "8d1fdd4e8100b5de88bc0722a7301b76b28934db",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "c14b7ae6567de1651801d10da542075c672da4a1906dfe2870307ce46a9ee144",
-      "git_blob": "0694ef4678c66dfa6ede0c104d375cba7e101682",
+      "sha256": "546fd8f06f0977634176f381e2de00c3aaf871022c1c2a514a072014fbbddc32",
+      "git_blob": "6b72a4ea7bc6e8384540e40386e93f7b1df9624d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 256572,
       "lines": 1005,
-      "sha256": "905ab2eeb6dda12a94ad5ce12837f54e6eef145c27e98f918ee00a134be1ae9d",
-      "git_blob": "08d80e6f3775f2b545b95c2f42dbc01181a9fc30",
+      "sha256": "54f32bd0f0cfd0eeb2b123a4ba3e7d580461c59800e3bc06309309404c9582b7",
+      "git_blob": "5e971f05e80340c695eca5e5832d1549a920d8d4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 406632,
       "lines": 13214,
-      "sha256": "7dbe4d1a7a6ebc9b2e412c5a11064ea7be19f0f4e8f93921b58817ceace2fbfe",
-      "git_blob": "9df56dc2120f0e88f7f385df10731932ebda86c6",
+      "sha256": "f17693810c042d0b2be8cf611281db2c9ad8d98038bbde968ce1550dfa1c599b",
+      "git_blob": "ab3a81752c06973254f2b251c938f112c0613196",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8395,10 +8395,10 @@
     },
     {
       "path": "tools/Info/Program.cs",
-      "bytes": 16990,
-      "lines": 224,
-      "sha256": "e2c3430c4700b6b75bb6ac3e02bf886cfbbe2ff07d87e90d6e7d13252ad3e624",
-      "git_blob": "eba3cb23bf8bb2bf5ab1db652fc29e8ab2cb90d4",
+      "bytes": 18310,
+      "lines": 241,
+      "sha256": "3ebfbcd07cd726715f8be609fd62f86acc8736c19459220ef8b51c04896bad3a",
+      "git_blob": "c03c007770ed1100fbf99140913e26fe92561c4c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8945,6 +8945,7 @@
       "tools/erridx.py",
       "tools/FinT/FinHarness.csproj",
       "tools/gen_index.py",
+      "tools/Info/InfoHarness.csproj",
       "tools/main_dashboard_audit.py",
       "tools/Period/PeriodHarness.csproj",
       "tools/ribbon_census.py",
@@ -17124,6 +17125,7 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tools/Info/InfoHarness.csproj": [
+      ".github/workflows/windows-ci.yml",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
