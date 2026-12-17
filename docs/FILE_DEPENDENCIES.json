@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a379eec6abc188c8dad7632e6305a438ce926688",
+  "generated_from_commit": "e157787507ad1b68ee497407a81196311f9cdba4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2667,8 +2667,8 @@
       "path": "app/Views/MtGrW.xaml",
       "bytes": 12621,
       "lines": 142,
-      "sha256": "3d5e669ef1e93ca4f2518deb8cf46c20a5b5f99241baab1056b9736871aebc24",
-      "git_blob": "f042793cb134bd078eedea52788a8f68682efaa6",
+      "sha256": "29069ecbe1bda3e816614e63799310c3ccebfbb5b45aa05783198494720b4c58",
+      "git_blob": "7a1111c6cbfcf69692fbdb502b615e86180632de",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatGroupWin"
@@ -4677,8 +4677,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 812889,
       "lines": 18829,
-      "sha256": "4f0c71e9d550ced9e39866ecdd7f78b6621d038b2f6024365e7991a7e14610af",
-      "git_blob": "3516f8afadc97812286c124b8da6727c13f63702",
+      "sha256": "7b1368eed568752d9087a5b16319a188921b6d674f18a4d7dc6375c0feab0627",
+      "git_blob": "09d7906c24141628e05451ef3c2573e47529ee8b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 281425,
       "lines": 1079,
-      "sha256": "f342b589379bbbbd1025ed2d4938da9669bbc7a93a5b96d09c540533d5a5c3b8",
-      "git_blob": "4615a8e8ecfbd35899c16978f3becf2aba37a315",
+      "sha256": "6e9c4965354a6424a3bd0af5d956a1256983c38460374ca6d5607b841ea2878a",
+      "git_blob": "ec6f98d8532865e135cb5b01b005f6a669e6c5c2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -8305,10 +8305,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 5701,
-      "lines": 123,
-      "sha256": "64d8a53fc564d7c18f2640e4ab26ffabfe3315f8b4ebd2b3cf4ce298631bbb49",
-      "git_blob": "d884158f23eeffbd0aad1ae8673ee40531061be8",
+      "bytes": 6369,
+      "lines": 139,
+      "sha256": "e2e7f334488af8ab160661df84d9ea279ef3e41e40e32c54dc207f9ccd354c25",
+      "git_blob": "55b54c7d52bd788b746c7c347934c7017649eeeb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -8715,10 +8715,10 @@
     },
     {
       "path": "tests/Kern.Tests/WpfTmpT.cs",
-      "bytes": 3929,
+      "bytes": 3923,
       "lines": 84,
-      "sha256": "d7507e01af241da918fcb540c3bf352e7f1f70a26378dd4945f0413481766188",
-      "git_blob": "dd053dad358fa86f7fba9d5ac367821f2bafb2b6",
+      "sha256": "769cb72e02a9d0dc98876d02342a24b84e211e14dc89617e29598d97786b257f",
+      "git_blob": "3ba4e41be3caf912a9f73b977e35f3c4a1028740",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "WPF temp-project guard (owner report, 2026-12-16): markup compilation generates ShouTech.ERP_&lt;hash&gt;_wpftmp.csproj beside the real root project; a leftover from an interrupted/failed build made a bare `dotnet run` in PowerShell fail wi"
