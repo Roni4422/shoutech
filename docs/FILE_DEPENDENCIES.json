@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d8124b78c5520d771b6d1f078707ccbb0be69d51",
+  "generated_from_commit": "0cd4f45f91855d12e7d0062edbeb39f40a2c38b8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1615,10 +1615,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 235254,
-      "lines": 4615,
-      "sha256": "8bdd654f9f29f6786bf4926ab250bf4fd4c21be46a176418f332ee30083aea31",
-      "git_blob": "39c67d0b43768b3c65e8525a7579e9cb60b2d4b7",
+      "bytes": 235374,
+      "lines": 4617,
+      "sha256": "99f7f1dbab2d8f999deabff73b4370e8276b8fac6e633d7c923fa1d03e020f14",
+      "git_blob": "45c0d9735985a4fef4c200b042530fec0f060bec",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -3415,10 +3415,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 107251,
-      "lines": 2381,
-      "sha256": "7fa4b19d1852ccf18844b48fd2635f341166a8332c6d50a710c8b210b2bb2023",
-      "git_blob": "4b7c977dcbb37a1e5d1673d8e140705ab61aa5d0",
+      "bytes": 107434,
+      "lines": 2384,
+      "sha256": "6af6c39e4f082eeecb019d3f8859d1179578408e530a9f3d41698fab651b9676",
+      "git_blob": "0734ed20e8ab66b118769c2a3f8b56dcc04f755b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "b2d3e70a6299b28a35aa3a18d0d7d1e896e70b726d1795cd0d6d0bcf6eadc4ee",
-      "git_blob": "64ff9dff1e352583f69737a756544b42fa36f1b9",
+      "sha256": "26c694b357de274ae06e52a2c7abee2dde790ebb22a9fc75b9259c6c1d58dfd7",
+      "git_blob": "11e8ab07470d191720ad4a1e11304e9909eedff9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "e0df372d45920bbc4ff34b1187b0e98b07714b6bd12807959fe958821dcc930b",
-      "git_blob": "0e1cbd2935b35ba8883dcc04d63bff46192afaca",
+      "sha256": "8f5016d45552e0c42cc2890dd9c56c05ed77db88ed400e7cda7f4b2ceb389bb9",
+      "git_blob": "a03ebf10e066c7611aefa3d500831a2487a7877b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "bf4c2dead28c410a6a728b423d6bbe4b6363e9dea15eb1ce725095358447ee6f",
-      "git_blob": "bb5ee291c9e78cd01cbbc69c4048088d9a74f08c",
+      "sha256": "7bbbcda985ebca0dd5e467cda211b727e0331885186e0304dc2accc5439b0e06",
+      "git_blob": "da3f5298bd2fdc707fc74bec26da50810d01790d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442029,
       "lines": 14315,
-      "sha256": "7c1b9dfc9de1dba1940f2d9cb7c857ccb27e3edb6e204bffbb367c0796235181",
-      "git_blob": "7c4d5bb8a5542cf49fd6ceb3468b88a20c8df55b",
+      "sha256": "fa4d2e9c2b8ad1533e6e62b5d23a6a83703ce9fc3b368526c857ae3e5db073e5",
+      "git_blob": "e49fb03e4042a9602be1f1880a9078e3ae52fba5",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9035,10 +9035,10 @@
     },
     {
       "path": "tools/audit_new_look.py",
-      "bytes": 12791,
+      "bytes": 12803,
       "lines": 285,
-      "sha256": "ff45aa28b36c5d5f2e6d746fe2a51afb128b7797606249eedc5529901582f408",
-      "git_blob": "1e034ff40bea655f080f0f0e906bab52d2bed2c8",
+      "sha256": "30bcf690aa954d742d110afde5758b51fb1cd2b4cb5f8aa61acd9c4a9885b4aa",
+      "git_blob": "5cfe631c02a200e1a76097794e7514e61dce21a9",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
