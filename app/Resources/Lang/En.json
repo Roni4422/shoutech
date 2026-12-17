@@ -6617,5 +6617,8 @@
   "PosLookup.InvoiceNumber": "Invoice number",
   "PosLookup.SearchTip": "Search POS invoices by invoice number",
   "PosLookup.SelectInvoice": "Select an invoice first.",
-  "PosLookup.PostedReadOnly": "Posted POS invoices are protected. Use the authorized correction or reversal workflow."
+  "PosLookup.PostedReadOnly": "Posted POS invoices are protected. Use the authorized correction or reversal workflow.",
+  "POS.TenderAmount": "Amount to apply",
+  "POS.TenderExceedsRemaining": "This payment exceeds the remaining invoice balance.",
+  "POS.OnAccountNeedsCustomer": "Select a customer before applying an on-account payment."
 }
