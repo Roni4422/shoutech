@@ -21,7 +21,7 @@ group selection must never change a material's category.
 
 - **Group discount:** a percentage discount on qualifying material lines.
 - **Group gift:** a free material, which may be different from the purchased material. The qualifying line quantity must reach the minimum quantity; every complete multiple of that quantity earns the configured gift quantity. For example, buy 5 from the group and receive 1 gift; buy 10 and receive 2.
-- Optional customer code, start/end dates, priority, and active state.
+- Optional customer code, mandatory start/end date-times (to the second), priority, and active state. The start is inclusive and the end is exclusive: at the configured end second the offer is no longer eligible.
 - Quantity slabs are represented as separate rules for the same group. Use the same priority for tiers in one campaign; the engine selects the highest eligible minimum quantity first. For example, create 5 units / 5% and 10 units / 10% at the same priority. The current threshold is evaluated per material line, not by adding quantities across different materials in the group.
 
 Rules are disabled by default. The manager can enable or disable a saved rule without deleting its configuration. The repository enforces the dedicated `SALES.PROMOTION.MANAGE` permission on writes and records denial through the central permission service.
@@ -38,7 +38,7 @@ Rules are disabled by default. The manager can enable or disable a saved rule wi
 
 ## Data and migration
 
-Migration `159_group_promotions.sql` creates `itm_grp_promo_rule` in both provider bundles. SQLite and PostgreSQL use matching columns and indexes; dates are stored as ISO `yyyy-MM-dd` text to keep provider behavior consistent. The migration also registers the dedicated permission. The active bundle and checksum manifest remain append-only.
+Migration `165_group_promotion_exact_time.sql` creates `itm_grp_promo_rule` in both provider bundles and copies legacy rows from `group_promotion_rules`. SQLite and PostgreSQL use matching columns and indexes; validity values are stored as ISO `yyyy-MM-ddTHH:mm:ss` text for provider-independent lexical comparison. Migration 159's legacy table remains intact for upgrade safety. The migration also registers the dedicated permission. The active bundle and checksum manifest remain append-only.
 
 ## Competitive workflow review
 
@@ -52,7 +52,7 @@ These references are design benchmarks, not claims of feature parity. ShouTech k
 
 ## Deliberate first release boundaries
 
-The editor currently supports percentage discounts and per-line quantity thresholds. Multiple rows at the same priority provide quantity tiers. It does not yet expose fixed-amount discounts, fixed selling prices, transaction-value thresholds, cross-item mixed quantities, subgroup inclusion, bill-type restrictions, coupon codes, multi-item campaigns, contract/budget offers, or cumulative purchase campaigns. The current quantity threshold is evaluated in the entered invoice-line unit; an explicit offer-unit conversion control remains a required follow-up before using one threshold across mixed units. Those require a transaction-level promotion evaluator and explicit concurrency policy; they should not be approximated by silently stacking line rules.
+The editor currently supports percentage discounts and per-line quantity thresholds. Both validity date and time are mandatory; a new rule defaults to enabled, but its actual eligibility is still bounded by its start and exclusive end timestamp. Multiple rows at the same priority provide quantity tiers. It does not yet expose fixed-amount discounts, fixed selling prices, transaction-value thresholds, cross-item mixed quantities, subgroup inclusion, bill-type restrictions, coupon codes, multi-item campaigns, contract/budget offers, or cumulative purchase campaigns. The current quantity threshold is evaluated in the entered invoice-line unit; an explicit offer-unit conversion control remains a required follow-up before using one threshold across mixed units. Those require a transaction-level promotion evaluator and explicit concurrency policy; they should not be approximated by silently stacking line rules.
 
 ## Reference patterns
 
