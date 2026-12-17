@@ -55,3 +55,21 @@ Do not call this requirement complete until:
 5. Offline operation, clock rollback/forward, daylight-saving/time-zone changes, forced kill, power-loss simulation, duplicate sync, and multi-company switching tests pass.
 6. Coverage tests prove that each supported mutation emits exactly the required event and that rollback removes both mutation and its transactional audit event.
 7. Build and full test suite pass on Windows for the current v3 head.
+
+## 7. Historical operation context in the main status bar
+- The main status bar already shows the active company, signed-in user, database, and the live current date/time. Preserve those identity fields and the existing shell layout.
+- When the user opens or navigates to a historical business operation/document, show that selected operation's recorded occurrence date and time in the date/time area of the status bar, beside the company and user identity fields.
+- The displayed historical timestamp must come from the immutable audit/event timestamp for the selected operation, not from the document's editable business date and not from the workstation's current clock.
+- Make the mode unambiguous: distinguish the selected operation's timestamp from the live clock (for example, a localized “Operation time” label or equivalent accessible tooltip). When no historical operation is selected, restore the live clock.
+- When the user changes the selected record, navigates to another operation, closes the historical window, or returns to the dashboard, refresh the status bar context immediately and safely. Multiple open windows must not overwrite one another unpredictably: the active/foreground operation window determines the displayed historical context.
+- If a record has no trustworthy event timestamp (legacy/imported data), show an explicit unavailable/legacy indication; never substitute the current time or silently treat a business date as an event timestamp.
+- Format the timestamp using the active company time zone and current UI language/date-time preferences, while retaining the stored UTC instant unchanged.
+- The status-bar historical context is a display feature only; it must not change the record, audit trail, or current system-time anchor.
+
+## 8. Verification gates for status-bar behavior
+1. Verify the live clock remains visible when no historical operation is active.
+2. Verify opening an older document shows its immutable event timestamp, even when its business date was backdated.
+3. Verify moving between records and switching active windows updates the timestamp to the active record only.
+4. Verify closing the historical window restores the live clock.
+5. Verify company switching, language/direction changes, and company time-zone changes re-render the same UTC instant correctly without mutating it.
+6. Verify legacy records without event timestamps never display a fabricated timestamp.
