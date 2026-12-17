@@ -1,9 +1,15 @@
 {
-    "Status": {
-    "CurrentTime": "الوقت الحالي",
-    "OperationTime": "وقت العملية"
+  "Status": {
+    "Ready": "جاهز",
+    "Connected": "متصل",
+    "Disconnected": "غير متصل",
+    "Processing": "جاري المعالجة...",
+    "Completed": "مكتمل",
+    "Cancelled": "ملغي",
+    "Pending": "معلق",
+    "InProgress": "قيد التنفيذ"
   },
-"Pricing": {
+  "Pricing": {
     "Resolved": "السعر {0} من {1}",
     "OverrideConfirm": "الترحيل على أي حال بتجاوز سعري؟ سيتم تسجيل التجاوز."
   },
@@ -1311,16 +1317,6 @@
     "ThemeLight": "الوضع النهاري",
     "ToggleTheme": "تبديل المظهر",
     "WindowFallback": "نافذة"
-  },
-  "Status": {
-    "Ready": "جاهز",
-    "Connected": "متصل",
-    "Disconnected": "غير متصل",
-    "Processing": "جاري المعالجة...",
-    "Completed": "مكتمل",
-    "Cancelled": "ملغي",
-    "Pending": "معلق",
-    "InProgress": "قيد التنفيذ"
   },
   "Buttons": {
     "Save": "حفظ",
@@ -6754,5 +6750,13 @@
   "FinStmt.OpenToolTip": "تصنيف حساب الترحيل في القوائم المالية والتدفقات النقدية والإقفال",
   "FinStmt.SelectPostingAccount": "اختر حساباً قابلاً للترحيل قبل فتح التصنيف المالي.",
   "Accounts.ClassifiedTrialBalance": "ميزان المراجعة المصنف",
-  "FinancialStatements.Purchases": "صافي المشتريات"
+  "FinancialStatements.Purchases": "صافي المشتريات",
+  "POS.PrintBarcode": "طباعة باركود",
+  "POS.OpenDrawer": "فتح درج النقد",
+  "POS.SelectCustomer": "اختيار عميل",
+  "POS.BrowseInvoices": "استعراض فواتير POS",
+  "PosLookup.Title": "فواتير مبيعات نقاط البيع",
+  "PosLookup.InvoiceNumber": "رقم الفاتورة",
+  "PosLookup.SearchTip": "ابحث عن فواتير نقاط البيع برقم الفاتورة",
+  "PosLookup.SelectInvoice": "اختر فاتورة أولاً."
 }
