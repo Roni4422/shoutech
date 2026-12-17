@@ -186,7 +186,7 @@ public class ReportAuditFixTests
                 (allocation_id, company_id, party_kind, party_id, payment_ledger_id,
                  doc_table, doc_id, doc_no, amount, allocated_by, source_kind, allocated_at)
             VALUES ('{Guid.NewGuid():D}', '{Company}', 'S', 8, {advanceLedgerId},
-                    'PURCHASES', 1, 'PUR-1', 400, 'test', 'ADVANCE', '2026-06-02 10:00:00');
+                    'PURCHASE', 1, 'PUR-1', 400, 'test', 'ADVANCE', '2026-06-02 10:00:00');
             """);
         // GL: invoices Cr 2201 500 / Cr 2209 300; advance Dr 1216 1000;
         // allocation Dr 2201 / Cr 1216 400; refund Cr 1216 100.

@@ -531,18 +531,23 @@ public class HrPayrollTests
         };
         await repo.CreateLoanAsync(Company, loan, Actor);
 
-        // March draft plans the full 1000 recovery.
-        var march = await repo.GenerateRunAsync(Company, 2026, 3, Actor);
-        Assert.Equal(2100m, march.Payslips.Single().NetPay);
-
-        // The employee then leaves: the final settlement collects the
-        // same loan in full and settles it.
+        // The final settlement is drafted FIRST (it collects the loan
+        // in full). Settlement creation rightly refuses while a draft
+        // payroll run already plans recoveries for the employee, so
+        // the stale-draft race this guards is the reverse order: a
+        // payroll draft generated after the settlement was drafted.
         var settlement = await repo.CreateSettlementAsync(Company, new HrFinalSettlement
         {
             EmployeeId = employee.Id, TerminationDate = "2026-03-15",
             TerminationReason = "Resigned", EosFactorPercent = 100m
         }, Actor);
         Assert.Equal(1000m, settlement.LoanDeductions);
+
+        // March draft then plans the full 1000 recovery again.
+        var march = await repo.GenerateRunAsync(Company, 2026, 3, Actor);
+        Assert.Equal(2100m, march.Payslips.Single().NetPay);
+
+        // Posting the settlement collects the loan and settles it.
         await repo.PostSettlementAsync(Company, settlement.Id, Actor);
         Assert.Equal(HrLoanStatuses.Settled, Assert.Single(await repo.GetLoansAsync(Company)).Status);
 
