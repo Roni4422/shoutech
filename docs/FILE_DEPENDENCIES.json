@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d69e27de83757827d3753bf2984380d6ee01363a",
+  "generated_from_commit": "9b30b1baa1a21c70543131b3b03259c02ce17311",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2865,10 +2865,10 @@
     },
     {
       "path": "app/Views/PosInvoiceLookupWin.cs",
-      "bytes": 16043,
+      "bytes": 16050,
       "lines": 373,
-      "sha256": "339d3bc0c9d715bd38b2f57a674d3194ed9bc54335dcb184c3ec2d1f586e0a6e",
-      "git_blob": "cae1bbd478c7845aa787f7af8c2f28b9b0ad3d1a",
+      "sha256": "cd17d73049619d092fd8b70de0f29f3661b3611b7025f56ed35bdc00dc45e9bf",
+      "git_blob": "f8eb1a189567509a3ceea95f253c6705c7084897",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Compact POS receipt lookup. It is intentionally limited to POS sales created today or yesterday and exposes view, print, and close only."
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 750512,
       "lines": 17517,
-      "sha256": "48ba3df3a1c9e462a5843ef47752344d4a8058d357680b47f246868cbdbd4f65",
-      "git_blob": "d713dcde5cbf1e1d211c080dc8b33420dfed2c4b",
+      "sha256": "a9b7f1d762a5d0d4f4196eeda1bdf3aaad8a5f83cf52a39913ad31e98f920874",
+      "git_blob": "2402e8fb9e008693ddafab6d77dff118e7454fc9",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "d246418bc75665afc105d1e5e6d258874b692c4c89de42c3bb7643f19c28ee40",
-      "git_blob": "9b401602b98b460587dc378e009094e5040b7dbd",
+      "sha256": "7b0a2c5869585b98db02c9cb7d2d91d49d921cdd4736cda78fb007cebe5e125f",
+      "git_blob": "1e77c93e4647ab6575a20a1057a238ced39d1ff6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 256871,
       "lines": 1006,
-      "sha256": "38c8b5eda732a4ae393f0d56d82ebe1d00fb5d34244d63682b137212da710d33",
-      "git_blob": "00e15a5084277d47ff568045c26e6674ba49749b",
+      "sha256": "9a23a06c307445d4ae7779a26f0e978d09ff4ff92ad93e00d9b749a0c195e882",
+      "git_blob": "2bee98ce9765765d7e5093c943965d87dd894f42",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 408058,
       "lines": 13254,
-      "sha256": "1925194ae8747767ce548ae4e25cb7b221c86cf33a96420da4dff899f1f5e03b",
-      "git_blob": "1c81dc2555061a03164ac7a5d567aef45ff7ccbb",
+      "sha256": "5e8a89ef470c50350cbae60fa01afe86bcb0dc9523d9f1e5f1170837846f8e91",
+      "git_blob": "8f70ec6e11e0c16b019eeb646ff56a5b1d55dda2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
