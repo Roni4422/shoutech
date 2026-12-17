@@ -341,8 +341,8 @@ public sealed class InfoWin : BaseWin
                 if (items.TryGetValue(key, out var item))
                     list.Items.Add(item);
             foreach (var key in InfoSvc.PropertyKeys(kind))
-                if (!defaults.Contains(key) && items.TryGetValue(key, out var item))
-                    list.Items.Add(item);
+                if (!defaults.Contains(key) && items.TryGetValue(key, out var remainingItem))
+                    list.Items.Add(remainingItem);
         });
         AddAction(L("InfoWin.ClearAll", "Clear all"), () =>
         {
