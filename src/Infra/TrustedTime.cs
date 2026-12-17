@@ -42,6 +42,7 @@ public sealed class TrustedTimeService
     private readonly TimeProvider _timeProvider;
     private readonly Func<CancellationToken, Task<IReadOnlyList<TrustedTimeSample>>> _sampleProvider;
     private readonly object _gate = new();
+    private Timer? _refreshTimer;
     private DateTimeOffset? _anchorUtc;
     private long _anchorTimestamp;
     private TrustedTimeState _state = TrustedTimeState.Unavailable;
@@ -74,6 +75,17 @@ public sealed class TrustedTimeService
     public string LastMessage
     {
         get { lock (_gate) return _lastMessage; }
+    }
+
+    /// <summary>Starts periodic synchronization so a device that comes online after launch can establish trusted time.</summary>
+    public void StartAutoRefresh(TimeSpan? interval = null)
+    {
+        var period = interval ?? TimeSpan.FromMinutes(10);
+        if (period < TimeSpan.FromMinutes(1))
+            throw new ArgumentOutOfRangeException(nameof(interval), "The synchronization interval must be at least one minute.");
+
+        lock (_gate)
+            _refreshTimer ??= new Timer(_ => _ = SynchronizeAsync(), null, TimeSpan.Zero, period);
     }
 
     /// <summary>
@@ -197,6 +209,15 @@ public sealed class TrustedTimeService
         var left = values[(values.Length / 2) - 1];
         var right = values[values.Length / 2];
         return left + TimeSpan.FromTicks((right - left).Ticks / 2);
+    }
+
+    public void StopAutoRefresh()
+    {
+        lock (_gate)
+        {
+            _refreshTimer?.Dispose();
+            _refreshTimer = null;
+        }
     }
 
     private static async Task<IReadOnlyList<TrustedTimeSample>> QueryPublicSourcesAsync(CancellationToken cancellationToken)
