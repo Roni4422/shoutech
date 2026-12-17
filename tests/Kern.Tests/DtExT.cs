@@ -281,10 +281,10 @@ public class DataExchangeStep10Tests : IDisposable
         Assert.Equal(1.6m, parse.Invoke(null, ["1.6", "FractionalNumber"]));
         Assert.Equal(1.123456m, parse.Invoke(null, ["1.123456", "FractionalNumber"]));
 
-        var error = Assert.Throws<TargetInvocationException>(() =>
-            parse.Invoke(null, ["1.1234567", "FractionalNumber"]));
-        Assert.IsType<InvalidDataException>(error.InnerException);
-        Assert.Contains("more than 6 decimal places", error.InnerException!.Message);
+        // Owner 2026-12-18: float artifacts (2305.7199999999998)
+        // normalize by rounding to the field scale, never dead-end.
+        Assert.Equal(1.123457m, parse.Invoke(null, ["1.1234567", "FractionalNumber"]));
+        Assert.Equal(2305.72m, parse.Invoke(null, ["2305.7199999999998", "FractionalNumber"]));
 
         var wholeError = Assert.Throws<TargetInvocationException>(() =>
             parse.Invoke(null, ["1.6", "WholeNumber"]));
