@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using ShouTech.Infrastructure;
 using Xunit;
@@ -8,6 +9,89 @@ namespace Kern.Tests;
 
 public sealed class TrustedTimeTests
 {
+    [Fact]
+    public async Task PersistedCheckpoint_RoundTripsAndRejectsAnOlderNetworkQuorum()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var path = Path.Combine(Path.GetTempPath(), $"shoutech-time-{Guid.NewGuid():N}.dat");
+        var expected = new DateTimeOffset(2030, 4, 5, 12, 0, 0, TimeSpan.Zero);
+        var samples = new[]
+        {
+            Sample("cloudflare", expected),
+            Sample("google", expected.AddMilliseconds(100)),
+            Sample("microsoft", expected.AddMilliseconds(200))
+        };
+
+        try
+        {
+            var first = new TrustedTimeService(
+                new FakeTimeProvider(),
+                _ => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(samples),
+                path);
+
+            var firstResult = await first.SynchronizeAsync();
+
+            Assert.Equal(TrustedTimeState.Synchronized, firstResult.State);
+            Assert.True(File.Exists(path));
+            Assert.False(File.Exists(path + ".tmp"));
+
+            var restored = new TrustedTimeService(
+                new FakeTimeProvider(),
+                _ => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(
+                    new[]
+                    {
+                        Sample("cloudflare", expected.AddDays(-1)),
+                        Sample("google", expected.AddDays(-1).AddMilliseconds(100)),
+                        Sample("microsoft", expected.AddDays(-1).AddMilliseconds(200))
+                    }),
+                path);
+
+            Assert.Equal(expected.AddMilliseconds(100), restored.LastPersistedTrustedUtc);
+            Assert.Contains("historical checkpoint", restored.CheckpointStatus);
+
+            var result = await restored.SynchronizeAsync();
+
+            Assert.Equal(TrustedTimeState.ClockConflict, result.State);
+            Assert.False(restored.TryGetUtcNow(out _));
+        }
+        finally
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+            if (File.Exists(path + ".tmp"))
+                File.Delete(path + ".tmp");
+        }
+    }
+
+    [Fact]
+    public void PersistedCheckpoint_CorruptionDoesNotCrashServiceOrBlockOfflineStartup()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var path = Path.Combine(Path.GetTempPath(), $"shoutech-time-{Guid.NewGuid():N}.dat");
+        try
+        {
+            File.WriteAllBytes(path, [1, 2, 3, 4, 5]);
+
+            var service = new TrustedTimeService(
+                new FakeTimeProvider(),
+                _ => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(Array.Empty<TrustedTimeSample>()),
+                path);
+
+            Assert.Null(service.LastPersistedTrustedUtc);
+            Assert.Contains("unavailable", service.CheckpointStatus, StringComparison.OrdinalIgnoreCase);
+            Assert.False(service.TryGetUtcNow(out _));
+        }
+        finally
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+    }
+
     [Fact]
     public async Task SynchronizeAsync_RequiresThreeAgreeingIndependentSources()
     {
