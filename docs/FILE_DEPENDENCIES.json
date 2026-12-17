@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "932aee9e82b6065204ee46071d93cb02a0f46cc6",
+  "generated_from_commit": "3ab65391ce14d44637a7a7289c345f0428af82a9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 373884,
-      "lines": 6880,
-      "sha256": "5c2c3a40b10f28d2ebfd077b6110cfc88fc61aa77f57d617a83e494b614fc6fc",
-      "git_blob": "52ac5e4ad19bf04e784fa7c896d618e6a0f96b73",
+      "bytes": 373915,
+      "lines": 6881,
+      "sha256": "23a0dd2bc37372868f55b06fe2ad51b818e8d1b559389f68d1817990221f7fac",
+      "git_blob": "bb7a75c5a7acb747708c69a67a05bb4304cfb353",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 278774,
-      "lines": 6737,
-      "sha256": "485926e1b8fc8335cc0d291594f1cb02be8a3be86b6286051f38801a864efa11",
-      "git_blob": "6b1c9461984eef36540e8b71959306de2c2f1575",
+      "bytes": 278800,
+      "lines": 6738,
+      "sha256": "68cb628ba1f3803f4a6e41b26c21c76244c3ab2b63b01d74dc704afd5c3cea29",
+      "git_blob": "c3bd9838c4b66ce66b779573fe19eabdcf2c210f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 310553,
-      "lines": 6749,
-      "sha256": "e3275c072e8e3f2f03a5e49d476ac1b1dcc04d5fe7a968339c4f9a7b3c81ab7f",
-      "git_blob": "dde956798255f0674eb22128982db2208bb0f7d0",
+      "bytes": 310579,
+      "lines": 6750,
+      "sha256": "8e9a7f7ed92ef788533ce535e9d0adabcb069ff352f68ca4136198dcead62ee9",
+      "git_blob": "1c72d53cd30fe487b5612d55e8263a523dabbe39",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 292266,
-      "lines": 6749,
-      "sha256": "096b26ad9ed3af8048cd38ab5504746e25288d970a1cd397e0cc494489efa340",
-      "git_blob": "ffc088fcea50790d009c7fe3d3700ab21f3ec246",
+      "bytes": 292294,
+      "lines": 6750,
+      "sha256": "edb56eb4dcce38e35a9408288dbf2fb72e3065ddbd8b40ba4511733c0776fc98",
+      "git_blob": "e212a15cfab3726fe5e8fb8030bf08b241151847",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1455,10 +1455,10 @@
     },
     {
       "path": "app/SvcApp/TaxEngine.cs",
-      "bytes": 44006,
+      "bytes": 44308,
       "lines": 582,
-      "sha256": "22a4e0c4d5777be7acb45cc7cdbc5449da478e5beec72409e3efe61d821a6434",
-      "git_blob": "1f682444731b28a717d5a0e75afdf263f3b63b6d",
+      "sha256": "afd967436e10cd2856e8c514e96337add58d40451bf783e90aeb4e1f1de651da",
+      "git_blob": "b9affcb0636cb6bcca4ef809f33bdfc44c326378",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Returns the jurisdiction's safe starter rules. These are baseline standard-rate rules only; they do not classify products or replace reduced-rate, exemption, place-of-supply, or filing rules. Jurisdictions without a single general indirect-"
@@ -1585,10 +1585,10 @@
     },
     {
       "path": "app/SvcApp/XptServ.cs",
-      "bytes": 16820,
-      "lines": 431,
-      "sha256": "ebc15070e0637ad65214459cb70929fbdd4e19de3717a27d2844e680f271c249",
-      "git_blob": "a426d93a1e34baae79c6b44d2410c8ffd65f078f",
+      "bytes": 19890,
+      "lines": 504,
+      "sha256": "dc7c0b7725f36f0050da58a2c7dcb710e0d20ea9d3c84b405af3800758b4227c",
+      "git_blob": "2d7d71cf874706f3a327950aa6e824296be6e281",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified export service for every report window. Channels: - Excel : professional styled XLSX via (no dependencies). - PDF : page-perfect PDF via + . - Data : encrypted internal container (.shx) for branch-to-branch exchange, openable only b"
@@ -1685,10 +1685,10 @@
     },
     {
       "path": "app/Views/ActLgW.cs",
-      "bytes": 10786,
-      "lines": 234,
-      "sha256": "d831bc0adda76f8ee46ea52f251cf784315c3d92285e22e5880b58bdbad7cda0",
-      "git_blob": "2b22502e92af127aa801cb84390ead6360b5f20c",
+      "bytes": 10838,
+      "lines": 235,
+      "sha256": "61c4b1e8822ab70252e731225cfe5199cc22877da2d5f3c7bb29b22e03bbeb8b",
+      "git_blob": "c865f740c35836514534b823dbfa27322f4e4533",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Activity Log window: two read-only tabs — Security events (security_audit_log, migration 029) and Journal audit events (journal_audit_events, 001 core) — with a date-range filter. Data comes through OperationsService; nothing here writes."
@@ -1765,10 +1765,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 114545,
-      "lines": 2749,
-      "sha256": "477fcc076d3ceea57b727517b48865d9e38a4ba00930015b70fe79883a0e502e",
-      "git_blob": "a1789e124e55ecb158089c140c5cde0ff69bfd7b",
+      "bytes": 135465,
+      "lines": 3261,
+      "sha256": "fe378bafcc063ad9ccd4c022c03d3b2345a81ed91fc2d22b8e01f79e0dc46738",
+      "git_blob": "4e6218711855a206cdaccd50fb05286462052f6d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2125,10 +2125,10 @@
     },
     {
       "path": "app/Views/CrmPlW.cs",
-      "bytes": 19451,
-      "lines": 435,
-      "sha256": "a9538406b819b001bed78d0d3e462ac54654dcce588cdfe8ba5101afc400b5c0",
-      "git_blob": "a5b45d00ca747c215d98d9b3d935285aa2a83b78",
+      "bytes": 19715,
+      "lines": 439,
+      "sha256": "ba813d5ffbec1ef12c31d89efd93ceaeb0fc5ffc83f1299f527855ebc4c4580a",
+      "git_blob": "dd8e896438885802b086ca6ca91259f195c14dc9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "CRM pipeline board (Phase B 057, design section 4.2's CrmPipelineWin; decision C2: a grouped-list board with move buttons, in the app's grid language — no drag-and-drop kanban in v1). One section per stage in sequence order, each with its o"
@@ -2275,10 +2275,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 9193,
-      "lines": 208,
-      "sha256": "1f758222fe48245352d6c723e8f84cd63c97b4f3a44e437e65c48db5da4e2653",
-      "git_blob": "5858eba0b8b53d6f5697467cc35e1d06273de68e",
+      "bytes": 9245,
+      "lines": 209,
+      "sha256": "4d6a68a9336598530090328b9d5411b21796ce44d15373b470a240596cc82487",
+      "git_blob": "fa916b98f8d346a20ada6787efd3b30033024259",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance (accounts table balances), income statement (journal lines by account-code prefix: 1 assets, 2 li"
@@ -3085,10 +3085,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 46290,
-      "lines": 1110,
-      "sha256": "2ae7ee23f2e109d9649575d179191bdde38dec13ce4517c5a30a398f97b09f92",
-      "git_blob": "721106d16a689c174cfefe799ac515cb79385271",
+      "bytes": 48960,
+      "lines": 1175,
+      "sha256": "a0b6644a45a74ef75b2e40157e164b90996d1e25b10fcf1fed9bdaaa844c51cf",
+      "git_blob": "bde79d99aa681a95c740b73d0864c98cdbc90d78",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -3305,10 +3305,10 @@
     },
     {
       "path": "app/Views/TaxReportWin.cs",
-      "bytes": 9103,
-      "lines": 204,
-      "sha256": "80cc232b3f1cef6b50ff39a55fe3531cad7e76c9b74f39169b9d622e4ddc9080",
-      "git_blob": "7fde10843235645d36bed480faa8ea1842caeae4",
+      "bytes": 9155,
+      "lines": 205,
+      "sha256": "c768bfed543e13cf33f39fbd413d95bd0f497215c06d1a51f74b47266758a45e",
+      "git_blob": "6f0346833faf1f3862730f3168b7d2c66bcfc07d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Tax transaction register and period summary. The report uses source document dates and keeps currencies separate to avoid invalid totals."
@@ -4415,10 +4415,10 @@
     },
     {
       "path": "docs/BUTTON_MINIMUM_STUDY.md",
-      "bytes": 4556,
-      "lines": 121,
-      "sha256": "c254423190010dcef3c4d8d5b70266de1aad3779009953b6c4389f4bd80d4be1",
-      "git_blob": "5f98335efcf110ae681ba12aac70df071898e8c0",
+      "bytes": 5785,
+      "lines": 145,
+      "sha256": "2e4bfb74c545c08018520f0d5e13bb3170ec2f72b71676d01a296b4c594db2b1",
+      "git_blob": "0f07716417459c63d38c3702653f95c294a58113",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Button-minimum study — essential buttons only (owner directive 2026-12-01)"
@@ -4695,10 +4695,30 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 795536,
-      "lines": 18861,
-      "sha256": "c14be71d239cf8c34b70ce9fa84e000eafe5a5a46ea8d666d924663053645c28",
-      "git_blob": "3879bccfed99c0fbc2561454c0ffb2aae79fc60f",
+      "bytes": 796146,
+      "lines": 18877,
+      "sha256": "26287b8b2330c6a5d13cea9ef91226920dc9065039793ca99725b62383382260",
+      "git_blob": "cea3fe860e4972821dafa3fc2dfd987a7dc23d91",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 796146,
+      "lines": 18877,
+      "sha256": "26287b8b2330c6a5d13cea9ef91226920dc9065039793ca99725b62383382260",
+      "git_blob": "cea3fe860e4972821dafa3fc2dfd987a7dc23d91",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 796146,
+      "lines": 18877,
+      "sha256": "26287b8b2330c6a5d13cea9ef91226920dc9065039793ca99725b62383382260",
+      "git_blob": "cea3fe860e4972821dafa3fc2dfd987a7dc23d91",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,18 +4727,38 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2607,
       "lines": 59,
-      "sha256": "663e400e8c32c4a6ffb58aa46d37a50230906db8fff3ed59bb77800c07d9683d",
-      "git_blob": "1b11104d831cf89e748c431de2a4e4be0c8da3d0",
+      "sha256": "7025953065c7eb8c64a8c8b1d02937f4d60a42e553398eb406fceaaf35ab9d2a",
+      "git_blob": "b5a0de87b5f7a69824f197ff714b4283566d8dc8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 280812,
-      "lines": 1081,
-      "sha256": "1827a58498ca36b10806606b7a819ad96bab36233a6162b09d39da6bf2e6c7f4",
-      "git_blob": "1ffda42a741778ca9baf3f29c6a182b8e4959410",
+      "bytes": 281019,
+      "lines": 1082,
+      "sha256": "948946ef7e3088261a62e056d35e04df6b94b89c802421b372ff24afb38dc162",
+      "git_blob": "b8f6bbb8f1a6e104232c63dad11a079ec482c915",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 281019,
+      "lines": 1082,
+      "sha256": "948946ef7e3088261a62e056d35e04df6b94b89c802421b372ff24afb38dc162",
+      "git_blob": "b8f6bbb8f1a6e104232c63dad11a079ec482c915",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 281019,
+      "lines": 1082,
+      "sha256": "948946ef7e3088261a62e056d35e04df6b94b89c802421b372ff24afb38dc162",
+      "git_blob": "b8f6bbb8f1a6e104232c63dad11a079ec482c915",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4727,8 +4767,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 421915,
       "lines": 14131,
-      "sha256": "e9d93e7f18bf9b921f31d27b4ab144a8017af40a70d6b0e82ca24fd9104b37ba",
-      "git_blob": "7bac4a3c1f3ed7b86ac67dd3425c64e06f03c32e",
+      "sha256": "67787700c13bc4cacd2cf943fe8db9d647dd001027aa0c5fcb6556a1ee483c5e",
+      "git_blob": "0fcf6c39f81e1a2d208e24aa8e8026d70388ccff",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4815,10 +4855,10 @@
     },
     {
       "path": "docs/GULF_TAX_LAW.md",
-      "bytes": 8486,
+      "bytes": 8601,
       "lines": 153,
-      "sha256": "74db14f9427262b2db344edf407db5e94211dd0d8c286c93c653509ce1ba1876",
-      "git_blob": "aba3bf3f373904f39091f019a0d7cbb766a0b716",
+      "sha256": "f0a271e0f657d2841f0a5b8f4a54181c4700cea7428ce38f93893c1941215be5",
+      "git_blob": "bdd9fafaf6cbc4ee2d6ce89fd868f6fa806a9243",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Gulf tax law packs — six independent countries"
@@ -7935,10 +7975,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 8057,
-      "lines": 170,
-      "sha256": "ad0b624fbe78762a3415943a94458c5f2cf0ff01156f8907c3d0843f74707e02",
-      "git_blob": "6e4f4443a98b7fbf374d49fba3fdfaef7ebcf519",
+      "bytes": 10552,
+      "lines": 221,
+      "sha256": "d804718340b6233827b6a7ef3795a185e8fe53e0fb11883a753be9eff17bcba4",
+      "git_blob": "c82e92de0ed6cf322d2d14b21f02c99bf3df5a6a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
@@ -10770,6 +10810,7 @@
       "docs/GRID_PROGRAM.md",
       "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
+      "docs/GULF_TAX_LAW.md",
       "docs/HR_EOS_SETTLEMENT.md",
       "docs/HR_FORMULA_STUDY.md",
       "docs/HR_STAGE7_2026-12-08.md",
@@ -11747,6 +11788,7 @@
       "docs/GRID_PROGRAM.md",
       "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
+      "docs/GULF_TAX_LAW.md",
       "docs/HR_EOS_SETTLEMENT.md",
       "docs/HR_FORMULA_STUDY.md",
       "docs/HR_STAGE7_2026-12-08.md",
@@ -16196,6 +16238,10 @@
     ],
     "docs/GULF_EINVOICE_STUDY.md": [
       "app/SvcApp/EinvSvc.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/GULF_TAX_LAW.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
