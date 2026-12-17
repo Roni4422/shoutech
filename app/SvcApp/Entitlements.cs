@@ -38,6 +38,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Navigation;
 using ShouTech.Domain;
 using ShouTech.Domain.Enums;
+using ShouTech.Infrastructure;
 
 namespace ShouTech.App.Services
 {
@@ -798,8 +799,12 @@ namespace ShouTech.App.Services
         /// file that does not verify.</summary>
         public EntitlementSnapshot? Evaluate(string envelopeJson)
         {
-            var now = DateTime.UtcNow;
-            var clockSuspicious = _lastSeen.IsClockSuspicious(now);
+            var hasTrustedTime = TrustedTimeService.Shared.TryGetUtcNow(out var trustedNow);
+            var now = hasTrustedTime ? trustedNow.UtcDateTime : DateTime.UtcNow;
+            var lastSeen = _lastSeen.Read();
+            var clockSuspicious = TrustedTimeService.Shared.State == TrustedTimeState.ClockConflict
+                || (!hasTrustedTime && lastSeen is null)
+                || (lastSeen is { } seen && now < seen.AddMinutes(-10));
             var snapshot = LicenseEnvelopeEvaluator.Evaluate(
                 envelopeJson,
                 EntitlementSource.LicenseFile,
@@ -922,13 +927,15 @@ namespace ShouTech.App.Services
                     return null;
                 }
 
+                var hasTrustedTime = TrustedTimeService.Shared.TryGetUtcNow(out var trustedNow);
+                var onlineNow = hasTrustedTime ? trustedNow.UtcDateTime : DateTime.UtcNow;
                 var snapshot = LicenseEnvelopeEvaluator.Evaluate(
                     claim.GetRawText(),
                     EntitlementSource.Online,
                     _fingerprint.Collect(),
                     _probe.SerialEvidence,
-                    clockSuspicious: false,
-                    DateTime.UtcNow);
+                    clockSuspicious: !hasTrustedTime || TrustedTimeService.Shared.State == TrustedTimeState.ClockConflict,
+                    onlineNow);
 
                 if (snapshot is null || snapshot.Status == EntitlementStatus.SignatureInvalid)
                 {
