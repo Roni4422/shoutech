@@ -1466,19 +1466,19 @@
   "INV-6022": {
     "code": "INV-6022",
     "name": "StockCountValidationFailed",
-    "message": "Stok sayımı girdisi geçersiz: {0}.",
+    "message": "Stok sayımı girdisi geçersiz.",
     "hint": "Vurgulanan miktarı veya birim maliyetini düzeltip yeniden deneyin."
   },
   "INV-6023": {
     "code": "INV-6023",
     "name": "StockCountLoadFailed",
-    "message": "'{0}' deposu için stok sayımı yüklenemedi.",
+    "message": "Stok sayımı yüklenemedi.",
     "hint": "Depo durumunu ve stok veritabanını kontrol edip sayımı yeniden yükleyin."
   },
   "INV-6024": {
     "code": "INV-6024",
     "name": "StockCountPostFailed",
-    "message": "'{0}' deposu için stok sayımı kaydedilemedi.",
+    "message": "Stok sayımı kaydedilemedi.",
     "hint": "Hata günlüğünü inceleyin; yeniden denemeden önce stok dönemini ve bakiyeleri doğrulayın."
   }
 }
