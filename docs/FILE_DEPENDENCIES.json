@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e157787507ad1b68ee497407a81196311f9cdba4",
+  "generated_from_commit": "7ba15543b4544f6afc6962a47287125c6a16df93",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2675,10 +2675,10 @@
     },
     {
       "path": "app/Views/MtGrW.xaml.cs",
-      "bytes": 25185,
+      "bytes": 25192,
       "lines": 636,
-      "sha256": "90996d80fa14dea5b3c8b3fc065c97c0d991765f004167a8529997a26b394dbc",
-      "git_blob": "59b7ffc06e9b537fc5a482ac7f53fee84c21ea9d",
+      "sha256": "1b5d95962d9348a46ce39cdb0173f030cc51cbfd3162d87c8631b81b5b2a3cb9",
+      "git_blob": "71872cf38306a8fafffc86c5b3c7db11aa5c17ac",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
@@ -4675,10 +4675,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 812889,
+      "bytes": 812896,
       "lines": 18829,
-      "sha256": "7b1368eed568752d9087a5b16319a188921b6d674f18a4d7dc6375c0feab0627",
-      "git_blob": "09d7906c24141628e05451ef3c2573e47529ee8b",
+      "sha256": "034d6e2fa792f3a5a199e38009554d3001cc858438a7355ca20150a142e883b9",
+      "git_blob": "b95a0649bd20d0d6baf0d611c820c8ad054997b1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4687,18 +4687,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "6ba495dd6f3570739aa0a29f719d2bc7a0ad7177012f3e723bd5dfba63fb32d5",
-      "git_blob": "babf2d2a8cc2083545b94f92033c924b47c5750c",
+      "sha256": "27062d76d833f50a22760fd3428ae8ab4c1ab1d65c95d0a0b70eeed3ed75be69",
+      "git_blob": "bb3f8b3215cf4576980d4540ac6731a367d40de9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 281425,
+      "bytes": 281432,
       "lines": 1079,
-      "sha256": "6e9c4965354a6424a3bd0af5d956a1256983c38460374ca6d5607b841ea2878a",
-      "git_blob": "ec6f98d8532865e135cb5b01b005f6a669e6c5c2",
+      "sha256": "32f72e787527f91fc1575aa7fb0bf063a8f2bb26133c334931eaf25e3f20d47f",
+      "git_blob": "8533050e215d776a3979db3b24ee9f02f7ca335a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 435836,
       "lines": 14125,
-      "sha256": "733f90a00070d10d03bc0bdd12ab9cdefd47b80eda1cffc3383cd89a3837805a",
-      "git_blob": "7751739e8172c16120a993294cd4c555557fdcc8",
+      "sha256": "9ac201ad7c4924c6591882cf7eed5de5df34a937640bf50392ce7444eaea5f7f",
+      "git_blob": "15f6e4a32f0fe5f9872a195e2c1043f2e8b059f4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
