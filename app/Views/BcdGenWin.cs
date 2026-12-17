@@ -416,6 +416,10 @@ public sealed class BcdGenWin : BaseWin
 
     private async void SaveGenerated()
     {
+        // Owner defect 2026-12-18: Save with selected materials
+        // lacking barcodes said "no data"; generate missing first.
+        if (_rows.Any(r => r.Include && string.IsNullOrWhiteSpace(r.Barcode)))
+            Generate(overwrite: false);
         var changed = _rows.Where(r => r.Include && !string.IsNullOrWhiteSpace(r.Barcode)).ToList();
         if (changed.Count == 0)
         {
