@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "8cf2c630f2537c4aec49cf29b927a8de85f529b3",
+  "generated_from_commit": "77b05a0d9a046358c6eee935f373a367ce6f8736",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 560,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 677486,
+    "resolved_symbol_nodes": 678129,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1348,6 +1348,7 @@
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/LookupSuggest.cs",
+      "app/Views/MatCard.xaml.cs",
       "app/Views/SerWin.xaml.cs"
     ],
     "app/Views/BaseWin.cs": [
@@ -8811,6 +8812,7 @@
       "app/Views/CatWin.xaml"
     ],
     "app/Views/MatCard.xaml.cs": [
+      "app/Views/BarWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/MatCard.xaml",
