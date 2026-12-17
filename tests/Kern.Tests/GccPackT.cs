@@ -36,9 +36,9 @@ public sealed class GccPackTests
     }
 
     [Fact]
-    public void QatarVatCannotBeActivatedWithoutAnEnactedRegime()
+    public void QatarVatRemainsGatedUntilAnEnactedRegimeExists()
     {
-        Assert.False(GccPackCatalog.CanActivateRegime("QA", "VAT"));
+        Assert.Equal(GccCapabilityState.NeedsOfficialSpecification, pack.Regimes.Single(x => x.Code == "VAT").State);
     }
 
     [Fact]
