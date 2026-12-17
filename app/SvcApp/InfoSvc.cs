@@ -211,8 +211,13 @@ public static class InfoSvc
             [InfoKind.Material] =
             [
                 "TotalBalance", "ProjectedBalance", "WarehouseBalances",
-                "SalePrice", "AvgCost", "LastPurchasePrice", "LastPurchaseDate",
-                "LastSalePriceToCustomer"
+                "SalePrice", "WholesalePrice", "SpecialPrice", "ExportPrice",
+                "DistributorPrice", "OnlinePrice", "MinPrice",
+                "AvgCost", "CardCost", "StandardCost", "CostMethod",
+                "LastPurchasePrice", "LastPurchaseDate", "LastPurchaseSupplier",
+                "MinPurchasePrice", "MaxPurchasePrice", "AvgPurchasePrice",
+                "LastSalePrice", "LastSaleDate", "LastSalePriceToCustomer",
+                "MinSalePrice", "MaxSalePrice", "AvgSalePrice"
             ],
             [InfoKind.Account] =
                 ["Balance", "DebitTotal", "CreditTotal", "MovementsCount", "LastMovementDate"],
