@@ -114,11 +114,14 @@ public sealed class MatUnitRow : INotifyPropertyChanged
     }
 
     /// <summary>Phenix units-table last column (owner 2026-12-17):
-    /// "", "Sale", "Purchase" or "Both". Empty is the legacy
-    /// default and means the unit appears on both sides, so
-    /// existing cards keep working unchanged; "Sale" units appear
-    /// only in sales invoices/POS/barcode printing, "Purchase"
-    /// only in purchase invoices, "Both" everywhere.</summary>
+    /// "", "Sale", "Purchase" or "Both". This is a PRIORITY, not
+    /// an exclusion (owner clarification same day): every unit
+    /// stays choosable everywhere, but the unit marked for the
+    /// document side is the default that appears first — "Sale"
+    /// on sales invoices/POS/barcode printing, "Purchase" on
+    /// purchase invoices — and the user can change it. Empty is
+    /// the legacy default and means the unit appears on both
+    /// sides with no explicit priority.</summary>
     public string Usage
     {
         get => _usage;
@@ -140,19 +143,49 @@ public sealed class MatUnitRow : INotifyPropertyChanged
             _ => ""
         };
 
-    public static bool Allows(string? usage, bool salesSide) =>
+    /// <summary>Default-unit priority for one side (lower wins):
+    /// the side-marked unit first, then "Both", then empty
+    /// (legacy, both sides), then the opposite side's mark. The
+    /// opposite mark only deprioritizes — it never hides the
+    /// unit, so the user can always change to it.</summary>
+    public static int PriorityRank(string? usage, bool salesSide) =>
         NormalizeUsage(usage) switch
         {
-            "Sale" => salesSide,
-            "Purchase" => !salesSide,
-            _ => true // "" (legacy) and "Both"
+            "Sale" => salesSide ? 0 : 3,
+            "Purchase" => salesSide ? 3 : 0,
+            "Both" => 1,
+            _ => 2 // "" legacy: both sides, no explicit priority
         };
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool AllowsSale => Allows(_usage, salesSide: true);
+    public int SalePriority => PriorityRank(_usage, salesSide: true);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool AllowsPurchase => Allows(_usage, salesSide: false);
+    public int PurchasePriority => PriorityRank(_usage, salesSide: false);
+
+    /// <summary>The default unit for one side, or null when no
+    /// unit carries an explicit usage mark (callers then keep
+    /// their existing SalesUnit/PurchaseUnit/default fallback).
+    /// Card order breaks ties between equally ranked units.</summary>
+    public static MatUnitRow? Preferred(
+        System.Collections.Generic.IEnumerable<MatUnitRow> rows,
+        bool salesSide)
+    {
+        MatUnitRow? best = null;
+        var anyMark = false;
+        foreach (var row in rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.UnitName))
+                continue;
+            if (NormalizeUsage(row.Usage).Length > 0)
+                anyMark = true;
+            if (best is null
+                || PriorityRank(row.Usage, salesSide)
+                    < PriorityRank(best.Usage, salesSide))
+                best = row;
+        }
+        return anyMark ? best : null;
+    }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public List<MatComboOption> UsageOptions

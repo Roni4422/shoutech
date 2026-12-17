@@ -659,16 +659,21 @@ public sealed class PosRepository : IPosRepository
             "product_line", "abc_class", "season", "item_type", "manufacturer",
             "brand_owner", "catalogue_ref", "origin_country", "tags"
         };
-        // Unit usage (owner 2026-12-17): POS is sales side, so a
-        // Purchase-only unit's barcode never matches a scan/search;
-        // empty (legacy), Sale and Both units do.
-        var barcodeColumns = Enumerable.Range(1, 5)
-            .Select(i => $"(COALESCE(unit{i}_usage, '') <> 'Purchase' AND {{0}})")
-            .ToList();
+        // Unit usage (owner 2026-12-17) is priority, not
+        // exclusion: every unit barcode matches a scan/search,
+        // and the product's default unit is the Sale-marked one
+        // (then Both, then empty/legacy, then Purchase-marked);
+        // the cashier can change the unit on the line.
         string BarcodePredicate(string op) => string.Join(" OR ",
-            barcodeColumns.Select((template, i) => string.Format(
-                CultureInfo.InvariantCulture, template,
-                $"{SearchColumn($"unit{i + 1}_barcode")} {op}")));
+            Enumerable.Range(1, 5).Select(i =>
+                $"{SearchColumn($"unit{i}_barcode")} {op}"));
+        var priorityUnit = "COALESCE(" + string.Join(", ",
+            new[] { "sale", "both", "" }.SelectMany(usage =>
+                Enumerable.Range(1, 5).Select(i =>
+                    $"CASE WHEN LOWER(COALESCE(unit{i}_usage, '')) = '{usage}'"
+                    + $" THEN NULLIF(unit{i}, '') END"))
+            .Concat(Enumerable.Range(1, 5).Select(i =>
+                $"NULLIF(unit{i}, '')"))) + ", '')";
         var predicates = string.Join(" OR ", searchColumns.Select(column => $"{SearchColumn(column)} LIKE @like"))
             + " OR " + BarcodePredicate("LIKE @like");
         var exactColumns = new[]
@@ -685,13 +690,7 @@ public sealed class PosRepository : IPosRepository
             SELECT material_id, code,
                    COALESCE(NULLIF(pos_name,''), NULLIF(name,''), code),
                    COALESCE(price_retail, price_list, 0),
-                   COALESCE(
-                       CASE WHEN COALESCE(unit1_usage,'') <> 'Purchase' THEN NULLIF(unit1,'') END,
-                       CASE WHEN COALESCE(unit2_usage,'') <> 'Purchase' THEN NULLIF(unit2,'') END,
-                       CASE WHEN COALESCE(unit3_usage,'') <> 'Purchase' THEN NULLIF(unit3,'') END,
-                       CASE WHEN COALESCE(unit4_usage,'') <> 'Purchase' THEN NULLIF(unit4,'') END,
-                       CASE WHEN COALESCE(unit5_usage,'') <> 'Purchase' THEN NULLIF(unit5,'') END,
-                       ''),
+                   {priorityUnit},
                    COALESCE(tax_rate, 0), image_path,
                    COALESCE(has_batch, 0), COALESCE(has_serial, 0),
                    COALESCE((SELECT SUM(sb.available_qty) FROM material_stock_balances sb
