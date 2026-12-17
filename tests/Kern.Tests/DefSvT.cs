@@ -274,7 +274,8 @@ public class DefinitionServiceTests
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
                     ("shortcut", "Ctrl+5")), "tester"));
 
-            // Activating K-Net creates the company override; the seed stays inactive.
+            // Saving K-Net creates the company override shadowing the
+            // active global seed (seed row itself unchanged).
             var knetOverrideId = await service.SaveAsync(DefSets.PaymentMethods, Company, knet.Id,
                 Values(("code", "KNET"), ("name_en", "K-Net"), ("kind", "Card"),
                     ("gl_account_code", "132"), ("commission_account_code", "635"),
@@ -283,7 +284,9 @@ public class DefinitionServiceTests
             var after = await service.ListAsync(DefSets.PaymentMethods, Company);
             Assert.Contains(after, m => m.Id == knetOverrideId && m.IsActive
                 && Equals(m.Values["is_pos_enabled"], true));
-            Assert.False(after.Single(m => m.Id == knet.Id).IsActive);
+            var seedRow = after.Single(m => m.Id == knet.Id);
+            Assert.Equal(string.Empty, seedRow.CompanyId);
+            Assert.Equal(Company, after.Single(m => m.Id == knetOverrideId).CompanyId);
 
             // Renaming a method's code while keeping its shortcut is
             // not a clash with itself.
