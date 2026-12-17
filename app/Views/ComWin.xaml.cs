@@ -61,6 +61,7 @@ namespace ShouTech.App.Views
         public ComWin(ComWinMode mode)
         {
             _mode = mode;
+            InfoWin.SuspendForExclusiveWindow(this);
             InitializeComponent();
             VisuId.ApplyWindow(this);
             ConfigureWindowChromeForMode();
@@ -470,6 +471,7 @@ namespace ShouTech.App.Views
         private void OpenSetupWizard()
         {
             var wizard = new StpWiz(StpWizMode.NewCompany, this);
+            InfoWin.SuspendForExclusiveWindow(wizard);
             var accepted = wizard.ShowDialog() == true && wizard.CompletedSuccessfully;
             if (!accepted)
             {
