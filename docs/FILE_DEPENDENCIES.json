@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1efde1fe3a9dd4f464c8671d078f68925f8c56bb",
+  "generated_from_commit": "277adbf1a169fdcab75c6f2000c70935e1e70dc3",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -994,14 +994,74 @@
       "description": "Declares FinancialStatementAccountChoice, FinancialStatementLine, FinancialStatementAccountMapping, CashFlowAccountMapping and related implementation members"
     },
     {
-      "path": "app/SvcApp/GccPack.cs",
-      "bytes": 10341,
-      "lines": 173,
-      "sha256": "a1eb15f35c9af3d45f01308da5e5e0a01ca3684530737306d2dc218b138198bc",
-      "git_blob": "98ca8cad8b3078335b7065c319a70f20b162a8b4",
+      "path": "app/SvcApp/Gcc/BahrainPack.cs",
+      "bytes": 3312,
+      "lines": 27,
+      "sha256": "9dec2497864790882ad2a3556406e894a57a5913849229303ed35fa7f3203378",
+      "git_blob": "1a8b96a131d293831c12bbc2ca89c5451b8cc1bf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Declares GccCapabilityState, GccRegime, GccCountryPack, GccPackCatalog"
+      "description": "Declares BahrainPack"
+    },
+    {
+      "path": "app/SvcApp/Gcc/KuwaitPack.cs",
+      "bytes": 5067,
+      "lines": 32,
+      "sha256": "b38669d3445fb6bf989ea51491bff617ae0227bd18863dc97ca1d2423a269a85",
+      "git_blob": "e9c34e90e2566c6467b2b7f49a43c1eb99c18f7c",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Declares KuwaitPack"
+    },
+    {
+      "path": "app/SvcApp/Gcc/OmanPack.cs",
+      "bytes": 4691,
+      "lines": 30,
+      "sha256": "e2dc126122bec0cb4444eca28682816690b1c8b1e5dfec9884bc6a1311bf6f1c",
+      "git_blob": "b371c103b19ef75ddc7323e5e683c25d1fca2435",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Declares OmanPack"
+    },
+    {
+      "path": "app/SvcApp/Gcc/QatarPack.cs",
+      "bytes": 4171,
+      "lines": 29,
+      "sha256": "d4fdfbaa544ae3ceb2227546042532d5f821e6d34ed39f538a2885c3e89664d2",
+      "git_blob": "a509883a2ce9738a8cec09af912fb59704a78afb",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Declares QatarPack"
+    },
+    {
+      "path": "app/SvcApp/Gcc/SaudiArabiaPack.cs",
+      "bytes": 5288,
+      "lines": 32,
+      "sha256": "171321ea730b6e06edd4b907d69fe7716fcc0354d149be80eebb48f01d793be6",
+      "git_blob": "5e35d5371468f378203a916dfdf47e23eee9294a",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Declares SaudiArabiaPack"
+    },
+    {
+      "path": "app/SvcApp/Gcc/UnitedArabEmiratesPack.cs",
+      "bytes": 4444,
+      "lines": 28,
+      "sha256": "6fe0a36af684f45d2ddf15181fb3d168b07300f348d1498bb609d9a959a28772",
+      "git_blob": "cf095ed6af17e4798937deabc078c42d2e7a0909",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Declares UnitedArabEmiratesPack"
+    },
+    {
+      "path": "app/SvcApp/GccPack.cs",
+      "bytes": 4382,
+      "lines": 136,
+      "sha256": "b0ac9a652ac200a5033fccc4ac296e5509ebba9f6dc043b14acb00df5f7f9353",
+      "git_blob": "d90d303eb915a9504339c7b9c488b0996a9a1b8b",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Declares GccCapabilityState, GccRegime, GccLegalSourceState, GccLegalInstrument and related implementation members"
     },
     {
       "path": "app/SvcApp/GridEngine.cs",
@@ -4385,10 +4445,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 738797,
-      "lines": 17231,
-      "sha256": "173fea05dd881dad341e963920b4324ca321e600727fc05098a5f3bfd337b6ac",
-      "git_blob": "8f258ed7e79ce5f8a8926eb8e48d1fa89bd7055c",
+      "bytes": 740431,
+      "lines": 17267,
+      "sha256": "daf557b8ac9502edcf3c7c299c5f12c26a9d5c9ec00bbb201ab76be4ddd2f482",
+      "git_blob": "f2b6122f19aa7812db5567742e1d0ee7aa160829",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4397,28 +4457,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "bc1ca08a1424a5178170378086939c494cb5ecf013bc1f47b94092e19957e804",
-      "git_blob": "501a64c16cc827a7194f3bd39cd6d3c925d3a478",
+      "sha256": "ef164fd4a87aed4369da787589094095d04f8d634e996ffcb5ccc13f07e78ac9",
+      "git_blob": "5b8466832135c82ca54b99b1145b7ff75af51d79",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 253297,
-      "lines": 987,
-      "sha256": "e453ef14f04509bdb3d0272d19e01ed92dd89fdbcbfd16444f74fa3406344a34",
-      "git_blob": "303908db2cc1f953cead27daaf5ca948a45cf0cd",
+      "bytes": 253918,
+      "lines": 990,
+      "sha256": "e11c5b1a67752ede91109370d266b5941cc6717ed1c95dd6579d55b9f26914dc",
+      "git_blob": "0a176a34f5760880dc9ee2d5882581d541be820c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 404793,
-      "lines": 13152,
-      "sha256": "eb48fc526648bd3b56298f5d0e932d9c8d60b055d68c6dd7697104253f0ced31",
-      "git_blob": "2dc26224e1262d605de0e8a07b84c18e5411c8dc",
+      "bytes": 405129,
+      "lines": 13164,
+      "sha256": "82296c52ca2a4dd0f4595d743b80b5c2499350f1b73acefd9e5a1cac5143016d",
+      "git_blob": "ac1d0a4fad4630edd46d3075f7533f1f8c709223",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4475,20 +4535,20 @@
     },
     {
       "path": "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md",
-      "bytes": 16568,
-      "lines": 214,
-      "sha256": "e2ef43dff3b758806520a76fb2ec166d3c634ebd0749945ed2b793b3e82e32e5",
-      "git_blob": "a5a07f12349fc9e8b79b18e7962c2e2dc28ba2b6",
+      "bytes": 17530,
+      "lines": 216,
+      "sha256": "a31e5571068ff48d1abc64c986e3d19b8e569eaf323906884f4b1ff49085eacf",
+      "git_blob": "98e77727f403544ce9c3c76e5973ec732c4e1aa3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: GCC-Wide Regulatory Compliance Architecture"
     },
     {
       "path": "docs/GccStatus.md",
-      "bytes": 3540,
-      "lines": 37,
-      "sha256": "9e487b71875941734e5d3786343fd7fe7346e2a4f24875fee758a464c4cdc250",
-      "git_blob": "e4b545385c8b7ac059042b8a3661602e24a52c21",
+      "bytes": 4817,
+      "lines": 41,
+      "sha256": "b431ea17ac849bfd445e4d0e0620bbc38041aa565b02167ed49996285ff2798f",
+      "git_blob": "5cc2d86121e0598e4269896c22b190066d7a763d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: GCC Compliance Implementation Status"
@@ -4982,6 +5042,66 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Architecture Refactoring Program"
+    },
+    {
+      "path": "docs/regulatory/gcc/AE.md",
+      "bytes": 3099,
+      "lines": 33,
+      "sha256": "6abbc782a2d6eb86c7fb3fc20d70b266e4cf6a53431074661d96daa18e3963db",
+      "git_blob": "ad6a98467b548a39463013e1c8afc3c07985fbe1",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: United Arab Emirates — National Compliance Pack"
+    },
+    {
+      "path": "docs/regulatory/gcc/BH.md",
+      "bytes": 2449,
+      "lines": 31,
+      "sha256": "05f707a8347e13a992dc57ae405ef5fead08f08136dadbbdaa12ee2643c1ff38",
+      "git_blob": "b26f56c83f3c82c138ae7a203f673ac953b5eb6d",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Bahrain — National Compliance Pack"
+    },
+    {
+      "path": "docs/regulatory/gcc/KW.md",
+      "bytes": 3364,
+      "lines": 36,
+      "sha256": "6b9d155a98b0954bb4cc6e95af0b63f494f65e1ced1462bc2792ed9231e7ce67",
+      "git_blob": "6f7fd9a65f8c6ccf8e7b53809bf2809508698340",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Kuwait — National Compliance Pack"
+    },
+    {
+      "path": "docs/regulatory/gcc/OM.md",
+      "bytes": 2891,
+      "lines": 33,
+      "sha256": "2a088cca125f7134dc121ed11278f397fb5172a80f769fa1322bd0d103e81695",
+      "git_blob": "d0f179f1a45b122aca1a44367cd2156dcbd6e03f",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Oman — National Compliance Pack"
+    },
+    {
+      "path": "docs/regulatory/gcc/QA.md",
+      "bytes": 2724,
+      "lines": 32,
+      "sha256": "bb8a35bda883e663503031b54489b244154fac091c2583ebd91901b1f587582d",
+      "git_blob": "68c54857d40b6914c2075650881661d2ded1e449",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Qatar — National Compliance Pack"
+    },
+    {
+      "path": "docs/regulatory/gcc/SA.md",
+      "bytes": 3483,
+      "lines": 37,
+      "sha256": "54dedf8172615657b7e4f19e560b6350116b43a2b1096cf2e9cabf897749ce0c",
+      "git_blob": "b3107be8188ed648427360c02754dbd13ecdb867",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Saudi Arabia — National Compliance Pack"
     },
     {
       "path": "docs/RELEASE_STAGE12_2026-12-08.md",
@@ -7365,10 +7485,10 @@
     },
     {
       "path": "tests/Kern.Tests/GccPackT.cs",
-      "bytes": 1962,
-      "lines": 60,
-      "sha256": "3a1b14ffd5b8a5c6b391da1ae8c695f6856242ebcdf08fc4875945e48e5cfe7e",
-      "git_blob": "ed381b688872f5dbedd64cd5b4bcec50b59f3306",
+      "bytes": 4600,
+      "lines": 119,
+      "sha256": "4e89bd72fd0b188e0e45d80fe129bf66cc72a334aa604ce95f462faa57ebcc96",
+      "git_blob": "bcd6117121a61499c209000d3e99ee6dd97d2c76",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares GccPackTests"
@@ -9497,6 +9617,7 @@
       "app/SvcApp/EulaGate.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/FinStmtRepo.cs",
+      "app/SvcApp/GccPack.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -9841,6 +9962,7 @@
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
       "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md",
+      "docs/GccStatus.md",
       "docs/GRID_PROGRAM.md",
       "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
@@ -10124,6 +10246,7 @@
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
+      "tests/Kern.Tests/GccPackT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -10386,6 +10509,7 @@
       "app/SvcApp/EulaGate.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/FinStmtRepo.cs",
+      "app/SvcApp/GccPack.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -10730,6 +10854,7 @@
       "docs/FIX_POSCHECKOUT_MINIMUM.md",
       "docs/FORMULA_UPGRADE_STUDY.md",
       "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md",
+      "docs/GccStatus.md",
       "docs/GRID_PROGRAM.md",
       "docs/GROUP_PROMOTIONS.md",
       "docs/GULF_EINVOICE_STUDY.md",
@@ -11013,6 +11138,7 @@
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
+      "tests/Kern.Tests/GccPackT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -11207,6 +11333,7 @@
       "app/SvcApp/EulaGate.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/FinStmtRepo.cs",
+      "app/SvcApp/GccPack.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
       "app/SvcApp/GridSearchBehavior.cs",
@@ -11644,6 +11771,7 @@
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
+      "tests/Kern.Tests/GccPackT.cs",
       "tests/Kern.Tests/GlPstT.cs",
       "tests/Kern.Tests/GrdNvT.cs",
       "tests/Kern.Tests/GridSortBehaviorTests.cs",
@@ -11774,6 +11902,9 @@
     "docs/FIX_POSCHECKOUT_MINIMUM.md": [
       "tools/audit_window_context.py",
       "tools/verify_screenfit.py"
+    ],
+    "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md": [
+      "app/SvcApp/Gcc/SaudiArabiaPack.cs"
     ],
     "docs/HR_FORMULA_STUDY.md": [
       "docs/BUILD_HR_DESIGN.md"
@@ -12827,6 +12958,14 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/Fingerprint.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/Gcc/SaudiArabiaPack.cs": [
+      "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md"
+    ],
+    "app/SvcApp/GccPack.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -14888,6 +15027,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/GccStatus.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/HR_FORMULA_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -16446,6 +16589,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/FinStmtT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/GccPackT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
