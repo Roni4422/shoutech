@@ -201,6 +201,9 @@ public sealed class InfoWin : BaseWin
 
     private static string FormatValue(InfoProperty property)
     {
+        if (property.Format == InfoFormat.Date && property.Text is { } dateText
+            && DateTime.TryParse(dateText, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dateValue))
+            return dateValue.ToString("d", CultureInfo.CurrentCulture);
         if (property.Text is not null)
             return property.Text;
         var number = property.Number ?? 0m;
@@ -218,7 +221,7 @@ public sealed class InfoWin : BaseWin
 
     private static string FormatMoneySide(decimal number)
     {
-        var magnitude = Math.Abs(number).ToString("N2", CultureInfo.InvariantCulture);
+        var magnitude = Math.Abs(number).ToString("N2", CultureInfo.CurrentCulture);
         if (number > 0m)
             return $"{magnitude} {L("InfoWin.Side.Debit", "Debit")}";
         if (number < 0m)
