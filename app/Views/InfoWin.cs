@@ -142,12 +142,12 @@ public sealed class InfoWin : BaseWin
             _titleLabel.Text = sheet.Title;
             _subtitleLabel.Text = sheet.Subtitle ?? string.Empty;
             var visible = InfoSvc.LoadVisibleKeys(sheet.Kind);
-            foreach (var property in sheet.Properties)
-            {
-                if (!visible.Contains(property.Key))
-                    continue;
-                AddRow(property, 0);
-            }
+            var properties = sheet.Properties.ToDictionary(p => p.Key, StringComparer.Ordinal);
+            foreach (var key in visible)
+                if (properties.TryGetValue(key, out var property))
+                    AddRow(property, 0);
+            if (visible.Count == 0)
+                _message.Text = L("InfoWin.NoProperties", "No properties are selected. Open Properties to choose what to show.");
         }
         catch (AppError ex) when (ex.Code == ErrorCodes.InfoEntityNotFound)
         {
@@ -206,13 +206,13 @@ public sealed class InfoWin : BaseWin
         var number = property.Number ?? 0m;
         return property.Format switch
         {
-            InfoFormat.Qty => number.ToString("N3", CultureInfo.InvariantCulture),
-            InfoFormat.Money => number.ToString("N2", CultureInfo.InvariantCulture),
-            InfoFormat.Count => number.ToString("N0", CultureInfo.InvariantCulture),
-            InfoFormat.Percent => number.ToString("N1", CultureInfo.InvariantCulture) + "%",
+            InfoFormat.Qty => number.ToString("N3", CultureInfo.CurrentCulture),
+            InfoFormat.Money => number.ToString("N2", CultureInfo.CurrentCulture),
+            InfoFormat.Count => number.ToString("N0", CultureInfo.CurrentCulture),
+            InfoFormat.Percent => number.ToString("N1", CultureInfo.CurrentCulture) + "%",
             InfoFormat.YesNo => number != 0m ? L("Buttons.Yes", "Yes") : L("Buttons.No", "No"),
             InfoFormat.MoneySide => FormatMoneySide(number),
-            _ => number.ToString("N2", CultureInfo.InvariantCulture)
+            _ => number.ToString("N2", CultureInfo.CurrentCulture)
         };
     }
 
@@ -237,6 +237,28 @@ public sealed class InfoWin : BaseWin
             return;
         var kind = _ref.Kind;
         var menu = new ContextMenu { PlacementTarget = target, FlowDirection = FlowDirection };
+        var selectAll = new MenuItem { Header = L("InfoWin.SelectAll", "Select all") };
+        selectAll.Click += (_, _) =>
+        {
+            InfoSvc.SaveVisibleKeys(kind, InfoSvc.PropertyKeys(kind));
+            RefreshSheet();
+        };
+        var defaults = new MenuItem { Header = L("InfoWin.RestoreDefaults", "Restore defaults") };
+        defaults.Click += (_, _) =>
+        {
+            InfoSvc.SaveVisibleKeys(kind, InfoSvc.DefaultVisibleKeys(kind));
+            RefreshSheet();
+        };
+        var clear = new MenuItem { Header = L("InfoWin.ClearAll", "Clear all") };
+        clear.Click += (_, _) =>
+        {
+            InfoSvc.SaveVisibleKeys(kind, Array.Empty<string>());
+            RefreshSheet();
+        };
+        menu.Items.Add(selectAll);
+        menu.Items.Add(defaults);
+        menu.Items.Add(clear);
+        menu.Items.Add(new Separator());
         foreach (var key in InfoSvc.PropertyKeys(kind))
         {
             var item = new MenuItem
@@ -252,9 +274,9 @@ public sealed class InfoWin : BaseWin
             item.IsChecked = visible.Contains((string)item.Tag);
         menu.Closed += (_, _) =>
         {
-            var chosen = menu.Items.Cast<MenuItem>()
-                .Where(i => i.IsChecked)
-                .Select(i => (string)i.Tag)
+            var chosen = menu.Items.OfType<MenuItem>()
+                .Where(i => i.IsCheckable && i.IsChecked && i.Tag is string)
+                .Select(i => (string)i.Tag!)
                 .ToList();
             InfoSvc.SaveVisibleKeys(kind, chosen);
             RefreshSheet();
