@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9f8cedbbb6378cf9175859b14c52ba8b23ac6538",
+  "generated_from_commit": "1bd6074767b05eaa7a8bda46e5ff3e19874c8ffc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1795,10 +1795,10 @@
     },
     {
       "path": "app/Views/BcdGenWin.cs",
-      "bytes": 33690,
-      "lines": 833,
-      "sha256": "fc705f297a0d88e88fd645ae270f2e552242f26f2301398165f8b525376d02b2",
-      "git_blob": "47014b5d96c3fb2066658b26914ac7b2464c905c",
+      "bytes": 33946,
+      "lines": 837,
+      "sha256": "d2b9ea7eb61039b6fc6421e85e364ea4565f0e8c14d4cd0705908dee12c965df",
+      "git_blob": "366bf02104b76de6ed17ac336e37e67b5ef8adf2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Generate barcode\" (Inventory > Barcode). Automatically assigns a unique EAN-13 barcode to ALL materials loaded from the live materials repository. Materials that already carry a barcode are skipped by default (regenerate mode ca"
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "5b39fda48d7457e4f2383669220f142c6698e69f4276b9975e605c2ed8b87c11",
-      "git_blob": "a74b8406c586487a34a4591125a594e72194fbc6",
+      "sha256": "a2bbe669aee9fbe3da590b9f7547ec28b51f07f08308a754a073c68f0e2880f0",
+      "git_blob": "67846a4dd2ec9013cefdbff4d3433ed86d1d5c62",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "3958248bcccc0e18811d61df149c3173bc4324f4ea51673fd94e93f27b2e5022",
-      "git_blob": "12e5b24a6ac6c3c2c467ea57b60f2ae9a2a48a20",
+      "sha256": "88a3c63b08ba4cc486a9145924cda4058d5d4813cd1019bdc95ac37ca80ca59e",
+      "git_blob": "ffda75bf0b165ed8a91dd42fdaf560afc9bc4954",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "c249f4716b3699e973bd6665156b5d3a8a634e753e19cb79a6691947f0f65409",
-      "git_blob": "f3dc2c7c28c66953cc451a21b808a7b06a2a71bc",
+      "sha256": "81e26fc3d2256a86a483746ab282c44491ebcbc1b5b059f81e092d03e46ada01",
+      "git_blob": "3781ff33b300f95a49145a2842bac866b47d8e91",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442029,
       "lines": 14315,
-      "sha256": "897d0347e3a85e1eb63e5814020fa7d27a401928c69051ed369f64cff87f8bba",
-      "git_blob": "832021e6e78f4e884a1e8d4aff0e2888d493cf8e",
+      "sha256": "dc6672ce2cecfaed719278260182d4b795073722f952633950b227d891500193",
+      "git_blob": "72be45be27b0686e62b3355c9d18fb6285c42054",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
