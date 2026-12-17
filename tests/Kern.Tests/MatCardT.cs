@@ -150,6 +150,164 @@ public sealed class MatCardT
         Assert.DoesNotContain("Content = \"Cancel\"", bankRec, StringComparison.Ordinal);
     }
 
+
+    [Fact]
+    public void CatWinLayoutFitsCappedOpeningSizeAndIsLocalized()
+    {
+        // Owner video 2026-12-17: CatWin at the capped opening
+        // size showed English headings/columns in Arabic, labels
+        // ghosting over neighbours, and the materials table
+        // painting over the footer buttons. Causes: the form sat
+        // in an Auto row taller than the capped window (starving
+        // the table row to zero, no clipping), the heading keys
+        // were missing from every catalog, and the grid columns
+        // carried no HeaderKey.
+        var xaml = Read("app", "Views", "CatWin.xaml");
+        var minW = int.Parse(Regex.Match(xaml, "MinWidth=\"(\\d+)\"").Groups[1].Value);
+        var minH = int.Parse(Regex.Match(xaml, "MinHeight=\"(\\d+)\"").Groups[1].Value);
+        Assert.True(minW <= 684, $"MinWidth {minW} exceeds cap");
+        Assert.True(minH <= 384, $"MinHeight {minH} exceeds cap");
+
+        // Form and table share the height as star rows; the table
+        // keeps a minimum visible height and overflow is clipped.
+        Assert.Contains("<RowDefinition Height=\"1.15*\"/>", xaml, StringComparison.Ordinal);
+        Assert.Contains("<RowDefinition Height=\"*\" MinHeight=\"96\"/>", xaml, StringComparison.Ordinal);
+        Assert.Contains("ClipToBounds=\"True\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<ScrollViewer VerticalScrollBarVisibility=\"Auto\"", xaml, StringComparison.Ordinal);
+
+        // Fields use the central compact FieldHeight uniformly.
+        Assert.True(Regex.Matches(xaml,
+            "<Setter Property=\"Height\" Value=\"\\{StaticResource FieldHeight\\}\"/>").Count >= 3,
+            "CatWin field styles must pin the central FieldHeight");
+
+        // Headings and every grid column carry a localization key.
+        Assert.Contains("LocProps.Key=\"CatWin.ClassDetailsTitle\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("LocProps.Key=\"CatWin.ClassMaterialsTitle\"", xaml, StringComparison.Ordinal);
+        foreach (Match column in Regex.Matches(xaml,
+                     "<DataGrid\\w*Column\\b[^>]*?(?:/>|>)", RegexOptions.Singleline))
+        {
+            Assert.True(column.Value.Contains("LocProps.HeaderKey=", StringComparison.Ordinal),
+                "unlocalized CatWin column: " + column.Value[..Math.Min(120, column.Value.Length)]);
+        }
+
+        // Every CatWin key the window references exists in all
+        // four catalogs, and the Arabic headings are Arabic.
+        var keys = new[]
+        {
+            "ClassDetailsTitle", "ClassMaterialsTitle", "ColMaterialName",
+            "ColCode", "ColCategory", "ColClassCode", "ModeEdit",
+            "CardNumberPreviewFailed", "DiscardChanges",
+            "MaterialAlreadyLinked", "MaterialLinkFailed"
+        };
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var json = Read("app", "Resources", "Lang", lang + ".json");
+            foreach (var key in keys)
+                Assert.Contains($"\"{key}\":", json, StringComparison.Ordinal);
+            Assert.Contains("\"New\":", json, StringComparison.Ordinal);
+        }
+        var ar = Read("app", "Resources", "Lang", "Ar.json");
+        Assert.DoesNotContain("\"ClassDetailsTitle\": \"Material Group Details\"",
+            ar, StringComparison.Ordinal);
+        // Identity (owner 2026-12-17): CatWin is the Class Card
+        // (بطاقة صنف), never a material-group window; no CatWin
+        // string may call it a group, in any catalog.
+        Assert.DoesNotContain("Material Group", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Selected Group", xaml, StringComparison.Ordinal);
+        Assert.Contains("Class Card", xaml, StringComparison.Ordinal);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var json = Read("app", "Resources", "Lang", lang + ".json");
+            var start = json.IndexOf("\"CatWin\"", StringComparison.Ordinal);
+            var section = json[start..json.IndexOf("\"Common\"", start, StringComparison.Ordinal)];
+            Assert.DoesNotContain("Material Group", section, StringComparison.Ordinal);
+            Assert.DoesNotContain("Selected Group", section, StringComparison.Ordinal);
+            Assert.DoesNotContain("GroupDetailsTitle", section, StringComparison.Ordinal);
+            Assert.DoesNotContain("GroupMaterialsTitle", section, StringComparison.Ordinal);
+        }
+        Assert.Contains("\"Title\": \"Class Card\"",
+            Read("app", "Resources", "Lang", "En.json"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NoUnlocalizedDataGridHeadersInViews()
+    {
+        // Neighbour audit 2026-12-17: every DataGrid column header
+        // in Views XAML is localized through HeaderKey, except the
+        // two windows that assign their headers from the catalog
+        // in code-behind (verified below, not assumed).
+        var root = FindRepoRoot();
+        var codeLocalized = new[] { "BinWin.xaml", "BkpWin.xaml" };
+        foreach (var file in Directory.EnumerateFiles(
+                     Path.Combine(root, "app", "Views"), "*.xaml"))
+        {
+            var xaml = File.ReadAllText(file);
+            foreach (Match column in Regex.Matches(xaml,
+                         "<DataGrid\\w*Column\\b[^>]*?(?:/>|>)", RegexOptions.Singleline))
+            {
+                var header = Regex.Match(column.Value, "\\bHeader=\"([A-Za-z][^\"]*)\"");
+                if (!header.Success
+                    || column.Value.Contains("LocProps", StringComparison.Ordinal))
+                    continue;
+                Assert.True(codeLocalized.Contains(Path.GetFileName(file)),
+                    $"{Path.GetFileName(file)}: unlocalized column header " +
+                    $"\"{header.Groups[1].Value}\" without HeaderKey");
+            }
+        }
+        // The allowlisted windows really do localize in code.
+        var bin = Read("app", "Views", "BinWin.xaml.cs");
+        Assert.Contains("DatasetColumn.Header = Loc.Get(\"RecycleBin.Dataset\"",
+            bin, StringComparison.Ordinal);
+        var bkp = Read("app", "Views", "BkpWin.xaml.cs");
+        Assert.Contains("colName.Header = L(\"ColName\"", bkp, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RibbonAndDayInfoCannotPaintOverNeighbours()
+    {
+        // Owner video 2026-12-17: ribbon menu captions and ribbon
+        // buttons overlapped each other on a small screen, and the
+        // daily-information panel mixed Arabic with English
+        // sentences on colliding lines.
+        var ribbon = Read("app", "Themes", "ShRibn.xaml");
+        // Tab headers clip and stretch so a compressed header trims
+        // its caption instead of painting over the next caption;
+        // the 4px padding (8px text gap, max 9px) is unchanged.
+        Assert.Contains("ClipToBounds=\"True\"", ribbon, StringComparison.Ordinal);
+        Assert.Contains("HorizontalAlignment=\"Stretch\"", ribbon, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"Padding\" Value=\"4,2\"/>",
+            ribbon, StringComparison.Ordinal);
+        // Ribbon buttons keep a caption-sized minimum so groups
+        // collapse to overflow instead of squeezing labels together.
+        Assert.Contains("<Setter Property=\"MinWidth\" Value=\"72\"/>",
+            ribbon, StringComparison.Ordinal);
+
+        var mwin = Read("app", "Views", "MWin.xaml");
+        Assert.Contains("TextTrimming=\"CharacterEllipsis\"", mwin, StringComparison.Ordinal);
+        Assert.Contains("TextWrapping=\"NoWrap\"", mwin, StringComparison.Ordinal);
+
+        // Daily information: one stacked paragraph per fact, no
+        // fixed LineHeight for Arabic glyphs to outgrow, and the
+        // catalog fact prefixes (Financial/Market/Standard) match
+        // the keys that exist in every catalog.
+        var dash = Read("app", "Views", "DashVw.xaml");
+        Assert.DoesNotContain("LineHeight=", dash, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Display, Mode=OneWay}\"", dash, StringComparison.Ordinal);
+        var dashCode = Read("app", "Views", "DashVw.xaml.cs");
+        Assert.Contains("\"Financial\"", dashCode, StringComparison.Ordinal);
+        Assert.Contains("\"Market\"", dashCode, StringComparison.Ordinal);
+        Assert.Contains("\"Standard\"", dashCode, StringComparison.Ordinal);
+        Assert.DoesNotContain("MainDashboard.{item.Key}{day}",
+            dashCode, StringComparison.Ordinal);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var json = Read("app", "Resources", "Lang", lang + ".json");
+            Assert.Contains("\"Financial1\":", json, StringComparison.Ordinal);
+            Assert.Contains("\"Market1\":", json, StringComparison.Ordinal);
+            Assert.Contains("\"Standard1\":", json, StringComparison.Ordinal);
+        }
+    }
+
     private static string Read(params string[] parts)
         => File.ReadAllText(Path.Combine(FindRepoRoot(), Path.Combine(parts)));
 
