@@ -32,6 +32,7 @@ namespace ShouTech.App.Configuration
         // old scattered folders into these three without data loss.
         // Logs are not here: they stay in the app folder.
         public static string Settings => Path.Combine(Root, "Settings");
+        public static string SecurityStore => Path.Combine(Settings, "Security");
         public static string Database => Path.Combine(Root, "Database");
         public static string Backups => Path.Combine(Root, "Backups");
 
