@@ -6629,5 +6629,8 @@
   "PosLookup.InvoiceNumber": "Fatura numarası",
   "PosLookup.SearchTip": "POS faturalarını numaraya göre ara",
   "PosLookup.SelectInvoice": "Önce bir fatura seçin.",
-  "PosLookup.PostedReadOnly": "Muhasebeleştirilmiş POS faturaları korumalıdır. Yetkili düzeltme veya ters kayıt sürecini kullanın."
+  "PosLookup.PostedReadOnly": "Muhasebeleştirilmiş POS faturaları korumalıdır. Yetkili düzeltme veya ters kayıt sürecini kullanın.",
+  "POS.TenderAmount": "Ödeme tutarı",
+  "POS.TenderExceedsRemaining": "Bu ödeme fatura kalan tutarını aşıyor.",
+  "POS.OnAccountNeedsCustomer": "Vadeli ödeme uygulamadan önce müşteri seçin."
 }
