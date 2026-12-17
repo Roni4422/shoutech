@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "936247cf94660d236e50fc1ae7bc0cbe99befcf2",
+  "generated_from_commit": "519469abb372a591888447f126b995f2067e4989",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 834800,
       "lines": 19283,
-      "sha256": "ffed1563203edb77d0b10625a09689d1cc748b92bfbf19c92989b584c6b613c1",
-      "git_blob": "401f73dfb9dde117a1b6be39994ad36b00b7ed01",
+      "sha256": "f0267c315ff6a0c46b2512153f45c1a7227ca2b4667a1eb6316f6f14b1297cb1",
+      "git_blob": "ba519179b66873369fcb41ca7c718c95bcc38e99",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "7a0e91cda57b217dae25f08faef7c58347e3e0861e1a71af34859ff7b8f9464d",
-      "git_blob": "f9928bcec7fd6feee993476382efba339e89ab95",
+      "sha256": "622a11d237714cbfa695450bbdf0f056f11d18a0cad6eec2759d47663be1a2e5",
+      "git_blob": "2d0b1d7c8d34b2d601d364e047a050f0de6de7be",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 289081,
       "lines": 1106,
-      "sha256": "a4899f1e7946b06e636225812831cf6d1394280fe60dbed20906f664e09d0213",
-      "git_blob": "af55de3d8022e4231d2aecfbdfabe028398914ef",
+      "sha256": "c1b34b6c34b1268ccac4ddc0bb6f7669e08e52bffef4963132c0dd2cda48a361",
+      "git_blob": "942344016da1cb0691715eddf0a9c3a6a82fa9b4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442081,
       "lines": 14317,
-      "sha256": "0b3bc7ec98c46326a4479633597270b8ea14ec58e6c6a8a7354b6291f41470a6",
-      "git_blob": "8b5fce7023b5217f70d28d7bf119d8de9b7203c4",
+      "sha256": "25757f78755c764c15d677e694e8addfaca8034ecc30bf9fee5490528b058992",
+      "git_blob": "9d5af214f5bee9d21556fe852e4d51cededda31e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7954,16 +7954,6 @@
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
     },
     {
-      "path": "tests/Kern.Tests/ClsGrpT.cs",
-      "bytes": 6038,
-      "lines": 127,
-      "sha256": "32038b6ca206a340b96dfbbee58042f91562072e4fdf6c97333e910c870c001a",
-      "git_blob": "bd902a12106cb6b95ee52780085e3d9256f687ab",
-      "role": "C# source; inspect declarations and callers for semantic impact",
-      "area": "Automated regression, contract and integration tests",
-      "description": "Class vs itemsGroup separation guards (owner live defect 2026-12-17: MatCard's material-group field listed classes \"عصير ودبس\"/\"أجبان وألبان\"). صنف = class (CatWin/Class Card), مجموعات المواد = itemsGroup (MatGroupWin); both historically sh"
-    },
-    {
       "path": "tests/Kern.Tests/CmbDispT.cs",
       "bytes": 11331,
       "lines": 228,
@@ -8325,10 +8315,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 17729,
-      "lines": 326,
-      "sha256": "e969c791d7a9c03a6bd7dd64993a599126a5e9c40b0716a107039824fb5be073",
-      "git_blob": "84c70c7204b7fba93bf1ad55f37258e9237613bd",
+      "bytes": 22660,
+      "lines": 425,
+      "sha256": "f842fc3e6a059ec951e842b2f9be326f67f9d42b0534a8aad2c27a8e87447cfb",
+      "git_blob": "95cb958a07caabbc8fd9585182e0af8bbef44a54",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
@@ -11315,7 +11305,6 @@
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
-      "tests/Kern.Tests/ClsGrpT.cs",
       "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
@@ -12318,7 +12307,6 @@
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
-      "tests/Kern.Tests/ClsGrpT.cs",
       "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
@@ -18183,10 +18171,6 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
-    ],
-    "tests/Kern.Tests/ClsGrpT.cs": [
-      "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/CmbDispT.cs": [
       "docs/FILE_DEPENDENCIES.json",
