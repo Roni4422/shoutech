@@ -3607,7 +3607,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         InvDocKind.PosSale => action switch
         {
             "create" => PermCat.Pos.InvoiceCreate,
-            "update" => PermCat.Pos.InvoiceCreate,
+            "update" => PermCat.Documents.PosUpdate,
             "post" => PermCat.Pos.InvoiceCreate,
             "delete" => PermCat.Pos.InvoiceDelete,
             _ => PermCat.Pos.ReportsView
@@ -3738,6 +3738,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         var generic = _doc.Kind switch
         {
             InvDocKind.PurchaseInvoice or InvDocKind.PurchaseReturn => PermCat.Purchasing.InvoiceUpdate,
+            InvDocKind.PosSale => PermCat.Documents.PosUpdate,
             InvDocKind.StockIn or InvDocKind.StockOut or InvDocKind.StockTransfer
                 or InvDocKind.OpeningStock or InvDocKind.InventoryCount => PermCat.Inventory.StockAdjust,
             _ => PermCat.Sales.InvoiceUpdate
