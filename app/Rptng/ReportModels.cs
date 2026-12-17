@@ -36,6 +36,7 @@ public enum RptFltKind
     Choice,
     Warehouse,
     MaterialGroup,
+    MaterialClass,
     Material,
     // Sales report filters (S2-R1): choice combos over the company
     // masters; the collected value is the master code (customer /

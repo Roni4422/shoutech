@@ -2218,6 +2218,13 @@ public abstract class BaseWin : Window
             var name = button.Name;
             if (name.StartsWith("Btn", StringComparison.Ordinal) && name.Length > 3)
                 return name[3..];
+            // Code-set content (dialogs): match the localized
+            // verb text so OK/Cancel dialogs are recognized.
+            if (button.Content is string text && text.Length > 0)
+                foreach (var verb in new[] { "OK", "Cancel", "Close", "New", "Edit",
+                             "Delete", "Preview", "Save", "Refresh", "Print" })
+                    if (string.Equals(text, T("Common." + verb), StringComparison.Ordinal))
+                        return verb;
             return null;
         }
         var dot = key.LastIndexOf('.');
@@ -2712,6 +2719,16 @@ public abstract class BaseWin : Window
             var verbs = IsReportWindow ? ReportButtonVerbs : MainButtonVerbs;
             var buttons = new List<Button>();
             CollectButtons(this, buttons);
+            // Small OK/Cancel dialogs (owner 2026-12-18 نقل حركة
+            // مادة): موافق/إلغاء/إغلاق only — never inject the
+            // six main buttons into a dialog that already carries
+            // OK + Cancel and no main verb of its own.
+            if (!IsReportWindow
+                && buttons.Any(b => PrimarySegment(b) == "OK" && b.Visibility == Visibility.Visible)
+                && buttons.Any(b => PrimarySegment(b) == "Cancel" && b.Visibility == Visibility.Visible)
+                && !buttons.Any(b => MainButtonVerbs.Contains(PrimarySegment(b) ?? string.Empty)
+                    && b.Visibility == Visibility.Visible))
+                return;
             var missing = new List<Button>();
             foreach (var verb in verbs)
             {
@@ -3240,6 +3257,17 @@ public abstract class BaseWin : Window
     /// <summary>Shows a localized error message box owned by this window.</summary>
     protected void ShowError(string messageKey)
         => DlgSvc.Error(this, T(messageKey), T("Common.Error"));
+
+    /// <summary>Error dialog carrying the catalog code and the real
+    /// reason (owner 2026-12-18: a bare "failed to load" hides the
+    /// cause; the dialog must name it).</summary>
+    protected void ShowError(string messageKey, Exception ex)
+    {
+        var code = ex is ShouTech.Domain.AppError app ? app.Code : ErrorCodes.WindowOperationFailed;
+        var reason = ex;
+        while (reason.InnerException is not null) reason = reason.InnerException;
+        DlgSvc.Error(this, $"{T(messageKey)}\n[{code}] {reason.Message}", T("Common.Error"));
+    }
 
     /// <summary>Asks a localized yes/no question; returns true on Yes.</summary>
     protected bool AskConfirm(string messageKey)

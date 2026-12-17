@@ -876,8 +876,8 @@ internal static class MatRepo
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT m.material_id, m.code,
-                   COALESCE(NULLIF(m.name,''), NULLIF(m.name_ar,''), NULLIF(m.name_en,''), NULLIF(m.short_name,''), m.code),
-                   COALESCE(NULLIF(m.name_en,''), m.short_name, ''),
+                   COALESCE(NULLIF(m.name,''), NULLIF(m.short_name,''), m.code),
+                   COALESCE(m.short_name, ''),
                    COALESCE(NULLIF(m.default_unit,''), m.unit1, ''),
                    COALESCE(s.available_qty, m.qty_on_hand, 0),
                    COALESCE(s.average_cost, m.avg_cost, m.cost, 0)

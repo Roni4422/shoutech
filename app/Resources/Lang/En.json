@@ -621,6 +621,7 @@
     "MaterialFilter": "Material",
     "MaterialFilterHint": "Type part of a material code or name, or use search to select one.",
     "MaterialGroupFilter": "Items group",
+    "ClassFilter": "Class",
     "StockStatusFilter": "Stock status",
     "StockStatus": {
       "InStock": "In stock",
@@ -3309,7 +3310,7 @@
     "INV-TRF-005": "Stock Transfer Posting Failed",
     "INV-MRG-001": "Invalid Material History Move",
     "INV-MRG-002": "Material History Move Context Unavailable",
-    "INV-MRG-003": "Material History Unit Mismatch",
+    "INV-MRG-003": "The first units of the two materials must match exactly (e.g. kg does not match kilogram); transfer refused.",
     "INV-MRG-004": "Material History Not Found",
     "INV-MRG-005": "Material History Move Failed",
     "INV-CNT-001": "Invalid Stock Count Input",

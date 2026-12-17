@@ -201,6 +201,7 @@
     "MaterialFilter": "Malzeme",
     "MaterialFilterHint": "Malzeme kodunun veya adının bir bölümünü yazın ya da aramadan seçin.",
     "MaterialGroupFilter": "Malzeme grubu",
+    "ClassFilter": "Sınıf",
     "StockStatusFilter": "Stok durumu",
     "StockStatus": {
       "InStock": "Stokta var",
@@ -2876,7 +2877,7 @@
     "INV-TRF-005": "Stok Transferi Muhasebeleştirme Başarısız",
     "INV-MRG-001": "Geçersiz Malzeme Geçmişi Taşıma",
     "INV-MRG-002": "Malzeme Geçmişi Taşıma Bağlamı Kullanılamıyor",
-    "INV-MRG-003": "Malzeme Geçmişi Birim Uyuşmazlığı",
+    "INV-MRG-003": "İki malzemenin ilk birimleri tam olarak eşleşmelidir; aktarım reddedildi.",
     "INV-MRG-004": "Malzeme Geçmişi Bulunamadı",
     "INV-MRG-005": "Malzeme Geçmişi Taşıma Başarısız",
     "INV-CNT-001": "Geçersiz Stok Sayım Girdisi",

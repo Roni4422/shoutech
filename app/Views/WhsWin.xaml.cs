@@ -1834,15 +1834,18 @@ namespace ShouTech.App.Views
                     private bool _isMovingHistory;
 
                     protected override string PrefKey => "MaterialHistoryMoveWin";
+                    // OK/Cancel/Close only (owner 2026-12-18).
+                    protected override bool ButtonMinimumExempt => true;
+                    private readonly Button _close = new();
 
                     public MatMergeWin(Window? owner)
                     {
                         Owner = owner ?? System.Windows.Application.Current?.MainWindow;
                         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-                        Width = 440;
-                        Height = 208;
-                        MinWidth = 410;
-                        MinHeight = 190;
+                        Width = 560;
+                        Height = 220;
+                        MinWidth = 480;
+                        MinHeight = 200;
                         ResizeMode = ResizeMode.NoResize;
                         SetResourceReference(FontFamilyProperty, "ApplicationFontFamily");
                         SetResourceReference(FontSizeProperty, "ApplicationFontSize");
@@ -1862,6 +1865,7 @@ namespace ShouTech.App.Views
                         _targetLookup.ToolTip = T("Inventory.SearchMaterial");
                         _post.Content = T("Common.OK");
                         _cancel.Content = T("Common.Cancel");
+                        _close.Content = T("Common.Close");
                     }
 
                     public static void Open(Window? owner)
@@ -1900,8 +1904,13 @@ namespace ShouTech.App.Views
                         _cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
                         _cancel.IsCancel = true;
                         _cancel.Click += (_, _) => Close();
+                        _close.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+                        _close.Margin = new Thickness(4, 0, 0, 0);
+                        _close.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                        _close.Click += (_, _) => Close();
                         buttons.Children.Add(_post);
                         buttons.Children.Add(_cancel);
+                        buttons.Children.Add(_close);
                         Grid.SetRow(buttons, 2);
                         root.Children.Add(buttons);
 
@@ -1939,6 +1948,9 @@ namespace ShouTech.App.Views
                         Grid.SetColumn(label, 0);
                         line.Children.Add(label);
                         input.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+                        // Comfortable field height: Arabic 24 /
+                        // non-Arabic 22 via the central token.
+                        input.SetResourceReference(MinHeightProperty, "FieldHeight");
                         input.PreviewKeyDown += (_, e) =>
                         {
                             if (e.Key is Key.Enter or Key.F9)
@@ -1981,6 +1993,11 @@ namespace ShouTech.App.Views
                     {
                         if (_isMovingHistory)
                             return;
+                        if (!AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate))
+                        {
+                            ShowWarn("Cards.PermissionDenied");
+                            return;
+                        }
                         long? sourceId;
                         long? targetId;
                         try

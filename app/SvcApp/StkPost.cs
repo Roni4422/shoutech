@@ -706,9 +706,7 @@ public static class StkPost
                 command.CommandText = DatabaseRuntime.IsPostgreSql()
                     ? """
                       SELECT material_id, code, name,
-                             COALESCE(NULLIF(TRIM(default_unit), ''),
-                                      NULLIF(TRIM(sales_unit), ''),
-                                      NULLIF(TRIM(purchase_unit), ''), '')
+                             COALESCE(TRIM(unit1), ''), COALESCE(unit1_factor, 1)
                       FROM materials
                       WHERE company_id=$c AND is_deleted=FALSE AND material_id IN ($source, $target)
                       ORDER BY material_id
@@ -716,9 +714,7 @@ public static class StkPost
                       """
                     : """
                       SELECT material_id, code, name,
-                             COALESCE(NULLIF(TRIM(default_unit), ''),
-                                      NULLIF(TRIM(sales_unit), ''),
-                                      NULLIF(TRIM(purchase_unit), ''), '')
+                             COALESCE(TRIM(unit1), ''), COALESCE(unit1_factor, 1)
                       FROM materials
                       WHERE company_id=$c AND is_deleted=0 AND material_id IN ($source, $target)
                       ORDER BY material_id;
@@ -732,7 +728,8 @@ public static class StkPost
                     var material = new MaterialIdentity(
                         Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
                         Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
-                        Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "");
+                        Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
+                        Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture));
                     materials[Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture)] = material;
                 }
             }
@@ -740,9 +737,14 @@ public static class StkPost
             if (!materials.TryGetValue(sourceMaterialId, out var source) ||
                 !materials.TryGetValue(targetMaterialId, out var target))
                 throw new MaterialHistoryMoveException("INV-MRG-001", "Both materials must be active in the current company.");
+            // Owner rule 2026-12-18: FIRST units must match
+            // EXACTLY — «1 كغ» vs «1 كيلوغرام» is a mismatch and
+            // the transfer is refused, same meaning or not.
             if (string.IsNullOrWhiteSpace(source.Unit) ||
-                !string.Equals(source.Unit.Trim(), target.Unit.Trim(), StringComparison.OrdinalIgnoreCase))
-                throw new MaterialHistoryMoveException("INV-MRG-003", "The materials must use the same unit.");
+                !string.Equals(source.Unit.Trim(), target.Unit.Trim(), StringComparison.Ordinal) ||
+                source.Factor != target.Factor)
+                throw new MaterialHistoryMoveException("INV-MRG-003",
+                    "The first units of the two materials must match exactly.");
 
             var documentLines = 0;
             foreach (var lineTable in new[] { "sales_document_lines", "purchase_document_lines" })
@@ -804,10 +806,27 @@ public static class StkPost
                 command.ExecuteNonQuery();
             }
 
+            // Every other movement/operation table follows the
+            // material in the SAME transaction (owner 2026-12-18:
+            // purchases, sales, returns, entry/exit, orders, POS,
+            // manufacturing, adjustments, serial/batch/expiry).
+            // Master definitions (attributes, barcodes, groups,
+            // prices, suppliers) stay with their own card.
+            var transferred = TransferMaterialReferences(
+                connection, tx, company, source, target,
+                sourceMaterialId, targetMaterialId);
+            movements += transferred;
+
             if (documentLines == 0 && movements == 0)
                 throw new MaterialHistoryMoveException("INV-MRG-004", "No material history was found to move.");
 
             MoveMaterialBalances(connection, tx, company, sourceMaterialId, targetMaterialId);
+            AuditTx.WriteAsync(connection, tx,
+                    DatabaseRuntime.IsPostgreSql() ? "postgresql" : "sqlite",
+                    company, AppState.CurrentUser?.Username,
+                    "MaterialHistoryMove",
+                    $"from={source.Code} to={target.Code} documentLines={documentLines} movements={movements}")
+                .GetAwaiter().GetResult();
             tx.Commit();
             return new MaterialHistoryMoveResult(documentLines, movements);
         }
@@ -822,6 +841,83 @@ public static class StkPost
                 "The material history move failed and was rolled back.",
                 ex);
         }
+    }
+
+    private static int TransferMaterialReferences(
+        DbConnection connection, DbTransaction tx, string company,
+        MaterialIdentity source, MaterialIdentity target,
+        long sourceMaterialId, long targetMaterialId)
+    {
+        // (table, company column or null, has material_code)
+        var tables = new (string Table, string? CompanyCol, bool HasCode)[]
+        {
+            ("bin_reservations", "company_id", false),
+            ("bin_stock_lots", "company_id", false),
+            ("bin_stock_movements", "company_id", false),
+            ("crm_opportunity_items", "company_id", true),
+            ("manufacturing_order_lines", "company_id", true),
+            ("pos_cart_draft_lines", null, true),
+            ("pos_held_bill_lines", null, true),
+            ("purchase_landed_cost_allocations", "company_id", false),
+            ("purchase_landed_cost_stock_adjustments", "company_id", false),
+            ("purchase_receipt_invoice_matches", "company_id", false),
+            ("purchase_receipt_return_line_allocations", "company_id", false),
+            ("purchase_return_line_allocations", "company_id", false),
+            ("quality_alerts", "company_id", false),
+            ("quality_inspections", "company_id", false),
+            ("sales_picking_lines", null, true),
+            ("sct_contract_lines", "company_id", true),
+            ("stock_batches", "company_id", false),
+            ("stock_in_transit", "company_id", false),
+            ("stock_revaluation_job_lines", "company_id", false),
+            ("stock_revaluation_jobs", "company_id", false),
+            ("stock_serials", "company_id", false),
+            ("swa_warranties", "company_id", true),
+            ("swa_warranty_claim_parts", "company_id", true),
+        };
+        var total = 0;
+        foreach (var (table, companyCol, hasCode) in tables)
+        {
+            if (!TableExists(connection, tx, table)) continue;
+            using var command = connection.CreateCommand();
+            command.Transaction = tx;
+            command.CommandText =
+                $"UPDATE {table} SET material_id=$target" +
+                (hasCode ? ", material_code=$targetCode" : "") +
+                " WHERE material_id=$source" +
+                (companyCol is null ? "" : $" AND {companyCol}=$c");
+            Add(command, "$target", targetMaterialId);
+            if (hasCode) Add(command, "$targetCode", target.Code);
+            Add(command, "$source", sourceMaterialId);
+            if (companyCol is not null) Add(command, "$c", company);
+            total += command.ExecuteNonQuery();
+        }
+        // Code-keyed manufacturing references.
+        foreach (var table in new[] { "mfg_boms", "mfg_planned_orders", "mfg_purchase_suggestions" })
+        {
+            if (!TableExists(connection, tx, table)) continue;
+            using var command = connection.CreateCommand();
+            command.Transaction = tx;
+            command.CommandText =
+                $"UPDATE {table} SET material_code=$targetCode " +
+                "WHERE material_code=$sourceCode AND company_id=$c";
+            Add(command, "$targetCode", target.Code);
+            Add(command, "$sourceCode", source.Code);
+            Add(command, "$c", company);
+            total += command.ExecuteNonQuery();
+        }
+        return total;
+    }
+
+    private static bool TableExists(DbConnection connection, DbTransaction tx, string table)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = tx;
+        command.CommandText = DatabaseRuntime.IsPostgreSql()
+            ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=current_schema() AND table_name=$t"
+            : "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=$t";
+        Add(command, "$t", table);
+        return Convert.ToInt64(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0;
     }
 
     private static void MoveMaterialBalances(
@@ -974,7 +1070,7 @@ public static class StkPost
         public decimal StockValue { get; init; }
     }
 
-    private sealed record MaterialIdentity(string Code, string Name, string Unit);
+    private sealed record MaterialIdentity(string Code, string Name, string Unit, decimal Factor);
 
     public static string PostTransfer(
         long sourceWarehouseId,
