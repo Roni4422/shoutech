@@ -29,7 +29,8 @@ public sealed class PerfBudgetT
     // pair), POS_LAYOUT doc, CmbDispT + PosLayoutT guard tests,
     // minus the deleted root ShouTech.slnx. No dead/consolidatable
     // file among them; budget = actual count, no headroom.
-    private const int MaxTrackedFiles = 987;
+    // 988 same day: + MatCardT guard test (MatCard layout fix).
+    private const int MaxTrackedFiles = 988;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 

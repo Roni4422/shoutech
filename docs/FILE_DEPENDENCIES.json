@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6f398a766e211de4fbe90f852afdfc43de9afea1",
+  "generated_from_commit": "227bef7f283f61b45557d91fb37f2670f39cafdb",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1275,10 +1275,10 @@
     },
     {
       "path": "app/SvcApp/PrnPg.cs",
-      "bytes": 33265,
-      "lines": 729,
-      "sha256": "600ba62fde356d43f54ae3955e612529b77ad1d54353584eadeb0313b428696c",
-      "git_blob": "75e41d76111fab6284cd03d54f005abb1c8a59a7",
+      "bytes": 33862,
+      "lines": 738,
+      "sha256": "deb07711601cb1c4f1bd62f7738a4dfcde44a9b57128ec797376d6c9a77f892d",
+      "git_blob": "ed1deb9902037cd000d62b581cf298614166c5ad",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified print page setup + design targets (unified print designer). One page-setup contract drives invoice, voucher/form, report and label printing: sheet papers (A4/A5/A3/Letter/Legal/ custom), thermal rolls and adhesive label rolls. Each "
@@ -4285,10 +4285,10 @@
     },
     {
       "path": "DEV.md",
-      "bytes": 4064,
-      "lines": 51,
-      "sha256": "c836b9e491cdecaa46d18deffef90574cfe0a3cb3a34623bfcd0d63f2df68e72",
-      "git_blob": "a12fe303d31d0a7935d46243c203919b47f96485",
+      "bytes": 4122,
+      "lines": 53,
+      "sha256": "c56dec4858aadab55903e26be58d258ba1b053ff1abac7f3263a0b70cefb0c03",
+      "git_blob": "8265b28892c1963405bc4d7a027d0bdc6256c1d8",
       "role": "Engineering or product documentation",
       "area": "Repository root and build metadata",
       "description": "Documentation: ShouTech ERP Development Guide"
@@ -4855,10 +4855,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 813539,
-      "lines": 19245,
-      "sha256": "a84e85cd43efd6923fe2f738040670f9f27ebd22f09d33d6071746f8be398d93",
-      "git_blob": "24c50102a266712352b42ce85fc74353c2f99ea8",
+      "bytes": 814200,
+      "lines": 19255,
+      "sha256": "e5224a7941e372fe967356ffddee0a83fee4c66ecd73ca7ad44a096be931f5a6",
+      "git_blob": "2423dbf11866e45d701928bcaf89daf570eb407d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4875,10 +4875,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 287109,
-      "lines": 1104,
-      "sha256": "8167ad19b807986884e19f7a34bcde137deb70e44a5af6139aecf9e25d7edf5a",
-      "git_blob": "7454e1291b14bf969ff42c9cf23e6ff59c5f987a",
+      "bytes": 287523,
+      "lines": 1105,
+      "sha256": "115178f37bbd29f0b9d0a473f4cc24d041e201ad69aecdde4f17d77e685cdc15",
+      "git_blob": "02da56bf4751be5c0874c2f8dcdb35e9c7f5c06e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -6105,10 +6105,10 @@
     },
     {
       "path": "README.md",
-      "bytes": 1870,
-      "lines": 40,
-      "sha256": "bcdb86bb393ab4d9d73d750273b904817db0d6d945f4b59ff006e72842d0f6d4",
-      "git_blob": "33940d254e74019db2f87b2c9199fdc8096bbc33",
+      "bytes": 1978,
+      "lines": 42,
+      "sha256": "bf9817a492083718d91f9c8ffe73eb29e0ce6a96c17d36523024b9b405bf6174",
+      "git_blob": "533811a7561c2dc0d91a9e3fb6ab8c53b9bea45a",
       "role": "Engineering or product documentation",
       "area": "Repository root and build metadata",
       "description": "Documentation: ShouTech ERP"
@@ -8025,10 +8025,10 @@
     },
     {
       "path": "tests/Kern.Tests/DefSvT.cs",
-      "bytes": 31545,
-      "lines": 614,
-      "sha256": "0c8af620f9e589e0db299af3aa764c9c7fc2f0c09ce2551862712571dad26225",
-      "git_blob": "19f6c038561719a042c90797d6945674ecb0a2cf",
+      "bytes": 31752,
+      "lines": 617,
+      "sha256": "89ec4cab26740bb22b4fd384ec567a96946fc253775fa7e68d152f8dff5f24d9",
+      "git_blob": "e4ff5722c6f2306964617e0cac525e15df04168e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Ribbon completion F1 coverage: generic definition-set CRUD against a real migrated SQLite database (two sets + uniqueness guard + global payment method seeds), installment schedule math, installment collection posting a party_ledger credit,"
@@ -8525,10 +8525,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 11003,
-      "lines": 227,
-      "sha256": "6cf480a806da5b61624112edf86a6a5c21eadf859aea5e4f590e90a14d5b2231",
-      "git_blob": "5617fb7231c8f0e249c23698e2285249e8390240",
+      "bytes": 12496,
+      "lines": 253,
+      "sha256": "05dcbfcdcf241bcd137277dfb3df08a5b428d0aa97c917fca459e764b6fec113",
+      "git_blob": "a3ff4394feb096e6a5b3047538c21936f713379f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -8645,10 +8645,10 @@
     },
     {
       "path": "tests/Kern.Tests/PrnDesT.cs",
-      "bytes": 9205,
-      "lines": 200,
-      "sha256": "9e39955aeab0d89f8c7b597790f4a0bb328a4837d465e2bbe70695951c2c199d",
-      "git_blob": "e197833bedd7ebf9d3ec15d1eab0d7e9c1ce6bd1",
+      "bytes": 9881,
+      "lines": 212,
+      "sha256": "bbd1d00294b38579cf566ee0d26293f8a0e563305f98d8ec0242953101a13474",
+      "git_blob": "04096a6fbf898f22e81338b3308a5c7c7456ef45",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Unified print designer: per-window design-file extensions and import refusal. A design exported for one window must import only for that window — by extension and by the target key embedded in the encrypted envelope, so renaming another win"
@@ -8975,10 +8975,10 @@
     },
     {
       "path": "tests/Kern.Tests/WpfTmpT.cs",
-      "bytes": 3460,
-      "lines": 78,
-      "sha256": "048e5d0550736501905e48884db53f90e4357b2941a9419e0c67242106e86faf",
-      "git_blob": "0013495835aa9d68432b19da9b157a208e952cae",
+      "bytes": 3554,
+      "lines": 80,
+      "sha256": "f5e8d5e83a4ed7fe5cd5b834f9b390019c0051282a34670f16a28b8c7c23c204",
+      "git_blob": "8d4516036e9556748425241d6b234ebd38922858",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "WPF temp-project guard (owner report, 2026-12-16): markup compilation generates ShouTech.ERP_&lt;hash&gt;_wpftmp.csproj beside the real root project; a leftover from an interrupted/failed build made a bare `dotnet run` in PowerShell fail wi"
@@ -11341,6 +11341,7 @@
       "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/LookupSearchTests.cs",
+      "tests/Kern.Tests/MatCardT.cs",
       "tests/Kern.Tests/MenuCrmRptToolsT.cs",
       "tests/Kern.Tests/MenuMfgHrCrmT.cs",
       "tests/Kern.Tests/MenuSalesPosT.cs",
@@ -12342,6 +12343,7 @@
       "tests/Kern.Tests/LogPerfT.cs",
       "tests/Kern.Tests/LogSvT.cs",
       "tests/Kern.Tests/LookupSearchTests.cs",
+      "tests/Kern.Tests/MatCardT.cs",
       "tests/Kern.Tests/MenuCrmRptToolsT.cs",
       "tests/Kern.Tests/MenuMfgHrCrmT.cs",
       "tests/Kern.Tests/MenuSalesPosT.cs",
@@ -18375,6 +18377,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/MatCardT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/MenuCrmRptToolsT.cs": [
       "docs/FILE_DEPENDENCIES.json",
