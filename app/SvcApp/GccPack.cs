@@ -34,6 +34,34 @@ public sealed record GccCountryPack(
     GccCapabilityState FinancialFilingState,
     IReadOnlyList<string> OfficialSources);
 
+
+internal static class GccPackFactory
+{
+    internal static GccCountryPack Pack(
+        string code,
+        string name,
+        string currency,
+        string taxAuthority,
+        string labourAuthority,
+        string socialInsuranceAuthority,
+        string customsAuthority,
+        IReadOnlyList<GccRegime> regimes,
+        string eInvoiceAuthority,
+        string eInvoiceModel,
+        GccCapabilityState eInvoiceState,
+        string filingTrack,
+        GccCapabilityState filingState,
+        params string[] sources)
+        => new(
+            code, name, currency, taxAuthority, labourAuthority,
+            socialInsuranceAuthority, customsAuthority, Array.AsReadOnly(regimes.ToArray()),
+            eInvoiceAuthority, eInvoiceModel, eInvoiceState, filingTrack, filingState,
+            Array.AsReadOnly(sources));
+
+    internal static GccRegime Regime(string code, string name, string applicability, GccCapabilityState state = GccCapabilityState.InDevelopment)
+        => new(code, name, state, applicability);
+}
+
 public static class GccPackCatalog
 {
     private static readonly IReadOnlyDictionary<string, GccCountryPack> Packs =
