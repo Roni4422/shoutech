@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a6b56d9d90144bef30c36a6eb1c1e085ae137af8",
+  "generated_from_commit": "daf74f300e8666d54d6692b40fa89111763379f6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 380796,
-      "lines": 6881,
-      "sha256": "c8a30b6429f3364111b2877c7ad8e8125f13ac37fef9455bcc8ae75973131131",
-      "git_blob": "bb7a75c5a7acb747708c69a67a05bb4304cfb353",
+      "bytes": 381256,
+      "lines": 6891,
+      "sha256": "f8b508d2dcbd3ce06a283dd493a03409dfbb9b72826e1a8f7b2f73a2ad7af769",
+      "git_blob": "261fe210bffc8d91540db1f13ab5a036245d6ab3",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 285538,
-      "lines": 6738,
-      "sha256": "c4c4ec524768ec7ef71901f1f15ed12f4f80364d8bde4e86fe3f68c15c56f281",
-      "git_blob": "c3bd9838c4b66ce66b779573fe19eabdcf2c210f",
+      "bytes": 285899,
+      "lines": 6748,
+      "sha256": "6a90b0c20cf7f06891a1f0d463d3202f0bafcb2ca313a706607e563ee1e87094",
+      "git_blob": "5bbd57dd2ab13b2c0b716f99edfed55ccb81968a",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 317329,
-      "lines": 6750,
-      "sha256": "979ad286ea3ee47a7dea813cd3131f653954867e19ec308a64d0d5d19b0b1172",
-      "git_blob": "1c72d53cd30fe487b5612d55e8263a523dabbe39",
+      "bytes": 317733,
+      "lines": 6760,
+      "sha256": "ffc93ab3494e206e86a43303db63a3c3d545f2f63025f84fdc328421a3337ea3",
+      "git_blob": "b8d5c037f6634fa4979977de36ffcd7f829ca76f",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 299044,
-      "lines": 6750,
-      "sha256": "101014568a349c3c9f23a3e4b4442e2e61bbd1a0171e564ba3bcd18412217063",
-      "git_blob": "e212a15cfab3726fe5e8fb8030bf08b241151847",
+      "bytes": 299456,
+      "lines": 6760,
+      "sha256": "3d32eefd902de24ab4ff6c072beb01a3cf0cb19289e817433ed36cfc3acb4472",
+      "git_blob": "32a93e17c9e328b1724fa4e896e0ae949fa52963",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2445,10 +2445,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 217641,
-      "lines": 4613,
-      "sha256": "0e8ec613baa1431bd9ba71f03e052881ed8b7abbdf37bf836bed548e503c5c35",
-      "git_blob": "5a3f04bb6bf34e6496f18e2dc23a6b5f7295fadd",
+      "bytes": 222932,
+      "lines": 4726,
+      "sha256": "0d43e02b53dfa43be200a38920030d9280d936ee77f02f68cbab6670b2304ab6",
+      "git_blob": "8f53eeeea6c4a9c2b7ffae5523eab020b4dfd3d2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -4697,8 +4697,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 815198,
       "lines": 18883,
-      "sha256": "d5bf4da76c493b37701369be4b307fb9fb0575d4ec4cd0fe2ca79c54431baf39",
-      "git_blob": "5589ade786d071ff0e36254d0dec93f9a93c0d7a",
+      "sha256": "d504aa8f8870a2d70e12c3856013ad2ef9a15441d98c74300c49fd26af88b3fb",
+      "git_blob": "7a03cf26a426a4ff06c5e4879306fe2879131167",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4707,8 +4707,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "5c6d8bceac38d76e424309d8af6e9207bb48af94d35b7ed89524f8cd3861ea45",
-      "git_blob": "cce455fce2a2b2963ed0fdd5d7ddaddd51c64ede",
+      "sha256": "2a69647821049386eeab7199c090fc0a737da30b24f2c8f0271fe1eb7da7c4db",
+      "git_blob": "2b77d3c8ca75cd83cd3f1f57f58219c62b99b021",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4717,8 +4717,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 282109,
       "lines": 1082,
-      "sha256": "63f7e7a7ed932c65105c59bd1fe1a980c013bd36460c9a9e1da854bc4c9304a0",
-      "git_blob": "5d44068c76e6955fea7e914b275c81808b2ad7d8",
+      "sha256": "eeb7f98ed1ec7ab9805dca3c911f72f1c875ece7886b9fabd5093af599eda6f5",
+      "git_blob": "0ab838f48698c06f576380feebc9ec234a971a79",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4727,8 +4727,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 436111,
       "lines": 14133,
-      "sha256": "e3f0493dcb4dbabdc739fd8cb4c5ee80d9930e0dd03341a3db5fb83fd0f556e7",
-      "git_blob": "84eb438e50c65aaa73ae975322fd231f154064d1",
+      "sha256": "1360e795f39cbafbc36db77a4d079271e31a5bed2ef1aa87a2f49a4a0ba87018",
+      "git_blob": "29059167d5d78462715e2b18a3ecf924917805cf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7535,10 +7535,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 60361,
-      "lines": 1205,
-      "sha256": "b11b2db591e5365e4c86574007080623fbe52bc76a5cbbd878a25364b0ece84e",
-      "git_blob": "7a88dabf94c1c87cd7e684e8b3662a29a99bbf82",
+      "bytes": 62856,
+      "lines": 1250,
+      "sha256": "4bfe67c14583b3f858b8b128654ec22fa5b2887c1027c47ecf00f462d7ba66f5",
+      "git_blob": "51e073575e5019c08cf30bcb3d01565c86d5b2bb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -7935,10 +7935,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 10773,
-      "lines": 221,
-      "sha256": "36d5c65526cfb406598b3178da3f91e835fa18331274ccac63dff89512f2e32e",
-      "git_blob": "c82e92de0ed6cf322d2d14b21f02c99bf3df5a6a",
+      "bytes": 12223,
+      "lines": 247,
+      "sha256": "2f5721ad9f43de2ec9ff001f8851d765fa4d611ac2f7e3b467cfa0f0c47496c8",
+      "git_blob": "3746796bedbaf04f7585c9f72170363c95d4f265",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"

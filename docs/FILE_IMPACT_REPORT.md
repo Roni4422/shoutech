@@ -1,6 +1,6 @@
 # File Impact Report
 
-Generated from commit: `a6b56d9d90144bef30c36a6eb1c1e085ae137af8`
+Generated from commit: `daf74f300e8666d54d6692b40fa89111763379f6`
 
 This report ranks files by the number of distinct tracked source files that reference them in the current best-effort semantic graph. A high count means a change may have a wider impact; it is not a measure of file quality or proof of runtime usage.
 
@@ -54,6 +54,6 @@ See `project_graph`, `dependency_injection` and `window_catalog` in `FILE_SEMANT
 3. Search for reflection, dependency-injection registrations, resource keys, generated code and runtime-composed paths; these may not be represented.
 4. Build the affected projects and run their tests. Do not delete a file solely because this report shows no dependents.
 
-Scope: 560 C# files, 30 XAML files and 25 native C/C++ files; 4605 C# edges, 77 XAML edges and 52 native include edges.
+Scope: 560 C# files, 30 XAML files and 25 native C/C++ files; 4606 C# edges, 77 XAML edges and 52 native include edges.
 
 The graph is best-effort. Unresolved framework or cross-project symbols, conditional native includes, compiler include paths, reflection, runtime DI, generated code, dynamic resource keys and runtime-composed paths can be absent.
