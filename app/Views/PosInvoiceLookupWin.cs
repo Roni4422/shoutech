@@ -164,6 +164,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
             }
 
             using var connection = OpenConnection();
+            var companyGuid = ResolveCompanyGuid(connection);
             using var command = connection.CreateCommand();
             var isPostgreSql = DatabaseRuntime.IsPostgreSql();
             var dateFilter = isPostgreSql
@@ -174,7 +175,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
                 SELECT d.doc_id, d.doc_no, d.doc_kind, d.created_at,
                        COALESCE(d.party_name, ''), d.grand_total, d.status
                 FROM sales_documents d
-                WHERE d.company_id = @company
+                WHERE (d.company_id = @company OR d.company_id = @guid)
                   AND d.pos_session_id IS NOT NULL
                   AND {notDeleted}
                   AND d.doc_kind = 'POS'
@@ -183,6 +184,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
                 ORDER BY d.created_at DESC, d.doc_id DESC;
                 """;
             Add(command, "@company", company);
+            Add(command, "@guid", companyGuid);
             Add(command, "@from", DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             Add(command, "@to", DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
             var search = _search.Text.Trim();
@@ -283,17 +285,19 @@ public sealed class PosInvoiceLookupWin : BaseWin
     private static List<PosTender> LoadTenders(SaleRow row)
     {
         using var connection = OpenConnection();
+        var companyGuid = ResolveCompanyGuid(connection);
         using var command = connection.CreateCommand();
         var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
         command.CommandText = $"""
             SELECT tender_type, amount, tendered_amount, change_amount, card_ref,
                    payment_method_code, commission_amount, points_amount
             FROM pos_sale_tenders
-            WHERE company_id = @company AND doc_id = @doc AND doc_kind = @kind
+            WHERE (company_id = @company OR company_id = @guid) AND doc_id = @doc AND doc_kind = @kind
               AND {notDeleted}
             ORDER BY created_at;
             """;
         Add(command, "@company", AppState.CurrentCompanyCode ?? string.Empty);
+        Add(command, "@guid", companyGuid);
         Add(command, "@doc", row.DocId);
         Add(command, "@kind", row.Kind);
 
@@ -317,6 +321,17 @@ public sealed class PosInvoiceLookupWin : BaseWin
             });
         }
         return result;
+    }
+
+    private static string ResolveCompanyGuid(DbConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT company_id FROM companies WHERE company_code = @company;";
+        Add(command, "@company", AppState.CurrentCompanyCode ?? string.Empty);
+        var value = command.ExecuteScalar();
+        return value is null or DBNull
+            ? AppState.CurrentCompanyCode ?? string.Empty
+            : Convert.ToString(value, CultureInfo.InvariantCulture) ?? AppState.CurrentCompanyCode ?? string.Empty;
     }
 
     private static DbConnection OpenConnection()
