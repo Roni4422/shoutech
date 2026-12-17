@@ -1466,19 +1466,19 @@
   "INV-6022": {
     "code": "INV-6022",
     "name": "StockCountValidationFailed",
-    "message": "Stock count input is invalid: {0}.",
+    "message": "Stock count input is invalid.",
     "hint": "Correct the highlighted quantity or unit cost and try again."
   },
   "INV-6023": {
     "code": "INV-6023",
     "name": "StockCountLoadFailed",
-    "message": "The stock count could not be loaded for warehouse '{0}'.",
+    "message": "The stock count could not be loaded.",
     "hint": "Check the warehouse status and inventory database, then reload the stock count."
   },
   "INV-6024": {
     "code": "INV-6024",
     "name": "StockCountPostFailed",
-    "message": "The stock count could not be posted for warehouse '{0}'.",
+    "message": "The stock count could not be posted.",
     "hint": "Review the error log and verify the inventory period and stock balances before retrying."
   }
 }
