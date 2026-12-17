@@ -399,7 +399,7 @@ public sealed class SalesPriceResolver
                   AND {notDeletedGroupRule}
                   AND (r.customer_code IS NULL OR TRIM(r.customer_code) = '' OR r.customer_code = @party)
                   AND r.valid_from <= @promotionNow
-                  AND r.valid_to >= @promotionNow
+                  AND r.valid_to > @promotionNow
                   AND @qty >= r.min_qty
                 ORDER BY r.priority ASC, r.min_qty DESC, COALESCE(r.valid_from, '') DESC, r.id
                 LIMIT 1
