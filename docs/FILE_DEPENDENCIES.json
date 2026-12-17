@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "227bef7f283f61b45557d91fb37f2670f39cafdb",
+  "generated_from_commit": "d4c8e2aa1025c6f87968d80837801e2aed888d75",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4855,10 +4855,30 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 814200,
-      "lines": 19255,
-      "sha256": "e5224a7941e372fe967356ffddee0a83fee4c66ecd73ca7ad44a096be931f5a6",
-      "git_blob": "2423dbf11866e45d701928bcaf89daf570eb407d",
+      "bytes": 814385,
+      "lines": 19261,
+      "sha256": "1ebd97177bad1d331c3d57f596f3c7a41e686f6b97f681387a1195e3c75d66fe",
+      "git_blob": "dfa9e505a544578e3c8435f8f8b361c0ce56eb74",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 814385,
+      "lines": 19261,
+      "sha256": "1ebd97177bad1d331c3d57f596f3c7a41e686f6b97f681387a1195e3c75d66fe",
+      "git_blob": "dfa9e505a544578e3c8435f8f8b361c0ce56eb74",
+      "role": "Structured configuration, localization, or data",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Structured configuration, localization, or data"
+    },
+    {
+      "path": "docs/FILE_DEPENDENCIES.json",
+      "bytes": 814385,
+      "lines": 19261,
+      "sha256": "1ebd97177bad1d331c3d57f596f3c7a41e686f6b97f681387a1195e3c75d66fe",
+      "git_blob": "dfa9e505a544578e3c8435f8f8b361c0ce56eb74",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4887,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2607,
       "lines": 59,
-      "sha256": "e9d107f4d5da4672edd3b673f89442b6e04f74094eaedb7ff8f159a6eecdeeee",
-      "git_blob": "5aeecac61f45c99cebcb3476827774beda8e01a7",
+      "sha256": "392dbed533143d82e39a2f1ffeecc6999a71cffb0d2b73d13a5c3b01cac2d70b",
+      "git_blob": "b9cbcc5d43773e43dc8718bd48a225882577f5d6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,18 +4897,38 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 287523,
       "lines": 1105,
-      "sha256": "115178f37bbd29f0b9d0a473f4cc24d041e201ad69aecdde4f17d77e685cdc15",
-      "git_blob": "02da56bf4751be5c0874c2f8dcdb35e9c7f5c06e",
+      "sha256": "c085c46ebbe700ddd1545efa2b011270eea2f102094a71bf4af031edb2328db6",
+      "git_blob": "4ba8f4a79d7af69fac1fc3d9b131e8155f4b417e",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 287523,
+      "lines": 1105,
+      "sha256": "c085c46ebbe700ddd1545efa2b011270eea2f102094a71bf4af031edb2328db6",
+      "git_blob": "4ba8f4a79d7af69fac1fc3d9b131e8155f4b417e",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: ShouTech ERP — Engineering File Index"
+    },
+    {
+      "path": "docs/FILE_INDEX.md",
+      "bytes": 287523,
+      "lines": 1105,
+      "sha256": "c085c46ebbe700ddd1545efa2b011270eea2f102094a71bf4af031edb2328db6",
+      "git_blob": "4ba8f4a79d7af69fac1fc3d9b131e8155f4b417e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 424380,
-      "lines": 14205,
-      "sha256": "d64388ceba6cc2fe43133aa8c9f1842f16b0c301db0ad4c2738b188e3cbcf7ef",
-      "git_blob": "e9b4de7aea9edd862f494c77e4b325b2218fe82f",
+      "bytes": 427627,
+      "lines": 14313,
+      "sha256": "0bceb5b41e09788b011eeb10c6228b02c47a66a92d8c80bd0d5f391b74be3612",
+      "git_blob": "989ef9503b7360779d733256ba4c8b3b3c9edc11",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8528,7 +8568,7 @@
       "bytes": 12496,
       "lines": 253,
       "sha256": "05dcbfcdcf241bcd137277dfb3df08a5b428d0aa97c917fca459e764b6fec113",
-      "git_blob": "a3ff4394feb096e6a5b3047538c21936f713379f",
+      "git_blob": "62c4755474e207363565885101d2108e130142ea",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -12698,6 +12738,7 @@
       "app/Views/InsW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/InvPayWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/Lang.xaml",
       "app/Views/Lang.xaml.cs",
@@ -12725,6 +12766,7 @@
       "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
       "app/Views/OrdWin.cs",
+      "app/Views/PayMethW.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
       "app/Views/PermTplWin.cs",
@@ -12990,6 +13032,7 @@
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
       "tests/Kern.Tests/ChMfT.cs",
+      "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/CoaFxT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
       "tests/Kern.Tests/CommT.cs",
@@ -15147,7 +15190,8 @@
     ],
     "app/Views/InvPayWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/InvoiceWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15336,7 +15380,8 @@
     ],
     "app/Views/PayMethW.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/PayRecWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -18169,7 +18214,8 @@
     ],
     "tests/Kern.Tests/CmbDispT.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "tests/Kern.Tests/CoaFxT.cs": [
       "docs/FILE_DEPENDENCIES.json",
