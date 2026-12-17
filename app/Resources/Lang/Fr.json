@@ -5901,6 +5901,10 @@
     "Pin": "Épingler",
     "Properties": "Propriétés",
     "PropertiesTip": "Choisissez les informations affichées pour ce type",
+    "SelectAll": "Tout sélectionner",
+    "RestoreDefaults": "Rétablir les valeurs par défaut",
+    "ClearAll": "Tout désélectionner",
+    "NoProperties": "Aucune propriété sélectionnée. Ouvrez Propriétés pour choisir les informations à afficher.",
     "TotalWords": "Total en lettres",
     "Kind": {
       "Material": "Article",
