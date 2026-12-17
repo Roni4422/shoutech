@@ -45,6 +45,7 @@ public sealed class PosCheckoutWin : BaseWin
     private PosSettings _settings = new();
     private decimal _loyaltyBalance;
     private string _defaultTender = "Cash";
+    private readonly decimal? _initialCashTendered;
     private readonly TextBlock _change = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), FontWeight = FontWeights.Bold };
     private readonly TextBlock _remaining = new();
     private readonly Button _complete = new();
@@ -55,7 +56,7 @@ public sealed class PosCheckoutWin : BaseWin
     public decimal ChangeDue { get; private set; }
 
     public PosCheckoutWin(InvDoc doc, Guid? sessionId, string? sessionNo, string defaultTender,
-        PosDiscountApproval? discountApproval = null)
+        PosDiscountApproval? discountApproval = null, decimal? initialCashTendered = null)
     {
         _doc = doc ?? throw new ArgumentNullException(nameof(doc));
         _sessionId = sessionId;
@@ -72,6 +73,7 @@ public sealed class PosCheckoutWin : BaseWin
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
         _defaultTender = defaultTender;
+        _initialCashTendered = initialCashTendered;
         BuildUi();
         _complete.IsEnabled = false;
         Loaded += async (_, _) => await LoadCheckoutDataAsync();
@@ -240,7 +242,10 @@ public sealed class PosCheckoutWin : BaseWin
         if (method is null) return;
         _methodAmounts[method.Code].Text = total.ToString("N2", CultureInfo.InvariantCulture);
         if (method.TenderType == PosTenderTypes.Cash)
-            _cashTendered.Text = total.ToString("N2", CultureInfo.InvariantCulture);
+            // The till keypad's handed-over amount wins over the
+            // exact-total prefill, so change is already computed.
+            _cashTendered.Text = (_initialCashTendered is > 0 ? _initialCashTendered.Value : total)
+                .ToString("N2", CultureInfo.InvariantCulture);
     }
 
     private void OnMethodShortcutKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

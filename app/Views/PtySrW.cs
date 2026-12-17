@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -7,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Threading;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 
 namespace ShouTech.App.Views;
@@ -30,7 +32,7 @@ public sealed class PartySearchWin : BaseWin
     private readonly Button _selectButton = new();
     private readonly Button _closeButton = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
-    private readonly List<Party> _results = new();
+    private readonly List<PartyRow> _results = new();
 
     /// <summary>Code of the chosen party (set when the dialog is accepted).</summary>
     public string? SelectedPartyCode { get; private set; }
@@ -63,9 +65,9 @@ public sealed class PartySearchWin : BaseWin
 
     public PartySearchWin()
     {
-        Width = 760;
+        Width = 1020;
         Height = 480;
-        MinWidth = 620;
+        MinWidth = 680;
         MinHeight = 380;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildUi();
@@ -177,6 +179,13 @@ public sealed class PartySearchWin : BaseWin
         _grid.Columns.Add(TextCol("CustCard.Code", nameof(Party.Code), 120));
         _grid.Columns.Add(TextCol("MasterCards.Name", nameof(Party.NameEn), 240));
         _grid.Columns.Add(TextCol("CustCard.Phone", nameof(Party.Phone), 130));
+        // Balance + points + price tier beside the customer
+        // (owner POS video, 2026-12-17): partial-name search shows
+        // what the customer owes, their loyalty points and their
+        // price level before choosing.
+        _grid.Columns.Add(TextCol("CustCard.Balance", nameof(PartyRow.Balance), 110));
+        _grid.Columns.Add(TextCol("POS.Points", nameof(PartyRow.Points), 90));
+        _grid.Columns.Add(TextCol("CustCard.PriceTier", nameof(Party.PriceTier), 100));
         _grid.Columns.Add(TextCol("MasterCards.Active", nameof(Party.IsActive), 80, center: true));
         _grid.MouseDoubleClick += (_, _) => AcceptSelection();
         AttachEnterAction(_grid, AcceptSelection);
@@ -210,6 +219,22 @@ public sealed class PartySearchWin : BaseWin
         _ => null
     };
 
+    /// <summary>Search row: the party plus its live ledger
+    /// balance and loyalty points, loaded in bulk (one grouped
+    /// query + one loyalty list) for the whole result set.</summary>
+    private sealed class PartyRow
+    {
+        public required Party Party { get; init; }
+        public decimal Balance { get; init; }
+        public decimal Points { get; init; }
+        public string Kind => Party.Kind;
+        public string Code => Party.Code;
+        public string NameEn => Party.NameEn;
+        public string? Phone => Party.Phone;
+        public string? PriceTier => Party.PriceTier;
+        public bool IsActive => Party.IsActive;
+    }
+
     private async Task SearchAsync()
     {
         var version = ++_searchVersion;
@@ -224,8 +249,33 @@ public sealed class PartySearchWin : BaseWin
             var rows = await service.SearchPartiesAsync(CurrentCompanyCode, SelectedKind(), _txtQuery.Text.Trim());
             if (version != _searchVersion)
                 return;
+            Dictionary<(string Kind, long LedgerId), decimal> balances;
+            try { balances = PrintSetSvc.PartyBalanceMap(); }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PartySearchWin.BalanceMap");
+                balances = new Dictionary<(string, long), decimal>();
+            }
+            var points = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (AppHost.Definitions is not null)
+                    foreach (var account in await AppHost.Definitions.ListLoyaltyAccountsAsync(CurrentCompanyCode))
+                        points[account.PartyCode] = account.PointsBalance;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PartySearchWin.Points");
+            }
+            if (version != _searchVersion)
+                return;
             _results.Clear();
-            _results.AddRange(rows);
+            _results.AddRange(rows.Select(party => new PartyRow
+            {
+                Party = party,
+                Balance = balances.TryGetValue((party.Kind, party.LedgerId), out var balance) ? balance : 0m,
+                Points = points.TryGetValue(party.Code, out var pts) ? pts : 0m
+            }));
             _grid.ItemsSource = null;
             _grid.ItemsSource = _results;
             // The first match is the current row, highlighted
@@ -241,8 +291,9 @@ public sealed class PartySearchWin : BaseWin
 
     private void AcceptSelection()
     {
-        if (_grid.SelectedItem is not Party party)
+        if (_grid.SelectedItem is not PartyRow row)
             return;
+        var party = row.Party;
         SelectedParty = party;
         SelectedPartyCode = party.Code;
         SelectedPartyKind = party.Kind;

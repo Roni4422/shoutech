@@ -653,6 +653,14 @@ namespace ShouTech.App.Services
             // paid out of the drawer during an open session.
             public const string ExpenseManage = "POS.EXPENSE.MANAGE";
 
+            /// <summary>No-sale drawer opening from the till command
+            /// panel (migration 189, sensitive, administrator-seeded):
+            /// kicking the drawer without a sale is the classic
+            /// shrinkage vector, so it is its own manager right. The
+            /// automatic kick after a completed cash sale is not
+            /// gated by it.</summary>
+            public const string DrawerOpen = "POS.DRAWER.OPEN";
+
             public const string SyncExecute = "POS.SYNC.EXECUTE";
             public const string ReportsView = "POS.REPORTS.VIEW";
         }

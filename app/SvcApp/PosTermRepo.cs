@@ -43,7 +43,11 @@ public static class PosTermRepo
         string? SaleDesignName = null,
         string? ReturnDesignName = null,
         string? GiftDesignName = null,
-        bool HasEntryPassword = false);
+        bool HasEntryPassword = false,
+        string? ReturnDocKind = null,
+        string? ExchangeDocKind = null,
+        bool ProtectionEnabled = true,
+        int ProtectionAutoLockMinutes = 0);
 
     public static List<PosTermRec> LoadAll()
     {
@@ -57,7 +61,9 @@ public static class PosTermRepo
                    COALESCE(is_active, 1),
                    sales_doc_kind, closing_account_code, currency_code,
                    customer_group_code, sale_design_name, return_design_name, gift_design_name,
-                   CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END
+                   CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END,
+                   return_doc_kind, exchange_doc_kind,
+                   protection_enabled, protection_auto_lock_minutes
             FROM pos_terminals
             WHERE company_id = @company
               AND COALESCE(is_deleted, 0) = 0
@@ -84,7 +90,9 @@ public static class PosTermRepo
                    COALESCE(is_active, 1),
                    sales_doc_kind, closing_account_code, currency_code,
                    customer_group_code, sale_design_name, return_design_name, gift_design_name,
-                   CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END
+                   CASE WHEN entry_password_hash IS NOT NULL AND entry_password_hash <> '' THEN 1 ELSE 0 END,
+                   return_doc_kind, exchange_doc_kind,
+                   protection_enabled, protection_auto_lock_minutes
             FROM pos_terminals
             WHERE company_id = @company
               AND code = @code
@@ -115,6 +123,7 @@ public static class PosTermRepo
                      default_customer_code, price_level, permitted_users,
                      sales_doc_kind, closing_account_code, currency_code,
                      customer_group_code, sale_design_name, return_design_name, gift_design_name,
+                     return_doc_kind, exchange_doc_kind, protection_enabled, protection_auto_lock_minutes,
                      is_active, is_deleted, created_by, created_at, updated_by, updated_at)
                 VALUES
                     (@id, @company, @code, @nameEn, @nameAr, @warehouse,
@@ -122,6 +131,7 @@ public static class PosTermRepo
                      @customer, @priceLevel, @users,
                      @salesKind, @closingAccount, @currency,
                      @custGroup, @saleDesign, @returnDesign, @giftDesign,
+                     @returnKind, @exchangeKind, @protection, @autoLock,
                      @active, 0, @user, CURRENT_TIMESTAMP, @user, CURRENT_TIMESTAMP);
                 """;
             Add(command, "@id", id);
@@ -141,6 +151,9 @@ public static class PosTermRepo
                 closing_account_code = @closingAccount, currency_code = @currency,
                 customer_group_code = @custGroup, sale_design_name = @saleDesign,
                 return_design_name = @returnDesign, gift_design_name = @giftDesign,
+                return_doc_kind = @returnKind, exchange_doc_kind = @exchangeKind,
+                protection_enabled = @protection,
+                protection_auto_lock_minutes = @autoLock,
                 updated_by = @user, updated_at = CURRENT_TIMESTAMP
             WHERE company_id = @company AND id = @id AND COALESCE(is_deleted, 0) = 0;
             """;
@@ -495,6 +508,75 @@ public static class PosTermRepo
         return false;
     }
 
+    /// <summary>Customized material assortment for a point
+    /// (migration 191), in defined order; empty = whole catalog
+    /// on the touch strip.</summary>
+    public static List<string> LoadTerminalMaterials(string terminalCode)
+    {
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT material_code FROM pos_terminal_materials
+            WHERE company_id = @company AND terminal_code = @terminal
+              AND COALESCE(is_deleted, 0) = 0
+            ORDER BY sort_order, material_code;
+            """;
+        Add(command, "@company", company);
+        Add(command, "@terminal", terminalCode.Trim());
+        var result = new List<string>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            result.Add(reader.GetString(0));
+        return result;
+    }
+
+    /// <summary>Replaces the point's customized assortment
+    /// (soft-delete + insert, one transaction).</summary>
+    public static void SaveTerminalMaterials(string terminalCode, IReadOnlyList<string> materialCodes, string user)
+    {
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        using var tx = connection.BeginTransaction();
+        using (var clear = connection.CreateCommand())
+        {
+            clear.Transaction = tx;
+            clear.CommandText = """
+                UPDATE pos_terminal_materials
+                SET is_deleted = 1, updated_by = @user, updated_at = CURRENT_TIMESTAMP
+                WHERE company_id = @company AND terminal_code = @terminal
+                  AND COALESCE(is_deleted, 0) = 0;
+                """;
+            Add(clear, "@company", company);
+            Add(clear, "@terminal", terminalCode.Trim());
+            Add(clear, "@user", user);
+            clear.ExecuteNonQuery();
+        }
+        var order = 0;
+        foreach (var code in materialCodes
+                     .Select(c => c.Trim())
+                     .Where(c => c.Length > 0)
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            using var insert = connection.CreateCommand();
+            insert.Transaction = tx;
+            insert.CommandText = """
+                INSERT INTO pos_terminal_materials
+                    (id, company_id, terminal_code, material_code, sort_order,
+                     is_deleted, created_by, updated_by, updated_at)
+                VALUES (@id, @company, @terminal, @material, @order, 0, @user, @user, CURRENT_TIMESTAMP);
+                """;
+            Add(insert, "@id", Guid.NewGuid().ToString("D"));
+            Add(insert, "@company", company);
+            Add(insert, "@terminal", terminalCode.Trim());
+            Add(insert, "@material", code);
+            Add(insert, "@order", ++order * 10);
+            Add(insert, "@user", user);
+            insert.ExecuteNonQuery();
+        }
+        tx.Commit();
+    }
+
     private static PosTermRec Read(DbDataReader reader)
         => new(
             reader.GetString(0),
@@ -517,7 +599,11 @@ public static class PosTermRepo
             reader.IsDBNull(17) ? null : reader.GetString(17),
             reader.IsDBNull(18) ? null : reader.GetString(18),
             reader.IsDBNull(19) ? null : reader.GetString(19),
-            Convert.ToBoolean(reader.GetValue(20), System.Globalization.CultureInfo.InvariantCulture));
+            Convert.ToBoolean(reader.GetValue(20), System.Globalization.CultureInfo.InvariantCulture),
+            reader.IsDBNull(21) ? null : reader.GetString(21),
+            reader.IsDBNull(22) ? null : reader.GetString(22),
+            Convert.ToBoolean(reader.GetValue(23), System.Globalization.CultureInfo.InvariantCulture),
+            Convert.ToInt32(reader.GetValue(24), System.Globalization.CultureInfo.InvariantCulture));
 
     private static void Bind(DbCommand command, PosTermRec value, string company, string user)
     {
@@ -540,6 +626,10 @@ public static class PosTermRepo
         Add(command, "@saleDesign", NullIfBlank(value.SaleDesignName));
         Add(command, "@returnDesign", NullIfBlank(value.ReturnDesignName));
         Add(command, "@giftDesign", NullIfBlank(value.GiftDesignName));
+        Add(command, "@returnKind", NullIfBlank(value.ReturnDocKind));
+        Add(command, "@exchangeKind", NullIfBlank(value.ExchangeDocKind));
+        Add(command, "@protection", value.ProtectionEnabled ? 1 : 0);
+        Add(command, "@autoLock", Math.Clamp(value.ProtectionAutoLockMinutes, 0, 480));
         Add(command, "@active", value.IsActive ? 1 : 0);
         Add(command, "@user", user);
     }

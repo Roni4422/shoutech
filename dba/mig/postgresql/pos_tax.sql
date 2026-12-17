@@ -997,3 +997,63 @@ DELETE FROM permission_template_grants
 WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
   AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN
     ('POS.INVOICE.CORRECT','POS.INVOICE.DELETE','DOC.POS.UPDATE','DOC.POS.DELETE','DOC.POS.ACCOUNT','DOC.POS.FIELDS'));
+-- @shoutech-migration 189_pos_layout_tenders_drawer.sql F8059B8E00825FE15CA391B48179C2442D795BA34378B4C2658866266284E77C C0F82809B8C9CD845A25AEBDBE0C912C5E6D521AEC2F42FFDF294535F44EDD60 C0F82809B8C9CD845A25AEBDBE0C912C5E6D521AEC2F42FFDF294535F44EDD60 C0F82809B8C9CD845A25AEBDBE0C912C5E6D521AEC2F42FFDF294535F44EDD60
+-- 189 - POS layout tenders + drawer permission (PostgreSQL).
+-- Mirror of the SQLite variant; see that file for the design.
+INSERT INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, created_by)
+VALUES ('seed-pm-knet', '', 'KNET', 'K-Net', 'كي نت', 'Card', TRUE, 9, 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO payment_methods
+    (id, company_id, code, name_en, name_ar, kind, is_pos_enabled, pos_sort_order, created_by)
+VALUES ('seed-pm-card', '', 'CARD', 'Credit card', 'بطاقة ائتمان', 'Card', TRUE, 10, 'seed')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('POS.DRAWER.OPEN','Drawer - Open (No Sale)','POS','DRAWER','OPEN','الدرج - فتح (بدون بيع)','Drawer - Open (No Sale)','Open the cash drawer from the POS command panel without a sale (migration 189)',403,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'POS.DRAWER.OPEN'
+ON CONFLICT DO NOTHING;
+DELETE FROM permission_template_grants
+WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
+  AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code = 'POS.DRAWER.OPEN');
+-- @shoutech-migration 190_pos_term_return_exchange_protection.sql F3495067502390D60401BA35553D4582088A61F2D8ED86F49203648E22864C43 13E5211413B79FE790DE5137F96B02E9463887CB42A340762275E0595BBCB9AF 13E5211413B79FE790DE5137F96B02E9463887CB42A340762275E0595BBCB9AF 13E5211413B79FE790DE5137F96B02E9463887CB42A340762275E0595BBCB9AF
+-- 190 - POS terminal definition: returns/exchange invoice
+-- bindings + protection screen options (PostgreSQL).
+-- Mirror of the SQLite variant; see that file for the design.
+-- @if-column-missing pos_terminals.return_doc_kind
+ALTER TABLE pos_terminals ADD COLUMN return_doc_kind TEXT;
+-- @if-column-missing pos_terminals.exchange_doc_kind
+ALTER TABLE pos_terminals ADD COLUMN exchange_doc_kind TEXT;
+-- @if-column-missing pos_terminals.protection_enabled
+ALTER TABLE pos_terminals ADD COLUMN protection_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+-- @if-column-missing pos_terminals.protection_auto_lock_minutes
+ALTER TABLE pos_terminals ADD COLUMN protection_auto_lock_minutes INTEGER NOT NULL DEFAULT 0;
+-- @shoutech-migration 191_pos_term_touch_fields_materials.sql EF5340176D2A97C2A5EEEF08C619A94F7FDD2D0AD4FC1A7F9FCB81101276B7C1 A7FE519E950A06699EF297C89FAB266FFEDDA66900ABFC79347EF560A944142B A7FE519E950A06699EF297C89FAB266FFEDDA66900ABFC79347EF560A944142B A7FE519E950A06699EF297C89FAB266FFEDDA66900ABFC79347EF560A944142B
+-- 191 - POS terminal definition: touch enable, material groups,
+-- POS fields, customized materials (PostgreSQL).
+-- Mirror of the SQLite variant; see that file for the design.
+-- @if-column-missing pos_terminal_touch.touch_enabled
+ALTER TABLE pos_terminal_touch ADD COLUMN touch_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+-- @if-column-missing pos_terminal_touch.show_material_groups
+ALTER TABLE pos_terminal_touch ADD COLUMN show_material_groups BOOLEAN NOT NULL DEFAULT FALSE;
+-- @if-column-missing pos_terminal_touch.show_customer_field
+ALTER TABLE pos_terminal_touch ADD COLUMN show_customer_field BOOLEAN NOT NULL DEFAULT TRUE;
+-- @if-column-missing pos_terminal_touch.show_rep_field
+ALTER TABLE pos_terminal_touch ADD COLUMN show_rep_field BOOLEAN NOT NULL DEFAULT TRUE;
+-- @if-column-missing pos_terminal_touch.show_discount_field
+ALTER TABLE pos_terminal_touch ADD COLUMN show_discount_field BOOLEAN NOT NULL DEFAULT TRUE;
+CREATE TABLE IF NOT EXISTS pos_terminal_materials (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    terminal_code TEXT NOT NULL,
+    material_code TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pos_terminal_materials
+    ON pos_terminal_materials(company_id, terminal_code, material_code)
+    WHERE is_deleted = FALSE;

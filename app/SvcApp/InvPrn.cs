@@ -476,10 +476,38 @@ public static class InvPrn
 
     private static double MmToDip(int mm) => mm * 96.0 / 25.4;
 
+    /// <summary>Gift receipt (POS layout, 2026-12-17): the same
+    /// thermal page with every price, discount, tax, total and
+    /// tender suppressed — quantities and materials only, so the
+    /// recipient can exchange without seeing what was paid. It is a
+    /// print of an existing/current sale, never a posting path.</summary>
+    public static void PrintGiftReceipt(
+        InvDoc doc, string companyName, string? sessionNo, string? cashier,
+        ShouTech.Domain.Entities.PosSettings? settings = null)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        settings ??= new ShouTech.Domain.Entities.PosSettings();
+        var setup = PrintSetSvc.LoadTargetPageSetup(PrnTgts.PosReceipt.Key);
+        var visual = BuildReceiptPage(doc,
+            Array.Empty<ShouTech.Domain.Entities.PosTender>(), 0m,
+            companyName, sessionNo, cashier, settings, setup, gift: true);
+        var paginator = new InvDocumentPaginator(visual)
+        {
+            PageSize = setup?.SizeDip() ?? new Size(MmToDip(settings.ReceiptWidthMm), 1123)
+        };
+        var dlg = new PrintDialog();
+        PrintSetSvc.ApplyDialogSettings(dlg, setup?.Copies ?? 1);
+        if (setup is not null)
+            PrintSetSvc.ApplyPageSetup(dlg, setup);
+        if (dlg.ShowDialog() == true)
+            dlg.PrintDocument(paginator, doc.DocNo);
+    }
+
     private static Border BuildReceiptPage(
         InvDoc doc, IReadOnlyList<ShouTech.Domain.Entities.PosTender> tenders,
         decimal change, string companyName, string? sessionNo, string? cashier,
-        ShouTech.Domain.Entities.PosSettings settings, PageSetup? setup = null)
+        ShouTech.Domain.Entities.PosSettings settings, PageSetup? setup = null,
+        bool gift = false)
     {
         var root = new Border
         {
@@ -512,7 +540,8 @@ public static class InvPrn
         if (!string.IsNullOrWhiteSpace(settings.ReceiptHeaderText))
             foreach (var headerLine in settings.ReceiptHeaderText.Split('\n'))
                 if (!string.IsNullOrWhiteSpace(headerLine)) Line(headerLine.Trim(), 11, center: true);
-        Line(doc.Kind == InvDocKind.SalesReturn ? L("ReceiptReturnTitle", "POS RETURN") : L("ReceiptTitle", "POS RECEIPT"), 11, bold: true, center: true);
+        Line(gift ? L("GiftReceiptTitle", "GIFT RECEIPT")
+            : doc.Kind == InvDocKind.SalesReturn ? L("ReceiptReturnTitle", "POS RETURN") : L("ReceiptTitle", "POS RECEIPT"), 11, bold: true, center: true);
         Rule();
         Line($"{L("ReceiptNo", "Receipt")}: {doc.DocNo}");
         Line($"{L("ReceiptDate", "Date")}: {NumFmt.FormatDate(doc.DocDate)} {NumFmt.FormatTimeOfDay(DateTime.Now)}");
@@ -523,10 +552,20 @@ public static class InvPrn
         foreach (var line in doc.Lines)
         {
             Line($"{line.Description}", 11, bold: true);
+            if (gift)
+            {
+                Line($"{NumFmt.FormatQty(line.Qty)} {line.Unit}");
+                continue;
+            }
             var discount = line.DiscountPct > 0 ? $"  -{NumFmt.FormatPercent(line.DiscountPct)}%" : string.Empty;
             Line($"{NumFmt.FormatQty(line.Qty)} {line.Unit} x {NumFmt.FormatPrice(line.UnitPrice)}{discount}    {NumFmt.FormatMoney(line.LineTotal)}");
         }
         Rule();
+        if (gift)
+        {
+            Line(L("GiftReceiptNote", "Gift receipt - no prices shown."), 11, bold: true, center: true);
+            return root;
+        }
         Line($"{L("Subtotal", "Subtotal")}: {Money(doc.Subtotal)}");
         if (doc.LinesDiscountAmount > 0) Line($"{L("ReceiptDiscount", "Discount")}: -{Money(doc.LinesDiscountAmount)}");
         if (doc.LinesExtraAmount > 0) Line($"{L("ReceiptExtra", "Extra")}: {Money(doc.LinesExtraAmount)}");

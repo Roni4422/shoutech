@@ -381,6 +381,16 @@ public partial class SerWin : BaseWin
     internal static IReadOnlyList<MatRepo.MatRec> PickMaterials(Window? owner, string initialQuery = "")
     {
         var materials = MatRepo.LoadAll();
+        // Balance + price beside the material (owner POS video,
+        // 2026-12-17): live available stock across warehouses and
+        // the retail price; service materials show no balance.
+        Dictionary<long, decimal> balances;
+        try { balances = MatRepo.StockBalanceMap(); }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SerWin.PickMaterials.StockBalanceMap");
+            balances = new Dictionary<long, decimal>();
+        }
         var items = materials.Select(material => new SerWinItem
         {
             Payload = material,
@@ -394,6 +404,9 @@ public partial class SerWin : BaseWin
                 ["Barcode"] = material.Gtin ?? material.Unit1Barcode ?? material.Unit2Barcode
                     ?? material.Unit3Barcode ?? material.Unit4Barcode ?? material.Unit5Barcode ?? "",
                 ["Group"] = material.GroupCode,
+                ["Balance"] = material.IsService ? null
+                    : balances.TryGetValue(material.Id, out var balance) ? balance : material.QtyOnHand,
+                ["Price"] = material.PriceRetail,
                 ["Status"] = material.Status
             }
         }).ToList();
@@ -429,6 +442,20 @@ public partial class SerWin : BaseWin
                 Key = "Group",
                 Header = Loc.Get("Inventory.Group", "Group"),
                 Width = 100
+            },
+            new SerWinColumn
+            {
+                Key = "Balance",
+                Header = Loc.Get("POS.Balance", "Balance"),
+                Width = 100,
+                Align = HorizontalAlignment.Right
+            },
+            new SerWinColumn
+            {
+                Key = "Price",
+                Header = Loc.Get("POS.Price", "PRICE"),
+                Width = 100,
+                Align = HorizontalAlignment.Right
             },
             new SerWinColumn
             {
