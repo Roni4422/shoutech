@@ -44,6 +44,9 @@ namespace ShouTech.App.Services
             if (entitlements is null)
                 return true;
 
+            // Keep retrying in the background so connectivity restored after startup
+            // refreshes the trusted timeline without requiring an application restart.
+            TrustedTimeService.Shared.StartAutoRefresh();
             var timeResult = await TrustedTimeService.Shared.SynchronizeAsync().ConfigureAwait(true);
             if (timeResult.State is not (TrustedTimeState.Synchronized or TrustedTimeState.Holdover))
             {
