@@ -1617,6 +1617,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         { SetStatus(Local("StatusPostDenied", "Completing a sale needs the POS post permission."), true); return; }
         _grid.CommitEdit(DataGridEditingUnit.Cell, true);
         _grid.CommitEdit(DataGridEditingUnit.Row, true);
+        // Re-evaluate scheduled promotions at checkout, not only when the
+        // cashier last changed a cart line; a held cart may cross expiry.
+        RepriceCart();
         if (_cart.Count == 0) { SetStatus("Add at least one item before continuing.", true); _scan.Focus(); return; }
         var invalid = _cart.FirstOrDefault(x => x.Qty <= 0 || x.Price < 0 || x.TaxRate < 0 || x.DiscountPct < 0 || x.DiscountPct > 100);
         if (invalid is not null)
