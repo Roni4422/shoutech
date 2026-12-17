@@ -296,11 +296,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         header.Child = headerGrid; Grid.SetRow(header, 0); root.Children.Add(header);
 
         var commandBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-        var barcodeButton = MakeButton(Local("PrintBarcode", "Print barcode"), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
-        var drawerButton = MakeButton(Local("OpenDrawer", "Open cash drawer"), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
-        var customerButton = MakeButton(Local("SelectCustomer", "Select customer"), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var barcodeButton = MakeButton("Print barcode", ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var drawerButton = MakeButton("Open cash drawer", ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var customerButton = MakeButton("Select customer", ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
         var returnButton = MakeButton(TaskCaption(ShouTech.Domain.Entities.PosTaskOperations.PosReturn), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
-        var invoiceButton = MakeButton(Local("BrowseInvoices", "Find POS invoice"), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var invoiceButton = MakeButton("Find POS invoice", ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
         foreach (var button in new[] { barcodeButton, drawerButton, customerButton, returnButton, invoiceButton })
             button.Margin = new Thickness(0, 0, 6, 0);
         barcodeButton.Click += (_, _) => new BarWin { Owner = this }.ShowDialog();
@@ -1533,6 +1533,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var map = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["POINT OF SALE"] = Local("Subtitle", "POINT OF SALE"), ["READY TO SCAN"] = Local("Ready", "READY TO SCAN"),
+            ["Print barcode"] = Local("PrintBarcode", "Print barcode"), ["Open cash drawer"] = Local("OpenDrawer", "Open cash drawer"),
+            ["Select customer"] = Local("SelectCustomer", "Select customer"), ["Find POS invoice"] = Local("BrowseInvoices", "Find POS invoice"),
             ["F2 Scan   ·   F12 Checkout"] = Local("Hotkeys", "F2 Scan   ·   F12 Checkout"),
             ["Add item"] = Local("AddItem", "Add item"), ["Current sale"] = Local("CurrentSale", "Current sale"),
             ["Remove selected"] = Local("RemoveSelected", "Remove selected"), ["BARCODE"] = Local("Barcode", "BARCODE"),
