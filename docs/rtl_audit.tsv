@@ -104,6 +104,7 @@ InfoWin	BaseWin	central
 InstallmentsWin	BaseWin	central	
 InvCustomersWin	RptBase	central	
 InvDesWin	BaseWin	central	
+InvPayWin	BaseWin	central	
 InvoiceAgeWin	RptBase	central	
 InvoiceProfitsWin	RptBase	central	
 InvoiceWin	BaseWin	central	
