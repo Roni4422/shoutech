@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "277adbf1a169fdcab75c6f2000c70935e1e70dc3",
+  "generated_from_commit": "01fc87eeacac7b2fb17317bb3f8c521af2155882",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 374168,
-      "lines": 6741,
-      "sha256": "e205846802f2150d3212504df452ecaa5c7777dc1b148e181fc2164409a60148",
-      "git_blob": "df66b2c72243b7e98957254823a430cfead06197",
+      "bytes": 374252,
+      "lines": 6743,
+      "sha256": "facaac165e82e1881e018016f84557fdfa4a9c5b086232cf3c3bd6447d7adecc",
+      "git_blob": "77dc1a0b2dc01e31b835cccfe516a51b67c7d18d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 280471,
-      "lines": 6599,
-      "sha256": "de1e3dfbb8d6f23d9775cdc00a8580f6b4db3d66b84305a22ff20b307e7fe668",
-      "git_blob": "9233c2e03b67e99bd12a85f3031404dc83168ade",
+      "bytes": 280530,
+      "lines": 6601,
+      "sha256": "5bed272733c868d0c04c8eead79a12c774ba3377e07dc62ba26ba516ad5614f5",
+      "git_blob": "ee0c4efe79d323b43718adcacfd0d859db1324b8",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 311911,
-      "lines": 6611,
-      "sha256": "2f5940ba70d6fbd7bdc98eabd78bb7e21c591a85056dd6e56c884d094f1a496e",
-      "git_blob": "d7b17d519bcfe45fb9ad37f447240ffbe2ac002d",
+      "bytes": 311979,
+      "lines": 6613,
+      "sha256": "a5522665ca197dfd3f5811d084c6cd2f45405dcef0d72fdd3eb053742eb5a8ab",
+      "git_blob": "674f9ff3e760e6eb5199b8ccf7141425e9207bf4",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 293909,
-      "lines": 6611,
-      "sha256": "f372ee132d305cec23838ba2f39338029136e3f4df872cef7d67d66befbda798",
-      "git_blob": "9aea0e6358c55e9f6dc2ce5757af0dd353c04a45",
+      "bytes": 293969,
+      "lines": 6613,
+      "sha256": "9e16627425095e126d6b610a662fb3583765d306f0dce1ab24c622bc57e64e66",
+      "git_blob": "9cf63b660b1473805dca16f4b8d1d17e0a265dc5",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2505,10 +2505,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 211804,
-      "lines": 4508,
-      "sha256": "5e0b5eddce5e4b9cb33413464bf84687d1e513e81c9bb31e44d90a88b63aaae7",
-      "git_blob": "243aee170d399b4d83b2ddcfb443a657c2f0fce4",
+      "bytes": 211921,
+      "lines": 4510,
+      "sha256": "f79d8e9174ef3a6d10cea36ad114e986deff0577236555d26c4f96a568784bf2",
+      "git_blob": "77aaef33283993859f39b83a7c77d227f43a9c0d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -4445,10 +4445,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 740431,
-      "lines": 17267,
-      "sha256": "daf557b8ac9502edcf3c7c299c5f12c26a9d5c9ec00bbb201ab76be4ddd2f482",
-      "git_blob": "f2b6122f19aa7812db5567742e1d0ee7aa160829",
+      "bytes": 746817,
+      "lines": 17415,
+      "sha256": "4f29533650acfd78d54989ca0bf00c1561c1d3e3d6589255674a9c7a68c3507a",
+      "git_blob": "6ee9946b9852fada6f3b6fc5c391fe807c2ed1ed",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4457,28 +4457,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "ef164fd4a87aed4369da787589094095d04f8d634e996ffcb5ccc13f07e78ac9",
-      "git_blob": "5b8466832135c82ca54b99b1145b7ff75af51d79",
+      "sha256": "8184cb945f7850286d1881d1cb7752b199f353c5d88bd56e0179fae3b690fac4",
+      "git_blob": "391c2f6d7e523e6f87b516acb3439586f1eb3622",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 253918,
-      "lines": 990,
-      "sha256": "e11c5b1a67752ede91109370d266b5941cc6717ed1c95dd6579d55b9f26914dc",
-      "git_blob": "0a176a34f5760880dc9ee2d5882581d541be820c",
+      "bytes": 256571,
+      "lines": 1005,
+      "sha256": "ebad6f6fb0a6c4bab93bbb8d891ec55e46a53b15d5eee221fe260a45febb7cdc",
+      "git_blob": "b0c73814125dca6072f36470c86eb06c4774cfda",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 405129,
-      "lines": 13164,
-      "sha256": "82296c52ca2a4dd0f4595d743b80b5c2499350f1b73acefd9e5a1cac5143016d",
-      "git_blob": "ac1d0a4fad4630edd46d3075f7533f1f8c709223",
+      "bytes": 406632,
+      "lines": 13214,
+      "sha256": "cb1c90daabb7b006f9be2601a4d8bd8676cac0a7480aecd2c14ecf38ceec769a",
+      "git_blob": "69facbd2ee163dea24f57e90694d87bcd8b75c64",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7145,10 +7145,10 @@
     },
     {
       "path": "src/Infra/SalesPricing.cs",
-      "bytes": 57052,
-      "lines": 1155,
-      "sha256": "0ca410c1a68164d6e04b188b929811e15636995cc720254c80bcc31cf8b4fd89",
-      "git_blob": "8048023c1606136735232f01d3868baec0cbc412",
+      "bytes": 57394,
+      "lines": 1163,
+      "sha256": "ba9fd2b02fc09afbc199c959177f80e9e36ee8da4df04ddd22571c356338406b",
+      "git_blob": "000fd1370e8818543e10f01e144017738490d2ce",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Contract-price hook (W7a step a). Since W7c the contracts module supplies (ContractRepository.cs), which reads the agreed contract lines; remains for callers that explicitly opt out. The resolver's order does not change."
@@ -9617,6 +9617,12 @@
       "app/SvcApp/EulaGate.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/FinStmtRepo.cs",
+      "app/SvcApp/Gcc/BahrainPack.cs",
+      "app/SvcApp/Gcc/KuwaitPack.cs",
+      "app/SvcApp/Gcc/OmanPack.cs",
+      "app/SvcApp/Gcc/QatarPack.cs",
+      "app/SvcApp/Gcc/SaudiArabiaPack.cs",
+      "app/SvcApp/Gcc/UnitedArabEmiratesPack.cs",
       "app/SvcApp/GccPack.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
@@ -10012,6 +10018,12 @@
       "docs/R5_STUDY.md",
       "docs/REDUCE_PLAN.md",
       "docs/REFACTOR.md",
+      "docs/regulatory/gcc/AE.md",
+      "docs/regulatory/gcc/BH.md",
+      "docs/regulatory/gcc/KW.md",
+      "docs/regulatory/gcc/OM.md",
+      "docs/regulatory/gcc/QA.md",
+      "docs/regulatory/gcc/SA.md",
       "docs/RELEASE_STAGE12_2026-12-08.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
@@ -10509,6 +10521,12 @@
       "app/SvcApp/EulaGate.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/FinStmtRepo.cs",
+      "app/SvcApp/Gcc/BahrainPack.cs",
+      "app/SvcApp/Gcc/KuwaitPack.cs",
+      "app/SvcApp/Gcc/OmanPack.cs",
+      "app/SvcApp/Gcc/QatarPack.cs",
+      "app/SvcApp/Gcc/SaudiArabiaPack.cs",
+      "app/SvcApp/Gcc/UnitedArabEmiratesPack.cs",
       "app/SvcApp/GccPack.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
@@ -10904,6 +10922,12 @@
       "docs/R5_STUDY.md",
       "docs/REDUCE_PLAN.md",
       "docs/REFACTOR.md",
+      "docs/regulatory/gcc/AE.md",
+      "docs/regulatory/gcc/BH.md",
+      "docs/regulatory/gcc/KW.md",
+      "docs/regulatory/gcc/OM.md",
+      "docs/regulatory/gcc/QA.md",
+      "docs/regulatory/gcc/SA.md",
       "docs/RELEASE_STAGE12_2026-12-08.md",
       "docs/REPORTS_STAGE9_2026-12-08.md",
       "docs/RESET_SETTINGS_STUDY.md",
@@ -11333,6 +11357,12 @@
       "app/SvcApp/EulaGate.cs",
       "app/SvcApp/Fingerprint.cs",
       "app/SvcApp/FinStmtRepo.cs",
+      "app/SvcApp/Gcc/BahrainPack.cs",
+      "app/SvcApp/Gcc/KuwaitPack.cs",
+      "app/SvcApp/Gcc/OmanPack.cs",
+      "app/SvcApp/Gcc/QatarPack.cs",
+      "app/SvcApp/Gcc/SaudiArabiaPack.cs",
+      "app/SvcApp/Gcc/UnitedArabEmiratesPack.cs",
       "app/SvcApp/GccPack.cs",
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/GridLayoutBehavior.cs",
@@ -12962,8 +12992,36 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
+    "app/SvcApp/Gcc/BahrainPack.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/Gcc/KuwaitPack.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/Gcc/OmanPack.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/SvcApp/Gcc/QatarPack.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "app/SvcApp/Gcc/SaudiArabiaPack.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md"
+    ],
+    "app/SvcApp/Gcc/UnitedArabEmiratesPack.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/SvcApp/GccPack.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -15519,6 +15577,30 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/NEW_LOOK_STUDY.md"
+    ],
+    "docs/regulatory/gcc/AE.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/regulatory/gcc/BH.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/regulatory/gcc/KW.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/regulatory/gcc/OM.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/regulatory/gcc/QA.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/regulatory/gcc/SA.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/ribbon_census.tsv": [
       "docs/FILE_DEPENDENCIES.json",
