@@ -1,9 +1,15 @@
 {
-    "Status": {
-    "CurrentTime": "Heure actuelle",
-    "OperationTime": "Heure de l’opération"
+  "Status": {
+    "Ready": "Prêt",
+    "Connected": "Connecté",
+    "Disconnected": "Déconnecté",
+    "Processing": "En cours de traitement...",
+    "Completed": "Terminé",
+    "Cancelled": "Annulé",
+    "Pending": "En attente",
+    "InProgress": "En cours"
   },
-"Pricing": {
+  "Pricing": {
     "Resolved": "Prix {0} depuis {1}",
     "OverrideConfirm": "Comptabiliser quand même avec une dérogation de prix ? La dérogation sera enregistrée."
   },
@@ -1316,16 +1322,6 @@
     "ThemeLight": "Mode Clair",
     "ToggleTheme": "Changer de Thème",
     "WindowFallback": "Fenêtre"
-  },
-  "Status": {
-    "Ready": "Prêt",
-    "Connected": "Connecté",
-    "Disconnected": "Déconnecté",
-    "Processing": "En cours de traitement...",
-    "Completed": "Terminé",
-    "Cancelled": "Annulé",
-    "Pending": "En attente",
-    "InProgress": "En cours"
   },
   "Buttons": {
     "Save": "Enregistrer",
@@ -6624,5 +6620,13 @@
   "FinStmt.OpenToolTip": "Classer ce compte dans les états financiers, les flux de trésorerie et la clôture",
   "FinStmt.SelectPostingAccount": "Sélectionnez un compte imputable avant d’ouvrir la classification financière.",
   "Accounts.ClassifiedTrialBalance": "Balance de vérification classée",
-  "FinancialStatements.Purchases": "Achats nets"
+  "FinancialStatements.Purchases": "Achats nets",
+  "POS.PrintBarcode": "Imprimer le code-barres",
+  "POS.OpenDrawer": "Ouvrir le tiroir-caisse",
+  "POS.SelectCustomer": "Choisir un client",
+  "POS.BrowseInvoices": "Rechercher une facture POS",
+  "PosLookup.Title": "Factures de vente POS",
+  "PosLookup.InvoiceNumber": "Numéro de facture",
+  "PosLookup.SearchTip": "Rechercher les factures POS par numéro",
+  "PosLookup.SelectInvoice": "Sélectionnez d’abord une facture."
 }
