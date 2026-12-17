@@ -280,7 +280,7 @@ namespace Kern.Tests
                   (4, '{a}', 'QUO', 'QUO-1', '2026-12-03', 'C1', 'Customer', 90, 'Posted', NULL, NULL, 0),
                   (5, '{a}', 'SO', 'SO-1', '2026-12-03', 'C1', 'Customer', 90, 'Posted', NULL, NULL, 0),
                   (6, '{a}', 'DLV', 'DLV-1', '2026-12-04', 'C1', 'Customer', 90, 'Posted', NULL, NULL, 0),
-                  (7, '{CodeA}', 'SAL', 'SAL-DELETED', '2026-12-05', 'C1', 'Customer', 1, 'Posted', NULL, 1);
+                  (7, '{CodeA}', 'SAL', 'SAL-DELETED', '2026-12-05', 'C1', 'Customer', 1, 'Posted', NULL, NULL, 1);
                 INSERT INTO sales_document_lines VALUES (1, 1, 1, 'MAT-9', 'ZebraWidget deluxe');
 
                 -- Company A purchase family incl. stock documents.
