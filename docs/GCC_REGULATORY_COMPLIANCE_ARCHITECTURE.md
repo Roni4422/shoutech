@@ -21,7 +21,9 @@ Do not claim complete legal compliance merely because a country appears in a dro
 
 ## 2. Six-country regulatory packs
 
-Each pack is separately versioned and must have a named owner, official-source register, legal applicability rules, effective dates, test fixtures, technical schemas and release approval.
+Each country has its own legal implementation boundary and must be versioned and released independently. The country-specific source files are `app/SvcApp/Gcc/SaudiArabiaPack.cs`, `UnitedArabEmiratesPack.cs`, `KuwaitPack.cs`, `QatarPack.cs`, `BahrainPack.cs` and `OmanPack.cs`. Each country's future tax, payroll, labour, customs, e-invoicing and filing rules must remain in that country's module and tests. A common factory may construct data records and shared infrastructure may provide storage, audit, permissions, calculations primitives and transport; neither may contain a shared GCC legal rule or silently inherit another country's law. Every pack requires its own named owner, official-source register, legal applicability rules, effective dates, test fixtures, technical schemas and release approval.
+
+**Non-negotiable separation rule:** no GCC-wide default tax rate, no common legal interpretation, no shared filing schema, no assumed equivalence between national regimes. A rule may be reused only after the same legal basis is independently verified in each country and each country's module records its own source and effective date.
 
 | Country | Key authorities / portals to cover | Initial regulatory domains |
 |---|---|---|
