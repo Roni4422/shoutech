@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "1bd6074767b05eaa7a8bda46e5ff3e19874c8ffc",
+  "generated_from_commit": "33e1c5f372c07dd600efb93a29c969c78125c940",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 568,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 704753,
+    "resolved_symbol_nodes": 704866,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1103,6 +1103,7 @@
       "src/Dom/AppError.cs",
       "src/Dom/Entty/Quality.cs",
       "src/Dom/ErrorCodes.cs",
+      "src/Infra/AuditTx.cs",
       "src/Infra/BatchSerial.cs",
       "src/Infra/FxRates.cs",
       "src/Infra/GlPosting.cs",
@@ -3442,6 +3443,7 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/Permissions.cs",
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/AppState.cs",
@@ -7618,6 +7620,7 @@
       "app/Views/UpdatesWin.cs",
       "app/Views/WarrantyWin.cs",
       "app/Views/WhBinWin.cs",
+      "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/PrmWinVM.cs",
       "tests/Kern.Tests/AstBkpT.cs",
       "tests/Kern.Tests/CoaUnT.cs",
@@ -10963,6 +10966,7 @@
       "tools/AudT/Program.cs"
     ],
     "src/Infra/AuditTx.cs": [
+      "app/SvcApp/StkPost.cs",
       "src/Infra/AccStR.cs",
       "src/Infra/ApprSvc.cs",
       "src/Infra/AstRp.cs",
