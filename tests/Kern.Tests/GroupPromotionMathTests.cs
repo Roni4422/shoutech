@@ -94,4 +94,20 @@ public sealed class GroupPromotionMathTests
         Assert.Contains("A promotion requires valid start and end date-times", source);
     }
 
+    [Fact]
+    public void GroupPromotion_UsesProviderCorrectBooleanPredicates()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var pricing = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Infra", "SalesPricing.cs"));
+        var repository = File.ReadAllText(Path.Combine(dir.FullName, "app", "SvcApp", "GroupPromotionRepo.cs"));
+        var membership = File.ReadAllText(Path.Combine(dir.FullName, "app", "SvcApp", "MatGroupRepo.cs"));
+
+        Assert.Contains("isPg ? \"mg.is_deleted = FALSE\" : \"COALESCE(mg.is_deleted, 0) = 0\"", pricing);
+        Assert.Contains("DatabaseRuntime.IsPostgreSql() ? \"is_deleted = FALSE\" : \"COALESCE(is_deleted, 0) = 0\"", repository);
+        Assert.Contains("DatabaseRuntime.IsPostgreSql() ? \"is_deleted = FALSE\" : \"COALESCE(is_deleted, 0) = 0\"", membership);
+    }
+
 }
