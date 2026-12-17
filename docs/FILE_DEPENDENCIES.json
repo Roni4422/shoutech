@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3090ff2b6ad71366a695d1a3529c49a8bdfb7d6d",
+  "generated_from_commit": "9fe6d3eafc33efadb0b43026012de9852135d530",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -95,10 +95,10 @@
     },
     {
       "path": "App.xaml.cs",
-      "bytes": 58730,
-      "lines": 1423,
-      "sha256": "3a32a390c78cec4a18b173323adfc3e33aa5d7dc1cb18ce0e0f028ac3338ad3a",
-      "git_blob": "d57e372f4e6560b560dd2e150aa34d604b15a8f7",
+      "bytes": 59553,
+      "lines": 1442,
+      "sha256": "6df700b6737c5a278d0df298103c2ac53ac83a56f8efbc953e96a705b48b46ad",
+      "git_blob": "50319297de2fd4a5e34b2df34a58cd5c5cf56724",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Repository root and build metadata",
       "description": "Applies the canonical provider-specific migration chain to the active database. The same in-process migration engine is used by company creation. The administrative CLI runner remains separate and uses the same migration files and history/c"
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 374054,
-      "lines": 6737,
-      "sha256": "a123ae60b4389570125074e5057ca21e91f85a2df462099c023e77962deefd1a",
-      "git_blob": "41da2b183dd0e85a8ee8baa97fa2e7490796ffd2",
+      "bytes": 374168,
+      "lines": 6741,
+      "sha256": "e205846802f2150d3212504df452ecaa5c7777dc1b148e181fc2164409a60148",
+      "git_blob": "df66b2c72243b7e98957254823a430cfead06197",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 280388,
-      "lines": 6595,
-      "sha256": "9f0863724b7631f0230c337d037ba19e777076c8e3b5c7f2bbc61efd06a4736b",
-      "git_blob": "d496cf922302c9a4fa8793972f9c03f50c4726ea",
+      "bytes": 280471,
+      "lines": 6599,
+      "sha256": "de1e3dfbb8d6f23d9775cdc00a8580f6b4db3d66b84305a22ff20b307e7fe668",
+      "git_blob": "9233c2e03b67e99bd12a85f3031404dc83168ade",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 311804,
-      "lines": 6607,
-      "sha256": "ffeb39bdf84adf002a5ef2f81d174356500ff6568f9a0797063934c952ffa6b5",
-      "git_blob": "29a29d8ac8e3ae28d7ba172cc3a3667c73a6300d",
+      "bytes": 311911,
+      "lines": 6611,
+      "sha256": "2f5940ba70d6fbd7bdc98eabd78bb7e21c591a85056dd6e56c884d094f1a496e",
+      "git_blob": "d7b17d519bcfe45fb9ad37f447240ffbe2ac002d",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 293813,
-      "lines": 6607,
-      "sha256": "607923d1f078a1daff88a59d7ce67e0b79a3805b9b22e376ead42736cbc68788",
-      "git_blob": "335e0627f4be8ea4bb962daa75b4d8df0c3dbd25",
+      "bytes": 293909,
+      "lines": 6611,
+      "sha256": "f372ee132d305cec23838ba2f39338029136e3f4df872cef7d67d66befbda798",
+      "git_blob": "9aea0e6358c55e9f6dc2ce5757af0dd353c04a45",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1174,6 +1174,16 @@
       "description": "Mandatory hourly backup/sync when online. Startup backup when internet is available."
     },
     {
+      "path": "app/SvcApp/OperationStatusContext.cs",
+      "bytes": 2927,
+      "lines": 100,
+      "sha256": "c2a261c2cb864be4a1fc5b240c2766be3bdc40828e71cbf02aeb731cc93b4b7d",
+      "git_blob": "5fea1096a50ee9dd93f4dfd1c2a5e359d5f4a933",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Shared status-bar time context. The foreground window owns the context; inactive windows cannot replace the timestamp shown by the shell."
+    },
+    {
       "path": "app/SvcApp/PdfWrt.cs",
       "bytes": 6311,
       "lines": 158,
@@ -1735,10 +1745,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 85718,
-      "lines": 2040,
-      "sha256": "160014e126046391c20ce4d94d055ff4b3f8ca75d9790ad1ef82fb6f0a7e6933",
-      "git_blob": "da59b24174c7ed5d750156fbc1e94942efa79756",
+      "bytes": 87252,
+      "lines": 2081,
+      "sha256": "ff89354ccf9f6d833ff4449df97267afbd9a0e300e91011c9629f695160a87b3",
+      "git_blob": "9e91615488e8853300929a8c114acbc63b3056c3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2675,20 +2685,20 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 80981,
-      "lines": 963,
-      "sha256": "e22ac4b66e0f4ec2556a54a9de29e68da2091613ee423d366830bc640337f734",
-      "git_blob": "9ef4df77e26ef3adad5dd45b2edf67030d50b8ac",
+      "bytes": 81084,
+      "lines": 964,
+      "sha256": "ba97ed6df6f3ca57046e400e3c24ddc67b8bc85134f9a562b9113781b4be8bd1",
+      "git_blob": "1579042045038d9958f02c76c2d7479ba546dca1",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 103642,
-      "lines": 2698,
-      "sha256": "7b74487e482f857a071d23a827d10b29462ca58cc3f817e39075e1a352547d67",
-      "git_blob": "dd6c7a6e80cd8d39fc8dc1a6127806099e21a95f",
+      "bytes": 103816,
+      "lines": 2704,
+      "sha256": "9c2e2de8d6c761e495e24398e6b4a5d8c03d8bf1c7608ac70c431943a46b1baf",
+      "git_blob": "976d8625cd93c6cb86eee0e2d684c10edb51d311",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -3395,10 +3405,10 @@
     },
     {
       "path": "app/VwMdl/MainShVM.cs",
-      "bytes": 27485,
-      "lines": 904,
-      "sha256": "5a3a28e63a390e87403d680d2c5e60f87d3ab4447c0ecc4f6af39ad7bccdb0a6",
-      "git_blob": "fe9bb7e17442623fa24636298026a4deefa39b68",
+      "bytes": 28722,
+      "lines": 935,
+      "sha256": "636ef3e7432eb6cc132b4ab91f62f73ce9e013bbff63b716343c863c1de26cad",
+      "git_blob": "121e0fac0423aa40d2cc62025ca51662fd017921",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Main shell ViewModel — orchestrates navigation, visual identity, status bar, localization, and system actions."
@@ -4365,10 +4375,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 735975,
+      "bytes": 735978,
       "lines": 17167,
-      "sha256": "e27e9744cd709473bf768a2b181604ad7e0df70e890d358c712419134d6b943e",
-      "git_blob": "33c0b3ecfbb0e62b847d16323fefccf1d17a4403",
+      "sha256": "7580b37ea4f0042d63f07aa9be75ea25dcbef067210b5b065ffd5444ec4685ea",
+      "git_blob": "516343ff8a4f798feb2aeda75141fd655db20996",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4377,18 +4387,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "a6ff61c9944ecc3b5b9ec3e743d304b106dc9abe7e99e4fc1087ec2478b39ccf",
-      "git_blob": "793aa6e837ad9023aa86f3ce9905f4a189825fcf",
+      "sha256": "58fbf2cb9011a980d8e6f6ede184ef4b5b66204922b21344d1acee4f44b9a4a5",
+      "git_blob": "94bce9d5224922f52c519412bd058e7de2adae39",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 252322,
+      "bytes": 252325,
       "lines": 983,
-      "sha256": "1a55613be73b6e17e61a582a5c8026366bb95e19476b95510d7de90454642ab9",
-      "git_blob": "bf6a47c356d8360cc48e9be31e3c851c493ad271",
+      "sha256": "1b4043920081be3e2f2d074587bb97e694e608a5f971844d521cb063fa733ef2",
+      "git_blob": "da8a4f8504e66c659929e864d7a9f8a38c5e6fe5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4397,8 +4407,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 404433,
       "lines": 13142,
-      "sha256": "200c1a5b235943a72737c7ea3e5907f4bb001e78784ec84eef4f2055e816ea94",
-      "git_blob": "5d836e89b55df48936a707d2db3063c3b93f8108",
+      "sha256": "61126bf3eebbf254e09e3553c73859910a4549be445b3dc414fc33596679035c",
+      "git_blob": "9bcef7aa2c1e806bb2902a18fd19c51f2d02b12f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5202,6 +5212,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: SVC1 study — Tools/Services coverage + OptWin completion (2026-11-24)"
+    },
+    {
+      "path": "docs/SYSTEM_TIME_AND_AUDIT_CONTRACT.md",
+      "bytes": 11033,
+      "lines": 95,
+      "sha256": "717c00eef11bdf86f558b7f6512fc9e5cfa4ac52d4bfe965390bdc123f373f3f",
+      "git_blob": "5d5728920d67b2933e25211c203ec2386a021656",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: System Time and Operation Audit Contract"
     },
     {
       "path": "docs/TaxRoadmap.md",
