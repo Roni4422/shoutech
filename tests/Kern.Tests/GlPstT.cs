@@ -815,6 +815,140 @@ public class GlPostingTests
         return doc;
     }
 
+
+    // ---- Invoice payment-method allocations (migration 189) ---------
+
+    private static void ConfigureSplitMethods(TestDb db)
+    {
+        AccRepo.Save(null, new AccRepo.AccRec(
+            string.Empty, "506", null, "Card Commission", "Card Commission", "Postable", "Active", "Low", "Unspecified",
+            false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+            renumberDescendants: false);
+        using var connection = new SqliteConnection(db.ConnectionString);
+        connection.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO payment_methods
+                (id, company_id, code, name_en, kind, gl_account_code,
+                 commission_pct, commission_account_code, is_pos_enabled, pos_sort_order, created_by)
+            VALUES ('test-pm-cash', 'GL1', 'CASH', 'Cash', 'Cash', '131', 0, NULL, 1, 1, 'test'),
+                   ('test-pm-knet', 'GL1', 'KNET', 'K-Net', 'Card', '132', 2.5, '506', 1, 2, 'test');
+            """;
+        cmd.ExecuteNonQuery();
+    }
+
+    private static InvDoc SplitDoc(InvDocKind kind, params InvPayAlloc[] allocs)
+        => new()
+        {
+            Kind = kind,
+            DocNo = InvRepo.NextDocNo(kind),
+            DocDate = new DateTime(2026, 3, 10),
+            PartyId = 7,
+            PartyCode = "CUST-1",
+            PartyName = "Customer One",
+            WarehouseId = 1,
+            CurrencyCode = "SAR",
+            PaymentAllocations = allocs.ToList(),
+            Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 } }
+        };
+
+    [Fact]
+    public async Task SalesInvoice_SplitPayment_PostsPerMethodLegsNetOfCommission()
+    {
+        using var db = await SeededAsync();
+        ConfigureSplitMethods(db);
+        // Owner example shape: 100 = 30 cash + 50 K-Net (2.5% = 1.25
+        // commission, bank net 48.75) + 20 on account.
+        var doc = SplitDoc(InvDocKind.SalesInvoice,
+            new InvPayAlloc { MethodCode = "CASH", Amount = 30m },
+            new InvPayAlloc { MethodCode = "KNET", Amount = 50m },
+            new InvPayAlloc { MethodCode = "CREDIT", Amount = 20m });
+        InvRepo.SaveDraft(doc);
+        Assert.Equal(80m, doc.PaidAmount);
+        var loaded = InvRepo.Load(doc.DocId, InvDocKind.SalesInvoice);
+        Assert.Equal(3, loaded!.PaymentAllocations.Count);
+
+        InvRepo.Post(doc.DocId, InvDocKind.SalesInvoice, Actor);
+        var entry = SingleEntry(db, "SAL", doc.DocId);
+        AssertBalanced(entry);
+        Assert.Equal(30m, Line(entry, "131").Debit);
+        Assert.Equal(48.75m, Line(entry, "132").Debit);
+        Assert.Equal(1.25m, Line(entry, "506").Debit);
+        Assert.Equal(20m, Line(entry, "1201").Debit);
+        Assert.Equal(100m, Line(entry, "301").Credit);
+
+        // Snapshots stamped at posting round-trip on the posted doc.
+        var posted = InvRepo.Load(doc.DocId, InvDocKind.SalesInvoice);
+        var knet = posted!.PaymentAllocations.Single(a => a.MethodCode == "KNET");
+        Assert.Equal("132", knet.GlAccountCode);
+        Assert.Equal(1.25m, knet.CommissionAmount);
+        Assert.Equal("506", knet.CommissionAccountCode);
+
+        // Reversal mirrors every method leg, commission included.
+        var reversalId = InvRepo.ReversePostedInvoice(doc.DocId, InvDocKind.SalesInvoice, "split reversal", Actor);
+        var reversal = SingleEntry(db, "SRT", reversalId);
+        AssertBalanced(reversal);
+        Assert.Equal(30m, Line(reversal, "131").Credit);
+        Assert.Equal(48.75m, Line(reversal, "132").Credit);
+        Assert.Equal(1.25m, Line(reversal, "506").Credit);
+        Assert.Equal(20m, Line(reversal, "1201").Credit);
+    }
+
+    [Fact]
+    public async Task PurchaseInvoice_SplitPayment_CreditsBankGrossPlusCommission()
+    {
+        using var db = await SeededAsync();
+        ConfigureSplitMethods(db);
+        // Service material: a paid manual stocked invoice is
+        // payment-blocked by the three-way-match rule, by design.
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE materials SET is_service = 1, is_stocked = 0 WHERE material_id = 42;";
+            cmd.ExecuteNonQuery();
+        }
+        var doc = SplitDoc(InvDocKind.PurchaseInvoice,
+            new InvPayAlloc { MethodCode = "KNET", Amount = 60m },
+            new InvPayAlloc { MethodCode = "CREDIT", Amount = 40m });
+        InvRepo.SaveDraft(doc);
+        Assert.Equal(60m, doc.PaidAmount);
+        InvRepo.Post(doc.DocId, InvDocKind.PurchaseInvoice, Actor);
+        var entry = SingleEntry(db, "PUR", doc.DocId);
+        AssertBalanced(entry);
+        // Supplier receives the gross 60; the 1.50 fee is our expense,
+        // so the bank is credited 61.50 and Payable keeps the credit 40.
+        Assert.Equal(61.50m, Line(entry, "132").Credit);
+        Assert.Equal(1.50m, Line(entry, "506").Debit);
+        Assert.Equal(40m, Line(entry, "2201").Credit);
+
+        // Reversal (purchase return) mirrors every method leg: bank
+        // debited gross + commission back, commission credited,
+        // Payable debited for the credit remainder — balanced.
+        var reversalId = InvRepo.ReversePostedInvoice(doc.DocId, InvDocKind.PurchaseInvoice, "split reversal", Actor);
+        var reversal = SingleEntry(db, "PRT", reversalId);
+        AssertBalanced(reversal);
+        Assert.Equal(61.50m, Line(reversal, "132").Debit);
+        Assert.Equal(1.50m, Line(reversal, "506").Credit);
+        Assert.Equal(40m, Line(reversal, "2201").Debit);
+    }
+
+    [Fact]
+    public async Task SplitPayment_NotSettlingTotalExactly_RefusesSave()
+    {
+        using var db = await SeededAsync();
+        ConfigureSplitMethods(db);
+        var doc = SplitDoc(InvDocKind.SalesInvoice,
+            new InvPayAlloc { MethodCode = "CASH", Amount = 90m });
+        var ex = Assert.Throws<AppError>(() => InvRepo.SaveDraft(doc));
+        Assert.Equal(ErrorCodes.InvoicePaymentAllocationInvalid, ex.Code);
+
+        var stock = SplitDoc(InvDocKind.StockIn,
+            new InvPayAlloc { MethodCode = "CASH", Amount = 100m });
+        var stockEx = Assert.Throws<AppError>(() => InvRepo.SaveDraft(stock));
+        Assert.Equal(ErrorCodes.InvoicePaymentAllocationInvalid, stockEx.Code);
+    }
+
     private static void SeedMfgFixtures(TestDb db)
     {
         using var connection = new SqliteConnection(db.ConnectionString);

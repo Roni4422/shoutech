@@ -1648,6 +1648,18 @@
     "message": "Material stock levels are invalid: {0}",
     "hint": "Levels cannot be negative, and the maximum cannot be below the minimum, reorder point or safety stock."
   },
+  "INV-6032": {
+    "code": "INV-6032",
+    "name": "InvoicePaymentAllocationInvalid",
+    "message": "The payment-method allocations do not settle the invoice total exactly.",
+    "hint": "Open the payment methods window beside the payment amount and allocate the full total, credit included, or clear the split."
+  },
+  "INV-6033": {
+    "code": "INV-6033",
+    "name": "InvoicePaymentMethodInvalid",
+    "message": "A payment method in the split is not valid for this company: {0}",
+    "hint": "Check the payment method definition (active, reference, commission expense account) in Tools, then allocate again."
+  },
   "APR-8701": {
     "code": "APR-8701",
     "name": "ApprovalRequired",

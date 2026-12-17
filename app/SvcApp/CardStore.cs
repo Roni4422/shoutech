@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.App.Views;
 using ShouTech.Domain;
+using ShouTech.Domain.Entities;
 using ShouTech.Infrastructure;
 
 namespace ShouTech.App.Services;
@@ -533,6 +535,66 @@ public static class CardStore
             situations.Add("Checks");
         }
         return situations;
+    }
+
+    /// <summary>
+    /// Every ACTIVE payment method the invoice payment window may
+    /// allocate (migration 189): global defaults overridden by
+    /// company rows of the same code, POS-enabled or not — cheque and
+    /// bank-transfer methods settle invoices without being till
+    /// buttons. The CREDIT on-account method rides along as the
+    /// remainder choice. Empty when no database is open; the window
+    /// then offers the seeded cash/K-Net/Visa/credit shape.
+    /// </summary>
+    public static IReadOnlyList<PosPaymentMethod> LoadInvoicePaymentMethods()
+    {
+        var byCode = new Dictionary<string, PosPaymentMethod>(StringComparer.OrdinalIgnoreCase);
+        var cs = ConnectionString();
+        if (cs is not null)
+        {
+            try
+            {
+                using var connection = Open(cs);
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = $"""
+                    SELECT code, name_en, name_ar, kind, gl_account_code, settlement_bank_code,
+                           commission_pct, commission_cap, commission_account_code,
+                           requires_reference, shortcut, pos_sort_order
+                    FROM payment_methods
+                    WHERE company_id IN ('', $c) AND {LookupNotDeleted} AND {LookupActive}
+                    ORDER BY CASE WHEN company_id = '' THEN 0 ELSE 1 END, pos_sort_order, code;
+                    """;
+                Add(cmd, "$c", Company());
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    var method = new PosPaymentMethod
+                    {
+                        Code = GetText(reader, 0),
+                        NameEn = GetText(reader, 1),
+                        NameAr = reader.IsDBNull(2) ? null : GetText(reader, 2),
+                        Kind = GetText(reader, 3),
+                        GlAccountCode = reader.IsDBNull(4) ? null : GetText(reader, 4),
+                        SettlementBankCode = reader.IsDBNull(5) ? null : GetText(reader, 5),
+                        CommissionPct = GetDec(reader, 6),
+                        CommissionCap = GetDec(reader, 7),
+                        CommissionAccountCode = reader.IsDBNull(8) ? null : GetText(reader, 8),
+                        RequiresReference = !reader.IsDBNull(9) &&
+                            Convert.ToBoolean(reader.GetValue(9), CultureInfo.InvariantCulture),
+                        Shortcut = reader.IsDBNull(10) ? null : GetText(reader, 10),
+                        SortOrder = reader.IsDBNull(11) ? 0
+                            : Convert.ToInt32(reader.GetValue(11), CultureInfo.InvariantCulture)
+                    };
+                    if (method.Code.Length > 0) byCode[method.Code] = method;
+                }
+            }
+            catch (Exception ex)
+            {
+                AppHost.Logging?.LogError("CardStore", "LoadInvoicePaymentMethods failed", ex);
+            }
+        }
+        return byCode.Values.OrderBy(m => m.SortOrder)
+            .ThenBy(m => m.Code, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>

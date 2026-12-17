@@ -1511,6 +1511,14 @@
       ],
       "content": "F8989DD13A87F82F795C9F376355C0F29C238DB7F45354E97F533665A4F40094",
       "id": "188_pos_invoice_correct.sql"
+    },
+    "189_invoice_payment_allocations.sql": {
+      "accepted": [
+        "836F43190E48B604FB7AE744830C35CAF011DA304C03B9069109EAEAC1405B28",
+        "F642371827B48840D819FC564FE2500D971EE838AFB452421C9A060214417A47"
+      ],
+      "content": "836F43190E48B604FB7AE744830C35CAF011DA304C03B9069109EAEAC1405B28",
+      "id": "189_invoice_payment_allocations.sql"
     }
   },
   "sqlite": {
@@ -2989,6 +2997,14 @@
       ],
       "content": "9B771BD4C592CA761504B4805836EB1C3CC28A5445C1672828EA72BAA8D46082",
       "id": "188_pos_invoice_correct.sql"
+    },
+    "189_invoice_payment_allocations.sql": {
+      "accepted": [
+        "1C262A9B3C59BE3D15ABB3CF79188F1887104F76D5ACA4870CDA290547F6BC9E",
+        "5BAFD8F9EA4EA22778930BEDABECD04FAB4FDC46ED5601D1888992B3493B1C7F"
+      ],
+      "content": "5BAFD8F9EA4EA22778930BEDABECD04FAB4FDC46ED5601D1888992B3493B1C7F",
+      "id": "189_invoice_payment_allocations.sql"
     }
   }
 }
