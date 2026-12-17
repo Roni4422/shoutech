@@ -200,7 +200,7 @@ public sealed class WhWinT
 
         // 5 Create-barcode print schedule.
         var bar = Read("app", "Views", "BarWin.cs");
-        Assert.Contains("BarcodeTool.AddToSchedule", bar);
+        Assert.Contains("root.Children.Add(_scheduleGrid)", bar); // table-only window
         Assert.Contains("_scheduleGrid.ItemsSource = _schedule;", bar);
         Assert.Contains("BarcodeLabelPrinter.PrintSchedule(", bar);
         Assert.Contains("public static bool PrintSchedule(",
