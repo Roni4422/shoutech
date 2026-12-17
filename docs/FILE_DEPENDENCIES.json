@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "abbfd75488d9c3b37d754671d533e45641009fa8",
+  "generated_from_commit": "3a471ff00172d084b84c64a0f2d5efde97ef0317",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -155,10 +155,10 @@
     },
     {
       "path": "app/DocDesign.cs",
-      "bytes": 20540,
-      "lines": 467,
-      "sha256": "bbc3957225ef7d0c9f613e222bbe87d656eac1db85b6839cf1cf8e4d5afce52c",
-      "git_blob": "b3e1e18954548370985c91690810f11a8be74c41",
+      "bytes": 22433,
+      "lines": 505,
+      "sha256": "f712c44c29466fc0988c49a80f759df12402372e365c304f74b0b2014a95a676",
+      "git_blob": "071741732c10e8eb40f8d0f8a42204d98d1c55cb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "The six document kinds that carry print designs."
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 383422,
-      "lines": 7042,
-      "sha256": "fdc2196164607c5b76763b02eae6ae88e12295601932a44f7690e57b99e11b02",
-      "git_blob": "afc75621d9f8172ed8b0059cb50695aaada09638",
+      "bytes": 387499,
+      "lines": 7138,
+      "sha256": "ff0a0c595f1b79e7380b2e4716d6a6ed2c3520be247e1df2d71732dd2b3a6798",
+      "git_blob": "aa47dcc15085ab57d9529631a61168825376103b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 286352,
-      "lines": 6899,
-      "sha256": "e52bfb66eef43aeaef5192d556b4740d46a3a482c9df62d0066c02e098e30894",
-      "git_blob": "49175a91dce8ad97bbf23861f8f72ca370b7b0f9",
+      "bytes": 289566,
+      "lines": 6995,
+      "sha256": "4d17fd9926f52790c6fd3e9ce4de1a61eb815a71026550ec4894032529fae66c",
+      "git_blob": "fce0f23964044b29291f9c13fcbf7ba03f789445",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 318786,
-      "lines": 6911,
-      "sha256": "19ddff5f91accea94795620aa44416d5df5a5cce109f6fa972ca66010a3d8501",
-      "git_blob": "bde227b18dc9e906f17fb0607dd2ddd173afabb5",
+      "bytes": 322315,
+      "lines": 7007,
+      "sha256": "c41eb37daa6dcfcf45f095b745c9b80259386296aa16f67d9bee183256aa41a1",
+      "git_blob": "e53e8d79183c712952e96eab6ed2e075116f68f0",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 300128,
-      "lines": 6911,
-      "sha256": "e8485ab44fc69616086a68adea3438f74ce1647f1d44062b392754bac689cdf6",
-      "git_blob": "6994630d913454d8f40ad0a2d2f144e8f07b039d",
+      "bytes": 303517,
+      "lines": 7007,
+      "sha256": "5cd7b9049d444c6dd94552b5279b93d42a2a8842fe0653c4d41ffe8c16331ef9",
+      "git_blob": "9909400bddc4ad4b42912a926c0da8e63b3397c1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1075,10 +1075,10 @@
     },
     {
       "path": "app/SvcApp/InvPrn.cs",
-      "bytes": 27381,
-      "lines": 624,
-      "sha256": "0ca1dce713d851fa4ddc7575e2c87bb79259c378b44d6010bb14acc1593d8f8b",
-      "git_blob": "a821ccb21e97a57c7e681e7f871f2f1b0e466b41",
+      "bytes": 42435,
+      "lines": 956,
+      "sha256": "ac43866323367e268b66b653979dcde9fe97f4adb0670359436d6e1b5d883e4e",
+      "git_blob": "cc0638e8e29b524967a6fe41ebbe272618dc192d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Invoice print / PDF pipeline. Renders a professional bilingual-capable invoice visual then reuses / ."
@@ -1265,20 +1265,20 @@
     },
     {
       "path": "app/SvcApp/PrintSetSvc.cs",
-      "bytes": 25208,
-      "lines": 573,
-      "sha256": "5f6d88cec39d1f1892853dc21d57cdf77b21c7fc6441ae4d4b0d1d115a9e3afc",
-      "git_blob": "4565265513f1136c480c782393e228f3ce541a64",
+      "bytes": 28168,
+      "lines": 642,
+      "sha256": "ec649b41cbac7be4f593d599d5075ef0db9daf1adf59b93f34ee316ecc34fedd",
+      "git_blob": "377d7762c91fd1629dd96371ff177c819395f792",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Print settings + company logo (OPTWIN_SECTIONS §3.3, Landing 2; migration 125). The Options -> Printing section governs the whole program's paper identity through this one service: * builds the ordered header lines from the company profile "
     },
     {
       "path": "app/SvcApp/PrnPg.cs",
-      "bytes": 15153,
-      "lines": 333,
-      "sha256": "8273f6257f66a03af52ce07697b2c54778b349deef67441f3dc15db4f9b22423",
-      "git_blob": "66d2e3cf0be9e2f58096365d399ce371f685a003",
+      "bytes": 32993,
+      "lines": 723,
+      "sha256": "179d87c24c83da5bd9fc2dc194464916715905be1e02fffeda94e78f97d70d89",
+      "git_blob": "7b532ca2d4465a448a53e512897c1b62773eb40c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified print page setup + design targets (unified print designer). One page-setup contract drives invoice, voucher/form, report and label printing: sheet papers (A4/A5/A3/Letter/Legal/ custom), thermal rolls and adhesive label rolls. Each "
@@ -2435,10 +2435,10 @@
     },
     {
       "path": "app/Views/InvDesWin.cs",
-      "bytes": 30993,
-      "lines": 729,
-      "sha256": "6ec3d9529225416827b61d3d1eb71d614e58f30e54674cc7b9a66738e67cfd30",
-      "git_blob": "cea895c7cf1769b75633c5e2fd7f90bc0020c69b",
+      "bytes": 31882,
+      "lines": 744,
+      "sha256": "c8674b6b897f25eb99d0da328903cf96b0dffbdb95848ecd003e7e9cc9f600ac",
+      "git_blob": "643d06bf90c8e49b1821734daaa105e2a7be0b65",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Invoice Designer (services phase B3): banded print designs for the six printable document kinds, stored per company in doc_designs (migration 116) and applied by InvPrn on the real print/PDF path. The design surface edits the band toggles, "
@@ -2895,10 +2895,10 @@
     },
     {
       "path": "app/Views/PrnDesWin.cs",
-      "bytes": 23657,
-      "lines": 554,
-      "sha256": "d5b42b12df71a3d0e2c7f41abaef825286342d5100ada206dae88f67cbdc2df9",
-      "git_blob": "be048c7189e71adb5cbd45de4aed9e00e510b4ed",
+      "bytes": 40958,
+      "lines": 915,
+      "sha256": "0a4c3a21050ddd8ff0b34960843f4c6a8a785a5fdbc46d61258637079a5d9f10",
+      "git_blob": "3a508e75d36188428b8da5e9de7ab83404b712fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Unified Print Designer: one professional entry for every printable window/document kind. The window owns the shared page setup (sheet, thermal roll and adhesive label roll), routes to the band/column design surface for the selected target ("
@@ -4565,10 +4565,10 @@
     },
     {
       "path": "docs/BUILD_POS.md",
-      "bytes": 21092,
-      "lines": 370,
-      "sha256": "a332647310bad6d9285c65cc323789c1732a8131fbc1bc8230e3f3e083bfa718",
-      "git_blob": "0260c1b6c5e739c54cab512f70b8c6699a2e1f82",
+      "bytes": 22858,
+      "lines": 400,
+      "sha256": "9389a5fd89743015f8c6720bcc2f7172d9db8f05897a3f23949ab51244ce4ff7",
+      "git_blob": "6ef6cc560442b3dacc103deefd0b498d96818c17",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: BUILD POS — a real point of sale for ShouTech ERP"
@@ -4855,10 +4855,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 811502,
-      "lines": 19243,
-      "sha256": "04d81316afe26c9990158d474aa6746046e89205571395bdfff22020e1441237",
-      "git_blob": "7ceec6b55df3126f485a5d4a3f2633719544f907",
+      "bytes": 811324,
+      "lines": 19193,
+      "sha256": "105f5028452a6dd014d440c3c8e8aee266ac0a5699f1f521fe5b0336e87658e9",
+      "git_blob": "b9ddeb860f02c3860cc1f022d1001621f79968ce",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4875,10 +4875,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 536926,
-      "lines": 1967,
-      "sha256": "07141ee6f7ee9f7e85faaea35d55a323dddf2e286b340592ab9f574d7bdbacc7",
-      "git_blob": "31aba1c45e66e5bf4a1e5f07225cc2bf90916bf6",
+      "bytes": 286693,
+      "lines": 1103,
+      "sha256": "532b884576708142dd9e41cd86bf61e25ed86ca5f390b40fed4662d28ace6a71",
+      "git_blob": "cc6765fab35d8fae0883362cc1237891f62cb9be",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -8625,10 +8625,10 @@
     },
     {
       "path": "tests/Kern.Tests/PrnDesT.cs",
-      "bytes": 4409,
-      "lines": 107,
-      "sha256": "6052bc2d48ed673a576b49e9079262b43dbf64fae42841142cd3c9916ea0713b",
-      "git_blob": "b465aa88e8d6cb15d2dcc497ced62c7e38c3ae94",
+      "bytes": 9205,
+      "lines": 200,
+      "sha256": "9e39955aeab0d89f8c7b597790f4a0bb328a4837d465e2bbe70695951c2c199d",
+      "git_blob": "e197833bedd7ebf9d3ec15d1eab0d7e9c1ce6bd1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Unified print designer: per-window design-file extensions and import refusal. A design exported for one window must import only for that window — by extension and by the target key embedded in the encrypted envelope, so renaming another win"
@@ -10744,6 +10744,7 @@
       "app/Views/InsW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/InvPayWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/Lang.xaml",
       "app/Views/Lang.xaml.cs",
@@ -10772,6 +10773,7 @@
       "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
       "app/Views/OrdWin.cs",
+      "app/Views/PayMethW.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
       "app/Views/PermTplWin.cs",
@@ -10903,8 +10905,12 @@
       "dba/mig/source/188_fiscal_year_reopen_perf.sqlite.sql",
       "dba/mig/source/188_material_price_fields.postgresql.sql",
       "dba/mig/source/188_material_price_fields.sqlite.sql",
+      "dba/mig/source/189_invoice_payment_allocations.postgresql.sql",
+      "dba/mig/source/189_invoice_payment_allocations.sqlite.sql",
       "dba/mig/source/189_pos_layout_tenders_drawer.postgresql.sql",
       "dba/mig/source/189_pos_layout_tenders_drawer.sqlite.sql",
+      "dba/mig/source/189_pos_split_knet.postgresql.sql",
+      "dba/mig/source/189_pos_split_knet.sqlite.sql",
       "dba/mig/source/190_pos_term_return_exchange_protection.postgresql.sql",
       "dba/mig/source/190_pos_term_return_exchange_protection.sqlite.sql",
       "dba/mig/source/191_pos_term_touch_fields_materials.postgresql.sql",
@@ -11738,6 +11744,7 @@
       "app/Views/InsW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/InvPayWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/Lang.xaml",
       "app/Views/Lang.xaml.cs",
@@ -11766,6 +11773,7 @@
       "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
       "app/Views/OrdWin.cs",
+      "app/Views/PayMethW.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PerClW.cs",
       "app/Views/PermTplWin.cs",
@@ -11897,8 +11905,12 @@
       "dba/mig/source/188_fiscal_year_reopen_perf.sqlite.sql",
       "dba/mig/source/188_material_price_fields.postgresql.sql",
       "dba/mig/source/188_material_price_fields.sqlite.sql",
+      "dba/mig/source/189_invoice_payment_allocations.postgresql.sql",
+      "dba/mig/source/189_invoice_payment_allocations.sqlite.sql",
       "dba/mig/source/189_pos_layout_tenders_drawer.postgresql.sql",
       "dba/mig/source/189_pos_layout_tenders_drawer.sqlite.sql",
+      "dba/mig/source/189_pos_split_knet.postgresql.sql",
+      "dba/mig/source/189_pos_split_knet.sqlite.sql",
       "dba/mig/source/190_pos_term_return_exchange_protection.postgresql.sql",
       "dba/mig/source/190_pos_term_return_exchange_protection.sqlite.sql",
       "dba/mig/source/191_pos_term_touch_fields_materials.postgresql.sql",
@@ -15109,6 +15121,10 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
     ],
+    "app/Views/InvPayWin.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "app/Views/InvoiceWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -15293,6 +15309,10 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
+    ],
+    "app/Views/PayMethW.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "app/Views/PayRecWin.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -16018,11 +16038,27 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "dba/mig/source/189_invoice_payment_allocations.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/189_invoice_payment_allocations.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "dba/mig/source/189_pos_layout_tenders_drawer.postgresql.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/189_pos_layout_tenders_drawer.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/189_pos_split_knet.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/189_pos_split_knet.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],

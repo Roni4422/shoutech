@@ -86,6 +86,7 @@ public sealed class InvDesWin : BaseWin
     private int? _editingId;
     private Guid _companyId;
     private string? _companyAddress;
+    private PageSetup _loadedPageSetup = PageSetup.Default();
 
     public InvDesWin()
     {
@@ -429,6 +430,7 @@ public sealed class InvDesWin : BaseWin
     private void LoadPageSetupIntoForm(PageSetup? setup)
     {
         setup = (setup ?? PageSetup.Default()).Normalized();
+        _loadedPageSetup = setup;
         _paper.SelectedItem = setup.PaperKey;
         _pageWidthMm.Text = setup.WidthMm.ToString(CultureInfo.InvariantCulture);
         _pageHeightMm.Text = setup.HeightMm.ToString(CultureInfo.InvariantCulture);
@@ -478,6 +480,19 @@ public sealed class InvDesWin : BaseWin
             ? cols
             : 1;
         setup.LabelGapMm = Num(_labelGapMm, setup.LabelGapMm);
+        // Printer/collate/condition/direction/background are edited
+        // in the unified designer (PrnDesWin); preserve them here so
+        // saving bands/columns never drops them.
+        setup.PrinterName = _loadedPageSetup.PrinterName;
+        setup.Collate = _loadedPageSetup.Collate;
+        setup.SeparateJobPerCopy = _loadedPageSetup.SeparateJobPerCopy;
+        setup.PrintCondition = _loadedPageSetup.PrintCondition;
+        setup.PageType = _loadedPageSetup.PageType;
+        setup.PageName = _loadedPageSetup.PageName;
+        setup.Direction = _loadedPageSetup.Direction;
+        setup.RollPrinting = _loadedPageSetup.RollPrinting;
+        setup.DesignHeightMm = _loadedPageSetup.DesignHeightMm;
+        setup.BackgroundImageBase64 = _loadedPageSetup.BackgroundImageBase64;
         return setup.Normalized();
     }
 

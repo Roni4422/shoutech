@@ -432,29 +432,38 @@ public static class PrintSetSvc
         {
             var settings = Load();
             if (!string.IsNullOrWhiteSpace(settings.DefaultPrinter))
-            {
-                using var server = new LocalPrintServer();
-                PrintQueue? match = null;
-                foreach (var queue in server.GetPrintQueues(new[]
-                         {
-                             EnumeratedPrintQueueTypes.Local,
-                             EnumeratedPrintQueueTypes.Connections
-                         }))
-                {
-                    if (match is null && string.Equals(queue.Name, settings.DefaultPrinter,
-                            StringComparison.OrdinalIgnoreCase))
-                        match = queue;
-                    else
-                        queue.Dispose();
-                }
-                if (match is not null)
-                    dialog.PrintQueue = match;
-            }
+                SelectPrinter(dialog, settings.DefaultPrinter);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "PrintSetSvc.ApplyDialogSettings.Printer");
         }
+    }
+
+    /// <summary>Selects the named installed printer queue on a
+    /// dialog; false (dialog untouched) when it is not installed.</summary>
+    public static bool SelectPrinter(PrintDialog dialog, string? printerName)
+    {
+        if (string.IsNullOrWhiteSpace(printerName))
+            return false;
+        using var server = new LocalPrintServer();
+        PrintQueue? match = null;
+        foreach (var queue in server.GetPrintQueues(new[]
+                 {
+                     EnumeratedPrintQueueTypes.Local,
+                     EnumeratedPrintQueueTypes.Connections
+                 }))
+        {
+            if (match is null && string.Equals(queue.Name, printerName.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+                match = queue;
+            else
+                queue.Dispose();
+        }
+        if (match is null)
+            return false;
+        dialog.PrintQueue = match;
+        return true;
     }
 
     /// <summary>Applies a unified-designer page setup to a print
@@ -466,6 +475,10 @@ public static class PrintSetSvc
         try
         {
             setup = (setup ?? PageSetup.Default()).Normalized();
+            // The design's chosen printer wins over the program
+            // default when it is still installed.
+            if (!string.IsNullOrWhiteSpace(setup.PrinterName))
+                SelectPrinter(dialog, setup.PrinterName);
             var ticket = dialog.PrintTicket;
             if (ticket is null)
                 return;
@@ -474,8 +487,10 @@ public static class PrintSetSvc
             ticket.PageOrientation = setup.Landscape && !setup.IsThermal && !setup.IsLabelRoll
                 ? PageOrientation.Landscape
                 : PageOrientation.Portrait;
-            if (setup.Copies > 1)
-                ticket.CopyCount = setup.Copies;
+            // Separate-job-per-copy is driven by the caller
+            // looping PrintDocument; the ticket then carries 1.
+            ticket.CopyCount = setup.SeparateJobPerCopy ? 1 : Math.Max(1, setup.Copies);
+            ticket.Collation = setup.Collate ? Collation.Collated : Collation.Uncollated;
             dialog.PrintTicket = ticket;
         }
         catch (Exception ex)
@@ -509,6 +524,60 @@ public static class PrintSetSvc
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "PrintSetSvc.LoadTargetPageSetup");
+            return null;
+        }
+    }
+
+    /// <summary>Loads the stored POS receipt design (page setup +
+    /// elements) for the current company. Legacy bare page-setup
+    /// payloads load with default elements. Null = no stored
+    /// design; failures degrade to the historic receipt.</summary>
+    public static RcptDes? LoadTargetReceiptDesign()
+    {
+        try
+        {
+            var company = RequireCompany();
+            using var connection = OpenConnection();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT d.PayloadJson FROM doc_designs d
+                JOIN companies c ON c.company_id = d.CompanyID
+                WHERE c.company_code = @company AND d.DocKind = @target
+                  AND d.IsDeleted = 0 AND d.IsDefault = 1
+                ORDER BY d.DesignID DESC
+                """;
+            Add(command, "@company", company);
+            Add(command, "@target", PrnTgts.PosReceipt.Key);
+            return RcptDes.FromJson(Str(command.ExecuteScalar()));
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "PrintSetSvc.LoadTargetReceiptDesign");
+            return null;
+        }
+    }
+
+    /// <summary>The party's mobile (falling back to phone) for the
+    /// receipt account/mobile lines; null when unknown.</summary>
+    public static string? PartyMobile(long partyId)
+    {
+        try
+        {
+            var company = RequireCompany();
+            using var connection = OpenConnection();
+            using var command = connection.CreateCommand();
+            var deleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+            command.CommandText = $"""
+                SELECT COALESCE(NULLIF(mobile, ''), phone) FROM parties
+                WHERE company_id = @company AND ledger_id = @party AND {deleted}
+                """;
+            Add(command, "@company", company);
+            Add(command, "@party", partyId);
+            return Str(command.ExecuteScalar());
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "PrintSetSvc.PartyMobile");
             return null;
         }
     }
