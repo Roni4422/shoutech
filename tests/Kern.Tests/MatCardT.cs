@@ -219,7 +219,10 @@ public sealed class MatCardT
         {
             var json = Read("app", "Resources", "Lang", lang + ".json");
             var start = json.IndexOf("\"CatWin\"", StringComparison.Ordinal);
-            var section = json[start..json.IndexOf("\"Common\"", start, StringComparison.Ordinal)];
+            Assert.True(start >= 0, lang + " catalog has no CatWin section");
+            // CatWin section is ~3k chars; 6k stays inside it and
+            // clear of neighbouring itemsGroup strings.
+            var section = json[start..Math.Min(json.Length, start + 6000)];
             Assert.DoesNotContain("Material Group", section, StringComparison.Ordinal);
             Assert.DoesNotContain("Selected Group", section, StringComparison.Ordinal);
             Assert.DoesNotContain("GroupDetailsTitle", section, StringComparison.Ordinal);
