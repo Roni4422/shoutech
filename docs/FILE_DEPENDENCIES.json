@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5d5c7c44af2e49ad1fe65616453881926ca5ac7c",
+  "generated_from_commit": "017f843f5f985d72caa1894c30fe75d5336a5022",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1515,10 +1515,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 77670,
-      "lines": 1811,
-      "sha256": "b49a7ee01e2e17839d011adf65ac5804535916ba3c55653eaa5792ca4540ac92",
-      "git_blob": "772cae530310ce70867afc84909cd30f2c09bcad",
+      "bytes": 77839,
+      "lines": 1814,
+      "sha256": "c479e48aa2eacd2046bb00fc7421a6a634c8e9b9aa67faf7e1654d4939ec7364",
+      "git_blob": "318bcbd7c0c8282cb2c1045448da2980dfb7a38f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1615,10 +1615,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 234453,
-      "lines": 4601,
-      "sha256": "00e569b781eab2ba54a514c47ba3ba91b85797fd2acc9b4af95a94b183764642",
-      "git_blob": "2b065d05eb1fd49c71e93520e98669ed663750c2",
+      "bytes": 234650,
+      "lines": 4604,
+      "sha256": "947afcb26ac6666e1d003b11f07a5d700b1a8334466e25cc26289f3f1e8728a4",
+      "git_blob": "ebfbf93e3f0482f01be72d6395d17d70c8a1a035",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -2695,10 +2695,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 84011,
+      "bytes": 84010,
       "lines": 983,
-      "sha256": "f8f7b2f219910c720a7c07d17bffbdc7e38222c221585e8249ecb2f6bad53eff",
-      "git_blob": "e6aafed951cf66cdb3ffef245b6963dce0d4d5aa",
+      "sha256": "c183667bc64ae29fbc2404951d92e7676dc08f5898b1f56faac63fe59e2d99ce",
+      "git_blob": "dbc718fafa78ec5c60f28f838a7f68240d7fe921",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -3537,8 +3537,8 @@
       "path": "dba/mig/checksums.json",
       "bytes": 134742,
       "lines": 3006,
-      "sha256": "5d8afbc28aed8eca11803cbd6b1b7370beb1d87d81d10884aa576c488ad28e87",
-      "git_blob": "994d98e81174267da875aa626c7b3dbaf8371012",
+      "sha256": "e78a0c667d17df30cf96a4002a7c7504449630d670a240baca737beb3bbc3ec6",
+      "git_blob": "bd1f5a7aa3af3902996963ebbd325ef82aead118",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3575,10 +3575,10 @@
     },
     {
       "path": "dba/mig/postgresql/inv.sql",
-      "bytes": 54097,
+      "bytes": 54109,
       "lines": 923,
-      "sha256": "6d50598ed471c37a1b0ac3874f703709964c0808e705573f72818820aa88de01",
-      "git_blob": "d6408eaa599c9149aa88ca533749fd4318189b85",
+      "sha256": "234fa4d7603bfdeb1a1e89922a8f197e82eb1922688da9d73cbaada82aa0b77f",
+      "git_blob": "248041462e57cbc294861a03580baa00bc38b88a",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "1130954cc41c27beb4803c9797234c76bc2adfb7a35a96f0246a69617393388d",
-      "git_blob": "068a0fe75026f5ba854c2248e7b6178558c1e98b",
+      "sha256": "a4729f489fdfeb17ccb53911aab37715338a587b2d42d42e56991de04da203fb",
+      "git_blob": "6bba97fcdef31ca415f398c07c7ece361d8c498a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "5c7946a496c6b5ef986713efe7a5513757da8c3302a2d1b8e8c370f8471017fb",
-      "git_blob": "3b756fd259a14e1badb5ab19efa77daf91fd7f9c",
+      "sha256": "f078767c4157fc9674ef82fc3be45f3ef8645e0bc06e04a0b937f4a932ba4f53",
+      "git_blob": "39be3c5759becfa594e019f0966a01e6d0878a4f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4877,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "d34c2cf202504f60407ae453a697e49a0a414f8f231b7cb16d6d55969137052c",
-      "git_blob": "6fe09373f368e0f3a474b192b72b85c7a94a77ec",
+      "sha256": "a5abf57b18130ed56e4301461ec5e75fa771dbddff86157be76ad0ec3b9ec90f",
+      "git_blob": "2fdcd655c58cce365da4898bed68a113643819f3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4887,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442081,
       "lines": 14317,
-      "sha256": "cc9c4ad72edfbd2ab60b6929a2f9adf74aa720b6ef1ce632d1b74e07d2f3b00f",
-      "git_blob": "f235638ae1c5708cace95860b80d283f26ef498c",
+      "sha256": "0a81f5bf7129716867d20a9bdcdfe30b0e7c50a7a962f4ee03604bab64d2bf15",
+      "git_blob": "3579d12627d30de6aff5951d4e31ca0268f0d2f6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
