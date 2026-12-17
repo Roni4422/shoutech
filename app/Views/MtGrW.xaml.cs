@@ -30,6 +30,8 @@ public partial class MatGroupWin : BaseWin
     private long? _loadedGroupId;
     private readonly List<MatRepo.CatMatRec> _promotionMaterials = new();
     private string? _promotionId;
+    private bool _promotionDirty;
+    private bool _loadingPromotion;
 
     public MatGroupWin()
     {
@@ -42,7 +44,15 @@ public partial class MatGroupWin : BaseWin
         CmbOfferType.Items.Add(new ComboBoxItem { Content = L("Discount", "Discount"), Tag = "DISCOUNT" });
         CmbOfferType.Items.Add(new ComboBoxItem { Content = L("Gift", "Gift"), Tag = "GIFT" });
         CmbOfferType.SelectedIndex = 0;
-        CmbOfferType.SelectionChanged += (_, _) => UpdatePromotionFields();
+        CmbOfferType.SelectionChanged += (_, _) => { UpdatePromotionFields(); MarkPromotionDirty(); };
+        TxtGroupName.TextChanged += (_, _) => { if (!_loading) _isDirty = true; };
+        foreach (var field in new[] { TxtOfferTitle, TxtDiscountPct, TxtMinQty, TxtGiftQty, TxtCustomerCode, TxtOfferFromTime, TxtOfferToTime, TxtOfferPriority })
+            field.TextChanged += (_, _) => MarkPromotionDirty();
+        CmbGiftMaterial.SelectionChanged += (_, _) => MarkPromotionDirty();
+        DpOfferFrom.SelectedDateChanged += (_, _) => MarkPromotionDirty();
+        DpOfferTo.SelectedDateChanged += (_, _) => MarkPromotionDirty();
+        ChkOfferActive.Checked += (_, _) => MarkPromotionDirty();
+        ChkOfferActive.Unchecked += (_, _) => MarkPromotionDirty();
         _view = CollectionViewSource.GetDefaultView(_rows);
         _view.Filter = FilterRow;
         Loaded += OnWindowLoaded;
@@ -159,7 +169,16 @@ public partial class MatGroupWin : BaseWin
         }
 
         if (GridGroups.SelectedItem is GroupOption option)
+        {
+            _loading = true;
+            TxtGroupName.Text = option.Name;
+            _loading = false;
             LoadGroupMaterials(option.Id);
+        }
+        else
+        {
+            LoadPromotionEditor(0);
+        }
         GrpPromotion.IsEnabled = AppHost.Permissions.Has(PermCat.Sales.PromotionManage);
     }
 
@@ -247,7 +266,7 @@ public partial class MatGroupWin : BaseWin
     {
         if (_loading || GridGroups.SelectedItem is not GroupOption group)
             return;
-        if (_isDirty && !_isNewGroup && !ConfirmDiscard())
+        if ((_isDirty || _promotionDirty || _isNewGroup) && !ConfirmDiscard())
         {
             _loading = true;
             GridGroups.SelectedItem = _groups.FirstOrDefault(item => item.Id == _loadedGroupId);
@@ -255,13 +274,15 @@ public partial class MatGroupWin : BaseWin
             return;
         }
         _isNewGroup = false;
+        _loading = true;
         TxtGroupName.Text = group.Name;
+        _loading = false;
         LoadGroupMaterials(group.Id);
     }
 
     private void BtnNew_Click(object sender, RoutedEventArgs e)
     {
-        if (_isDirty && !ConfirmDiscard())
+        if ((_isDirty || _promotionDirty || _isNewGroup) && !ConfirmDiscard())
             return;
         _loading = true;
         GridGroups.SelectedItem = null;
@@ -297,7 +318,7 @@ public partial class MatGroupWin : BaseWin
 
     private void BtnRefresh_Click(object sender, RoutedEventArgs e)
     {
-        if (_isDirty && !ConfirmDiscard())
+        if ((_isDirty || _promotionDirty || _isNewGroup) && !ConfirmDiscard())
             return;
 
         TxtSearch.Clear();
@@ -363,7 +384,8 @@ public partial class MatGroupWin : BaseWin
             _isNewGroup = false;
             ReloadGroups(groupId);
             _isDirty = false;
-            TxtStatus.Text = L("Saved", "Material group membership saved.");
+            _promotionDirty = false;
+            TxtStatus.Text = L("Saved", "Material group and promotion settings saved.");
             UpdateSelectionCount();
         }
         catch (Exception ex)
@@ -387,6 +409,8 @@ public partial class MatGroupWin : BaseWin
 
     private void LoadPromotionEditor(long groupId)
     {
+        _loadingPromotion = true;
+        _promotionDirty = false;
         _promotionId = null;
         if (groupId <= 0)
         {
@@ -407,6 +431,7 @@ public partial class MatGroupWin : BaseWin
             TxtOfferPriority.Text = "100";
             ChkOfferActive.IsChecked = true;
             UpdatePromotionFields();
+            _loadingPromotion = false;
             return;
         }
 
@@ -436,11 +461,13 @@ public partial class MatGroupWin : BaseWin
             TxtOfferPriority.Text = row.Priority.ToString(System.Globalization.CultureInfo.InvariantCulture);
             ChkOfferActive.IsChecked = row.IsActive;
             UpdatePromotionFields();
+            _loadingPromotion = false;
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.LoadPromotionEditor");
             TxtStatus.Text = L("PromotionLoadFailed", "Promotion settings could not be loaded.");
+            _loadingPromotion = false;
         }
     }
 
@@ -479,6 +506,15 @@ public partial class MatGroupWin : BaseWin
             priority, ChkOfferActive.IsChecked == true);
         GroupPromotionRepo.Save(row);
         _promotionId = row.Id;
+        _promotionDirty = false;
+    }
+
+    private void MarkPromotionDirty()
+    {
+        if (_loadingPromotion || _loading)
+            return;
+        _promotionDirty = true;
+        TxtStatus.Text = L("UnsavedPromotion", "You have unsaved group or promotion changes.");
     }
 
     private void UpdatePromotionFields()
@@ -535,11 +571,11 @@ public partial class MatGroupWin : BaseWin
     }
 
     private bool ConfirmDiscard()
-        => DlgSvc.ConfirmDestructive(this, L("ConfirmDiscard", "Discard unsaved material group membership changes?"), Title);
+        => DlgSvc.ConfirmDestructive(this, L("ConfirmDiscard", "Discard unsaved material group or promotion changes?"), Title);
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if (_isDirty && !ConfirmDiscard())
+        if ((_isDirty || _promotionDirty || _isNewGroup) && !ConfirmDiscard())
         {
             e.Cancel = true;
             return;
