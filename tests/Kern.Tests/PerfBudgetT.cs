@@ -139,4 +139,83 @@ public sealed class PerfBudgetT
             "Root solution file keeps dotnet run/build unambiguous when a " +
             "wpftmp project is left behind by an interrupted markup compile.");
     }
+
+    // 2026-12-17 silent startup death: CopyLocalLockFileAssemblies=false
+    // (perf round 51e0f013) left bin with only the project dlls; the
+    // framework-dependent WinExe died at the first DI touch in
+    // OnStartup with FileNotFoundException (0xE0434352), no splash, no
+    // message, no log. These guards pin the output contract, the
+    // earliest-possible handlers, and every no-silent-exit path.
+    [Fact]
+    public void StartupOutputCarriesNuGetRuntimeAssemblies()
+    {
+        var root = RepoRoot();
+        var csproj = StripComments(
+            File.ReadAllText(Path.Combine(root, "ShouTech.ERP.csproj")));
+        Assert.Contains("<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>", csproj);
+        Assert.DoesNotContain("<CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>", csproj);
+        Assert.Contains("<StartupObject>ShouTech.App.Program</StartupObject>", csproj);
+
+        var ci = File.ReadAllText(
+            Path.Combine(root, ".github", "workflows", "windows-ci.yml"));
+        foreach (var dll in new[]
+                 {
+                     "Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+                     "Microsoft.Data.Sqlite.dll", "Npgsql.dll", "Dapper.dll"
+                 })
+            Assert.Contains(dll, ci);
+        Assert.Contains("exited before app startup", ci);
+    }
+
+    [Fact]
+    public void StartupNeverExitsSilentlyBeforeVisibleWindow()
+    {
+        var root = RepoRoot();
+        var app = StripComments(File.ReadAllText(Path.Combine(root, "App.xaml.cs")));
+
+        // Handlers install before the App object / App.xaml exist.
+        var main = app.IndexOf("public static int Main", StringComparison.Ordinal);
+        var install = app.IndexOf("InstallEarliestHandlers()", main, StringComparison.Ordinal);
+        var construct = app.IndexOf("new App()", main, StringComparison.Ordinal);
+        Assert.True(main >= 0 && install > main && construct > install,
+            "Program.Main must install crash handlers before constructing App.");
+        Assert.Contains("ReportFatalStartupFailure(ex, \"Program.Main\")", app);
+        Assert.Contains("DispatcherUnhandledException += Dispatcher_UnhandledException", app);
+
+        // OnStartup is whole-body guarded with visible message + exit 1.
+        var onStartup = app.IndexOf("protected override void OnStartup", StringComparison.Ordinal);
+        var core = app.IndexOf("OnStartupCore(e)", onStartup, StringComparison.Ordinal);
+        Assert.True(onStartup >= 0 && core > onStartup);
+        Assert.Contains("ReportFatalStartupFailure(ex, \"App.OnStartup\")", app);
+
+        // Fatal reporter: cataloged code, direct app-folder log append,
+        // visible message, never throws.
+        Assert.Contains("ErrorCodes.StartupFailed", app);
+        Assert.Contains("\"errors.log\"", app);
+        Assert.Contains("\"log.log\"", app);
+        Assert.Contains("MessageBox.Show(body", app);
+
+        // First-run language dialog FAILURE is not a silent cancel.
+        Assert.Contains("langFailure", app);
+        Assert.Contains("App.RunStartupSequence.FirstRunLanguage", app);
+        Assert.DoesNotContain("Shutdown(); }", app);
+
+        // Dispatcher errors with no visible window exit explicitly
+        // instead of leaving an invisible zombie.
+        Assert.Contains("ShouldExitAfterUnhandled(HasVisibleWindow())", app);
+
+        var splash = StripComments(File.ReadAllText(
+            Path.Combine(root, "app", "Views", "SplWin.xaml.cs")));
+        // Hidden (SkipSplash) splash must not own modal dialogs.
+        Assert.Contains("IsVisible ? this : null", splash);
+        Assert.DoesNotContain("WpfApp.Current?.Shutdown();", splash);
+
+        var gate = StripComments(File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "LicenseGate.cs")));
+        // Attempts-exhausted license gate states the reason visibly.
+        Assert.Contains("Attempts exhausted", File.ReadAllText(
+            Path.Combine(root, "app", "SvcApp", "LicenseGate.cs")));
+        Assert.Contains("MessageBox.Show(", gate);
+        Assert.Contains("Window? owner", gate);
+    }
 }

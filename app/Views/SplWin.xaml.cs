@@ -20,9 +20,18 @@ namespace ShouTech.App.Views
             InitializeComponent();
             VisuId.ApplyWindow(this);
             // SkipSplash: the startup pipeline still runs, the splash
-            // window itself is not shown.
-            if (UsrPref.Load().SkipSplash)
-                Visibility = Visibility.Hidden;
+            // window itself is not shown. A preference-load failure
+            // must never kill the splash constructor (and with it
+            // startup): default to showing the splash.
+            try
+            {
+                if (UsrPref.Load().SkipSplash)
+                    Visibility = Visibility.Hidden;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.SettingsLoadFailed, ex, "SplWin.ctor.SkipSplash");
+            }
             Loaded += OnLoaded;
         }
 
@@ -414,10 +423,20 @@ namespace ShouTech.App.Views
             // exists — Open read-only for view/export/backup. With
             // no company, creation stays behind a usable
             // license/trial.
-            if (!await LicenseGate.EnsureAccessAsync(this, hasCompanies))
+            // SkipSplash hides this window; a dialog OWNED by a hidden
+            // window is hidden with it, which would leave an invisible
+            // modal and a seemingly dead process. Own dialogs only
+            // when the splash is actually visible.
+            Window? dialogOwner = IsVisible ? this : null;
+            if (!await LicenseGate.EnsureAccessAsync(dialogOwner, hasCompanies))
             {
+                // The gate dialog was shown and the user chose to
+                // exit (or attempts ran out after a final message):
+                // deliberate, logged, exit 0 — never silent.
+                try { AppHost.Logging?.LogLifecycle("Startup", "License gate closed startup by user choice."); }
+                catch (Exception exLog) { AppHost.Errors.Report(ErrorCodes.StartupFailed, exLog, "SplWin.OpenStartupFlow.LicenseGate"); }
                 Close();
-                WpfApp.Current?.Shutdown();
+                WpfApp.Current?.Shutdown(0);
                 return;
             }
 
@@ -442,12 +461,14 @@ namespace ShouTech.App.Views
                 // Owned by the splash so the modal wizard inherits its
                 // place in the z-order instead of opening unowned into a
                 // foreground gap.
-                var wizard = new StpWiz(StpWizMode.NewCompany, this);
+                var wizard = new StpWiz(StpWizMode.NewCompany, dialogOwner);
                 var created = wizard.ShowDialog() == true && wizard.CompletedSuccessfully;
                 if (!created)
                 {
+                    try { AppHost.Logging?.LogLifecycle("Startup", "First-company wizard cancelled by user; exiting."); }
+                    catch (Exception exLog) { AppHost.Errors.Report(ErrorCodes.StartupFailed, exLog, "SplWin.OpenStartupFlow.Wizard"); }
                     Close();
-                    WpfApp.Current?.Shutdown();
+                    WpfApp.Current?.Shutdown(0);
                     return;
                 }
             }

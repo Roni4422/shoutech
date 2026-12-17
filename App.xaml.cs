@@ -9,7 +9,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -208,11 +210,180 @@ namespace ShouTech.App
     }
 
     // ========================================================================
+    //  Earliest-possible entry point
+    //
+    //  The generated WPF Main constructed App and parsed App.xaml
+    //  (merged VisuId/ShRibn dictionaries) with NO exception handler
+    //  installed: handlers were only registered inside OnStartup.
+    //  Any failure before that point — a missing NuGet runtime
+    //  assembly at the first DI touch (2026-12-17: FileNotFound for
+    //  Microsoft.Extensions.DependencyInjection.Abstractions after
+    //  CopyLocalLockFileAssemblies=false emptied bin), a XAML
+    //  resource failure, a static-initializer/type-load failure —
+    //  killed the WinExe silently: exit 0xE0434352, no splash, no
+    //  message, no log. Program.Main installs the handlers before
+    //  the App object exists and turns every startup failure into
+    //  a visible message + cataloged log line + exit code 1.
+    //  RULE: never exit silently before a visible window.
+    // ========================================================================
+    public static class Program
+    {
+        [STAThread]
+        public static int Main(string[] args)
+        {
+            App.InstallEarliestHandlers();
+            try
+            {
+                var app = new App();
+                app.InitializeComponent();
+                return app.Run();
+            }
+            catch (Exception ex)
+            {
+                App.ReportFatalStartupFailure(ex, "Program.Main");
+                return 1;
+            }
+        }
+    }
+
+    /// <summary>Pure startup-exit decisions, unit-tested directly.</summary>
+    internal static class StartupGuard
+    {
+        /// <summary>An unhandled error with no visible window must end
+        /// the process (after a visible message), never leave an
+        /// invisible zombie or die silently.</summary>
+        public static bool ShouldExitAfterUnhandled(bool anyVisibleWindow)
+            => !anyVisibleWindow;
+
+        public static string FormatFallbackLogLine(
+            string code, string name, string context, Exception exception, DateTime now)
+            => $"[{now:yyyy-MM-dd HH:mm:ss.fff}] [SYS-ERROR] [Errors] " +
+               $"[Company=-] [User=-] {name} | Code={code} | {context} | " +
+               $"{exception.GetType().FullName}: {exception.Message}" +
+               Environment.NewLine + exception + Environment.NewLine;
+    }
+
+    // ========================================================================
     //  Application
     // ========================================================================
     public partial class App : System.Windows.Application
     {
         private IServiceProvider? _serviceProvider;
+        private static int _earliestHandlersInstalled;
+
+        public App()
+        {
+            // Before InitializeComponent parses App.xaml: dispatcher
+            // failures during resource loading are reported, not fatal-silent.
+            DispatcherUnhandledException += Dispatcher_UnhandledException;
+        }
+
+        internal static void InstallEarliestHandlers()
+        {
+            if (Interlocked.Exchange(ref _earliestHandlersInstalled, 1) != 0)
+                return;
+            AppDomain.CurrentDomain.UnhandledException +=
+                CurrentDomain_UnhandledException;
+            TaskScheduler.UnobservedTaskException +=
+                TaskScheduler_UnobservedTaskException;
+        }
+
+        internal static bool HasVisibleWindow()
+        {
+            try
+            {
+                if (Current is null)
+                    return false;
+                foreach (Window window in Current.Windows)
+                    if (window.IsVisible)
+                        return true;
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Terminal startup-failure report: cataloged log line through
+        /// the central error service, a direct append to
+        /// log/errors.log + log/log.log in the app folder (evidence
+        /// beside the program even when AppHost/logging itself is the
+        /// thing that failed or resolved elsewhere), and a visible
+        /// message. Never throws — it is the last line of defense.
+        /// </summary>
+        internal static void ReportFatalStartupFailure(Exception exception, string context)
+        {
+            var logPath = string.Empty;
+            try
+            {
+                AppHost.Errors.Report(ErrorCodes.StartupFailed, exception, context);
+            }
+            catch
+            {
+                // Direct file append below is the fallback; reporting
+                // must never throw into the fatal path.
+            }
+
+            try
+            {
+                var appFolder = LogServ.ResolveAppFolder(AppContext.BaseDirectory);
+                var logDir = Path.Combine(appFolder, "log");
+                Directory.CreateDirectory(logDir);
+                var line = StartupGuard.FormatFallbackLogLine(
+                    ErrorCodes.StartupFailed, "StartupFailed", context,
+                    exception, DateTime.Now);
+                File.AppendAllText(Path.Combine(logDir, "errors.log"), line);
+                File.AppendAllText(Path.Combine(logDir, "log.log"), line);
+                logPath = Path.Combine(logDir, "errors.log");
+            }
+            catch
+            {
+                try
+                {
+                    var logDir = Path.Combine(AppContext.BaseDirectory, "log");
+                    Directory.CreateDirectory(logDir);
+                    var line = StartupGuard.FormatFallbackLogLine(
+                        ErrorCodes.StartupFailed, "StartupFailed", context,
+                        exception, DateTime.Now);
+                    File.AppendAllText(Path.Combine(logDir, "errors.log"), line);
+                    logPath = Path.Combine(logDir, "errors.log");
+                }
+                catch
+                {
+                    // Nowhere writable; the message box below still shows.
+                }
+            }
+
+            try
+            {
+                string message;
+                try
+                {
+                    message = AppHost.Errors.Resolve(ErrorCodes.StartupFailed).Message;
+                }
+                catch
+                {
+                    message = "The application could not start.";
+                }
+
+                var body = message + Environment.NewLine + Environment.NewLine +
+                    exception.GetType().Name + ": " + exception.Message +
+                    Environment.NewLine + Environment.NewLine +
+                    "(Error " + ErrorCodes.StartupFailed + ")" +
+                    (logPath.Length == 0
+                        ? string.Empty
+                        : Environment.NewLine + "Details: " + logPath);
+                MessageBox.Show(body, "ShouTech ERP — " + ErrorCodes.StartupFailed,
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch
+            {
+                // Even the message box failed (no desktop/session);
+                // the cataloged log line above is the record.
+            }
+        }
         private bool _postResetCheckStarted;
 
         static App()
@@ -409,6 +580,24 @@ namespace ShouTech.App
         // ====================================================================
         protected override void OnStartup(StartupEventArgs e)
         {
+            // Whole-body guard: anything escaping startup (DI build,
+            // AppHost.Initialize, language/format adoption, first
+            // window) is shown + catalog-logged and exits 1 — never
+            // the silent 0xE0434352 death with no window and no log.
+            try
+            {
+                OnStartupCore(e);
+            }
+            catch (Exception ex)
+            {
+                ReportFatalStartupFailure(ex, "App.OnStartup");
+                try { Shutdown(1); }
+                catch { Environment.Exit(1); }
+            }
+        }
+
+        private void OnStartupCore(StartupEventArgs e)
+        {
             StartupTiming.Mark("OnStartup.Begin");
             base.OnStartup(e);
 
@@ -506,15 +695,10 @@ namespace ShouTech.App
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL329, "App.xaml.OnStartup");
             }
 
-            // ---------- Global exception handlers ----------
-            AppDomain.CurrentDomain.UnhandledException +=
-                CurrentDomain_UnhandledException;
-
-            DispatcherUnhandledException +=
-                Dispatcher_UnhandledException;
-
-            TaskScheduler.UnobservedTaskException +=
-                TaskScheduler_UnobservedTaskException;
+            // Global exception handlers were installed before the App
+            // object existed (Program.Main / App constructor); see
+            // InstallEarliestHandlers. Registering them here again
+            // would double-report every failure.
 
             // ═══════════════════════════════════════════════════════════════
             // 1) Read the preferences and adopt the language **before** any other initialization.
@@ -632,9 +816,9 @@ namespace ShouTech.App
                 }
                 catch (Exception exVendor)
                 {
-                    AppHost.Errors.Report(
-                        ErrorCodes.NonFatalInternalFailure, exVendor,
-                        "App.xaml.OnStartup.VendorPg");
+                    ReportFatalStartupFailure(exVendor, "App.OnStartup.VendorPg");
+                    Shutdown(1);
+                    return;
                 }
                 Shutdown(0);
                 return;
@@ -652,36 +836,20 @@ namespace ShouTech.App
             object sender,
             UnhandledExceptionEventArgs args)
         {
-            try
-            {
-                if (args.ExceptionObject is Exception ex)
-                {
-                    var info = ResolveErrorForDialog(ex, ErrorCodes.AppDomainUnhandled);
-
-                    AppHost.Logging.LogError(
-                        "Global",
-                        info.Code,
-                        $"Unhandled AppDomain exception. IsTerminating={args.IsTerminating}",
-                        ex);
-
-                    AppHost.Logging.LogLifecycle(
-                        "Unhandled exception",
-                        ex.GetType().FullName ?? ex.GetType().Name);
-
-                    ShowErrorDialog(info, "Unexpected Error");
-                }
-                else
-                {
-                    AppHost.Logging.LogError(
-                        "Global",
-                        ErrorCodes.AppDomainUnhandled,
-                        $"Unhandled AppDomain exception object. IsTerminating={args.IsTerminating}");
-                }
-            }
-            catch (Exception exL471)
-            {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL471, "App.xaml.CurrentDomain_UnhandledException");
-            }
+            // Bulletproof: this handler may run before AppHost/logging
+            // exists (that is exactly when it is needed most), so it
+            // goes through the never-throwing fatal reporter, which
+            // also appends directly to log/errors.log in the app
+            // folder. The old body called AppHost.Logging first; if
+            // that threw, the catch swallowed it and the process died
+            // with no message and no log.
+            var exception = args.ExceptionObject as Exception
+                ?? new InvalidOperationException(
+                    "Unhandled AppDomain exception object: " + args.ExceptionObject);
+            ReportFatalStartupFailure(exception,
+                $"AppDomain.Unhandled IsTerminating={args.IsTerminating}");
+            if (args.IsTerminating)
+                Environment.Exit(1);
         }
 
         // ====================================================================
@@ -979,10 +1147,24 @@ namespace ShouTech.App
             }
             catch (Exception exL661)
             {
-                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL661, "App.xaml.Dispatcher_UnhandledException");
+                // The dialog/log path itself failed: fall back to the
+                // never-throwing fatal reporter so the failure is
+                // still visible and catalog-logged.
+                ReportFatalStartupFailure(args.Exception,
+                    "Dispatcher.Unhandled (handler failed: " + exL661.Message + ")");
             }
 
             args.Handled = true;
+
+            // With a visible window the app can continue; with none
+            // (startup phase, hidden splash) swallowing the error
+            // would leave an invisible zombie process. The message
+            // above was shown; now exit explicitly with code 1.
+            if (StartupGuard.ShouldExitAfterUnhandled(HasVisibleWindow()))
+            {
+                try { Current?.Shutdown(1); }
+                catch { Environment.Exit(1); }
+            }
         }
 
         /// <summary>
@@ -1029,6 +1211,7 @@ namespace ShouTech.App
             if (!pref.LangSet)
             {
                 bool accepted = false;
+                Exception? langFailure = null;
                 string chosen = NormalizeLanguageCode(pref.Lang);
 
                 try
@@ -1042,14 +1225,36 @@ namespace ShouTech.App
                 }
                 catch (Exception exL738)
                 {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL738, "App.xaml.RunStartupSequence");
+                    // A dialog FAILURE is not a user cancel: it must
+                    // never become the old silent Shutdown() with no
+                    // window, no message, exit 0.
+                    langFailure = exL738;
                     accepted = false;
                 }
 
                 if (!accepted)
                 {
-                    try { Shutdown(); } catch (Exception exL745) {
-                        AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL745, "App.xaml.RunStartupSequence"); }
+                    if (langFailure is not null)
+                    {
+                        ReportFatalStartupFailure(langFailure,
+                            "App.RunStartupSequence.FirstRunLanguage");
+                        Shutdown(1);
+                    }
+                    else
+                    {
+                        // The user saw the picker and cancelled: a
+                        // deliberate exit, recorded in the log.
+                        try
+                        {
+                            AppHost.Logging?.LogLifecycle("Startup",
+                                "First-run language selection cancelled by user; exiting.");
+                        }
+                        catch (Exception exL745)
+                        {
+                            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL745, "App.xaml.RunStartupSequence");
+                        }
+                        Shutdown(0);
+                    }
                     return;
                 }
 
@@ -1091,8 +1296,11 @@ namespace ShouTech.App
                 {
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL778, "App.xaml.RunStartupSequence");
                     try { ShowLogin(); }
-                    catch (Exception exL781) {
-                        AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL781, "App.xaml.RunStartupSequence"); Shutdown(); }
+                    catch (Exception exL781)
+                    {
+                        ReportFatalStartupFailure(exL781, "App.RunStartupSequence.Fallback");
+                        Shutdown(1);
+                    }
                 }
             }
         }
@@ -1128,7 +1336,15 @@ namespace ShouTech.App
                     AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL810, "App.xaml.ShowSplashScreen");
                 }
 
-                ShowCompanySelection();
+                try
+                {
+                    ShowCompanySelection();
+                }
+                catch (Exception exCompany)
+                {
+                    ReportFatalStartupFailure(exCompany, "App.ShowSplashScreen.Fallback");
+                    Shutdown(1);
+                }
             }
         }
 
@@ -1186,6 +1402,10 @@ namespace ShouTech.App
                     "ShouTech ERP",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
+                // No visible window + explicit shutdown mode would
+                // leave an invisible zombie process.
+                if (!HasVisibleWindow())
+                    Shutdown(1);
                 return;
             }
 
@@ -1236,6 +1456,10 @@ namespace ShouTech.App
                     "ShouTech ERP",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
+                // No visible window + explicit shutdown mode would
+                // leave an invisible zombie process.
+                if (!HasVisibleWindow())
+                    Shutdown(1);
                 return;
             }
 

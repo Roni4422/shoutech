@@ -64,7 +64,27 @@ jobs:
       - name: Smoke-test default root dotnet run
         shell: pwsh
         run: |
-          $run = Start-Process -FilePath dotnet -ArgumentList 'run' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden
+          # The framework-dependent exe launches straight from bin, so
+          # every NuGet runtime assembly must be copied there. With
+          # CopyLocalLockFileAssemblies=false (2026-12-16 perf round)
+          # bin held only the 4 project dlls and the app died at the
+          # first DI touch with FileNotFoundException / 0xE0434352
+          # before splash or logging. Fail here, by name, instead.
+          $bin = Get-ChildItem -Path bin -Recurse -Filter ShouTech.ERP.dll |
+            Select-Object -First 1 | ForEach-Object DirectoryName
+          if (-not $bin) { throw "ShouTech.ERP.dll not found under bin after build" }
+          $required = @(
+            'Microsoft.Extensions.DependencyInjection.Abstractions.dll',
+            'Microsoft.Extensions.DependencyInjection.dll',
+            'Microsoft.Data.Sqlite.dll',
+            'Npgsql.dll',
+            'Dapper.dll',
+            'CommunityToolkit.Mvvm.dll')
+          $missing = $required | Where-Object { -not (Test-Path (Join-Path $bin $_)) }
+          if ($missing) { throw "NuGet runtime assemblies missing from ${bin}: $($missing -join ', ') (CopyLocalLockFileAssemblies must stay true)" }
+          $stderr = Join-Path $PWD 'smoke-stderr.txt'
+          $stdout = Join-Path $PWD 'smoke-stdout.txt'
+          $run = Start-Process -FilePath dotnet -ArgumentList 'run' -WorkingDirectory $PWD -PassThru -WindowStyle Hidden -RedirectStandardError $stderr -RedirectStandardOutput $stdout
           $deadline = (Get-Date).AddSeconds(90)
           $app = $null
           while ((Get-Date) -lt $deadline) {
@@ -72,10 +92,24 @@ jobs:
               Where-Object { $_.ProcessId -ne $run.Id -and $_.CommandLine -match 'ShouTech\.ERP(\.dll|\.exe)' } |
               Select-Object -First 1
             if ($app) { break }
-            if ($run.HasExited) { throw "dotnet run exited before app startup (exit code $($run.ExitCode))" }
+            if ($run.HasExited) {
+              $tail = ''
+              if (Test-Path $stderr) { $tail = (Get-Content $stderr -Tail 40) -join "`n" }
+              $logTail = ''
+              if (Test-Path 'log/errors.log') { $logTail = (Get-Content 'log/errors.log' -Tail 20) -join "`n" }
+              throw "dotnet run exited before app startup (exit code $($run.ExitCode))`nstderr:`n$tail`nlog/errors.log:`n$logTail"
+            }
             Start-Sleep -Seconds 2
           }
           if (-not $app) { throw "dotnet run did not launch ShouTech.ERP within 90 seconds" }
+          # Surviving process discovery is not startup: give the app a
+          # few seconds to die the silent-death way and fail if it does.
+          Start-Sleep -Seconds 5
+          if ($run.HasExited) {
+            $tail = ''
+            if (Test-Path $stderr) { $tail = (Get-Content $stderr -Tail 40) -join "`n" }
+            throw "ShouTech.ERP exited during startup smoke (exit code $($run.ExitCode))`nstderr:`n$tail"
+          }
           Stop-Process -Id $app.ProcessId -Force -ErrorAction SilentlyContinue
           if (-not $run.HasExited) { Stop-Process -Id $run.Id -Force -ErrorAction SilentlyContinue }
 
