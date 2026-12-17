@@ -310,9 +310,10 @@ assembly + final, ~335 app files / 310k lines incl. src+tests):
   no longer force the WPF app + wpftmp to recompile.
 - Removed unused Hosting + Serilog packages (zero code references);
   DI referenced directly. Smaller restore/reference/copy graph.
-- `ShouTech.slnx` at root: `dotnet run`/build unambiguous even when
-  an interrupted markup compile leaves `*_wpftmp.csproj` at root
-  (found in this worktree; deleted).
+- Root holds exactly one build entry (`ShouTech.ERP.csproj`); a
+  root `.slnx` beside it broke plain `dotnet build` with MSB1011
+  (owner defect 2026-12-17, removed). Stale `*_wpftmp.csproj`
+  cleanup in the csproj keeps plain build/run unambiguous.
 
 Startup / window-open:
 

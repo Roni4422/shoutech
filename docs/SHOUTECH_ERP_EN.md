@@ -330,8 +330,8 @@ The software is provided **"AS IS"**. ShouTech Software does not warrant that it
 
 ```powershell
 dotnet restore ShouTech.ERP.csproj
-dotnet build ShouTech.ERP.csproj
-dotnet run --project ShouTech.ERP.csproj
+dotnet build
+dotnet run
 ```
 
 ---

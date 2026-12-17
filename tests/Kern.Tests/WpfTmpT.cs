@@ -62,23 +62,17 @@ public sealed class WpfTmpTests
                      ReadRepo("docs", "SHOUTECH_ERP_EN.md"),
                  })
         {
-            Assert.Contains(
-                "dotnet run --project ShouTech.ERP.csproj", doc, StringComparison.Ordinal);
-            Assert.Contains(
-                "dotnet build ShouTech.ERP.csproj", doc, StringComparison.Ordinal);
-            // No bare commands that project discovery can make
-            // ambiguous, and no reference to the non-existent
-            // developer solution the docs used to promise.
-            Assert.DoesNotMatch(new Regex(@"(?m)^dotnet (run|build)\s*$"), doc);
+            // Plain commands must work in the root (owner defect
+            // 2026-12-17: a root .slnx beside the .csproj broke
+            // plain `dotnet build` with MSB1011).
+            Assert.Matches(new Regex(@"(?m)^dotnet build\s*$"), doc);
+            Assert.Matches(new Regex(@"(?m)^dotnet run\s*$"), doc);
             Assert.DoesNotContain("build/ShouTech.sln", doc, StringComparison.Ordinal);
         }
 
-        // CI smoke should run the explicit project; the workflow file
-        // cannot be updated without workflow scope, and the root
-        // ShouTech.slnx makes bare run unambiguous meanwhile.
         var ci = ReadRepo(".github", "workflows", "windows-ci.yml");
-        Assert.True(
-            ci.Contains("-ArgumentList 'run','--project','ShouTech.ERP.csproj'", StringComparison.Ordinal)
-            || File.Exists(Path.Combine(RepoRoot(), "ShouTech.slnx")));
+        Assert.Contains(
+            "-ArgumentList 'run','--project','ShouTech.ERP.csproj'", ci, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(RepoRoot(), "ShouTech.slnx")));
     }
 }
