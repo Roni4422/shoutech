@@ -226,11 +226,12 @@ public sealed class PurchaseRequisitionWin : BaseWin
         if(string.IsNullOrWhiteSpace(line.MaterialCode))return;
         var match=TaxSvc.MatchMaterial(line.MaterialCode.Trim(),TaxSvc.GetDefaultProgramCode(),_date.SelectedDate??DateTime.Today);
         if(match is not {Kind:TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial}){line.MaterialId="";return;}
+        var changed=line.MaterialId!=match.Id.ToString(CultureInfo.InvariantCulture);
         line.MaterialId=match.Id.ToString(CultureInfo.InvariantCulture);
         line.MaterialCode=match.Code;
-        if(string.IsNullOrWhiteSpace(line.Description))line.Description=match.Name;
-        if(string.IsNullOrWhiteSpace(line.Unit))line.Unit=match.Unit;
-        if(ParseDecimal(line.EstimatedPrice)<=0m)line.EstimatedPrice=match.Price.ToString(CultureInfo.InvariantCulture);
+        if(changed||string.IsNullOrWhiteSpace(line.Description))line.Description=match.Name;
+        if(changed||string.IsNullOrWhiteSpace(line.Unit))line.Unit=match.Unit;
+        if(changed||ParseDecimal(line.EstimatedPrice)<=0m)line.EstimatedPrice=match.Price.ToString(CultureInfo.InvariantCulture);
     }
     private void OpenAttachments()
     {

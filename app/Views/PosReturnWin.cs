@@ -254,7 +254,7 @@ public sealed class PosReturnWin : BaseWin
                     : TaxSvc.ResolveRateForMaterial(material.Value.TaxRate, taxProgram, DateTime.Today);
                 _exchangeRows.Add(new ExchangeRow
                 {
-                    MaterialId = material.Value.Id, Code = code, Description = material.Value.Name,
+                    MaterialId = material.Value.Id, Code = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial } ? match.Code : code, Description = material.Value.Name,
                     Unit = material.Value.Unit, Qty = qty,
                     Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price,
                     TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode

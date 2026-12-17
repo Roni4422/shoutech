@@ -1977,6 +1977,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         Add("Invoice.CtxInformation", "Information", ShowSelectedLineInformation,
             _grid.SelectedItem is LineVm line0 && (line0.MaterialId is > 0 || !string.IsNullOrWhiteSpace(line0.MaterialCode)));
         Add("Invoice.CtxSelectAll", "Select all", () => _grid.SelectAll(), _lines.Count > 0);
+        Add("Common.Search", "Search", () => GridSearchBehavior.OpenSearch(_grid), _lines.Count > 0);
         Add("Invoice.CtxFitColumns", "Fit columns", FitInvoiceColumns, _grid.Columns.Count > 0);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 1, 0, 1) });
         Add("Invoice.CtxDeleteEmpty", "Delete empty lines", DeleteEmptyInvoiceLines,
