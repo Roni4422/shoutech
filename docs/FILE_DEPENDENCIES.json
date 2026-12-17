@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ec21bd86d0ff9a639e612a1ab02d136fe8da8a54",
+  "generated_from_commit": "ed0eae5c5734b571435170a24a4db2a6faff7a01",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4245,10 +4245,10 @@
     },
     {
       "path": "dba/mig/sqlite/sys.sql",
-      "bytes": 341885,
+      "bytes": 341950,
       "lines": 2757,
-      "sha256": "a57321e104c0b2821d4b8fd7f74710030984546356505a2443ad56597ca0bae2",
-      "git_blob": "1dea1f22a339d87c42e9dbcb9f54cadcdaa190c9",
+      "sha256": "d79a9d1dc075a4535349cd8e867ac79a74a43c0b1e5c62a98c4f29d44a0390b3",
+      "git_blob": "f20df7248627252fe11ee01604052ab9727da5d0",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4857,8 +4857,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "caec7eab2354ddd14e401c6c1ae527bee3a1eb6832403b353dd02c9ac738753f",
-      "git_blob": "65ea6d09a97903e384b591befda9ed240d5114fb",
+      "sha256": "62dc1a3bd153b3b9734d56217a2b11e62879a00c95a8059e8e57b6f513f7efc9",
+      "git_blob": "7605caf41d1c6a7960c83da81b50abeb210adb5e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4867,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "e6c737f7d177ae1bd42dd2d062128483d08193654a932e808e28e64ce1ba4681",
-      "git_blob": "8a915c96f1fd7442f1427b7c197f8fe070fb69a1",
+      "sha256": "cb48457f824790502e94db80ce21ea9ca8fc5aaeaf74e9d62c8ec1e1dbad65e3",
+      "git_blob": "ed9ae3c3c0cf5f9c66e30482ef766f8aa242c4dc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,18 +4877,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "a868d5372a75ede44b29acf32c8e304636c52768574ab574f57e6ddeabbff85a",
-      "git_blob": "8286886062ccd304f0bfae3f9cec83e1a275ddd2",
+      "sha256": "245515b6d4e98ede0ec9f0891b10660c39c0fdfec7b6572ab524a348986a8fa6",
+      "git_blob": "96a7f4ad2a116295643341e87ff1682a318683a2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 442081,
-      "lines": 14317,
-      "sha256": "bdf9be80e7bedab610e467867dd84969ecd74bcb937a7b57ecefe73ad774116e",
-      "git_blob": "8170c4360c180c6f1dfa7d782ae416ccb1687acc",
+      "bytes": 442029,
+      "lines": 14315,
+      "sha256": "01be73d33e53008f0fe4390fc0e83d7dfa573856148967cc937b9e097cbff474",
+      "git_blob": "e7fae9db99b0d4815ca4a2de71efa4d1fe6bea68",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7245,10 +7245,10 @@
     },
     {
       "path": "src/Infra/AstRp.cs",
-      "bytes": 56646,
+      "bytes": 56661,
       "lines": 942,
-      "sha256": "696c174603c1ff0dc7963fea9e5ab7229be19eea0cd1009e2c23148bb8895875",
-      "git_blob": "c29f22b11a696efd846133cfc1f2a461b4222246",
+      "sha256": "7b8860af8997a89110908de59a55a31f998ba5ea8befc54b6d26e679b3b41b5d",
+      "git_blob": "978bdf1b94c0d01845438e09549d9e86dff28565",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Fixed Assets persistence (SQLite + PostgreSQL), following the JournalRepository patterns: parameterized SQL only, company scoping, soft deletes, single-transaction writes with rollback. Depreciation is computed by the appli"
@@ -7287,8 +7287,8 @@
       "path": "src/Infra/BinSvc.cs",
       "bytes": 81573,
       "lines": 1345,
-      "sha256": "711e6d980e48e8a82ca6ec50b28750af0b23d1022658442c1958a506e4cef086",
-      "git_blob": "d6cb9c0680717a0ef678747db15a578c79f58c16",
+      "sha256": "aa3a86eb1a2d81ec3617968feca56606517097487e35aa07bfada6a6d3e8ceef",
+      "git_blob": "65feb2a1fd17ac8713f13c8c536acb695ec31316",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Warehouse bins, putaway rules and goods in transit (migration 166, Microsoft-friend review item 5). Compared Dynamics 365 Business Central (bins optional per location, bin-mandatory tier, in-transit buffer that cannot be sold), ERPNext (put"
@@ -8055,10 +8055,10 @@
     },
     {
       "path": "tests/Kern.Tests/DtExT.cs",
-      "bytes": 35449,
+      "bytes": 35454,
       "lines": 704,
-      "sha256": "92e03269729b9daaf225b7566131de89024f1c1a1a8105526de8aacd1e65c63d",
-      "git_blob": "849b9fd95e2448c24cb9af073068fda8cb00ff24",
+      "sha256": "65896c14c3dfcc21d49cdb58bb6321c7ee8038c6b50b571118289e805fdd9a9b",
+      "git_blob": "81066709d0ff1ca5d2fb6dea85996d7699b605fe",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 10 — data-exchange safety facts (sweep DX-01..DX-06): * the dataset catalog resolves ONLY to real, company-scoped tables; * imports are gated on DATA.IMPORT in the service layer (DATA-4004) and leave a durable security-audit "
@@ -8415,20 +8415,20 @@
     },
     {
       "path": "tests/Kern.Tests/MtCdTt.cs",
-      "bytes": 20054,
-      "lines": 471,
-      "sha256": "8571fbcbf18177e610ce6c2f7fd2b0f692cd63c788a189c10e5b1e482ff16e9c",
-      "git_blob": "91d22247baa0105f2ec7de857d50f770173668f7",
+      "bytes": 20133,
+      "lines": 472,
+      "sha256": "ffb1b9d377e46ac0bf8d04af68623c7b51ded3887997b3130f00d1c97bcbe6ed",
+      "git_blob": "1cfff0923db0cef80a4d918af59712801f50795e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Material-card persistence round-trip facts (owner audit, 2026-11-17): every field the card collects must come back from MatRepo.LoadById unchanged, and one material's child rows (specifications, extra barcodes, price lines, suppliers) must "
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 13148,
+      "bytes": 13190,
       "lines": 286,
-      "sha256": "7ac6b7c2d993cf56004b3cf3ad8ca9a1a20db76ac2c28c94f27321d19f5ce323",
-      "git_blob": "46ad19d19e8e097ae6ffee4f661865b9b9297248",
+      "sha256": "4eb6494447dd139a8b9c9b9115e51d4e75321c3540f6f69387d5c5ce9d7017cb",
+      "git_blob": "291717645ac4eccd1bf344752e4f92b1b764358a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
@@ -8815,10 +8815,10 @@
     },
     {
       "path": "tests/Kern.Tests/SalPsT.cs",
-      "bytes": 93923,
+      "bytes": 93943,
       "lines": 1723,
-      "sha256": "2fd6a1c2c6f23cd163a8bb03b0b809d2efc38174f612026130b083923d043c89",
-      "git_blob": "8a5496ebdc4e11ba0c9009251d27bfc690c5bbf0",
+      "sha256": "6132be2de11381994c6a2eeed3d9b6f9fd698deda1972e26e5653c8e79f7977d",
+      "git_blob": "fb946b4caddb400473706a04a95b37b4f2fdaebd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Posting side-effect tests (issue #7): DLV posts stock movements and balances, SAL posts the customer party ledger, QUO/SO posts have no side effects."
