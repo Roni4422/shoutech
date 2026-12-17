@@ -440,4 +440,14 @@ public sealed class MatCardT
         foreach (var b in new[] { "BtnNew", "BtnEdit", "BtnDelete", "BtnSave", "BtnClose" })
             Assert.Contains(b, cls, StringComparison.Ordinal);
     }
+    [Fact]
+    public void FooterActionsStyleTargetsPanelNotStackPanel()
+    {
+        // Owner live defect 2026-12-17: WrapPanel with a
+        // StackPanel-targeted style threw on MatCard open.
+        var xaml = Read("app", "Views", "MatCard.xaml");
+        Assert.Contains("x:Key=\"FooterActions\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("TargetType=\"StackPanel\">\n            <Setter Property=\"local:FlowAlign.AlignEnd\"",
+            xaml.Replace("\r\n", "\n"), StringComparison.Ordinal);
+    }
 }
