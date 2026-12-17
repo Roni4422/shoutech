@@ -897,7 +897,7 @@ CREATE INDEX IF NOT EXISTS ix_bin_reservations_bin_mat
     ON bin_reservations(company_id, bin_id, material_id, status);
 CREATE INDEX IF NOT EXISTS ix_bin_reservations_wh_mat
     ON bin_reservations(company_id, warehouse_id, material_id, status);
--- @shoutech-migration 192_material_group_kind.sql FE565DF04C2BF8CAD3CC373C4C1816596E733E8F803927BB69800F834DB002F4 331FED04A46837645626DBE8EAFA2E08D9D95BB87497DA050ABD6E6E69619AAA 331FED04A46837645626DBE8EAFA2E08D9D95BB87497DA050ABD6E6E69619AAA 331FED04A46837645626DBE8EAFA2E08D9D95BB87497DA050ABD6E6E69619AAA
+-- @shoutech-migration 192_material_group_kind.sql 074AE3284F68872041AD8BCCAA440A7CC5F158D48D38D3B7C808978F386F5E71 D3D52F982E7F801F1F5581C56DD78CFC9FB6FEDDDF2331FA40E9BCE90C164FD3 D3D52F982E7F801F1F5581C56DD78CFC9FB6FEDDDF2331FA40E9BCE90C164FD3 D3D52F982E7F801F1F5581C56DD78CFC9FB6FEDDDF2331FA40E9BCE90C164FD3
 -- 192 - Separate class from itemsGroup (see SQLite bundle note).
 -- @if-column-missing material_groups.kind
 ALTER TABLE material_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'class';
@@ -905,17 +905,17 @@ UPDATE material_groups SET kind = 'itemsGroup'
 WHERE kind = 'class'
   AND (
     EXISTS (SELECT 1 FROM group_promotion_rules r
-            WHERE r.company_id = material_groups.company_id
+            WHERE r.company_id::text = material_groups.company_id::text
               AND r.group_id = material_groups.group_id)
     OR (
       EXISTS (SELECT 1 FROM materials m
-              WHERE m.company_id = material_groups.company_id
+              WHERE m.company_id::text = material_groups.company_id::text
                 AND m.group_code = material_groups.group_code)
       AND NOT EXISTS (SELECT 1 FROM materials m
-              WHERE m.company_id = material_groups.company_id
+              WHERE m.company_id::text = material_groups.company_id::text
                 AND m.class_code = material_groups.group_code)
       AND NOT EXISTS (SELECT 1 FROM material_groups c
-              WHERE c.company_id = material_groups.company_id
+              WHERE c.company_id::text = material_groups.company_id::text
                 AND c.parent_code = material_groups.group_code)
     )
   );

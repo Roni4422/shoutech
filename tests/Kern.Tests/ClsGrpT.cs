@@ -96,6 +96,22 @@ public sealed class ClsGrpT
         Assert.Contains("Class Card", en, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void CompleteDeleteKeepsDatabaseAndReindexRecoversCompany()
+    {
+        // Owner 2026-12-17: complete deletion removes company
+        // files/users/preferences + list entry, database retained
+        // silently for safety; فهرسة rescans retained databases
+        // and re-registers the company openable.
+        var code = Read("app", "SvcApp", "Company.cs");
+        Assert.Contains("DeleteCompletelyAsync", code, StringComparison.Ordinal);
+        Assert.Contains("ScanRetainedDatabasesAsync", code, StringComparison.Ordinal);
+        Assert.Contains("EnumerateFiles(\n                    AppPaths.Database, \"*.db\")",
+            code.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Contains("UPDATE companies SET is_deleted=0, is_active=1",
+            code, StringComparison.Ordinal);
+    }
+
     private static string Read(params string[] parts)
         => File.ReadAllText(Path.Combine(FindRepoRoot(), Path.Combine(parts)));
 

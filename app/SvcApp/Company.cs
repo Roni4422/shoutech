@@ -1166,6 +1166,88 @@ public static class CoLocalStore
             File.Move(temp, StorePath, overwrite: true);
         }
 
+
+        /// <summary>
+        /// Complete company deletion (owner 2026-12-17): removes the
+        /// company-list entry entirely (no tombstone), its
+        /// company-scoped preference files, its backups folder and
+        /// its attachments folder from the app data root. The
+        /// database file itself is retained for safety against
+        /// mistaken deletion. Other companies and shared settings
+        /// are never touched. Returns the paths that could not be
+        /// deleted (empty on full success); failures are reported,
+        /// never silent.
+        /// </summary>
+        public static async Task<List<string>> DeleteCompletelyAsync(
+            string companyCode, string? rootOverride = null)
+        {
+            var failures = new List<string>();
+            if (string.IsNullOrWhiteSpace(companyCode))
+                return failures;
+            var root = rootOverride ?? AppPaths.Root;
+            var code = companyCode.Trim();
+
+            var all = await LoadAllAsync();
+            var rec = all.FirstOrDefault(c =>
+                string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase));
+            var remaining = all.Where(c =>
+                !string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase)).ToList();
+            try { await ReplaceIndexAsync(remaining); }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, ex,
+                    "Company.DeleteCompletelyAsync.Index");
+                failures.Add(AppPaths.CompaniesIndex);
+            }
+
+            void DeleteTree(string path)
+            {
+                try
+                {
+                    if (Directory.Exists(path))
+                        Directory.Delete(path, recursive: true);
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                        "Company.DeleteCompletelyAsync");
+                    failures.Add(path);
+                }
+            }
+
+            // Company-scoped window/user preferences: {code}_{user}.prefs.json
+            try
+            {
+                var settings = Path.Combine(root, "Settings");
+                if (Directory.Exists(settings))
+                {
+                    foreach (var file in Directory.EnumerateFiles(
+                        settings, code + "_*.prefs.json"))
+                    {
+                        try { File.Delete(file); }
+                        catch (Exception ex)
+                        {
+                            AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                                "Company.DeleteCompletelyAsync.Prefs");
+                            failures.Add(file);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.FileAccessFailed, ex,
+                    "Company.DeleteCompletelyAsync.Prefs");
+                failures.Add(Path.Combine(root, "Settings"));
+            }
+
+            DeleteTree(Path.Combine(root, "Backups", code));
+            if (rec is not null && rec.CompanyId != Guid.Empty)
+                DeleteTree(Path.Combine(root, "Database", "Attachments",
+                    rec.CompanyId.ToString("N")));
+            return failures;
+        }
+
         public static async Task RestoreInIndexAsync(string companyCode)
         {
             if (string.IsNullOrWhiteSpace(companyCode))
@@ -1277,9 +1359,124 @@ public static class CoLocalStore
                 }
             }
 
+            foreach (var retained in await ScanRetainedDatabasesAsync())
+            {
+                if (byCode.TryGetValue(retained.Code, out var existing))
+                {
+                    if (!existing.Enabled)
+                    {
+                        existing.Enabled = true;
+                        existing.Name = retained.Name;
+                        existing.NameEn = retained.NameEn;
+                        if (string.IsNullOrWhiteSpace(existing.DbPath))
+                            existing.DbPath = retained.DbPath;
+                        if (string.IsNullOrWhiteSpace(existing.AdminUsername))
+                            existing.AdminUsername = retained.AdminUsername;
+                    }
+                }
+                else
+                {
+                    byCode[retained.Code] = retained;
+                }
+            }
+
             var list = byCode.Values.OrderBy(c => c.Code).ToList();
             await CoLocalStore.ReplaceIndexAsync(list);
             return list.Count;
+        }
+
+
+        /// <summary>
+        /// Silent safety recovery (owner 2026-12-17): complete
+        /// deletion keeps the database file; pressing فهرسة
+        /// (RebuildCompanyIndexAsync) rescans retained database
+        /// files under the app data Database folder and
+        /// re-registers their companies (name/code/admin intact
+        /// from the database, soft-delete cleared) so they return
+        /// to the company-selection list openable.
+        /// </summary>
+        private static async Task<List<StoredCoRec>> ScanRetainedDatabasesAsync()
+        {
+            var found = new List<StoredCoRec>();
+            try
+            {
+                if (!Directory.Exists(AppPaths.Database))
+                    return found;
+                foreach (var file in Directory.EnumerateFiles(
+                    AppPaths.Database, "*.db"))
+                {
+                    try
+                    {
+                        var cs = new SqliteConnectionStringBuilder
+                        {
+                            DataSource = file,
+                            Mode = SqliteOpenMode.ReadWrite
+                        }.ToString();
+                        await using var connection = new SqliteConnection(cs);
+                        await connection.OpenAsync();
+                        await using var cmd = new SqliteCommand("""
+                            SELECT company_code, company_name_ar, company_name_en
+                            FROM companies ORDER BY company_code
+                            """, connection);
+                        var rows = new List<(string Code, string Name, string NameEn)>();
+                        await using (var reader = await cmd.ExecuteReaderAsync())
+                        {
+                            while (await reader.ReadAsync())
+                                rows.Add((
+                                    reader["company_code"]?.ToString() ?? string.Empty,
+                                    reader["company_name_ar"]?.ToString() ?? string.Empty,
+                                    reader["company_name_en"]?.ToString() ?? string.Empty));
+                        }
+                        foreach (var row in rows)
+                        {
+                            if (string.IsNullOrWhiteSpace(row.Code))
+                                continue;
+                            string admin = string.Empty;
+                            try
+                            {
+                                await using var userCmd = new SqliteCommand("""
+                                    SELECT username FROM users
+                                    WHERE COALESCE(is_deleted,0)=0 AND COALESCE(is_active,1)=1
+                                    ORDER BY CASE WHEN LOWER(username)='admin' THEN 0 ELSE 1 END, username
+                                    LIMIT 1
+                                    """, connection);
+                                admin = (await userCmd.ExecuteScalarAsync())?.ToString() ?? string.Empty;
+                            }
+                            catch (Exception exUser)
+                            {
+                                AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, exUser,
+                                    "Company.ScanRetainedDatabasesAsync.Users");
+                            }
+                            await using var revive = new SqliteCommand(
+                                "UPDATE companies SET is_deleted=0, is_active=1 WHERE company_code=@code",
+                                connection);
+                            revive.Parameters.AddWithValue("@code", row.Code);
+                            await revive.ExecuteNonQueryAsync();
+                            found.Add(new StoredCoRec
+                            {
+                                Code = row.Code,
+                                Name = row.Name,
+                                NameEn = row.NameEn,
+                                Enabled = true,
+                                DbPath = file,
+                                DatabaseProvider = "SQLite",
+                                AdminUsername = admin
+                            });
+                        }
+                    }
+                    catch (Exception exFile)
+                    {
+                        AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, exFile,
+                            "Company.ScanRetainedDatabasesAsync");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.CompanyOpenFailed, ex,
+                    "Company.ScanRetainedDatabasesAsync");
+            }
+            return found;
         }
 
         /// <summary>
@@ -1291,8 +1488,8 @@ public static class CoLocalStore
                 return false;
 
             var deletedInDb = await TrySoftDeleteInDatabaseAsync(companyCode);
-            await CoLocalStore.RemoveFromIndexAsync(companyCode);
-            return deletedInDb;
+            var failures = await CoLocalStore.DeleteCompletelyAsync(companyCode);
+            return deletedInDb && failures.Count == 0;
         }
 
         private static async Task<bool> TrySoftDeleteInDatabaseAsync(string companyCode)

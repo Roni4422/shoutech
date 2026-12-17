@@ -1127,11 +1127,11 @@ namespace ShouTech.App.Views
             try
             {
                 var ok = await CoRegSvc.DeleteCompanyFullyAsync(SelectedCompany!.Code);
-                if (!ok)
-                    await CoLocalStore.RemoveFromIndexAsync(SelectedCompany.Code);
-
-                ShowNotice(Loc.Get("CompanyManagement.PermanentlyDeleted",
-                    "Company permanently deleted."));
+                ShowNotice(ok
+                    ? Loc.Get("CompanyManagement.PermanentlyDeleted",
+                        "Company permanently deleted.")
+                    : Loc.Get("CompanyManagement.DeleteIncomplete",
+                        "Company deleted, but some of its files could not be removed. See the error log."));
                 await LoadCompaniesAsync();
             }
             catch (Exception ex)

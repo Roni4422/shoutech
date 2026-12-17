@@ -1779,6 +1779,8 @@
     "ConfirmPermanentDelete": "The selected company will be permanently deleted. This cannot be undone. Continue?",
     "PermanentDeleteTitle": "Permanent Delete",
     "PermanentlyDeleted": "Company permanently deleted.",
+
+    "DeleteIncomplete": "Company deleted, but some of its files could not be removed. See the error log.",
     "PermissionDenied": "You do not have permission to permanently delete a company."
   },
   "CompanyEdit": {
