@@ -48,6 +48,7 @@ public sealed class TrustedTimeService
     private static readonly TimeSpan SourceAgreement = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan MaximumRoundTrip = TimeSpan.FromSeconds(2.5);
     private readonly TimeProvider _timeProvider;
+    private readonly bool _enablePersistence;
     private readonly Func<CancellationToken, Task<IReadOnlyList<TrustedTimeSample>>> _sampleProvider;
     private readonly object _gate = new();
     private Timer? _refreshTimer;
@@ -81,7 +82,11 @@ public sealed class TrustedTimeService
     {
         _timeProvider = timeProvider ?? TimeProvider.System;
         _sampleProvider = sampleProvider ?? QueryPublicSourcesAsync;
-        LoadCheckpoint();
+        _enablePersistence = timeProvider is null && sampleProvider is null;
+        if (_enablePersistence)
+            LoadCheckpoint();
+        else
+            _checkpointStatus = "Persistence is disabled for an injected test clock or source provider.";
     }
 
     public TrustedTimeState State
@@ -292,6 +297,8 @@ public sealed class TrustedTimeService
 
     private void PersistCheckpointLocked(DateTimeOffset utc, string[] sources)
     {
+        if (!_enablePersistence)
+            return;
         if (!OperatingSystem.IsWindows())
         {
             _checkpointStatus = "Persistent trusted-time checkpoints require Windows DPAPI.";
@@ -343,7 +350,7 @@ public sealed class TrustedTimeService
 
     private void LoadCheckpoint()
     {
-        if (!OperatingSystem.IsWindows())
+        if (!_enablePersistence || !OperatingSystem.IsWindows())
             return;
 
         try
