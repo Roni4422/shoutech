@@ -99,7 +99,12 @@ public abstract class BaseWin : Window
     internal static string? MainVerbForSegment(string? segment) => segment switch
     {
         "New" or "Add" or "Create" => "New",
+        // EditMaterial / EditCard etc. are the Edit verb
+        // (owner 2026-12-18: MatCard Edit looked dead because the
+        // central pass injected a second, unwired Edit).
         "Edit" or "Open" or "Modify" => "Edit",
+        _ when segment is not null && segment.StartsWith("Edit", StringComparison.Ordinal) => "Edit",
+        _ when segment is not null && segment.StartsWith("Add", StringComparison.Ordinal) => "New",
         "Delete" or "Remove" or "Purge" => "Delete",
         "Preview" or "PrintPreview" => "Preview",
         "Save" or "Post" or "Apply" => "Save",
@@ -2709,6 +2714,43 @@ public abstract class BaseWin : Window
         return bestScore >= 3 ? best : null;
     }
 
+    /// <summary>State feedback (owner 2026-12-18): Edit/Save
+    /// must visibly change color with mode. Save enabled (unsaved
+    /// editing) = accent; Edit while Save is enabled (editing
+    /// active) = accent even though Edit itself is disabled;
+    /// Delete enabled = danger; disabled = neutral muted.
+    /// Colors come only from the central theme styles.</summary>
+    private readonly HashSet<Button> _stateHookedButtons = new();
+    private void ApplyMainButtonStates(IEnumerable<Button> buttons)
+    {
+        var list = buttons.ToList();
+        var saveEnabled = list.Any(b =>
+            MainVerbForSegment(PrimarySegment(b)) == "Save" && b.IsEnabled);
+        foreach (var button in list)
+        {
+            var verb = MainVerbForSegment(PrimarySegment(button));
+            if (verb is null) continue;
+            if (_stateHookedButtons.Add(button))
+                button.IsEnabledChanged += (_, _) =>
+                    ApplyMainButtonStates(CollectMainButtons());
+            var style = verb switch
+            {
+                "Save" when button.IsEnabled => "VisuAccentButtonStyle",
+                "Edit" when saveEnabled => "VisuAccentButtonStyle",
+                "Delete" when button.IsEnabled => "VisuDangerButtonStyle",
+                _ => "VisuButtonStyle"
+            };
+            button.SetResourceReference(StyleProperty, style);
+        }
+    }
+
+    private List<Button> CollectMainButtons()
+    {
+        var buttons = new List<Button>();
+        CollectButtons(this, buttons);
+        return buttons;
+    }
+
     private void EnsureMainButtons()
     {
         if (_ensuringMainButtons || ButtonMinimumExempt)
@@ -2773,6 +2815,7 @@ public abstract class BaseWin : Window
                 ReorderMainButtons(panel, verbs);
             }
 
+            ApplyMainButtonStates(buttons.Concat(missing));
             if ((panel == null && missing.Count > 0) || topRefresh != null)
             {
                 if (Content is not UIElement content)
