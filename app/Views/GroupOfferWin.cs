@@ -280,8 +280,8 @@ public sealed class GroupOfferWin : BaseWin
                 type, type == "DISCOUNT" ? discount : 0m, minQty,
                 type == "GIFT" ? giftCode : null, type == "GIFT" ? giftQty : 0m,
                 string.IsNullOrWhiteSpace(_customer.Text) ? null : _customer.Text.Trim(),
-                validFrom.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
-                validTo.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
+                validFrom.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
+                validTo.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture),
                 priority, _active.IsChecked == true);
             GroupPromotionRepo.Save(row);
             RefreshRows();
@@ -406,5 +406,5 @@ public sealed class GroupOfferWin : BaseWin
 
     private static DateTime? ParseDateTime(string? value)
         => DateTime.TryParseExact(value, "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture,
-            DateTimeStyles.None, out var date) ? date : null;
+            DateTimeStyles.None, out var date) ? DateTime.SpecifyKind(date, DateTimeKind.Utc).ToLocalTime() : null;
 }
