@@ -768,7 +768,10 @@ public static class GlPosting
               AND account_code = @code
               AND UPPER(COALESCE(account_type, '')) = @type
               AND (COALESCE(account_role, '') = '' OR UPPER(account_role) = @role)
-              AND LOWER(COALESCE(account_name, '')) LIKE @name
+              AND (
+                    LOWER(COALESCE(account_name, '')) LIKE @name
+                    OR UPPER(TRIM(COALESCE(account_name, ''))) = @legacy_alias
+                  )
               AND is_postable = TRUE
               AND is_active = TRUE
               AND CAST(is_deleted AS TEXT) IN ('0', 'false')
@@ -779,6 +782,11 @@ public static class GlPosting
         Add(fallbackCommand, "@type", type);
         Add(fallbackCommand, "@role", role);
         Add(fallbackCommand, "@name", "%" + legacyNameContains.Trim().ToLowerInvariant() + "%");
+        // Older charts and test fixtures commonly label the COGS control
+        // simply "COGS". Accept the exact operational role label as a
+        // guarded legacy alias while retaining the code, type, status,
+        // and postability checks above.
+        Add(fallbackCommand, "@legacy_alias", role);
         var fallback = fallbackCommand.ExecuteScalar();
         return fallback is null or DBNull
             ? null
