@@ -87,7 +87,7 @@ public static class DataExchangeGuard
     public static readonly IReadOnlySet<string> SingleTableImportTables =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "chart_of_accounts", "materials", "product_categories", "brands",
+            "chart_of_accounts", "materials", "material_classes", "brands",
             "material_attributes", "material_suppliers", "material_extra_barcodes",
             "parties", "party_groups", "sales_reps", "sales_rep_targets",
             "warehouses", "units_of_measure", "fiscal_years", "currencies",

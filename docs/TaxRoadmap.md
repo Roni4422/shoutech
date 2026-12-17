@@ -57,9 +57,9 @@ Implement a jurisdiction-neutral model with at least these concepts:
 
 1. **Tax jurisdiction** — country, subdivision, locality, tax authority, jurisdiction code, effective period and parent jurisdiction.
 2. **Tax registration** — company, jurisdiction, registration/VAT/TIN number, registration status, effective dates, filing frequency, tax scheme and evidence.
-3. **Tax category and treatment** — standard, reduced, super-reduced, zero-rated, exempt, out-of-scope, non-taxable, reverse-charge, export, import, domestic acquisition, withholding and special schemes as applicable.
+3. **Tax class and treatment** — standard, reduced, super-reduced, zero-rated, exempt, out-of-scope, non-taxable, reverse-charge, export, import, domestic acquisition, withholding and special schemes as applicable.
 4. **Tax code** — stable code, localized description, jurisdiction, tax type, calculation method, recoverability, posting profile and effective-dated rate components.
-5. **Tax rule** — product/service category, customer/supplier status, ship-from/ship-to/place-of-supply, transaction type, exemption evidence, registration and rule priority.
+5. **Tax rule** — product/service class, customer/supplier status, ship-from/ship-to/place-of-supply, transaction type, exemption evidence, registration and rule priority.
 6. **Tax component** — percentage, fixed amount, quantity-based amount, tiered amount, compound/stacking behavior, inclusive/exclusive behavior, rounding precision and calculation order.
 7. **Tax determination result** — selected rule, jurisdiction, tax code, component breakdown, taxable base, amount, currency, rounding, exemption/reverse-charge reason and rule-version IDs.
 8. **Tax return and settlement** — period, boxes/lines, source transactions, adjustments, payments, credits, filing state and immutable submission evidence.
@@ -69,7 +69,7 @@ All effective periods must be date-based and non-overlapping where the jurisdict
 
 ## Calculation and posting requirements
 
-- Determine tax from company registration, transaction date, supply type, item/service tax category, customer/supplier status, ship-from/ship-to and jurisdiction rules.
+- Determine tax from company registration, transaction date, supply type, item/service tax class, customer/supplier status, ship-from/ship-to and jurisdiction rules.
 - Support multiple tax components on one line and on one document, including compound taxes and US layered taxes.
 - Support tax-inclusive and tax-exclusive prices, discounts before/after tax as required by local law, freight/fees, deposits, credit notes, returns and cancellations.
 - Support line-level and document-level rounding policies; preserve calculated component values and reconciliation deltas.
@@ -140,7 +140,7 @@ All effective periods must be date-based and non-overlapping where the jurisdict
 1. **Tax foundation:** domain model, jurisdiction/registration master, effective-dated tax codes, tax determination API, deterministic calculator and migration parity.
 2. **Accounting integration:** line/document tax breakdown, input/output/recoverable/non-recoverable accounts, posting snapshots, returns/reversals and GL reconciliation.
 3. **GCC/Saudi pack:** Saudi VAT and ZATCA adapter foundation, then separate UAE, Bahrain, Oman, Kuwait and Qatar packs according to verified legal applicability.
-4. **Jordan and Egypt packs:** tax categories, invoice profiles, returns and official e-invoicing integrations.
+4. **Jordan and Egypt packs:** tax classes, invoice profiles, returns and official e-invoicing integrations.
 5. **Syria, Iraq and Lebanon packs:** country-specific tax types and document/return workflows after rule verification.
 6. **EU packs:** shared VAT primitives plus country-level rules and reporting/e-invoice adapters.
 7. **US pack:** jurisdiction sourcing, layered sales/use tax, nexus, exemptions and taxability datasets.

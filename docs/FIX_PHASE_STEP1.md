@@ -859,7 +859,7 @@ Condensed from `~/workspace/research/sweep/compare-invoicing.md` and `compare-or
 |---|---|---|---|---|---|
 | Posting creates a real GL entry | ✗ fabricated `"JV-"+DocNo` stamp only | ✓ | ✓ GL Entry per invoice | ✓ journal entry | **✓** — balanced entry in `journal_entries`, linked to the document, in the posting transaction |
 | Journal/voucher number on the document | ~ fake string | ✓ opens the real voucher | ✓ | ✓ | **✓** — the real entry's document number; JrnWin can open/reverse it |
-| Accounts from material configuration | ✗ `acc_*` columns honored by nothing | ✓ | ✓ item defaults | ✓ category accounts | **✓** — `acc_sales/acc_cogs/acc_inventory/acc_purchase/…` override the canonical defaults per line |
+| Accounts from material configuration | ✗ `acc_*` columns honored by nothing | ✓ | ✓ item defaults | ✓ class accounts | **✓** — `acc_sales/acc_cogs/acc_inventory/acc_purchase/…` override the canonical defaults per line |
 | COGS + inventory relief on sales | ✗ | ✓ | ✓ | ✓ | **✓** — at current stock-layer costs (Step 6 owns the costing method) |
 | Tax split to VAT account | ✗ | ✓ | ✓ | ✓ | **◐** — split when a postable tax account is configured; otherwise tax-inclusive leg (flag F-2) |
 | Part-payment at posting (paid amount → cash/bank, remainder → control) | ✗ paid amount ignored by posting | ✓ | ✓ | ✓ | **✓** in GL (party_ledger settlement remains Step 4) |
@@ -1697,7 +1697,7 @@ pattern-based per that audit — vendors publish no field-level docs.)
 | Axis | Before Step 6 | After Step 6 | Al-Ameen V10 / Phenix v10 | ERPNext | Odoo |
 |---|---|---|---|---|---|
 | Stock value source | balance report: qty × avg; period report: Σ qty × recorded unit_cost — **disagreed (70 vs 40)** | ONE engine value: balance `stock_value` ≡ Σ movement `cost_amount` in every report | single inventory valuation per method | Stock Ledger Entry valuation rate; balance = Σ SLE value | AVCO/FIFO valuation layers, one value across reports |
-| Valuation method | `cost_method` stored, honored by nothing | honored per material: WeightedAvg / FIFO / LIFO / Standard / LastPurchase | تقييم by method (weighted avg / FIFO) | per-item FIFO or Moving Average | per-category Standard / AVCO / FIFO |
+| Valuation method | `cost_method` stored, honored by nothing | honored per material: WeightedAvg / FIFO / LIFO / Standard / LastPurchase | تقييم by method (weighted avg / FIFO) | per-item FIFO or Moving Average | per-class Standard / AVCO / FIFO |
 | Outbound valuation | selling price (StkPost), 0 (chain DLV) | cost only, per method, from balance/queue | cost | valuation rate from ledger | cost from layers |
 | Returns | re-enter at selling price | re-enter at the **original outbound cost** (linked rate) | original cost | linked against original SLE rate | original move value |
 | Profit reports | line qty (chosen unit) × stale card `avg_cost`; returns ignored | −Σ movement `cost_amount` (base units, posting-time, per method); returns netted | COGS from inventory valuation | Gross Profit report from SLE/bin valuation | margin from move costs |
@@ -2649,7 +2649,7 @@ new denial message on import (see "Comparison gate" below).
 The schema has a dual company-key reality (documented by Steps 2/4/9): most
 tables key rows by the company **code** (`A01`), while five FK-declaring
 tables key by the company's **internal Guid** (`chart_of_accounts`,
-`fiscal_years`, `brands`, `product_categories`, `units_of_measure`).
+`fiscal_years`, `brands`, `material_classes`, `units_of_measure`).
 Scoping therefore always matches **the company's own two keys — code OR
 Guid — and never another company's**.
 
@@ -2757,7 +2757,7 @@ enforced per dataset policy (`DatasetImportPolicy` on every catalog entry):
 
 | Policy | Datasets | Excel rule |
 |---|---|---|
-| **Master** | Products, Accounts, Customers, Suppliers, groups, Warehouses, Currencies, SalesReps, Brands, Categories, Units, Banks, CostCenters, Projects, FiscalYears | Imported (upsert or Replace). **Balance columns are stripped per row, never written**, collected into `ExcelImportResult.RejectedBalanceColumns`, surfaced in the result's skipped-columns list as `(balance - not imported)`, and named in the import audit. Stripped columns: `materials.qty_on_hand`, `materials.avg_cost` (derived caches owned by the valuation engine), `sales_rep_targets.actual_sales`, `sales_rep_targets.commission_earned` (derived actuals). (`chart_of_accounts` needs no entry: migration 059 already dropped its cached balance columns — the sweep's `accounts.balance` case is gone with the table.) |
+| **Master** | Products, Accounts, Customers, Suppliers, groups, Warehouses, Currencies, SalesReps, Brands, Classes, Units, Banks, CostCenters, Projects, FiscalYears | Imported (upsert or Replace). **Balance columns are stripped per row, never written**, collected into `ExcelImportResult.RejectedBalanceColumns`, surfaced in the result's skipped-columns list as `(balance - not imported)`, and named in the import audit. Stripped columns: `materials.qty_on_hand`, `materials.avg_cost` (derived caches owned by the valuation engine), `sales_rep_targets.actual_sales`, `sales_rep_targets.commission_earned` (derived actuals). (`chart_of_accounts` needs no entry: migration 059 already dropped its cached balance columns — the sweep's `accounts.balance` case is gone with the table.) |
 | **EngineOwned** | OpeningStock (`material_stock_balances`), CostLayers (`stock_cost_layers`) | **Refused** with catalog error **`DATA-4005`**. These tables *are* balances/layers; there is no master part to import. Opening balances enter through the opening-stock posting flow, layers through goods receipts. |
 | **PackageOnly** | Company, Sales/SalesReturns/Purchases/PurchaseReturns + their lines, StockMovements, ProductionOrders(+Lines), JournalEntries(+Lines), Cheques | **Refused** with catalog error **`DATA-4006`**. Documents and journals are ledger/stock facts; they exchange only as signed, encrypted STEI dataset packages (which re-validate on import), never as raw spreadsheet rows. Replace mode is likewise Master-only. |
 
@@ -3447,7 +3447,7 @@ make there.
 | BankRecWin | 960×560 | 660×360 | 3\*/2\* split rows shrink; grids scroll |
 | LoyaltyWin | 900×560 | 660×360 | Grid scrolls; editor is 4 rows (fits) |
 | MatCard | 840×540 | 660×360 | Sidebar + star content; tab grids carry scrollbars |
-| CatWin | 760×520 | 660×360 | Form region already in a ScrollViewer (XAML) |
+| ClsWin | 760×520 | 660×360 | Form region already in a ScrollViewer (XAML) |
 | MatGroupWin | 820×520 | 660×360 | Star grid row shrinks |
 | MatDirWin | 380×520 | 380×360 | Tree/list star row shrinks (width already compliant) |
 | BcdDesWin | 720×500 | 660×360 | Preview already in a ScrollViewer; grid scrolls |
@@ -3895,7 +3895,7 @@ compose (cap opens ≤ 684×384; no minimum now resists it).
 ## 2. COA localization (C-4/C-5) — what was done
 
 ### 2.1 Mechanism (the app's own central system, no parallel path)
-- **XAML:** every static caption in `CoaWin.xaml` / `AccCard.xaml` now carries `loc:LocProps.Key` / `loc:LocProps.ToolTipKey` and the windows carry `loc:LocProps.WindowKey` (`CoaWin.Title` / `AccountCard`) — the exact CatWin/MatCard pattern, resolved by `UiLoczr` on open and on every live language switch.
+- **XAML:** every static caption in `CoaWin.xaml` / `AccCard.xaml` now carries `loc:LocProps.Key` / `loc:LocProps.ToolTipKey` and the windows carry `loc:LocProps.WindowKey` (`CoaWin.Title` / `AccountCard`) — the exact ClsWin/MatCard pattern, resolved by `UiLoczr` on open and on every live language switch.
 - **Code-behind:** both `ApplyLocalizedText()` stubs are now real implementations: they run the `UiLoczr` walk (errors reported via `AppHost.Errors.Report` — no silent catch), then refresh the dynamic surfaces the walk cannot reach:
   - CoaWin: status readouts (`TxtCount`, `TxtSelected` via `Tf` format keys), the tree (rebind so node display/tooltips re-resolve), and the **popup context menu** — a `ContextMenu` is not in the window's logical tree, so `LocalizeContextMenu()` applies its LocProps keys explicitly (its FlowDirection sync, pre-existing, is kept).
   - AccCard: the four option combos are rebuilt in the new language (see 2.2) and the risk indicator is refreshed.

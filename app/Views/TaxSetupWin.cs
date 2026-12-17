@@ -195,7 +195,7 @@ public sealed class TaxSetupWin : BaseWin
         accountPanel.Children.Add(CheckPanel("TaxSetup.Compound", _compound));
         accountPanel.Children.Add(CheckPanel("TaxSetup.Default", _default));
 
-        // Withholding (W1): marking the rule as a withholding category
+        // Withholding (W1): marking the rule as a withholding class
         // reveals its payable account + threshold configuration; the
         // values persist on the same tax rule via TaxSvc.SaveRule.
         var withholdingPanel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 0) };

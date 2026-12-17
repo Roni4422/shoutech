@@ -63,7 +63,7 @@ public sealed class BcdDesWin : BaseWin
         ["ItemCode"] = new() { Content = "Item code" },
         ["Unit"] = new() { Content = "Unit" },
         ["WholesalePrice"] = new() { Content = "Wholesale price" },
-        ["Category"] = new() { Content = "Category" },
+        ["Class"] = new() { Content = "Class" },
         ["Brand"] = new() { Content = "Brand" },
         ["ExpiryDate"] = new() { Content = "Expiry date" },
         ["ProductionDate"] = new() { Content = "Production date" },
@@ -650,7 +650,7 @@ public sealed class BcdDesWin : BaseWin
         if (Extra("ItemCode")) yield return _txtCode.Text;
         if (Extra("Unit")) yield return "pcs";
         if (Extra("WholesalePrice")) yield return _txtPrice.Text;
-        if (Extra("Category")) yield return T("Reports.Col.Category");
+        if (Extra("Class")) yield return T("Reports.Col.Class");
         if (Extra("Brand")) yield return T("MatCard.Brand");
         if (Extra("ExpiryDate")) yield return DateTime.Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         if (Extra("ProductionDate")) yield return DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -933,7 +933,7 @@ public sealed class BcdDesWin : BaseWin
             ShowItemCode = Extra("ItemCode"),
             ShowUnit = Extra("Unit"),
             ShowWholesalePrice = Extra("WholesalePrice"),
-            ShowCategory = Extra("Category"),
+            ShowClass = Extra("Class"),
             ShowBrand = Extra("Brand"),
             ShowExpiryDate = Extra("ExpiryDate"),
             ShowProductionDate = Extra("ProductionDate"),
@@ -1062,7 +1062,7 @@ public sealed class BcdDesWin : BaseWin
         _extraElements["ItemCode"].IsChecked = design.ShowItemCode;
         _extraElements["Unit"].IsChecked = design.ShowUnit;
         _extraElements["WholesalePrice"].IsChecked = design.ShowWholesalePrice;
-        _extraElements["Category"].IsChecked = design.ShowCategory;
+        _extraElements["Class"].IsChecked = design.ShowClass;
         _extraElements["Brand"].IsChecked = design.ShowBrand;
         _extraElements["ExpiryDate"].IsChecked = design.ShowExpiryDate;
         _extraElements["ProductionDate"].IsChecked = design.ShowProductionDate;

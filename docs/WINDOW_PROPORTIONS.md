@@ -262,7 +262,7 @@ edges). **LA→S** = had label-above layout, converted to side labels.
 | LogWin | **Norm** — login styles' height 34 → `ControlHeight`; field panel → `FieldWidthWide`; field widths removed (stretch) |
 | WhsWin | **Norm** — combo height removed; notes → `MultilineFieldHeight`; auto-code box → `FieldWidthShort`; button MinWidths tokenized |
 | BinWin, BkpWin, RestoreCoWin, PrmWin | **Norm** — fixed button Width/Height → MinWidth tokens (primary → `PrimaryButtonMinWidth`) |
-| Lang, SerWin, MatDirWin, MatGroupWin, CoaWin, ColChsWin, CatWin | **Norm** — stray heights removed; MinWidths tokenized; move buttons → `ControlHeight`; specs → `MultilineFieldHeight` |
+| Lang, SerWin, MatDirWin, MatGroupWin, CoaWin, ColChsWin, ClsWin | **Norm** — stray heights removed; MinWidths tokenized; move buttons → `ControlHeight`; specs → `MultilineFieldHeight` |
 | Modules/ReportGridVw | **Norm** — pager buttons → `SmallControlHeight` squares |
 | SplWin, Modules/DashVw, Modules/ModuleWorkspaceView | Already conforming — no sized input controls |
 | MWin | Shell — the ribbon is shell chrome styled by `Themes/ShRibn.xaml` (out of scope per brief); MWin.xaml contains no sized input controls |

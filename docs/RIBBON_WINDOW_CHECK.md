@@ -72,9 +72,9 @@ MatDirWin for POS.DeleteMaterial (the directory carries Delete).
 | TabFile | Menu.RestoreBackup | Restore backup | MWin-named | (named-button case) | a-own-window |
 | TabFile | Menu.Exit | Exit | MainShVM-system | - | a-own-window |
 | TabInventory | Inventory.MaterialCard | Material card | MWin-named | (named-button case) | a-own-window |
-| TabInventory | Inventory.CategoryCard | Category card | MWin-named | (named-button case) | a-own-window |
+| TabInventory | Inventory.ClassCard | Class card | MWin-named | (named-button case) | a-own-window |
 | TabInventory | Inventory.WarehouseCard | Warehouse card | MWin-named | (named-button case) | a-own-window |
-| TabInventory | Inventory.MaterialGroups | Material Groups | MWin-named | (named-button case) | a-own-window |
+| TabInventory | Inventory.MaterialGroups | Items groups | MWin-named | (named-button case) | a-own-window |
 | TabInventory | Inventory.GenerateBarcode | Generate barcode | RptNav | (action) | a-own-window |
 | TabInventory | Inventory.DesignBarcode | Design and print barcode | RptNav | (action) | a-own-window |
 | TabInventory | Inventory.CreateBarcode | Create barcode | RptNav | - | a-own-window |
@@ -398,7 +398,7 @@ Root causes fixed centrally:
    inherit the owner's FlowDirection (owned windows and popups do not
    inherit); every site now carries the window direction explicitly.
 5. Local TextAlignment="Left" attributes that overrode the central
-   direction triggers removed (CatWin, WhsWin); the WhsWin toggle
+   direction triggers removed (ClsWin, WhsWin); the WhsWin toggle
    knob now rests and travels mirrored in Arabic.
 
 Known exceptions and limits, stated plainly:

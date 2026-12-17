@@ -1,11 +1,11 @@
--- @shoutech-migration 005_inventory_indexes.sql 53B9BAB364D2D4B11CCD8BF024052CE2E8C7B14CBEC1CBE2105098756D1F3F96 BE2094F2847B85784B24DA344509FFDFC02C389BA0B1DEBCCF1A8D0BD688D46D BE2094F2847B85784B24DA344509FFDFC02C389BA0B1DEBCCF1A8D0BD688D46D BE2094F2847B85784B24DA344509FFDFC02C389BA0B1DEBCCF1A8D0BD688D46D
+-- @shoutech-migration 005_inventory_indexes.sql 8FC605F15F933944236902057A188926189644C599A342049F7B5F1BF13A317E 015C9496362027E0A48E7F3034AD1E89D701E1A2082EB65077C8E58949695C6D 015C9496362027E0A48E7F3034AD1E89D701E1A2082EB65077C8E58949695C6D 015C9496362027E0A48E7F3034AD1E89D701E1A2082EB65077C8E58949695C6D
 -- Query-performance indexes for the shared inventory ledger.
 -- This migration is additive and preserves all existing business rows.
 CREATE INDEX IF NOT EXISTS ix_products_company_name
     ON products(company_id, product_code, product_id);
 
-CREATE INDEX IF NOT EXISTS ix_products_company_category
-    ON products(company_id, category_id, is_deleted);
+CREATE INDEX IF NOT EXISTS ix_products_company_class
+    ON products(company_id, class_id, is_deleted);
 
 CREATE INDEX IF NOT EXISTS ix_stock_movements_company_product_date
     ON stock_movements(company_id, product_id, movement_date, movement_id);
@@ -18,7 +18,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_balances_company_warehouse_active
 
 -- SQLite NUMERIC affinity does not enforce scale, but this documents the canonical precision.
 -- Application validation remains responsible for limiting quantities to six decimal places.
--- @shoutech-migration 013_inventory_schema.sql 8E422C2A69DCE2E07D232D7332148F722F02AE8268BD3D7A393347851B2ABD45 42B11DC8F3E221536E6958CEA65E152BFB492BDE04EF83CB9941954144140F6F 42B11DC8F3E221536E6958CEA65E152BFB492BDE04EF83CB9941954144140F6F 363506DFD3BA941BBF186374C6334E2C859E5DF6D7BD2EE0E9919A9CCE74D5CA 6BDBC151DD9B58899A3FFCA3E64CCCCE933A2A350C5C3774CC7684431E6E6297 799B667DE17FF1B878E9DFA3A1D1581C9630F238CA8E9DE877D309D1BDF6309C DA882FD10581100C102C273B05ABF903F6D6FB76DCDC8202B6636C28173DB832 42B11DC8F3E221536E6958CEA65E152BFB492BDE04EF83CB9941954144140F6F
+-- @shoutech-migration 013_inventory_schema.sql 3B7C879F4855E73C54BC61DD7B09A94045E55DA65F3AF84770992C903A46106A 115CA5ECFA251DB82597BF78FF294BE427F1556B6D975DC76EB284A08CFA51DD 115CA5ECFA251DB82597BF78FF294BE427F1556B6D975DC76EB284A08CFA51DD 115CA5ECFA251DB82597BF78FF294BE427F1556B6D975DC76EB284A08CFA51DD
 -- Inventory schema is owned by DBA migrations. Service code must not create tables.
         CREATE TABLE IF NOT EXISTS materials (
             material_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -40,8 +40,8 @@ CREATE INDEX IF NOT EXISTS ix_stock_balances_company_warehouse_active
             sku_external TEXT,
             pos_name TEXT NOT NULL DEFAULT '',
             group_code TEXT,
-            category TEXT,
-            sub_category TEXT,
+            class_code TEXT,
+            sub_class TEXT,
             brand TEXT,
             model TEXT,
             color TEXT,
@@ -230,8 +230,8 @@ CREATE INDEX IF NOT EXISTS ix_stock_balances_company_warehouse_active
 ALTER TABLE materials ADD COLUMN deleted_at TEXT;
 -- @if-column-missing materials.deleted_by
 ALTER TABLE materials ADD COLUMN deleted_by TEXT;
--- @shoutech-migration 016_material_groups_warehouses.sql 9B93D0A27C9E0C62FC1558B27310A4951E12B9A6E53894F7646C8F359D44517A 7C48A762B4356D2DF376344E736B0C20D174930DE7C27C94464AEFB7216F9992 7C48A762B4356D2DF376344E736B0C20D174930DE7C27C94464AEFB7216F9992 7C48A762B4356D2DF376344E736B0C20D174930DE7C27C94464AEFB7216F9992
--- Material groups, card sequences, and warehouses are DBA-owned schema.
+-- @shoutech-migration 016_material_groups_warehouses.sql 94596F24179223152EDB0A091BE8EA3D6E7030106FA1A4B0DD5640B7FA5D0057 B95FECFBECCF53E312B16D1437EC0F13508CBD99262A441C46AD099E76E28C60 B95FECFBECCF53E312B16D1437EC0F13508CBD99262A441C46AD099E76E28C60 B95FECFBECCF53E312B16D1437EC0F13508CBD99262A441C46AD099E76E28C60
+-- Items groups, card sequences, and warehouses are DBA-owned schema.
 CREATE TABLE IF NOT EXISTS material_groups (
     group_id INTEGER PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL DEFAULT '',
@@ -699,7 +699,7 @@ ALTER TABLE sales_documents ADD COLUMN target_warehouse_name TEXT;
 ALTER TABLE purchase_documents ADD COLUMN target_warehouse_id INTEGER;
 -- @if-column-missing purchase_documents.target_warehouse_name
 ALTER TABLE purchase_documents ADD COLUMN target_warehouse_name TEXT;
--- @shoutech-migration 076_stock_posting_operations.sql EC12AD07AFEBC96DEFECA940564FA2ED84A2761D59C4A2BC63BF568EC555F676 C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E 1F237BE1A4C72BDCD973024D2092DCB9A8BD97EEEBD0E5B11EB3B78DE168065B 9D439577FCDEB9F0BA286386BB099B02AD13ACC5BBE2B7D3DFE61C715589AA6E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E
+-- @shoutech-migration 076_stock_posting_operations.sql EC12AD07AFEBC96DEFECA940564FA2ED84A2761D59C4A2BC63BF568EC555F676 C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E
 -- Durable idempotency receipts for dedicated stock posting engines.
 -- The receipt is committed in the same transaction as all stock movements.
 CREATE TABLE IF NOT EXISTS stock_posting_operations (
@@ -871,7 +871,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_reservation_events_reservation
     ON stock_reservation_events (reservation_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_stock_reservation_events_source
     ON stock_reservation_events (company_id, source_doc_kind, source_doc_id);
--- @shoutech-migration 166_warehouse_bins.sql 5633657E1CC778C4D0CA0209B3F6A5EFA52A608C07B7078C99B2B0EAF78D4376 C101A742C98FF8A07AFA00E6E98FBA32C98FB4105EB069564CCEF621C6FB2A93 C101A742C98FF8A07AFA00E6E98FBA32C98FB4105EB069564CCEF621C6FB2A93 C101A742C98FF8A07AFA00E6E98FBA32C98FB4105EB069564CCEF621C6FB2A93
+-- @shoutech-migration 166_warehouse_bins.sql 1C9633AB767A83A3523973BC71427CF438467C051FC711557F15A3D60A8AC939 15A6588F69C9C3E4FA661A0A563C846F4F61E37123047CA4D7D47FDB562B3412 15A6588F69C9C3E4FA661A0A563C846F4F61E37123047CA4D7D47FDB562B3412 15A6588F69C9C3E4FA661A0A563C846F4F61E37123047CA4D7D47FDB562B3412
 -- 166 - Warehouse bins, putaway rules, goods in transit (SQLite).
 -- Design (compared Dynamics 365 Business Central / ERPNext / Odoo,
 -- adapted as ShouTech's own): bins are an optional sub-location layer
@@ -880,7 +880,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_reservation_events_source
 -- keeps working exactly as before. Bin balances/movements are the
 -- bin-level ledger under the warehouse stock ledger - they never
 -- change warehouse totals. Putaway rules route a material (most
--- specific), its category, or its group into a bin by priority with
+-- specific), its class, or its group into a bin by priority with
 -- an optional capacity. Goods in transit are a shipped-not-received
 -- state between two warehouses: still owned, never sellable from
 -- either side until received. PostgreSQL counterpart:
@@ -948,14 +948,14 @@ CREATE TABLE IF NOT EXISTS putaway_rules (
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
     material_id INTEGER,
-    category TEXT,
+    class_code TEXT,
     group_code TEXT,
     priority INTEGER NOT NULL DEFAULT 100,
     capacity_qty NUMERIC NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_by TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CHECK (material_id IS NOT NULL OR category IS NOT NULL OR group_code IS NOT NULL)
+    CHECK (material_id IS NOT NULL OR class_code IS NOT NULL OR group_code IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS ix_putaway_rules_wh
     ON putaway_rules(company_id, warehouse_id, is_active, priority);
@@ -995,8 +995,8 @@ UPDATE permissions SET group_code='INVENTORY',feature_code='BIN',operation_code=
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_ADMINISTRATOR', 'ROLE_USER') AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('INV.BIN.VIEW', 'INV.BIN.MANAGE');
--- @shoutech-migration 167_legacy_material_groups.sql 2EC6FF831DAC40389C374B77B008880C87B283C736CAB33043CFA5DBAEF919DD BA69EDEE38870354AD02DD90B6CC445298EF4B3D9C04D3F2E9AD9F3038F8501B BA69EDEE38870354AD02DD90B6CC445298EF4B3D9C04D3F2E9AD9F3038F8501B BA69EDEE38870354AD02DD90B6CC445298EF4B3D9C04D3F2E9AD9F3038F8501B
--- 167 - Legacy material group codes become real groups (SQLite).
+-- @shoutech-migration 167_legacy_material_groups.sql 6F9DF373A8B56BD78AC7E81FCF5259E68D727A77FD2288B91144ADF65AF12564 619354FF78F345464DADDEC4D4206D5E6310DFF1A7AA22C058FBECD1A7E01047 619354FF78F345464DADDEC4D4206D5E6310DFF1A7AA22C058FBECD1A7E01047 619354FF78F345464DADDEC4D4206D5E6310DFF1A7AA22C058FBECD1A7E01047
+-- 167 - Legacy items group codes become real groups (SQLite).
 -- Materials saved before group membership sync could carry a free-text
 -- group_code with no material_groups row; saving such a material now
 -- (correctly) requires the group to exist. Backfill one Active group
@@ -1088,3 +1088,34 @@ CREATE INDEX IF NOT EXISTS ix_bin_reservations_bin_mat
     ON bin_reservations(company_id, bin_id, material_id, status);
 CREATE INDEX IF NOT EXISTS ix_bin_reservations_wh_mat
     ON bin_reservations(company_id, warehouse_id, material_id, status);
+-- @shoutech-migration 192_material_group_kind.sql 6EA713740EE73725B7100F860BFF9F7617843AEBFFD92B458F98A98F6CDE0747 074784BB3A708D9425A6BAE5CE901AAE206A6D8D703413E0FBFA9C4CC1E9F21A 074784BB3A708D9425A6BAE5CE901AAE206A6D8D703413E0FBFA9C4CC1E9F21A 074784BB3A708D9425A6BAE5CE901AAE206A6D8D703413E0FBFA9C4CC1E9F21A
+-- 192 - Separate class (صنف, ClsWin/Class Card) from itemsGroup
+-- (مجموعات المواد, MatGroupWin): both entities historically shared
+-- material_groups with no discriminator, so the MatCard material
+-- group field listed classes (owner live defect 2026-12-17).
+-- kind defaults to 'class'; backfill marks rows proven itemsGroup
+-- by usage: referenced by a promotion rule, or used as a
+-- material's group_code without also being used as its class
+-- (class). Tree rows (parent/children) stay class.
+-- @if-column-missing material_groups.kind
+ALTER TABLE material_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'class';
+UPDATE material_groups SET kind = 'itemsGroup'
+WHERE kind = 'class'
+  AND (
+    EXISTS (SELECT 1 FROM group_promotion_rules r
+            WHERE r.company_id = material_groups.company_id
+              AND r.group_id = material_groups.group_id)
+    OR (
+      EXISTS (SELECT 1 FROM materials m
+              WHERE m.company_id = material_groups.company_id
+                AND m.group_code = material_groups.group_code)
+      AND NOT EXISTS (SELECT 1 FROM materials m
+              WHERE m.company_id = material_groups.company_id
+                AND m.class_code = material_groups.group_code)
+      AND NOT EXISTS (SELECT 1 FROM material_groups c
+              WHERE c.company_id = material_groups.company_id
+                AND c.parent_code = material_groups.group_code)
+    )
+  );
+CREATE INDEX IF NOT EXISTS ix_material_groups_company_kind
+    ON material_groups(company_id, kind);

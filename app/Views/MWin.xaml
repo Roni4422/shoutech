@@ -142,7 +142,7 @@
 
                 <ribbon:RibbonTab x:Name="TabFile" Header="File">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.FileOperations" Header="Operations">
-                        <ribbon:RibbonButton loc:LocProps.Key="Menu.New" Label="New" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonNewCompanyButton" loc:LocProps.Key="Menu.New" Label="New" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonOpenCompanyButton" loc:LocProps.Key="Menu.Open" Label="Open" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonImportDataButton" loc:LocProps.Key="Menu.Import" Label="Import data" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonExportDataButton" loc:LocProps.Key="Menu.Export" Label="Export data" Click="OnRibbonButtonClick"/>
@@ -159,9 +159,9 @@
                 <ribbon:RibbonTab x:Name="TabInventory" Header="Inventory">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryCards" Header="Cards">
                         <ribbon:RibbonButton x:Name="RibbonMaterialCardButton" loc:LocProps.Key="Inventory.MaterialCard" Label="Material card" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton x:Name="RibbonClassCardButton" loc:LocProps.Key="Inventory.CategoryCard" Label="Class card" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonClassCardButton" loc:LocProps.Key="Inventory.ClassCard" Label="Class card" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonWarehouseCardButton" loc:LocProps.Key="Inventory.WarehouseCard" Label="Warehouse card" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton x:Name="RibbonMaterialGroupsButton" loc:LocProps.Key="Inventory.MaterialGroups" Label="Material Groups" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonMaterialGroupsButton" loc:LocProps.Key="Inventory.MaterialGroups" Label="Items groups" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryBarcode" Header="Barcode">
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.GenerateBarcode" Label="Generate barcode" Click="OnRibbonButtonClick"/>
@@ -509,7 +509,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByPeriod" Label="Sales by period" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByCustomer" Label="Sales by customer" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByWarehouse" Label="Sales by warehouse" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByGroup" Label="Sales by material group" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByGroup" Label="Sales by items group" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByMaterial" Label="Sales by material" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesReturns" Label="Sales returns" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.ContractFulfillment" Label="Contract fulfillment" Click="OnRibbonButtonClick"/>
@@ -524,7 +524,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByMaterial" Label="Purchases by material" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByPeriod" Label="Purchases by period" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByWarehouse" Label="Purchases by warehouse" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByGroup" Label="Purchases by material group" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByGroup" Label="Purchases by items group" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchaseReturns" Label="Purchase returns" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.GrniClosings" Label="GRNI closings" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasePricing" Label="Purchase price analysis" Click="OnRibbonButtonClick"/>
@@ -600,26 +600,26 @@
 
                 <ribbon:RibbonTab x:Name="TabExit" Header="Exit">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ExitExit" Header="Exit">
-                        <ribbon:RibbonButton loc:LocProps.Key="Exit.ScreenSaver" Label="Lock screen" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Exit.SwitchCompany" Label="Switch company" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Exit.Title" Label="Exit" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Exit.ExitAndShutdown" Label="Exit and shutdown" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonLockScreenButton" loc:LocProps.Key="Exit.ScreenSaver" Label="Lock screen" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonSwitchCompanyButton" loc:LocProps.Key="Exit.SwitchCompany" Label="Switch company" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonExitTabButton" loc:LocProps.Key="Exit.Title" Label="Exit" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonExitShutdownButton" loc:LocProps.Key="Exit.ExitAndShutdown" Label="Exit and shutdown" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                 </ribbon:RibbonTab>
 
                 <ribbon:RibbonTab x:Name="TabHelp" Header="Help">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.HelpUpdates" Header="Updates">
-                        <ribbon:RibbonButton loc:LocProps.Key="Help.CheckUpdates" Label="Check for updates" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Help.UpdateFromFile" Label="Update from file" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonCheckUpdatesButton" loc:LocProps.Key="Help.CheckUpdates" Label="Check for updates" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonUpdateFromFileButton" loc:LocProps.Key="Help.UpdateFromFile" Label="Update from file" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.HelpSupport" Header="Support">
-                        <ribbon:RibbonButton loc:LocProps.Key="Help.Instructions" Label="Help documentation" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Help.TechnicalSupport" Label="Technical support" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Help.Suggestions" Label="Feedback" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonHelpDocsButton" loc:LocProps.Key="Help.Instructions" Label="Help documentation" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonTechSupportButton" loc:LocProps.Key="Help.TechnicalSupport" Label="Technical support" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonFeedbackButton" loc:LocProps.Key="Help.Suggestions" Label="Feedback" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.HelpLicense" Header="License">
-                        <ribbon:RibbonButton loc:LocProps.Key="Help.RenewLicense" Label="Renew license" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Help.About" Label="About" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonRenewLicenseButton" loc:LocProps.Key="Help.RenewLicense" Label="Renew license" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonAboutButton" loc:LocProps.Key="Help.About" Label="About" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                 </ribbon:RibbonTab>
 

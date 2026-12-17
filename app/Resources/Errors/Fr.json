@@ -1580,7 +1580,7 @@
     "code": "INV-6026",
     "name": "PutawayRuleInvalid",
     "message": "Regle de rangement invalide : {0}",
-    "hint": "Indiquez un article, une categorie ou un groupe et un emplacement actif."
+    "hint": "Indiquez un article, une classe ou un groupe et un emplacement actif."
   },
   "INV-6027": {
     "code": "INV-6027",

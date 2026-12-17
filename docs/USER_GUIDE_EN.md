@@ -743,7 +743,7 @@ step keeps a link to the step before it so nothing is typed twice.
   assigning it to invoices are two separate, auditable events.
 
 ### Sales reports
-Sales by customer, by material group, by warehouse, by period,
+Sales by customer, by items group, by warehouse, by period,
 returns, exceptions, invoice aging, invoice profit, and item profit
 reports read only posted documents for the chosen company and
 period. Filter first, then print or export from the report window.
@@ -911,8 +911,8 @@ preview the labels at the default design's roll size, and print
 the number of copies you set. Generating barcodes keeps codes
 unique within the company.
 
-### Material groups
-Material Groups has two sections one above the other: group names
+### Items groups
+Items groups has two sections one above the other: group names
 above and the selected group's materials below, both tight to the
 window edges. Choose New, type a group name such as Today offer,
 tick the different materials that belong to it (for an offer, gifts,
@@ -1035,7 +1035,7 @@ users, backup, and license windows administer the program.
   month, and last year are understood.
 - Answers are computed locally from posted data of the current
   company; different currencies are never added together.
-  Categorize, reconcile, and draft requests produce proposals
+  Classify, reconcile, and draft requests produce proposals
   only: approval records the decision, and the document itself is
   created and posted in its own window.
 

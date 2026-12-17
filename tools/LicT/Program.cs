@@ -310,13 +310,13 @@ var licenseAll = IssueLicense(new LicensePayload
         InstallationId = "dev-harness-1",
         LicenseId = "LIC-HARNESS-1",
         Verdict = "MISMATCH-CONFIRMED",
-        ReasonCategory = "fingerprint",
+        ReasonClass = "fingerprint",
         Seq = 1,
         IssuedAtUtc = DateTime.UtcNow
     }, vendor);
     var accepted = store.Accept(Envelope(mismatchJson), "dev-harness-1", "LIC-HARNESS-1");
     Check("leg5 signed mismatch verdict accepted", accepted is not null);
-    service.ApplyVerdictOverlay(accepted!.ReasonCategory);
+    service.ApplyVerdictOverlay(accepted!.ReasonClass);
     Check("leg5 confirmed mismatch forces demo over a valid license",
         service.IsDemoMode && !service.CanWrite);
 
@@ -788,13 +788,13 @@ sealed class HarnessLog : ILogServ
     public string LogFilePath => Path.Combine(Path.GetTempPath(), "lic-harness.log");
     public string ErrorsLogFilePath => Path.Combine(Path.GetTempPath(), "lic-harness-errors.log");
     public string LogDirectory => Path.GetTempPath();
-    public void LogInfo(string category, string message) { }
-    public void LogWarning(string category, string message) { }
-    public void LogError(string category, string message, Exception? ex = null) { }
-    public void LogError(string category, string code, string message, Exception? ex = null) { }
-    public void LogDebug(string category, string message) { }
+    public void LogInfo(string class, string message) { }
+    public void LogWarning(string class, string message) { }
+    public void LogError(string class, string message, Exception? ex = null) { }
+    public void LogError(string class, string code, string message, Exception? ex = null) { }
+    public void LogDebug(string class, string message) { }
     public void LogLifecycle(string eventName, string message = "") { }
-    public void LogOperation(string category, string action, string message) { }
+    public void LogOperation(string class, string action, string message) { }
     public void LogAuthAttempt(string username, bool success, string? reason = null) { }
     public void LogFileAccess(string filePath, string purpose, bool success = true, string? reason = null) { }
     public void LogSecurity(string eventType, string message, string? username = null) { }

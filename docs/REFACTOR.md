@@ -121,7 +121,7 @@ Each business module should have explicit domain concepts, application use cases
 
 - Platform: company, tenant/company context, users, roles, permissions, audit, settings, localization, licensing.
 - Accounting: chart of accounts, fiscal calendars, journals, posting, receivables, payables, tax, bank reconciliation, budgets, closing and reversals.
-- Inventory: item master, categories, units, warehouses, stock ledger, valuation, batches/serials, transfers, counts and adjustments.
+- Inventory: item master, classes, units, warehouses, stock ledger, valuation, batches/serials, transfers, counts and adjustments.
 - Sales: quotations, orders, delivery, invoices, returns, customer balances and pricing.
 - Purchasing: requisitions, purchase orders, receipts, supplier invoices, returns and supplier balances.
 - Treasury: cash/bank accounts, receipts, payments, cheques and reconciliation.
@@ -296,7 +296,7 @@ The source-level inventory is maintained in [RIBBON_COMPLETION_INVENTORY.md](RIB
 ### 13.2 Migration waves
 
 1. Platform shell, company, users, roles, permissions, settings, backup and restore.
-2. Inventory cards and operations: materials/items, categories, warehouses, barcode, transfers, counts, adjustments, batches and serials.
+2. Inventory cards and operations: materials/items, classes, warehouses, barcode, transfers, counts, adjustments, batches and serials.
 3. Sales and purchasing documents: quotations, orders, invoices, returns and delivery/receipt flows.
 4. Accounting and treasury: chart of accounts, journals, vouchers, receipts, payments, cash, banks and reconciliation.
 5. Manufacturing, HR, CRM, projects and quality.

@@ -79,7 +79,7 @@ public sealed class CommService
         if (policy.ProductScope == CommProductScopes.Material && policy.MaterialId is null)
             throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Policy '{policy.Name}' is scoped to a material but names none.", policy.Name);
         if (policy.ProductScope == CommProductScopes.Group && string.IsNullOrWhiteSpace(policy.MaterialGroupCode))
-            throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Policy '{policy.Name}' is scoped to a material group but names none.", policy.Name);
+            throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Policy '{policy.Name}' is scoped to a items group but names none.", policy.Name);
         if (!CommCustomerScopes.AllScopes.Contains(policy.CustomerScope))
             throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Unknown customer scope '{policy.CustomerScope}'.", policy.CustomerScope);
         if (policy.CustomerScope == CommCustomerScopes.SpecificParty && policy.PartyId is null)

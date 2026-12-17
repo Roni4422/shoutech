@@ -34,9 +34,9 @@ The first centralization pass has been committed directly to `main`:
 - `InvRepo.cs`: inline creation of `document_reversals` removed; now validates its presence.
 - `RecycleBinSvc.cs`: inline creation of `deletion_audit_log` removed; table presence is validated before audit operations. Provider-specific audit-trigger installation remains in the service and is a separate schema-ownership follow-up.
 - `Accounting.cs`: inline account-table DDL and its runtime column bootstrap removed.
-- `Inventory.cs`: inline DDL for materials, child tables, material groups, group sequences, and warehouses removed. The old warehouse compatibility path that could drop a legacy `warehouses` table was removed to avoid data loss. The service now validates required tables.
+- `Inventory.cs`: inline DDL for materials, child tables, items groups, group sequences, and warehouses removed. The old warehouse compatibility path that could drop a legacy `warehouses` table was removed to avoid data loss. The service now validates required tables.
 - `Data.cs`: inline core-table bootstrap and development-only table-drop reset removed; permission-table creation and runtime permission-column additions were moved to DBA migrations.
-- Added provider-specific migrations for commercial documents/reversals, audit storage, accounts, inventory, groups/warehouses, and the missing SQLite category/brand tables. SQLite migrations now support the explicit `-- @if-column-missing table.column` directive for safe conditional column additions to existing databases.
+- Added provider-specific migrations for commercial documents/reversals, audit storage, accounts, inventory, groups/warehouses, and the missing SQLite class/brand tables. SQLite migrations now support the explicit `-- @if-column-missing table.column` directive for safe conditional column additions to existing databases.
 
 This is a significant first pass, not a claim that the entire repository has been audited and validated end-to-end. The PostgreSQL migration numbering/content issue documented below remains unresolved. GitHub Actions builds triggered during this pass initially reported compile errors; fixes were committed, and the latest CI run must complete before treating the code as build-verified. Fresh SQLite/PostgreSQL migration execution and representative existing-database upgrade tests are still required.
 

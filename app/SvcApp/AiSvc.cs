@@ -34,7 +34,7 @@ public static class AiSvc
     {
         Unknown, Cash, Receivables, Payables, Sales, Purchases,
         LowStock, Overdue, TopCustomers, Dashboard,
-        Categorize, Reconcile, DraftInvoice, DraftBill
+        Classify, Reconcile, DraftInvoice, DraftBill
     }
 
     public sealed record Proposal(string Kind, string Title, string Details, string SourceRef);
@@ -56,7 +56,7 @@ public static class AiSvc
 
     private static readonly (Intent Intent, string[] Keys)[] Rules =
     {
-        (Intent.Categorize, new[] { "categor", "classify", "catégor", "sınıflandır" }),
+        (Intent.Classify, new[] { "categor", "classify", "catégor", "sınıflandır" }),
         (Intent.Reconcile, new[] { "reconcil", "rapproch", "mutabakat" }),
         // Bill before invoice: "create purchase invoice" and the Arabic
         // purchase-invoice phrase contain the generic invoice words.
@@ -226,8 +226,8 @@ public static class AiSvc
             "Ai.Answer.ThisMonth", "this month");
     }
 
-    /// <summary>Subject of a categorize request: quoted text wins,
-    /// otherwise the words after the categorize keyword/colon.</summary>
+    /// <summary>Subject of a classify request: quoted text wins,
+    /// otherwise the words after the classify keyword/colon.</summary>
     public static string ExtractSubject(string question)
     {
         var text = (question ?? string.Empty).Trim();
@@ -235,7 +235,7 @@ public static class AiSvc
         if (quoted.Success) return quoted.Groups[1].Value.Trim();
         var colon = text.IndexOf(':');
         if (colon >= 0 && colon + 1 < text.Length) return text[(colon + 1)..].Trim();
-        foreach (var word in new[] { "categorize", "categorise", "classify", "catégoriser", "sınıflandır" })
+        foreach (var word in new[] { "classify", "categorise", "catégoriser", "sınıflandır" })
         {
             var index = text.IndexOf(word, StringComparison.OrdinalIgnoreCase);
             if (index >= 0)
@@ -378,7 +378,7 @@ public static class AiSvc
                     overdue.Take(8).Select(x => (x.Name, x.Amount)).ToList());
                 break;
             }
-            case Intent.Categorize:
+            case Intent.Classify:
             {
                 var subject = ExtractSubject(question);
                 var match = AccRepo.MatchAccount(subject);
@@ -391,8 +391,8 @@ public static class AiSvc
                 answer = new Answer(intent, new[] { details }, "AccRepo.MatchAccount",
                     match.Account is null
                         ? null
-                        : new Proposal("categorize",
-                            T("Ai.Answer.CategorizeProposal", "Categorize proposal"),
+                        : new Proposal("classify",
+                            T("Ai.Answer.ClassifyProposal", "Classify proposal"),
                             details, "chart_of_accounts"),
                     Array.Empty<(string, decimal)>());
                 break;
@@ -475,7 +475,7 @@ public static class AiSvc
             default:
                 answer = new Answer(intent,
                     new[] { T("Ai.Answer.Help",
-                        "Ask about: cash, receivables, payables, sales, purchases, low stock, overdue, top customers, dashboard/analysis, categorize <text>, reconcile, invoice for <amount>, bill from <amount>.") },
+                        "Ask about: cash, receivables, payables, sales, purchases, low stock, overdue, top customers, dashboard/analysis, classify <text>, reconcile, invoice for <amount>, bill from <amount>.") },
                     "help", null,
                     Array.Empty<(string, decimal)>());
                 break;

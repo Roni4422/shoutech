@@ -663,20 +663,20 @@ public sealed class RcptDes
 }
 
 /// <summary>One variable in the receipt variables tree.</summary>
-public sealed record RcptVar(string Category, string Key)
+public sealed record RcptVar(string Class, string Key)
 {
     public string LangKey => "PrnDes.Var" + Key;
 }
 
 /// <summary>
 /// The receipt variable catalog shown in the designer's variables
-/// tree (system / user / company / invoice categories). Every key
+/// tree (system / user / company / invoice classes). Every key
 /// here resolves to a real value in InvPrn's receipt context —
 /// a variable that cannot resolve is not listed.
 /// </summary>
 public static class RcptVars
 {
-    public static IReadOnlyList<string> Categories { get; } =
+    public static IReadOnlyList<string> Classes { get; } =
         new[] { "System", "User", "Company", "Invoice" };
 
     public static IReadOnlyList<RcptVar> All { get; } = new[]

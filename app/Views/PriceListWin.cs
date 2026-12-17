@@ -412,7 +412,7 @@ public sealed class PriceListWin : RptBase
         {
             new("", T("Reports.Filter.All"))
         };
-        choices.AddRange(MatRepo.LoadGroups()
+        choices.AddRange(MatRepo.LoadItemsGroups()
             .Where(group => !group.IsDeleted)
             .Select(group => new KeyValuePair<string, string>(
                 group.Code,

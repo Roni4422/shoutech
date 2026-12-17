@@ -30,7 +30,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Search: material/category choice plus the directory search. -->
+        <!-- Search: material/class choice plus the directory search. -->
         <Border Grid.Row="0"
                 Padding="8,7"
                 Background="{DynamicResource SurfaceBrush}"
@@ -52,10 +52,10 @@
                                  VerticalAlignment="Center"
                                  Margin="0,0,8,0"
                                  Checked="SearchKind_Checked"/>
-                    <RadioButton x:Name="RbSearchCategory"
+                    <RadioButton x:Name="RbSearchClass"
                                  GroupName="MatDirSearchKind"
-                                 Content="Category"
-                                 loc:LocProps.Key="Inventory.MaterialTreeTexts.SearchCategory"
+                                 Content="Class"
+                                 loc:LocProps.Key="Inventory.MaterialTreeTexts.SearchClass"
                                  VerticalAlignment="Center"
                                  Checked="SearchKind_Checked"/>
                 </StackPanel>
@@ -77,7 +77,7 @@
             </Grid>
         </Border>
 
-        <!-- Materials directory: search and tree only. Category and
+        <!-- Materials directory: search and tree only. Class and
              material cards are separate windows opened from a node. -->
         <Grid Grid.Row="1" Margin="8">
 
@@ -166,10 +166,10 @@
                                           loc:LocProps.Key="Inventory.MaterialTreeTexts.OpenCard"
                                           Click="Open_Click"
                                           InputGestureText="Enter"/>
-                                <MenuItem x:Name="CtxNewCategory"
-                                          Header="New category"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewCategory"
-                                          Click="NewCategory_Click"/>
+                                <MenuItem x:Name="CtxNewClass"
+                                          Header="New class"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewClass"
+                                          Click="NewClass_Click"/>
                                 <MenuItem x:Name="CtxNewMaterial"
                                           Header="New material"
                                           loc:LocProps.Key="Inventory.MaterialTreeTexts.NewMaterial"
@@ -179,10 +179,10 @@
                                           loc:LocProps.Key="Buttons.Edit"
                                           Click="Edit_Click"/>
                                 <Separator/>
-                                <MenuItem x:Name="CtxDeleteCategory"
-                                          Header="Delete category"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteCategory"
-                                          Click="DeleteCategory_Click"/>
+                                <MenuItem x:Name="CtxDeleteClass"
+                                          Header="Delete class"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteClass"
+                                          Click="DeleteClass_Click"/>
                                 <MenuItem x:Name="CtxDeleteMaterial"
                                           Header="Delete material"
                                           loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteMaterial"

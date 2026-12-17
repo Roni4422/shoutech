@@ -42,7 +42,7 @@ second mechanism.
   `next = MAX(stored + 1, existing-documents MAX + 1)` — atomic,
   monotonic, self-seeding from history. Format `PREFIX-YEAR-D4`
   (SAL-2026-0001). CRM quotations share the QUO series the same way.
-- **Material group card_no**: `material_group_sequences`, same pattern.
+- **Items group card_no**: `material_group_sequences`, same pattern.
 
 ### Broken or missing
 | Family | Today | Defect |
@@ -147,7 +147,7 @@ Documents: SAL SRT POS PUR PRT ENT EXT TRN OPN CNT QUO (existing) +
 chain SO PO RFQ SQ DLV RCV RCR (SAL/PUR unified). Journals: JV RCV PAY.
 POS sessions: SES. Manufacturing: MFG (integer). Materials: MAT per
 group prefix. Warehouses: WH (integer code). Parties: CUS / SUP
-(pre-fill). Employees: EMP (pre-fill). Material groups: existing
+(pre-fill). Employees: EMP (pre-fill). Items groups: existing
 `material_group_sequences` (already compliant; left as-is).
 
 ### 3.6 Errors

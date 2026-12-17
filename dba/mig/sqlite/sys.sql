@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
     checksum TEXT NOT NULL,
     applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
--- @shoutech-migration 001_sqlite_core.sql 1FA77C8F0D6B9D437BFAF9DA2029F334957F313D34CC2E7CD3944B6088093E18 55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659 55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659 13D2F8309DA331D0219E02E705C0C0471F9CF6415F43F05546A6B3DD83F39C17 A96DAE29790EE76EBA89E96144C8B34C390A9305C00199B4D914E441CBD038B9 55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659
+-- @shoutech-migration 001_sqlite_core.sql 635E008621283E9FFAED0ACD5301EE939862D05DEA9B2D5C88D26092D6C3FBF9 27237B5B34A6EA0D3A18482423329B401395707846DAA4BD008FF97593E5F6E8 27237B5B34A6EA0D3A18482423329B401395707846DAA4BD008FF97593E5F6E8 27237B5B34A6EA0D3A18482423329B401395707846DAA4BD008FF97593E5F6E8
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS companies (
@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS products (
     product_code TEXT NOT NULL,
     product_name_ar TEXT NOT NULL,
     product_name_en TEXT,
-    category_id INTEGER NOT NULL,
+    class_id INTEGER NOT NULL,
     primary_uom_id INTEGER NOT NULL,
     default_sale_price NUMERIC NOT NULL DEFAULT 0,
     default_purchase_price NUMERIC NOT NULL DEFAULT 0,
@@ -274,7 +274,7 @@ INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id
 FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1;
--- @shoutech-migration 004_permissions.sql 4E4E9487AFC9DDB7FBD6ED0D9F46D0ED16A2BC145E18B8F642B05E0D468E2C29 5C6F0777176ECF85C0D2D1CB0E0FFFCCCE1D430D315609667AE559850D5B2F29 5C6F0777176ECF85C0D2D1CB0E0FFFCCCE1D430D315609667AE559850D5B2F29 5C6F0777176ECF85C0D2D1CB0E0FFFCCCE1D430D315609667AE559850D5B2F29
+-- @shoutech-migration 004_permissions.sql 30C87EAAADBC30A91C78E07E791F2E7D184276FC28921C39EC505805CBDEDABE 33B147F06C266D2CF1C4B003DD7297B54E5880998868F7D954A577F0CDEF8D8F 33B147F06C266D2CF1C4B003DD7297B54E5880998868F7D954A577F0CDEF8D8F 33B147F06C266D2CF1C4B003DD7297B54E5880998868F7D954A577F0CDEF8D8F
 -- Enterprise permission catalog v4: tabbed, granular permissions + per-user overrides.
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS permission_groups (
@@ -381,14 +381,14 @@ INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,fea
 UPDATE permissions SET group_code='INVENTORY',feature_code='ITEM',operation_code='UPDATE',name_ar='الأصناف - تعديل',name_en='Item - Update',display_order=30,is_sensitive=0 WHERE permission_code='INV.ITEM.UPDATE';
 INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.ITEM.DELETE','Item - Delete','INVENTORY','ITEM','DELETE','الأصناف - حذف','Item - Delete','صلاحية تشغيلية ضمن قسم المخزون',31,1);
 UPDATE permissions SET group_code='INVENTORY',feature_code='ITEM',operation_code='DELETE',name_ar='الأصناف - حذف',name_en='Item - Delete',display_order=31,is_sensitive=1 WHERE permission_code='INV.ITEM.DELETE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.CATEGORY.VIEW','Category - View','INVENTORY','CATEGORY','VIEW','التصنيفات - عرض','Category - View','صلاحية تشغيلية ضمن قسم المخزون',32,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='CATEGORY',operation_code='VIEW',name_ar='التصنيفات - عرض',name_en='Category - View',display_order=32,is_sensitive=0 WHERE permission_code='INV.CATEGORY.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.CATEGORY.CREATE','Category - Create','INVENTORY','CATEGORY','CREATE','التصنيفات - إنشاء','Category - Create','صلاحية تشغيلية ضمن قسم المخزون',33,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='CATEGORY',operation_code='CREATE',name_ar='التصنيفات - إنشاء',name_en='Category - Create',display_order=33,is_sensitive=0 WHERE permission_code='INV.CATEGORY.CREATE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.CATEGORY.UPDATE','Category - Update','INVENTORY','CATEGORY','UPDATE','التصنيفات - تعديل','Category - Update','صلاحية تشغيلية ضمن قسم المخزون',34,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='CATEGORY',operation_code='UPDATE',name_ar='التصنيفات - تعديل',name_en='Category - Update',display_order=34,is_sensitive=0 WHERE permission_code='INV.CATEGORY.UPDATE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.CATEGORY.DELETE','Category - Delete','INVENTORY','CATEGORY','DELETE','التصنيفات - حذف','Category - Delete','صلاحية تشغيلية ضمن قسم المخزون',35,1);
-UPDATE permissions SET group_code='INVENTORY',feature_code='CATEGORY',operation_code='DELETE',name_ar='التصنيفات - حذف',name_en='Category - Delete',display_order=35,is_sensitive=1 WHERE permission_code='INV.CATEGORY.DELETE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.CLASS.VIEW','Class - View','INVENTORY','CLASS','VIEW','الأصناف - عرض','Class - View','صلاحية تشغيلية ضمن قسم المخزون',32,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='CLASS',operation_code='VIEW',name_ar='الأصناف - عرض',name_en='Class - View',display_order=32,is_sensitive=0 WHERE permission_code='INV.CLASS.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.CLASS.CREATE','Class - Create','INVENTORY','CLASS','CREATE','الأصناف - إنشاء','Class - Create','صلاحية تشغيلية ضمن قسم المخزون',33,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='CLASS',operation_code='CREATE',name_ar='الأصناف - إنشاء',name_en='Class - Create',display_order=33,is_sensitive=0 WHERE permission_code='INV.CLASS.CREATE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.CLASS.UPDATE','Class - Update','INVENTORY','CLASS','UPDATE','الأصناف - تعديل','Class - Update','صلاحية تشغيلية ضمن قسم المخزون',34,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='CLASS',operation_code='UPDATE',name_ar='الأصناف - تعديل',name_en='Class - Update',display_order=34,is_sensitive=0 WHERE permission_code='INV.CLASS.UPDATE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.CLASS.DELETE','Class - Delete','INVENTORY','CLASS','DELETE','الأصناف - حذف','Class - Delete','صلاحية تشغيلية ضمن قسم المخزون',35,1);
+UPDATE permissions SET group_code='INVENTORY',feature_code='CLASS',operation_code='DELETE',name_ar='الأصناف - حذف',name_en='Class - Delete',display_order=35,is_sensitive=1 WHERE permission_code='INV.CLASS.DELETE';
 INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.WAREHOUSE.VIEW','Warehouse - View','INVENTORY','WAREHOUSE','VIEW','المستودعات - عرض','Warehouse - View','صلاحية تشغيلية ضمن قسم المخزون',36,0);
 UPDATE permissions SET group_code='INVENTORY',feature_code='WAREHOUSE',operation_code='VIEW',name_ar='المستودعات - عرض',name_en='Warehouse - View',display_order=36,is_sensitive=0 WHERE permission_code='INV.WAREHOUSE.VIEW';
 INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.WAREHOUSE.CREATE','Warehouse - Create','INVENTORY','WAREHOUSE','CREATE','المستودعات - إنشاء','Warehouse - Create','صلاحية تشغيلية ضمن قسم المخزون',37,0);
@@ -2191,7 +2191,7 @@ WHERE NOT EXISTS (SELECT 1 FROM permission_templates WHERE company_id IS NULL AN
 INSERT OR IGNORE INTO permission_template_grants (template_id, permission_id)
 SELECT t.template_id, p.permission_id FROM permission_templates t CROSS JOIN permissions p
 WHERE t.company_id IS NULL AND t.template_code = 'SYS_ACCOUNTANT' AND p.is_active = 1 AND (p.group_code IN ('ACCOUNTING','VOUCHERS','BANKING') OR p.permission_code IN ('REPORT.VIEW','REPORT.PRINT','REPORT.EXPORT'));
--- @shoutech-migration 140_migration_variant_convergence.sql 32144995FE19AFF757D726139DC7B2871D344D0469A5B844E5787C6284128E38 40828A0F97CC3FF72805332099A148FA5823BBE3DC8BE8AFE0ACD0E3925C4E32 40828A0F97CC3FF72805332099A148FA5823BBE3DC8BE8AFE0ACD0E3925C4E32 DEF64DBD0EDEB63CF8CE767B96B4D6CCF1F9E36F624347F0B438F1B6C9A7D9EC FF6B598B5838EA066AB01FE8DFB5F44ABEC41649295059149E087713298988C5 FF6B598B5838EA066AB01FE8DFB5F44ABEC41649295059149E087713298988C5 40828A0F97CC3FF72805332099A148FA5823BBE3DC8BE8AFE0ACD0E3925C4E32
+-- @shoutech-migration 140_migration_variant_convergence.sql 32144995FE19AFF757D726139DC7B2871D344D0469A5B844E5787C6284128E38 40828A0F97CC3FF72805332099A148FA5823BBE3DC8BE8AFE0ACD0E3925C4E32 40828A0F97CC3FF72805332099A148FA5823BBE3DC8BE8AFE0ACD0E3925C4E32 40828A0F97CC3FF72805332099A148FA5823BBE3DC8BE8AFE0ACD0E3925C4E32
 -- 140 - Converge databases that applied earlier shipped migration variants.
 -- Earlier variants of 001/013 created language-split name columns, and
 -- earlier variants of 076/082/085/086/128 lacked objects the canonical
@@ -2292,7 +2292,7 @@ DROP INDEX IF EXISTS ux_journal_entries_company_document_number;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_journal_entries_company_period_document_number
     ON journal_entries(company_id, fiscal_period_id, document_number)
     WHERE document_number IS NOT NULL AND length(trim(document_number)) > 0;
--- @shoutech-migration 144_company_options.sql DBEEFFE38E7F873A67ED3DEE8FC621AB7B41E40C26F14C751E2FC1B414D032C5 1EFFACBB8C336B69A019D11F3166245A31E05F341A17992B65505C0074ED9A88 1EFFACBB8C336B69A019D11F3166245A31E05F341A17992B65505C0074ED9A88 1EFFACBB8C336B69A019D11F3166245A31E05F341A17992B65505C0074ED9A88
+-- @shoutech-migration 144_company_options.sql 19C485D2F0FA8059C9ABB6593AB43F70C73D70F00228BED3421E2FC15205A69A 6BE24C05340F6F1145D8ED298E5B6F3ACC4ECF7F6D147D4AD08BCDC005F27438 6BE24C05340F6F1145D8ED298E5B6F3ACC4ECF7F6D147D4AD08BCDC005F27438 6BE24C05340F6F1145D8ED298E5B6F3ACC4ECF7F6D147D4AD08BCDC005F27438
 -- 144 - Company file options (SQLite): Al-Ameen file-manager
 -- options governed from OptWin (docs/ALAMEEN_OPTIONS_STUDY.md).
 -- One row per company; absence of a row means the defaults.
@@ -2303,7 +2303,7 @@ CREATE TABLE IF NOT EXISTS company_options (
     ops_lock_enforce_manager INTEGER NOT NULL DEFAULT 1,
     require_warehouse_per_line INTEGER NOT NULL DEFAULT 0,
     require_expiry_per_line INTEGER NOT NULL DEFAULT 0,
-    require_category_per_line INTEGER NOT NULL DEFAULT 0,
+    require_class_per_line INTEGER NOT NULL DEFAULT 0,
     require_cost_center_per_line INTEGER NOT NULL DEFAULT 0,
     allow_duplicate_material_name INTEGER NOT NULL DEFAULT 1,
     expiry_fifo INTEGER NOT NULL DEFAULT 0,

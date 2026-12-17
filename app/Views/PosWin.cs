@@ -1066,9 +1066,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void ClassCardCmd()
     {
-        // Class (category) card, modal and owned by the till so
+        // Class (class) card, modal and owned by the till so
         // standalone confinement is inherited.
-        new CatWin { Owner = this }.ShowDialog();
+        new ClsWin { Owner = this }.ShowDialog();
         _scan.Focus();
     }
 

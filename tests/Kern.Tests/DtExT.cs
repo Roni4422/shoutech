@@ -84,24 +84,24 @@ public class DataExchangeStep10Tests : IDisposable
         using var db = await MigratedDbAsync();
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
-        var columns = db.Columns("product_categories");
+        var columns = db.Columns("material_classes");
         Assert.Contains("name", columns);
-        Assert.DoesNotContain("category_name_ar", columns);
-        Assert.DoesNotContain("category_name_en", columns);
+        Assert.DoesNotContain("class_name_ar", columns);
+        Assert.DoesNotContain("class_name_en", columns);
 
-        db.Exec($"INSERT INTO product_categories (category_id, company_id, category_code, name, category_level, is_active, is_deleted, created_at) VALUES ('CAT-1', '{CompanyGuid}', 'CAT-01', 'Fasteners', 1, 1, 0, '2026-01-01T00:00:00')");
+        db.Exec($"INSERT INTO material_classes (class_id, company_id, class_code, name, class_level, is_active, is_deleted, created_at) VALUES ('CAT-1', '{CompanyGuid}', 'CAT-01', 'Fasteners', 1, 1, 0, '2026-01-01T00:00:00')");
         AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
         AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
 
-        var option = new DataExportOption("ProductClasses", "Product classes", "product_categories");
+        var option = new DataExportOption("ProductClasses", "Product classes", "material_classes");
         var model = await DataExportSvc.BuildExportModelAsync(
             option, CompanyCode, "Step10 Co", "admin");
 
         var nameColumn = Assert.Single(model.Columns, column =>
             column.HeaderTextKey.Equals("name", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(model.Columns, column =>
-            column.HeaderTextKey.Equals("category_name_ar", StringComparison.OrdinalIgnoreCase) ||
-            column.HeaderTextKey.Equals("category_name_en", StringComparison.OrdinalIgnoreCase));
+            column.HeaderTextKey.Equals("class_name_ar", StringComparison.OrdinalIgnoreCase) ||
+            column.HeaderTextKey.Equals("class_name_en", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("Fasteners", model.Rows.Single()[nameColumn.Key]?.ToString());
     }
 
@@ -205,7 +205,7 @@ public class DataExchangeStep10Tests : IDisposable
         var xlsx = WriteWorkbook(db.Root,
             [
                 "Name", "Item No", "Internal ID", "Group Code", "Item Type",
-                "Category", "Brand", "Model", "Color", "Size Spec",
+                "Class", "Brand", "Model", "Color", "Size Spec",
                 "Manufacturer", "Origin Country", "Source", "Alt Code", "Gtin",
                 "Supplier Code", "Abc Class", "Status", "Is Stocked", "Is Purchased"
             ],
@@ -231,7 +231,7 @@ public class DataExchangeStep10Tests : IDisposable
             Assert.Equal("Updated Widget", db.Scalar("SELECT name FROM materials WHERE material_id = 1"));
             Assert.Equal("GRP-01", db.Scalar("SELECT group_code FROM materials WHERE material_id = 1"));
             Assert.Equal("Stock", db.Scalar("SELECT item_type FROM materials WHERE material_id = 1"));
-            Assert.Equal("CAT-01", db.Scalar("SELECT category FROM materials WHERE material_id = 1"));
+            Assert.Equal("CAT-01", db.Scalar("SELECT class FROM materials WHERE material_id = 1"));
             Assert.Equal("Brand A", db.Scalar("SELECT brand FROM materials WHERE material_id = 1"));
             Assert.Equal("Model X", db.Scalar("SELECT model FROM materials WHERE material_id = 1"));
             Assert.Equal("Blue", db.Scalar("SELECT color FROM materials WHERE material_id = 1"));

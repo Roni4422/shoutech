@@ -388,6 +388,7 @@ public sealed class SalesPriceResolver
                 INNER JOIN material_groups g
                     ON g.company_id = r.company_id
                    AND g.group_id = r.group_id
+                   AND g.kind = 'itemsGroup'
                    AND COALESCE(g.is_deleted, 0) = 0
                    AND g.status = 'Active'
                 INNER JOIN material_group_items gi

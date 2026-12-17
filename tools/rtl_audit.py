@@ -160,7 +160,7 @@ REQUIRED_STYLES = {
 # Window-local styles for these targets must either inherit a
 # central style (BasedOn) or carry alignment coverage themselves;
 # a bare local style silently drops the central alignment contract
-# (the MatCard CheckBox / CatWin TreeViewItem defect class).
+# (the MatCard CheckBox / ClsWin TreeViewItem defect class).
 TEXT_STYLE_TARGETS = {
     "TextBlock", "Label", "TextBox", "PasswordBox", "ComboBox",
     "DatePicker", "CheckBox", "RadioButton", "ListBoxItem",
@@ -554,7 +554,7 @@ def classify_pin(path, lines, i, line):
     window = "\n".join(lines[max(0, i - 8): i + 1])
     # A base setter is direction-aware only when its own style block
     # immediately carries FlowDirection data triggers that remap the
-    # same alignment for RightToLeft (CatWin field/search styles,
+    # same alignment for RightToLeft (ClsWin field/search styles,
     # MatCard footer actions). Look forward within the block, not
     # across the file, so an unrelated trigger cannot sanction a pin.
     block = "\n".join(lines[i: i + 24])

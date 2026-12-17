@@ -111,7 +111,7 @@ kind). Counts before: 33 REPORTS-CENTRALLY, 29 SILENT-CATCH,
 | Services/Online.cs | REPORTS-CENTRALLY | 17 | 2 | 17 | ALL REPORT |
 | Services/PdfWrt.cs | NO-HANDLING | 0 | 0 | 0 | ALL REPORT |
 | Services/Permissions.cs | NO-HANDLING | 0 | 0 | 0 | ALL REPORT |
-| Services/ProductCategoryRepo.cs | SILENT-CATCH | 4 | 2 | 4 | ALL REPORT |
+| Services/MaterialClassRepo.cs | SILENT-CATCH | 4 | 2 | 4 | ALL REPORT |
 | Services/RecycleBinSvc.cs | REPORTS-CENTRALLY | 3 | 3 | 3 | ALL REPORT |
 | Services/RibbonReportRouter.cs | NO-HANDLING | 0 | 0 | 0 | ALL REPORT |
 | Services/RptNav.cs | SILENT-CATCH | 1 | 1 | 1 | ALL REPORT |
@@ -146,7 +146,7 @@ kind). Counts before: 33 REPORTS-CENTRALLY, 29 SILENT-CATCH,
 | Views/BkpWin.xaml.cs | REPORTS-CENTRALLY | 27 | 11 | 27 | ALL REPORT |
 | Views/BnkCard.cs | REPORTS-CENTRALLY | 0 | 0 | 0 | ALL REPORT |
 | Views/CashDrawer.cs | NO-HANDLING | 0 | 0 | 0 | ALL REPORT |
-| Views/CatWin.xaml.cs | SILENT-CATCH | 30 | 15 | 30 | ALL REPORT |
+| Views/ClsWin.xaml.cs | SILENT-CATCH | 30 | 15 | 30 | ALL REPORT |
 | Views/CcCard.cs | REPORTS-CENTRALLY | 0 | 0 | 0 | ALL REPORT |
 | Views/ChqWin.cs | REPORTS-CENTRALLY | 0 | 0 | 0 | ALL REPORT |
 | Views/CoaWin.xaml.cs | MESSAGEBOX-ONLY | 7 | 0 | 7 | ALL REPORT |

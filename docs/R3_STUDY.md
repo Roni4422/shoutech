@@ -15,7 +15,7 @@ stated where it matters.
 | Concept | ERPNext | Odoo | Al-Ameen (classic) | Phenix v10 |
 |---|---|---|---|---|
 | Material profits | Item-wise Profitability / Gross Profit report (per item, invoice-level margin) | Product margin on sales analysis (pivot) | Material profits report per material/group | Material profitability in inventory reports |
-| Material GROUP movement | Stock Ledger grouped by item group (custom report / query) | Stock moves by product category (pivot grouping) | Group movement report (حركة مجموعة) is a named inventory report | Group movement among warehouse reports |
+| Material GROUP movement | Stock Ledger grouped by item group (custom report / query) | Stock moves by product class (pivot grouping) | Group movement report (حركة مجموعة) is a named inventory report | Group movement among warehouse reports |
 | Sales report | Sales Register (document register with totals) + Sales Analytics | Sales Analysis pivot | Sales register + sales reports family | Sales reports family incl. register |
 | Daily report | Daily summary via journal/GL views | Daily journal reports | Daily report (التقرير اليومي) = the day's journal | Daily movement/journal reports |
 | Receivables aging | Accounts Receivable summary (aging buckets) | Aged Receivable report | Customer aging (أعمار الذمم) | Customer aging report |

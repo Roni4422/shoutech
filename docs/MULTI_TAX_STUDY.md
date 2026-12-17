@@ -53,13 +53,13 @@ separately reported regimes.
 
 | Aspect | Al-Ameen V10 | Phenix v10 | ERPNext | Odoo | ShouTech today |
 |---|---|---|---|---|---|
-| Regime model | Tax definitions with accounts (help text evidences tax setup; multi-regime detail unverified) | Tax field on invoice header with lookup (evidenced by Man's header spec); program model unverified | Tax templates + tax categories select account/rate sets per transaction; TDS categories separate | Taxes with tax groups; fiscal positions remap taxes/accounts per partner/region | One settings row + flat codes |
+| Regime model | Tax definitions with accounts (help text evidences tax setup; multi-regime detail unverified) | Tax field on invoice header with lookup (evidenced by Man's header spec); program model unverified | Tax templates + tax classes select account/rate sets per transaction; TDS classes separate | Taxes with tax groups; fiscal positions remap taxes/accounts per partner/region | One settings row + flat codes |
 | Multiple levies on one document | unverified | unverified | Template rows stack multiple taxes with row-wise bases | Multiple taxes per line, group subtotals, price-included flags | One code per line; withholding as special case |
 | Compounding | unverified | unverified | "On previous row amount/total" bases | Included-in-price + tax groups order | is_compound flag on rules, no cross-regime order |
 | Accounts | per-tax accounts (unverified detail) | unverified | per-template-row account heads | per-tax repartition accounts | per-rule output/input accounts |
-| Reporting | tax reports by code (unverified detail) | unverified | tax register / TDS reports per category | tax report by tax/group | register by code, no program breakdown |
+| Reporting | tax reports by code (unverified detail) | unverified | tax register / TDS reports per class | tax report by tax/group | register by code, no program breakdown |
 
-Adopted pattern (power + ease): ERPNext's category/template separation and
+Adopted pattern (power + ease): ERPNext's class/template separation and
 Odoo's named tax groups converge on the same shape — a named regime grouping
 codes with its own accounts and order. ShouTech adopts that shape in its own
 form: **tax programs** as first-class definitions over the existing rules
@@ -117,7 +117,7 @@ posting refuses them until reviewed (existing safeguard). Coverage:
 
 | Country | Pack | Standard rate | Reduced/other | Source status |
 |---|---|---|---|---|
-| Saudi Arabia | VAT | 15% | zero/exempt categories | ZATCA (existing) |
+| Saudi Arabia | VAT | 15% | zero/exempt classes | ZATCA (existing) |
 | Egypt | VAT + schedule | 14% | 5% machinery | ETA law 67/2016 (existing) |
 | Jordan | General sales tax | 16% | schedules 10/5/4/2/1 | ISTD (existing) |
 | UAE | VAT | 5% | zero/exempt | MoF (existing) |

@@ -79,7 +79,7 @@
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate>
                         <StackPanel Margin="0,0,0,12">
-                            <TextBlock Text="{Binding Category}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,2"/>
+                            <TextBlock Text="{Binding Class}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,2"/>
                             <!-- One stacked paragraph, no fixed
                                  LineHeight: Arabic glyphs outgrow
                                  21px at 14px and lines collided. -->

@@ -263,9 +263,9 @@ public sealed class MatComboOption
     public override string ToString() => Display;
 }
 
-public sealed class MatCategoryOption
+public sealed class MatClassOption
 {
-    public MatCategoryOption(string key, string display, string code = "", string name = "", string nameEn = "")
+    public MatClassOption(string key, string display, string code = "", string name = "", string nameEn = "")
     {
         Key = key;
         Display = display;
@@ -294,7 +294,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private readonly ObservableCollection<MatUnitRow> _units = new();
     private readonly ObservableCollection<MatAttrRow> _attrs = new();
     private List<MatRepo.MatRec> _cache = new();
-    private List<MatCategoryOption> _categoryOptions = new();
+    private List<MatClassOption> _classOptions = new();
     private List<MatComboOption> _groupOptions = new();
     private HashSet<string> _activeGroupCodes = new(StringComparer.OrdinalIgnoreCase);
     private string? _selectedGroupCode;
@@ -628,7 +628,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
 
         RefreshComboDisplays();
-        InitCategories(GetComboKey(CmbCategory));
+        InitClasses(GetComboKey(CmbClass));
     }
 
     private void UpdateNavigationArrows()
@@ -710,7 +710,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         InitGroups();
         InitWarehouses();
         RefreshComboDisplays();
-        InitCategories();
+        InitClasses();
         InitUnitSuggestions();
     }
 
@@ -869,33 +869,33 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         return null;
     }
 
-    private void InitCategories(string? preferredValue = null)
+    private void InitClasses(string? preferredValue = null)
 	{
-		preferredValue ??= GetComboKey(CmbCategory);
+		preferredValue ??= GetComboKey(CmbClass);
 
-		// Owner semantics (2026-11-17): the Category combo lists the
-		// categories managed through the Category Card window (CatWin). The
-		// trace showed CatWin's cards live in material_groups — the
-		// product_categories table behind the old source is orphaned (its
+		// Owner semantics (2026-11-17): the Class combo lists the
+		// classes managed through the Class Card window (ClsWin). The
+		// trace showed ClsWin's cards live in material_groups — the
+		// material_classes table behind the old source is orphaned (its
 		// repository has no callers and no window populates it), so the combo
-		// now reads the SAME MatRepo.LoadGroups() source CatWin manages,
-		// presented in CatWin's tree order (parents before their children).
-		// The selection still persists to materials.category, and the
+		// now reads the SAME MatRepo.LoadClasses() source ClsWin manages,
+		// presented in ClsWin's tree order (parents before their children).
+		// The selection still persists to materials.class_code, and the
 		// stored-value fallback below keeps a legacy value (e.g. an old
-		// product_categories id) displayed instead of silently cleared.
+		// material_classes id) displayed instead of silently cleared.
 		List<MatRepo.MatGroupRec> cards = new();
 		try
 		{
-			cards = MatRepo.LoadGroups() ?? new();
+			cards = MatRepo.LoadClasses() ?? new();
 		}
 		catch (Exception ex)
 		{
-			AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitCategories");
+			AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitClasses");
 			cards = new();
 		}
 
 		var isArabic = string.Equals(App.CurrentLanguageCode?.Trim(), "ar", StringComparison.OrdinalIgnoreCase);
-		_categoryOptions = OrderCardsAsTree(cards)
+		_classOptions = OrderCardsAsTree(cards)
 			.Where(card => !string.IsNullOrWhiteSpace(card.Code))
 			.Select(card =>
 			{
@@ -905,25 +905,25 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 				var display = string.IsNullOrWhiteSpace(name)
 					? card.Code
 					: $"{card.Code} - {name}";
-				return new MatCategoryOption(card.Code, display, card.Code, card.Name, card.NameEn);
+				return new MatClassOption(card.Code, display, card.Code, card.Name, card.NameEn);
 			})
 			.ToList();
 
-		if (!string.IsNullOrWhiteSpace(preferredValue) && !_categoryOptions.Any(option =>
+		if (!string.IsNullOrWhiteSpace(preferredValue) && !_classOptions.Any(option =>
 				string.Equals(option.Key, preferredValue, StringComparison.OrdinalIgnoreCase)
 				|| string.Equals(option.Code, preferredValue, StringComparison.OrdinalIgnoreCase)
 				|| string.Equals(option.Name, preferredValue, StringComparison.OrdinalIgnoreCase)
 				|| string.Equals(option.NameEn, preferredValue, StringComparison.OrdinalIgnoreCase)))
 		{
-			_categoryOptions.Add(new MatCategoryOption(preferredValue, preferredValue));
+			_classOptions.Add(new MatClassOption(preferredValue, preferredValue));
 		}
 
-		CmbCategory.ItemsSource = _categoryOptions;
-		SetCategory(preferredValue);
+		CmbClass.ItemsSource = _classOptions;
+		SetClass(preferredValue);
 	}
 
 	/// <summary>
-	/// Orders group/category cards the way CatWin's tree presents them: each
+	/// Orders group/class cards the way ClsWin's tree presents them: each
 	/// root followed by its children (depth-first, siblings in store order).
 	/// Cards whose parent is missing from the set keep their store order at
 	/// the end instead of being dropped.
@@ -956,21 +956,21 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 		return ordered;
 	}
 
-    private void SetCategory(string? value)
+    private void SetClass(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            CmbCategory.SelectedIndex = -1;
+            CmbClass.SelectedIndex = -1;
             return;
         }
 
-        var option = _categoryOptions.FirstOrDefault(item =>
+        var option = _classOptions.FirstOrDefault(item =>
             string.Equals(item.Key, value, StringComparison.OrdinalIgnoreCase)
             || string.Equals(item.Code, value, StringComparison.OrdinalIgnoreCase)
             || string.Equals(item.Name, value, StringComparison.OrdinalIgnoreCase)
             || string.Equals(item.NameEn, value, StringComparison.OrdinalIgnoreCase));
 
-        CmbCategory.SelectedValue = option?.Key;
+        CmbClass.SelectedValue = option?.Key;
     }
 
     // ----------------------------------------------------------------
@@ -1043,7 +1043,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         try
         {
             var language = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
-            foreach (var item in MatRepo.LoadGroups() ?? new List<MatRepo.MatGroupRec>())
+            foreach (var item in MatRepo.LoadItemsGroups() ?? new List<MatRepo.MatGroupRec>())
             {
                 if (item == null || item.IsDeleted || string.IsNullOrWhiteSpace(item.Code))
                     continue;
@@ -1136,7 +1136,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var options = _groupOptions.Where(item => _activeGroupCodes.Contains(item.Key)).ToList();
             var dialog = new Window
             {
-                Title = L("MatCard.SelectMaterialGroup", "Select material group"),
+                Title = L("MatCard.SelectMaterialGroup", "Select items group"),
                 Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 460,
@@ -1517,7 +1517,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtGoto.Clear();
         TxtStockHint.Text = "";
         TxtName.Clear();
-        CmbCategory.SelectedIndex = -1;
+        CmbClass.SelectedIndex = -1;
         TxtBrand.Clear();
         TxtModel.Clear();
         TxtSizeSpec.Clear();
@@ -1617,7 +1617,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         SetCombo(CmbItemType, m.ItemType);
         ChkInactive.IsChecked =
             string.Equals(m.Status, "Inactive", StringComparison.OrdinalIgnoreCase);
-        SetCategory(m.Category);
+        SetClass(m.Class);
         TxtBrand.Text = m.Brand ?? "";
         TxtModel.Text = m.Model ?? "";
         SetCombo(CmbColor, string.IsNullOrWhiteSpace(m.Color) ? "None" : m.Color);
@@ -1873,7 +1873,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.GroupCode = SN(GetSelectedGroupCode());
         m.Status = GetComboKey(CmbStatus) ?? "Active";
         m.ItemType = GetComboKey(CmbItemType) ?? "Stock";
-        m.Category = GetComboKey(CmbCategory);
+        m.Class = GetComboKey(CmbClass);
         m.Brand = SN(TxtBrand.Text);
         m.Model = SN(TxtModel.Text);
         m.Color = GetComboKey(CmbColor);
@@ -2035,7 +2035,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             OldCode = src.OldCode, CustomerCode = src.CustomerCode,
             ManufacturerCode = src.ManufacturerCode, HsCode = src.HsCode,
             SkuExternal = src.SkuExternal, PosName = src.PosName,
-            SubCategory = src.SubCategory, Grade = src.Grade,
+            SubClass = src.SubClass, Grade = src.Grade,
             Class1 = src.Class1, Class2 = src.Class2, Class3 = src.Class3,
             Class4 = src.Class4, Class5 = src.Class5,
             ProductLine = src.ProductLine,
@@ -2087,7 +2087,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         if (combo == null) return null;
         if (combo.SelectedItem is MatComboOption option) return option.Key;
-        if (combo.SelectedItem is MatCategoryOption categoryOption) return categoryOption.Key;
+        if (combo.SelectedItem is MatClassOption classOption) return classOption.Key;
         if (combo.SelectedItem != null)
         {
             var selected = combo.SelectedItem.ToString();
@@ -2106,14 +2106,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             if (item is MatComboOption option)
                 return string.Equals(option.Key, key, StringComparison.OrdinalIgnoreCase);
-            if (item is MatCategoryOption cat)
+            if (item is MatClassOption cat)
                 return string.Equals(cat.Key, key, StringComparison.OrdinalIgnoreCase);
             return string.Equals(item?.ToString(), key, StringComparison.OrdinalIgnoreCase);
         });
 
         if (match != null) { combo.SelectedItem = match; return; }
 
-        // Stored-value fallback (same pattern as InitCategories/InitGroups):
+        // Stored-value fallback (same pattern as InitClasses/InitGroups):
         // a value outside the built-in option list — e.g. a currency, status
         // or color written by an import or another module — must still
         // display and round-trip. On a non-editable combo the old behavior
@@ -2296,7 +2296,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtName.Focus();
     }
 
-    private void Category_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void Class_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_isNew || !_isEditing
             || !ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement)
@@ -2304,15 +2304,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         try
         {
-            var categoryCode = GetComboKey(CmbCategory)?.Trim() ?? string.Empty;
+            var classCode = GetComboKey(CmbClass)?.Trim() ?? string.Empty;
             TxtCode.Text = ToWesternDigits(
-                string.IsNullOrWhiteSpace(categoryCode)
+                string.IsNullOrWhiteSpace(classCode)
                     ? MatRepo.PreviewCode()
-                    : MatRepo.PreviewCodeForCategory(categoryCode));
+                    : MatRepo.PreviewCodeForClass(classCode));
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.Category_SelectionChanged");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.Class_SelectionChanged");
             TxtCode.Clear();
             MessageBox.Show(this,
                 L("MatCard.ErrNumberGeneration", "A new material number could not be generated. Check the company database and numbering configuration, then try again."),

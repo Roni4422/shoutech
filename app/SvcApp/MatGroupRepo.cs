@@ -17,7 +17,7 @@ public static class MatGroupRepo
     public sealed record MatGroupMember(long GroupId, long MaterialId);
 
     /// <summary>
-    /// All material groups of the current company. This is the
+    /// All items groups of the current company. This is the
     /// method MatDirWin's group loading always expected — it did
     /// not exist, so the directory's Groups mode silently rendered
     /// nothing (the call went through reflection and found no
@@ -32,6 +32,7 @@ public static class MatGroupRepo
             SELECT group_id, group_code, group_name, group_name_en, parent_code, status
             FROM material_groups
             WHERE company_id = @company
+              AND kind = 'itemsGroup'
               AND COALESCE(is_deleted, 0) = 0
             ORDER BY group_code;
             """;
@@ -130,7 +131,7 @@ public static class MatGroupRepo
                 Add(groupCheck, "@company", company);
                 Add(groupCheck, "@groupId", groupId);
                 if (Convert.ToInt32(groupCheck.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) != 1)
-                    throw new InvalidOperationException("The selected material group is no longer available.");
+                    throw new InvalidOperationException("The selected items group is no longer available.");
             }
 
             using (var delete = connection.CreateCommand())
@@ -209,6 +210,7 @@ public static class MatGroupRepo
                 INNER JOIN material_groups g
                     ON g.company_id = gi.company_id
                    AND g.group_id = gi.group_id
+                   AND g.kind = 'itemsGroup'
                    AND COALESCE(g.is_deleted, 0) = 0
                    AND g.status = 'Active'
                 INNER JOIN materials m
@@ -246,7 +248,7 @@ public static class MatGroupRepo
     {
         var company = AppState.CurrentCompanyCode?.Trim();
         if (string.IsNullOrWhiteSpace(company))
-            throw new InvalidOperationException("Select a company before managing material groups.");
+            throw new InvalidOperationException("Select a company before managing items groups.");
         return company;
     }
 

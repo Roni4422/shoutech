@@ -18,7 +18,7 @@ public sealed class AssetRepository : IAssetRepository
     private const int ListLimit = 500;
 
     private const string AssetColumns =
-        "asset_id, asset_code, asset_name, category, purchase_date, cost, salvage_value, " +
+        "asset_id, asset_code, asset_name, class, purchase_date, cost, salvage_value, " +
         "useful_life_years, depreciation_method, location, status, notes, " +
         "acquisition_account_code, acquisition_journal_id, disposal_date, disposal_proceeds, " +
         "disposal_account_code, disposal_journal_id";
@@ -115,14 +115,14 @@ public sealed class AssetRepository : IAssetRepository
             if (exists == 0)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO fixed_assets (asset_id, company_id, asset_code, asset_name, category, purchase_date, cost, salvage_value, useful_life_years, depreciation_method, location, status, notes, created_by) VALUES (@id, @company, @code, @name, @category, @purchase, @cost, @salvage, @life, @method, @location, @status, @notes, @user)");
+                    "INSERT INTO fixed_assets (asset_id, company_id, asset_code, asset_name, class, purchase_date, cost, salvage_value, useful_life_years, depreciation_method, location, status, notes, created_by) VALUES (@id, @company, @code, @name, @class, @purchase, @cost, @salvage, @life, @method, @location, @status, @notes, @user)");
                 Bind(insert, companyId, asset, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE fixed_assets SET asset_code = @code, asset_name = @name, category = @category, purchase_date = @purchase, cost = @cost, salvage_value = @salvage, useful_life_years = @life, depreciation_method = @method, location = @location, status = @status, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
+                    $"UPDATE fixed_assets SET asset_code = @code, asset_name = @name, class = @class, purchase_date = @purchase, cost = @cost, salvage_value = @salvage, useful_life_years = @life, depreciation_method = @method, location = @location, status = @status, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND asset_id = @id AND {NotDeleted}");
                 Bind(update, companyId, asset, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Asset could not be updated (missing or deleted).");
@@ -823,7 +823,7 @@ public sealed class AssetRepository : IAssetRepository
         Id = ReadGuid(reader, 0),
         Code = ReadString(reader, 1) ?? string.Empty,
         Name = ReadString(reader, 2) ?? string.Empty,
-        Category = ReadString(reader, 3),
+        Class = ReadString(reader, 3),
         PurchaseDate = ReadDate(reader, 4) ?? DateOnly.FromDateTime(DateTime.Today),
         Cost = ReadDecimal(reader, 5),
         SalvageValue = ReadDecimal(reader, 6),
@@ -859,7 +859,7 @@ public sealed class AssetRepository : IAssetRepository
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", asset.Code.Trim());
         Add(command, "@name", asset.Name.Trim());
-        Add(command, "@category", (object?)NullIfBlank(asset.Category) ?? DBNull.Value);
+        Add(command, "@class", (object?)NullIfBlank(asset.Class) ?? DBNull.Value);
         Add(command, "@purchase", asset.PurchaseDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Add(command, "@cost", asset.Cost);
         Add(command, "@salvage", asset.SalvageValue);

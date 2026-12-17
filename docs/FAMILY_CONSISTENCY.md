@@ -34,7 +34,7 @@ family template locally with different sizes or spacing.
   guard test `FamT.VoucherWindowsDeclareEssentialActions`.
 - Cards (2026-12-11): the code-built cards (customer/supplier,
   bank, cost center, currency, sales rep) now carry the serial
-  navigator like material/account/category/warehouse. Identity on
+  navigator like material/account/class/warehouse. Identity on
   these cards is a user code, not a stored numeric serial, so —
   the account card's model — the serial is the record's one-based
   position in code order: the window opens as New previewing
@@ -56,7 +56,7 @@ family template locally with different sizes or spacing.
 - Cards: serial navigators closed 2026-12-11 (see Verified).
   Still open: button sets/order and footer chrome differ; some
   cards lack Close. Tint is declared but invisible where a
-  card has no table; category/warehouse trees are untinted.
+  card has no table; class/warehouse trees are untinted.
   Navigator lists come from the master-card list queries, which
   cap at 1000 rows in code order, so positions beyond that cap
   are not reachable by serial until the cap is revisited.

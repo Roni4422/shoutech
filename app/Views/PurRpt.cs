@@ -27,7 +27,7 @@ internal static class PurRptUtil
     // Purchase filters (P1): supplier / cost center / currency choice
     // combos over the company masters; empty = all.
     // Full catalog filter matrix (purchase mirror): supplier /
-    // warehouse / material / material group / cost center / currency.
+    // warehouse / material / items group / cost center / currency.
     public static RptFlt[] PurchaseFilters() => new RptFlt[]
     {
         new() { Key = "Supplier", LabelTextKey = "Reports.Filter.Supplier", Kind = RptFltKind.Supplier },
@@ -216,7 +216,7 @@ public sealed class PurByWhWin : RptBase
     }
 }
 
-/// <summary>Net posted purchases grouped by material group.</summary>
+/// <summary>Net posted purchases grouped by items group.</summary>
 public sealed class PurByGroupWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()

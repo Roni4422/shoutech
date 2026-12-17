@@ -110,7 +110,7 @@ public sealed class OptWin : BaseWin
     private readonly CheckBox _chkAutoOpenCompany = new();
     private readonly CheckBox _chkSkipSplash = new();
 
-    // Category rail (SVC1): one section body visible at a time,
+    // Class rail (SVC1): one section body visible at a time,
     // Phenix Options model (rail + body + bottom buttons).
     private readonly ListBox _rail = new();
     private readonly Grid _bodyHost = new();
@@ -234,7 +234,7 @@ public sealed class OptWin : BaseWin
     private readonly CheckBox _chkOpsLockManager = new();
     private readonly CheckBox _chkReqWarehouse = new();
     private readonly CheckBox _chkReqExpiry = new();
-    private readonly CheckBox _chkReqCategory = new();
+    private readonly CheckBox _chkReqClass = new();
     private readonly CheckBox _chkReqCostCenter = new();
     private readonly CheckBox _chkAllowDupMatName = new();
     private readonly CheckBox _chkExpiryFifo = new();
@@ -445,7 +445,7 @@ public sealed class OptWin : BaseWin
         AddCheck(company, _chkOpsLockManager, "Options.OpsLockEnforceManager");
         AddCheck(company, _chkReqWarehouse, "Options.RequireWarehouseLine");
         AddCheck(company, _chkReqExpiry, "Options.RequireExpiryLine");
-        AddCheck(company, _chkReqCategory, "Options.RequireCategoryLine");
+        AddCheck(company, _chkReqClass, "Options.RequireClassLine");
         AddCheck(company, _chkReqCostCenter, "Options.RequireCostCenterLine");
         AddCheck(company, _chkAllowDupMatName, "Options.AllowDuplicateMaterialName");
         AddCheck(company, _chkExpiryFifo, "Options.ExpiryFifo");
@@ -784,7 +784,7 @@ public sealed class OptWin : BaseWin
         _chkOpsLockManager.IsChecked = options.OpsLockEnforceManager;
         _chkReqWarehouse.IsChecked = options.RequireWarehousePerLine;
         _chkReqExpiry.IsChecked = options.RequireExpiryPerLine;
-        _chkReqCategory.IsChecked = options.RequireCategoryPerLine;
+        _chkReqClass.IsChecked = options.RequireClassPerLine;
         _chkReqCostCenter.IsChecked = options.RequireCostCenterPerLine;
         _chkAllowDupMatName.IsChecked = options.AllowDuplicateMaterialName;
         _chkExpiryFifo.IsChecked = options.ExpiryFifo;
@@ -862,7 +862,7 @@ public sealed class OptWin : BaseWin
             _chkOpsLockManager.IsChecked == true,
             _chkReqWarehouse.IsChecked == true,
             _chkReqExpiry.IsChecked == true,
-            _chkReqCategory.IsChecked == true,
+            _chkReqClass.IsChecked == true,
             _chkReqCostCenter.IsChecked == true,
             _chkAllowDupMatName.IsChecked == true,
             _chkExpiryFifo.IsChecked == true,

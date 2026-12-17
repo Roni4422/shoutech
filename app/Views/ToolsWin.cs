@@ -16,7 +16,7 @@ namespace ShouTech.App.Views;
 
 /// <summary>
 /// Unified Tools window (TOOLS_WINDOW_STUDY): one home for the program's
-/// tools, in the program's own OptWin idiom (category rail + section
+/// tools, in the program's own OptWin idiom (class rail + section
 /// bodies + bottom action bar). Two sections carry real content of their
 /// own — Overview (health/status derived live from the real stores) and
 /// Backup &amp; automation (the AppConfig backup/cycle settings whose

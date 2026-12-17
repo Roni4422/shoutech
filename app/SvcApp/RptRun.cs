@@ -28,7 +28,7 @@ public static class RptRun
         "PurchasesBySupplier", "PurchasesByMaterial", "PurchasesByPeriod",
         "PurchasesByWarehouse", "PurchasesByGroup", "PurchaseReturns",
         "SalesByMaterial", "GrniClosings",
-        // Catalog completion: the remaining 17-category sales
+        // Catalog completion: the remaining 17-class sales
         // reports + purchase mirror, same registry/execution path.
         "SalesByPeriod", "SalesByRep", "SalesRepCollections",
         "ContractFulfillment", "PosPerformance", "SalesPricing",

@@ -47,7 +47,7 @@ pinned by the central `FlowAlign.End` binding in
 live on language switch. Windows whose header form placed the
 group in a start-side cell (orders, manufacturing, cheques,
 purchase requisitions) now place it in the end-side pairs; XAML
-cards (material, account, category, warehouse) place it in the
+cards (material, account, class, warehouse) place it in the
 end column; invoice, cash, and journal strips use the same
 central end pin. Typed serial search stays search-only and a new
 record opens at last + 1 in every serial window.

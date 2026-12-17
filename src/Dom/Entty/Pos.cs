@@ -426,7 +426,7 @@ public sealed class PosProduct
     /// <summary>Service / non-stock material (is_service): sellable
     /// at the till, never stock. Drives the POS service screen.</summary>
     public bool IsService { get; set; }
-    /// <summary>Material group code for touch-strip grouping.</summary>
+    /// <summary>Items group code for touch-strip grouping.</summary>
     public string? GroupCode { get; set; }
     public decimal OnHandQty { get; set; }
     public decimal ReservedQty { get; set; }

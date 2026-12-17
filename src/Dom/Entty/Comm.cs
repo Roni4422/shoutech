@@ -23,7 +23,7 @@ public static class CommRepScopes
 }
 
 /// <summary>Product scope of a commission policy: every material, one
-/// material, or one material group (materials.group_code).</summary>
+/// material, or one items group (materials.group_code).</summary>
 public static class CommProductScopes
 {
     public const string All = "All";
@@ -201,7 +201,7 @@ public interface ICommRepository
 /// specific wins — rep+material &gt; rep+group &gt; rep+party &gt;
 /// rep-only &gt; company default. A policy matches when its rep scope is
 /// All or the document's rep, its product scope is All / the line's
-/// material / the line's material group, its customer scope is All or
+/// material / the line's items group, its customer scope is All or
 /// the document's party, its territory is unset or the document's area,
 /// and the document date falls inside its validity window. Ties keep
 /// the earliest-loaded policy (policies load in creation order).</summary>

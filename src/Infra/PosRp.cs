@@ -618,8 +618,8 @@ public sealed class PosRepository : IPosRepository
             var result = new StringBuilder(source.Length);
             foreach (var character in source)
             {
-                var category = CharUnicodeInfo.GetUnicodeCategory(character);
-                if (category is UnicodeCategory.NonSpacingMark
+                var unicodeClass = CharUnicodeInfo.GetUnicodeCategory(character);
+                if (unicodeClass is UnicodeCategory.NonSpacingMark
                     or UnicodeCategory.SpacingCombiningMark
                     or UnicodeCategory.EnclosingMark
                     || character == '\u0640')
@@ -654,7 +654,7 @@ public sealed class PosRepository : IPosRepository
             "code", "name", "pos_name", "short_name", "search_name",
             "alt_code", "old_code", "supplier_code", "customer_code",
             "manufacturer_code", "hs_code", "gtin", "sku_external",
-            "group_code", "category", "sub_category", "brand", "model", "color",
+            "group_code", "class_code", "sub_class", "brand", "model", "color",
             "size_spec", "grade", "class1", "class2", "class3", "class4", "class5",
             "product_line", "abc_class", "season", "item_type", "manufacturer",
             "brand_owner", "catalogue_ref", "origin_country", "tags"

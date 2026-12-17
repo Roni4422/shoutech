@@ -32,15 +32,15 @@ public string Name { get; init; } = "";
 
 public string NameEn { get; init; } = "";
 
-public string? Category { get; init; }
+public string? Class { get; init; }
 
 public string? GroupCode { get; init; }
 
-// Owner rule 2026-12-10: a material added to a category on its
-// material card appears under that category. Category therefore
-// wins; GroupCode is only a fallback for older records.
+// Owner rule 2026-12-10/17: a material appears under the CLASS
+// chosen on its material card. The itemsGroup field is a
+// different entity and never places it in the class tree.
 public string? DirectoryParentCode =>
-    !string.IsNullOrWhiteSpace(Category) ? Category.Trim() : GroupCode?.Trim();
+    !string.IsNullOrWhiteSpace(Class) ? Class.Trim() : null;
 
 public string Status { get; init; } = "Active";
 
@@ -92,7 +92,7 @@ public bool MatchesSearch(string? query) =>
 
 /// <summary>
 /// One node of the material directory tree (owner grid spec
-/// item 6): a group (category) node carries child groups and
+/// item 6): a group (class) node carries child groups and
 /// materials; a material node is a leaf. IsExpanded binds two-way
 /// to the TreeViewItem so the template can swap the folder glyph
 /// (closed / open) — modern Segoe MDL2 glyphs, per the owner's
@@ -140,9 +140,9 @@ public sealed class MatDirNode : System.ComponentModel.INotifyPropertyChanged
 }
 
 /// <summary>
-/// Materials directory: search and the category/material tree only.
-/// It contains no category card and no material summary; opening a
-/// node opens the separate CatWin or MatCard window. Document grids
+/// Materials directory: search and the class/material tree only.
+/// It contains no class card and no material summary; opening a
+/// node opens the separate ClsWin or MatCard window. Document grids
 /// open the same directory as the material picker.
 /// </summary>
 public partial class MatDirWin : BaseWin, IInfoContextProvider, IWindowMode
@@ -159,7 +159,7 @@ private readonly ObservableCollection<MatDirListItem> _all = new();
 private readonly ObservableCollection<MatDirListItem> _view = new();
 private readonly ObservableCollection<MatDirNode> _roots = new();
 
-// Category records are needed only to build the directory tree.
+// Class records are needed only to build the directory tree.
 private List<MatRepo.MatGroupRec> _groupRecords = new();
 private MatDirNode? _loadedNode;
 private (MatDirListItem.Kind Kind, long Id)? _loadedSelection;
@@ -190,7 +190,7 @@ private void BeginPick(string? initialSearch)
 {
     _pickerMode = true;
     RbSearchMaterial.IsChecked = true;
-    RbSearchCategory.IsEnabled = false;
+    RbSearchClass.IsEnabled = false;
     Reload();
     if (!string.IsNullOrWhiteSpace(initialSearch))
         TxtSearch.Text = initialSearch;
@@ -237,23 +237,23 @@ private void ApplyDirection()
     BtnRefresh.Content = T("Buttons.Refresh", "Refresh");
     BtnClose.Content = T("Common.Close", "Close");
     RbSearchMaterial.Content = T("Inventory.MaterialTreeTexts.SearchMaterial", "Material");
-    RbSearchCategory.Content = T("Inventory.MaterialTreeTexts.SearchCategory", "Category");
+    RbSearchClass.Content = T("Inventory.MaterialTreeTexts.SearchClass", "Class");
 
     BtnOpen.Content = T("Buttons.Open", "Open");
     BtnEdit.Content = T("Buttons.Edit", "Edit");
     BtnRefresh.Content = T("Buttons.Refresh", "Refresh");
     BtnClose.Content = T("Buttons.Close", "Close");
     BtnExpandAll.Content = T("Inventory.MaterialTreeTexts.ExpandAll", "Expand all");
-    BtnExpandAll.ToolTip = T("Inventory.MaterialTreeTexts.TipExpandAll", "Expand all material groups");
+    BtnExpandAll.ToolTip = T("Inventory.MaterialTreeTexts.TipExpandAll", "Expand all items groups");
     BtnCollapseAll.Content = T("Inventory.MaterialTreeTexts.CollapseAll", "Collapse all");
-    BtnCollapseAll.ToolTip = T("Inventory.MaterialTreeTexts.TipCollapseAll", "Collapse all material groups");
+    BtnCollapseAll.ToolTip = T("Inventory.MaterialTreeTexts.TipCollapseAll", "Collapse all items groups");
 
 
     CtxOpen.Header = T("Inventory.MaterialTreeTexts.OpenCard", "Open Card");
-    CtxNewCategory.Header = T("Inventory.MaterialTreeTexts.NewCategory", "New category");
+    CtxNewClass.Header = T("Inventory.MaterialTreeTexts.NewClass", "New class");
     CtxNewMaterial.Header = T("Inventory.MaterialTreeTexts.NewMaterial", "New material");
     CtxEdit.Header = T("Buttons.Edit", "Edit");
-    CtxDeleteCategory.Header = T("Inventory.MaterialTreeTexts.DeleteCategory", "Delete category");
+    CtxDeleteClass.Header = T("Inventory.MaterialTreeTexts.DeleteClass", "Delete class");
     CtxDeleteMaterial.Header = T("Inventory.MaterialTreeTexts.DeleteMaterial", "Delete material");
     CtxCopyCode.Header = T("Inventory.MaterialTreeTexts.CopyCode", "Copy Code");
     CtxCopyName.Header = T("Inventory.MaterialTreeTexts.CopyName", "Copy Name");
@@ -303,7 +303,7 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
                 Id = m.Id,
                 Code = m.Code,
                 Name = m.Name,
-                Category = m.Category,
+                Class = m.Class,
                 GroupCode = m.GroupCode,
                 Status = m.Status,
                 ItemType = m.ItemType,
@@ -318,7 +318,7 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
             });
         }
 
-        _groupRecords = MatRepo.LoadGroups()
+        _groupRecords = MatRepo.LoadClasses()
             .Where(x => !x.IsDeleted)
             .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
             .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -369,11 +369,11 @@ private static string FirstNonEmpty(params string?[] values)
 
 // ------------------------------------------------------------------
 // Tree building (owner grid spec item 6). Groups nest by their
-// parent_code; materials attach through materials.category; a
-// material with no category sits at the root; a group may be
-// empty. Search follows the material/category choice: a matching
-// category keeps its children, a matching material keeps its
-// ancestor categories.
+// parent_code; materials attach through materials.class_code; a
+// material with no class sits at the root; a group may be
+// empty. Search follows the material/class choice: a matching
+// class keeps its children, a matching material keeps its
+// ancestor classes.
 // ------------------------------------------------------------------
 
 private static bool Matches(MatDirListItem item, string q)
@@ -421,20 +421,19 @@ private void ApplyFilter(bool loadSelection = true)
             }
         }
 
-        // Category is the directory parent selected on the material card;
-        // GroupCode remains a fallback for older records.
-        var categorizedMaterialIds = new HashSet<long>();
+        // Class is the directory parent selected on the material card;
+        // itemsGroup never places a material in the class tree.
+        var classifiedMaterialIds = new HashSet<long>();
         foreach (var material in materialsById.Values.OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id))
         {
-            var parentCode = ResolveCategoryCode(material.Category)
-                ?? ResolveCategoryCode(material.GroupCode);
+            var parentCode = ResolveClassCode(material.Class);
             if (string.IsNullOrWhiteSpace(parentCode)
                 || !groupNodes.TryGetValue(parentCode, out var parent))
                 continue;
 
             var node = new MatDirNode(material) { Parent = parent };
             parent.Children.Add(node);
-            categorizedMaterialIds.Add(material.Id);
+            classifiedMaterialIds.Add(material.Id);
         }
 
         var topLevel = new List<MatDirNode>();
@@ -444,7 +443,7 @@ private void ApplyFilter(bool loadSelection = true)
                 topLevel.Add(node);
         }
         foreach (var m in materialsById.Values
-                     .Where(x => !categorizedMaterialIds.Contains(x.Id))
+                     .Where(x => !classifiedMaterialIds.Contains(x.Id))
                      .OrderBy(x => x.Code, TreeHierarchy.CodeComparer).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Id))
         {
             topLevel.Add(new MatDirNode(m));
@@ -483,24 +482,24 @@ private void ApplyFilter(bool loadSelection = true)
 
 private MatDirNode? FindFirstMatch()
 {
-    var categorySearch = RbSearchCategory.IsChecked == true;
+    var classSearch = RbSearchClass.IsChecked == true;
     foreach (var root in _roots)
     {
-        var found = FindFirstMatch(root, categorySearch);
+        var found = FindFirstMatch(root, classSearch);
         if (found is not null)
             return found;
     }
     return null;
 }
 
-private MatDirNode? FindFirstMatch(MatDirNode node, bool categorySearch)
+private MatDirNode? FindFirstMatch(MatDirNode node, bool classSearch)
 {
     var q = TxtSearch.Text?.Trim() ?? "";
-    if (node.IsGroup == categorySearch && Matches(node.Item, q))
+    if (node.IsGroup == classSearch && Matches(node.Item, q))
         return node;
     foreach (var child in node.Children)
     {
-        var found = FindFirstMatch(child, categorySearch);
+        var found = FindFirstMatch(child, classSearch);
         if (found is not null)
             return found;
     }
@@ -511,15 +510,15 @@ private MatDirNode? FindFirstMatch(MatDirNode node, bool categorySearch)
 /// node itself, with pruned children), or null to drop it.</summary>
 private MatDirNode? Prune(MatDirNode node, string q)
 {
-    var categorySearch = RbSearchCategory.IsChecked == true;
+    var classSearch = RbSearchClass.IsChecked == true;
 
     if (!node.IsGroup)
-        return !categorySearch && Matches(node.Item, q) ? node : null;
+        return !classSearch && Matches(node.Item, q) ? node : null;
 
-    if (categorySearch && Matches(node.Item, q))
+    if (classSearch && Matches(node.Item, q))
     {
         node.IsExpanded = true;
-        return node; // a matching category keeps all of its children
+        return node; // a matching class keeps all of its children
     }
 
     var keptChildren = new List<MatDirNode>();
@@ -635,34 +634,34 @@ private static string DisplayGroupName(MatRepo.MatGroupRec record)
     return string.IsNullOrWhiteSpace(record.NameEn) ? record.Name : record.NameEn;
 }
 
-private void DeleteCategory_Click(object sender, RoutedEventArgs e)
+private void DeleteClass_Click(object sender, RoutedEventArgs e)
 {
     if (_pickerMode || SelectedItem is not { ItemKind: MatDirListItem.Kind.Group } item)
         return;
     var record = _groupRecords.FirstOrDefault(x => x.Id == item.Id);
     if (record is null)
         return;
-    if (!RequirePermission(PermCat.Inventory.CategoryDelete))
+    if (!RequirePermission(PermCat.Inventory.ClassDelete))
         return;
 
     
-        if (!DlgSvc.ConfirmDestructive(this, Tf("CatWin.DeleteConfirm", "Delete item {0} - {1}?", record.Code, DisplayGroupName(record)), T("CatWin.DeleteConfirmTitle", "Confirm Delete")))
+        if (!DlgSvc.ConfirmDestructive(this, Tf("ClsWin.DeleteConfirm", "Delete item {0} - {1}?", record.Code, DisplayGroupName(record)), T("ClsWin.DeleteConfirmTitle", "Confirm Delete")))
         return;
 
     try
     {
         MatRepo.SoftDeleteGroup(record.Id);
         Reload();
-        MessageBox.Show(this, T("CatWin.Deleted", "Item deleted."), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(this, T("ClsWin.Deleted", "Item deleted."), Title, MessageBoxButton.OK, MessageBoxImage.Information);
     }
     catch (Exception ex)
     {
-        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.DeleteCategory");
-        MessageBox.Show(this, T("CatWin.NotDeleted", "Item was not deleted."), Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.DeleteClass");
+        MessageBox.Show(this, T("ClsWin.NotDeleted", "Item was not deleted."), Title, MessageBoxButton.OK, MessageBoxImage.Error);
     }
 }
 
-private string? ParentCodeForNewCategory()
+private string? ParentCodeForNewClass()
 {
     var node = SelectedNode ?? _loadedNode;
     if (node is null)
@@ -671,14 +670,14 @@ private string? ParentCodeForNewCategory()
         return node.Item.Code;
     if (node.Parent is { IsGroup: true } parent)
         return parent.Item.Code;
-    return ResolveCategoryCode(node.Item.DirectoryParentCode);
+    return ResolveClassCode(node.Item.DirectoryParentCode);
 }
 
-private string? ResolveCategoryCode(string? category)
+private string? ResolveClassCode(string? value)
 {
-    if (string.IsNullOrWhiteSpace(category))
+    if (string.IsNullOrWhiteSpace(value))
         return null;
-    var value = category.Trim();
+    value = value.Trim();
     var byCode = _groupRecords.FirstOrDefault(x => string.Equals(x.Code, value, StringComparison.OrdinalIgnoreCase));
     if (byCode is not null)
         return byCode.Code;
@@ -687,31 +686,31 @@ private string? ResolveCategoryCode(string? category)
     return null;
 }
 
-private void NewCategory_Click(object sender, RoutedEventArgs e)
+private void NewClass_Click(object sender, RoutedEventArgs e)
 {
     if (_pickerMode)
         return;
-    if (!RequirePermission(PermCat.Inventory.CategoryCreate))
+    if (!RequirePermission(PermCat.Inventory.ClassCreate))
         return;
 
-    var window = new CatWin
+    var window = new ClsWin
     {
         Owner = this,
         WindowStartupLocation = WindowStartupLocation.CenterOwner
     };
-    window.SetNewParentCode(ParentCodeForNewCategory());
+    window.SetNewParentCode(ParentCodeForNewClass());
     window.Closed += (_, _) => Reload();
     window.Show();
 }
 
 private void OpenClassCard(MatDirListItem item, bool beginEdit = false)
 {
-    var window = new CatWin
+    var window = new ClsWin
     {
         Owner = this,
         WindowStartupLocation = WindowStartupLocation.CenterOwner
     };
-    window.OpenCategory(item.Id, beginEdit);
+    window.OpenClass(item.Id, beginEdit);
     window.Closed += (_, _) => Reload(selectGroupId: item.Id);
     window.Show();
 }
@@ -885,8 +884,8 @@ private void Edit_Click(object sender, RoutedEventArgs e)
         return;
     if (SelectedItem is { ItemKind: MatDirListItem.Kind.Material } item)
         OpenMaterialCard(item);
-    else if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group } category)
-        OpenClassCard(category, beginEdit: true);
+    else if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group } clsItem)
+        OpenClassCard(clsItem, beginEdit: true);
 }
 
 private void Tv_DoubleClick(object sender, MouseButtonEventArgs e)
@@ -904,7 +903,7 @@ private void Tv_KeyDown(object sender, KeyEventArgs e)
     else if (e.Key == Key.Delete)
     {
         if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group })
-            DeleteCategory_Click(sender, e);
+            DeleteClass_Click(sender, e);
         else
             DeleteMaterial_Click(sender, e);
         e.Handled = true;
@@ -912,7 +911,7 @@ private void Tv_KeyDown(object sender, KeyEventArgs e)
     else if (e.Key == Key.Insert)
     {
         if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group })
-            NewCategory_Click(sender, e);
+            NewClass_Click(sender, e);
         else
             NewMaterial_Click(sender, e);
         e.Handled = true;
@@ -1000,11 +999,11 @@ private void Ctx_Opened(object sender, RoutedEventArgs e)
     var normal = !_pickerMode;
 
     CtxOpen.IsEnabled = item is not null;
-    CtxNewCategory.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.CategoryCreate);
+    CtxNewClass.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.ClassCreate);
     CtxNewMaterial.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.ItemCreate);
     CtxEdit.IsEnabled = normal && item is not null;
-    CtxDeleteCategory.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Group }
-        && AppHost.Permissions.Has(PermCat.Inventory.CategoryDelete);
+    CtxDeleteClass.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Group }
+        && AppHost.Permissions.Has(PermCat.Inventory.ClassDelete);
     CtxDeleteMaterial.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Material }
         && AppHost.Permissions.Has(PermCat.Inventory.ItemDelete);
     CtxCopyCode.IsEnabled = item is not null;

@@ -38,7 +38,7 @@ public static class CoOptSvc
             command.CommandText = """
                 SELECT ops_lock_date, ops_lock_grace_days, ops_lock_enforce_manager,
                        require_warehouse_per_line, require_expiry_per_line,
-                       require_category_per_line, require_cost_center_per_line,
+                       require_class_per_line, require_cost_center_per_line,
                        allow_duplicate_material_name, expiry_fifo, group_invoices_by_type,
                        restore_price_on_unit_change, scale_price_by_factor_on_unit_change,
                        scrap_policy_mode, scrap_normal_allowance_pct,
@@ -104,7 +104,7 @@ public static class CoOptSvc
             INSERT INTO company_options
                 (company_id, ops_lock_date, ops_lock_grace_days, ops_lock_enforce_manager,
                  require_warehouse_per_line, require_expiry_per_line,
-                 require_category_per_line, require_cost_center_per_line,
+                 require_class_per_line, require_cost_center_per_line,
                  allow_duplicate_material_name, expiry_fifo, group_invoices_by_type,
                  restore_price_on_unit_change, scale_price_by_factor_on_unit_change,
                  scrap_policy_mode, scrap_normal_allowance_pct,
@@ -126,7 +126,7 @@ public static class CoOptSvc
                 ops_lock_enforce_manager = excluded.ops_lock_enforce_manager,
                 require_warehouse_per_line = excluded.require_warehouse_per_line,
                 require_expiry_per_line = excluded.require_expiry_per_line,
-                require_category_per_line = excluded.require_category_per_line,
+                require_class_per_line = excluded.require_class_per_line,
                 require_cost_center_per_line = excluded.require_cost_center_per_line,
                 allow_duplicate_material_name = excluded.allow_duplicate_material_name,
                 expiry_fifo = excluded.expiry_fifo,
@@ -155,7 +155,7 @@ public static class CoOptSvc
         AddBool(command, "@enforce", rec.OpsLockEnforceManager);
         AddBool(command, "@reqwh", rec.RequireWarehousePerLine);
         AddBool(command, "@reqexp", rec.RequireExpiryPerLine);
-        AddBool(command, "@reqcat", rec.RequireCategoryPerLine);
+        AddBool(command, "@reqcat", rec.RequireClassPerLine);
         AddBool(command, "@reqcc", rec.RequireCostCenterPerLine);
         AddBool(command, "@dupname", rec.AllowDuplicateMaterialName);
         AddBool(command, "@fifo", rec.ExpiryFifo);

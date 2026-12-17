@@ -16,7 +16,7 @@ GRNI period-end tie-out as saved/approved evidence.
 - **Queries** (`RptQuery`, `PurFlt` mirror of `SalFlt`): purchases by
   supplier (paid/open split, share %), by material (qty, weighted
   avg base price, supplier count, last purchase), by period
-  (day/month/year), by warehouse, by material group, purchase
+  (day/month/year), by warehouse, by items group, purchase
   returns (with original invoice), and sales by material (the sales
   gap). All posted-only, PUR net of PRT (SAL/POS net of SRT), base
   currency (`grand_total * exchange_rate`), dual purchase company-key

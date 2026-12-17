@@ -37,7 +37,7 @@ public sealed class AssetWin : BaseWin
     private readonly DataGrid _scheduleGrid = new();
     private readonly TextBox _code = new();
     private readonly TextBox _name = new();
-    private readonly TextBox _category = new();
+    private readonly TextBox _class = new();
     private readonly DatePicker _purchase = new();
     private readonly TextBox _cost = new();
     private readonly TextBox _salvage = new();
@@ -160,7 +160,7 @@ public sealed class AssetWin : BaseWin
         ConfigureGrid(_grid);
         _grid.Columns.Add(TextCol("Assets.Code", nameof(FixedAsset.Code), 90));
         _grid.Columns.Add(TextCol("Assets.Name", nameof(FixedAsset.Name), 190));
-        _grid.Columns.Add(TextCol("Assets.Category", nameof(FixedAsset.Category), 110));
+        _grid.Columns.Add(TextCol("Assets.Class", nameof(FixedAsset.Class), 110));
         _grid.Columns.Add(TextCol("Assets.PurchaseDate", nameof(FixedAsset.PurchaseDate), 100, center: true));
         _grid.Columns.Add(TextCol("Assets.Cost", nameof(FixedAsset.Cost), 110, numeric: true));
         _grid.Columns.Add(TextCol("Assets.Status", nameof(FixedAsset.Status), 90));
@@ -176,7 +176,7 @@ public sealed class AssetWin : BaseWin
         AddFormField(_labels, editor, 0, 0, "Assets.Code", _code);
         AddFormField(_labels, editor, 1, 0, "Assets.Status", _status);
         AddFormField(_labels, editor, 2, 0, "Assets.Name", _name);
-        AddFormField(_labels, editor, 3, 0, "Assets.Category", _category);
+        AddFormField(_labels, editor, 3, 0, "Assets.Class", _class);
         AddFormField(_labels, editor, 4, 0, "Assets.Location", _location);
         AddFormField(_labels, editor, 5, 0, "Assets.PurchaseDate", _purchase);
         AddFormField(_labels, editor, 6, 0, "Assets.Cost", _cost);
@@ -316,7 +316,7 @@ public sealed class AssetWin : BaseWin
         _selectedId = asset.Id;
         _code.Text = asset.Code;
         _name.Text = asset.Name;
-        _category.Text = asset.Category ?? string.Empty;
+        _class.Text = asset.Class ?? string.Empty;
         _purchase.SelectedDate = asset.PurchaseDate.ToDateTime(TimeOnly.MinValue);
         _cost.Text = asset.Cost.ToString(CultureInfo.InvariantCulture);
         _salvage.Text = asset.SalvageValue.ToString(CultureInfo.InvariantCulture);
@@ -358,7 +358,7 @@ public sealed class AssetWin : BaseWin
                 Id = _selectedId ?? Guid.NewGuid(),
                 Code = _code.Text.Trim(),
                 Name = _name.Text.Trim(),
-                Category = NullIfBlank(_category.Text),
+                Class = NullIfBlank(_class.Text),
                 PurchaseDate = _purchase.SelectedDate.HasValue ? DateOnly.FromDateTime(_purchase.SelectedDate.Value) : DateOnly.FromDateTime(DateTime.Today),
                 Cost = ParseDecimal(_cost.Text),
                 SalvageValue = ParseDecimal(_salvage.Text),
@@ -586,7 +586,7 @@ public sealed class AssetWin : BaseWin
         _grid.SelectedItem = null;
         _code.Clear();
         _name.Clear();
-        _category.Clear();
+        _class.Clear();
         _purchase.SelectedDate = DateTime.Today;
         _cost.Clear();
         _salvage.Clear();

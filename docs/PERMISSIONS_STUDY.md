@@ -114,7 +114,7 @@ see, grant or deny a fifth of the system from the UI.
 ### 1.5 Enforcement — broad probing, thin action gating, no per-type granularity
 
 - 84 of 114 view files reference the permission service; 30 do not
-  (among them CoaWin, MatDirWin, CatWin, WhsWin, PosTermWin,
+  (among them CoaWin, MatDirWin, ClsWin, WhsWin, PosTermWin,
   PosSalesWin, PurchaseReturnWin, OptWin — plus startup/picker
   windows where a check is not meaningful).
 - The dominant pattern is `Has(...)` probes that enable/disable UI
@@ -141,7 +141,7 @@ see, grant or deny a fifth of the system from the UI.
 |---|---|---|
 | System/users/roles | SYS.* 20 (+26 legacy) | PrmWin gate (SYS.PERMISSIONS.MANAGE); user/role admin windows self-gate |
 | Companies/branches/warehouses (ORG) | 12 | ComWin/WhsWin: WhsWin has NO checks; company setup is admin-only by flow |
-| Inventory (INV) | 38 | MatCard/CatWin partial probes; MatDirWin, CatWin, WhsWin no checks |
+| Inventory (INV) | 38 | MatCard/ClsWin partial probes; MatDirWin, ClsWin, WhsWin no checks |
 | Accounting (ACC) | 30 | JrnWin (reverse only), CoaWin NO checks, ledgers/reports probe VIEW keys |
 | Vouchers (VCH) | 12 | CshWin View/Create/Post probes; ChqWin securities probes |
 | Sales (SALES) | 47 | InvoiceWin generic-kind probes (create/update/post/approve/overrides); OrdWin 20 refs; returns via SalesReturnWin |
@@ -418,7 +418,7 @@ Windows-owed, as for every workstream on this base.
   existing VCH.* probes; a DOC-style VCH.<type> family is a
   follow-up once the invoice/order matrix proves out.
 - **Windows with no checks at all** (CoaWin, MatDirWin, WhsWin,
-  CatWin…): their families' VIEW keys exist and are now visible/
+  ClsWin…): their families' VIEW keys exist and are now visible/
   grantable, but adding open-gates to master-data browsers is a
   behavior change for every existing user and belongs to a
   dedicated enforcement sweep, not this branch.

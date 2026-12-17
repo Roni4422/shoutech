@@ -57,9 +57,9 @@ namespace ShouTech.App.Services
 		string LogDirectory { get; }
 		string LogFilePath { get; }
 		string ErrorsLogFilePath { get; }
-		void LogInfo(string category, string message);
-		void LogWarning(string category, string message);
-		void LogError(string category, string message, Exception? ex = null);
+		void LogInfo(string logClass, string message);
+		void LogWarning(string logClass, string message);
+		void LogError(string logClass, string message, Exception? ex = null);
 
 		/// <summary>
 		/// Coded error log: the catalog code is stamped onto the line as
@@ -69,10 +69,10 @@ namespace ShouTech.App.Services
 		/// resolves its code from the exception (AppError code, else
 		/// classification, else SYS-0001), so every error line is catalog-coded.
 		/// </summary>
-		void LogError(string category, string code, string message, Exception? ex = null);
-		void LogDebug(string category, string message);
+		void LogError(string logClass, string code, string message, Exception? ex = null);
+		void LogDebug(string logClass, string message);
 		void LogLifecycle(string eventName, string message = "");
-		void LogOperation(string category, string action, string message);
+		void LogOperation(string logClass, string action, string message);
 		void LogAuthAttempt(string username, bool success, string? reason = null);
 
 		/// <summary>Records that a file was loaded (or failed to load) during startup or runtime.</summary>

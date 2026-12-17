@@ -1,10 +1,10 @@
-<local:BaseWin x:Class="ShouTech.App.Views.CatWin"
+<local:BaseWin x:Class="ShouTech.App.Views.ClsWin"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:ShouTech.App.Views"
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         Title="Class Card"
-        loc:LocProps.WindowKey="CatWin.Title"
+        loc:LocProps.WindowKey="ClsWin.Title"
         Width="760"
         Height="540"
         MinWidth="660"
@@ -147,7 +147,7 @@
                             VerticalAlignment="Center"
                             Tag="RecordNavigationBar">
                     <TextBlock Text="Card No."
-                               loc:LocProps.Key="CatWin.AutoNo"
+                               loc:LocProps.Key="ClsWin.AutoNo"
                                Style="{StaticResource FieldLabel}"
                                VerticalAlignment="Center"
                                Margin="0,0,8,0"/>
@@ -180,7 +180,7 @@
                       VerticalAlignment="Center">
                     <TextBox x:Name="TxtSearch"
                              Style="{StaticResource SearchBox}"
-                             loc:LocProps.ToolTipKey="CatWin.SearchTooltip"
+                             loc:LocProps.ToolTipKey="ClsWin.SearchTooltip"
                              ToolTip="Search by code or name - press Enter"
                              KeyDown="TxtSearch_KeyDown"/>
                     <TextBlock x:Name="IcoSearch"
@@ -218,7 +218,7 @@
                     <Border DockPanel.Dock="Top" Background="{DynamicResource SurfaceSecondaryBrush}"
                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1"
                             Padding="10,5" Margin="-10,-8,-10,6">
-                        <TextBlock Text="Class Details" loc:LocProps.Key="CatWin.ClassDetailsTitle"
+                        <TextBlock Text="Class Details" loc:LocProps.Key="ClsWin.ClassDetailsTitle"
                                    FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
                                    Foreground="{DynamicResource AccentDark}"/>
                     </Border>
@@ -231,30 +231,30 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Class Code" loc:LocProps.Key="CatWin.ItemCode" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Text="Class Code" loc:LocProps.Key="ClsWin.ItemCode" Style="{StaticResource FieldLabel}"/>
                                     <TextBox x:Name="TxtCode" Style="{StaticResource FieldBoxLtr}" MaxLength="40"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Class Name" loc:LocProps.Key="CatWin.ItemName" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Text="Class Name" loc:LocProps.Key="ClsWin.ItemName" Style="{StaticResource FieldLabel}"/>
                                     <TextBox x:Name="TxtName" Style="{StaticResource FieldBox}" MaxLength="120"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
-                                    <TextBlock Text="Latin Name" loc:LocProps.Key="CatWin.NameLatin" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Text="Latin Name" loc:LocProps.Key="ClsWin.NameLatin" Style="{StaticResource FieldLabel}"/>
                                     <TextBox x:Name="TxtNameEn" Style="{StaticResource FieldBoxLtr}" MaxLength="120"/>
                                 </StackPanel>
                             </Grid>
                             <Grid Margin="0,4,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Parent Class" loc:LocProps.Key="CatWin.Parent" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Text="Parent Class" loc:LocProps.Key="ClsWin.Parent" Style="{StaticResource FieldLabel}"/>
                                     <ComboBox x:Name="CmbParent" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Warehouse" loc:LocProps.Key="CatWin.Warehouse" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Text="Warehouse" loc:LocProps.Key="ClsWin.Warehouse" Style="{StaticResource FieldLabel}"/>
                                     <ComboBox x:Name="CmbWarehouse" Style="{StaticResource FieldCombo}" DisplayMemberPath="Display" SelectedValuePath="Code" IsEditable="False"/>
                                 </StackPanel>
                             </Grid>
-                            <TextBlock Text="General Specifications" loc:LocProps.Key="CatWin.GeneralSpecs" Style="{StaticResource FieldLabel}" Margin="0,4,0,2"/>
+                            <TextBlock Text="General Specifications" loc:LocProps.Key="ClsWin.GeneralSpecs" Style="{StaticResource FieldLabel}" Margin="0,4,0,2"/>
                             <TextBox x:Name="TxtSpecs" Style="{StaticResource FieldBox}" Padding="3,2"
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                                      VerticalScrollBarVisibility="Auto" MaxLength="2000"/>
@@ -265,10 +265,10 @@
                                     <Image x:Name="ImgPreview" Stretch="Uniform" Margin="3"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <Button x:Name="BtnPickImage" Content="Choose Image..." loc:LocProps.Key="CatWin.PickImage"
+                                    <Button x:Name="BtnPickImage" Content="Choose Image..." loc:LocProps.Key="ClsWin.PickImage"
                                             Style="{StaticResource ToolbarButton}" Margin="0,0,0,3"
                                             Click="PickImage_Click"/>
-                                    <Button x:Name="BtnClearImage" Content="Remove Image" loc:LocProps.Key="CatWin.ClearImage"
+                                    <Button x:Name="BtnClearImage" Content="Remove Image" loc:LocProps.Key="ClsWin.ClearImage"
                                             Style="{StaticResource ToolbarButton}" Click="ClearImage_Click"/>
                                 </StackPanel>
                                 <Border Grid.Column="2" Background="{DynamicResource SurfaceSecondaryBrush}" BorderBrush="{DynamicResource BorderBrush}"
@@ -288,14 +288,14 @@
                             BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="10,4">
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <TextBlock Text="Materials in Selected Class" loc:LocProps.Key="CatWin.ClassMaterialsTitle"
+                            <TextBlock Text="Materials in Selected Class" loc:LocProps.Key="ClsWin.ClassMaterialsTitle"
                                        FontWeight="SemiBold" FontSize="{DynamicResource FontSize11}"
                                        Foreground="{DynamicResource AccentDark}" VerticalAlignment="Center"/>
                             <TextBlock x:Name="TxtMaterialsCount" Grid.Column="1" Margin="8,0"
                                        FontSize="{DynamicResource FontSize10_5}"
                                        Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
                             <Button x:Name="BtnOffers" Grid.Column="2" Content="Promotions"
-                                    loc:LocProps.Key="CatWin.ClassPromotions"
+                                    loc:LocProps.Key="ClsWin.ClassPromotions"
                                     Click="BtnOffers_Click" MinWidth="104" Padding="8,3"/>
                         </Grid>
                     </Border>
@@ -308,7 +308,7 @@
                               RowStyle="{StaticResource VisuDataGridRowStyle}"
                               CellStyle="{StaticResource VisuDataGridCellStyle}">
                         <DataGrid.Columns>
-                            <DataGridTemplateColumn Header="Material Name" loc:LocProps.HeaderKey="CatWin.ColMaterialName" Width="2*">
+                            <DataGridTemplateColumn Header="Material Name" loc:LocProps.HeaderKey="ClsWin.ColMaterialName" Width="2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding MaterialName}" VerticalAlignment="Center"/>
@@ -327,9 +327,9 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellEditingTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Code" loc:LocProps.HeaderKey="CatWin.ColCode" Binding="{Binding Code}" Width="110" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Class" loc:LocProps.HeaderKey="CatWin.ColCategory" Binding="{Binding Category}" Width="*" IsReadOnly="True"/>
-                            <DataGridTextColumn Header="Class Code" loc:LocProps.HeaderKey="CatWin.ColClassCode" Binding="{Binding GroupCode}" Width="*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Code" loc:LocProps.HeaderKey="ClsWin.ColCode" Binding="{Binding Code}" Width="110" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Class" loc:LocProps.HeaderKey="ClsWin.ColClass" Binding="{Binding Class}" Width="*" IsReadOnly="True"/>
+                            <DataGridTextColumn Header="Class Code" loc:LocProps.HeaderKey="ClsWin.ColClassCode" Binding="{Binding GroupCode}" Width="*" IsReadOnly="True"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
@@ -383,7 +383,7 @@
                             Click="Save_Click"/>
                     <Button x:Name="BtnRefresh"
                             Content="Refresh"
-                            loc:LocProps.Key="CatWin.Refresh"
+                            loc:LocProps.Key="ClsWin.Refresh"
                             Style="{StaticResource FooterButton}"
                             Click="Refresh_Click"/>
                     <Button x:Name="BtnClose"

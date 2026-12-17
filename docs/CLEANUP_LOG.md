@@ -38,7 +38,7 @@
 - Domain / Application / Infrastructure project references unchanged.
 
 ## Recovery
-All archived files are under `_archived_dead/` with original relative paths preserved by category.
+All archived files are under `_archived_dead/` with original relative paths preserved by class.
 To restore any file: copy it back to its original location.
 
 ## Next recommended steps

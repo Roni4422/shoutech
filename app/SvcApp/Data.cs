@@ -1028,27 +1028,27 @@ private readonly ILogServ _logger;
         // ================================================================
 
         public void LogInfo(
-            string category,
+            string logClass,
             string message)
         {
             Write(
                 "INFO",
-                category,
+                logClass,
                 message);
         }
 
         public void LogWarning(
-            string category,
+            string logClass,
             string message)
         {
             Write(
                 "WARN",
-                category,
+                logClass,
                 message);
         }
 
         public void LogError(
-            string category,
+            string logClass,
             string message,
             Exception? ex = null)
         {
@@ -1058,11 +1058,11 @@ private readonly ILogServ _logger;
             // from classification, else SYS-0001 — never from callers
             // pasting codes into message text.
             var code = (ex as AppError)?.Code ?? ErrorCatalogSvc.ClassifyException(ex);
-            LogError(category, code, message, ex);
+            LogError(logClass, code, message, ex);
         }
 
         public void LogError(
-            string category,
+            string logClass,
             string code,
             string message,
             Exception? ex = null)
@@ -1094,17 +1094,17 @@ private readonly ILogServ _logger;
 
             Write(
                 "ERROR",
-                category,
+                logClass,
                 detail);
         }
 
         public void LogDebug(
-            string category,
+            string logClass,
             string message)
         {
             Write(
                 "DEBUG",
-                category,
+                logClass,
                 message);
         }
 
@@ -1129,13 +1129,13 @@ private readonly ILogServ _logger;
         // ================================================================
 
         public void LogOperation(
-            string category,
+            string logClass,
             string action,
             string message = "")
         {
             Write(
                 "OP",
-                category,
+                logClass,
                 string.IsNullOrWhiteSpace(message)
                     ? action
                     : $"{action} | {message}");
@@ -1258,7 +1258,7 @@ private readonly ILogServ _logger;
 
         private void Write(
             string level,
-            string category,
+            string logClass,
             string message)
         {
             try
@@ -1283,7 +1283,7 @@ private readonly ILogServ _logger;
                 var line =
                     $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] " +
                     $"[{level}] " +
-                    $"[{category}] " +
+                    $"[{logClass}] " +
                     $"[Company={company}] " +
                     $"[User={user}] " +
                     $"{cleanMessage}" +
@@ -1432,7 +1432,7 @@ internal static class SqliteSchemaBootstrapper
                 SELECT COUNT(*)
                 FROM sqlite_master
                 WHERE type = 'table'
-                  AND name IN ('companies', 'users', 'fiscal_years', 'roles', 'permissions', 'user_roles', 'role_permissions', 'units_of_measure', 'product_categories', 'brands', 'products', 'journal_entries', 'journal_entry_lines', 'journal_audit_events', 'stock_balances', 'stock_movements')
+                  AND name IN ('companies', 'users', 'fiscal_years', 'roles', 'permissions', 'user_roles', 'role_permissions', 'units_of_measure', 'material_classes', 'brands', 'products', 'journal_entries', 'journal_entry_lines', 'journal_audit_events', 'stock_balances', 'stock_movements')
                 """;
             if (Convert.ToInt32(schemaCheck.ExecuteScalar() ?? 0, System.Globalization.CultureInfo.InvariantCulture) != 16)
                 throw new InvalidOperationException(

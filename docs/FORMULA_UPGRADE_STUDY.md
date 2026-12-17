@@ -35,8 +35,8 @@ Flexibility: journal list + account statement cover output.
 ### Cards (MatCard / CstCard / CoaWin / MatDirWin)
 Strong. Tree directory + chart, units with equivalents and autocomplete,
 service-material rule enforced, attachments present. Power: compact fields
-landed centrally. Completeness gap: group/category store separation still a
-schema decision (recorded, Man's call); CatWin parent picker restoration is
+landed centrally. Completeness gap: group/class store separation still a
+schema decision (recorded, Man's call); ClsWin parent picker restoration is
 Man's word only. Flexibility: card statements/aging exist.
 
 ### Orders (OrdWin family)
@@ -54,7 +54,7 @@ Owned partially by the options workstream; no POS files changed here.
 ### Reports + Report Designer — TRANCHE 1 (built here)
 Designer is flexible (per-cell formulas, encrypted designs). Report windows
 are numerous (70+ RptBase windows) with filters, totals, Excel/PDF export,
-print. **Proven gap: Man's sales spec §13 lists 17 report categories; five
+print. **Proven gap: Man's sales spec §13 lists 17 report classes; five
 had no window/route at this base** — sales by period (daily/monthly/annual),
 sales by customer (service existed, no window), sales by warehouse, sales
 returns with reasons (reasons are persisted, never reported), contract
@@ -90,7 +90,7 @@ parallel branches; verdicts land with those branches.
 ## Ranked tranches
 
 1. **Tranche 1 (this branch): sales report catalog completion** — the five
-   missing §13 categories + invoice-list status filter, ribbon-routed,
+   missing §13 classes + invoice-list status filter, ribbon-routed,
    four-language, totals proven by harness.
 2. **Tranche 2:** manufacturing operations/job cards; HR formula engine +
    bank file; CRM opportunity items + scoring; voucher attachments +

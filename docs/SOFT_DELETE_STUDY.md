@@ -46,7 +46,7 @@ of the phase, per the owner's phase-gate rule.
 - **Cards already soft-delete.** `is_deleted` (+ `deleted_at`/`deleted_by` on
   the newer tables) is set by AccRepo.Delete, Inventory.SoftDelete /
   SoftDeleteWarehouse / SoftDeleteGroup, MasterCardRepository,
-  DefinitionRepository, ProductCategoryRepo, PosTermRepo, and others.
+  DefinitionRepository, MaterialClassRepo, PosTermRepo, and others.
 - **A bin exists.** `RecycleBinSvc` lists/restores/purges a reviewed catalog
   of master-data tables; `BinWin` (BaseWin, Bronze tint, bottom buttons)
   opens from the shell; `deletion_audit_log` (migration 011) plus DB
@@ -206,7 +206,7 @@ policy, not a default). Recorded as a named non-goal.
 ## 4. Schema (migration 122, both dialects)
 - `deleted_at` / `deleted_by` added where missing: `sales_documents`,
   `purchase_documents`, `parties`, `units_of_measure`, `cheques`,
-  `pos_sessions`, `products`, `branches`, `brands`, `product_categories`,
+  `pos_sessions`, `products`, `branches`, `brands`, `material_classes`,
   `material_groups` (guarded `@if-column-missing`, additive only).
 - `journal_entries`: `is_deleted` (0/FALSE default), `deleted_at`,
   `deleted_by` added.

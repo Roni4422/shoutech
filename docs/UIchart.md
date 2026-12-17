@@ -9,9 +9,9 @@
 │
 ├── Warehouses
 │   ├── Material Card
-│   ├── Category Card
+│   ├── Class Card
 │   ├── Warehouse Card
-│   ├── Material Groups
+│   ├── Items groups
 │   ├── Barcode
 │   │   ├──   Generate Barcode
 │   │   ├──   Barcode Design and Printing

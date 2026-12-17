@@ -6,7 +6,7 @@ using ShouTech.App.Services;
 namespace ShouTech.App.Navigation
 {
     /// <summary>
-    /// Maps ribbon tab identifiers to ERP module categories for navigation context.
+    /// Maps ribbon tab identifiers to ERP module classes for navigation context.
     /// Display text is never matched or produced in a hard-coded language: tab
     /// headers are resolved through the locale-neutral label index built from
     /// the language catalogs (LocSvc.TryResolveKeyFromLabel), and module display

@@ -1,6 +1,6 @@
 // WhBinHarness — warehouse bins, putaway, goods in transit (166).
 //   A: schema objects + permissions + bin_mandatory column.
-//   B: bin create/duplicate, putaway specificity material>category>
+//   B: bin create/duplicate, putaway specificity material>class>
 //      group, priority, capacity skip, default fallback.
 //   C: putaway/pick/move balances + guards (insufficient, capacity,
 //      service material, foreign bin).
@@ -73,7 +73,7 @@ Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company
 Exec($"INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active, is_deleted) VALUES ('{Company}', 1, 'Main', 1, 0), ('{Company}', 2, 'Branch', 1, 0);");
 var wh1 = (long)Scalar($"SELECT warehouse_id FROM warehouses WHERE company_id='{Company}' AND warehouse_code=1");
 var wh2 = (long)Scalar($"SELECT warehouse_id FROM warehouses WHERE company_id='{Company}' AND warehouse_code=2");
-Exec($"INSERT INTO materials (company_id, code, name, category, group_code, is_stocked, is_service) VALUES ('{Company}', 'M1', 'Mat1', 'CAT1', 'GRP1', 1, 0), ('{Company}', 'S1', 'Svc1', 'CAT1', 'GRP1', 0, 1);");
+Exec($"INSERT INTO materials (company_id, code, name, class_code, group_code, is_stocked, is_service) VALUES ('{Company}', 'M1', 'Mat1', 'CAT1', 'GRP1', 1, 0), ('{Company}', 'S1', 'Svc1', 'CAT1', 'GRP1', 0, 1);");
 var mat = (long)Scalar($"SELECT material_id FROM materials WHERE company_id='{Company}' AND code='M1'");
 var svc = (long)Scalar($"SELECT material_id FROM materials WHERE company_id='{Company}' AND code='S1'");
 
@@ -87,11 +87,11 @@ Check("B2 duplicate bin code refused INV-6023",
 await TxRun(async (c, tx) =>
 {
     await WarehouseBins.CreatePutawayRuleAsync(c, tx, "SQLite", Company, wh1, binB, groupCode: "GRP1", priority: 1, actor: Actor);
-    await WarehouseBins.CreatePutawayRuleAsync(c, tx, "SQLite", Company, wh1, binB, category: "CAT1", priority: 1, actor: Actor);
+    await WarehouseBins.CreatePutawayRuleAsync(c, tx, "SQLite", Company, wh1, binB, class: "CAT1", priority: 1, actor: Actor);
     await WarehouseBins.CreatePutawayRuleAsync(c, tx, "SQLite", Company, wh1, binA, materialId: mat, priority: 50, actor: Actor);
 });
 var suggest = await Tx((c, tx) => WarehouseBins.SuggestBinAsync(c, tx, "SQLite", Company, wh1, mat, 5m));
-Check("B3 material rule beats category/group", suggest is { BinId: var sb, MatchedBy: "Material" } && sb == binA, suggest?.ToString() ?? "null");
+Check("B3 material rule beats class/group", suggest is { BinId: var sb, MatchedBy: "Material" } && sb == binA, suggest?.ToString() ?? "null");
 var suggestBig = await Tx((c, tx) => WarehouseBins.SuggestBinAsync(c, tx, "SQLite", Company, wh1, mat, 500m));
 Check("B4 capacity-full rules skipped to default bin", suggestBig is { MatchedBy: "Default" } && suggestBig.BinId == binB, suggestBig?.ToString() ?? "null");
 Check("B5 empty rule refused INV-6026",

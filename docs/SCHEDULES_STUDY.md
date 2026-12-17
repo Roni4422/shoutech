@@ -141,7 +141,7 @@ Totals: 156 windows with schedules, 3 tree schedules, 7 selection/navigation lis
 | CashDrawerOptionsWin | No schedule — no tabular data (form/dialog) |
 | CashFlowWin | Schedule (report base) |
 | CashJournalWin | Schedule (report base) |
-| CatWin | Tree schedule (hierarchy) |
+| ClsWin | Tree schedule (hierarchy) |
 | CcCard | No schedule — no tabular data (form/dialog) |
 | CcListWin | Schedule (central behavior) |
 | ChangePasswordWin | No schedule — no tabular data (form/dialog) |

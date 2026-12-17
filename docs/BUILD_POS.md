@@ -208,7 +208,7 @@ the ShouTech column is re-graded after this build.
 | 5 | Customer at till | ✗ | ~ code resolve on the till + walk-in + credit guard; no search dialog/balance | ✓ search + balance |
 | 6 | Cashier attribution | ~ | ✓ session cashier + user stamps | ✓ |
 | 7 | Barcode scan add | ✓ (merge defect) | ✓ merge fixed (material+unit) | ✓ |
-| 8 | Product search / browse | ~ | ~ contains-search results + product strip with images; no category tree | ✓ grid + categories |
+| 8 | Product search / browse | ~ | ~ contains-search results + product strip with images; no class tree | ✓ grid + classes |
 | 9 | Qty edit | ✓ | ✓ | ✓ |
 | 10 | Unit selection per line | ✓ | ✓ | ✓ |
 | 11 | Price override | ~ | ~ `+` shortcut, now POS.PRICE.OVERRIDE-gated; no reason capture | ✓ PIN/permission |

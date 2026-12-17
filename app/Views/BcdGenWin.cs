@@ -270,7 +270,7 @@ public sealed class BcdGenWin : BaseWin
                     Price = material.PriceRetail.ToString("0.00", CultureInfo.InvariantCulture),
                     WholesalePrice = material.PriceWholesale.ToString("0.00", CultureInfo.InvariantCulture),
                     Unit = material.DefaultUnit ?? string.Empty,
-                    Category = material.Category ?? string.Empty,
+                    Class = material.Class ?? string.Empty,
                     Brand = material.Brand ?? string.Empty,
                     // Production date is the label-printing day;
                     // expiry derives from the card shelf life.
@@ -635,7 +635,7 @@ public sealed class BcdGenWin : BaseWin
                         ShowCompanyName = labelStyle.ShowCompanyName, ShowPhone = labelStyle.ShowPhone,
                         ShowAddress = labelStyle.ShowAddress, ShowItemCode = labelStyle.ShowItemCode,
                         ShowUnit = labelStyle.ShowUnit, ShowWholesalePrice = labelStyle.ShowWholesalePrice,
-                        ShowCategory = labelStyle.ShowCategory, ShowBrand = labelStyle.ShowBrand,
+                        ShowClass = labelStyle.ShowClass, ShowBrand = labelStyle.ShowBrand,
                         ShowExpiryDate = labelStyle.ShowExpiryDate,
                         ShowProductionDate = labelStyle.ShowProductionDate,
                         ShowPrintDate = labelStyle.ShowPrintDate,
@@ -645,7 +645,7 @@ public sealed class BcdGenWin : BaseWin
                         ProductionDateText = slice[i].ProductionDate,
                         ItemCode = slice[i].Code, Unit = slice[i].Unit,
                         WholesalePriceText = slice[i].WholesalePrice,
-                        Category = slice[i].Category, Brand = slice[i].Brand
+                        Class = slice[i].Class, Brand = slice[i].Brand
                     })
             };
             Grid.SetColumn(cell, i % columns);
@@ -803,7 +803,7 @@ public sealed class BcdGenWin : BaseWin
         public string Price { get; set; } = string.Empty;
         public string WholesalePrice { get; set; } = string.Empty;
         public string Unit { get; set; } = string.Empty;
-        public string Category { get; set; } = string.Empty;
+        public string Class { get; set; } = string.Empty;
         public string Brand { get; set; } = string.Empty;
         public string ExpiryDate { get; set; } = string.Empty;
         public string ProductionDate { get; set; } = string.Empty;

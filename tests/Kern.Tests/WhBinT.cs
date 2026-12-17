@@ -37,7 +37,7 @@ public sealed class WhBinT : IDisposable
                 bin_mandatory INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE materials (
                 material_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
-                code TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', category TEXT, group_code TEXT,
+                code TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', class_code TEXT, group_code TEXT,
                 is_stocked INTEGER NOT NULL DEFAULT 1, is_service INTEGER NOT NULL DEFAULT 0,
                 item_type TEXT);
             CREATE TABLE warehouse_bins (
@@ -65,7 +65,7 @@ public sealed class WhBinT : IDisposable
             CREATE TABLE putaway_rules (
                 rule_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
                 warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, material_id INTEGER,
-                category TEXT, group_code TEXT, priority INTEGER NOT NULL DEFAULT 100,
+                class_code TEXT, group_code TEXT, priority INTEGER NOT NULL DEFAULT 100,
                 capacity_qty NUMERIC NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1,
                 created_by TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
             CREATE TABLE stock_in_transit (
@@ -96,7 +96,7 @@ public sealed class WhBinT : IDisposable
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_by TEXT, updated_at TEXT, closed_reason TEXT);
             INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar) VALUES ('C1', 1, 'Main'), ('C1', 2, 'Branch');
-            INSERT INTO materials (company_id, code, name, category, group_code, is_stocked, is_service)
+            INSERT INTO materials (company_id, code, name, class_code, group_code, is_stocked, is_service)
             VALUES ('C1', 'M1', 'Mat1', 'CAT1', 'GRP1', 1, 0), ('C1', 'S1', 'Svc1', 'CAT1', 'GRP1', 0, 1);
             """);
     }

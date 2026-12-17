@@ -46,7 +46,7 @@ All intellectual property rights in the software, its user interfaces, database 
 
 ### 2.2 Protected Materials
 
-| Category | Examples |
+| Class | Examples |
 |----------|----------|
 | **Source code** | C#, XAML, SQL, C++, Python |
 | **Databases** | `dba/` schemas, stored procedures, seed data |

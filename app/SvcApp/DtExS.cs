@@ -123,17 +123,17 @@ public sealed record ExcelImportPreview(
 /// </summary>
 public static class DataExportSvc
 {
-    private const string LogCategory = "DataExchange";
+    private const string LogClass = "DataExchange";
 
     private static void LogInfo(string message)
     {
-        try { AppServiceHost.Logging.LogInfo(LogCategory, message); } catch (Exception exL72) {
+        try { AppServiceHost.Logging.LogInfo(LogClass, message); } catch (Exception exL72) {
             AppHost.Errors.Report(ErrorCodes.ExportFailed, exL72, "DataExportSvc.LogInfo"); }
     }
 
     private static void LogWarn(string message)
     {
-        try { AppServiceHost.Logging.LogWarning(LogCategory, message); } catch (Exception exL77) {
+        try { AppServiceHost.Logging.LogWarning(LogClass, message); } catch (Exception exL77) {
             AppHost.Errors.Report(ErrorCodes.ExportFailed, exL77, "DataExportSvc.LogWarn"); }
     }
 
@@ -141,8 +141,8 @@ public static class DataExportSvc
     {
         try
         {
-            if (ex != null) AppServiceHost.Logging.LogError(LogCategory, message, ex);
-            else AppServiceHost.Logging.LogError(LogCategory, message);
+            if (ex != null) AppServiceHost.Logging.LogError(LogClass, message, ex);
+            else AppServiceHost.Logging.LogError(LogClass, message);
         }
         catch (Exception exL87)
         {
@@ -152,7 +152,7 @@ public static class DataExportSvc
 
     private static void LogOp(string action, string message)
     {
-        try { AppServiceHost.Logging.LogOperation(LogCategory, action, message); } catch (Exception exL92) {
+        try { AppServiceHost.Logging.LogOperation(LogClass, action, message); } catch (Exception exL92) {
             AppHost.Errors.Report(ErrorCodes.ExportFailed, exL92, "DataExportSvc.LogOp"); }
     }
 
@@ -196,7 +196,7 @@ public static class DataExportSvc
         new("Company", "Company data", ["companies"], Policy: DatasetImportPolicy.PackageOnly),
         new("Accounts", "Chart of accounts", ["chart_of_accounts"]),
         new("Products", "Product cards and directory", ["materials"]),
-        new("ProductClasses", "Product classes", ["product_categories"]),
+        new("ProductClasses", "Product classes", ["material_classes"]),
         new("Brands", "Brands", ["brands"]),
         new("ProductAttributes", "Product attributes", ["material_attributes"]),
         new("ProductSuppliers", "Product suppliers", ["material_suppliers"]),
@@ -267,7 +267,7 @@ public static class DataExportSvc
     private static readonly HashSet<string> GuidCompanyTables =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "chart_of_accounts", "fiscal_years", "brands", "product_categories", "units_of_measure"
+            "chart_of_accounts", "fiscal_years", "brands", "material_classes", "units_of_measure"
         };
 
     /// <summary>Parent scope for line tables that carry no company_id of their own.</summary>
@@ -284,7 +284,7 @@ public static class DataExportSvc
 
     private static readonly string[] MaterialCardExportFields =
     [
-        "material_id", "code", "name", "group_code", "item_type", "category",
+        "material_id", "code", "name", "group_code", "item_type", "class_code",
         "brand", "model", "color", "size_spec", "manufacturer", "origin_country", "source",
         "alt_code", "gtin", "supplier_code", "abc_class", "status", "is_stocked", "is_purchased",
         "is_sold", "is_produced", "is_service", "notes", "unit1", "unit1_factor", "unit1_barcode",
@@ -375,14 +375,14 @@ public static class DataExportSvc
         // Product-class exports must never leak the retired Arabic/English split.
         // Migration 129 renames the canonical value to name and removes both legacy
         // columns; fail closed if an older tenant database has not applied it.
-        if (option.TableName.Equals("product_categories", StringComparison.OrdinalIgnoreCase))
+        if (option.TableName.Equals("material_classes", StringComparison.OrdinalIgnoreCase))
         {
             if (!tableColumns.Contains("name", StringComparer.OrdinalIgnoreCase) ||
-                tableColumns.Contains("category_name_ar", StringComparer.OrdinalIgnoreCase) ||
-                tableColumns.Contains("category_name_en", StringComparer.OrdinalIgnoreCase))
+                tableColumns.Contains("class_name_ar", StringComparer.OrdinalIgnoreCase) ||
+                tableColumns.Contains("class_name_en", StringComparer.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException(
-                    "Product-class export requires the language-neutral category-name migration (129). Apply pending database migrations, then export again.");
+                    "Product-class export requires the language-neutral class-name migration (129). Apply pending database migrations, then export again.");
             }
         }
         // Use declared database column types for the workbook identity. Runtime
@@ -431,10 +431,10 @@ public static class DataExportSvc
         }).ToArray();
         var rows = new List<IReadOnlyDictionary<string, object?>>();
 
-        var categoryCards = IsMaterialsTable(option.TableName) ? LoadCategoryCards() : new List<MatRepo.ProductCategoryRec>();
-        var categoryColumnKey = IsMaterialsTable(option.TableName)
+        var classCards = IsMaterialsTable(option.TableName) ? LoadClassCards() : new List<MatRepo.MaterialClassRec>();
+        var classColumnKey = IsMaterialsTable(option.TableName)
             ? Enumerable.Range(0, fields.Count)
-                .Where(i => fields[i].Name.Equals("category", StringComparison.OrdinalIgnoreCase))
+                .Where(i => fields[i].Name.Equals("class_code", StringComparison.OrdinalIgnoreCase))
                 .Select(i => columnKeys[i]).FirstOrDefault()
             : null;
 
@@ -446,9 +446,9 @@ public static class DataExportSvc
                 var value = reader.GetValue(fields[i].Index);
                 row[columnKeys[i]] = value is DBNull ? null : value;
             }
-            // Product cards: show the category NAME, not the stored card code.
-            if (categoryColumnKey != null && row[categoryColumnKey] is string categoryCode)
-                row[categoryColumnKey] = CategoryCodeToName(categoryCode, categoryCards);
+            // Product cards: show the class NAME, not the stored card code.
+            if (classColumnKey != null && row[classColumnKey] is string classCode)
+                row[classColumnKey] = ClassCodeToName(classCode, classCards);
             rows.Add(row);
         }
 
@@ -829,7 +829,7 @@ public static class DataExportSvc
 
         var notNullColumns = await GetNotNullColumnNamesAsync(connection, option.TableName, ct);
         var isMaterialsImport = IsMaterialsTable(option.TableName);
-        var importCategoryCards = isMaterialsImport ? LoadCategoryCards() : new List<MatRepo.ProductCategoryRec>();
+        var importClassCards = isMaterialsImport ? LoadClassCards() : new List<MatRepo.MaterialClassRec>();
         var companyId = await FindCompanyIdAsync(connection, companyCode, ct);
         var companyColumn = columns.FirstOrDefault(x =>
             x.Equals("company_id", StringComparison.OrdinalIgnoreCase) ||
@@ -924,9 +924,9 @@ public static class DataExportSvc
                         throw new InvalidDataException("Product rows require a non-empty 'name' column.");
                 }
 
-                // Product cards: the sheet shows the category NAME; store the card code.
-                if (isMaterialsImport && values.TryGetValue("category", out var categoryCell) && categoryCell is string categoryText)
-                    values["category"] = CategoryNameToCode(categoryText, importCategoryCards)!;
+                // Product cards: the sheet shows the class NAME; store the card code.
+                if (isMaterialsImport && values.TryGetValue("class_code", out var classCell) && classCell is string classText)
+                    values["class_code"] = ClassNameToCode(classText, importClassCards)!;
 
                 // Blank cell + NOT NULL column: omit it (DEFAULT applies on insert,
                 // existing value kept on update) instead of writing NULL.
@@ -1724,44 +1724,44 @@ public static class DataExportSvc
         => table.Equals("materials", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Category cards (material_groups) of the active company: code -> display name.
-    /// materials.category stores the CARD CODE; spreadsheets show the NAME.
+    /// Class cards (material_groups) of the active company: code -> display name.
+    /// materials.class_code stores the CARD CODE; spreadsheets show the NAME.
     /// </summary>
-    // materials.category stores product_categories.category_id, not a
+    // materials.class_code stores material_classes.class_id, not a
     // material_groups code. Resolve the actual class card so Excel displays
-    // its name while retaining the stable category ID in the hidden dataset
+    // its name while retaining the stable class ID in the hidden dataset
     // identity for safe round-trip imports.
-    private static List<MatRepo.ProductCategoryRec> LoadCategoryCards()
+    private static List<MatRepo.MaterialClassRec> LoadClassCards()
     {
-        try { return MatRepo.LoadProductCategories() ?? new(); }
+        try { return MatRepo.LoadMaterialClasses() ?? new(); }
         catch (Exception ex)
         {
-            LogWarn($"Product categories could not be loaded for the workbook: {ex.Message}");
+            LogWarn($"Product classes could not be loaded for the workbook: {ex.Message}");
             return new();
         }
     }
 
-    private static string CategoryDisplayName(MatRepo.ProductCategoryRec card)
+    private static string ClassDisplayName(MatRepo.MaterialClassRec card)
     {
         return string.IsNullOrWhiteSpace(card.Name) ? card.Code : card.Name.Trim();
     }
 
-    /// <summary>Export: category ID or code -> category display name.</summary>
-    private static string? CategoryCodeToName(string? value, IReadOnlyList<MatRepo.ProductCategoryRec> cards)
+    /// <summary>Export: class ID or code -> class display name.</summary>
+    private static string? ClassCodeToName(string? value, IReadOnlyList<MatRepo.MaterialClassRec> cards)
     {
         if (string.IsNullOrWhiteSpace(value)) return value;
         var key = value.Trim();
         var card = cards.FirstOrDefault(c =>
             string.Equals(c.Id, key, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(c.Code, key, StringComparison.OrdinalIgnoreCase));
-        return card == null ? value : CategoryDisplayName(card);
+        return card == null ? value : ClassDisplayName(card);
     }
 
     /// <summary>
-    /// Import: a category name, code or ID from Excel -> category_id stored
-    /// in materials.category. Ambiguous or unknown names remain unchanged.
+    /// Import: a class name, code or ID from Excel -> class_id stored
+    /// in materials.class_code. Ambiguous or unknown names remain unchanged.
     /// </summary>
-    private static string? CategoryNameToCode(string? value, IReadOnlyList<MatRepo.ProductCategoryRec> cards)
+    private static string? ClassNameToCode(string? value, IReadOnlyList<MatRepo.MaterialClassRec> cards)
     {
         if (string.IsNullOrWhiteSpace(value)) return value;
         var text = value.Trim();
@@ -1883,7 +1883,7 @@ public static class DataExportSvc
         // Step 10: the company-key shape is decided by GuidCompanyTables
         // (the FK-declaring tables store the internal Guid; every other
         // catalog table stores the company CODE). The previous list put
-        // chart_of_accounts / brands / product_categories /
+        // chart_of_accounts / brands / material_classes /
         // units_of_measure in the CODE family, so an Accounts import
         // wrote a company code into a Guid-keyed FK column.
         return !GuidCompanyTables.Contains(tableName);

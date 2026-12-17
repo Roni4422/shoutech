@@ -9,7 +9,7 @@ determination, ERPNext/Odoo mapping practice, IFRS 18 / IAS 7 / IAS 1.
 - **IFRS 18** (issued April 2024, effective for annual periods beginning
   on or after 1 January 2027, early application permitted, retrospective
   with restated comparatives) replaces IAS 1 presentation. Profit or loss
-  is classified into five categories — operating (residual), investing,
+  is classified into five classes — operating (residual), investing,
   financing, income taxes, discontinued operations — with two defined
   subtotals: operating profit, and profit before financing and income
   taxes. Classification follows the nature of the asset/liability or
@@ -44,7 +44,7 @@ determination, ERPNext/Odoo mapping practice, IFRS 18 / IAS 7 / IAS 1.
 
 v3 separates ledger hierarchy, operational roles (`account_role`), and
 statement classification (`financial_statement_account_map`, cash-flow and
-closing maps, IFRS 18 categories, classified trial balance). That is the
+closing maps, IFRS 18 classes, classified trial balance). That is the
 right shape and matches the standards above. Its migration numbers
 159–163 collide with this branch (163–182 already applied), so every
 ported migration is renumbered from 183, both providers, idempotent,

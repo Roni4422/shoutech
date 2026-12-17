@@ -295,7 +295,7 @@ public abstract class BaseWin : Window
     /// Program shortcuts (Options -> Shortcuts map): Shift+F3
     /// Options, F11 journal voucher, Ctrl+F11 account chart, F5
     /// customer card, F7 material card, Shift+F7 warehouse card,
-    /// Shift+F5 material group card, Alt+X exit (honors
+    /// Shift+F5 items group card, Alt+X exit (honors
     /// ConfirmOnExit at the shell). F1 help, F3 quick search and
     /// F9 information keep their established meanings.
     /// </summary>
@@ -1357,7 +1357,7 @@ public abstract class BaseWin : Window
         // Geometries point right. Record-navigation arrows keep
         // their physical meaning in every language (previous/first
         // point left, next/last point right, as in Al-Ameen/Phenix):
-        // mirroring the chevrons with RTL made CatWin/MatCard arrows
+        // mirroring the chevrons with RTL made ClsWin/MatCard arrows
         // read opposite to the record movement (owner defect).
         // Only the strip's position mirrors (reading-direction end).
         var pointRight = offset > 0;

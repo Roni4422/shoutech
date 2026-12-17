@@ -10,11 +10,11 @@ namespace Kern.Tests;
 public sealed class MaterialDirectoryTreeTests
 {
     [Fact]
-    public void DirectoryParentCode_PrefersCategoryChosenOnMaterialCard()
+    public void DirectoryParentCode_PrefersClassChosenOnMaterialCard()
     {
         var item = new MatDirListItem
         {
-            Category = "CAT-10",
+            Class = "CAT-10",
             GroupCode = "GRP-01"
         };
 
@@ -22,11 +22,11 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
-    public void DirectoryParentCode_UsesGroupFallbackWhenCategoryIsMissing()
+    public void DirectoryParentCode_UsesGroupFallbackWhenClassIsMissing()
     {
         var item = new MatDirListItem
         {
-            Category = " ",
+            Class = " ",
             GroupCode = "GRP-01"
         };
 
@@ -38,7 +38,7 @@ public sealed class MaterialDirectoryTreeTests
     {
         var item = new MatDirListItem
         {
-            Category = null,
+            Class = null,
             GroupCode = null
         };
 
@@ -62,7 +62,7 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
-    public void WarehouseAndCategoryDisplayNeverShowInternalType()
+    public void WarehouseAndClassDisplayNeverShowInternalType()
     {
         var warehouse = new MatRepo.WarehouseRec
         {
@@ -71,12 +71,12 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Equal("1 - Main", warehouse.Display);
         Assert.Equal(warehouse.Display, warehouse.ToString());
 
-        var category = new MatRepo.MatGroupRec
+        var cls = new MatRepo.MatGroupRec
         {
             Id = 1, Code = "1", Name = "Juice"
         };
-        Assert.Equal("1 - Juice", category.Display);
-        Assert.Equal(category.Display, category.ToString());
+        Assert.Equal("1 - Juice", cls.Display);
+        Assert.Equal(cls.Display, cls.ToString());
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed class MaterialDirectoryTreeTests
 
         var serialWindows = new[]
         {
-            "MatCard.xaml.cs", "AccCard.xaml.cs", "CatWin.xaml.cs",
+            "MatCard.xaml.cs", "AccCard.xaml.cs", "ClsWin.xaml.cs",
             "WhsWin.xaml.cs", "InvoiceWin.cs", "OrdWin.cs",
             "MfgWin.cs", "PurRqW.cs", "ChqWin.cs"
         };
@@ -203,7 +203,7 @@ public sealed class MaterialDirectoryTreeTests
         foreach (var file in new[] { "OrdWin.cs", "MfgWin.cs", "ChqWin.cs" })
             Assert.Contains("headerForm, 0, 2,", Read("app", "Views", file));
         Assert.Contains("AddField(header,2,0,", Read("app", "Views", "PurRqW.cs"));
-        foreach (var file in new[] { "MatCard.xaml", "AccCard.xaml", "CatWin.xaml", "WhsWin.xaml" })
+        foreach (var file in new[] { "MatCard.xaml", "AccCard.xaml", "ClsWin.xaml", "WhsWin.xaml" })
         {
             var xaml = Read("app", "Views", file);
             var bar = xaml.Substring(xaml.IndexOf("RecordNavigationBar", StringComparison.Ordinal) - 400, 400);
@@ -227,7 +227,7 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
-    public void MaterialsDirectoryIsTreeOnlyAndCategoryCardIsSeparate()
+    public void MaterialsDirectoryIsTreeOnlyAndClassCardIsSeparate()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -239,16 +239,16 @@ public sealed class MaterialDirectoryTreeTests
         var code = Read("app", "Views", "MtDrW.xaml.cs");
         Assert.Contains("TvItems", xaml);
         Assert.Contains("TxtSearch", xaml);
-        Assert.DoesNotContain("CategoryPanel", xaml);
+        Assert.DoesNotContain("ClassPanel", xaml);
         Assert.DoesNotContain("TxtCatCardNo", xaml);
         Assert.DoesNotContain("MaterialPanel", xaml);
         Assert.DoesNotContain("OneWindow", code);
-        Assert.Contains("new CatWin", code);
-        Assert.Contains("window.OpenCategory(item.Id, beginEdit);", code);
-        Assert.Contains("window.SetNewParentCode(ParentCodeForNewCategory());", code);
+        Assert.Contains("new ClsWin", code);
+        Assert.Contains("window.OpenClass(item.Id, beginEdit);", code);
+        Assert.Contains("window.SetNewParentCode(ParentCodeForNewClass());", code);
         Assert.Contains("OpenMaterialCard(item);", code);
         Assert.Contains("MatDirWin.CreateDirectory()", Read("app", "Views", "MWin.xaml.cs"));
-        Assert.Contains("public bool OpenCategory(long categoryId", Read("app", "Views", "CatWin.xaml.cs"));
+        Assert.Contains("public bool OpenClass(long classId", Read("app", "Views", "ClsWin.xaml.cs"));
     }
 
     [Fact]

@@ -34,7 +34,7 @@ comparison.
   last band open-ended).
 - **Odoo Payroll** (Odoo documentation, checked 2026-12-02): salary
   rules are Python expressions executed in sequence order, grouped
-  by categories (Basic / Allowance / Gross / Deduction / Net).
+  by classes (Basic / Allowance / Gross / Deduction / Net).
 
 ## Comparison per design choice
 
@@ -45,7 +45,7 @@ comparison.
 | Al-Ameen | Rates as data; no formula language in evidence |
 | Phenix | Completeness of fields/tools; formula mechanics not in evidence |
 | Frappe HR | Per-component Python expression over slip variables |
-| Odoo | Per-rule Python expression, sequence-ordered, categorized |
+| Odoo | Per-rule Python expression, sequence-ordered, classifyd |
 
 **Choice:** Frappe's component + formula + variables shape, but with
 a **bounded safe evaluator instead of Python execution**. A

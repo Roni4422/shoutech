@@ -259,7 +259,7 @@ public sealed record CompanyOptions(
  bool OpsLockEnforceManager,
  bool RequireWarehousePerLine,
  bool RequireExpiryPerLine,
- bool RequireCategoryPerLine,
+ bool RequireClassPerLine,
  bool RequireCostCenterPerLine,
  bool AllowDuplicateMaterialName,
  bool ExpiryFifo,
@@ -289,7 +289,7 @@ public sealed record CompanyOptions(
  OpsLockEnforceManager: true,
  RequireWarehousePerLine: false,
  RequireExpiryPerLine: false,
- RequireCategoryPerLine: false,
+ RequireClassPerLine: false,
  RequireCostCenterPerLine: false,
  AllowDuplicateMaterialName: true,
  ExpiryFifo: false,
@@ -308,7 +308,7 @@ public static class LineRequireEval
  string MaterialCode,
  string? Warehouse,
  DateOnly? Expiry,
- string? Category,
+ string? Class,
  string? CostCenter,
  bool IsStocked,
  bool HasExpiry);
@@ -324,9 +324,9 @@ public static class LineRequireEval
  hits.Add(new WarnHit("Warn.RequireWarehouse", line.MaterialCode));
  if (options.RequireExpiryPerLine && line.HasExpiry && line.Expiry is null)
  hits.Add(new WarnHit("Warn.RequireExpiry", line.MaterialCode));
- if (options.RequireCategoryPerLine &&
- string.IsNullOrWhiteSpace(line.Category))
- hits.Add(new WarnHit("Warn.RequireCategory", line.MaterialCode));
+ if (options.RequireClassPerLine &&
+ string.IsNullOrWhiteSpace(line.Class))
+ hits.Add(new WarnHit("Warn.RequireClass", line.MaterialCode));
  if (options.RequireCostCenterPerLine &&
  string.IsNullOrWhiteSpace(line.CostCenter))
  hits.Add(new WarnHit("Warn.RequireCostCenter", line.MaterialCode));

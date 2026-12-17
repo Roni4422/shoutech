@@ -156,7 +156,7 @@ public static class InfoSvc
         {
             [InfoKind.Material] =
             [
-                "Code", "Name", "Barcode", "Category", "Group", "DefaultUnit",
+                "Code", "Name", "Barcode", "Class", "Group", "DefaultUnit",
                 "TotalBalance", "ProjectedBalance", "WarehouseBalances", "ReservedQty", "AvailableQty",
                 "StockValue", "AvgCost",
                 "SalePrice", "WholesalePrice", "CostPrice", "WorkPrice",
@@ -325,7 +325,7 @@ public static class InfoSvc
         barcodes.AddRange(rec.ExtraBarcodes.Select(b => b.Barcode).Where(b => !string.IsNullOrWhiteSpace(b)));
         if (barcodes.Count > 0)
             props.Add(Text("Barcode", string.Join(", ", barcodes.Distinct(StringComparer.OrdinalIgnoreCase))));
-        if (!string.IsNullOrWhiteSpace(rec.Category)) props.Add(Text("Category", rec.Category));
+        if (!string.IsNullOrWhiteSpace(rec.Class)) props.Add(Text("Class", rec.Class));
         if (!string.IsNullOrWhiteSpace(rec.GroupCode)) props.Add(Text("Group", rec.GroupCode!));
         if (!string.IsNullOrWhiteSpace(rec.DefaultUnit)) props.Add(Text("DefaultUnit", rec.DefaultUnit));
 

@@ -812,7 +812,7 @@
                                         FontFamily="Segoe MDL2 Assets"
                                         Click="GroupSearch_Click"
                                         loc:LocProps.ToolTipKey="MatCard.SearchGroup"
-                                        AutomationProperties.Name="Search material groups"/>
+                                        AutomationProperties.Name="Search items groups"/>
                             </Grid>
 
 
@@ -909,15 +909,15 @@
                                        Foreground="{DynamicResource AccentDark}"/>
 
 
-                            <!-- Category / Brand -->
+                            <!-- Class / Brand -->
 
                             <TextBlock Grid.Row="1"
                                        Grid.Column="0"
-                                       Text="Category"
-                                       loc:LocProps.Key="MatCard.Category"
+                                       Text="Class"
+                                       loc:LocProps.Key="MatCard.Class"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
-                            <ComboBox x:Name="CmbCategory"
+                            <ComboBox x:Name="CmbClass"
                                       Grid.Row="1"
                                       Grid.Column="1"
                                       Style="{StaticResource FieldCombo}"
@@ -927,7 +927,7 @@
                                       IsTextSearchEnabled="True"
                                       MaxDropDownHeight="260"
                                       Margin="0,2,12,2"
-                                      SelectionChanged="Category_SelectionChanged"/>
+                                      SelectionChanged="Class_SelectionChanged"/>
 
                             <TextBlock Grid.Row="1"
                                        Grid.Column="2"

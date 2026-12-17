@@ -19,7 +19,7 @@ inventory effect only and no GL, service/non-stock materials never
 moving stock, unit-equivalent deductions.
 
 Gaps found and built in this stage are below. Remaining named gaps:
-full 17-category filter matrix (project filter blocked — no project
+full 17-class filter matrix (project filter blocked — no project
 column on sales documents; pricing/discount analysis, collections
 dates, aging as-of, tax report export uniformity, orders/deliveries
 full reports, contract profitability still partial), MatCard bonus

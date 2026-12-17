@@ -495,13 +495,13 @@ public sealed class LicensingTests : IDisposable
             InstallationId = "dev-test-1",
             LicenseId = "LIC-TEST-1",
             Verdict = "MISMATCH-CONFIRMED",
-            ReasonCategory = "fingerprint",
+            ReasonClass = "fingerprint",
             Seq = 1,
             IssuedAtUtc = DateTime.UtcNow
         });
         var accepted = store.Accept(Env(mismatch), "dev-test-1", "LIC-TEST-1");
         Assert.NotNull(accepted);
-        service.ApplyVerdictOverlay(accepted!.ReasonCategory);
+        service.ApplyVerdictOverlay(accepted!.ReasonClass);
         Assert.True(service.IsDemoMode);
         Assert.False(service.CanWrite);
 
@@ -620,7 +620,7 @@ public sealed class LicensingTests : IDisposable
         service.ApplyCompanyLimitExceeded(true);
         Assert.True(service.IsDemoMode);
         Assert.False(service.CanWrite);
-        Assert.Equal("license-limit", service.DemoReasonCategory);
+        Assert.Equal("license-limit", service.DemoReasonClass);
         service.EnsureCanExportExistingData();
         service.ApplyCompanyLimitExceeded(false);
         Assert.True(service.CanWrite);
@@ -749,13 +749,13 @@ public sealed class LicensingTests : IDisposable
         public string LogFilePath => Path.Combine(Path.GetTempPath(), "lic-tests.log");
         public string ErrorsLogFilePath => Path.Combine(Path.GetTempPath(), "lic-tests-errors.log");
         public string LogDirectory => Path.GetTempPath();
-        public void LogInfo(string category, string message) { }
-        public void LogWarning(string category, string message) { }
-        public void LogError(string category, string message, Exception? ex = null) { }
-        public void LogError(string category, string code, string message, Exception? ex = null) { }
-        public void LogDebug(string category, string message) { }
+        public void LogInfo(string logClass, string message) { }
+        public void LogWarning(string logClass, string message) { }
+        public void LogError(string logClass, string message, Exception? ex = null) { }
+        public void LogError(string logClass, string code, string message, Exception? ex = null) { }
+        public void LogDebug(string logClass, string message) { }
         public void LogLifecycle(string eventName, string message = "") { }
-        public void LogOperation(string category, string action, string message) { }
+        public void LogOperation(string logClass, string action, string message) { }
         public void LogAuthAttempt(string username, bool success, string? reason = null) { }
         public void LogFileAccess(string filePath, string purpose, bool success = true, string? reason = null) { }
         public void LogSecurity(string eventType, string message, string? username = null) { }

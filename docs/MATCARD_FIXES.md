@@ -1,4 +1,4 @@
-# MatCard Fixes — Navigator, Group/Category Sources, Status Bar, Unit Autocomplete, Equivalent
+# MatCard Fixes — Navigator, Group/Class Sources, Status Bar, Unit Autocomplete, Equivalent
 
 Branch: `fix/matcard-navigator-groups` (from main @ `3dbfb3f`). Eight defects
 reported by the owner from a live Windows run of the Material Card (MatCard),
@@ -46,30 +46,30 @@ number (`TxtItemNo`) sat in the header form next to the Inactive checkbox.
   shows the new localized warning `MatCard.RecordNumberNotFound`
   (added to all four catalogs).
 
-## Defect 2 — Group vs Category sources
+## Defect 2 — Group vs Class sources
 
 ### Storage trace (what backs what)
 
 | Concept | Window | Storage | Key columns |
 |---|---|---|---|
-| الأصناف (categories) | CatWin — "Category Card" (بطاقة صنف) | `material_groups` via `MatRepo.LoadGroups()` / `MatRepo.SaveGroup()` (`Services/Inventory.cs`) | `group_code`, `group_name`, `group_name_en`, `parent_code` (tree) |
-| مجموعات المواد (material groups) | MatGroupWin (مجموعات المواد) | **the same** `material_groups` via `MatRepo.LoadGroups()`; membership in `material_group_items` (migration 018) via `MatGroupRepo` | same rows; membership keyed by `group_code` |
-| (orphaned) product categories | — no window — | `product_categories` (sqlite mig 014 / pg mig 017), repo `ProductCategoryRepo` | `category_id`, `category_code`, names |
+| الأصناف (classes) | ClsWin — "Class Card" (بطاقة صنف) | `material_groups` via `MatRepo.LoadGroups()` / `MatRepo.SaveGroup()` (`Services/Inventory.cs`) | `group_code`, `group_name`, `group_name_en`, `parent_code` (tree) |
+| مجموعات المواد (items groups) | MatGroupWin (مجموعات المواد) | **the same** `material_groups` via `MatRepo.LoadGroups()`; membership in `material_group_items` (migration 018) via `MatGroupRepo` | same rows; membership keyed by `group_code` |
+| (orphaned) product classes | — no window — | `material_classes` (sqlite mig 014 / pg mig 017), repo `MaterialClassRepo` | `class_id`, `class_code`, names |
 
 Findings, with references:
 
-- **CatWin is the sole creator of `material_groups` rows** (`SaveGroup` is
-  called only from CatWin); it presents them as a tree built from
-  `parent_code` (CatWin `LoadCards`/`BuildTree`). MatGroupWin reads the
+- **ClsWin is the sole creator of `material_groups` rows** (`SaveGroup` is
+  called only from ClsWin); it presents them as a tree built from
+  `parent_code` (ClsWin `LoadCards`/`BuildTree`). MatGroupWin reads the
   same full list flat and manages which materials belong to each group
   (`material_group_items`, backfilled from `materials.group_code` by
-  migration 018). Its "Manage group cards" button opens CatWin.
-- **`product_categories` is orphaned**: `ProductCategoryRepo` has zero
+  migration 018). Its "Manage group cards" button opens ClsWin.
+- **`material_classes` is orphaned**: `MaterialClassRepo` has zero
   callers; no window populates the table; the only other references are a
-  DataExportSvc dataset and the recycle bin. MatCard's old Category source
-  (`MatRepo.LoadProductCategories()`) therefore listed a table nothing
+  DataExportSvc dataset and the recycle bin. MatCard's old Class source
+  (`MatRepo.LoadMaterialClasses()`) therefore listed a table nothing
   maintains — in practice an empty combo.
-- **No discriminator exists** between "categories" and "groups" in
+- **No discriminator exists** between "classes" and "groups" in
   storage: both windows read every non-deleted `material_groups` row.
   The `is_sales_class` flag on the table is never set by any UI (dead).
   Membership (`material_group_items`) distinguishes *member materials*,
@@ -77,32 +77,32 @@ Findings, with references:
 
 ### Resolution (minimal honest separation — no migration)
 
-- **الصنف (`CmbCategory`)** now lists the cards CatWin manages:
-  `InitCategories()` reads `MatRepo.LoadGroups()`, presents them in
-  CatWin's tree order (new `OrderCardsAsTree` helper: roots first, each
+- **الصنف (`CmbClass`)** now lists the cards ClsWin manages:
+  `InitClasses()` reads `MatRepo.LoadGroups()`, presents them in
+  ClsWin's tree order (new `OrderCardsAsTree` helper: roots first, each
   followed by its children depth-first), option key = `group_code`,
   display language-aware "code - name". Selection still persists to
-  **`materials.category`** via the existing `Collect()`/`SetCategory()`
+  **`materials.class_code`** via the existing `Collect()`/`SetClass()`
   paths, and the pre-existing stored-value fallback is preserved: a stored
-  value missing from the list (e.g. a legacy `product_categories` id) is
+  value missing from the list (e.g. a legacy `material_classes` id) is
   added as a single fallback option so it displays and re-saves instead of
   being silently cleared.
 - **المجموعة (`CmbGroup`)** keeps listing MatGroupWin's operational
   groups: `MatRepo.LoadGroups()` → persists to **`materials.group_code`**
   (unchanged). The wholesale `"[Auto]"` fallback (every distinct
   `materials.group_code` presented as a competing source) is **removed**;
-  `InitGroups(preferredValue)` now mirrors `InitCategories`: a stored
+  `InitGroups(preferredValue)` now mirrors `InitClasses`: a stored
   value missing from the list survives only as a single fallback entry.
-- `MatRepo.LoadProductCategories()` remains in place (now unused by
+- `MatRepo.LoadMaterialClasses()` remains in place (now unused by
   MatCard) for the export/recycle-bin surface that still references the
   table.
 
-**Ambiguity the owner should know:** because CatWin and MatGroupWin share
+**Ambiguity the owner should know:** because ClsWin and MatGroupWin share
 one table with no discriminator, the two combos now draw on the same card
 store — they differ in *role and persistence column* (classification →
-`materials.category`; operational group → `materials.group_code`), which
+`materials.class_code`; operational group → `materials.group_code`), which
 is the separation the current data model supports. A true store-level
-separation (adopting the orphaned `product_categories` for الصنف, or a
+separation (adopting the orphaned `material_classes` for الصنف, or a
 card-kind discriminator column on `material_groups`) requires a migration
 and a data decision — deliberately **not** done here, per the task gate.
 
@@ -301,7 +301,7 @@ INSERT/UPDATE column lists (every column bound, every parameter used).
 | CmbItemType (النوع) | ItemType | materials.item_type | ✓ | ✓ | round-trips; options below |
 | CmbStatus ⇄ ChkInactive | Status | materials.status | ✓ | ✓ | synced pair, one store |
 | TxtName | Name | name | ✓ | ✓ | round-trips in the user's entered language |
-| CmbCategory (الصنف) | Category | materials.category | ✓ | ✓ | round-trips (defect 2) |
+| CmbClass (الصنف) | Class | materials.class_code | ✓ | ✓ | round-trips (defect 2) |
 | TxtBrand / TxtModel / TxtSizeSpec | Brand / Model / SizeSpec | brand / model / size_spec | ✓ | ✓ | round-trips |
 | CmbColor | Color | materials.color | ✓ | ✓ | round-trips (F3 for out-of-list) |
 | TxtManufacturer / TxtOriginCountry / TxtSource | Manufacturer / OriginCountry / Source | manufacturer / origin_country / source | ✓ | ✓ | round-trips |
@@ -320,7 +320,7 @@ INSERT/UPDATE column lists (every column bound, every parameter used).
 | CmbAbcClass | A / B / C (+ empty = none) | abc_class | ✓ |
 | CmbPriceCurrency | SYP / USD / EUR / TRY / SAR / AED | price_currency | ✓ built-ins; any other stored code now survives via F3 |
 | CmbColor | None / White / Black / Red / Green / Blue / Yellow / Orange / Brown / Gray / Silver / Gold | color | ✓ "None" persists literally and re-selects |
-| CmbGroup / CmbCategory / CmbDefaultWarehouse | dynamic keys (group codes / category cards / warehouse codes) | group_code / category / default_warehouse | ✓ with stored-value fallbacks (defect 2, F3) |
+| CmbGroup / CmbClass / CmbDefaultWarehouse | dynamic keys (group codes / class cards / warehouse codes) | group_code / class / default_warehouse | ✓ with stored-value fallbacks (defect 2, F3) |
 
 **Units & Prices (PanelUnits + DgUnits)**
 
@@ -382,7 +382,7 @@ INSERT/UPDATE column lists (every column bound, every parameter used).
 **Persisted columns the card never shows** (own line per the audit rule):
 the ~60 sparse materials columns with no MatCard control — print/search
 names, old/customer/manufacturer codes, HS code, SKU, POS name,
-sub-category, grade, classes 1–5, product line, season, lifecycle,
+sub-class, grade, classes 1–5, product line, season, lifecycle,
 make-or-buy, stock stage, weight/volume/dimension units and measures,
 pack quantities, brand owner, warranty, catalogue/web/tags, purchase/sales
 unit, standard/last-purchase/average cost, cost currency, overhead,
@@ -423,7 +423,7 @@ defect 1), TxtMeta / TxtStatusCompany / TxtStatusUser / TxtStockHint
   "GBP", color "Purple") matched no option: the combo showed blank and
   the next save wrote null, erasing the value. Fix: `SetCombo` now
   appends a single stored-value fallback option (the same pattern as
-  InitCategories/InitGroups), so such values display and round-trip.
+  InitClasses/InitGroups), so such values display and round-trip.
 - **F4 — attribute row order drifted.** Grid-added attribute rows carry
   SortOrder 0 and jumped to the top on reload (load orders by
   sort_order). Fix: Collect renumbers SortOrder by grid position, like
@@ -549,7 +549,7 @@ token, so field edges did not coincide across sections.
 
 **After (layout only — no field order, content, or behavior change):**
 
-- `Lbl` now mirrors the app convention exactly (CatWin's `FieldLabel`
+- `Lbl` now mirrors the app convention exactly (ClsWin's `FieldLabel`
   pattern): default Left, RTL → Right, LTR → Left — label text sits at
   the field-adjacent edge of its column in both directions, with the
   few-pixel margin as the only gap. The label margin is symmetric

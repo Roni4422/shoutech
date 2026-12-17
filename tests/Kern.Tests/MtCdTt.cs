@@ -63,7 +63,7 @@ namespace Kern.Tests
             Assert.Equal("GRP-1", m.GroupCode);
             Assert.Equal("Inactive", m.Status);
             Assert.Equal("Kit", m.ItemType);
-            Assert.Equal("CAT-9", m.Category);
+            Assert.Equal("CAT-9", m.Class);
             Assert.Equal("BrandX", m.Brand);
             Assert.Equal("ModelY", m.Model);
             Assert.Equal("Purple", m.Color);
@@ -176,45 +176,45 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void CategoryCodePreview_UsesOnlyTheSelectedCategoryAndAllocatesWithinIt()
+        public void ClassCodePreview_UsesOnlyTheSelectedClassAndAllocatesWithinIt()
         {
             using var ctx = CreateContext();
 
             var first = FullyPopulated("010001");
-            first.Category = "01";
+            first.Class = "01";
             MatRepo.Save(first, isNew: true);
 
             var other = FullyPopulated("020009");
-            other.Category = "02";
+            other.Class = "02";
             MatRepo.Save(other, isNew: true);
 
-            Assert.Equal("010002", MatRepo.PreviewCodeForCategory("01"));
-            Assert.Equal("020010", MatRepo.PreviewCodeForCategory("02"));
+            Assert.Equal("010002", MatRepo.PreviewCodeForClass("01"));
+            Assert.Equal("020010", MatRepo.PreviewCodeForClass("02"));
 
-            var next = FullyPopulated(MatRepo.PreviewCodeForCategory("01"));
-            next.Category = "01";
+            var next = FullyPopulated(MatRepo.PreviewCodeForClass("01"));
+            next.Class = "01";
             var saved = MatRepo.Save(next, isNew: true);
 
             Assert.Equal("010002", saved.Code);
-            Assert.Equal("010003", MatRepo.PreviewCodeForCategory("01"));
-            Assert.Equal("020010", MatRepo.PreviewCodeForCategory("02"));
+            Assert.Equal("010003", MatRepo.PreviewCodeForClass("01"));
+            Assert.Equal("020010", MatRepo.PreviewCodeForClass("02"));
         }
 
         [Fact]
-        public void CategoryCodePreview_DoesNotConfuseCategoriesWithOverlappingPrefixes()
+        public void ClassCodePreview_DoesNotConfuseClassesWithOverlappingPrefixes()
         {
             using var ctx = CreateContext();
 
-            var shortCategory = FullyPopulated("10001");
-            shortCategory.Category = "1";
-            MatRepo.Save(shortCategory, isNew: true);
+            var shortClass = FullyPopulated("10001");
+            shortClass.Class = "1";
+            MatRepo.Save(shortClass, isNew: true);
 
-            var longCategory = FullyPopulated("100002");
-            longCategory.Category = "10";
-            MatRepo.Save(longCategory, isNew: true);
+            var longClass = FullyPopulated("100002");
+            longClass.Class = "10";
+            MatRepo.Save(longClass, isNew: true);
 
-            Assert.Equal("10002", MatRepo.PreviewCodeForCategory("1"));
-            Assert.Equal("100003", MatRepo.PreviewCodeForCategory("10"));
+            Assert.Equal("10002", MatRepo.PreviewCodeForClass("1"));
+            Assert.Equal("100003", MatRepo.PreviewCodeForClass("10"));
         }
 
         [Fact]
@@ -260,7 +260,7 @@ namespace Kern.Tests
             GroupCode = "GRP-1",
             Status = "Inactive",
             ItemType = "Kit",
-            Category = "CAT-9",
+            Class = "CAT-9",
             Brand = "BrandX",
             Model = "ModelY",
             Color = "Purple",
@@ -407,13 +407,13 @@ namespace Kern.Tests
                     .GetMethod("EnsureSchema", BindingFlags.Public | BindingFlags.Static)!
                     .Invoke(null, null);
 
-                foreach (var categoryCode in new[] { "CAT-9", "01", "02", "1", "10", "GRP-1" })
+                foreach (var classCode in new[] { "CAT-9", "01", "02", "1", "10", "GRP-1" })
                 {
                     MatRepo.SaveGroup(new MatRepo.MatGroupRec
                     {
-                        Code = categoryCode,
-                        Name = categoryCode,
-                        NameEn = categoryCode,
+                        Code = classCode,
+                        Name = classCode,
+                        NameEn = classCode,
                         Status = "Active"
                     }, isNew: true);
                 }

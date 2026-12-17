@@ -31,7 +31,7 @@ public partial class DatWin : BaseWin, IWindowMode
     public string ModeKey => _mode.ToString();
     private string _lastDetails = string.Empty;
     private string _structuredExportFormat = "xlsx";
-    private const string LogCategory = "DataExchange";
+    private const string LogClass = "DataExchange";
     private List<DataExportOption> _allExportOptions = [];
 
     public DatWin() : this(ExchangeMode.Import)
@@ -73,27 +73,27 @@ public partial class DatWin : BaseWin, IWindowMode
 
     private static void LogInfo(string message)
     {
-        try { AppServiceHost.Logging.LogInfo(LogCategory, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogInfo"); }
+        try { AppServiceHost.Logging.LogInfo(LogClass, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogInfo"); }
     }
 
     private static void LogWarn(string message)
     {
-        try { AppServiceHost.Logging.LogWarning(LogCategory, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogWarn"); }
+        try { AppServiceHost.Logging.LogWarning(LogClass, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogWarn"); }
     }
 
     private static void LogError(string message, Exception? ex = null)
     {
         try
         {
-            if (ex != null) AppServiceHost.Logging.LogError(LogCategory, message, ex);
-            else AppServiceHost.Logging.LogError(LogCategory, message);
+            if (ex != null) AppServiceHost.Logging.LogError(LogClass, message, ex);
+            else AppServiceHost.Logging.LogError(LogClass, message);
         }
         catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogError"); }
     }
 
     private static void LogOp(string action, string message)
     {
-        try { AppServiceHost.Logging.LogOperation(LogCategory, action, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogOp"); }
+        try { AppServiceHost.Logging.LogOperation(LogClass, action, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogOp"); }
     }
 
 

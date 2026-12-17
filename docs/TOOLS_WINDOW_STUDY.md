@@ -64,7 +64,7 @@ Settings stores that already exist (the hub writes only to these):
 ## 2. Hub design — ToolsWin
 
 One window, our idiom (the OptWin pattern the program already has):
-category rail at the start side + one section body per category + bottom
+class rail at the start side + one section body per class + bottom
 action bar + slim status bar, built on BaseWin (live shell context,
 whole-window RTL mirroring, ≤ 50 % first-open, window-state persistence,
 F1 topic = `ToolsWin`). Schedule tint: **Hickory** — the one palette tint

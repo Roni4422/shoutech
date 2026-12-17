@@ -25,7 +25,7 @@ public sealed class FixedAsset
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
-    public string? Category { get; set; }
+    public string? Class { get; set; }
     public DateOnly PurchaseDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
     public decimal Cost { get; set; }
     public decimal SalvageValue { get; set; }
