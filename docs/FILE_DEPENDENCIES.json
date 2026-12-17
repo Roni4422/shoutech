@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8b594ffe89cd531b95f5996c91ff87e1602886ee",
+  "generated_from_commit": "6c6da457879e84d6959bfa54e509b4d50cb0b180",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4737,8 +4737,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 821667,
       "lines": 19017,
-      "sha256": "739afdf2fbabcdaf63729c5bbd070876ffe3c9ae13d9d00071d6c3952a7c6679",
-      "git_blob": "bfe81b7a87492524ab1eb9f6224da086943968fc",
+      "sha256": "332ecdc5d2f059c352e53f5dfec4fbecb4b1a4aed6fd3961db0ecdf0dacc1320",
+      "git_blob": "724edc06233dcc816b4d1c47f90f4c65ec17764f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4747,8 +4747,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "1ccda830556400faff6406ecaa6cbbd1247c6d4932650ccd15bc089e6e711e31",
-      "git_blob": "ff0342d10fb10f790cfe9edd58a99af5c94d5c52",
+      "sha256": "2b5fe932c5198cffa4c026e2bd3cc723c83baedc666289b881443094a23efb99",
+      "git_blob": "e24b4c6036e09ad511e3cfa0f5b6e4f0ec3cbf45",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4757,8 +4757,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 284427,
       "lines": 1090,
-      "sha256": "061962e5744d114893325b271b972e5442f11823b3973872fa8556edf591620c",
-      "git_blob": "0a8d28c89a75d6dcf7607927cbc6699f41bdda2e",
+      "sha256": "05c34d2b9f02029e1d5360b3da53c0afb5b587aa3c19ce71632149c6bc7e3fc3",
+      "git_blob": "b6201346da5ee5763ab0aa904767df808803aa4d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4767,8 +4767,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 438585,
       "lines": 14205,
-      "sha256": "d3217e3a325ec0d1a1ad00826a53b4a477dc504094741c9623dcffa0f1d630e3",
-      "git_blob": "a56e9918a97a6c7027c5924e3724975fed453cab",
+      "sha256": "614cda503b5955ef26f3628e52a4eed247c29c5cb2c8d50774e3a9f3f707d862",
+      "git_blob": "58375c72e8c7ed8f55df8174e6cca5fbd10f5958",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5605,10 +5605,10 @@
     },
     {
       "path": "docs/SHOUTECH_ERP_EN.md",
-      "bytes": 15377,
+      "bytes": 15327,
       "lines": 388,
-      "sha256": "d799c0c2b2d67f30933d72fa41756d81b87cdafa31033d833759bfa2a493c56d",
-      "git_blob": "12d122faab456c77d849e9b7eb571ee4f31fbcc1",
+      "sha256": "837b564eb87670fb06e90176638cf88f19ac6ee2a0a3f1e7a6f0192a43287d15",
+      "git_blob": "508c979ac1c09316baff70f0f669371e583092cb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Complete Program Documentation"
@@ -5625,10 +5625,10 @@
     },
     {
       "path": "docs/STARTUP_PERF_STUDY.md",
-      "bytes": 24430,
-      "lines": 352,
-      "sha256": "fc710ac481b65f00ed4eaaf4ff7c27d52fdef7242b2517481373b32a219aa177",
-      "git_blob": "c8760c065415b2827203801a0904c4a3770e3680",
+      "bytes": 24511,
+      "lines": 353,
+      "sha256": "f52b4a7e5dd6f944805b1ecb79e5200ba144bd5c890a410f089d2658cf2faaac",
+      "git_blob": "8ac72d2986fe9f1d5d84122a68062107160ab6f3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Startup Performance Study — feat/startup-perf"
@@ -5975,10 +5975,10 @@
     },
     {
       "path": "README.md",
-      "bytes": 1960,
+      "bytes": 1910,
       "lines": 40,
-      "sha256": "dede58819cd692f6c29e614dfcff882835a6ccf5eb5ddb12b1c9d3a44dc53372",
-      "git_blob": "9780ba48ee9404da1fd2d5b7a0971096450ee4fa",
+      "sha256": "82b457530a0b579fd69ea2e0d540a20a6b9c9938bc9bfee58f224aa72b327c9f",
+      "git_blob": "33940d254e74019db2f87b2c9199fdc8096bbc33",
       "role": "Engineering or product documentation",
       "area": "Repository root and build metadata",
       "description": "Documentation: ShouTech ERP"
@@ -6262,16 +6262,6 @@
       "role": ".NET project/build configuration",
       "area": "Repository root and build metadata",
       "description": ".NET build configuration for assembly ShouTech.ERP, target net10.0-windows"
-    },
-    {
-      "path": "ShouTech.slnx",
-      "bytes": 238,
-      "lines": 8,
-      "sha256": "b6ad1d9737df42c38d31cddbb5366a174c5d7a8e79ebc6668b3c11db76abd617",
-      "git_blob": "561338b78ec0b1f1d0d927ab1589adc14ce9db6c",
-      "role": "Repository asset; inspect owning module documentation",
-      "area": "Repository root and build metadata",
-      "description": "Repository asset; inspect owning module documentation"
     },
     {
       "path": "src/App/App.csproj",
@@ -8385,10 +8375,10 @@
     },
     {
       "path": "tests/Kern.Tests/PerfBudgetT.cs",
-      "bytes": 6628,
-      "lines": 142,
-      "sha256": "e2fa68c986f2c1ebd3dbabb844d8eeafb476b0d6f9955214b40c669522c5c1b8",
-      "git_blob": "fd7b32cfe427d93638f5cb434575a4756aeb2b9c",
+      "bytes": 7010,
+      "lines": 148,
+      "sha256": "bc2868137c04da8794c4ab1ebb072915055b0c26e9b951b481997e78f7fc57a9",
+      "git_blob": "cd601583b80fc7bb31a254d0cad6e9127d0feb6e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Performance budgets (owner regression 2026-12-16: build 524 s, startup 109 s after the Dec-16 central-grid/ms-form merges). These guards make the regression class impossible to reintroduce silently: file/XAML counts are capped, the startup "
@@ -8825,10 +8815,10 @@
     },
     {
       "path": "tests/Kern.Tests/WpfTmpT.cs",
-      "bytes": 3923,
-      "lines": 84,
-      "sha256": "769cb72e02a9d0dc98876d02342a24b84e211e14dc89617e29598d97786b257f",
-      "git_blob": "3ba4e41be3caf912a9f73b977e35f3c4a1028740",
+      "bytes": 3538,
+      "lines": 78,
+      "sha256": "5e046f83dc52a290d7b1e610d9b4f52f2aeab193ef0bd86b1d4627c2ab8a3295",
+      "git_blob": "0013495835aa9d68432b19da9b157a208e952cae",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "WPF temp-project guard (owner report, 2026-12-16): markup compilation generates ShouTech.ERP_&lt;hash&gt;_wpftmp.csproj beside the real root project; a leftover from an interrupted/failed build made a bare `dotnet run` in PowerShell fail wi"
@@ -9821,11 +9811,6 @@
       "dba/mig/checksums.json",
       "docs/QUICK_START.md",
       "docs/USER_GUIDE_EN.md"
-    ],
-    "ShouTech.slnx": [
-      "src/App/App.csproj",
-      "src/Dom/Dom.csproj",
-      "src/Infra/Infra.csproj"
     ],
     "app/AppConfig.cs": [
       "cfg/appset.json"
@@ -17063,8 +17048,7 @@
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "ShouTech.slnx"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/App/Loc.cs": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17235,8 +17219,7 @@
       "docs/FILE_ABBR.md",
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "ShouTech.slnx"
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "src/Dom/Entty/Appr.cs": [
       "docs/APPROVAL_ENGINE.md",
@@ -17658,7 +17641,6 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "ShouTech.slnx",
       "tools/StDbConv/StDbConv.csproj"
     ],
     "src/Infra/JrnCsD.cs": [
