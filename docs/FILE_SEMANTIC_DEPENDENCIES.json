@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "a1f7bee1c9a152f101381e81b5bb52052c15bcab",
+  "generated_from_commit": "3bfaabee274a9ba195e7ea3bcbb1f50b5634c035",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 524,
+    "csharp_files": 525,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 614723,
+    "resolved_symbol_nodes": 615905,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -2629,6 +2629,23 @@
       "src/Dom/Entty/Pos.cs",
       "src/Dom/ErrorCodes.cs"
     ],
+    "app/Views/PosInvoiceLookupWin.cs": [
+      "app/InvDoc.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/InvPrn.cs",
+      "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/Views/AppState.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
+      "app/Views/InvoiceWin.cs",
+      "src/App/SvcApp/PosService.cs",
+      "src/Dom/Entty/Pos.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/Views/PosReturnWin.cs": [
       "app/InvDoc.cs",
       "app/SvcApp/AppHost.cs",
@@ -2731,6 +2748,7 @@
       "app/SvcApp/VisuId.cs",
       "app/UsrPref.cs",
       "app/Views/AppState.cs",
+      "app/Views/BarWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/InfoWin.cs",
@@ -2738,6 +2756,7 @@
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSeW.cs",
       "src/App/SvcApp/MstCdS.cs",
@@ -5615,6 +5634,7 @@
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosWin.cs",
@@ -5961,6 +5981,7 @@
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",
@@ -6255,6 +6276,7 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/MaintWin.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/SerWin.xaml.cs",
@@ -6523,6 +6545,7 @@
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",
@@ -6699,6 +6722,7 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/OptWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosSalesWin.cs"
     ],
     "app/SvcApp/InvRepo.cs": [
@@ -6709,6 +6733,7 @@
       "app/SvcApp/StkPost.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosWin.cs",
@@ -7002,6 +7027,7 @@
       "app/Views/PerClW.cs",
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",
@@ -7411,6 +7437,7 @@
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/ProjWin.cs",
       "app/Views/PtyMgW.cs",
@@ -7676,6 +7703,7 @@
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",
       "app/Views/PosWin.cs",
@@ -7734,7 +7762,8 @@
       "app/SvcApp/RibbonNav.cs"
     ],
     "app/Views/BarWin.cs": [
-      "app/SvcApp/RptNav.cs"
+      "app/SvcApp/RptNav.cs",
+      "app/Views/PosWin.cs"
     ],
     "app/Views/BaseWin.cs": [
       "app/SvcApp/VisuId.cs",
@@ -7825,6 +7854,7 @@
       "app/Views/PermTplWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",
@@ -8110,6 +8140,7 @@
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",
@@ -8230,6 +8261,7 @@
       "app/Views/CrmOppWin.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SalRpt.cs",
       "tests/Kern.Tests/InvUntT.cs",
@@ -8366,6 +8398,9 @@
       "app/Views/InvoiceWin.cs"
     ],
     "app/Views/PosCoW.cs": [
+      "app/Views/PosWin.cs"
+    ],
+    "app/Views/PosInvoiceLookupWin.cs": [
       "app/Views/PosWin.cs"
     ],
     "app/Views/PosReturnWin.cs": [
@@ -9002,6 +9037,7 @@
       "app/SvcApp/AppHost.cs",
       "app/Views/OptWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",
@@ -9535,6 +9571,7 @@
       "app/SvcApp/PosPosting.cs",
       "app/Views/OptWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",
@@ -9781,6 +9818,7 @@
       "app/Views/PeriodCloseWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosCoW.cs",
+      "app/Views/PosInvoiceLookupWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/PosSeW.cs",

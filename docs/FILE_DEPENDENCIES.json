@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a1f7bee1c9a152f101381e81b5bb52052c15bcab",
+  "generated_from_commit": "3bfaabee274a9ba195e7ea3bcbb1f50b5634c035",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 375391,
-      "lines": 6758,
-      "sha256": "6b0233cde33e0ede2baa2df4dcb3945a1bee7389a3748cbea2a01ae33008ae4b",
-      "git_blob": "5f4b82c14e152e979d3e4b7712acd1a25e420b63",
+      "bytes": 375783,
+      "lines": 6762,
+      "sha256": "ae11040f5e24d5e1845bbac7aceede20e5e7117828e1ec13f0922d1f92ab4ee5",
+      "git_blob": "a667f43d24d520e5beb852d63d18239a8c5fb04e",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 281415,
-      "lines": 6616,
-      "sha256": "ff44c965371ba133ab1715de9168ec16e19aafaf17321f5be8217cb45a862921",
-      "git_blob": "2b9cbee216b13f3b4b18eb6a50a30ea542b7c140",
+      "bytes": 281719,
+      "lines": 6620,
+      "sha256": "694ca0bf58fa2971ba0abdf45da35765605294fc5a8a6be825fd3275f67968c9",
+      "git_blob": "de7dea55503ff8d9aa014d178a51c5fbd2ca4728",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 313004,
-      "lines": 6628,
-      "sha256": "1007b188228bce8d36344af8d2afd66bcb715bff2b8adaad5e5666ae00d27052",
-      "git_blob": "01903a25bd942cc80780a5060ae9e6d5135238ad",
+      "bytes": 313334,
+      "lines": 6632,
+      "sha256": "fdc9682d38680f41887aa3beea9c4d9198daa784ed632e1a7c7e440f8e4063e9",
+      "git_blob": "ff365178f2dee221831c19b738d61f023983a9d2",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 294979,
-      "lines": 6628,
-      "sha256": "cee9596bac7e5d4dcefaba446dab359e0c43d7338d098ad0dc18b8db0ae960e9",
-      "git_blob": "edf4c9328d9fd2885c71a56e0af087df5059f64d",
+      "bytes": 295288,
+      "lines": 6632,
+      "sha256": "8a2cb6d2b6755875976c69e795c5157835e5e6f1c9070ecd19b0f4033a983bff",
+      "git_blob": "fa9ea4eadb570cfce32031aab00742ca590c5884",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -2505,10 +2505,10 @@
     },
     {
       "path": "app/Views/InvoiceWin.cs",
-      "bytes": 211921,
-      "lines": 4510,
-      "sha256": "f79d8e9174ef3a6d10cea36ad114e986deff0577236555d26c4f96a568784bf2",
-      "git_blob": "77aaef33283993859f39b83a7c77d227f43a9c0d",
+      "bytes": 213568,
+      "lines": 4555,
+      "sha256": "bd2d0a37b516f691d4dafccd012b92d52778705d34dc292a20c50c68ab02ef4f",
+      "git_blob": "79d9c819adbacf06976c6843e8da491abafb6e86",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shared editor for sales, purchase, return, and related commercial documents. Header / footer layout follows Phoenix-style invoice windows: right payment & document fields, middle party/rep/warehouse, left cost centre & accounts, footer tota"
@@ -2864,6 +2864,16 @@
       "description": "POS checkout (Build POS 066): split-tender settlement of one bill. Cash (applied + handed-over, change computed), card, and on-account tenders combine freely; the applied amounts must equal the bill total exactly (PosTenderMath, POS-1004) a"
     },
     {
+      "path": "app/Views/PosInvoiceLookupWin.cs",
+      "bytes": 13957,
+      "lines": 333,
+      "sha256": "9e42d16e64b073af2d24a73c64c7f68b284a551e1a8188a53115f1d89786efbe",
+      "git_blob": "5ac4ca3a5739acc8e25e864691be5a4ca11ea1cd",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "Compact POS receipt lookup. It is intentionally limited to POS sales created today or yesterday and exposes view, print, and close only."
+    },
+    {
       "path": "app/Views/PosReturnWin.cs",
       "bytes": 26531,
       "lines": 494,
@@ -2915,10 +2925,10 @@
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 104313,
-      "lines": 1754,
-      "sha256": "bbdc17eff0df9b2422727825b7bc816f8a3fa66238858d1131b8903f1681f9ca",
-      "git_blob": "9d78157c2a226c0fc8086b1837cb30c52adfe033",
+      "bytes": 106886,
+      "lines": 1788,
+      "sha256": "6f4b4e3792007404c97f9e1faeacdc97f0f21605c95ef12513f53d3eff9720e9",
+      "git_blob": "ecc5c60fd9d0c0af798d0b0ea9c25b2e71752070",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
@@ -4445,10 +4455,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 749581,
-      "lines": 17497,
-      "sha256": "b95ae03b9bea5574589bdfc501cf509648050149acbf943617223c8aea9ba6ad",
-      "git_blob": "8d1fdd4e8100b5de88bc0722a7301b76b28934db",
+      "bytes": 749664,
+      "lines": 17499,
+      "sha256": "208d3fa55de5f8f20c4c75e8028f894bb021dc6c0c557dc48949ac804ec8e788",
+      "git_blob": "6cf9fa55a25896ad4a1bf61069729c544a34ed8d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4457,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "546fd8f06f0977634176f381e2de00c3aaf871022c1c2a514a072014fbbddc32",
-      "git_blob": "6b72a4ea7bc6e8384540e40386e93f7b1df9624d",
+      "sha256": "95bbc898f5e2d740164910157f07c8e29d30871b2a2b813a91e32adb729abeb6",
+      "git_blob": "cc738655f01ccf29a29119c0840a92f508678b94",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4467,18 +4477,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 256572,
       "lines": 1005,
-      "sha256": "54f32bd0f0cfd0eeb2b123a4ba3e7d580461c59800e3bc06309309404c9582b7",
-      "git_blob": "5e971f05e80340c695eca5e5832d1549a920d8d4",
+      "sha256": "0c1c38cbf5919e4880e35c5f064edd5d237a2cc5a1edf3f03e8a000d1d237ffe",
+      "git_blob": "0767d7534c181fc95eb76c5ce5f2c57cfa2bd871",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 406632,
-      "lines": 13214,
-      "sha256": "f17693810c042d0b2be8cf611281db2c9ad8d98038bbde968ce1550dfa1c599b",
-      "git_blob": "ab3a81752c06973254f2b251c938f112c0613196",
+      "bytes": 406698,
+      "lines": 13216,
+      "sha256": "6721a867c3c5532e3f1a534c2014f1a370635e9d0d34d4d5fbc94a9cd2d0f160",
+      "git_blob": "d83bc871fd712c8805cca9b2a15a2ffa2eac71aa",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
