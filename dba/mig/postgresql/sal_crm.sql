@@ -1188,7 +1188,6 @@ CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
 INSERT INTO permissions (permission_code, permission_name, is_active)
 VALUES ('SALES.PROMOTION.MANAGE', 'Manage sales promotions', TRUE)
 ON CONFLICT (permission_code) DO UPDATE SET permission_name = EXCLUDED.permission_name, is_active = EXCLUDED.is_active;
-
 -- @shoutech-migration 165_group_promotion_exact_time.sql 71883BA19149B837D88A294CD5FF9A923F0DE81F5C4A0F9C00AF27664EFE84CA 1BD9F9B7C9EF190369AC0661BB87DF32CAB948C6259DDFA891655B2AE944AD92 1BD9F9B7C9EF190369AC0661BB87DF32CAB948C6259DDFA891655B2AE944AD92 1BD9F9B7C9EF190369AC0661BB87DF32CAB948C6259DDFA891655B2AE944AD92
 -- Exact-time group promotion rules. Base material prices are never modified.
 CREATE TABLE IF NOT EXISTS itm_grp_promo_rule (
