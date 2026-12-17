@@ -773,14 +773,14 @@ namespace ShouTech.App.ViewModels
                 var local = operationTime.Value.ToLocalTime().DateTime;
                 CurrentDate = AppFormat.FormatDate(local);
                 CurrentTime = AppFormat.FormatTime(local);
-                StatusTimeLabel = "Operation";
+                StatusTimeLabel = Loc.Get("Status.OperationTime", "Record");
             }
             else
             {
                 var now = DateTime.Now;
                 CurrentDate = AppFormat.FormatDate(now);
                 CurrentTime = AppFormat.FormatTime(now);
-                StatusTimeLabel = "Current";
+                StatusTimeLabel = Loc.Get("Status.CurrentTime", "Current");
             }
 
             OnPropertyChanged(nameof(StatusTimeLabel));
