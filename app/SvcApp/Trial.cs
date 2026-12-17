@@ -197,10 +197,9 @@ namespace ShouTech.App.Services
                 if (!createIfMissing)
                     return new TrialEvaluation(TrialState.NotStarted, null, now, null);
 
-                // A first-run trial must not be started from a user-adjustable
-                // wall clock when no network time quorum has been established.
-                if (_requireTrustedTimeForNewTrial && !TrustedTimeService.Shared.IsTrusted)
-                    return new TrialEvaluation(TrialState.NotStarted, null, now, ErrorCodes.LicenseCheckFailed);
+                // Offline-first policy: a new local trial may start without network.
+                // The signed, device-bound last-seen record prevents ordinary clock rollback
+                // from extending an existing trial; network time refines the timeline later.
 
                 // Genuine first run: start the trial.
                 var started = new TrialPayload
