@@ -256,7 +256,7 @@ public sealed class InfoWin : BaseWin
 
         var label = new TextBlock
         {
-            Text = L($"InfoWin.Prop.{_ref!.Kind}.{property.Key}", property.Key),
+            Text = PropLabel(_ref!.Kind, property.Key),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
@@ -322,7 +322,7 @@ public sealed class InfoWin : BaseWin
         {
             var item = new MenuItem
             {
-                Header = L($"InfoWin.Prop.{kind}.{key}", key),
+                Header = PropLabel(kind, key),
                 IsCheckable = true,
                 Tag = key
             };
@@ -439,6 +439,13 @@ public sealed class InfoWin : BaseWin
         else
             RefreshSheet();
     }
+
+    // Catalogs carry flat InfoWin.Prop.<key> labels; a kind-specific
+    // InfoWin.Prop.<Kind>.<key> entry, when present, wins. (Asking
+    // only for the kind form made every label fall back to the raw
+    // English key in all four languages.)
+    private static string PropLabel(InfoKind kind, string key)
+        => L($"InfoWin.Prop.{kind}.{key}", L($"InfoWin.Prop.{key}", key));
 
     private static string L(string key, string fallback)
     {
