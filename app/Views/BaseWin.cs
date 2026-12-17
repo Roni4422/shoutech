@@ -2278,9 +2278,13 @@ public abstract class BaseWin : Window
         // Close/Cancel rank directly after Save/Post: the owner
         // found warehouse windows with no visible close button
         // because overflow buried it behind More (2026-12-16).
-        "New", "Edit", "Delete", "Preview", "Save", "Close",
-        "Print", "Refresh", "Post", "Cancel", "Add", "Create",
-        "Collect", "Approve", "OK", "Search", "Open"
+        // Secondary ranking only: the six main verbs rank first
+        // through MainButtonVerbs in EssentialRank. Close/Cancel
+        // still rank ahead of Delete here so overflow never buries
+        // the way out (owner defect 2026-12-16).
+        "Post", "Save", "Close", "Cancel", "New", "Add", "Create",
+        "Delete", "Preview", "Print", "Collect", "Approve", "OK",
+        "Refresh", "Search", "Edit", "Open"
     };
 
     private readonly List<(Button More, List<(Button Source, MenuItem Item)> Entries)> _overflowMenus = new();
