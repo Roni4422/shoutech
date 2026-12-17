@@ -86,7 +86,6 @@ namespace ShouTech.App.Views
             SafeSet(BtnEdit,   T("WhsWin.Edit"));
             SafeSet(BtnSave,   T("WhsWin.Save"));
             SafeSet(BtnDelete, T("WhsWin.Delete"));
-            SafeSet(BtnBins,   T("WarehouseBins.OpenBins"));
             SafeSet(BtnClose,  T("WhsWin.Close"));
 
             if (CtxEdit != null)        CtxEdit.Header        = T("WhsWin.CtxEdit");
