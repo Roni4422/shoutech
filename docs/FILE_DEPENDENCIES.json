@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "5009e44cdd729d8b0c33ec2f54fb5b11d974251b",
+  "generated_from_commit": "05cc3f1eeefd0c9b8006e4bcafb902bb8e9e14cf",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4375,10 +4375,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 737023,
-      "lines": 17187,
-      "sha256": "4f027724d8606f0bda8995eba2ce35ecaf1eb574d859ea99d1d139a51d77d19e",
-      "git_blob": "4354ed4723e8e56a3cb856154d96c5ea191bfc76",
+      "bytes": 738166,
+      "lines": 17217,
+      "sha256": "c0c59953412a085ca0c028fc5424142a425377f0b957560d1c59ed68c885768c",
+      "git_blob": "13291580fd18f631eb38e29534d1d91ee921ac72",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4387,18 +4387,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "1d9e0d562dd906583612101252f934c656210a9ea626fedde1ffe1bc7a0a2bd6",
-      "git_blob": "af89c30a6bfc195fb7f27efeca7919b18ed9edb1",
+      "sha256": "48c681bf3a22d0fbcc36a6eed7deeaf54ffef7ff6f49757301cd5cd59b2f7e8c",
+      "git_blob": "e8af8327bdbbd627baba732ca26f9654a51497c9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 252858,
-      "lines": 985,
-      "sha256": "86d5b7a1f52cd5918fb6831d337ac2b03e682f121c633f4473e15e05a03cc028",
-      "git_blob": "d95614f3baa04a2a4b39d0689d3201736f271beb",
+      "bytes": 253067,
+      "lines": 986,
+      "sha256": "be8f0fa80b2ee1769624d673c25eb26e7982b45f2a2e7a789b5ebb9a63c0fdc7",
+      "git_blob": "abbaaa0f66fa1b21f970ed85670268b9cebcff46",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4407,8 +4407,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 404793,
       "lines": 13152,
-      "sha256": "713497a361bc69d1cd16d8002422604b6247d08f63eee6d742269c1283e2ec06",
-      "git_blob": "14d8c3a7fa793c79dcf231d4a6501b1efb3676d5",
+      "sha256": "fdf49e1015b776128ca7756ddba0dda22fe8060de9e4848742187b8a3f7fccd4",
+      "git_blob": "f16aa113246b8d78da76c68ccd17ba44b08fe21b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4462,6 +4462,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: Formula upgrade study — power (Al-Ameen) + completeness (Phenix) + flexibility (Sahli Soft)"
+    },
+    {
+      "path": "docs/GCC_REGULATORY_COMPLIANCE_ARCHITECTURE.md",
+      "bytes": 16568,
+      "lines": 214,
+      "sha256": "e2ef43dff3b758806520a76fb2ec166d3c634ebd0749945ed2b793b3e82e32e5",
+      "git_blob": "a5a07f12349fc9e8b79b18e7962c2e2dc28ba2b6",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: GCC-Wide Regulatory Compliance Architecture"
     },
     {
       "path": "docs/GRID_PROGRAM.md",
@@ -9810,6 +9820,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
+      "docs/KUWAIT_TAX_XBRL_SPEC.md",
       "docs/LICENSING_BUILD.md",
       "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
@@ -10697,6 +10708,7 @@
       "docs/INV_SCHEDULE_STUDY.md",
       "docs/INVENTORY_STAGE4_2026-12-08.md",
       "docs/INVOICE_FAMILY.md",
+      "docs/KUWAIT_TAX_XBRL_SPEC.md",
       "docs/LICENSING_BUILD.md",
       "docs/MAIN_DASHBOARD_STUDY.md",
       "docs/MATCARD_FIXES.md",
@@ -14871,6 +14883,8 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/KUWAIT_TAX_XBRL_SPEC.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
       "docs/TaxStatus.md"
     ],
     "docs/LICENSING_BUILD.md": [
