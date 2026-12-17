@@ -21,7 +21,7 @@ public sealed class TrustedTimeTests
             Sample("apple", expected.AddSeconds(20))
         };
         var clock = new FakeTimeProvider();
-        var service = new TrustedTimeService(clock, (_, _) => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(samples));
+        var service = new TrustedTimeService(clock, _ => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(samples));
 
         var result = await service.SynchronizeAsync();
 
@@ -37,7 +37,7 @@ public sealed class TrustedTimeTests
         var expected = new DateTimeOffset(2030, 4, 5, 12, 0, 0, TimeSpan.Zero);
         var samples = new[] { Sample("cloudflare", expected), Sample("google", expected.AddMilliseconds(100)) };
         var service = new TrustedTimeService(new FakeTimeProvider(),
-            (_, _) => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(samples));
+            _ => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(samples));
 
         var result = await service.SynchronizeAsync();
 
@@ -51,7 +51,7 @@ public sealed class TrustedTimeTests
         var expected = new DateTimeOffset(2030, 4, 5, 12, 0, 0, TimeSpan.Zero);
         var clock = new FakeTimeProvider();
         var service = new TrustedTimeService(clock,
-            (_, _) => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(
+            _ => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(
                 new[] { Sample("cloudflare", expected), Sample("google", expected), Sample("microsoft", expected) }));
 
         await service.SynchronizeAsync();
@@ -91,7 +91,7 @@ public sealed class TrustedTimeTests
         var clock = new FakeTimeProvider();
         var sampleSet = new[] { Sample("cloudflare", expected), Sample("google", expected), Sample("microsoft", expected) };
         var service = new TrustedTimeService(clock,
-            (_, _) => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(sampleSet));
+            _ => Task.FromResult<IReadOnlyList<TrustedTimeSample>>(sampleSet));
 
         await service.SynchronizeAsync();
         sampleSet = new[] {
