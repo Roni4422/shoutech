@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "135e1fc11f3a50f3498aa68bba222c9cf6c8a871",
+  "generated_from_commit": "8a6cff38d77c42905b1eb03ee6124d6131e27380",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -925,10 +925,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 161250,
-      "lines": 3130,
-      "sha256": "af965d9302cd650040b54ba72907daa8ed2b21cc7a6df85c5e7e4f0e414f1b45",
-      "git_blob": "0c4c893f2e0872ddabbbf06f3de08f3c8dfd9804",
+      "bytes": 160993,
+      "lines": 3127,
+      "sha256": "4e34e5113c5802f5a4a386cfb643e45ee93ca5303f8dfad1b9e991a7a8d48ec6",
+      "git_blob": "2232232d81feeb1d0147729a5a972c593e7121b9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -3595,10 +3595,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 121953,
-      "lines": 2661,
-      "sha256": "20ba30e09c8cc86c48123994b1071f8769851cbb4f5bd0cae2a995bb27fc85c0",
-      "git_blob": "2a9f82a01f519499434a14d02208ee83496aa1f2",
+      "bytes": 122184,
+      "lines": 2664,
+      "sha256": "94c6d05e2c2f2f61128f4ad00ea9d31d44a59355d33a914cc9e4605c9b8af8db",
+      "git_blob": "17270ec8bc7d551963e65e39eb893c1805c49403",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3867,8 +3867,8 @@
       "path": "dba/mig/sqlite/acc.sql",
       "bytes": 116394,
       "lines": 1556,
-      "sha256": "7309297d8ad5ebeb9c45f170ccdef240664a455a0072c11a99f819adf2b91439",
-      "git_blob": "9d9f211dccae79296a51a4722ce9d6b3998cdad6",
+      "sha256": "9055643f4eef808c1cde07164cd17593c8a11418b937aef3f94bd855a7d8c660",
+      "git_blob": "f9bb8e30351bad2dcfeb4336ab615bcda9977bf4",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4485,10 +4485,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 753692,
-      "lines": 17581,
-      "sha256": "ec3f3b64cb83638117d44ccce4da14ee0dcf2b29f384ed9d5bbab10d24c5b5ed",
-      "git_blob": "3b44ab6a85653205ad22680eb8662fe00817532e",
+      "bytes": 754616,
+      "lines": 17601,
+      "sha256": "210824e7641923a64368e274a62b8eff5a3e5c8eaa021fb115d508b5bbd47884",
+      "git_blob": "20e3dba6fbf03bb4a8a66cfab31dfe42fee86913",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,18 +4497,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "227f679ec3f4d4d6783a3779a34a5b3ca77866feb35e18739b957068b6a06512",
-      "git_blob": "1a0a1880e0d39646c521b8503b29ad857e5c2429",
+      "sha256": "b9700bc217094d2e1487655f257c4df18ecff9ec927b241a41c825a3d3824aa9",
+      "git_blob": "5471dfe7cc0eb2362118f306272f1af0d1c82678",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 258072,
-      "lines": 1010,
-      "sha256": "60ce210c71d7d61ddd90d6c42ad6381dd08cfcaa9b7f4c866f9a7b4418452bf2",
-      "git_blob": "87f4e77464990b2a0b4ebe73966bf2461dcc5af7",
+      "bytes": 258484,
+      "lines": 1012,
+      "sha256": "68228710ba1be22b8f3301d4018c51c8491ddecdee5d517aad1339b648f88d92",
+      "git_blob": "b3abe3ad220114c0862444ed0ae0b68ba2f0936a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "76c9005714b79e02a5a9a3770258eff5f5965e3d7b770a2219e87870121ec4f8",
-      "git_blob": "e043161bf4bf03b066bd7b843a1ea28dcbbc01b5",
+      "sha256": "f57ea94c4085c73f04770cc29651fd1601772c268c5e01cce571cb21feec8b8d",
+      "git_blob": "8f5e045d8d434f17f62d5100cf0b46c52a8c98a2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9971,6 +9971,8 @@
       "dba/mig/source/164_chart_account_roles.sqlite.sql",
       "dba/mig/source/165_group_promotion_exact_time.postgresql.sql",
       "dba/mig/source/165_group_promotion_exact_time.sqlite.sql",
+      "dba/mig/source/166_material_id_semantics.postgresql.sql",
+      "dba/mig/source/166_material_id_semantics.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -10880,6 +10882,8 @@
       "dba/mig/source/164_chart_account_roles.sqlite.sql",
       "dba/mig/source/165_group_promotion_exact_time.postgresql.sql",
       "dba/mig/source/165_group_promotion_exact_time.sqlite.sql",
+      "dba/mig/source/166_material_id_semantics.postgresql.sql",
+      "dba/mig/source/166_material_id_semantics.sqlite.sql",
       "dba/mig/sqlite/acc.sql",
       "dba/mig/sqlite/card.sql",
       "dba/mig/sqlite/hr.sql",
@@ -14750,6 +14754,14 @@
       "docs/FILE_INDEX.md"
     ],
     "dba/mig/source/165_group_promotion_exact_time.sqlite.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/166_material_id_semantics.postgresql.sql": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "dba/mig/source/166_material_id_semantics.sqlite.sql": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
