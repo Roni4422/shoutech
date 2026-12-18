@@ -1235,9 +1235,18 @@ public static class DataExportSvc
                 try
                 {
                     ValidateDatasetRow(option, values);
+                    var previousMaterialGroupCode = IsMaterialsTable(option.TableName) &&
+                        values.ContainsKey("itm_grp_code")
+                            ? await ReadMaterialGroupCodeAsync(
+                                connection, transaction, values, companyScopeValue, ct)
+                            : null;
                     processed += await UpsertExcelRowAsync(
                         connection, transaction, option.TableName, values, columns, keyColumns,
                         companyColumn, companyScopeValue, ct);
+                    if (IsMaterialsTable(option.TableName) && values.ContainsKey("itm_grp_code"))
+                        await SyncImportedMaterialGroupMembershipAsync(
+                            connection, transaction, values, companyScopeValue,
+                            previousMaterialGroupCode, ct);
                     if (replaceMode)
                         importedKeys.Add(BuildCompositeKey(values, keyColumns));
                 }
@@ -1398,6 +1407,175 @@ public static class DataExportSvc
         }
 
         return deleted;
+    }
+
+    private static async Task<long?> ResolveImportedMaterialIdAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        IReadOnlyDictionary<string, object?> values,
+        object? companyScopeValue,
+        CancellationToken ct)
+    {
+        if (companyScopeValue is null)
+            throw new InvalidOperationException("The active company could not be resolved for material-group assignment.");
+
+        if (values.TryGetValue("cls_id", out var suppliedId) &&
+            suppliedId is not null &&
+            long.TryParse(Convert.ToString(suppliedId, CultureInfo.InvariantCulture), NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out var materialId) &&
+            materialId > 0)
+            return materialId;
+
+        if (!values.TryGetValue("code", out var codeValue) ||
+            string.IsNullOrWhiteSpace(Convert.ToString(codeValue, CultureInfo.InvariantCulture)))
+            return null;
+
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+            ? "is_deleted = FALSE"
+            : "COALESCE(is_deleted, 0) = 0";
+        command.CommandText = $"""
+            SELECT cls_id
+            FROM cls
+            WHERE company_id = @company
+              AND code = @code
+              AND {activeMaterialPredicate}
+            LIMIT 1;
+            """;
+        AddImportParameter(command, "@company", companyScopeValue);
+        AddImportParameter(command, "@code", Convert.ToString(codeValue, CultureInfo.InvariantCulture)!.Trim());
+        var result = await command.ExecuteScalarAsync(ct);
+        return result is null or DBNull
+            ? null
+            : Convert.ToInt64(result, CultureInfo.InvariantCulture);
+    }
+
+    private static async Task<string?> ReadMaterialGroupCodeAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        IReadOnlyDictionary<string, object?> values,
+        object? companyScopeValue,
+        CancellationToken ct)
+    {
+        var materialId = await ResolveImportedMaterialIdAsync(
+            connection, transaction, values, companyScopeValue, ct);
+        if (!materialId.HasValue)
+            return null;
+
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            SELECT itm_grp_code
+            FROM cls
+            WHERE company_id = @company AND cls_id = @material
+            LIMIT 1;
+            """;
+        AddImportParameter(command, "@company", companyScopeValue!);
+        AddImportParameter(command, "@material", materialId.Value);
+        var value = await command.ExecuteScalarAsync(ct);
+        return value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
+    }
+
+    private static async Task SyncImportedMaterialGroupMembershipAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        IReadOnlyDictionary<string, object?> values,
+        object? companyScopeValue,
+        string? previousGroupCode,
+        CancellationToken ct)
+    {
+        var materialId = await ResolveImportedMaterialIdAsync(
+            connection, transaction, values, companyScopeValue, ct)
+            ?? throw new InvalidDataException("The imported material could not be resolved after saving.");
+        var company = companyScopeValue!;
+        var groupCode = Convert.ToString(values["itm_grp_code"], CultureInfo.InvariantCulture)?.Trim();
+        previousGroupCode = previousGroupCode?.Trim();
+
+        long? groupId = null;
+        if (!string.IsNullOrWhiteSpace(groupCode))
+        {
+            await using var lookup = connection.CreateCommand();
+            lookup.Transaction = transaction;
+            var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
+                ? "is_deleted = FALSE"
+                : "COALESCE(is_deleted, 0) = 0";
+            lookup.CommandText = $"""
+                SELECT itm_grp_id, status
+                FROM itm_grp
+                WHERE company_id = @company
+                  AND itm_grp_code = @groupCode
+                  AND {activeGroupPredicate}
+                ORDER BY itm_grp_id;
+                """;
+            AddImportParameter(lookup, "@company", company);
+            AddImportParameter(lookup, "@groupCode", groupCode);
+            await using var reader = await lookup.ExecuteReaderAsync(ct);
+            string? status = null;
+            if (await reader.ReadAsync(ct))
+            {
+                groupId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                status = reader.IsDBNull(1) ? "Active" : reader.GetString(1);
+            }
+            if (await reader.ReadAsync(ct))
+                throw new InvalidDataException(
+                    $"More than one active items group uses code '{groupCode}'. Resolve the duplicate codes before importing.");
+            if (!groupId.HasValue)
+                throw new InvalidDataException($"Items group '{groupCode}' does not exist in the active company.");
+            if (!string.Equals(status, "Active", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(previousGroupCode, groupCode, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("An inactive items group cannot be newly assigned.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(previousGroupCode) &&
+            !string.Equals(previousGroupCode, groupCode, StringComparison.OrdinalIgnoreCase))
+        {
+            await using var removePrevious = connection.CreateCommand();
+            removePrevious.Transaction = transaction;
+            removePrevious.CommandText = """
+                DELETE FROM itm_grp_cls
+                WHERE company_id = @company
+                  AND cls_id = @material
+                  AND itm_grp_id IN (
+                      SELECT itm_grp_id FROM itm_grp
+                      WHERE company_id = @company AND itm_grp_code = @previousGroup
+                  );
+                """;
+            AddImportParameter(removePrevious, "@company", company);
+            AddImportParameter(removePrevious, "@material", materialId.Value);
+            AddImportParameter(removePrevious, "@previousGroup", previousGroupCode);
+            await removePrevious.ExecuteNonQueryAsync(ct);
+        }
+
+        if (groupId.HasValue)
+        {
+            await using var insert = connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText = """
+                INSERT INTO itm_grp_cls
+                    (company_id, itm_grp_id, cls_id, created_at, created_by)
+                SELECT @company, @group, @material, CURRENT_TIMESTAMP, @actor
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM itm_grp_cls
+                    WHERE company_id = @company
+                      AND itm_grp_id = @group
+                      AND cls_id = @material
+                );
+                """;
+            AddImportParameter(insert, "@company", company);
+            AddImportParameter(insert, "@group", groupId.Value);
+            AddImportParameter(insert, "@material", materialId.Value);
+            AddImportParameter(insert, "@actor", AppState.CurrentUser?.Username ?? "system");
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+    }
+
+    private static void AddImportParameter(DbCommand command, string name, object value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
     }
 
     private static void ValidateDatasetRow(
