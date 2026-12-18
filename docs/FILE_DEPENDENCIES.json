@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "7fa284731de6b70d5bba641e86a75b5cc34f3102",
+  "generated_from_commit": "6dac0c56bed917a2c8b146d4243df8c19d98b9f7",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1945,10 +1945,10 @@
     },
     {
       "path": "app/Views/CatWin.xaml",
-      "bytes": 12347,
+      "bytes": 12348,
       "lines": 216,
-      "sha256": "20e227c269e2b11998bbbbd03c997ec27066278df84fe354745a203fa7857d93",
-      "git_blob": "55e99b69b201accfcc004a35ec0fdbcecec2db15",
+      "sha256": "ff905d231e3a377d000ebd0465be5b9f95bd1ec77af42c4546e9592c82767545",
+      "git_blob": "74cc5cd9dcb4e40cb9de99b09b423c05c5b92786",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.CatWin"
@@ -2625,10 +2625,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 95802,
+      "bytes": 95803,
       "lines": 2039,
-      "sha256": "1f532498bf39eaf5937547769e192b3602e3978c72784b133c1d18b0cb8f8819",
-      "git_blob": "232bd469afeff4f82cc2788f7eac6802e6026962",
+      "sha256": "0db3f853664f7e7a1c8afba1d4d34f405b277f346443b6451c99a5f814b8fe83",
+      "git_blob": "03eccc92ccee856f4bdf80b3539ab5a7911c0a5c",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
@@ -2735,20 +2735,20 @@
     },
     {
       "path": "app/Views/MtGrW.xaml",
-      "bytes": 11510,
+      "bytes": 11509,
       "lines": 158,
-      "sha256": "b3859ef6e4b97b959f554a322cfc566985f5ceaa3aad124a747e0f01625fa2d3",
-      "git_blob": "676163bbbc4285ed5d8f9ba675d82666d25e10de",
+      "sha256": "bc5580a232f03655ae96f80420d0bcad04913363eef874f35421e20069f18c5b",
+      "git_blob": "c61478229e77e8c1d4c953936abef5886ad454b5",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatGroupWin"
     },
     {
       "path": "app/Views/MtGrW.xaml.cs",
-      "bytes": 26132,
-      "lines": 624,
-      "sha256": "bf51b7608a2274b01a9aeb5f0c9ba2e78933c6d87ffeed5c9ae46aba24df61f0",
-      "git_blob": "e75ab2e930e951917bbb90cbad15a9b2b4d5239b",
+      "bytes": 26275,
+      "lines": 626,
+      "sha256": "26fd2717193ae6e641a057330f89432cff37cb016233d19570968eb1d93f68e1",
+      "git_blob": "c6cd5d5f32de8f1f27f0d6a158ccb7054119687f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
@@ -3455,20 +3455,20 @@
     },
     {
       "path": "app/Views/WhsWin.xaml",
-      "bytes": 28895,
+      "bytes": 28910,
       "lines": 500,
-      "sha256": "6b73b512332798b69de159cda8115512bdf40ac8dba6b5750d6429941518bd30",
-      "git_blob": "965e2383625e80ac65214c88f5d9db41fcaabcb6",
+      "sha256": "f344c42e7af588af12e70d71d3f1f2d2ebb949f7208b1c4e7a70377a8721032d",
+      "git_blob": "86bdbcb82f8d66b67a8eadb4388c8a891e831860",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.WhsWin"
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 105033,
-      "lines": 2342,
-      "sha256": "6d897a38ffd9b2430b0f0f783ae3cd28a0b3d77ccfc3513542074c68befde689",
-      "git_blob": "145c55f3b477c67953aa623d62196103ec9e76d2",
+      "bytes": 105194,
+      "lines": 2344,
+      "sha256": "359f32bff838cb0016d204d9cae3f24878911b847cb19dbd2206c97857b1f65c",
+      "git_blob": "4082c0b1af0cb9218eb01e99c229eece92cfc16e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 751437,
       "lines": 17535,
-      "sha256": "e4d8129879f97666f270f580f825089c1231215ff266ce3898213f57080009c4",
-      "git_blob": "cd103fef78ef69bb380c93d2761162a7f5e09c0f",
+      "sha256": "1bc622b43258e4f21f6bfaf442f69689ce6e16563856b6cacbbb58718fb59abd",
+      "git_blob": "311136a351b9403746ef635374c685173051697a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "0d8126b9f0c4292fac265fb8bf672c40898e247dc290ca7870bade7881d15616",
-      "git_blob": "ed45721c56669a277e9fd218591e04d690b3d98f",
+      "sha256": "46f0426613ab736ad4010f1a19c1bad0d38a7ab982c1a9ac8636b6d170266ae1",
+      "git_blob": "4e83b158177cdc3a915e3532dbff5cac2f20d92d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 257263,
       "lines": 1007,
-      "sha256": "66adae9476c52da3dd531a22449ebecce1b74e4b67913fd204448a27dcf0f065",
-      "git_blob": "a6d8b2c73efcabf5cf99f33eea2020d51521ed0b",
+      "sha256": "ebfb884651e544bf1ebdffadb5fff9544ce29937affadc1f3335431afeb62109",
+      "git_blob": "cea8f28dc7745ac5ba65a2140f74d44c5c02b7ea",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 409411,
       "lines": 13296,
-      "sha256": "3ecfb390f5ba1f2d2ee495ff9bdc22c99c897c32e05b8bda11315b8151d91e54",
-      "git_blob": "26a9b5d376bcc7e020085b8b52716f6b44cc858e",
+      "sha256": "4815aafdae53364ef3d88afd118c60ec9f0af2c885d6f9bc55db673e9dfec528",
+      "git_blob": "53c533481ea6c590447f3581f0c2ed7e0c5524ec",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
