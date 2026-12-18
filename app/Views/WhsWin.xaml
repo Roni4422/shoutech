@@ -62,7 +62,7 @@
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="5*" MinWidth="420"/>
+                    <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
@@ -240,7 +240,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2*" MinWidth="220"/>
                 <ColumnDefinition Width="8"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="5*" MinWidth="420"/>
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0"
