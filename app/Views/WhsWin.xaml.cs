@@ -1843,7 +1843,7 @@ namespace ShouTech.App.Views
                         _targetMaterial.ToolTip = T("Inventory.MaterialFilterHint");
                         _sourceLookup.ToolTip = T("Inventory.SearchMaterial");
                         _targetLookup.ToolTip = T("Inventory.SearchMaterial");
-                        _post.Content = T("Common.OK");
+                        _post.Content = T("Inventory.MaterialMoveAction");
                         _cancel.Content = T("Common.Cancel");
                     }
 
@@ -1936,11 +1936,23 @@ namespace ShouTech.App.Views
                     }
 
                     private static string DisplayMaterialName(MatRepo.MatRec material)
-                        => material.Name;
+                    {
+                        var language = App.CurrentLanguageCode ?? "en";
+                        var displayName = language.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
+                            ? material.Name
+                            : material.NameEn;
+                        if (string.IsNullOrWhiteSpace(displayName))
+                            displayName = material.Name;
+                        return string.IsNullOrWhiteSpace(displayName)
+                            ? material.NameEn
+                            : displayName;
+                    }
 
                     private void MoveHistory_Click(object sender, RoutedEventArgs e)
                     {
                         if (_isMovingHistory)
+                            return;
+                        if (!AppHost.Permissions.Require(PermCat.Inventory.ItemUpdate, "INVENTORY"))
                             return;
                         long? sourceId;
                         long? targetId;
@@ -1962,6 +1974,13 @@ namespace ShouTech.App.Views
                             ShowFailure("INV-MRG-001");
                             return;
                         }
+
+                        var confirmation = T("Inventory.MaterialMoveConfirm")
+                            .Replace("{0}", _sourceMaterial.Text, StringComparison.Ordinal)
+                            .Replace("{1}", _targetMaterial.Text, StringComparison.Ordinal);
+                        if (MessageBox.Show(this, confirmation, Title,
+                                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                            return;
 
                         _isMovingHistory = true;
                         _post.IsEnabled = false;
@@ -2012,6 +2031,7 @@ namespace ShouTech.App.Views
                         var matches = materials.Where(material =>
                                 material.Code.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                 material.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                material.NameEn.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                 material.ShortName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                 material.SearchName.Contains(query, StringComparison.OrdinalIgnoreCase))
                             .ToList();
