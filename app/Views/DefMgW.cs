@@ -201,12 +201,31 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
             AddFormField(_labels, _editorPanel, editorRow++, 0, $"Definitions.Field.{column.Name}", editor);
             // Enter in the first (code/key) field loads that record's
             // row (owner search rule 2026-12-16), like PosTermWin code.
-            if (editorRow == 1 && editor is TextBox keyBox)
+            // A MATERIAL key field (material specs' material_id,
+            // customer prices' material_code, material discounts'
+            // target_code) searches materials instead: typing part
+            // of a name and Enter opens the material search, the
+            // chosen material fills the field and its existing row
+            // is highlighted — nobody should have to know a raw
+            // internal material_id.
+            if (editor is TextBox keyBox
+                && (editorRow == 1 || IsMaterialKeyColumn(column.Name)))
             {
                 var keyColumn = column.Name;
+                var materialKey = IsMaterialKeyColumn(keyColumn);
                 AttachEnterAction(keyBox, () =>
                 {
                     var q = keyBox.Text.Trim();
+                    if (materialKey)
+                    {
+                        var material = SerWin.PickMaterial(this, q);
+                        if (material is null)
+                            return;
+                        keyBox.Text = keyColumn == "material_id"
+                            ? material.Id.ToString(CultureInfo.InvariantCulture)
+                            : material.Code;
+                        q = keyBox.Text;
+                    }
                     var row = _rows.FirstOrDefault(r => string.Equals(
                         Convert.ToString(r.Values.GetValueOrDefault(keyColumn), CultureInfo.InvariantCulture),
                         q, StringComparison.OrdinalIgnoreCase));
@@ -228,6 +247,10 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
         Content = root;
         ApplyLocalizedText();
     }
+
+    private bool IsMaterialKeyColumn(string columnName)
+        => columnName is "material_id" or "material_code"
+           || (columnName == "target_code" && _set.Key == DefSets.MaterialDiscounts);
 
     protected override void ApplyLocalizedText()
     {

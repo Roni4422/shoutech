@@ -455,6 +455,9 @@ public static class DataExportSvc
         if (rows.Count == 0)
             throw new InvalidOperationException("No records were found for the selected dataset and company.");
 
+        if (IsMaterialsTable(option.TableName))
+            (columns, rows) = ExpandMaterialUnitColumns(columns, rows);
+
         // Owner 2026-12-18: do not export columns empty for every
         // row; identity/key columns always stay for round-trip.
         var keep = columns.Where(c =>
@@ -497,6 +500,127 @@ public static class DataExportSvc
         };
     }
 
+    /// <summary>Dynamic unlimited-unit export fields:
+    /// unit{n}, unit{n}_factor, unit{n}_barcode, unit{n}_usage,
+    /// unit{n}_price_sale for any n (English headers; all-empty
+    /// columns are omitted by the generic pass below).</summary>
+    internal static bool IsDynamicUnitField(string field)
+        => Regex.IsMatch(field,
+            @"^unit[1-9][0-9]*(_factor|_barcode|_usage|_price_sale|_price_wholesale|_price_retail)?$",
+            RegexOptions.IgnoreCase);
+
+    private static (RptCol[] Columns, List<IReadOnlyDictionary<string, object?>> Rows)
+        ExpandMaterialUnitColumns(
+            RptCol[] columns,
+            List<IReadOnlyDictionary<string, object?>> rows)
+    {
+        var jsonColumn = columns.FirstOrDefault(c =>
+            c.HeaderTextKey.Equals("units_json", StringComparison.OrdinalIgnoreCase));
+        var parsed = rows.Select(row =>
+        {
+            var units = new List<Dictionary<string, object?>>();
+            if (jsonColumn is not null &&
+                row.TryGetValue(jsonColumn.Key, out var raw) &&
+                raw is string json && !string.IsNullOrWhiteSpace(json))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(json);
+                    if (doc.RootElement.ValueKind == JsonValueKind.Array)
+                        foreach (var el in doc.RootElement.EnumerateArray())
+                        {
+                            var unit = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                            foreach (var prop in el.EnumerateObject())
+                                unit[prop.Name] = prop.Value.ValueKind switch
+                                {
+                                    JsonValueKind.String => prop.Value.GetString(),
+                                    JsonValueKind.Number => prop.Value.TryGetDecimal(out var d) ? d : null,
+                                    _ => null
+                                };
+                            units.Add(unit);
+                        }
+                }
+                catch (JsonException)
+                {
+                    // Malformed units_json: legacy unit1-5 columns
+                    // already in the row remain the export.
+                }
+            }
+            return units;
+        }).ToList();
+        var maxUnits = parsed.Count == 0 ? 0 : parsed.Max(u => u.Count);
+
+        var dynamicFields = new List<(string Field, RptColType Type, Func<Dictionary<string, object?>, object?> Value)>();
+        for (var n = 1; n <= maxUnits; n++)
+        {
+            var index = n - 1;
+            if (n > 5)
+            {
+                dynamicFields.Add(($"unit{n}", RptColType.Text,
+                    u => u.GetValueOrDefault("UnitName")));
+                dynamicFields.Add(($"unit{n}_factor", RptColType.FractionalNumber,
+                    u => u.GetValueOrDefault("Factor")));
+                dynamicFields.Add(($"unit{n}_barcode", RptColType.Text,
+                    u => u.GetValueOrDefault("Barcode")));
+            }
+            dynamicFields.Add(($"unit{n}_usage", RptColType.Text,
+                u => u.GetValueOrDefault("Usage")));
+            if (n > 1)
+            {
+                dynamicFields.Add(($"unit{n}_price_sale", RptColType.Money,
+                    u => u.GetValueOrDefault("PriceSale")));
+                dynamicFields.Add(($"unit{n}_price_wholesale", RptColType.Money,
+                    u => u.GetValueOrDefault("PriceWholesale")));
+                dynamicFields.Add(($"unit{n}_price_retail", RptColType.Money,
+                    u => u.GetValueOrDefault("PriceRetail")));
+            }
+            _ = index;
+        }
+
+        var kept = columns
+            .Where(c => !c.HeaderTextKey.Equals("units_json", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var insertAt = kept.FindLastIndex(c =>
+            Regex.IsMatch(c.HeaderTextKey, @"^unit[1-5](_factor|_barcode)?$",
+                RegexOptions.IgnoreCase)) + 1;
+        if (insertAt <= 0) insertAt = kept.Count;
+        var newColumns = new List<RptCol>(kept);
+        var dynamicKeys = new List<string>();
+        for (var i = 0; i < dynamicFields.Count; i++)
+        {
+            var key = $"UnitColumn{i + 1}";
+            dynamicKeys.Add(key);
+            newColumns.Insert(insertAt + i, new RptCol
+            {
+                Key = key,
+                HeaderTextKey = dynamicFields[i].Field,
+                Type = dynamicFields[i].Type,
+                Width = 140
+            });
+        }
+        var newRows = rows.Select((row, rowIndex) =>
+        {
+            var copy = new Dictionary<string, object?>(StringComparer.Ordinal);
+            foreach (var column in kept)
+                copy[column.Key] = row.TryGetValue(column.Key, out var v) ? v : null;
+            // Dynamic values are positional per unit index.
+            var unitIndex = 0;
+            var fieldIndex = 0;
+            for (var n = 1; n <= maxUnits; n++)
+            {
+                var unit = unitIndex < parsed[rowIndex].Count
+                    ? parsed[rowIndex][unitIndex]
+                    : new Dictionary<string, object?>();
+                var count = (n > 5 ? 3 : 0) + 1 + (n > 1 ? 3 : 0);
+                for (var k = 0; k < count; k++, fieldIndex++)
+                    copy[dynamicKeys[fieldIndex]] = dynamicFields[fieldIndex].Value(unit);
+                unitIndex++;
+            }
+            return (IReadOnlyDictionary<string, object?>)copy;
+        }).ToList();
+        return (newColumns.ToArray(), newRows);
+    }
+
     internal static IReadOnlyList<string> GetMaterialCardExportFieldNames(
         string tableName,
         IEnumerable<string> availableFieldNames)
@@ -506,9 +630,16 @@ public static class DataExportSvc
             return availableFieldNames.ToArray();
 
         var available = new HashSet<string>(availableFieldNames, StringComparer.OrdinalIgnoreCase);
-        return MaterialCardExportFields
+        var fields = MaterialCardExportFields
             .Where(available.Contains)
             .ToList();
+        // Units are UNLIMITED (owner 2026-12-18: 20+ units on one
+        // material; the exported file capped at unit5 was a grave
+        // error). units_json is read only to expand dynamic
+        // unit6..unitN columns; it is never exported raw.
+        if (available.Contains("units_json"))
+            fields.Add("units_json");
+        return fields;
     }
 
 
@@ -837,7 +968,8 @@ public static class DataExportSvc
         var fieldNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < identity.Headers.Length; i++)
         {
-            if (!columns.Contains(identity.Fields[i], StringComparer.OrdinalIgnoreCase) ||
+            if ((!columns.Contains(identity.Fields[i], StringComparer.OrdinalIgnoreCase) &&
+                 !(IsMaterialsTable(option.TableName) && IsDynamicUnitField(identity.Fields[i]))) ||
                 !fieldNames.Add(identity.Fields[i]))
                 throw new InvalidDataException("The workbook fields do not match the selected dataset.");
         }
@@ -947,6 +1079,13 @@ public static class DataExportSvc
                 if (isMaterialsImport && values.TryGetValue("class_code", out var classCell) && classCell is string classText)
                     values["class_code"] = ClassNameToCode(classText, importClassCards)!;
 
+                // Unlimited units: rebuild units_json from the
+                // dynamic unit{n} columns (any n), mirror the first
+                // five into the legacy columns, and drop the
+                // dynamic-only fields before the upsert.
+                if (isMaterialsImport)
+                    ApplyImportedMaterialUnits(values);
+
                 // Blank cell + NOT NULL column: omit it (DEFAULT applies on insert,
                 // existing value kept on update) instead of writing NULL.
                 foreach (var column in notNullColumns)
@@ -1012,6 +1151,75 @@ public static class DataExportSvc
         {
             await transaction.RollbackAsync(CancellationToken.None);
             throw;
+        }
+    }
+
+    internal static void ApplyImportedMaterialUnits(
+        Dictionary<string, object?> values)
+    {
+        var unitFields = values.Keys
+            .Where(IsDynamicUnitField)
+            .ToList();
+        if (unitFields.Count == 0)
+            return;
+        var max = unitFields
+            .Select(f => int.Parse(
+                Regex.Match(f, @"^unit([0-9]+)", RegexOptions.IgnoreCase).Groups[1].Value,
+                CultureInfo.InvariantCulture))
+            .Max();
+        string Text(string field)
+            => values.TryGetValue(field, out var v)
+                ? Convert.ToString(v, CultureInfo.InvariantCulture)?.Trim() ?? string.Empty
+                : string.Empty;
+        decimal? Number(string field)
+        {
+            if (!values.TryGetValue(field, out var v) || v is null)
+                return null;
+            if (v is decimal d) return d;
+            return decimal.TryParse(
+                Convert.ToString(v, CultureInfo.InvariantCulture),
+                NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+                ? parsed : null;
+        }
+        var units = new List<Dictionary<string, object?>>();
+        for (var n = 1; n <= max; n++)
+        {
+            var name = Text($"unit{n}");
+            if (name.Length == 0)
+                continue;
+            units.Add(new Dictionary<string, object?>
+            {
+                ["LineNo"] = units.Count + 1,
+                ["UnitName"] = name,
+                ["Factor"] = Number($"unit{n}_factor"),
+                ["Barcode"] = Text($"unit{n}_barcode"),
+                ["Usage"] = Text($"unit{n}_usage"),
+                ["PriceSale"] = Number($"unit{n}_price_sale"),
+                ["PriceWholesale"] = Number($"unit{n}_price_wholesale"),
+                ["PriceRetail"] = Number($"unit{n}_price_retail")
+            });
+        }
+        if (units.Count > 0)
+        {
+            values["units_json"] = JsonSerializer.Serialize(units);
+            for (var n = 1; n <= 5; n++)
+            {
+                var unit = n <= units.Count ? units[n - 1] : null;
+                values[$"unit{n}"] = unit?["UnitName"] ?? string.Empty;
+                values[$"unit{n}_factor"] = unit?["Factor"] ?? 0m;
+                values[$"unit{n}_barcode"] = unit?["Barcode"];
+                values[$"unit{n}_usage"] = unit?["Usage"] ?? string.Empty;
+            }
+        }
+        foreach (var field in unitFields)
+        {
+            var n = int.Parse(
+                Regex.Match(field, @"^unit([0-9]+)", RegexOptions.IgnoreCase).Groups[1].Value,
+                CultureInfo.InvariantCulture);
+            // Legacy columns unit1-5 (+usage) stay; everything
+            // beyond, and per-unit prices, live only in units_json.
+            if (n > 5 || field.Contains("_price_", StringComparison.OrdinalIgnoreCase))
+                values.Remove(field);
         }
     }
 
@@ -1586,6 +1794,27 @@ public static class DataExportSvc
                     column.Equals(target, StringComparison.OrdinalIgnoreCase));
                 if (actual != null)
                     return actual;
+            }
+        }
+
+        if (tableName.Equals("materials", StringComparison.OrdinalIgnoreCase))
+        {
+            var compact = Compact(header);
+            var unitMatch = Regex.Match(compact,
+                @"^unit([1-9][0-9]*)(factor|barcode|usage|pricesale|pricewholesale|priceretail)?$");
+            if (unitMatch.Success)
+            {
+                var suffix = unitMatch.Groups[2].Value switch
+                {
+                    "factor" => "_factor",
+                    "barcode" => "_barcode",
+                    "usage" => "_usage",
+                    "pricesale" => "_price_sale",
+                    "pricewholesale" => "_price_wholesale",
+                    "priceretail" => "_price_retail",
+                    _ => string.Empty
+                };
+                return $"unit{unitMatch.Groups[1].Value}{suffix}";
             }
         }
 

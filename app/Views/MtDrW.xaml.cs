@@ -232,7 +232,6 @@ private void ApplyDirection()
     LangDirSv.ApplyToWindow(this, App.CurrentLanguageCode);
 
     Title = T("Inventory.MaterialTree", "Material Directory");
-    BtnSearch.Content = T("Buttons.Search", "Search");
     BtnOpen.Content = T("Inventory.MaterialTreeTexts.OpenCard", "Open");
     BtnRefresh.Content = T("Buttons.Refresh", "Refresh");
     BtnClose.Content = T("Common.Close", "Close");
@@ -313,7 +312,7 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
                 IsSold = m.IsSold,
                 IsProduced = m.IsProduced,
                 DefaultUnit = FirstNonEmpty(m.DefaultUnit, m.SalesUnit, m.Unit1),
-                Barcode = FirstNonEmpty(m.Unit1Barcode, m.Unit2Barcode, m.Unit3Barcode, m.Unit4Barcode, m.Unit5Barcode),
+                Barcode = MatRepo.FirstUnitBarcode(m),
                 QtyOnHand = m.QtyOnHand
             });
         }
@@ -801,12 +800,6 @@ private void SearchKind_Checked(object sender, RoutedEventArgs e)
 {
     if (TxtSearch is not null)
         ApplyFilter();
-}
-
-private void Search_Click(object sender, RoutedEventArgs e)
-{
-    ApplyFilter();
-    SelectFirstMatch();
 }
 
 private void Close_Click(object sender, RoutedEventArgs e) => Close();

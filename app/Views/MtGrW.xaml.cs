@@ -56,7 +56,7 @@ public partial class MatGroupWin : BaseWin
         BtnSelectVisible.Content = L("SelectVisible", "Select visible");
         BtnClearVisible.Content = L("ClearVisible", "Clear visible");
         BtnNew.Content = L("New", "New");
-        BtnManageGroups.Content = L("ManageGroups", "Manage group cards");
+        BtnDelete.Content = L("Delete", "Delete");
         BtnRefresh.Content = L("Refresh", "Refresh");
         BtnSave.Content = L("Save", "Save");
         BtnClose.Content = L("Close", "Close");
@@ -296,18 +296,39 @@ public partial class MatGroupWin : BaseWin
         UpdateSelectionCount();
     }
 
-    private void BtnManageGroups_Click(object sender, RoutedEventArgs e)
+    // Delete the selected ITEMS GROUP (owner 2026-12-17: items
+    // groups and classes are distinct entities). This button used
+    // to open ClsWin — the CLASS card — from the items-groups
+    // window, and no path deleted an items group at all (the
+    // centrally injected Delete only reported "unavailable").
+    // SoftDeleteGroup's kind-scoped guard refuses while children,
+    // materials or membership rows still point at the group.
+    private void BtnDelete_Click(object sender, RoutedEventArgs e)
     {
-        if (_isDirty && !ConfirmDiscard())
-            return;
-
-        var window = new ClsWin
+        if (GridGroups.SelectedItem is not GroupOption group || _isNewGroup)
         {
-            Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner
-        };
-        window.ShowDialog();
-        ReloadGroups((GridGroups.SelectedItem as GroupOption)?.Id);
+            ShowWarn(L("SelectGroup", "Select an items group first."));
+            return;
+        }
+        if (!DlgSvc.ConfirmDestructive(this,
+                string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                    CompositeFormat.Parse(L("DeleteConfirm", "Delete items group {0} - {1}?")),
+                    group.Code, group.DisplayName),
+                Title))
+            return;
+        try
+        {
+            MatRepo.SoftDeleteGroup(group.Id);
+            _isDirty = false;
+            ReloadGroups();
+            TxtStatus.Text = L("Deleted", "Items group deleted.");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.BtnDelete_Click");
+            ReportError("MGR-004", "Deleting items group failed.", ex);
+            ShowError(L("DeleteFailed", "The items group was not deleted."), ex);
+        }
     }
 
     private void BtnRefresh_Click(object sender, RoutedEventArgs e)

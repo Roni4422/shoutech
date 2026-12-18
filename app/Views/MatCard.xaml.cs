@@ -373,7 +373,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             e.Handled = true;
     }
 
-    private static T? FindAncestor<T>(DependencyObject? child) where T : DependencyObject
+    private new static T? FindAncestor<T>(DependencyObject? child) where T : DependencyObject
     {
         while (child != null)
         {
@@ -1316,6 +1316,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         while (_units.Count < count)
             _units.Add(new MatUnitRow { LineNo = _units.Count + 1 });
+        // Units are UNLIMITED (owner 2026-12-18): always keep a
+        // blank row after the last filled one, however many units
+        // the material already has (20, 200, more).
+        while (_units.Count > 0 && _units[^1].HasContent)
+            _units.Add(new MatUnitRow { LineNo = _units.Count + 1 });
     }
 
     private void RenumberUnits()
@@ -1936,7 +1941,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         // references: remap by line position from the loaded record.
         if (_loaded != null)
         {
-            var oldNames = new[] { _loaded.Unit1, _loaded.Unit2, _loaded.Unit3, _loaded.Unit4, _loaded.Unit5 };
+            var oldNames = MatRepo.UnitsOf(_loaded).Select(u => u.UnitName).ToArray();
             string? Remap(string? reference)
             {
                 if (string.IsNullOrWhiteSpace(reference)) return reference;
@@ -2390,7 +2395,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // transaction fails, retrying Save must update this record, not duplicate it.
             _isNew = false;
             _currentId = saved.Id;
-            MatRepo.EnsureUnitNames(new[] { record.Unit1, record.Unit2, record.Unit3, record.Unit4, record.Unit5 });
+            MatRepo.EnsureUnitNames(MatRepo.UnitsOf(record).Select(u => u.UnitName));
 
             _isNew = false;
             _currentId = saved.Id;

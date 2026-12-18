@@ -193,6 +193,7 @@
     "StockCountQty": "الكمية المعدودة",
     "StockCountQtyCostInvalid": "أدخل كمية معدودة وكلفة وحدة صحيحتين.",
     "StockCountReasonRequired": "أدخل سبب الجرد قبل الترحيل.",
+    "StockCountDateRangeInvalid": "يجب ألا يكون تاريخ البداية بعد تاريخ النهاية.",
     "StockCountReason": "سبب الجرد",
     "StockCountSummary": "المواد: {0} | الظاهرة: {1} | المتغيرة: {2} | قيمة الفرق: {3} | غير الصالحة: {4}",
     "StockCountSwitchPrompt": "سيؤدي تغيير المستودع إلى إلغاء تعديلات الجرد. هل تريد المتابعة؟",
@@ -250,7 +251,15 @@
     "MaterialMoveCompleted": "تم نقل حركات المادة بنجاح. عدد السجلات: {0}",
     "MaterialDiscounts": "حسومات المواد",
     "PurchaseRequisitions": "طلبات الشراء",
-    "LandedCosts": "التكاليف الإضافية"
+    "LandedCosts": "التكاليف الإضافية",
+    "StockCountLiveQty": "الكمية الحالية",
+    "StockCountEnterCount": "إدخال الجرد",
+    "StockCountMarkVerified": "تعليم كمدقَّق",
+    "StockCountRecount": "إعادة الجرد",
+    "StockCountCountedEqualsBook": "الفعلي = الدفتري",
+    "StockCountCountedZero": "الفعلي = صفر",
+    "StockCountOnlyDifferences": "إظهار الفروق فقط",
+    "StockCountVerified": "مدقَّق"
   },
   "Accounts": {
     "Title": "الحسابات",
@@ -995,7 +1004,11 @@
       "OrderedValue": "قيمة المطلوب",
       "RemainingValue": "القيمة المتبقية",
       "PaymentPct": "نسبة المدفوع %",
-      "Class": "الصنف"
+      "Class": "الصنف",
+      "Barcode": "الباركود",
+      "MaxQty": "الحد الأقصى للمخزون",
+      "ReorderQty": "كمية إعادة الطلب",
+      "ShelfBin": "الرف / الخانة"
     },
     "Filter": {
       "All": "الكل",
@@ -3548,6 +3561,11 @@
   "JrnWin.AlreadySavedTitle": "القيد محفوظ",
   "JrnWin.DraftSavedDetail": "تم حفظ مسودة القيد في قاعدة البيانات.\nالمعرف: {0:D}",
   "JrnWin.SavedTitle": "تم الحفظ",
+  "SerWin": {
+    "Ok": "موافق",
+    "Cancel": "إلغاء",
+    "MultiSelectHint": "انقر كل صف لتحديده أو إلغاء تحديده. استخدم موافق لإضافة كل المواد المحددة."
+  },
   "MatGroupWin": {
     "Title": "مجموعات المواد",
     "SectionGroups": "مجموعات المواد",
@@ -3570,6 +3588,10 @@
     "LoadFailed": "تعذر تحميل مجموعات المواد.",
     "Loaded": "تم تحميل المواد. لن تُحفظ التغييرات حتى تختار حفظ العضوية.",
     "SelectGroup": "اختر مجموعة مواد أولاً.",
+    "Delete": "حذف",
+    "DeleteConfirm": "حذف مجموعة المواد {0} - {1}؟",
+    "Deleted": "تم حذف مجموعة المواد.",
+    "DeleteFailed": "لم يتم حذف مجموعة المواد.",
     "Saved": "تم حفظ عضوية مجموعة المواد.",
     "SaveFailed": "تعذر حفظ عضوية مجموعة المواد.",
     "Count": "{0} مادة مسندة من أصل {1}",

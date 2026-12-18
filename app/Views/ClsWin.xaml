@@ -75,7 +75,7 @@
 				<Setter Property="Height" Value="{StaticResource FieldHeight}"/>
 				<Setter Property="FontSize" Value="{DynamicResource FontSize11}"/>
 				<Setter Property="VerticalContentAlignment" Value="Center"/>
-				<Setter Property="Padding" Value="30,2,8,2"/>
+				<Setter Property="Padding" Value="8,2,8,2"/>
 				<Setter Property="TextAlignment" Value="{DynamicResource FieldTextAlignment}"/>
 			</Style>
 
@@ -183,14 +183,6 @@
                              loc:LocProps.ToolTipKey="ClsWin.SearchTooltip"
                              ToolTip="Search by code or name - press Enter"
                              KeyDown="TxtSearch_KeyDown"/>
-                    <TextBlock x:Name="IcoSearch"
-                               Text="&#x1F50D;"
-                               FontSize="{DynamicResource FontSize13}"
-                               VerticalAlignment="Center"
-                               local:FlowAlign.AlignStart="True"
-                               Margin="8,0,8,0"
-                               IsHitTestVisible="False"
-                               Opacity="0.55"/>
                 </Grid>
 
                             </Grid>

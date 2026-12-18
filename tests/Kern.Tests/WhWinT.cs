@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using ShouTech.App.Services;
 using Xunit;
 
 namespace Kern.Tests;
@@ -227,6 +229,187 @@ public sealed class WhWinT
         Assert.Contains("NULLIF(m.short_name,'')", repo);
         Assert.Contains("NULLIF(m.default_unit,''), m.unit1", repo);
         Assert.Contains("COALESCE(s.available_qty, m.qty_on_hand, 0)", repo);
+    }
+
+    // Warehouse-menu audit 2026-12-18 (Man: "still in the middle
+    // of the Warehouse menu, follow all the notes"): the windows
+    // beyond the 2026-12-17 night batch.
+    [Fact]
+    public void StockReportsExcludeServiceAndDeletedMaterials()
+    {
+        var rpt = Read("app", "SvcApp", "Rpt.cs");
+        // One central predicate, appended by every stock query.
+        Assert.Contains("private static string StockedOnly(string alias = \"m\")", rpt);
+        Assert.Contains("LOWER(COALESCE({alias}.item_type, '')) <> 'service'", rpt);
+        // Balance/movement/batch stock reports all carry it (the
+        // siblings StockBalances got first, the rest leaked legacy
+        // service rows): balances, moves, group moves, adjustments,
+        // chart, expired, batch, stagnant, most-active, comparison,
+        // negative, branch, serial moves, shortages.
+        var uses = System.Text.RegularExpressions.Regex.Matches(
+            rpt, "\\{StockedOnly\\(\\)\\}").Count;
+        Assert.True(uses >= 13, $"StockedOnly used {uses} times, expected >= 13 stock queries");
+        // Service-materials report also honors the Service TYPE.
+        Assert.Contains("OR LOWER(COALESCE(m.item_type, '')) = 'service'", rpt);
+        // Movement reports use end-exclusive dates (last day kept).
+        Assert.Contains("sm.movement_date < $toEx", rpt);
+        Assert.DoesNotContain("sm.movement_date <= $to", rpt);
+        Assert.DoesNotContain("sm.movement_date <= $t1", rpt);
+    }
+
+    [Fact]
+    public void GroupFilterMatchesMembershipNotOnlyGroupCode()
+    {
+        var rpt = Read("app", "SvcApp", "Rpt.cs");
+        Assert.Contains("FROM material_group_items gi", rpt);
+        Assert.Contains("g.kind = 'itemsGroup'", rpt);
+        var repo = Read("app", "SvcApp", "MatGroupRepo.cs");
+        Assert.Contains("LoadMemberIdsByCode()", repo);
+        Assert.Contains("LoadMemberIdsByCode()",
+            Read("app", "Views", "MatMoveWin.cs"));
+        Assert.Contains("LoadMemberIdsByCode()",
+            Read("app", "Views", "PriceListWin.cs"));
+    }
+
+    [Fact]
+    public void ClassAndItemsGroupNeverCrossInSaveOrDelete()
+    {
+        var repo = Read("app", "SvcApp", "Inventory.cs");
+        // Rename cascade kind-scoped both ways.
+        Assert.Contains("kind = 'itemsGroup' AND CAST(parent_code AS TEXT) = $old", repo);
+        Assert.Contains("kind = 'class' AND CAST(parent_code AS TEXT) = $old", repo);
+        Assert.DoesNotContain(
+            "UPDATE materials SET group_code = $new WHERE company_id = $co AND group_code = $old;\n\t\t\t\t\t\tUPDATE materials SET class_code",
+            repo);
+        // Update never converts kind.
+        Assert.Contains("rec.Kind = storedKind;", repo);
+        // Delete guard kind-scoped + membership rows block.
+        Assert.Contains("FROM material_group_items WHERE company_id = $co AND group_id = $id", repo);
+        // Items-groups window deletes its own entity; it must not
+        // open the class card.
+        var mtgr = Read("app", "Views", "MtGrW.xaml.cs");
+        Assert.Contains("MatRepo.SoftDeleteGroup(group.Id);", mtgr);
+        Assert.DoesNotContain("new ClsWin", mtgr);
+        Assert.Contains("BtnDelete", Read("app", "Views", "MtGrW.xaml"));
+    }
+
+    [Fact]
+    public void ClassCardParentPickerIsWiredAndSearchHasNoMagnifier()
+    {
+        var cls = Read("app", "Views", "ClsWin.xaml.cs");
+        Assert.Contains("FillParentOptions(_current);", cls);
+        Assert.Contains("CmbParent.SelectedItem is ParentOption", cls);
+        Assert.Contains("CmbParent.IsEnabled = enabled", cls);
+        Assert.Contains("Kind = \"class\"", cls);
+        Assert.DoesNotContain("IcoSearch", Read("app", "Views", "ClsWin.xaml"));
+        // Material directory: search field searches itself, no
+        // separate Search button beside it.
+        Assert.DoesNotContain("BtnSearch", Read("app", "Views", "MtDrW.xaml"));
+        Assert.Contains("TxtSearch_PreviewKeyDown", Read("app", "Views", "MtDrW.xaml.cs"));
+    }
+
+    [Fact]
+    public void SerialEditorCaptionsAndCodedErrors()
+    {
+        var ser = Read("app", "Views", "SerWin.xaml.cs");
+        Assert.Contains("_serialEditor\n                ? Loc.Get(\"Buttons.Edit\"", ser);
+        Assert.DoesNotContain("MessageBox.Show(this, ex.Message", ser);
+        Assert.Contains("ReportWindowError(ex);", ser);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var json = Read("app", "Resources", "Lang", lang + ".json");
+            Assert.Contains("\"SerWin\"", json);
+            Assert.Contains("\"MultiSelectHint\"", json);
+            Assert.Contains("\"DeleteConfirm\"", json);
+        }
+    }
+
+    [Fact]
+    public void DefinitionMaterialKeyEnterSearchesMaterials()
+    {
+        var def = Read("app", "Views", "DefMgW.cs");
+        Assert.Contains("IsMaterialKeyColumn(column.Name)", def);
+        Assert.Contains("SerWin.PickMaterial(this, q)", def);
+        Assert.Contains("DefSets.MaterialDiscounts", def);
+    }
+
+    [Fact]
+    public void StockCountWindowOwnerDesignAndLoadFix()
+    {
+        var whs = Read("app", "Views", "WhsWin.xaml.cs");
+        var inv = Read("app", "SvcApp", "Inventory.cs");
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("SafeDecimal(reader.GetValue(5))", inv);
+        Assert.Contains("m.is_stocked IS NULL", inv);
+        Assert.Contains("[INV-CNT-002] {ex.Message}", whs);
+        Assert.Contains("dateFrom", whs);
+        Assert.Contains("dateTo", whs);
+        Assert.Contains("classFilter.PreviewKeyDown", whs);
+        Assert.Contains("MatRepo.LoadClasses()", whs);
+        Assert.Contains("costCenterFilter.PreviewKeyDown", whs);
+        Assert.Contains("CardStore.LoadCostCenters()", whs);
+        Assert.DoesNotContain("materialLookup", whs);
+        Assert.Contains("LoadStockRows(selectedId, dateTo.SelectedDate)", whs);
+        Assert.Contains("row.LiveQty + (countedBase - row.CurrentQty)", whs);
+        Assert.Contains("EssentialActionKeys", whs);
+        Assert.Contains("XptServ.Preview(dialog, BuildCountModel())", whs);
+        Assert.Contains("XptServ.Print(dialog, BuildCountModel())", whs);
+        Assert.Contains("segment.EndsWith(\"Post\"", baseWin);
+        // Mirrored header: dates column 0, search column 1.
+        Assert.Contains("Grid.SetColumn(warehouseRow, 0)", whs);
+        Assert.Contains("Grid.SetColumn(searchStack, 1)", whs);
+        // Counting unit + column chooser.
+        Assert.Contains("ApplyCountingUnit", whs);
+        Assert.Contains("unitPicker.SelectionChanged", whs);
+        Assert.Contains("columnsButton", whs);
+        Assert.Contains("AddOptionalColumn", whs);
+        Assert.Contains("PreviewMouseLeftButtonUp", whs);
+        Assert.Contains("Reports.MatMoveWin(", whs);
+        Assert.Contains("ContextMenuOpening", whs);
+        Assert.Contains("StockCountMarkVerified", whs);
+        Assert.Contains("StockCountOnlyDifferences", whs);
+        Assert.Contains("STOCK_COUNT_RESEARCH_2026-12-18",
+            Read("docs", "STOCK_COUNT_RESEARCH_2026-12-18.md"));
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+            Assert.Contains("\"StockCountDateRangeInvalid\"",
+                Read("app", "Resources", "Lang", lang + ".json"));
+    }
+
+    [Fact]
+    public void UnitsAreUnlimitedEverywhere()
+    {
+        var inv = Read("app", "SvcApp", "Inventory.cs");
+        var dtex = Read("app", "SvcApp", "DtExS.cs");
+        var pos = Read("app", "Views", "PosWin.cs");
+        var card = Read("app", "Views", "MatCard.xaml.cs");
+        Assert.Contains("public static List<MatUnitRow> UnitsOf", inv);
+        Assert.Contains("MatRepo.UnitsOf(material)", pos);
+        Assert.DoesNotContain("(material.Unit5, material.Unit5Factor)", pos);
+        Assert.Contains("ExpandMaterialUnitColumns", dtex);
+        Assert.Contains("ApplyImportedMaterialUnits", dtex);
+        Assert.Contains("IsDynamicUnitField", dtex);
+        Assert.Contains("_units[^1].HasContent", card);
+    }
+
+    [Fact]
+    public void TwentyUnitsImportRebuildsUnitsJson()
+    {
+        var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        for (var n = 1; n <= 20; n++)
+        {
+            values[$"unit{n}"] = $"U{n}";
+            values[$"unit{n}_factor"] = n == 1 ? 1m : n * 0.5m;
+            values[$"unit{n}_barcode"] = $"BC{n}";
+            values[$"unit{n}_usage"] = n == 20 ? "Sale" : string.Empty;
+        }
+        DataExportSvc.ApplyImportedMaterialUnits(values);
+        var json = Assert.IsType<string>(values["units_json"]);
+        Assert.Contains("\"UnitName\":\"U20\"", json);
+        Assert.Contains("\"Barcode\":\"BC20\"", json);
+        Assert.False(values.ContainsKey("unit20"));
+        Assert.Equal("U5", values["unit5"]);
+        Assert.True(DataExportSvc.IsDynamicUnitField("unit20_factor"));
+        Assert.True(DataExportSvc.IsDynamicUnitField("unit20_usage"));
     }
 
     private static string FindRepoRoot()

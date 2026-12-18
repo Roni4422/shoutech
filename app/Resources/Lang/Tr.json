@@ -192,6 +192,7 @@
     "StockCountQty": "Sayım miktarı",
     "StockCountQtyCostInvalid": "Geçerli bir sayım miktarı ve birim maliyet girin.",
     "StockCountReasonRequired": "Sayımı kaydetmeden önce bir neden girin.",
+    "StockCountDateRangeInvalid": "Başlangıç tarihi bitiş tarihinden sonra olamaz.",
     "StockCountReason": "Sayım nedeni",
     "StockCountSummary": "Malzeme: {0} | Görünen: {1} | Değişen: {2} | Fark değeri: {3} | Geçersiz: {4}",
     "StockCountSwitchPrompt": "Depo değiştirilirse sayım düzenlemeleri silinir. Devam edilsin mi?",
@@ -249,7 +250,15 @@
     "MaterialMoveCompleted": "Malzeme hareketleri aktarıldı. Kayıt: {0}",
     "MaterialDiscounts": "Malzeme İndirimleri",
     "PurchaseRequisitions": "Satın alma talepleri",
-    "LandedCosts": "Ek maliyetler"
+    "LandedCosts": "Ek maliyetler",
+    "StockCountLiveQty": "Güncel miktar",
+    "StockCountEnterCount": "Sayımı gir",
+    "StockCountMarkVerified": "Doğrulandı işaretle",
+    "StockCountRecount": "Yeniden say",
+    "StockCountCountedEqualsBook": "Sayılan = defter miktarı",
+    "StockCountCountedZero": "Sayılan = sıfır",
+    "StockCountOnlyDifferences": "Yalnızca farkları göster",
+    "StockCountVerified": "Doğrulandı"
   },
   "Accounts": {
     "Title": "Hesaplar",
@@ -994,7 +1003,11 @@
       "OrderedValue": "Sipariş Değeri",
       "RemainingValue": "Kalan Değer",
       "PaymentPct": "Ödenen %",
-      "Class": "Sınıf"
+      "Class": "Sınıf",
+      "Barcode": "Barkod",
+      "MaxQty": "Azami stok",
+      "ReorderQty": "Yeniden sipariş miktarı",
+      "ShelfBin": "Raf / göz"
     },
     "Filter": {
       "All": "Tümü",
@@ -3333,6 +3346,11 @@
   "JrnWin.AlreadySavedTitle": "Zaten kayıtlı",
   "JrnWin.DraftSavedDetail": "Yevmiye taslağı kaydedildi.\nId: {0:D}",
   "JrnWin.SavedTitle": "Kaydedildi",
+  "SerWin": {
+    "Ok": "Tamam",
+    "Cancel": "İptal",
+    "MultiSelectHint": "Seçmek veya seçimi kaldırmak için her satıra tıklayın. Seçilen tüm malzemeleri eklemek için Tamam düğmesini kullanın."
+  },
   "MatGroupWin": {
     "Title": "Malzeme Grupları",
     "SectionGroups": "Malzeme grupları",
@@ -3355,6 +3373,10 @@
     "LoadFailed": "Malzeme grupları yüklenemedi.",
     "Loaded": "Malzeme listesi yüklendi. Değişiklikler, Üyeliği Kaydet seçilene kadar kaydedilmez.",
     "SelectGroup": "Önce bir malzeme grubu seçin.",
+    "Delete": "Sil",
+    "DeleteConfirm": "Malzeme grubu silinsin mi {0} - {1}?",
+    "Deleted": "Malzeme grubu silindi.",
+    "DeleteFailed": "Malzeme grubu silinemedi.",
     "Saved": "Malzeme grubu üyeliği kaydedildi.",
     "SaveFailed": "Malzeme grubu üyeliği kaydedilemedi.",
     "Count": "{0} atandı / {1} malzeme",
