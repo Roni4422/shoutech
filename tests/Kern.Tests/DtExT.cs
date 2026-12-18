@@ -204,8 +204,8 @@ public class DataExchangeStep10Tests : IDisposable
         SeedCompanyAndItem(db);
         var xlsx = WriteWorkbook(db.Root,
             [
-                "Name", "Item No", "Internal ID", "Group Code", "Item Type",
-                "Class", "Brand", "Model", "Color", "Size Spec",
+                "Name", "Item No", "Cls Id", "Items Group Code", "Item Type",
+                "Category", "Brand", "Model", "Color", "Size Spec",
                 "Manufacturer", "Origin Country", "Source", "Alt Code", "Gtin",
                 "Supplier Code", "Abc Class", "Status", "Is Stocked", "Is Purchased"
             ],
@@ -248,6 +248,23 @@ public class DataExchangeStep10Tests : IDisposable
             Assert.Equal("1", db.Scalar("SELECT CAST(is_purchased AS TEXT) FROM items WHERE item_id = 1"));
         }
         finally { AppHost.Permissions.Clear(); }
+    }
+
+    [Fact]
+    public void ExportHeaderLabel_MatchesOwnerSampleFormat()
+    {
+        var label = typeof(DataExportSvc).GetMethod(
+            "ExportHeaderLabel", BindingFlags.Static | BindingFlags.NonPublic)!;
+        Assert.Equal("Cls Id", label.Invoke(null, ["item_id"]));
+        Assert.Equal("Item No", label.Invoke(null, ["code"]));
+        Assert.Equal("Name", label.Invoke(null, ["name"]));
+        Assert.Equal("Items Group Code", label.Invoke(null, ["group_code"]));
+        Assert.Equal("Item Type", label.Invoke(null, ["item_type"]));
+        Assert.Equal("Class", label.Invoke(null, ["class_code"]));
+        Assert.Equal("Unit1", label.Invoke(null, ["unit1"]));
+        Assert.Equal("Unit1 Factor", label.Invoke(null, ["unit1_factor"]));
+        Assert.Equal("Unit20 Barcode", label.Invoke(null, ["unit20_barcode"]));
+        Assert.Equal("Price Wholesale", label.Invoke(null, ["price_wholesale"]));
     }
 
     [Theory]

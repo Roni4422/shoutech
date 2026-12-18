@@ -510,7 +510,7 @@ public static class DataExportSvc
         // remain as entered.
         var translatedHeaders = columns.ToDictionary(
             c => c.HeaderTextKey,
-            c => Humanize(c.HeaderTextKey),
+            c => IsItemsTable(option.TableName) ? ExportHeaderLabel(c.HeaderTextKey) : Humanize(c.HeaderTextKey),
             StringComparer.Ordinal);
 
         return new XptServ.ExportModel
@@ -1853,10 +1853,13 @@ public static class DataExportSvc
             var alias = Compact(header);
             var target = alias switch
             {
-                "internalid" or "itemid" or "materialid" or "id" => "item_id",
+                "internalid" or "itemid" or "materialid" or "clsid" or "id" => "item_id",
                 "itemno" or "itemnumber" or "itemcode" or "itemnumbercode" => "code",
-                // Export header is "Class" (الصنف); the column is class_code.
-                "class" => "class_code",
+                // Export header is "Class" (الصنف); the column is
+                // class_code. "Category" is the retired label in
+                // older owner files and still imports.
+                "class" or "category" or "classcode" => "class_code",
+                "itemsgroupcode" or "itmgrpcode" or "groupcode" => "group_code",
                 _ => null
             };
             if (target != null)
@@ -2427,6 +2430,23 @@ public static class DataExportSvc
                 : RptColType.FractionalNumber;
         return RptColType.Text;
     }
+
+    /// <summary>Owner 2026-12-18 desired export format: human-
+    /// readable English Title-Case headers like his sample file
+    /// (Cls Id, Item No, Name, Items Group Code, Item Type, Class,
+    /// Brand, ..., Unit1, Unit1 Factor, Unit1 Barcode), with the
+    /// naming corrections Category -> Class and Itm Grp -> Items
+    /// Group. Import maps by header name and accepts these labels,
+    /// the snake_case field names, and the retired labels.</summary>
+    internal static string ExportHeaderLabel(string field)
+        => field.ToLowerInvariant() switch
+        {
+            "item_id" => "Cls Id",
+            "code" => "Item No",
+            "group_code" => "Items Group Code",
+            "class_code" => "Class",
+            _ => Humanize(field)
+        };
 
     private static string Humanize(string value)
     {
