@@ -37,8 +37,9 @@ public partial class MatGroupWin : BaseWin
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
-        GridEngine.ApplyStandard(GridGroups, showRowNumbers: false);
-        GridEngine.ApplyStandard(GridMaterials, showRowNumbers: false);
+        // Both tables use the shared Excel-like row-header and cell interaction contract.
+        GridEngine.ApplyStandard(GridGroups, showRowNumbers: true);
+        GridEngine.ApplyStandard(GridMaterials, showRowNumbers: true);
         GridMaterials.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
         _promotionMaterials.AddRange(MatRepo.LoadCategoryMaterials());
