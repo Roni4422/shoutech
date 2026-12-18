@@ -991,6 +991,8 @@ public partial class DatWin : BaseWin, IWindowMode
             if (preview.SimulationDeletes > 0)
                 lines.Add($"{L("RowsToArchive", "Rows to move to recycle bin")}: {preview.SimulationDeletes.ToString("N0", CultureInfo.CurrentCulture)}");
         }
+        foreach (var issue in preview.Issues)
+            lines.Add($"{(issue.IsWarning ? L("Warning", "Warning") : L("Error", "Error"))}: {issue.Message}");
 
         if (preview.SkippedColumns.Count > 0)
             lines.Add($"{L("SkippedColumns", "Ignored columns")}: {string.Join(", ", preview.SkippedColumns.Take(12))}");
@@ -1076,7 +1078,7 @@ public partial class DatWin : BaseWin, IWindowMode
                 lines.Add($"{L("SkippedColumns", "Ignored columns")}: {preview.SkippedColumns.Count.ToString(CultureInfo.CurrentCulture)}");
                 lines.Add(string.Join(", ", preview.SkippedColumns.Take(8)));
             }
-            ResultStatusText.Text = preview.Issues.Count > 0
+            ResultStatusText.Text = preview.Issues.Any(issue => !issue.IsWarning)
                 ? L("PreviewIssuesFound", "Preview found rows that need correction")
                 : L("PreviewReady", "File checked — ready to import");
             ResultTextBox.Text = string.Join(Environment.NewLine, lines);
@@ -1305,11 +1307,14 @@ public partial class DatWin : BaseWin, IWindowMode
                     var importPreview = await DataExportSvc.PreviewExcelAsync(path, importOption,
                         columnMappings: GetSelectedColumnMappings(),
                         replaceMode: ImportReplaceRadio?.IsChecked == true);
-                    if (importPreview.Issues.Count > 0)
+                    var blockingPreviewIssues = importPreview.Issues
+                        .Where(issue => !issue.IsWarning)
+                        .ToArray();
+                    if (blockingPreviewIssues.Length > 0)
                     {
                         ResultStatusText.Text = L("PreviewIssuesFound", "Preview found rows that need correction");
                         ResultTextBox.Text = string.Join(Environment.NewLine, importPreview.Issues
-                            .Select(issue => $"Row {issue.RowNumber} | {issue.Column}: {issue.Message}"));
+                            .Select(issue => $"{(issue.IsWarning ? L("Warning", "Warning") : L("Error", "Error"))} | {issue.Column}: {issue.Message}"));
                         return;
                     }
 
