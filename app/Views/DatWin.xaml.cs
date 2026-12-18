@@ -194,6 +194,13 @@ public partial class DatWin : BaseWin, IWindowMode
             TemplateButton.Content = L("DownloadTemplate", "Download blank template");
         if (ImportMappingTitle != null)
             ImportMappingTitle.Text = L("ColumnMapping", "Column mapping");
+        if (ImportMappingGrid?.Columns.Count >= 2)
+        {
+            ImportMappingGrid.Columns[0].Header = L("SourceColumn", "Source column");
+            ImportMappingGrid.Columns[1].Header = L("TargetField", "Target field");
+        }
+        if (ImportProjectBox != null)
+            ImportProjectBox.ToolTip = L("LoadProject", "Load a saved import project");
         if (RequireApprovalCheckBox != null)
             RequireApprovalCheckBox.Content = L("RequireValidationApproval", "Require a second user with DATA.VALIDATE to approve imports");
         if (SaveImportProjectButton != null)
@@ -1694,7 +1701,8 @@ public partial class DatWin : BaseWin, IWindowMode
         var auth = new AuthServ();
         var approver = await auth.VerifyDataImportApproverAsync(
             usernameBox.Text, passwordBox.Password,
-            AppState.CurrentUser?.Id ?? string.Empty, GetCurrentUserName());
+            AppState.CurrentUser?.Id ?? string.Empty,
+            AppState.CurrentUser?.Username ?? GetCurrentUserName());
         passwordBox.Clear();
         if (approver is null)
         {
