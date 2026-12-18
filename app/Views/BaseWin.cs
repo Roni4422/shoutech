@@ -1465,6 +1465,7 @@ public abstract class BaseWin : Window
         ApplyLocalizedText();
         ApplyAutomationNames(this);
         ApplyPrimaryButtonConvention();
+        ApplyMainButtonStates(CollectMainButtons());
         ApplyButtonMinimum();
         HookLanguageChanged();
         // Owner rule (2026-11-24): a saved user geometry WINS — the
@@ -1568,6 +1569,59 @@ public abstract class BaseWin : Window
     // ================================================================
 
     private static readonly string[] PrimaryKeySegments = { "Post", "Save" };
+
+    private readonly HashSet<Button> _stateHookedButtons = new();
+
+    private static string? MainVerbForSegment(string? segment) => segment switch
+    {
+        "New" or "Add" or "Create" => "New",
+        "Edit" or "Open" or "Modify" => "Edit",
+        "Delete" or "Remove" or "Purge" => "Delete",
+        "Preview" or "PrintPreview" => "Preview",
+        "Save" or "Post" or "Apply" => "Save",
+        _ when segment is not null && segment.StartsWith("Edit", StringComparison.Ordinal) => "Edit",
+        _ when segment is not null && segment.StartsWith("Add", StringComparison.Ordinal) => "New",
+        _ => null
+    };
+
+    private List<Button> CollectMainButtons()
+    {
+        var buttons = new List<Button>();
+        CollectButtons(this, buttons);
+        return buttons;
+    }
+
+    private void ApplyMainButtonStates(IEnumerable<Button> buttons)
+    {
+        var list = buttons.ToList();
+        var saveEnabled = list.Any(button =>
+            MainVerbForSegment(PrimarySegment(button)) == "Save" && button.IsEnabled);
+
+        foreach (var button in list)
+        {
+            var verb = MainVerbForSegment(PrimarySegment(button));
+            if (verb is null)
+                continue;
+
+            if (_stateHookedButtons.Add(button))
+                button.IsEnabledChanged += (_, _) => ApplyMainButtonStates(CollectMainButtons());
+
+            var accentStyle = TryFindResource("VisuAccentButtonStyle") as Style;
+            var dangerStyle = TryFindResource("VisuDangerButtonStyle") as Style;
+            if ((accentStyle is not null && StyleChainContains(button.Style, accentStyle)) ||
+                (dangerStyle is not null && StyleChainContains(button.Style, dangerStyle)))
+                continue;
+
+            var styleKey = verb switch
+            {
+                "Save" when button.IsEnabled => "VisuAccentButtonStyle",
+                "Edit" when saveEnabled => "VisuAccentButtonStyle",
+                "Delete" when button.IsEnabled => "VisuDangerButtonStyle",
+                _ => "VisuButtonStyle"
+            };
+            button.SetResourceReference(StyleProperty, styleKey);
+        }
+    }
 
     private void ApplyPrimaryButtonConvention()
     {
