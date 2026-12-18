@@ -3938,6 +3938,7 @@
     "NoCurrentSplit": "Le ratio de liquidité ne peut être calculé tant que les actifs et passifs courants ne sont pas classés dans le plan.",
     "CurrentAssets": "Actifs courants",
     "CurrentLiabilities": "Passifs courants"
+    "SalesTrend": "Ventes nettes mensuelles",
   },
   "Analysis": {
     "Title": "Analyse",
