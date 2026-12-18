@@ -197,11 +197,11 @@ public partial class ItemsGroupWin : BaseWin
             {
                 var displayName = language.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
                     ? material.Name
-                    : material.NameEn;
+                    : material.Name;
                 if (string.IsNullOrWhiteSpace(displayName))
                     displayName = material.Name;
                 if (string.IsNullOrWhiteSpace(displayName))
-                    displayName = material.NameEn;
+                    displayName = material.Name;
 
                 var option = new GroupMaterialOption
                 {
