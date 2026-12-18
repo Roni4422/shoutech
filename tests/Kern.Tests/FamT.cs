@@ -100,7 +100,7 @@ public sealed class FamT
         Assert.Contains("Grid.SetColumn(_refresh, 1);", rpt);
         Assert.Contains("Segoe MDL2 Assets", rpt);
         // Refresh always re-queries rows and filter choices.
-        Assert.Contains("_data = await LoadDataAsync(CollectFilters(), CancellationToken.None);", rpt);
+        Assert.Contains("LoadDataAsync(filters, cts.Token)", rpt);
         Assert.Contains("filter choices are rebuilt from the", rpt);
         var xpt = File.ReadAllText(Path.Combine(root, "app", "SvcApp", "XptServ.cs"));
         Assert.Contains("public static void Preview(Window owner, ExportModel model)", xpt);
