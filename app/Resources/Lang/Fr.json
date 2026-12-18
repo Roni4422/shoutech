@@ -3132,7 +3132,7 @@
   "JrnWin.AlreadySavedTitle": "Déjà enregistré",
   "JrnWin.DraftSavedDetail": "Brouillon d'écriture enregistré.\nId: {0:D}",
   "JrnWin.SavedTitle": "Enregistré",
-  "MatGroupWin": {
+  "ItemsGroupWin": {
     "Title": "Groupes ItemsGroup",
     "Subtitle": "Définissez des ensembles nommés et réutilisables de matériaux. Un matériau peut appartenir à plusieurs ItemsGroup.",
     "Group": "ItemsGroup",
