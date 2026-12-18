@@ -538,6 +538,32 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
+    public async Task ExcelImport_MaterialGroupCodeSynchronizesTheItemsGroupMembership()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        db.Exec("INSERT INTO itm_grp (itm_grp_id, company_id, itm_grp_code, group_name, group_name_en, status, is_deleted) VALUES (10, 'C1', 'GRP-01', 'Group One', 'Group One', 'Active', 0)");
+        var xlsx = WriteWorkbook(db.Root,
+            ["cls_id", "company_id", "code", "name", "itm_grp_code"],
+            [[1L, CompanyCode, "MAT-1", "Widget", "GRP-01"]]);
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
+        try
+        {
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
+
+            var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
+
+            Assert.Equal(1, result.UpsertedRows);
+            Assert.Equal("GRP-01", db.Scalar("SELECT itm_grp_code FROM cls WHERE cls_id = 1"));
+            Assert.Equal(1, db.ScalarLong("SELECT COUNT(*) FROM itm_grp_cls WHERE company_id = 'C1' AND itm_grp_id = 10 AND cls_id = 1"));
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
+    [Fact]
     public async Task ExcelImport_MaterialDatasetRejectsReplaceModeWithoutDeletingRows()
     {
         using var db = await MigratedDbAsync();
