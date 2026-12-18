@@ -497,6 +497,11 @@
       "name_en": "English Name"
     },
     "SkippedDuplicates": "Skipped duplicates",
+    "DatasetZipImportHint": "Dataset collection detected. Each Excel file will be matched to its dataset and imported using safe upsert rules.",
+    "ImportingDatasetProgress": "Importing {0} of {1}: {2}",
+    "ImportedDatasets": "Imported datasets",
+    "DropFileHint": ".stei package, .xlsx workbook, or .zip dataset collection — or use Browse"
+,
     "SelectAllShown": "Select all shown",
     "ClearSelection": "Clear selection",
     "SelectedCount": "{0} selected",
