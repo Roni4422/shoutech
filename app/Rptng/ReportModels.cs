@@ -45,7 +45,13 @@ public enum RptFltKind
     Supplier,
     Rep,
     CostCenter,
-    Currency
+    Currency,
+    // Warehouse Inventory rich top filters (owner 2026-12-18):
+    // Number = compact numeric range field (quantity/price from-to,
+    // Western digits, empty = unbounded); Unit = searchable choice
+    // over the units actually used by stocked materials.
+    Number,
+    Unit
 }
 
 /// <summary>
@@ -107,6 +113,11 @@ public sealed class RptData
 
     /// <summary>Optional aggregate line rendered under the grid (totals row).</summary>
     public IReadOnlyDictionary<string, object?>? Totals { get; init; }
+
+    /// <summary>Optional localized note appended to the status line
+    /// (e.g. "first 1000 rows — Show more loads the next page"), so a
+    /// paged load never silently looks like the whole result.</summary>
+    public string? StatusNote { get; init; }
 }
 
 /// <summary>

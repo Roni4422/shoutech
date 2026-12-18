@@ -3303,7 +3303,7 @@ internal static class MatRepo
 		{
 			using var cmd = conn.CreateCommand();
 			cmd.CommandText = @"
-				SELECT unit1, unit2, unit3, unit4, unit5
+				SELECT unit1, unit2, unit3, unit4, unit5, units_json
 				FROM materials
 				WHERE company_id = $company AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'));";
 			Add(cmd, "$company", company);
@@ -3314,6 +3314,29 @@ internal static class MatRepo
 				{
 					var name = reader.IsDBNull(i) ? null : reader.GetValue(i)?.ToString()?.Trim();
 					if (!string.IsNullOrWhiteSpace(name)) names.Add(name);
+				}
+				// Unlimited units (owner 2026-12-18): units beyond the
+				// five legacy columns live only in units_json, so their
+				// names must be offered too (Warehouse Inventory unit
+				// filter, material-card autocomplete).
+				var unitsJson = reader.IsDBNull(5) ? null : reader.GetValue(5)?.ToString();
+				if (!string.IsNullOrWhiteSpace(unitsJson))
+				{
+					try
+					{
+						using var doc = System.Text.Json.JsonDocument.Parse(unitsJson);
+						if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+							foreach (var item in doc.RootElement.EnumerateArray())
+								if (item.TryGetProperty("UnitName", out var prop) &&
+									prop.ValueKind == System.Text.Json.JsonValueKind.String &&
+									prop.GetString()?.Trim() is { Length: > 0 } unitName)
+									names.Add(unitName);
+					}
+					catch (System.Text.Json.JsonException exJson)
+					{
+						AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exJson,
+							"MatRepo.LoadUnitNameSuggestions.UnitsJson");
+					}
 				}
 			}
 		}

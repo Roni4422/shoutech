@@ -46,7 +46,9 @@ public sealed class WhWinT
         Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Material);", rpt);
         Assert.Contains("input.PreviewKeyDown", rpt);
         Assert.Contains("SerWin.PickMaterial(this, materialBox.Text)", rpt);
-        Assert.Contains("SerWin.PickMaterial(this, materialFilter.Text)", rpt);
+        // No side search button: the field searches itself,
+        // Enter/F9 opens the material search window.
+        Assert.DoesNotContain("Content = \"...\"", rpt);
         Assert.Contains("SelectionUnit = DataGridSelectionUnit.FullRow", rpt);
     }
 

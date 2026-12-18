@@ -68,6 +68,37 @@ public sealed record PurFlt(
 }
 
 /// <summary>
+/// Warehouse Inventory (جرد المستودعات) rich top-filter set (owner
+/// 2026-12-18): material, warehouse, class (صنف) and items group as
+/// DISTINCT entities, unit (quantities/prices converted by the
+/// unit's equivalent), stock status, sales-period date range,
+/// most-sold/stagnant ranking with Top N, quantity range and price
+/// range on a chosen basis. Limit 0 = all rows; otherwise the page
+/// size (the query fetches one extra row to report truncation).
+/// </summary>
+public sealed record WhInvFlt(
+    string? Material = null,
+    string? Warehouse = null,
+    string? Class = null,
+    string? ItemsGroup = null,
+    string? Unit = null,
+    string? State = null,
+    string? Ranking = null,
+    int Top = 0,
+    decimal? QtyFrom = null,
+    decimal? QtyTo = null,
+    string? PriceBasis = null,
+    decimal? PriceFrom = null,
+    decimal? PriceTo = null,
+    int Limit = 1000);
+
+/// <summary>One page of Warehouse Inventory rows plus whether more
+/// rows exist beyond the page (never silently truncated).</summary>
+public sealed record WhInvPage(
+    IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows,
+    bool Truncated);
+
+/// <summary>
 /// Shared, company-scoped query surface for standard report windows.
 /// Failures SURFACE (Step 6, sweep RC-5): a failed report query is
 /// reported through the central error mechanism (DB-1005) and thrown
@@ -662,6 +693,365 @@ public static class RptQuery
         if (!string.IsNullOrWhiteSpace(warehouseId))
             args.Add(("$wh", warehouseId));
         return await QueryAsync(sql, ct, args.ToArray());
+    }
+
+
+    /// <summary>
+    /// Warehouse Inventory (جرد المستودعات, owner 2026-12-18): one
+    /// row per warehouse x stocked material with the rich top
+    /// filters of <see cref="WhInvFlt"/>. Balances are the current
+    /// book balances; the date range is the sales period behind
+    /// QtySold / sold value / ABC / days cover. Service and
+    /// non-stock materials never appear (StockedOnly). Class
+    /// (صنف, kind='class' / class_code) and items group
+    /// (kind='itemsGroup' / group_code + membership) are distinct
+    /// filters and never conflated. A chosen unit keeps only
+    /// materials that have that unit among their UNLIMITED units
+    /// (units_json authoritative, legacy unit1..unit5 fallback) and
+    /// converts quantities by its equivalent (المعادل: qty /
+    /// equivalent, unit price x equivalent, value unchanged).
+    /// Ranking orders in SQL; quantity/price/unit post-filters run
+    /// in memory after conversion, so the SQL page limit applies
+    /// only when no post-filter is active.
+    /// </summary>
+    public static async Task<WhInvPage> WarehouseInventoryAsync(
+        WhInvFlt flt, DateTime from, DateTime to, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        MatRepo.EnsureSchema();
+        var order = flt.Ranking switch
+        {
+            "MOST_QTY" => "QtySold DESC, Value DESC",
+            "MOST_VALUE" => "SoldValue DESC, QtySold DESC",
+            "LEAST_QTY" => "QtySold ASC, Value DESC",
+            "STAGNANT" => "Value DESC",
+            _ => "Warehouse, MaterialCode"
+        };
+        var stagnant = flt.Ranking == "STAGNANT"
+            ? " AND QtySold <= 0 AND OnHand > 0"
+            : string.Empty;
+        var sql = $$"""
+            SELECT * FROM (
+            SELECT s.material_id AS MaterialId,
+                   CAST(s.warehouse_id AS TEXT) AS WarehouseId,
+                   COALESCE(w.warehouse_code, CAST(s.warehouse_id AS TEXT)) AS Warehouse,
+                   COALESCE(w.warehouse_name_ar, '') AS WarehouseName,
+                   COALESCE(w.warehouse_name_en, '') AS WarehouseNameEn,
+                   COALESCE(m.code, CAST(s.material_id AS TEXT)) AS MaterialCode,
+                   COALESCE(m.name, '') AS MaterialName,
+                   COALESCE(m.class_code, '') AS ClassCode,
+                   COALESCE(cg.group_name, '') AS ClassName,
+                   COALESCE(cg.group_name_en, '') AS ClassNameEn,
+                   COALESCE(m.group_code, '') AS GroupCode,
+                   COALESCE(ig.group_name, '') AS GroupName,
+                   COALESCE(ig.group_name_en, '') AS GroupNameEn,
+                   COALESCE(NULLIF(m.default_unit, ''), m.unit1, '') AS Unit,
+                   COALESCE(s.available_qty, 0) AS OnHand,
+                   COALESCE(s.reserved_qty, 0) AS Reserved,
+                   COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) AS Qty,
+                   COALESCE(m.min_qty, 0) AS MinQty,
+                   COALESCE(m.reorder_qty, 0) AS ReorderQty,
+                   COALESCE(m.max_qty, 0) AS MaxQty,
+                   COALESCE(s.average_cost, m.avg_cost, m.cost, 0) AS AvgCost,
+                   CASE WHEN COALESCE(s.stock_value, 0) <> 0 THEN s.stock_value
+                        ELSE COALESCE(s.available_qty, 0)
+                             * COALESCE(s.average_cost, m.avg_cost, m.cost, 0) END AS Value,
+                   COALESCE(NULLIF(m.price_retail, 0), m.price_list, 0) AS SalePrice,
+                   COALESCE(sold.QtySold, 0) AS QtySold,
+                   COALESCE(sold.QtySold, 0)
+                       * COALESCE(NULLIF(m.price_retail, 0), m.price_list, 0) AS SoldValue,
+                   COALESCE(sold.SoldCost, 0) AS SoldCost,
+                   sold.LastSale AS LastSale,
+                   lastmv.LastMovement AS LastMovement,
+                   COALESCE(NULLIF(m.gtin, ''), m.unit1_barcode, '') AS Barcode,
+                   COALESCE(m.brand, '') AS Brand,
+                   COALESCE(m.shelf_bin, '') AS ShelfBin,
+                   COALESCE(m.units_json, '') AS UnitsJson,
+                   COALESCE(m.unit1, '') AS Unit1, COALESCE(m.unit1_factor, 0) AS Unit1Factor,
+                   COALESCE(m.unit1_barcode, '') AS Unit1Barcode,
+                   COALESCE(m.unit2, '') AS Unit2, COALESCE(m.unit2_factor, 0) AS Unit2Factor,
+                   COALESCE(m.unit2_barcode, '') AS Unit2Barcode,
+                   COALESCE(m.unit3, '') AS Unit3, COALESCE(m.unit3_factor, 0) AS Unit3Factor,
+                   COALESCE(m.unit3_barcode, '') AS Unit3Barcode,
+                   COALESCE(m.unit4, '') AS Unit4, COALESCE(m.unit4_factor, 0) AS Unit4Factor,
+                   COALESCE(m.unit4_barcode, '') AS Unit4Barcode,
+                   COALESCE(m.unit5, '') AS Unit5, COALESCE(m.unit5_factor, 0) AS Unit5Factor,
+                   COALESCE(m.unit5_barcode, '') AS Unit5Barcode,
+                   CASE WHEN COALESCE(SUM(COALESCE(sold.SoldCost, 0)) OVER (), 0) > 0
+                        THEN SUM(COALESCE(sold.SoldCost, 0)) OVER (
+                                 ORDER BY COALESCE(sold.SoldCost, 0) DESC
+                                 ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+                             / SUM(COALESCE(sold.SoldCost, 0)) OVER ()
+                        ELSE 1 END AS SoldShare
+            FROM material_stock_balances s
+            LEFT JOIN warehouses w
+              ON w.company_id = s.company_id AND w.warehouse_id = s.warehouse_id
+            LEFT JOIN materials m
+              ON m.company_id = s.company_id AND m.material_id = s.material_id
+            LEFT JOIN material_groups cg
+              ON cg.company_id = m.company_id AND cg.kind = 'class'
+             AND cg.group_code = m.class_code
+             AND CAST(cg.is_deleted AS TEXT) IN ('0', 'false')
+            LEFT JOIN material_groups ig
+              ON ig.company_id = m.company_id AND ig.kind = 'itemsGroup'
+             AND ig.group_code = m.group_code
+             AND CAST(ig.is_deleted AS TEXT) IN ('0', 'false')
+            LEFT JOIN (
+                SELECT mv.material_id, mv.warehouse_id,
+                       SUM(COALESCE(mv.qty_out, 0) - COALESCE(mv.qty_in, 0)) AS QtySold,
+                       -SUM(COALESCE(mv.cost_amount,
+                           (COALESCE(mv.qty_in, 0) - COALESCE(mv.qty_out, 0))
+                           * COALESCE(mv.unit_cost, 0))) AS SoldCost,
+                       MAX(mv.movement_date) AS LastSale
+                FROM material_stock_movements mv
+                WHERE mv.company_id = $company
+                  AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
+                  AND mv.movement_type IN ('SAL', 'POS', 'SRT')
+                  AND mv.movement_date >= $from AND mv.movement_date < $toEx
+                GROUP BY mv.material_id, mv.warehouse_id
+            ) sold ON sold.material_id = s.material_id
+                  AND sold.warehouse_id = s.warehouse_id
+            LEFT JOIN (
+                SELECT mv.material_id, mv.warehouse_id,
+                       MAX(mv.movement_date) AS LastMovement
+                FROM material_stock_movements mv
+                WHERE mv.company_id = $company
+                  AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
+                GROUP BY mv.material_id, mv.warehouse_id
+            ) lastmv ON lastmv.material_id = s.material_id
+                    AND lastmv.warehouse_id = s.warehouse_id
+            WHERE s.company_id = $company AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
+              AND {{StockedOnly()}} AND {{MaterialNotDeleted()}}
+              AND ($wh = '' OR CAST(s.warehouse_id AS TEXT) = $wh)
+              AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
+                   OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%'
+                   OR LOWER(COALESCE(m.gtin, '')) LIKE '%' || LOWER($mat) || '%'
+                   OR LOWER(COALESCE(m.brand, '')) LIKE '%' || LOWER($mat) || '%')
+              AND ($class = '' OR COALESCE(m.class_code, '') = $class
+                   OR EXISTS (SELECT 1 FROM material_group_items gi
+                              INNER JOIN material_groups g
+                                ON g.company_id = gi.company_id AND g.group_id = gi.group_id
+                               AND g.kind = 'class' AND COALESCE(g.is_deleted, 0) = 0
+                              WHERE gi.company_id = s.company_id
+                                AND gi.material_id = s.material_id
+                                AND g.group_code = $class))
+              AND ($group = '' OR COALESCE(m.group_code, '') = $group
+                   OR EXISTS (SELECT 1 FROM material_group_items gi
+                              INNER JOIN material_groups g
+                                ON g.company_id = gi.company_id AND g.group_id = gi.group_id
+                               AND g.kind = 'itemsGroup' AND COALESCE(g.is_deleted, 0) = 0
+                              WHERE gi.company_id = s.company_id
+                                AND gi.material_id = s.material_id
+                                AND g.group_code = $group))
+              AND ($state = ''
+                   OR ($state = 'IN_STOCK' AND COALESCE(s.available_qty, 0) > 0)
+                   OR ($state = 'OUT_OF_STOCK' AND COALESCE(s.available_qty, 0) = 0)
+                   OR ($state = 'NEGATIVE' AND COALESCE(s.available_qty, 0) < 0)
+                   OR ($state = 'REORDER'
+                       AND (COALESCE(m.min_qty, 0) > 0 OR COALESCE(m.reorder_qty, 0) > 0
+                            OR COALESCE(m.safety_stock, 0) > 0)
+                       AND COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0)
+                           <= CASE WHEN COALESCE(m.safety_stock, 0) >
+                                        (CASE WHEN COALESCE(m.reorder_qty, 0) > COALESCE(m.min_qty, 0)
+                                              THEN COALESCE(m.reorder_qty, 0)
+                                              ELSE COALESCE(m.min_qty, 0) END)
+                                   THEN COALESCE(m.safety_stock, 0)
+                                   ELSE (CASE WHEN COALESCE(m.reorder_qty, 0) > COALESCE(m.min_qty, 0)
+                                              THEN COALESCE(m.reorder_qty, 0)
+                                              ELSE COALESCE(m.min_qty, 0) END) END))
+            ) inv
+            WHERE 1 = 1{{stagnant}}
+            ORDER BY {{order}}
+            """;
+        var postFilter = !string.IsNullOrWhiteSpace(flt.Unit)
+            || flt.QtyFrom is not null || flt.QtyTo is not null
+            || flt.PriceFrom is not null || flt.PriceTo is not null;
+        var limit = flt.Top > 0
+            ? (flt.Limit > 0 ? Math.Min(flt.Top, flt.Limit) : flt.Top)
+            : flt.Limit;
+        var args = new List<(string Name, object? Value)>
+        {
+            ("$company", Company),
+            ("$wh", flt.Warehouse?.Trim() ?? string.Empty),
+            ("$mat", flt.Material?.Trim() ?? string.Empty),
+            ("$class", flt.Class?.Trim() ?? string.Empty),
+            ("$group", flt.ItemsGroup?.Trim() ?? string.Empty),
+            ("$state", flt.State?.Trim() ?? string.Empty),
+            ("$from", DateStart(from)),
+            ("$toEx", DateEndExclusive(to))
+        };
+        if (!postFilter && limit > 0)
+        {
+            sql += " LIMIT $limitPlus";
+            args.Add(("$limitPlus", limit + 1));
+        }
+        var raw = await QueryAsync(sql, ct, args.ToArray());
+        var days = Math.Max(1, (to.Date - from.Date).Days + 1);
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        foreach (var r in raw)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (ConvertWhInvRow(r, flt, days) is { } row)
+                rows.Add(row);
+        }
+        var truncated = limit > 0 && rows.Count > limit;
+        if (truncated)
+            rows = rows.Take(limit).ToList();
+        return new WhInvPage(rows, truncated);
+    }
+
+    /// <summary>Unit conversion + quantity/price post-filters for
+    /// one Warehouse Inventory row; null = filtered out.</summary>
+    private static Dictionary<string, object?>? ConvertWhInvRow(
+        IReadOnlyDictionary<string, object?> r, WhInvFlt flt, int periodDays)
+    {
+        decimal Dec(string key) => r.TryGetValue(key, out var v) && v is not null
+            ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0m;
+        string Str(string key) => r.TryGetValue(key, out var v)
+            ? Convert.ToString(v, CultureInfo.InvariantCulture) ?? string.Empty
+            : string.Empty;
+
+        var units = ParseWhInvUnits(r);
+        var equivalent = 1m;
+        var unitName = Str("Unit");
+        var barcode = Str("Barcode");
+        var salePrice = Dec("SalePrice");
+        if (!string.IsNullOrWhiteSpace(flt.Unit))
+        {
+            var match = units.FirstOrDefault(u =>
+                string.Equals(u.Name, flt.Unit.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (match is null || match.Equivalent <= 0)
+                return null;
+            equivalent = match.Equivalent;
+            unitName = match.Name;
+            if (!string.IsNullOrWhiteSpace(match.Barcode))
+                barcode = match.Barcode;
+            salePrice = match.PriceSale > 0 ? match.PriceSale : salePrice * equivalent;
+        }
+        var onHand = Dec("OnHand") / equivalent;
+        var available = Dec("Qty") / equivalent;
+        var avgCost = Dec("AvgCost") * equivalent;
+        var value = Dec("Value");
+        var qtySold = Dec("QtySold") / equivalent;
+
+        if (flt.QtyFrom is { } qtyFrom && available < qtyFrom) return null;
+        if (flt.QtyTo is { } qtyTo && available > qtyTo) return null;
+        var price = flt.PriceBasis switch
+        {
+            "COST" => avgCost,
+            "VALUE" => value,
+            _ => salePrice
+        };
+        if (flt.PriceFrom is { } priceFrom && price < priceFrom) return null;
+        if (flt.PriceTo is { } priceTo && price > priceTo) return null;
+
+        var share = Dec("SoldShare");
+        var status = onHand < 0 ? "NEGATIVE"
+            : onHand == 0 ? "OUT_OF_STOCK"
+            : (Dec("MinQty") > 0 || Dec("ReorderQty") > 0) &&
+              available <= Math.Max(Dec("MinQty"), Dec("ReorderQty")) / equivalent
+                ? "REORDER" : "IN_STOCK";
+        return new Dictionary<string, object?>
+        {
+            ["MaterialId"] = r.GetValueOrDefault("MaterialId"),
+            ["WarehouseId"] = Str("WarehouseId"),
+            ["Warehouse"] = Str("Warehouse"),
+            ["WarehouseName"] = Str("WarehouseName"),
+            ["WarehouseNameEn"] = Str("WarehouseNameEn"),
+            ["MaterialCode"] = Str("MaterialCode"),
+            ["MaterialName"] = Str("MaterialName"),
+            ["ClassCode"] = Str("ClassCode"),
+            ["ClassName"] = Str("ClassName"),
+            ["ClassNameEn"] = Str("ClassNameEn"),
+            ["GroupCode"] = Str("GroupCode"),
+            ["GroupName"] = Str("GroupName"),
+            ["GroupNameEn"] = Str("GroupNameEn"),
+            ["Unit"] = unitName,
+            ["Equivalent"] = equivalent,
+            ["UnitsCount"] = units.Count,
+            ["OnHand"] = onHand,
+            ["Reserved"] = Dec("Reserved") / equivalent,
+            ["Qty"] = available,
+            ["MinQty"] = Dec("MinQty") / equivalent,
+            ["ReorderQty"] = Dec("ReorderQty") / equivalent,
+            ["MaxQty"] = Dec("MaxQty") / equivalent,
+            ["AvgCost"] = avgCost,
+            ["Value"] = value,
+            ["SalePrice"] = salePrice,
+            ["SaleValue"] = onHand * salePrice,
+            ["QtySold"] = qtySold,
+            ["SoldValue"] = qtySold * salePrice,
+            ["LastSale"] = r.GetValueOrDefault("LastSale"),
+            ["LastMovement"] = r.GetValueOrDefault("LastMovement"),
+            ["DaysCover"] = qtySold > 0
+                ? Math.Round(onHand / (qtySold / periodDays), 1) : null,
+            ["Abc"] = Dec("SoldCost") <= 0 ? "C"
+                : share <= 0.80m ? "A" : share <= 0.95m ? "B" : "C",
+            ["Barcode"] = barcode,
+            ["Brand"] = Str("Brand"),
+            ["ShelfBin"] = Str("ShelfBin"),
+            ["Status"] = status
+        };
+    }
+
+    private sealed record WhInvUnit(
+        string Name, decimal Equivalent, string Barcode, decimal PriceSale);
+
+    /// <summary>The material's unlimited units: units_json is
+    /// authoritative; legacy unit1..unit5 only when no JSON rows.</summary>
+    private static List<WhInvUnit> ParseWhInvUnits(
+        IReadOnlyDictionary<string, object?> r)
+    {
+        var units = new List<WhInvUnit>();
+        var json = r.TryGetValue("UnitsJson", out var j)
+            ? Convert.ToString(j, CultureInfo.InvariantCulture) : null;
+        if (!string.IsNullOrWhiteSpace(json))
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                {
+                    foreach (var item in doc.RootElement.EnumerateArray())
+                    {
+                        string? Text(string name) =>
+                            item.TryGetProperty(name, out var p) &&
+                            p.ValueKind == System.Text.Json.JsonValueKind.String
+                                ? p.GetString() : null;
+                        decimal Num(string name) =>
+                            item.TryGetProperty(name, out var p) &&
+                            p.ValueKind == System.Text.Json.JsonValueKind.Number &&
+                            p.TryGetDecimal(out var d) ? d : 0m;
+                        var name = Text("UnitName")?.Trim();
+                        if (!string.IsNullOrWhiteSpace(name))
+                            units.Add(new WhInvUnit(
+                                name, Num("Factor"), Text("Barcode") ?? string.Empty,
+                                Num("PriceSale")));
+                    }
+                }
+            }
+            catch (System.Text.Json.JsonException exJson)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.DatabaseQueryFailed, exJson, "RptQuery.ParseWhInvUnits");
+            }
+        }
+        if (units.Count > 0)
+            return units;
+        for (var i = 1; i <= 5; i++)
+        {
+            var name = r.TryGetValue($"Unit{i}", out var n)
+                ? Convert.ToString(n, CultureInfo.InvariantCulture)?.Trim() : null;
+            if (string.IsNullOrWhiteSpace(name))
+                continue;
+            var factor = r.TryGetValue($"Unit{i}Factor", out var f) && f is not null
+                ? Convert.ToDecimal(f, CultureInfo.InvariantCulture) : 0m;
+            var barcode = r.TryGetValue($"Unit{i}Barcode", out var b)
+                ? Convert.ToString(b, CultureInfo.InvariantCulture) ?? string.Empty
+                : string.Empty;
+            units.Add(new WhInvUnit(name, factor, barcode, 0m));
+        }
+        return units;
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialMovesAsync(
