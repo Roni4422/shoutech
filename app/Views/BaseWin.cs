@@ -70,6 +70,9 @@ public abstract class BaseWin : Window
     /// </summary>
     protected virtual bool ButtonMinimumExempt => false;
 
+    /// <summary>Allows tall work windows to use the full available work area.</summary>
+    protected virtual bool WorkAreaCapExempt => false;
+
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
     protected virtual bool PersistGeometry => true;
 
@@ -1922,10 +1925,11 @@ public abstract class BaseWin : Window
                 return;
 
             var area = SystemParameters.WorkArea;
-            var maxWidth = Math.Max(MinWidth, area.Width * WorkAreaSizeCapFraction);
+            var fraction = WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction;
+            var maxWidth = Math.Max(MinWidth, area.Width * fraction);
             if (Width > maxWidth)
                 Width = maxWidth;
-            var maxHeight = Math.Max(MinHeight, area.Height * WorkAreaSizeCapFraction);
+            var maxHeight = Math.Max(MinHeight, area.Height * fraction);
             if (Height > maxHeight)
                 Height = maxHeight;
             if (Left < area.Left)
