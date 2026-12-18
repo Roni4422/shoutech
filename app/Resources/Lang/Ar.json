@@ -256,6 +256,8 @@
     "MaterialMoveNoHistory": "لا توجد حركات للمادة المراد نقلها.",
     "MaterialMoveFailed": "تعذر نقل حركات المادة.",
     "MaterialMoveCompleted": "تم نقل حركات المادة بنجاح. عدد السجلات: {0}",
+    "MaterialMoveConfirm": "سيتم نقل جميع الحركات والسجلات المخزنية من '{0}' إلى '{1}' في الشركة الحالية، مع تغيير مراجع المستندات التاريخية. هل تريد المتابعة؟",
+    "MaterialMoveAction": "نقل الحركات",
     "MaterialDiscounts": "حسومات المواد",
     "PurchaseRequisitions": "طلبات الشراء",
     "LandedCosts": "التكاليف الإضافية"
