@@ -1517,7 +1517,7 @@ public static class DataExportSvc
                 $"key={option.Key} | table={option.TableName} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={result.UpsertedRows} | deleted={result.DeletedRows} | company={companyCode} | file={path}");
             // Step 10 (DX-06): durable security-audit row for the import.
             await DataExchangeGuard.WriteImportAuditAsync(
-                $"operation=Excel dataset import | dataset={option.Key} | table={option.TableName} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={result.UpsertedRows} | deleted={result.DeletedRows} | company={companyCode} | file={Path.GetFileName(path)} | rejectedBalanceColumns={(result.RejectedBalanceColumns.Count == 0 ? "-" : string.Join(",", result.RejectedBalanceColumns))}");
+                $"operation=Excel dataset import | dataset={option.Key} | table={option.TableName} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={result.UpsertedRows} | skippedRows={result.SkippedRows} | deleted={result.DeletedRows} | company={companyCode} | file={Path.GetFileName(path)} | rejectedBalanceColumns={(result.RejectedBalanceColumns.Count == 0 ? "-" : string.Join(",", result.RejectedBalanceColumns))}");
             return result;
         }
         catch (Exception ex)
