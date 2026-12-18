@@ -1349,9 +1349,9 @@ namespace ShouTech.App.Views
                 var buttons = new UniformGrid
                 {
                     Columns = 2,
-                    
                     Margin = new Thickness(0, 6, 0, 0)
                 };
+                FlowAlign.End(buttons);
                 var post = new Button
                 {
                     Content = T("Inventory.StockCountPost"),
@@ -1869,9 +1869,9 @@ namespace ShouTech.App.Views
                         var buttons = new UniformGrid
                         {
                             Columns = 2,
-                            
                             Margin = new Thickness(0, 4, 0, 0)
                         };
+                        FlowAlign.End(buttons);
                         _post.Margin = new Thickness(0, 0, 4, 0);
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
                         _post.IsDefault = true;
@@ -2156,9 +2156,9 @@ namespace ShouTech.App.Views
 
                         var buttons = new UniformGrid
                         {
-                            Columns = 2,
-                            HorizontalAlignment = HorizontalAlignment.Right
+                            Columns = 2
                         };
+                        FlowAlign.End(buttons);
                         _post.Margin = new Thickness(0, 0, 4, 0);
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
                         _post.IsDefault = true;
