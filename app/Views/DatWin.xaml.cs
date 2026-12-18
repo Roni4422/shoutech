@@ -599,7 +599,9 @@ public partial class DatWin : BaseWin, IWindowMode
         var company = AppState.CurrentCompanyCode ?? string.Empty;
         var available = _allExportOptions.ToDictionary(option => option.Key, StringComparer.OrdinalIgnoreCase);
         var imported = new List<string>();
-        var skipped = new List<string>();
+        var commitErrors = new List<string>();
+        var preflightErrors = new List<string>();
+        var candidates = new List<(DataExportOption Option, string TempPath, ExcelImportPreview Preview, string EntryName)>();
         var writtenRows = 0;
         var tempFiles = new List<string>();
 
@@ -611,20 +613,26 @@ public partial class DatWin : BaseWin, IWindowMode
             if (manifestEntry == null)
                 throw new InvalidDataException("The dataset collection has no manifest.tsv file.");
 
-            var manifestRows = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var manifestRows = new Dictionary<string, (string DatasetKey, int Rows)>(StringComparer.OrdinalIgnoreCase);
             await using (var manifestStream = manifestEntry.Open())
             using (var reader = new StreamReader(manifestStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
             {
                 var header = await reader.ReadLineAsync();
                 if (!string.Equals(header, "DatasetKey\tRows\tFile", StringComparison.Ordinal))
                     throw new InvalidDataException("The dataset collection manifest is invalid.");
+
                 string? line;
                 while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync()))
                 {
                     var fields = line.Split('\t');
-                    if (fields.Length >= 3 && !string.IsNullOrWhiteSpace(fields[0]) &&
-                        !string.IsNullOrWhiteSpace(fields[2]))
-                        manifestRows[fields[2]] = fields[0];
+                    if (fields.Length != 3 ||
+                        string.IsNullOrWhiteSpace(fields[0]) ||
+                        string.IsNullOrWhiteSpace(fields[2]) ||
+                        !int.TryParse(fields[1], NumberStyles.Integer | NumberStyles.AllowThousands,
+                            CultureInfo.InvariantCulture, out var rows) ||
+                        rows < 0 ||
+                        !manifestRows.TryAdd(fields[2], (fields[0], rows)))
+                        throw new InvalidDataException("The dataset collection manifest contains an invalid or duplicate workbook entry.");
                 }
             }
 
@@ -635,56 +643,132 @@ public partial class DatWin : BaseWin, IWindowMode
                 throw new InvalidDataException("The dataset collection contains no Excel dataset files.");
             if (dataEntries.Count > 100)
                 throw new InvalidDataException("The dataset collection contains more than 100 workbooks.");
+            if (manifestRows.Count != dataEntries.Count)
+                throw new InvalidDataException("The dataset collection manifest does not match the workbook files.");
+            if (manifestRows.Values.Select(row => row.DatasetKey).Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifestRows.Count)
+                throw new InvalidDataException("The dataset collection contains more than one workbook for the same dataset.");
 
             long expandedBytes = 0;
             for (var index = 0; index < dataEntries.Count; index++)
             {
                 var entry = dataEntries[index];
+                OperationProgress.Value = (index * 45d) / Math.Max(1, dataEntries.Count);
+                ResultStatusText.Text = FormatLocalized("PreviewingDatasetProgress", "Checking {0} of {1}: {2}", index + 1, dataEntries.Count, entry.Name);
+
                 if (entry.Length <= 0 || entry.Length > 100L * 1024 * 1024)
                 {
-                    skipped.Add($"{entry.FullName}: invalid or oversized workbook.");
+                    preflightErrors.Add($"{entry.FullName}: invalid or oversized workbook.");
                     continue;
                 }
+
                 expandedBytes += entry.Length;
                 if (expandedBytes > 500L * 1024 * 1024)
                     throw new InvalidDataException("The expanded dataset collection exceeds the 500 MB safety limit.");
 
-                if (!manifestRows.TryGetValue(entry.FullName, out var datasetKey) ||
-                    !available.TryGetValue(datasetKey, out var option))
+                if (!manifestRows.TryGetValue(entry.FullName, out var manifestRow))
                 {
-                    skipped.Add($"{entry.FullName}: dataset is not recognized by this version.");
+                    preflightErrors.Add($"{entry.FullName}: workbook is missing from the manifest.");
+                    continue;
+                }
+
+                if (!available.TryGetValue(manifestRow.DatasetKey, out var option))
+                {
+                    preflightErrors.Add($"{entry.FullName}: dataset '{manifestRow.DatasetKey}' is not recognized by this version.");
                     continue;
                 }
 
                 var tempPath = Path.Combine(Path.GetTempPath(), $"ShouTechImport_{Guid.NewGuid():N}.xlsx");
                 tempFiles.Add(tempPath);
-                await using (var source = entry.Open())
-                await using (var target = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                    await source.CopyToAsync(target);
 
-                OperationProgress.Value = (index * 100d) / Math.Max(1, dataEntries.Count);
-                ResultStatusText.Text = FormatLocalized("ImportingDatasetProgress", "Importing {0} of {1}: {2}", index + 1, dataEntries.Count, option.DisplayName);
                 try
                 {
+                    await using (var source = entry.Open())
+                    await using (var target = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                        await source.CopyToAsync(target);
+
                     var preview = await DataExportSvc.PreviewExcelAsync(tempPath, option);
                     if (preview.HasIdentityMarker &&
-                        !string.Equals(preview.DatasetKey, datasetKey, StringComparison.OrdinalIgnoreCase))
+                        !string.Equals(preview.DatasetKey, manifestRow.DatasetKey, StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException(
-                            $"Workbook identity '{preview.DatasetKey}' does not match manifest dataset '{datasetKey}'.");
+                            $"Workbook identity '{preview.DatasetKey}' does not match manifest dataset '{manifestRow.DatasetKey}'.");
+
+                    if (preview.DataRows != manifestRow.Rows)
+                        throw new InvalidDataException(
+                            $"Manifest row count {manifestRow.Rows} does not match workbook row count {preview.DataRows}.");
 
                     if (preview.Issues.Count > 0)
                         throw new InvalidDataException(string.Join(Environment.NewLine, preview.Issues
                             .Select(issue => $"Row {issue.RowNumber} | {issue.Column}: {issue.Message}")));
 
-                    var result = await DataExportSvc.ImportExcelAsync(
-                        tempPath, option, company, replaceMode: false, ct: CancellationToken.None);
-                    writtenRows += result.UpsertedRows;
-                    imported.Add($"{option.Key}\t{result.UpsertedRows}");
+                    candidates.Add((option, tempPath, preview, entry.FullName));
                 }
                 catch (Exception ex)
                 {
-                    skipped.Add($"{option.Key}: {ex.Message}");
-                    LogWarn($"Dataset collection import skipped | dataset={option.Key} | reason={ex.Message}");
+                    preflightErrors.Add($"{option.Key}: {ex.Message}");
+                    LogWarn($"Dataset collection preflight failed | dataset={option.Key} | reason={ex.Message}");
+                }
+            }
+
+            if (preflightErrors.Count > 0)
+            {
+                ResultStatusText.Text = L("PreviewIssuesFound", "No data was imported. The collection has validation errors.");
+                ResultTextBox.Text = string.Join(Environment.NewLine,
+                    $"{L("DatasetsReady", "Datasets ready")}: {candidates.Count}",
+                    $"{L("PreflightErrors", "Preflight errors")}: {preflightErrors.Count}",
+                    string.Empty,
+                    string.Join(Environment.NewLine, preflightErrors));
+                return;
+            }
+
+            if (candidates.Count == 0)
+            {
+                ResultStatusText.Text = L("Failed", "Operation failed");
+                ResultTextBox.Text = L("NoValidDatasets", "No valid dataset workbooks were found. No data was imported.");
+                return;
+            }
+
+            var totalRows = candidates.Sum(item => item.Preview.DataRows);
+            var confirmationLines = new List<string>
+            {
+                L("BatchPreviewPassed", "All workbooks passed validation. Review this summary before applying the import."),
+                $"{L("Datasets", "Datasets")}: {candidates.Count}",
+                $"{L("Rows", "Rows")}: {totalRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                string.Empty
+            };
+            foreach (var item in candidates)
+            {
+                confirmationLines.Add(BuildExcelImportPreviewSummary(item.Option, item.Preview));
+                confirmationLines.Add(string.Empty);
+            }
+
+            ResultTextBox.Text = string.Join(Environment.NewLine, confirmationLines);
+            ResultStatusText.Text = L("PreviewReady", "Collection checked — ready to import");
+            if (MessageBox.Show(this,
+                    ResultTextBox.Text + Environment.NewLine + Environment.NewLine + L("ConfirmImport", "Apply these changes?"),
+                    L("Import", "Import data"),
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question) != MessageBoxResult.Yes)
+            {
+                ResultStatusText.Text = L("ImportCancelled", "Import cancelled. No data was changed.");
+                return;
+            }
+
+            for (var index = 0; index < candidates.Count; index++)
+            {
+                var item = candidates[index];
+                OperationProgress.Value = 45d + ((index * 55d) / Math.Max(1, candidates.Count));
+                ResultStatusText.Text = FormatLocalized("ImportingDatasetProgress", "Importing {0} of {1}: {2}", index + 1, candidates.Count, item.Option.DisplayName);
+                try
+                {
+                    var result = await DataExportSvc.ImportExcelAsync(
+                        item.TempPath, item.Option, company, replaceMode: false, ct: CancellationToken.None);
+                    writtenRows += result.UpsertedRows;
+                    imported.Add($"{item.Option.Key}\t{result.UpsertedRows}");
+                }
+                catch (Exception ex)
+                {
+                    commitErrors.Add($"{item.Option.Key}: {ex.Message}");
+                    LogWarn($"Dataset collection commit failed | dataset={item.Option.Key} | reason={ex.Message}");
                 }
             }
         }
@@ -697,27 +781,51 @@ public partial class DatWin : BaseWin, IWindowMode
             }
         }
 
-        ResultStatusText.Text = skipped.Count == 0
+        ResultStatusText.Text = commitErrors.Count == 0
             ? L("Success", "Completed successfully")
             : imported.Count > 0
                 ? L("PartialSuccess", "Completed with some datasets skipped")
                 : L("Failed", "Operation failed");
         ResultTextBox.Text = string.Join(Environment.NewLine,
             $"{L("ImportedDatasets", "Imported datasets")}: {imported.Count}",
-            $"{L("SkippedDatasets", "Skipped datasets")}: {skipped.Count}",
+            $"{L("SkippedDatasets", "Failed datasets")}: {commitErrors.Count}",
             $"{L("UpsertedRows", "Written rows")}: {writtenRows.ToString("N0", CultureInfo.CurrentCulture)}",
             $"{L("File", "File")}: {path}",
             string.Empty,
             string.Join(Environment.NewLine, imported.Select(line => "OK  " + line)),
-            skipped.Count == 0 ? string.Empty : string.Join(Environment.NewLine, skipped.Select(line => "SKIP  " + line)));
+            commitErrors.Count == 0 ? string.Empty : string.Join(Environment.NewLine, commitErrors.Select(line => "FAILED  " + line)));
         _lastDetails = ResultTextBox.Text;
         DetailsButton.IsEnabled = true;
         OperationProgress.Value = 100;
         await SecurityAuditLog.WriteAsync(
             GetCurrentCompanyCode(), null, actor, SecurityAuditLog.DataImport,
-            $"format=XLSX-ZIP | imported={imported.Count} | skipped={skipped.Count} | rows={writtenRows} | file={Path.GetFileName(path)}");
+            $"format=XLSX-ZIP | imported={imported.Count} | failed={commitErrors.Count} | rows={writtenRows} | file={Path.GetFileName(path)}");
         LogOp("Import.Batch.Completed",
-            $"XLSX-ZIP | imported={imported.Count} | skipped={skipped.Count} | rows={writtenRows} | user={actor} | company={GetCurrentCompanyCode()}");
+            $"XLSX-ZIP | imported={imported.Count} | failed={commitErrors.Count} | rows={writtenRows} | user={actor} | company={GetCurrentCompanyCode()}");
+    }
+
+    private string BuildExcelImportPreviewSummary(DataExportOption option, ExcelImportPreview preview)
+    {
+        var lines = new List<string>
+        {
+            $"{L("DatasetType", "Dataset type")}: {option.DisplayName}",
+            $"{L("Rows", "Rows")}: {preview.DataRows.ToString("N0", CultureInfo.CurrentCulture)}",
+            $"{L("MatchedColumns", "Matched columns")}: {preview.MatchedColumns.Count.ToString(CultureInfo.CurrentCulture)}"
+        };
+
+        if (string.Equals(preview.TableName, "cls", StringComparison.OrdinalIgnoreCase))
+        {
+            lines.Add($"{L("NewRows", "New materials")}: {preview.NewRows.ToString("N0", CultureInfo.CurrentCulture)}");
+            lines.Add($"{L("UpdatedRows", "Existing materials to update")}: {preview.UpdatedRows.ToString("N0", CultureInfo.CurrentCulture)}");
+            lines.Add(L("StockBalancesRemainUnchanged", "Stock balances, reservations and posted movements remain unchanged."));
+            if (preview.RejectedBalanceColumns.Count > 0)
+                lines.Add($"{L("ProtectedFields", "Protected stock fields ignored")}: {string.Join(", ", preview.RejectedBalanceColumns)}");
+        }
+
+        if (preview.SkippedColumns.Count > 0)
+            lines.Add($"{L("SkippedColumns", "Ignored columns")}: {string.Join(", ", preview.SkippedColumns.Take(12))}");
+
+        return string.Join(Environment.NewLine, lines);
     }
 
     private async Task PreviewImportAsync(string path)
@@ -1002,6 +1110,10 @@ public partial class DatWin : BaseWin, IWindowMode
                     }
 
                     var replaceMode = ImportReplaceRadio?.IsChecked == true;
+                    var previewSummary = BuildExcelImportPreviewSummary(importOption, importPreview);
+                    ResultStatusText.Text = L("PreviewReady", "File checked — ready to import");
+                    ResultTextBox.Text = previewSummary;
+
                     if (replaceMode)
                     {
                         if (!DlgSvc.ConfirmDestructive(this,
@@ -1009,6 +1121,15 @@ public partial class DatWin : BaseWin, IWindowMode
                                 "This will update/insert every row in the file and move existing company rows that are not in the workbook to the recycle bin (soft-delete).\n\nYou can restore them from the Archive Bin on the main window. Continue?"),
                             Title, "Common.Replace", "Replace"))
                             return;
+                    }
+                    else if (MessageBox.Show(this,
+                        previewSummary + Environment.NewLine + Environment.NewLine + L("ConfirmImport", "Apply these changes?"),
+                        L("Import", "Import data"),
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    {
+                        ResultStatusText.Text = L("ImportCancelled", "Import cancelled. No data was changed.");
+                        return;
                     }
 
                     var actor = GetCurrentUserName();
