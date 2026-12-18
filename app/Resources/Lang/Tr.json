@@ -1788,6 +1788,11 @@
       "group_code": "Grup Kodu"
     },
     "SkippedDuplicates": "Atlanan yinelenen satırlar",
+    "DatasetZipImportHint": "Veri koleksiyonu algılandı. Her Excel dosyası veri kümesiyle eşleştirilerek güvenli ekleme/güncelleme modunda içe aktarılacaktır.",
+    "ImportingDatasetProgress": "İçe aktarılıyor {0}/{1}: {2}",
+    "ImportedDatasets": "İçe aktarılan veri kümeleri",
+    "DropFileHint": ".stei paketi, .xlsx çalışma kitabı veya .zip veri koleksiyonu — ya da Gözat'ı kullanın"
+,
     "SelectAllShown": "Görünenlerin tümünü seç",
     "ClearSelection": "Seçimi temizle",
     "SelectedCount": "{0} seçildi",
