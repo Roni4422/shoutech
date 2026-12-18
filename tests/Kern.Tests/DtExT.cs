@@ -478,9 +478,10 @@ public class DataExchangeStep10Tests
         using var db = await MigratedDbAsync();
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
+        db.Exec("UPDATE cls SET cost = 7, standard_cost = 8, last_purchase_cost = 9, landed_cost = 10, last_purchase_date = '2026-01-01' WHERE cls_id = 1");
         var xlsx = WriteWorkbook(db.Root,
-            ["cls_id", "company_id", "code", "name", "qty_on_hand", "avg_cost"],
-            [[1L, CompanyCode, "MAT-1", "Renamed", 9999L, 999L]]);
+            ["cls_id", "company_id", "code", "name", "qty_on_hand", "avg_cost", "cost", "standard_cost", "last_purchase_cost", "landed_cost", "last_purchase_date"],
+            [[1L, CompanyCode, "MAT-1", "Renamed", 9999L, 999L, 70L, 80L, 90L, 100L, "2026-12-01"]]);
         var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
         {
@@ -491,9 +492,72 @@ public class DataExchangeStep10Tests
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
             Assert.Contains("qty_on_hand", result.RejectedBalanceColumns);
             Assert.Contains("avg_cost", result.RejectedBalanceColumns);
+            Assert.Contains("cost", result.RejectedBalanceColumns);
+            Assert.Contains("standard_cost", result.RejectedBalanceColumns);
+            Assert.Contains("last_purchase_cost", result.RejectedBalanceColumns);
+            Assert.Contains("landed_cost", result.RejectedBalanceColumns);
+            Assert.Contains("last_purchase_date", result.RejectedBalanceColumns);
             Assert.Equal("Renamed", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
             Assert.Equal("50", db.Scalar("SELECT CAST(qty_on_hand AS TEXT) FROM cls WHERE cls_id = 1"));
             Assert.Equal("10", db.Scalar("SELECT CAST(avg_cost AS TEXT) FROM cls WHERE cls_id = 1"));
+            Assert.Equal("7", db.Scalar("SELECT CAST(cost AS TEXT) FROM cls WHERE cls_id = 1"));
+            Assert.Equal("8", db.Scalar("SELECT CAST(standard_cost AS TEXT) FROM cls WHERE cls_id = 1"));
+            Assert.Equal("9", db.Scalar("SELECT CAST(last_purchase_cost AS TEXT) FROM cls WHERE cls_id = 1"));
+            Assert.Equal("10", db.Scalar("SELECT CAST(landed_cost AS TEXT) FROM cls WHERE cls_id = 1"));
+            Assert.Equal("2026-01-01", db.Scalar("SELECT last_purchase_date FROM cls WHERE cls_id = 1"));
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
+    [Fact]
+    public async Task ExcelImport_CannotOverwriteMaterialOwnedByAnotherCompany()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        db.Exec("INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, decimal_places, is_active, is_deleted, created_at) VALUES ('22222222-2222-2222-2222-222222222222', 'C2', 'Other Co', 'Other Co', 'SAR', 'en', 3, 1, 0, '2026-01-01T00:00:00')");
+        db.Exec("INSERT INTO cls (cls_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (2, 'C2', 'MAT-C2', 'Other company material', 12, 4, 0)");
+        var xlsx = WriteWorkbook(db.Root,
+            ["cls_id", "company_id", "code", "name"],
+            [[2L, "C2", "MAT-C2", "Attempted overwrite"]]);
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
+        try
+        {
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
+
+            var error = await Assert.ThrowsAsync<InvalidDataException>(() =>
+                DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode));
+
+            Assert.Contains("another company", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("Other company material", db.Scalar("SELECT name FROM cls WHERE cls_id = 2"));
+            Assert.Equal("C2", db.Scalar("SELECT company_id FROM cls WHERE cls_id = 2"));
+        }
+        finally { AppHost.Permissions.Clear(); }
+    }
+
+    [Fact]
+    public async Task ExcelImport_MaterialDatasetRejectsReplaceModeWithoutDeletingRows()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        var xlsx = WriteWorkbook(db.Root,
+            ["cls_id", "company_id", "code", "name"],
+            [[1L, CompanyCode, "MAT-1", "Widget"]]);
+        var option = new DataExportOption("Products", "Product card and directory", "cls");
+        try
+        {
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+            AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
+
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode, replaceMode: true));
+
+            Assert.Contains("safe upsert only", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(1, db.ScalarLong("SELECT COUNT(*) FROM cls WHERE company_id = 'C1' AND is_deleted = 0"));
         }
         finally { AppHost.Permissions.Clear(); }
     }
