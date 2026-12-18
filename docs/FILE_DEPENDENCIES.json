@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8b263f48973766ab1c297b8409351127a97c9374",
+  "generated_from_commit": "fc19e3c20de5e20ba07ef4da45963a4c845c5751",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1125,10 +1125,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 189728,
-      "lines": 3960,
-      "sha256": "350c477e1105e3f74297662d0812f7580aff4cbc906e2dfb5cdc1862367ab642",
-      "git_blob": "0f58f00c9a143301116f1c6a3de81815f3c6a7b9",
+      "bytes": 191234,
+      "lines": 3999,
+      "sha256": "218a5effc4a876ab0ab4969b47926e3cf60ebf2cd942858f99eb2ed865637c9b",
+      "git_blob": "02a3655f76ea2ff797c2939fca37abac951ff548",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -2655,10 +2655,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 110505,
-      "lines": 2669,
-      "sha256": "a89fc5b915c105b530acc0b7dcc56cb033c46d717923e317532060e0d146aa5c",
-      "git_blob": "f170dd0102cac547594b68b77578e29c68d3a487",
+      "bytes": 113673,
+      "lines": 2721,
+      "sha256": "bdcfcc7e80dafdc85323b28ed95dd803fb1632498723855efba5cb6e43a1dee1",
+      "git_blob": "675c18f101b5bdc7a7d97fe94a639afa8651bb6f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Opens the card at a specific material (used by MatDirWin's Open/double-click — previously the selection was discarded and the card always showed the first material in the cache)."
@@ -4455,10 +4455,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 750493,
-      "lines": 17505,
-      "sha256": "62546ea0e41e3dd18b2074be4dd1158c4256e29370f19151a1c47024449da654",
-      "git_blob": "20239896b5747baf1c80dc0ac12b4ac5e1ea1482",
+      "bytes": 751336,
+      "lines": 17529,
+      "sha256": "31ccbfe5230198b679699ec27cc8201d1f3e29c12a443e4c2c362016afb0ff12",
+      "git_blob": "78530001415052cea8fb2d2e513d61772969f675",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "521560a845b6f56fb389bab0337f238086953da7dab1bee6fe7767a922a1aca3",
-      "git_blob": "688892099d501bb92d587dcd4694b9071e66ee3c",
+      "sha256": "40b8189f807741156c34a23b0b5e63632419f21ecaa3ed356581e23716f65401",
+      "git_blob": "28b0c0d691c3e2f0dd21eecae3ec963359e8d4da",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 257282,
       "lines": 1007,
-      "sha256": "a2b19b7d8eecb13fc0163f9e57e6a2b4310d634368235838d67f5244caf29d47",
-      "git_blob": "b4ccdb73eea4b0826e4c74a78f74b2bffe48e4a9",
+      "sha256": "c21fb82441362099c82e885785c24ce704b6dc2ff87b45818d401a8f7e9f5488",
+      "git_blob": "46fd06fb247e3bd1acb65461401f8423644c5b03",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 409672,
       "lines": 13298,
-      "sha256": "29f6e310cabbccf0579080e2507d7049f26db797f7d911247ef81343d7881d3e",
-      "git_blob": "fa59dbd7f2448d8b5130b304aaaefcf1aeb5c813",
+      "sha256": "5882d18f9eff02b7e4a8ea7452733a1a9934dbd5bbb24f3b4c5a12e85670597b",
+      "git_blob": "328940c47e5a244af5eaceb6f55077893aa21985",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
