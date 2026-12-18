@@ -22,9 +22,13 @@ namespace ShouTech.App.Services;
 /// or foreign file fails decryption and is rejected with the
 /// cataloged error DSG-8101; a valid file of another designer kind is
 /// rejected with DSG-8102; a decrypted but unusable payload with
-/// DSG-8103. The encryption key is the product key below (SHA-256) —
-/// the standard model for template files in this product class: the
-/// format is ShouTech's and files are readable only by the program.
+/// DSG-8103. The encryption key is the product key below (SHA-256):
+/// application-bound, never device-bound or version-locked, so a
+/// design file works in any ShouTech version on any device and is
+/// unreadable outside ShouTech (owner rule 2026-12-18). Each design
+/// type is bound to its own window/target: a barcode design (.stld,
+/// BARCODE_LABEL) opens only through the barcode designer, an
+/// invoice design only through its invoice window, and so on.
 /// </summary>
 public static class DesignFileSvc
 {
@@ -246,24 +250,44 @@ public static class DesignFileSvc
     /// embedded target) is refused with DSG-8102.
     /// </summary>
     public static string? ImportForTarget(string path, PrnTgt expectedTarget, out string designName)
+        => ImportForTarget(path, expectedTarget, out designName, out _);
+
+    /// <summary>Why an import was refused, so the window can show
+    /// a clear localized message (wrong design type vs tampered).</summary>
+    public enum Refusal
+    {
+        None,
+        WrongType,
+        TamperedOrForeign,
+        InvalidPayload
+    }
+
+    /// <summary>ImportForTarget with the refusal reason.</summary>
+    public static string? ImportForTarget(
+        string path, PrnTgt expectedTarget, out string designName, out Refusal refusal)
     {
         ArgumentNullException.ThrowIfNull(expectedTarget);
         designName = string.Empty;
+        refusal = Refusal.None;
         if (!string.Equals(Path.GetExtension(path), expectedTarget.Extension, StringComparison.OrdinalIgnoreCase))
         {
             AppHost.Errors.Report(ErrorCodes.DesignFileKindMismatch,
                 new InvalidDataException($"Design file extension is not {expectedTarget.Extension} for {expectedTarget.Key}."),
                 "DesignFileSvc.ImportForTarget.Extension");
+            refusal = Refusal.WrongType;
             return null;
         }
-
         var payload = Import(path, expectedTarget.Family, out designName);
         if (payload is null)
+        {
+            // Distinguish another design type from tampering: a
+            // well-formed file whose family byte differs is a
+            // wrong-type refusal, everything else is tamper/foreign.
+            refusal = HasForeignFamily(path, expectedTarget.Family)
+                ? Refusal.WrongType
+                : Refusal.TamperedOrForeign;
             return null;
-
-        // Import decrypted the envelope but does not expose the
-        // embedded target; re-read it through the same verified
-        // path by checking the envelope target here.
+        }
         var targetKey = ReadEmbeddedTargetKey(path);
         if (!string.Equals(targetKey, expectedTarget.Key, StringComparison.OrdinalIgnoreCase))
         {
@@ -271,10 +295,85 @@ public static class DesignFileSvc
                 new InvalidDataException($"Design file target {targetKey} != {expectedTarget.Key}."),
                 "DesignFileSvc.ImportForTarget.Target");
             designName = string.Empty;
+            refusal = Refusal.WrongType;
             return null;
         }
-
         return payload;
+    }
+
+    private static bool HasForeignFamily(string path, Kind expected)
+    {
+        try
+        {
+            var all = File.ReadAllBytes(path);
+            return all.Length >= 5
+                && all.AsSpan(0, 4).SequenceEqual(Magic)
+                && (Kind)all[4] != expected;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DesignFileInvalid, ex,
+                "DesignFileSvc.HasForeignFamily");
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Encryption at rest for stored design payloads (DB column and
+    // the designer's local working file). Same application-bound
+    // key; the target key is the GCM associated data, so a payload
+    // protected for one design type cannot be read as another.
+    // Legacy plain payloads (older ShouTech versions) still read;
+    // every new write is encrypted.
+    // ------------------------------------------------------------------
+
+    private const string AtRestPrefix = "STENC1:";
+
+    public static string ProtectPayload(string payload, string targetKey)
+    {
+        var plain = Encoding.UTF8.GetBytes(payload ?? string.Empty);
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        var cipher = new byte[plain.Length];
+        var tag = new byte[16];
+        using var aes = new AesGcm(Key, 16);
+        aes.Encrypt(nonce, plain, cipher, tag,
+            Encoding.UTF8.GetBytes(targetKey ?? string.Empty));
+        var blob = new byte[nonce.Length + cipher.Length + tag.Length];
+        nonce.CopyTo(blob, 0);
+        cipher.CopyTo(blob, nonce.Length);
+        tag.CopyTo(blob, nonce.Length + cipher.Length);
+        return AtRestPrefix + Convert.ToBase64String(blob);
+    }
+
+    /// <summary>Decrypts an at-rest payload. Null when tampered,
+    /// foreign, or protected for another design type; legacy plain
+    /// payloads pass through so any version's designs still open.</summary>
+    public static string? UnprotectPayload(string? stored, string targetKey)
+    {
+        if (string.IsNullOrEmpty(stored))
+            return stored;
+        if (!stored.StartsWith(AtRestPrefix, StringComparison.Ordinal))
+            return stored;
+        try
+        {
+            var blob = Convert.FromBase64String(stored[AtRestPrefix.Length..]);
+            if (blob.Length < 12 + 16)
+                throw new InvalidDataException("Protected design payload too short.");
+            var nonce = blob.AsSpan(0, 12).ToArray();
+            var cipher = blob.AsSpan(12, blob.Length - 12 - 16).ToArray();
+            var tag = blob.AsSpan(blob.Length - 16, 16).ToArray();
+            var plain = new byte[cipher.Length];
+            using var aes = new AesGcm(Key, 16);
+            aes.Decrypt(nonce, cipher, tag, plain,
+                Encoding.UTF8.GetBytes(targetKey ?? string.Empty));
+            return Encoding.UTF8.GetString(plain);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DesignFileInvalid, ex,
+                "DesignFileSvc.UnprotectPayload");
+            return null;
+        }
     }
 
     private static string? ReadEmbeddedTargetKey(string path)

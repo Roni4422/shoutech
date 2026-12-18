@@ -1,4 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using Xunit;
@@ -63,6 +68,406 @@ namespace Kern.Tests
 
             Assert.Equal(200, design.WidthMm);
             Assert.Equal(10, design.HeightMm);
+        }
+        // ---- Free-form designer (v3 port, owner 2026-12-18) ----
+
+        private static LabelDesign SampleDesign() => new()
+        {
+            Name = "Roll 38x50",
+            WidthMm = 38,
+            HeightMm = 50,
+            ShowCompanyName = true,
+            ShowPhone = true,
+            ShowClass = true,
+            ShowExpiryDate = true,
+            ShowPrintDate = true
+        };
+
+        [Fact]
+        public void StarterElements_CarryEveryShownVariableInMillimetres()
+        {
+            var design = SampleDesign();
+            design.EnsureStarterElements();
+
+            var keys = design.Elements.Select(e => e.FieldKey).ToList();
+            Assert.Contains("COMPANY_NAME", keys);
+            Assert.Contains("COMPANY_PHONE", keys);
+            Assert.Contains("MATERIAL_NAME", keys);
+            Assert.Contains("BARCODE", keys);
+            Assert.Contains("SALE_PRICE", keys);
+            Assert.Contains("CLASS", keys);
+            Assert.Contains("EXPIRY_DATE", keys);
+            Assert.Contains("PRINT_DATE", keys);
+            Assert.Contains(design.Elements, e => e.Kind == "BARCODE");
+            Assert.All(design.Elements, e =>
+            {
+                Assert.InRange(e.Xmm, 0, design.WidthMm);
+                Assert.InRange(e.Ymm, 0, design.HeightMm);
+                Assert.True(e.Xmm + e.WidthMm <= design.WidthMm + 0.001);
+                Assert.True(e.Ymm + e.HeightMm <= design.HeightMm + 0.001);
+            });
+            // Idempotent: existing elements are the user's layout.
+            var count = design.Elements.Count;
+            design.EnsureStarterElements();
+            Assert.Equal(count, design.Elements.Count);
+        }
+
+        [Fact]
+        public void Elements_RoundTripThroughDesignJsonWithMmGeometry()
+        {
+            var design = SampleDesign();
+            design.EnsureStarterElements();
+            design.Elements[0].Xmm = 3.5;
+            design.Elements[0].Ymm = 4.25;
+            design.QuietZoneMm = 2.5;
+            design.StockKind = "A4";
+            design.SheetRows = 8;
+            design.PageMarginLeftMm = 6;
+
+            var loaded = LabelDesign.FromJson(design.ToJson());
+
+            Assert.NotNull(loaded);
+            Assert.Equal(LabelDesign.CurrentVersion, loaded!.Version);
+            Assert.Equal(design.Elements.Count, loaded.Elements.Count);
+            Assert.Equal(3.5, loaded.Elements[0].Xmm);
+            Assert.Equal(4.25, loaded.Elements[0].Ymm);
+            Assert.Equal(2.5, loaded.QuietZoneMm);
+            Assert.Equal("A4", loaded.StockKind);
+            Assert.Equal(8, loaded.SheetRows);
+            Assert.Equal(6, loaded.PageMarginLeftMm);
+            Assert.True(loaded.ShowCompanyName);
+            Assert.True(loaded.ShowClass);
+            // Print style carries the free-form layout.
+            Assert.Equal(loaded.Elements.Count, loaded.ToStyle().Elements.Count);
+            Assert.Equal(2.5, loaded.ToStyle().QuietZoneMm);
+        }
+
+        [Fact]
+        public void LegacyV1Design_ConvertsBarcodeDimensionsToMillimetres()
+        {
+            var loaded = LabelDesign.FromJson(
+                "{\"Version\":1,\"Name\":\"Old\",\"WidthMm\":38,\"HeightMm\":50,"
+                + "\"ModuleWidth\":2,\"BarHeight\":44,\"ShowClass\":true}");
+
+            Assert.NotNull(loaded);
+            Assert.Equal(PageSetup.DipToMm(2), loaded!.ModuleWidth, 6);
+            Assert.Equal(PageSetup.DipToMm(44), loaded.BarHeight, 6);
+            Assert.True(loaded.ShowClass);
+            loaded.EnsureStarterElements();
+            Assert.Contains(loaded.Elements, e => e.FieldKey == "CLASS");
+        }
+
+        [Fact]
+        public void Variables_ClassAndItemsGroupAreDistinctNeverCategory()
+        {
+            var keys = LabelDesign.Variables.Select(v => v.Key).ToList();
+            Assert.Contains("CLASS", keys);
+            Assert.Contains("ITEMS_GROUP", keys);
+            Assert.DoesNotContain("CATEGORY", keys);
+            foreach (var required in new[]
+                     {
+                         "COMPANY_NAME", "COMPANY_PHONE", "COMPANY_ADDRESS",
+                         "MATERIAL_NAME", "MATERIAL_CODE", "BARCODE",
+                         "SALE_PRICE", "WHOLESALE_PRICE", "UNIT", "BRAND",
+                         "EXPIRY_DATE", "PRODUCTION_DATE", "PRINT_DATE",
+                         "CURRENCY"
+                     })
+                Assert.Contains(required, keys);
+
+            // A design saved with the old key still resolves as class.
+            var element = new LabelDesignElement { FieldKey = "CATEGORY" };
+            element.Normalize();
+            Assert.Equal("CLASS", element.FieldKey);
+            Assert.Equal("Juice", LabelDesign.ResolveVariable("CATEGORY",
+                new Dictionary<string, string> { ["CLASS"] = "Juice" }));
+        }
+
+        [Fact]
+        public void ResolveVariable_ValuesWinAndPrintDateFallsBackToToday()
+        {
+            var values = new Dictionary<string, string>
+            {
+                ["COMPANY_PHONE"] = "1234",
+                ["SALE_PRICE"] = "25.00"
+            };
+            Assert.Equal("1234", LabelDesign.ResolveVariable("COMPANY_PHONE", values));
+            Assert.Equal("25.00", LabelDesign.ResolveVariable("sale_price", values));
+            Assert.Equal(string.Empty, LabelDesign.ResolveVariable("BRAND", values));
+            Assert.Equal(
+                DateTime.Today.ToString("yyyy-MM-dd",
+                    System.Globalization.CultureInfo.InvariantCulture),
+                LabelDesign.ResolveVariable("PRINT_DATE", values));
+        }
+
+        [Fact]
+        public void StockCatalog_AndMeasurementUnitsAreMillimetreTrue()
+        {
+            Assert.Contains(LabelStockCatalog.All,
+                p => p.WidthMm == 25 && p.HeightMm == 38 && p.StockKind == "ROLL");
+            Assert.Contains(LabelStockCatalog.All,
+                p => p.WidthMm == 38 && p.HeightMm == 50 && p.StockKind == "ROLL");
+            Assert.Contains(LabelStockCatalog.All, p => p.StockKind == "A4");
+            Assert.Equal(25.4, BarcodeMeasurement.ToMillimetres(1, "IN"), 6);
+            Assert.Equal(0.0254, BarcodeMeasurement.ToMillimetres(1, "MIL"), 6);
+            Assert.Equal(0.53, BarcodeMeasurement.ToMillimetres(0.53, "MM"), 6);
+            Assert.Equal(1, BarcodeMeasurement.FromMillimetres(25.4, "IN"), 6);
+        }
+
+        [Fact]
+        public void Renderer_BuildsLabelAtExactMillimetreSize()
+        {
+            Exception? failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var design = SampleDesign();
+                    design.EnsureStarterElements();
+                    var visual = LabelDesignRenderer.BuildVisual(design,
+                        new Dictionary<string, string>
+                        {
+                            ["MATERIAL_NAME"] = "Sample",
+                            ["BARCODE"] = "6281001234567",
+                            ["SALE_PRICE"] = "25.00",
+                            ["COMPANY_NAME"] = "Company",
+                            ["CLASS"] = "General"
+                        });
+                    Assert.Equal(PageSetup.MmToDip(38), visual.Width, 6);
+                    Assert.Equal(PageSetup.MmToDip(50), visual.Height, 6);
+                }
+                catch (Exception ex) { failure = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            Assert.True(thread.Join(TimeSpan.FromSeconds(60)));
+            if (failure != null)
+                throw new InvalidOperationException("renderer failed", failure);
+        }
+
+        // ---- Encrypted, type-bound design files (owner 2026-12-18) ----
+
+        private static string TempDesignPath(string extension)
+            => Path.Combine(Path.GetTempPath(),
+                $"shoutech-bcd-{Guid.NewGuid():N}{extension}");
+
+        [Fact]
+        public void BarcodeDesignFile_EncryptedFreshReadBackAnyDevice()
+        {
+            var design = SampleDesign();
+            design.EnsureStarterElements();
+            var path = TempDesignPath(PrnTgts.BarcodeLabel.Extension);
+            try
+            {
+                Assert.Equal(".stld", PrnTgts.BarcodeLabel.Extension);
+                Assert.True(DesignFileSvc.ExportForTarget(path,
+                    PrnTgts.BarcodeLabel, design.Name, design.ToJson()));
+
+                // Encrypted at rest: neither the design name nor the
+                // payload is readable in the file bytes.
+                var bytes = File.ReadAllBytes(path);
+                var text = Encoding.UTF8.GetString(bytes);
+                Assert.DoesNotContain("Roll 38x50", text);
+                Assert.DoesNotContain("COMPANY_NAME", text);
+                Assert.DoesNotContain("WidthMm", text);
+
+                // Fresh-context read-back (no device/version state):
+                // the application-bound format opens as-is.
+                var payload = DesignFileSvc.ImportForTarget(path,
+                    PrnTgts.BarcodeLabel, out var name, out var refusal);
+                Assert.Equal(DesignFileSvc.Refusal.None, refusal);
+                Assert.Equal(design.Name, name);
+                var loaded = LabelDesign.FromJson(payload!);
+                Assert.NotNull(loaded);
+                Assert.Equal(design.Elements.Count, loaded!.Elements.Count);
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [Fact]
+        public void BarcodeDesignFile_TamperAndWrongTypeRefused()
+        {
+            var design = SampleDesign();
+            var path = TempDesignPath(PrnTgts.BarcodeLabel.Extension);
+            var renamed = TempDesignPath(PrnTgts.SalesInvoice.Extension);
+            var invoiceAsLabel = TempDesignPath(PrnTgts.BarcodeLabel.Extension);
+            try
+            {
+                Assert.True(DesignFileSvc.ExportForTarget(path,
+                    PrnTgts.BarcodeLabel, design.Name, design.ToJson()));
+
+                // Renamed to another type's extension: refused.
+                File.Copy(path, renamed);
+                Assert.Null(DesignFileSvc.ImportForTarget(renamed,
+                    PrnTgts.BarcodeLabel, out _, out var refusal));
+                Assert.Equal(DesignFileSvc.Refusal.WrongType, refusal);
+
+                // Barcode design opened via the invoice window: refused.
+                Assert.Null(DesignFileSvc.ImportForTarget(path,
+                    PrnTgts.SalesInvoice, out _, out refusal));
+                Assert.Equal(DesignFileSvc.Refusal.WrongType, refusal);
+
+                // Invoice design renamed to .stld: still refused
+                // (embedded target, not just the extension).
+                Assert.True(DesignFileSvc.ExportForTarget(renamed,
+                    PrnTgts.SalesInvoice, "Invoice", "{\"v\":1}"));
+                File.Copy(renamed, invoiceAsLabel, overwrite: true);
+                Assert.Null(DesignFileSvc.ImportForTarget(invoiceAsLabel,
+                    PrnTgts.BarcodeLabel, out _, out refusal));
+                Assert.Equal(DesignFileSvc.Refusal.WrongType, refusal);
+
+                // One flipped ciphertext byte: tamper-evident refusal.
+                var bytes = File.ReadAllBytes(path);
+                bytes[^20] ^= 0xFF;
+                File.WriteAllBytes(path, bytes);
+                Assert.Null(DesignFileSvc.ImportForTarget(path,
+                    PrnTgts.BarcodeLabel, out _, out refusal));
+                Assert.Equal(DesignFileSvc.Refusal.TamperedOrForeign, refusal);
+            }
+            finally
+            {
+                foreach (var p in new[] { path, renamed, invoiceAsLabel })
+                    if (File.Exists(p)) File.Delete(p);
+            }
+        }
+
+        [Fact]
+        public void StoredPayload_EncryptedAtRestBoundToBarcodeType()
+        {
+            var payload = SampleDesign().ToJson();
+            var stored = DesignFileSvc.ProtectPayload(
+                payload, PrnTgts.BarcodeLabel.Key);
+            Assert.DoesNotContain("Roll 38x50", stored);
+            Assert.Equal(payload, DesignFileSvc.UnprotectPayload(
+                stored, PrnTgts.BarcodeLabel.Key));
+            // Another design type cannot read it.
+            Assert.Null(DesignFileSvc.UnprotectPayload(
+                stored, PrnTgts.SalesInvoice.Key));
+            // Tampered stored payload is refused.
+            var tampered = stored[..^4] + "AAAA";
+            Assert.Null(DesignFileSvc.UnprotectPayload(
+                tampered, PrnTgts.BarcodeLabel.Key));
+            // Legacy plain payloads (older versions) still open.
+            Assert.Equal(payload, DesignFileSvc.UnprotectPayload(
+                payload, PrnTgts.BarcodeLabel.Key));
+        }
+
+        [Fact]
+        public void Designer_RibbonSixButtonsAndPrintDesignDropdownWired()
+        {
+            var root = FindRepoRoot();
+            string Read(params string[] parts)
+                => File.ReadAllText(Path.Combine(new[] { root }.Concat(parts).ToArray()));
+
+            var nav = Read("app", "SvcApp", "RptNav.cs");
+            Assert.Contains("case \"Inventory.DesignBarcode\":", nav);
+            Assert.Contains("OpenBarcodeDesigner(owner)", nav);
+
+            var designer = Read("app", "Views", "BcdDesWin.cs");
+            foreach (var key in new[]
+                     {
+                         "Common.New", "Common.Edit", "Common.Delete",
+                         "Common.Preview", "BarcodeDesign.SaveDesign",
+                         "Common.Close"
+                     })
+                Assert.Contains($"\"{key}\"", designer);
+            Assert.Contains("LabelDesignSurface", designer);
+            Assert.Contains("WrongDesignType", designer);
+            // Designer combo lists the same saved designs.
+            Assert.Contains("RefreshDesignsAsync", designer);
+            Assert.Contains("DefaultSuffix", designer);
+
+            // Print Barcode + generator: Print dropdown lists saved
+            // designs and the chosen/default design actually prints.
+            foreach (var file in new[] { "BarWin.cs", "BcdGenWin.cs" })
+            {
+                var text = Read("app", "Views", file);
+                Assert.Contains("ShowPrintDesignsAsync", text);
+                Assert.Contains("ListCurrentAsync", text);
+                Assert.Contains("LoadDesignAsync", text);
+                Assert.Contains("ResolveDefaultAsync", text);
+            }
+            var gen = Read("app", "Views", "BcdGenWin.cs");
+            Assert.Contains("Elements = labelStyle.Elements", gen);
+            // Unlimited units: both barcode windows read every
+            // unit from units_json with per-unit barcode/price.
+            var bar = Read("app", "Views", "BarWin.cs");
+            Assert.Contains("UnitsJson", bar);
+            Assert.Contains("u.PriceSale ?? u.PriceRetail", bar);
+            Assert.Contains("UnitsJson", gen);
+            Assert.Contains("MaterialUnits(material)", gen);
+            // Designs folder scheme alignment.
+            var repo = Read("app", "Rptng", "LabelDesign.cs");
+            Assert.Contains("AppPaths.Settings, \"Designs\", PrnTgts.BarcodeLabel.Key", repo);
+            Assert.Contains("ReadyEntryNames", repo);
+        }
+
+
+        [Fact]
+        public void ReadyDesigns_EnglishNamesEncryptedFilesInDesignsFolder()
+        {
+            var names = LabelDesignRepo.ReadyDesigns.Select(d => d.Name).ToList();
+            Assert.Contains("barcode25x38", names);
+            Assert.Contains("barcode38x50", names);
+            Assert.All(names, n => Assert.Matches(@"^barcode\d+x\d+$", n));
+            Assert.All(LabelDesignRepo.ReadyDesigns, d =>
+            {
+                Assert.NotEmpty(d.Elements);
+                Assert.Contains(d.Elements, e => e.Kind == "BARCODE");
+            });
+
+            var folder = Path.Combine(Path.GetTempPath(),
+                "shoutech-designs-" + Guid.NewGuid().ToString("N"), "Barcode");
+            try
+            {
+                LabelDesignRepo.EnsureReadyDesignFiles(folder);
+                foreach (var design in LabelDesignRepo.ReadyDesigns)
+                {
+                    var path = Path.Combine(folder, design.Name + ".stld");
+                    Assert.True(File.Exists(path), path);
+                    Assert.DoesNotContain(design.Name,
+                        Encoding.UTF8.GetString(File.ReadAllBytes(path)));
+                    var payload = DesignFileSvc.ImportForTarget(path,
+                        PrnTgts.BarcodeLabel, out var name);
+                    Assert.Equal(design.Name, name);
+                    var loaded = LabelDesign.FromJson(payload!);
+                    Assert.Equal(design.WidthMm, loaded!.WidthMm);
+                    Assert.Equal(design.HeightMm, loaded.HeightMm);
+                }
+                // Shipped ready files in the repo Designs folder
+                // import as barcode designs with matching sizes.
+                var shipped = Path.Combine(FindRepoRoot(), "Designs", "BARCODE_LABEL");
+                foreach (var design in LabelDesignRepo.ReadyDesigns)
+                {
+                    var path = Path.Combine(shipped, design.Name + ".stld");
+                    Assert.True(File.Exists(path), path);
+                    var payload = DesignFileSvc.ImportForTarget(path,
+                        PrnTgts.BarcodeLabel, out var name);
+                    Assert.Equal(design.Name, name);
+                    Assert.Equal(design.WidthMm,
+                        LabelDesign.FromJson(payload!)!.WidthMm);
+                }
+                // Existing files are never overwritten.
+                var first = Path.Combine(folder, "barcode25x38.stld");
+                File.WriteAllText(first, "user copy");
+                LabelDesignRepo.EnsureReadyDesignFiles(folder);
+                Assert.Equal("user copy", File.ReadAllText(first));
+            }
+            finally
+            {
+                var root = Directory.GetParent(folder)?.FullName;
+                if (root is not null && Directory.Exists(root))
+                    Directory.Delete(root, recursive: true);
+            }
+        }
+
+        private static string FindRepoRoot()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir is not null
+                   && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+                dir = dir.Parent;
+            return dir?.FullName
+                   ?? throw new InvalidOperationException("repo root not found");
         }
     }
 }

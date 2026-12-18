@@ -44,6 +44,8 @@ public sealed class BcdGenWin : BaseWin
     private readonly Button _btnSave = new();
     private readonly Button _btnPreview = new();
     private readonly Button _btnPrint = new();
+    private readonly Button _btnPrintDesigns = new();
+    private int? _selectedDesignId;
     private readonly Button _btnRefresh = new();
     private readonly Button _btnClose = new();
     private readonly TextBox _txtSearch = new();
@@ -136,6 +138,15 @@ public sealed class BcdGenWin : BaseWin
         StyleButton(_btnPrint, T("Common.Print"), "Common.Print");
         _btnPrint.Click += async (_, _) => await PrintGeneratedAsync();
         toolbar.Children.Add(_btnPrint);
+        // Print-button dropdown: saved barcode designs by name
+        // (+default); choosing one prints with that design.
+        _btnPrintDesigns.Content = "▾";
+        _btnPrintDesigns.Tag = "BarcodeDesign.Design";
+        _btnPrintDesigns.MinWidth = 28;
+        _btnPrintDesigns.Margin = new Thickness(0, 0, 8, 0);
+        _btnPrintDesigns.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        _btnPrintDesigns.Click += async (_, _) => await ShowPrintDesignsAsync();
+        toolbar.Children.Add(_btnPrintDesigns);
 
         StyleButton(_btnRefresh, T("Common.Refresh"), "Common.Refresh");
         _btnRefresh.Click += (_, _) => LoadMaterials();
@@ -228,6 +239,7 @@ public sealed class BcdGenWin : BaseWin
         });
         _grid.Columns.Add(MakeCol(T("MatCard.Code"), nameof(MatRow.Code), 90));
         _grid.Columns.Add(MakeCol(T("MatCard.Name"), nameof(MatRow.Name), 230));
+        _grid.Columns.Add(MakeCol(T("Invoice.Col.Unit"), nameof(MatRow.Unit), 110));
         _grid.Columns.Add(MakeCol(T("MatCard.Barcode"), nameof(MatRow.Barcode), 150));
         _grid.Columns.Add(MakeCol(T("Reports.Col.Status"), nameof(MatRow.Status), 140));
     }
@@ -249,6 +261,45 @@ public sealed class BcdGenWin : BaseWin
     // Data
     // ------------------------------------------------------------------
 
+    private static List<(string Unit, string Barcode, decimal? Price, decimal? Wholesale)>
+        MaterialUnits(MatRepo.MatRec material)
+    {
+        var rows = new List<(string, string, decimal?, decimal?)>();
+        if (!string.IsNullOrWhiteSpace(material.UnitsJson))
+        {
+            try
+            {
+                var saved = System.Text.Json.JsonSerializer
+                    .Deserialize<List<MatUnitRow>>(material.UnitsJson) ?? new();
+                rows.AddRange(saved
+                    .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
+                    .Select(u => (u.UnitName.Trim(),
+                        (u.Barcode ?? string.Empty).Trim(),
+                        u.PriceSale ?? u.PriceRetail, u.PriceWholesale)));
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                AppHost.Logging?.LogError("BcdGenWin", "Units JSON parse failed", ex);
+            }
+        }
+        if (rows.Count == 0)
+            rows.AddRange(new[]
+            {
+                (material.Unit1, material.Unit1Barcode),
+                (material.Unit2, material.Unit2Barcode),
+                (material.Unit3, material.Unit3Barcode),
+                (material.Unit4, material.Unit4Barcode),
+                (material.Unit5, material.Unit5Barcode)
+            }
+            .Where(u => !string.IsNullOrWhiteSpace(u.Item1))
+            .Select(u => (u.Item1!.Trim(), (u.Item2 ?? string.Empty).Trim(),
+                (decimal?)null, (decimal?)null)));
+        if (rows.Count == 0)
+            rows.Add((material.DefaultUnit ?? string.Empty,
+                material.Unit1Barcode ?? string.Empty, null, null));
+        return rows;
+    }
+
     private async void LoadMaterials()
     {
         SetBusy(true);
@@ -261,29 +312,41 @@ public sealed class BcdGenWin : BaseWin
             _rows.Clear();
             foreach (var material in materials)
             {
-                _rows.Add(new MatRow
+                // One row per unit, unlimited: every unit lists
+                // with its own barcode and price. Legacy cards
+                // without units_json fall back to their saved
+                // unit columns.
+                var units = MaterialUnits(material);
+                for (var i = 0; i < units.Count; i++)
                 {
-                    Id = material.Id,
-                    Code = material.Code,
-                    Name = DisplayName(material),
-                    Barcode = material.Unit1Barcode ?? string.Empty,
-                    Price = material.PriceRetail.ToString("0.00", CultureInfo.InvariantCulture),
-                    WholesalePrice = material.PriceWholesale.ToString("0.00", CultureInfo.InvariantCulture),
-                    Unit = material.DefaultUnit ?? string.Empty,
-                    Class = material.Class ?? string.Empty,
-                    Brand = material.Brand ?? string.Empty,
-                    // Production date is the label-printing day;
-                    // expiry derives from the card shelf life.
-                    ProductionDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    ExpiryDate = material.HasExpiry && material.ShelfLifeDays > 0
-                        ? DateTime.Today.AddDays(material.ShelfLifeDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                        : string.Empty
-                });
-                _rows[^1].PropertyChanged += (_, e) =>
-                {
-                    if (e.PropertyName == nameof(MatRow.Include))
-                        ApplyFilter();
-                };
+                    var unit = units[i];
+                    _rows.Add(new MatRow
+                    {
+                        Id = material.Id,
+                        IsFirstUnit = i == 0,
+                        Code = material.Code,
+                        Name = DisplayName(material),
+                        Barcode = unit.Barcode,
+                        Price = (unit.Price ?? material.PriceRetail)
+                            .ToString("0.00", CultureInfo.InvariantCulture),
+                        WholesalePrice = (unit.Wholesale ?? material.PriceWholesale)
+                            .ToString("0.00", CultureInfo.InvariantCulture),
+                        Unit = unit.Unit,
+                        Class = material.Class ?? string.Empty,
+                        Brand = material.Brand ?? string.Empty,
+                        // Production date is the label-printing day;
+                        // expiry derives from the card shelf life.
+                        ProductionDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        ExpiryDate = material.HasExpiry && material.ShelfLifeDays > 0
+                            ? DateTime.Today.AddDays(material.ShelfLifeDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                            : string.Empty
+                    });
+                    _rows[^1].PropertyChanged += (_, e) =>
+                    {
+                        if (e.PropertyName == nameof(MatRow.Include))
+                            ApplyFilter();
+                    };
+                }
             }
         }
         catch (Exception ex)
@@ -420,7 +483,11 @@ public sealed class BcdGenWin : BaseWin
         // lacking barcodes said "no data"; generate missing first.
         if (_rows.Any(r => r.Include && string.IsNullOrWhiteSpace(r.Barcode)))
             Generate(overwrite: false);
-        var changed = _rows.Where(r => r.Include && !string.IsNullOrWhiteSpace(r.Barcode)).ToList();
+        // SaveBarcode persists the first unit's barcode; other
+        // units' generated barcodes print from here and persist
+        // through the material card's units table.
+        var changed = _rows.Where(r => r.Include && r.IsFirstUnit
+            && !string.IsNullOrWhiteSpace(r.Barcode)).ToList();
         if (changed.Count == 0)
         {
             MessageBox.Show(this, T("Messages.NoData"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -516,6 +583,42 @@ public sealed class BcdGenWin : BaseWin
         return PrintableRows().SelectMany(row => Enumerable.Repeat(row, copies)).ToList();
     }
 
+    private async Task<LabelDesign?> ResolveChosenDesignAsync()
+        => _selectedDesignId is int chosenId
+            ? await LabelDesignRepo.LoadDesignAsync(chosenId)
+              ?? await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode)
+            : await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode);
+
+    private async Task ShowPrintDesignsAsync()
+    {
+        var designs = await LabelDesignRepo.ListCurrentAsync(CurrentCompanyCode);
+        var menu = new ContextMenu { FlowDirection = FlowDirection };
+        if (designs.Count == 0)
+            menu.Items.Add(new MenuItem
+            {
+                Header = T("BarcodeDesign.NoDesigns"), IsEnabled = false
+            });
+        foreach (var design in designs)
+        {
+            var item = new MenuItem
+            {
+                Header = design.DesignName + (design.IsDefault
+                    ? " " + T("BarcodeDesign.DefaultSuffix") : string.Empty),
+                IsCheckable = true,
+                IsChecked = _selectedDesignId == design.DesignID
+            };
+            var designId = design.DesignID;
+            item.Click += async (_, _) =>
+            {
+                _selectedDesignId = designId;
+                await PrintGeneratedAsync();
+            };
+            menu.Items.Add(item);
+        }
+        menu.PlacementTarget = _btnPrintDesigns;
+        menu.IsOpen = true;
+    }
+
     private async Task PreviewGeneratedAsync()
     {
         var labels = ExpandedLabels();
@@ -526,7 +629,7 @@ public sealed class BcdGenWin : BaseWin
             return;
         }
 
-        var labelDesign = await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode);
+        var labelDesign = await ResolveChosenDesignAsync();
         var columns = Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12);
         var previewCount = labelDesign is { CutAfterLabel: true }
             ? 1
@@ -550,7 +653,7 @@ public sealed class BcdGenWin : BaseWin
         // Designer) styles the roll, including its millimetre size;
         // no design keeps the historic layout. Resolution failures
         // degrade to the historic layout.
-        var labelDesign = await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode);
+        var labelDesign = await ResolveChosenDesignAsync();
 
         var dialog = new PrintDialog();
         if (dialog.ShowDialog() != true)
@@ -649,7 +752,25 @@ public sealed class BcdGenWin : BaseWin
                         ProductionDateText = slice[i].ProductionDate,
                         ItemCode = slice[i].Code, Unit = slice[i].Unit,
                         WholesalePriceText = slice[i].WholesalePrice,
-                        Class = slice[i].Class, Brand = slice[i].Brand
+                        Class = slice[i].Class, Brand = slice[i].Brand,
+                        Elements = labelStyle.Elements,
+                        QuietZoneMm = labelStyle.QuietZoneMm
+                    },
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["MATERIAL_NAME"] = slice[i].Name,
+                        ["MATERIAL_CODE"] = slice[i].Code,
+                        ["BARCODE"] = slice[i].Barcode,
+                        ["SALE_PRICE"] = slice[i].Price,
+                        ["WHOLESALE_PRICE"] = slice[i].WholesalePrice,
+                        ["UNIT"] = slice[i].Unit,
+                        ["CLASS"] = slice[i].Class,
+                        ["BRAND"] = slice[i].Brand,
+                        ["EXPIRY_DATE"] = slice[i].ExpiryDate,
+                        ["PRODUCTION_DATE"] = slice[i].ProductionDate,
+                        ["COMPANY_NAME"] = AppState.CurrentCompanyDisplayName ?? string.Empty,
+                        ["COMPANY_PHONE"] = _companyPhone,
+                        ["COMPANY_ADDRESS"] = _companyAddress
                     })
             };
             Grid.SetColumn(cell, i % columns);
@@ -802,6 +923,10 @@ public sealed class BcdGenWin : BaseWin
         }
 
         public long Id { get; set; }
+        /// <summary>First unit row: the one SaveBarcode persists
+        /// today; other units list/print/generate with their own
+        /// barcode and price (unlimited units, owner 2026-12-18).</summary>
+        public bool IsFirstUnit { get; set; } = true;
         public string Code { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Price { get; set; } = string.Empty;

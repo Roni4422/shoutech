@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -28,22 +30,41 @@ public sealed class BcdDesWin : BaseWin
     protected override string? ScheduleTintName => "Dapple";
 
     // Essential bottom actions stay visible; the rest move to More.
+    // Six main buttons first (New/Edit/Delete/Preview/Save/Close),
+    // then the designer secondaries; the rest overflow to More.
     protected override string[]? EssentialActionKeys => new[]
     {
-        "Common.New", "BarcodeDesign.SaveDesign", "Common.Print",
+        "Common.New", "Common.Edit", "Common.Delete", "Common.Preview",
+        "BarcodeDesign.SaveDesign", "Common.Close", "Common.Print",
         "BarcodeDesign.ImportDesign", "BarcodeDesign.ExportDesign"
     };
 
+    // Large professional design surface (owner: v3 window): opens
+    // large instead of the 50% ribbon cap, free resize after.
+    protected override bool WorkAreaCapExempt => true;
+
     // Roll-label size is entered in millimetres, never pixels.
     private readonly ComboBox _cbRollSize = new() { Width = VisuId.FieldWidthMedium };
+    private readonly ComboBox _cbBarcodeUnit = new() { Width = VisuId.FieldWidthTiny };
+    private string _barcodeUnit = "MM";
     private readonly TextBox _txtWidth = new() { Width = VisuId.FieldWidthTiny, Text = "38" };
     private readonly TextBox _txtHeight = new() { Width = VisuId.FieldWidthTiny, Text = "50" };
     private bool _syncingRollSize;
     private bool _suppressDesignSelection;
-    private readonly TextBox _txtModuleWidth = new() { Width = VisuId.FieldWidthTiny, Text = "2" };
-    private readonly TextBox _txtBarHeight = new() { Width = VisuId.FieldWidthTiny, Text = "44" };
-    private readonly TextBox _txtRollColumns = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
+    private bool _loadingDesign;
+    private string _loadedStockKind = "ROLL";
+    private int _loadedSheetRows = 1;
+    private double _loadedPitchXmm;
+    private double _loadedPitchYmm;
+    private readonly TextBox _txtModuleWidth = new() { Width = VisuId.FieldWidthTiny, Text = "0.53" };
+    private readonly TextBox _txtBarHeight = new() { Width = VisuId.FieldWidthTiny, Text = "11.64" };
+    private readonly TextBox _txtQuietZone = new() { Width = VisuId.FieldWidthTiny, Text = "2" };
+    private readonly TextBox _txtRollColumns = new() { Width = VisuId.FieldWidthTiny, Text = "1" };
     private readonly TextBox _txtGapMm = new() { Width = VisuId.FieldWidthTiny, Text = "0" };
+    private readonly TextBox _txtMarginLeftMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
+    private readonly TextBox _txtMarginTopMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
+    private readonly TextBox _txtMarginRightMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
+    private readonly TextBox _txtMarginBottomMm = new() { Width = VisuId.FieldWidthTiny, Text = "3" };
     private readonly CheckBox _chkCutAfterLabel = new();
     private readonly ComboBox _cbFont = new() { Width = VisuId.FieldWidthShort };
     private readonly ComboBox _cbFontSize = new() { Width = VisuId.FieldWidthTiny };
@@ -54,26 +75,42 @@ public sealed class BcdDesWin : BaseWin
     private readonly CheckBox _chkShowName = new() { Content = "Name", IsChecked = true };
     private readonly CheckBox _chkShowPrice = new() { Content = "Price", IsChecked = true };
     private readonly CheckBox _chkShowCode = new() { Content = "Code", IsChecked = true };
-    // All item/company label data (owner 2026-12-16).
+    // All item/company label data (owner 2026-12-16), mapped to
+    // free-form field elements; CLASS and ITEMS_GROUP stay distinct.
     private readonly Dictionary<string, CheckBox> _extraElements = new()
     {
-        ["CompanyName"] = new() { Content = "Company name" },
-        ["Phone"] = new() { Content = "Phone" },
-        ["Address"] = new() { Content = "Address" },
-        ["ItemCode"] = new() { Content = "Item code" },
-        ["Unit"] = new() { Content = "Unit" },
-        ["WholesalePrice"] = new() { Content = "Wholesale price" },
-        ["Class"] = new() { Content = "Class" },
-        ["Brand"] = new() { Content = "Brand" },
-        ["ExpiryDate"] = new() { Content = "Expiry date" },
-        ["ProductionDate"] = new() { Content = "Production date" },
-        ["PrintDate"] = new() { Content = "Print date" },
+        ["COMPANY_NAME"] = new(),
+        ["COMPANY_PHONE"] = new(),
+        ["COMPANY_ADDRESS"] = new(),
+        ["MATERIAL_CODE"] = new(),
+        ["UNIT"] = new(),
+        ["WHOLESALE_PRICE"] = new(),
+        ["CLASS"] = new(),
+        ["ITEMS_GROUP"] = new(),
+        ["BRAND"] = new(),
+        ["EXPIRY_DATE"] = new(),
+        ["PRODUCTION_DATE"] = new(),
+        ["PRINT_DATE"] = new(),
     };
-    private string _companyName = string.Empty;
-    private string _companyPhone = string.Empty;
-    private string _companyAddress = string.Empty;
-    private readonly TextBlock _prevExtra = new();
+    private static readonly Dictionary<string, string> ExtraCaptionKeys = new()
+    {
+        ["COMPANY_NAME"] = "BarcodeDesign.ShowCompanyName",
+        ["COMPANY_PHONE"] = "BarcodeDesign.ShowPhone",
+        ["COMPANY_ADDRESS"] = "BarcodeDesign.ShowAddress",
+        ["MATERIAL_CODE"] = "BarcodeDesign.ShowItemCode",
+        ["UNIT"] = "BarcodeDesign.ShowUnit",
+        ["WHOLESALE_PRICE"] = "BarcodeDesign.ShowWholesalePrice",
+        ["CLASS"] = "BarcodeDesign.ShowClass",
+        ["ITEMS_GROUP"] = "BarcodeDesign.Var.ItemsGroup",
+        ["BRAND"] = "BarcodeDesign.ShowBrand",
+        ["EXPIRY_DATE"] = "BarcodeDesign.ShowExpiryDate",
+        ["PRODUCTION_DATE"] = "BarcodeDesign.ShowProductionDate",
+        ["PRINT_DATE"] = "BarcodeDesign.ShowPrintDate",
+    };
     private readonly Button _btnNew = new();
+    private readonly Button _btnEdit = new();
+    private readonly Button _btnPreview = new();
+    private readonly Button _btnClose = new();
     private readonly Button _btnSave = new();
     private readonly Button _btnReset = new();
     private readonly Button _btnPrint = new();
@@ -89,16 +126,20 @@ public sealed class BcdDesWin : BaseWin
     private IReadOnlyList<LabelDesignListItem> _items = Array.Empty<LabelDesignListItem>();
     private int? _loadedDesignId;
     private Guid _companyId;
+    private string _companyName = string.Empty;
+    private string _companyAddress = string.Empty;
+    private string _companyPhone = string.Empty;
+    private string _companyCurrency = string.Empty;
+    private string _companyTaxNumber = string.Empty;
+    private string _companyEmail = string.Empty;
+    private string _companyWebsite = string.Empty;
 
     private readonly TextBox _txtName = new() { Width = VisuId.FieldWidthMedium, Text = "Sample Product" };
     private readonly TextBox _txtPrice = new() { Width = VisuId.FieldWidthTiny, Text = "25.00" };
     private readonly TextBox _txtCode = new() { Width = VisuId.FieldWidthMedium, Text = "6281001234567" };
 
-    private readonly Border _label = new();
-    private readonly TextBlock _prevName = new();
-    private readonly TextBlock _prevPrice = new();
-    private readonly StackPanel _prevBars = new();
-    private readonly TextBlock _prevCode = new();
+    private readonly LabelDesignSurface _surface = new();
+    private List<LabelDesignElement> _elements = new();
 
     private static string DesignFolder => AppPaths.Settings;
 
@@ -114,14 +155,17 @@ public sealed class BcdDesWin : BaseWin
 
     public BcdDesWin()
     {
-        Width = 880;
-        Height = 620;
-        MinWidth = 660;
-        MinHeight = 360;
+        Width = 1180;
+        Height = 720;
+        MinWidth = 900;
+        MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
         LoadDesign();
+        var initialDesign = DesignFromForm(requireName: false);
+        LabelDesignSurface.EnsureStarterElements(initialDesign);
+        _elements = initialDesign.Elements;
         UpdatePreview();
         Loaded += OnLoaded;
     }
@@ -141,11 +185,17 @@ public sealed class BcdDesWin : BaseWin
             if (rec != null)
             {
                 _companyId = rec.CompanyId;
-                _companyName = string.IsNullOrWhiteSpace(rec.Name) ? rec.NameEn : rec.Name;
+                var arabic = (App.CurrentLanguageCode ?? string.Empty).StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+                _companyName = arabic
+                    ? (string.IsNullOrWhiteSpace(rec.Name) ? rec.NameEn : rec.Name)
+                    : (string.IsNullOrWhiteSpace(rec.NameEn) ? rec.Name : rec.NameEn);
+                _companyAddress = string.Join(", ", new[] { rec.AddressLine1, rec.AddressLine2, rec.City, rec.Country }
+                    .Where(part => !string.IsNullOrWhiteSpace(part)));
                 _companyPhone = string.IsNullOrWhiteSpace(rec.Phone) ? rec.Mobile : rec.Phone;
-                _companyAddress = string.Join(" ", new[] { rec.AddressLine1, rec.AddressLine2, rec.City, rec.Country }
-                    .Where(x => !string.IsNullOrWhiteSpace(x)));
-                UpdatePreview();
+                _companyCurrency = rec.CurrencyCode;
+                _companyTaxNumber = rec.TaxNumber;
+                _companyEmail = rec.Email;
+                _companyWebsite = rec.Website;
             }
             await RefreshDesignsAsync();
         }
@@ -159,6 +209,11 @@ public sealed class BcdDesWin : BaseWin
     {
         Title = L("Inventory.DesignBarcode", "Design and print barcode");
         _btnNew.Content = T("Common.New");
+        _btnEdit.Content = T("Common.Edit");
+        _btnPreview.Content = T("Common.Preview");
+        _btnClose.Content = T("Common.Close");
+        foreach (var (key, box) in _extraElements)
+            box.Content = T(ExtraCaptionKeys[key]);
         _btnSave.Content = L("BarcodeDesign.SaveDesign", "Save design");
         PopulateRollSizes();
         _btnReset.Content = T("Common.Refresh");
@@ -171,8 +226,6 @@ public sealed class BcdDesWin : BaseWin
         _chkShowName.Content = T("BarcodeDesign.ShowName");
         _chkShowPrice.Content = T("BarcodeDesign.ShowPrice");
         _chkShowCode.Content = T("BarcodeDesign.ShowCode");
-        foreach (var (key, box) in _extraElements)
-            box.Content = T("BarcodeDesign.Show" + key);
     }
 
     private static string L(string key, string fallback)
@@ -197,17 +250,11 @@ public sealed class BcdDesWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(10) };
 
-        foreach (var combo in new[] { _cbFont, _cbFontSize, _cbTextColor, _cbBarColor, _cbBackground })
-            combo.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
-
-        // Action bar - docked at the BOTTOM (layout rule). It was previously added
-        // un-docked, which DockPanel treats as Dock.Left.
         var actionPanel = BuildToolbar();
         actionPanel.Margin = new Thickness(0);
         FlowAlign.End(actionPanel);
-        // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
         {
             Child = actionPanel,
@@ -219,42 +266,44 @@ public sealed class BcdDesWin : BaseWin
         DockPanel.SetDock(actionBar, Dock.Bottom);
         root.Children.Add(actionBar);
 
-        // Main split: settings (left) + preview (right).
         var split = new Grid();
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330) });
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
-        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(330), MinWidth = 300 });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
+        split.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 520 });
 
         var settingsCard = new Border
         {
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(12),
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(10),
             BorderThickness = new Thickness(1)
         };
         settingsCard.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
         settingsCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        settingsCard.Child = BuildSettings();
+        settingsCard.Child = new ScrollViewer
+        {
+            Content = BuildSettings(),
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
         Grid.SetColumn(settingsCard, 0);
         split.Children.Add(settingsCard);
 
-        var previewCard = new Border
+        var surfaceCard = new Border
         {
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(16),
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(8),
             BorderThickness = new Thickness(1)
         };
-        previewCard.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
-        previewCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-
-        var previewHost = new ScrollViewer
+        surfaceCard.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
+        surfaceCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        surfaceCard.Child = _surface;
+        _surface.DesignChanged += (_, _) =>
         {
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+            if (_surface.CurrentDesign is { } current)
+                _elements = current.Elements;
         };
-        previewHost.Content = BuildPreview();
-        previewCard.Child = previewHost;
-        Grid.SetColumn(previewCard, 2);
-        split.Children.Add(previewCard);
+        Grid.SetColumn(surfaceCard, 2);
+        split.Children.Add(surfaceCard);
 
         root.Children.Add(split);
         Content = root;
@@ -264,25 +313,39 @@ public sealed class BcdDesWin : BaseWin
     {
         var toolbar = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
 
+        // Six main buttons, all wired in this window (central theme
+        // supplies colors/state; no injected duplicates).
         StyleButton(_btnNew, T("Common.New"), "Common.New");
         _btnNew.Click += (_, _) => NewDesign();
         toolbar.Children.Add(_btnNew);
+
+        StyleButton(_btnEdit, T("Common.Edit"), "Common.Edit");
+        _btnEdit.Click += async (_, _) => await EditDesignAsync();
+        toolbar.Children.Add(_btnEdit);
+
+        StyleButton(_btnDeleteDesign, T("Common.Delete"), "Common.Delete");
+        _btnDeleteDesign.Click += async (_, _) => await DeleteDesignAsync();
+        toolbar.Children.Add(_btnDeleteDesign);
+
+        StyleButton(_btnPreview, T("Common.Preview"), "Common.Preview");
+        _btnPreview.Click += (_, _) => PreviewDesignedLabel();
+        toolbar.Children.Add(_btnPreview);
 
         StyleButton(_btnSave, L("BarcodeDesign.SaveDesign", "Save design"), "BarcodeDesign.SaveDesign");
         _btnSave.Click += async (_, _) => await SaveAllAsync();
         toolbar.Children.Add(_btnSave);
 
-        StyleButton(_btnReset, T("Common.Refresh"), "Common.Refresh");
-        _btnReset.Click += (_, _) => { ResetDesign(); UpdatePreview(); };
-        toolbar.Children.Add(_btnReset);
+        StyleButton(_btnClose, T("Common.Close"), "Common.Close");
+        _btnClose.Click += (_, _) => Close();
+        toolbar.Children.Add(_btnClose);
 
         StyleButton(_btnPrint, T("Common.Print"), "Common.Print");
         _btnPrint.Click += (_, _) => PrintDesignedLabel();
         toolbar.Children.Add(_btnPrint);
 
-        StyleButton(_btnDeleteDesign, T("Common.Delete"), "Common.Delete");
-        _btnDeleteDesign.Click += async (_, _) => await DeleteDesignAsync();
-        toolbar.Children.Add(_btnDeleteDesign);
+        StyleButton(_btnReset, T("Common.Refresh"), "Common.Refresh");
+        _btnReset.Click += (_, _) => { ResetDesign(); UpdatePreview(); };
+        toolbar.Children.Add(_btnReset);
 
         StyleButton(_btnDefaultDesign, T("BarcodeDesign.SetDefault"), "BarcodeDesign.SetDefault");
         _btnDefaultDesign.Click += async (_, _) => await SetDefaultDesignAsync();
@@ -307,7 +370,7 @@ public sealed class BcdDesWin : BaseWin
         // millimetres. Presets cover the common adhesive rolls;
         // the two fields beside it accept any custom size in mm.
         var rollSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        rollSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.RollSize", "Roll size (mm):")));
+        rollSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.StockPreset", "Label stock:")));
         _cbRollSize.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
         PopulateRollSizes();
         _cbRollSize.SelectionChanged += (_, _) =>
@@ -315,7 +378,7 @@ public sealed class BcdDesWin : BaseWin
             if (_syncingRollSize || _cbRollSize.SelectedItem is not RollSizeEntry entry
                 || entry.WidthMm is null || entry.HeightMm is null)
                 return;
-            SetRollSize(entry.WidthMm.Value, entry.HeightMm.Value, updatePreset: false);
+            ApplyStockPreset(entry);
         };
         rollSizeRow.Children.Add(_cbRollSize);
         panel.Children.Add(rollSizeRow);
@@ -355,8 +418,8 @@ public sealed class BcdDesWin : BaseWin
         var symbologyRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
         symbologyRow.Children.Add(MakeLabel(L("BarcodeDesign.Symbology", "Symbology:")));
         _cbSymbology.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
-        _cbSymbology.Items.Add("Code 128");
-        _cbSymbology.Items.Add("Code 39");
+        _cbSymbology.Items.Add("Code 128 · ISO/IEC 15417");
+        _cbSymbology.Items.Add("Code 39 · ISO/IEC 16388");
         _cbSymbology.SelectedIndex = 0;
         _cbSymbology.SelectionChanged += (_, _) => UpdatePreview();
         symbologyRow.Children.Add(_cbSymbology);
@@ -381,18 +444,50 @@ public sealed class BcdDesWin : BaseWin
         rollRow.Children.Add(_chkCutAfterLabel);
         panel.Children.Add(rollRow);
 
+        var marginRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
+        marginRow.Children.Add(MakeLabel(L("BarcodeDesign.PageMargins", "Sheet margins (mm):")));
+        foreach (var field in new[] { _txtMarginLeftMm, _txtMarginTopMm, _txtMarginRightMm, _txtMarginBottomMm })
+        {
+            field.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+            marginRow.Children.Add(field);
+        }
+        marginRow.Children.Add(MakeLabel(L("BarcodeDesign.MarginOrder", "Left / Top / Right / Bottom")));
+        panel.Children.Add(marginRow);
+
         // Barcode size (module width + bar height).
         var barcodeSizeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarSize", "Barcode size:")));
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarSize", "Barcode dimensions:")));
+        foreach (var unit in new[] { "MM", "IN", "MIL" }) _cbBarcodeUnit.Items.Add(unit);
+        _cbBarcodeUnit.SelectedItem = "MM";
+        _cbBarcodeUnit.SelectionChanged += (_, _) =>
+        {
+            var next = _cbBarcodeUnit.SelectedItem as string ?? "MM";
+            if (next == _barcodeUnit) return;
+            var moduleMm = BarcodeMeasurement.ToMillimetres(ParseOr(_txtModuleWidth.Text, 0.53), _barcodeUnit);
+            var heightMm = BarcodeMeasurement.ToMillimetres(ParseOr(_txtBarHeight.Text, 11.64), _barcodeUnit);
+            var quietMm = BarcodeMeasurement.ToMillimetres(ParseOr(_txtQuietZone.Text, 2), _barcodeUnit);
+            _barcodeUnit = next;
+            _txtModuleWidth.Text = BarcodeMeasurement.Format(moduleMm, next);
+            _txtBarHeight.Text = BarcodeMeasurement.Format(heightMm, next);
+            _txtQuietZone.Text = BarcodeMeasurement.Format(quietMm, next);
+            UpdatePreview();
+        };
+        barcodeSizeRow.Children.Add(_cbBarcodeUnit);
         _txtModuleWidth.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtModuleWidth.TextChanged += (_, _) => UpdatePreview();
-        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarWidth", "width")));
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarWidth", "X-dimension:")));
         barcodeSizeRow.Children.Add(_txtModuleWidth);
         _txtBarHeight.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         _txtBarHeight.TextChanged += (_, _) => UpdatePreview();
-        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarHeight", "height")));
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.BarHeight", "Bar height:")));
         barcodeSizeRow.Children.Add(_txtBarHeight);
+        _txtQuietZone.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+        barcodeSizeRow.Children.Add(MakeLabel(L("BarcodeDesign.QuietZone", "Quiet zone:")));
+        barcodeSizeRow.Children.Add(_txtQuietZone);
+        _txtQuietZone.TextChanged += (_, _) => UpdatePreview();
         panel.Children.Add(barcodeSizeRow);
+        panel.Children.Add(MakeLabel(L("BarcodeDesign.MeasurementHint",
+            "X-dimension = narrowest bar/space · 1 mil = 0.0254 mm · quiet zone is kept clear around the symbol.")));
 
         // Font family + size + bold.
         var fontRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
@@ -406,7 +501,7 @@ public sealed class BcdDesWin : BaseWin
         foreach (var size in new[] { "10", "12", "13", "14", "16", "18", "22" })
             _cbFontSize.Items.Add(size);
         _cbFontSize.SelectedItem = "13";
-        fontRow.Children.Add(MakeLabel(L("BarcodeDesign.FontSize", "Size:")));
+        fontRow.Children.Add(MakeLabel(L("BarcodeDesign.FontSize", "Font size (pt):")));
         fontRow.Children.Add(_cbFontSize);
         _chkBold.Margin = new Thickness(8, 0, 0, 0);
         fontRow.Children.Add(_chkBold);
@@ -445,8 +540,6 @@ public sealed class BcdDesWin : BaseWin
         foreach (var extra in _extraElements.Values)
         {
             extra.Margin = new Thickness(10, 0, 0, 0);
-            extra.Checked += (_, _) => UpdatePreview();
-            extra.Unchecked += (_, _) => UpdatePreview();
             elementRow.Children.Add(extra);
         }
         panel.Children.Add(elementRow);
@@ -483,8 +576,25 @@ public sealed class BcdDesWin : BaseWin
         panel.Children.Add(codeRow);
 
         // Live updates from all styling controls.
-        _txtWidth.TextChanged += (_, _) => { SyncRollPreset(); UpdatePreview(); };
-        _txtHeight.TextChanged += (_, _) => { SyncRollPreset(); UpdatePreview(); };
+        _txtWidth.TextChanged += (_, _) => CustomLabelSizeChanged();
+        _txtHeight.TextChanged += (_, _) => CustomLabelSizeChanged();
+        _txtGapMm.TextChanged += (_, _) =>
+        {
+            if (!_syncingRollSize && !_loadingDesign)
+            {
+                var gap = ParseNonNegative(_txtGapMm.Text, 0);
+                _loadedPitchXmm = ParseOr(_txtWidth.Text, 38) + gap;
+                _loadedPitchYmm = ParseOr(_txtHeight.Text, 50) + gap;
+            }
+            UpdatePreview();
+        };
+        _txtRollColumns.TextChanged += (_, _) => UpdatePreview();
+        _txtMarginLeftMm.TextChanged += (_, _) => UpdatePreview();
+        _txtMarginTopMm.TextChanged += (_, _) => UpdatePreview();
+        _txtMarginRightMm.TextChanged += (_, _) => UpdatePreview();
+        _txtMarginBottomMm.TextChanged += (_, _) => UpdatePreview();
+        _chkCutAfterLabel.Checked += (_, _) => UpdatePreview();
+        _chkCutAfterLabel.Unchecked += (_, _) => UpdatePreview();
         _cbFont.SelectionChanged += (_, _) => UpdatePreview();
         _cbFontSize.SelectionChanged += (_, _) => UpdatePreview();
         _chkBold.Checked += (_, _) => UpdatePreview();
@@ -492,146 +602,75 @@ public sealed class BcdDesWin : BaseWin
         _cbTextColor.SelectionChanged += (_, _) => UpdatePreview();
         _cbBarColor.SelectionChanged += (_, _) => UpdatePreview();
         _cbBackground.SelectionChanged += (_, _) => UpdatePreview();
-        _chkShowName.Checked += (_, _) => UpdatePreview();
-        _chkShowName.Unchecked += (_, _) => UpdatePreview();
-        _chkShowPrice.Checked += (_, _) => UpdatePreview();
-        _chkShowPrice.Unchecked += (_, _) => UpdatePreview();
-        _chkShowCode.Checked += (_, _) => UpdatePreview();
-        _chkShowCode.Unchecked += (_, _) => UpdatePreview();
+        _chkShowName.Checked += (_, _) => SetFieldVisibility("MATERIAL_NAME", true);
+        _chkShowName.Unchecked += (_, _) => SetFieldVisibility("MATERIAL_NAME", false);
+        _chkShowPrice.Checked += (_, _) => SetFieldVisibility("SALE_PRICE", true);
+        _chkShowPrice.Unchecked += (_, _) => SetFieldVisibility("SALE_PRICE", false);
+        _chkShowCode.Checked += (_, _) => SetFieldVisibility("BARCODE", true);
+        _chkShowCode.Unchecked += (_, _) => SetFieldVisibility("BARCODE", false);
+        foreach (var (key, box) in _extraElements)
+        {
+            var fieldKey = key;
+            box.Checked += (_, _) => SetFieldVisibility(fieldKey, true);
+            box.Unchecked += (_, _) => SetFieldVisibility(fieldKey, false);
+        }
 
         return panel;
     }
 
-    private StackPanel BuildPreview()
+    // ------------------------------------------------------------------
+    // Live preview on the free-form surface (real barcode rendering)
+    // ------------------------------------------------------------------
+
+    private void SetFieldVisibility(string fieldKey, bool visible)
     {
-        var host = new StackPanel
+        var matches = _elements
+            .Where(e => e.Kind == "FIELD" && e.FieldKey == fieldKey).ToList();
+        if (matches.Count == 0 && visible)
         {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        var caption = new TextBlock
-        {
-            Text = T("BarcodeTool.Preview"),
-            FontWeight = FontWeights.SemiBold,
-            Margin = new Thickness(0, 0, 0, 12),
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
-        caption.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
-        host.Children.Add(caption);
-
-        _label.BorderThickness = new Thickness(1.5);
-        _label.CornerRadius = new CornerRadius(5);
-        _label.Padding = new Thickness(10);
-
-        var content = new StackPanel
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        _prevName.HorizontalAlignment = HorizontalAlignment.Center;
-        _prevName.Margin = new Thickness(0, 0, 0, 4);
-        content.Children.Add(_prevName);
-
-        _prevPrice.HorizontalAlignment = HorizontalAlignment.Center;
-        _prevPrice.Margin = new Thickness(0, 0, 0, 6);
-        content.Children.Add(_prevPrice);
-
-        _prevBars.Orientation = Orientation.Horizontal;
-        _prevBars.HorizontalAlignment = HorizontalAlignment.Center;
-        _prevBars.Margin = new Thickness(0, 0, 0, 4);
-        content.Children.Add(_prevBars);
-
-        _prevCode.FontFamily = ShouTech.App.Services.VisuId.ResolveFontFamily("MonospaceFontFamily", "Consolas");
-        _prevCode.HorizontalAlignment = HorizontalAlignment.Center;
-        content.Children.Add(_prevCode);
-        _prevExtra.HorizontalAlignment = HorizontalAlignment.Center;
-        _prevExtra.TextAlignment = TextAlignment.Center;
-        content.Children.Add(_prevExtra);
-
-        _label.Child = content;
-        host.Children.Add(_label);
-        return host;
+            var widthMm = ParseOr(_txtWidth.Text, 38);
+            var heightMm = ParseOr(_txtHeight.Text, 50);
+            _elements.Add(new LabelDesignElement
+            {
+                Kind = "FIELD", FieldKey = fieldKey, Xmm = 2,
+                Ymm = Math.Max(0, heightMm - 6),
+                WidthMm = Math.Max(12, widthMm - 4), HeightMm = 5, FontSize = 9
+            });
+        }
+        foreach (var element in matches)
+            element.Visible = visible;
+        UpdatePreview();
     }
 
-    // ------------------------------------------------------------------
-    // Live preview (real Code-128 rendering)
-    // ------------------------------------------------------------------
+    private bool Extra(string fieldKey)
+        => _extraElements.TryGetValue(fieldKey, out var box) && box.IsChecked == true;
+
+    private Dictionary<string, string> SampleValues() => new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["MATERIAL_NAME"] = _txtName.Text,
+        ["MATERIAL_CODE"] = "MAT-0001",
+        ["BARCODE"] = _txtCode.Text,
+        ["SALE_PRICE"] = _txtPrice.Text,
+        ["COMPANY_NAME"] = _companyName,
+        ["COMPANY_ADDRESS"] = _companyAddress,
+        ["COMPANY_PHONE"] = _companyPhone,
+        ["CURRENCY"] = _companyCurrency,
+        ["COMPANY_TAX_NUMBER"] = _companyTaxNumber,
+        ["COMPANY_EMAIL"] = _companyEmail,
+        ["COMPANY_WEBSITE"] = _companyWebsite
+    };
 
     private void UpdatePreview()
     {
-        // Label geometry: millimetres on the roll, converted to
-        // WPF units only for rendering.
-        var widthMm = ParseOr(_txtWidth.Text, 38);
-        var heightMm = ParseOr(_txtHeight.Text, 50);
-        _label.Width = PageSetup.MmToDip(Math.Clamp(widthMm, 10, 200));
-        _label.Height = PageSetup.MmToDip(Math.Clamp(heightMm, 10, 300));
-        _label.Background = BarcodeLabelPrinter.ResolveBrush(_cbBackground.SelectedItem as string, Brushes.White);
-        _label.SetResourceReference(Border.BorderBrushProperty, "BorderStrongBrush");
-
-        // Font styling.
-        var family = new FontFamily((_cbFont.SelectedItem as string) ?? "Segoe UI");
-        _ = double.TryParse(_cbFontSize.SelectedItem as string, out var size);
-        if (size <= 0) size = 13;
-
-        var textColor = BarcodeLabelPrinter.ResolveBrush(_cbTextColor.SelectedItem as string, Brushes.Black);
-        var barColor = BarcodeLabelPrinter.ResolveBrush(_cbBarColor.SelectedItem as string, Brushes.Black);
-
-        _prevName.Text = _chkShowName.IsChecked == true ? _txtName.Text : string.Empty;
-        _prevName.FontFamily = family;
-        _prevName.FontSize = size;
-        _prevName.FontWeight = _chkBold.IsChecked == true ? FontWeights.Bold : FontWeights.Normal;
-        _prevName.Foreground = textColor;
-
-        _prevPrice.Text = _chkShowPrice.IsChecked == true ? _txtPrice.Text : string.Empty;
-        _prevPrice.FontFamily = family;
-        _prevPrice.FontSize = size + 1;
-        _prevPrice.FontWeight = FontWeights.Bold;
-        _prevPrice.Foreground = textColor;
-
-        _prevCode.Text = _chkShowCode.IsChecked == true ? _txtCode.Text : string.Empty;
-        _prevExtra.Text = string.Join("\n", ExtraSampleLines());
-        _prevExtra.FontFamily = family;
-        _prevExtra.FontSize = Math.Max(8, size - 2);
-        _prevExtra.Foreground = textColor;
-        _prevCode.FontSize = Math.Max(9, size - 2);
-        _prevCode.Foreground = textColor;
-
-        // Real bars in the chosen symbology with the chosen colors.
-        _prevBars.Children.Clear();
-        var code = _txtCode.Text;
-        if (string.IsNullOrWhiteSpace(code)) code = "12345678";
-
-        _ = double.TryParse(_txtModuleWidth.Text, out var moduleWidth);
-        if (moduleWidth <= 0) moduleWidth = 2;
-        moduleWidth = Math.Min(moduleWidth, 4);
-
-        _ = double.TryParse(_txtBarHeight.Text, out var barHeight);
-        if (barHeight <= 0) barHeight = 44;
-
         try
         {
-            _prevBars.Children.Add(new Viewbox
-            {
-                Width = Math.Max(20, _label.Width - 20),
-                MaxHeight = Math.Max(20, _label.Height - 62),
-                Stretch = Stretch.Uniform,
-                Child = BarcodeLabelPrinter.BuildBarcode(
-                    CurrentSymbology,
-                    code,
-                    moduleWidth,
-                    barHeight,
-                    quietZone: 4,
-                    barBrush: barColor,
-                    backgroundBrush: Brushes.Transparent)
-            });
+            var design = DesignFromForm(requireName: false);
+            design.Elements = _elements;
+            _surface.SetDesign(design, SampleValues());
         }
-        catch (ArgumentException)
+        catch (Exception ex)
         {
-            // The sample value cannot be encoded in the chosen
-            // symbology (e.g. Code 39 charset) — the preview simply
-            // shows no bars while typing; printing surfaces the error.
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdDesWin.UpdatePreview");
         }
     }
 
@@ -639,148 +678,108 @@ public sealed class BcdDesWin : BaseWin
     // Printing the designed label
     // ------------------------------------------------------------------
 
-
-    private bool Extra(string key) => _extraElements.TryGetValue(key, out var box) && box.IsChecked == true;
-
-    private IEnumerable<string> ExtraSampleLines()
+    /// <summary>Edit: load the selected saved design into the
+    /// surface for editing (or focus the name for a new one).</summary>
+    private async Task EditDesignAsync()
     {
-        if (Extra("CompanyName") && _companyName.Length > 0) yield return _companyName;
-        if (Extra("Phone") && _companyPhone.Length > 0) yield return _companyPhone;
-        if (Extra("Address") && _companyAddress.Length > 0) yield return _companyAddress;
-        if (Extra("ItemCode")) yield return _txtCode.Text;
-        if (Extra("Unit")) yield return "pcs";
-        if (Extra("WholesalePrice")) yield return _txtPrice.Text;
-        if (Extra("Class")) yield return T("Reports.Col.Class");
-        if (Extra("Brand")) yield return T("MatCard.Brand");
-        if (Extra("ExpiryDate")) yield return DateTime.Today.AddYears(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        if (Extra("ProductionDate")) yield return DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        if (Extra("PrintDate")) yield return DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (_cbDesigns.SelectedItem is DesignEntry)
+            await LoadSelectedAsync();
+        _txtDesignName.Focus();
+        _txtDesignName.SelectAll();
+    }
+
+    /// <summary>Preview: the exact label visual the printer
+    /// receives, at its physical millimetre size.</summary>
+    private void PreviewDesignedLabel()
+    {
+        try
+        {
+            var design = DesignFromForm(requireName: false);
+            design.Elements = _elements;
+            var visual = LabelDesignRenderer.BuildVisual(design, SampleValues());
+            var host = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = new Border
+                {
+                    Child = visual,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(24),
+                    BorderThickness = new Thickness(1)
+                }
+            };
+            ((Border)host.Content).SetResourceReference(
+                Border.BorderBrushProperty, "BorderStrongBrush");
+            var preview = new BcdLabelPreviewWin(host, PrintDesignedLabel) { Owner = this };
+            preview.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdDesWin.PreviewDesignedLabel");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private sealed class BcdLabelPreviewWin : BaseWin
+    {
+        protected override bool PersistGeometry => false;
+        public override string HelpTopicKey => "BcdDesWin";
+        protected override void ApplyLocalizedText() => Title = T("Common.Preview");
+
+        public BcdLabelPreviewWin(FrameworkElement page, Action print)
+        {
+            Width = 640;
+            Height = 560;
+            MinWidth = 420;
+            MinHeight = 360;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Title = T("Common.Preview");
+
+            var root = new DockPanel { Margin = new Thickness(12) };
+            var bar = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            FlowAlign.End(bar);
+            var printButton = new Button
+            {
+                Content = T("Common.Print"), Tag = "Common.Print",
+                MinWidth = VisuId.ButtonMinWidth, Margin = new Thickness(0, 0, 8, 0)
+            };
+            printButton.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            printButton.Click += (_, _) => print();
+            bar.Children.Add(printButton);
+            var closeButton = new Button
+            {
+                Content = T("Common.Close"), Tag = "Common.Close",
+                MinWidth = VisuId.ButtonMinWidth
+            };
+            closeButton.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            closeButton.Click += (_, _) => Close();
+            bar.Children.Add(closeButton);
+            DockPanel.SetDock(bar, Dock.Bottom);
+            root.Children.Add(bar);
+            root.Children.Add(page);
+            Content = root;
+        }
     }
 
     private void PrintDesignedLabel()
     {
-        var dialog = new PrintDialog();
-        if (dialog.ShowDialog() != true)
-            return;
-
         try
         {
-            var page = BuildStyledLabel(includeMargins: true);
-            dialog.PrintVisual(page, Title);
+            var design = DesignFromForm(requireName: false);
+            design.Elements = _elements;
+            var dialog = new PrintDialog();
+            if (dialog.ShowDialog() != true)
+                return;
+
+            dialog.PrintVisual(LabelDesignRenderer.BuildVisual(design, SampleValues()), Title);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdDesWin.PrintDesignedLabel");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
-    }
-
-    /// <summary>Builds a printable visual of the label using the current design.</summary>
-    private System.Windows.Controls.StackPanel BuildStyledLabel(bool includeMargins)
-    {
-        var page = new StackPanel
-        {
-            Background = Brushes.White,
-            Margin = includeMargins ? new Thickness(0) : default
-        };
-
-        var label = new Border
-        {
-            Background = BarcodeLabelPrinter.ResolveBrush(_cbBackground.SelectedItem as string, Brushes.White),
-            BorderThickness = new Thickness(1.5),
-            CornerRadius = new CornerRadius(5),
-            Padding = new Thickness(10),
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
-        label.SetResourceReference(Border.BorderBrushProperty, "BorderStrongBrush");
-
-        label.Width = PageSetup.MmToDip(Math.Clamp(ParseOr(_txtWidth.Text, 38), 10, 200));
-        label.Height = PageSetup.MmToDip(Math.Clamp(ParseOr(_txtHeight.Text, 50), 10, 300));
-        label.ClipToBounds = true;
-
-        var content = new StackPanel
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        var family = new FontFamily((_cbFont.SelectedItem as string) ?? "Segoe UI");
-        _ = double.TryParse(_cbFontSize.SelectedItem as string, out var size);
-        if (size <= 0) size = 13;
-        var textColor = BarcodeLabelPrinter.ResolveBrush(_cbTextColor.SelectedItem as string, Brushes.Black);
-        var barColor = BarcodeLabelPrinter.ResolveBrush(_cbBarColor.SelectedItem as string, Brushes.Black);
-
-        if (_chkShowName.IsChecked == true && !string.IsNullOrWhiteSpace(_txtName.Text))
-        {
-            content.Children.Add(new TextBlock
-            {
-                Text = _txtName.Text,
-                FontFamily = family,
-                FontSize = size,
-                FontWeight = _chkBold.IsChecked == true ? FontWeights.Bold : FontWeights.Normal,
-                Foreground = textColor,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 4)
-            });
-        }
-
-        if (_chkShowPrice.IsChecked == true && !string.IsNullOrWhiteSpace(_txtPrice.Text))
-        {
-            content.Children.Add(new TextBlock
-            {
-                Text = _txtPrice.Text,
-                FontFamily = family,
-                FontSize = size + 1,
-                FontWeight = FontWeights.Bold,
-                Foreground = textColor,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 6)
-            });
-        }
-
-        _ = double.TryParse(_txtModuleWidth.Text, out var moduleWidth);
-        if (moduleWidth <= 0) moduleWidth = 2;
-        _ = double.TryParse(_txtBarHeight.Text, out var barHeight);
-        if (barHeight <= 0) barHeight = 56;
-
-        content.Children.Add(new Viewbox
-        {
-            Width = Math.Max(20, label.Width - 20),
-            MaxHeight = Math.Max(20, label.Height - 62),
-            Stretch = Stretch.Uniform,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Child = BarcodeLabelPrinter.BuildBarcode(
-                CurrentSymbology,
-                _txtCode.Text,
-                Math.Min(moduleWidth, 4),
-                barHeight,
-                quietZone: 8,
-                barBrush: barColor)
-        });
-
-        if (_chkShowCode.IsChecked == true && !string.IsNullOrWhiteSpace(_txtCode.Text))
-        {
-            content.Children.Add(new TextBlock
-            {
-                Text = _txtCode.Text,
-                FontFamily = ShouTech.App.Services.VisuId.ResolveFontFamily("MonospaceFontFamily", "Consolas"),
-                FontSize = Math.Max(9, size - 2),
-                Foreground = textColor,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 3, 0, 0)
-            });
-        }
-
-        foreach (var line in ExtraSampleLines())
-            content.Children.Add(new TextBlock
-            {
-                Text = line, FontFamily = family, FontSize = Math.Max(8, size - 2),
-                Foreground = textColor, HorizontalAlignment = HorizontalAlignment.Center
-            });
-        label.Child = content;
-        page.Children.Add(label);
-
-        return page;
     }
 
     // ------------------------------------------------------------------
@@ -793,14 +792,23 @@ public sealed class BcdDesWin : BaseWin
     private void SaveDesign()
     {
         Directory.CreateDirectory(DesignFolder);
-        File.WriteAllLines(DesignFile, new[]
+        // Encrypted at rest (application-bound, barcode type);
+        // legacy plain working files still load below.
+        File.WriteAllText(DesignFile, DesignFileSvc.ProtectPayload(
+            string.Join("\n", new[]
         {
             "widthMm=" + _txtWidth.Text,
             "heightMm=" + _txtHeight.Text,
             "width=" + PageSetup.MmToDip(ParseOr(_txtWidth.Text, 38)).ToString(CultureInfo.InvariantCulture),
             "height=" + PageSetup.MmToDip(ParseOr(_txtHeight.Text, 50)).ToString(CultureInfo.InvariantCulture),
-            "moduleWidth=" + _txtModuleWidth.Text,
-            "barHeight=" + _txtBarHeight.Text,
+            "barcodeUnit=" + _barcodeUnit,
+            "moduleWidthMm=" + BarcodeMeasurement.ToMillimetres(ParseOr(_txtModuleWidth.Text, 0.53), _barcodeUnit).ToString(CultureInfo.InvariantCulture),
+            "barHeightMm=" + BarcodeMeasurement.ToMillimetres(ParseOr(_txtBarHeight.Text, 11.64), _barcodeUnit).ToString(CultureInfo.InvariantCulture),
+            "quietZoneMm=" + BarcodeMeasurement.ToMillimetres(ParseOr(_txtQuietZone.Text, 2), _barcodeUnit).ToString(CultureInfo.InvariantCulture),
+            "stockKind=" + _loadedStockKind,
+            "sheetRows=" + _loadedSheetRows,
+            "pitchXmm=" + _loadedPitchXmm.ToString(CultureInfo.InvariantCulture),
+            "pitchYmm=" + _loadedPitchYmm.ToString(CultureInfo.InvariantCulture),
             "symbology=" + CurrentSymbology,
             "font=" + (_cbFont.SelectedItem ?? string.Empty),
             "fontSize=" + (_cbFontSize.SelectedItem ?? string.Empty),
@@ -811,13 +819,30 @@ public sealed class BcdDesWin : BaseWin
             "showName=" + (_chkShowName.IsChecked == true),
             "showPrice=" + (_chkShowPrice.IsChecked == true),
             "showCode=" + (_chkShowCode.IsChecked == true),
+            "showCompanyName=" + Extra("COMPANY_NAME"),
+            "showPhone=" + Extra("COMPANY_PHONE"),
+            "showAddress=" + Extra("COMPANY_ADDRESS"),
+            "showItemCode=" + Extra("MATERIAL_CODE"),
+            "showUnit=" + Extra("UNIT"),
+            "showWholesalePrice=" + Extra("WHOLESALE_PRICE"),
+            "showClass=" + Extra("CLASS"),
+            "showItemsGroup=" + Extra("ITEMS_GROUP"),
+            "showBrand=" + Extra("BRAND"),
+            "showExpiryDate=" + Extra("EXPIRY_DATE"),
+            "showProductionDate=" + Extra("PRODUCTION_DATE"),
+            "showPrintDate=" + Extra("PRINT_DATE"),
             "rollColumns=" + _txtRollColumns.Text,
             "gapMm=" + _txtGapMm.Text,
+            "pageMarginLeftMm=" + _txtMarginLeftMm.Text,
+            "pageMarginTopMm=" + _txtMarginTopMm.Text,
+            "pageMarginRightMm=" + _txtMarginRightMm.Text,
+            "pageMarginBottomMm=" + _txtMarginBottomMm.Text,
             "cutAfterLabel=" + (_chkCutAfterLabel.IsChecked == true),
             "sampleName=" + _txtName.Text,
             "samplePrice=" + _txtPrice.Text,
-            "sampleCode=" + _txtCode.Text
-        });
+            "sampleCode=" + _txtCode.Text,
+            "elementsBase64=" + Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(_elements)))
+        }), PrnTgts.BarcodeLabel.Key));
     }
 
     private void LoadDesign()
@@ -830,7 +855,14 @@ public sealed class BcdDesWin : BaseWin
 
             var sawWidthMm = false;
             var sawHeightMm = false;
-            foreach (var line in File.ReadAllLines(designPath))
+            var sawModuleWidthMm = false;
+            var sawBarHeightMm = false;
+            _loadingDesign = true;
+            var storedText = DesignFileSvc.UnprotectPayload(
+                File.ReadAllText(designPath), PrnTgts.BarcodeLabel.Key);
+            if (storedText is null)
+                return;
+            foreach (var line in storedText.Split('\n'))
             {
                 var parts = line.Split('=', 2);
                 if (parts.Length != 2)
@@ -851,8 +883,23 @@ public sealed class BcdDesWin : BaseWin
                     case "height" when !sawHeightMm:
                         _txtHeight.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 189)));
                         break;
-                    case "moduleWidth": _txtModuleWidth.Text = value; break;
-                    case "barHeight": _txtBarHeight.Text = value; break;
+                    case "barcodeUnit":
+                        _barcodeUnit = value.ToUpperInvariant() is "IN" or "MIL" ? value.ToUpperInvariant() : "MM";
+                        _cbBarcodeUnit.SelectedItem = _barcodeUnit;
+                        break;
+                    case "moduleWidthMm": sawModuleWidthMm = true; _txtModuleWidth.Text = value; break;
+                    case "barHeightMm": sawBarHeightMm = true; _txtBarHeight.Text = value; break;
+                    case "quietZoneMm": _txtQuietZone.Text = value; break;
+                    case "stockKind": _loadedStockKind = value; break;
+                    case "sheetRows": _loadedSheetRows = Math.Clamp((int)ParseOr(value, 1), 1, 30); break;
+                    case "pitchXmm": _loadedPitchXmm = ParseOr(value, 0); break;
+                    case "pitchYmm": _loadedPitchYmm = ParseOr(value, 0); break;
+                    case "moduleWidth" when !sawModuleWidthMm:
+                        _txtModuleWidth.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 2)));
+                        break;
+                    case "barHeight" when !sawBarHeightMm:
+                        _txtBarHeight.Text = FormatMm(PageSetup.DipToMm(ParseOr(value, 44)));
+                        break;
                     case "symbology": _cbSymbology.SelectedIndex = value == LabelDesign.SymbologyCode39 ? 1 : 0; break;
                     case "font": SelectItem(_cbFont, value); break;
                     case "fontSize": SelectItem(_cbFontSize, value); break;
@@ -863,18 +910,47 @@ public sealed class BcdDesWin : BaseWin
                     case "showName": _chkShowName.IsChecked = value == "True"; break;
                     case "showPrice": _chkShowPrice.IsChecked = value == "True"; break;
                     case "showCode": _chkShowCode.IsChecked = value == "True"; break;
+                    case "showCompanyName": _extraElements["COMPANY_NAME"].IsChecked = value == "True"; break;
+                    case "showPhone": _extraElements["COMPANY_PHONE"].IsChecked = value == "True"; break;
+                    case "showAddress": _extraElements["COMPANY_ADDRESS"].IsChecked = value == "True"; break;
+                    case "showItemCode": _extraElements["MATERIAL_CODE"].IsChecked = value == "True"; break;
+                    case "showUnit": _extraElements["UNIT"].IsChecked = value == "True"; break;
+                    case "showWholesalePrice": _extraElements["WHOLESALE_PRICE"].IsChecked = value == "True"; break;
+                    case "showClass": _extraElements["CLASS"].IsChecked = value == "True"; break;
+                    case "showItemsGroup": _extraElements["ITEMS_GROUP"].IsChecked = value == "True"; break;
+                    case "showBrand": _extraElements["BRAND"].IsChecked = value == "True"; break;
+                    case "showExpiryDate": _extraElements["EXPIRY_DATE"].IsChecked = value == "True"; break;
+                    case "showProductionDate": _extraElements["PRODUCTION_DATE"].IsChecked = value == "True"; break;
+                    case "showPrintDate": _extraElements["PRINT_DATE"].IsChecked = value == "True"; break;
                     case "rollColumns": _txtRollColumns.Text = value; break;
                     case "gapMm": _txtGapMm.Text = value; break;
+                    case "pageMarginLeftMm": _txtMarginLeftMm.Text = value; break;
+                    case "pageMarginTopMm": _txtMarginTopMm.Text = value; break;
+                    case "pageMarginRightMm": _txtMarginRightMm.Text = value; break;
+                    case "pageMarginBottomMm": _txtMarginBottomMm.Text = value; break;
                     case "cutAfterLabel": _chkCutAfterLabel.IsChecked = value == "True"; break;
                     case "sampleName": _txtName.Text = value; break;
                     case "samplePrice": _txtPrice.Text = value; break;
                     case "sampleCode": _txtCode.Text = value; break;
+                    case "elementsBase64":
+                        try { _elements = JsonSerializer.Deserialize<List<LabelDesignElement>>(Encoding.UTF8.GetString(Convert.FromBase64String(value))) ?? new List<LabelDesignElement>(); }
+                        catch (Exception exElements)
+                        {
+                            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exElements, "BcdDesWin.LoadDesign.Elements");
+                            _elements = new List<LabelDesignElement>();
+                        }
+                        break;
                 }
             }
+            _loadingDesign = false;
+            _txtModuleWidth.Text = BarcodeMeasurement.Format(ParseOr(_txtModuleWidth.Text, 0.53), _barcodeUnit);
+            _txtBarHeight.Text = BarcodeMeasurement.Format(ParseOr(_txtBarHeight.Text, 11.64), _barcodeUnit);
+            _txtQuietZone.Text = BarcodeMeasurement.Format(ParseOr(_txtQuietZone.Text, 2), _barcodeUnit);
             SyncRollPreset();
         }
         catch (Exception exL637)
         {
+            _loadingDesign = false;
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL637, "BcdDesWin.LoadDesign");
             // A corrupt design file must never crash the window.
         }
@@ -899,10 +975,10 @@ public sealed class BcdDesWin : BaseWin
         public override string ToString() => Display;
     }
 
-    private LabelDesign DesignFromForm()
+    private LabelDesign DesignFromForm(bool requireName = true)
     {
         var name = _txtDesignName.Text.Trim();
-        if (string.IsNullOrWhiteSpace(name))
+        if (requireName && string.IsNullOrWhiteSpace(name))
             throw new InvalidOperationException(T("BarcodeDesign.NameRequired"));
         var widthMm = ParseOr(_txtWidth.Text, 0);
         var heightMm = ParseOr(_txtHeight.Text, 0);
@@ -916,8 +992,10 @@ public sealed class BcdDesWin : BaseWin
             HeightMm = heightMm,
             Width = PageSetup.MmToDip(widthMm),
             Height = PageSetup.MmToDip(heightMm),
-            ModuleWidth = ParseOr(_txtModuleWidth.Text, 2),
-            BarHeight = ParseOr(_txtBarHeight.Text, 44),
+            ModuleWidth = BarcodeMeasurement.ToMillimetres(ParseOr(_txtModuleWidth.Text, 0.53), _barcodeUnit),
+            BarHeight = BarcodeMeasurement.ToMillimetres(ParseOr(_txtBarHeight.Text, 11.64), _barcodeUnit),
+            QuietZoneMm = BarcodeMeasurement.ToMillimetres(ParseOr(_txtQuietZone.Text, 2), _barcodeUnit),
+            BarcodeUnit = _barcodeUnit,
             Font = (_cbFont.SelectedItem as string) ?? "Segoe UI",
             FontSize = ParseOr(_cbFontSize.SelectedItem as string, 13),
             Bold = _chkBold.IsChecked == true,
@@ -927,24 +1005,33 @@ public sealed class BcdDesWin : BaseWin
             ShowName = _chkShowName.IsChecked == true,
             ShowPrice = _chkShowPrice.IsChecked == true,
             ShowCode = _chkShowCode.IsChecked == true,
-            ShowCompanyName = Extra("CompanyName"),
-            ShowPhone = Extra("Phone"),
-            ShowAddress = Extra("Address"),
-            ShowItemCode = Extra("ItemCode"),
-            ShowUnit = Extra("Unit"),
-            ShowWholesalePrice = Extra("WholesalePrice"),
-            ShowClass = Extra("Class"),
-            ShowBrand = Extra("Brand"),
-            ShowExpiryDate = Extra("ExpiryDate"),
-            ShowProductionDate = Extra("ProductionDate"),
-            ShowPrintDate = Extra("PrintDate"),
+            ShowCompanyName = Extra("COMPANY_NAME"),
+            ShowPhone = Extra("COMPANY_PHONE"),
+            ShowAddress = Extra("COMPANY_ADDRESS"),
+            ShowItemCode = Extra("MATERIAL_CODE"),
+            ShowUnit = Extra("UNIT"),
+            ShowWholesalePrice = Extra("WHOLESALE_PRICE"),
+            ShowClass = Extra("CLASS"),
+            ShowBrand = Extra("BRAND"),
+            ShowExpiryDate = Extra("EXPIRY_DATE"),
+            ShowProductionDate = Extra("PRODUCTION_DATE"),
+            ShowPrintDate = Extra("PRINT_DATE"),
             RollColumns = int.TryParse(_txtRollColumns.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var rollColumns)
                 ? Math.Clamp(rollColumns, 1, 12)
                 : 1,
+            StockKind = _loadedStockKind,
+            SheetRows = _loadedSheetRows,
+            PitchXmm = _loadedPitchXmm,
+            PitchYmm = _loadedPitchYmm,
             GapMm = double.TryParse(_txtGapMm.Text, NumberStyles.Number, CultureInfo.InvariantCulture, out var gapMm)
                 ? Math.Clamp(gapMm, 0, 50)
                 : 0,
-            CutAfterLabel = _chkCutAfterLabel.IsChecked == true
+            PageMarginLeftMm = ParseNonNegative(_txtMarginLeftMm.Text, 3),
+            PageMarginTopMm = ParseNonNegative(_txtMarginTopMm.Text, 3),
+            PageMarginRightMm = ParseNonNegative(_txtMarginRightMm.Text, 3),
+            PageMarginBottomMm = ParseNonNegative(_txtMarginBottomMm.Text, 3),
+            CutAfterLabel = _chkCutAfterLabel.IsChecked == true,
+            Elements = _elements
         };
     }
 
@@ -954,10 +1041,19 @@ public sealed class BcdDesWin : BaseWin
             ? v
             : fallback;
 
+    private static double ParseNonNegative(string? text, double fallback)
+        => double.TryParse(LangDirSv.WesternDigits(text), NumberStyles.Number,
+               CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) && value >= 0
+            ? Math.Clamp(value, 0, 50)
+            : fallback;
+
     private static string FormatMm(double value)
         => Math.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
 
-    private sealed record RollSizeEntry(double? WidthMm, double? HeightMm, string Display)
+    private sealed record RollSizeEntry(
+        double? WidthMm, double? HeightMm, string Display, string StockKind = "ROLL",
+        int Columns = 1, int Rows = 1, double PitchXmm = 0, double PitchYmm = 0,
+        double MarginLeftMm = 0, double MarginTopMm = 0)
     {
         public override string ToString() => Display;
     }
@@ -969,14 +1065,17 @@ public sealed class BcdDesWin : BaseWin
         try
         {
             _cbRollSize.Items.Clear();
-            foreach (var (widthMm, heightMm) in LabelDesign.RollPresets)
-                _cbRollSize.Items.Add(new RollSizeEntry(widthMm, heightMm,
-                    $"{FormatMm(widthMm)} x {FormatMm(heightMm)} mm"));
+            foreach (var preset in LabelStockCatalog.All)
+                _cbRollSize.Items.Add(new RollSizeEntry(
+                    preset.WidthMm, preset.HeightMm, preset.DisplayName, preset.StockKind,
+                    preset.Columns, preset.Rows, preset.PitchXmm, preset.PitchYmm,
+                    preset.MarginLeftMm, preset.MarginTopMm));
             _cbRollSize.Items.Add(new RollSizeEntry(null, null,
-                L("BarcodeDesign.Custom", "Custom")));
+                L("BarcodeDesign.Custom", "Custom"), _loadedStockKind));
             _cbRollSize.SelectedItem = _cbRollSize.Items.Cast<RollSizeEntry>()
                 .FirstOrDefault(e => e.WidthMm == selected?.WidthMm
-                                     && e.HeightMm == selected?.HeightMm)
+                                     && e.HeightMm == selected?.HeightMm
+                                     && e.StockKind == selected?.StockKind)
                 ?? _cbRollSize.Items.Cast<RollSizeEntry>()
                     .FirstOrDefault(e => e.WidthMm == 38 && e.HeightMm == 50);
         }
@@ -985,6 +1084,30 @@ public sealed class BcdDesWin : BaseWin
             _syncingRollSize = false;
         }
         SyncRollPreset();
+    }
+
+    private void ApplyStockPreset(RollSizeEntry entry)
+    {
+        if (entry.WidthMm is not double width || entry.HeightMm is not double height) return;
+        _syncingRollSize = true;
+        try
+        {
+            _loadedStockKind = entry.StockKind;
+            _loadedSheetRows = entry.Rows;
+            _loadedPitchXmm = entry.PitchXmm;
+            _loadedPitchYmm = entry.PitchYmm;
+            _txtRollColumns.Text = entry.Columns.ToString(CultureInfo.InvariantCulture);
+            _txtGapMm.Text = FormatMm(Math.Max(0, entry.PitchXmm - width));
+            _txtMarginLeftMm.Text = FormatMm(entry.MarginLeftMm);
+            _txtMarginRightMm.Text = FormatMm(entry.MarginLeftMm);
+            _txtMarginTopMm.Text = FormatMm(entry.MarginTopMm);
+            _txtMarginBottomMm.Text = FormatMm(entry.MarginTopMm);
+            _txtWidth.Text = FormatMm(width);
+            _txtHeight.Text = FormatMm(height);
+        }
+        finally { _syncingRollSize = false; }
+        SyncRollPreset();
+        UpdatePreview();
     }
 
     private void SetRollSize(double widthMm, double heightMm, bool updatePreset = true)
@@ -1001,6 +1124,19 @@ public sealed class BcdDesWin : BaseWin
         }
         if (updatePreset)
             SyncRollPreset();
+        UpdatePreview();
+    }
+
+    private void CustomLabelSizeChanged()
+    {
+        if (!_syncingRollSize)
+        {
+            _loadedStockKind = "ROLL";
+            _loadedSheetRows = 1;
+            _loadedPitchXmm = ParseOr(_txtWidth.Text, 38) + ParseOr(_txtGapMm.Text, 0);
+            _loadedPitchYmm = ParseOr(_txtHeight.Text, 50) + ParseOr(_txtGapMm.Text, 0);
+        }
+        SyncRollPreset();
         UpdatePreview();
     }
 
@@ -1042,11 +1178,21 @@ public sealed class BcdDesWin : BaseWin
     {
         _loadedDesignId = id;
         _txtDesignName.Text = design.Name;
+        _elements = design.Elements ?? new List<LabelDesignElement>();
+        LabelDesignSurface.EnsureStarterElements(design);
+        _elements = design.Elements ?? new List<LabelDesignElement>();
         _cbSymbology.SelectedIndex = design.Symbology == LabelDesign.SymbologyCode39 ? 1 : 0;
         design.Normalized();
+        _loadedStockKind = design.StockKind;
+        _loadedSheetRows = design.SheetRows;
+        _loadedPitchXmm = design.PitchXmm;
+        _loadedPitchYmm = design.PitchYmm;
         SetRollSize(design.WidthMm, design.HeightMm);
-        _txtModuleWidth.Text = design.ModuleWidth.ToString(CultureInfo.InvariantCulture);
-        _txtBarHeight.Text = design.BarHeight.ToString(CultureInfo.InvariantCulture);
+        _barcodeUnit = design.BarcodeUnit;
+        _cbBarcodeUnit.SelectedItem = _barcodeUnit;
+        _txtModuleWidth.Text = BarcodeMeasurement.Format(design.ModuleWidth, _barcodeUnit);
+        _txtBarHeight.Text = BarcodeMeasurement.Format(design.BarHeight, _barcodeUnit);
+        _txtQuietZone.Text = BarcodeMeasurement.Format(design.QuietZoneMm, _barcodeUnit);
         SelectItem(_cbFont, design.Font);
         SelectItem(_cbFontSize, design.FontSize.ToString(CultureInfo.InvariantCulture));
         _chkBold.IsChecked = design.Bold;
@@ -1056,26 +1202,34 @@ public sealed class BcdDesWin : BaseWin
         _chkShowName.IsChecked = design.ShowName;
         _chkShowPrice.IsChecked = design.ShowPrice;
         _chkShowCode.IsChecked = design.ShowCode;
-        _extraElements["CompanyName"].IsChecked = design.ShowCompanyName;
-        _extraElements["Phone"].IsChecked = design.ShowPhone;
-        _extraElements["Address"].IsChecked = design.ShowAddress;
-        _extraElements["ItemCode"].IsChecked = design.ShowItemCode;
-        _extraElements["Unit"].IsChecked = design.ShowUnit;
-        _extraElements["WholesalePrice"].IsChecked = design.ShowWholesalePrice;
-        _extraElements["Class"].IsChecked = design.ShowClass;
-        _extraElements["Brand"].IsChecked = design.ShowBrand;
-        _extraElements["ExpiryDate"].IsChecked = design.ShowExpiryDate;
-        _extraElements["ProductionDate"].IsChecked = design.ShowProductionDate;
-        _extraElements["PrintDate"].IsChecked = design.ShowPrintDate;
+        _extraElements["COMPANY_NAME"].IsChecked = design.ShowCompanyName;
+        _extraElements["COMPANY_PHONE"].IsChecked = design.ShowPhone;
+        _extraElements["COMPANY_ADDRESS"].IsChecked = design.ShowAddress;
+        _extraElements["MATERIAL_CODE"].IsChecked = design.ShowItemCode;
+        _extraElements["UNIT"].IsChecked = design.ShowUnit;
+        _extraElements["WHOLESALE_PRICE"].IsChecked = design.ShowWholesalePrice;
+        _extraElements["CLASS"].IsChecked = design.ShowClass;
+        _extraElements["BRAND"].IsChecked = design.ShowBrand;
+        _extraElements["EXPIRY_DATE"].IsChecked = design.ShowExpiryDate;
+        _extraElements["PRODUCTION_DATE"].IsChecked = design.ShowProductionDate;
+        _extraElements["PRINT_DATE"].IsChecked = design.ShowPrintDate;
+        foreach (var (key, box) in _extraElements)
+            if (_elements.Any(e => e.Kind == "FIELD" && e.FieldKey == key))
+                box.IsChecked = _elements.Any(
+                    e => e.Kind == "FIELD" && e.FieldKey == key && e.Visible);
         _txtRollColumns.Text = design.RollColumns.ToString(CultureInfo.InvariantCulture);
         _txtGapMm.Text = design.GapMm.ToString(CultureInfo.InvariantCulture);
+        _txtMarginLeftMm.Text = FormatMm(design.PageMarginLeftMm);
+        _txtMarginTopMm.Text = FormatMm(design.PageMarginTopMm);
+        _txtMarginRightMm.Text = FormatMm(design.PageMarginRightMm);
+        _txtMarginBottomMm.Text = FormatMm(design.PageMarginBottomMm);
         _chkCutAfterLabel.IsChecked = design.CutAfterLabel;
         UpdatePreview();
     }
 
     private async Task RefreshDesignsAsync()
     {
-        _items = await LabelDesignRepo.ListAsync(_companyId);
+        _items = await LabelDesignRepo.ListCurrentAsync(CurrentCompanyCode);
         var selectedId = _loadedDesignId
             ?? (_cbDesigns.SelectedItem as DesignEntry)?.Item.DesignID;
         _suppressDesignSelection = true;
@@ -1120,11 +1274,13 @@ public sealed class BcdDesWin : BaseWin
         {
             if (_cbDesigns.SelectedItem is DesignEntry entry)
             {
-                var payload = await LabelDesignRepo.LoadPayloadAsync(entry.Item.DesignID);
-                var design = payload is null ? null : LabelDesign.FromJson(payload);
+                var design = await LabelDesignRepo.LoadDesignAsync(entry.Item.DesignID);
                 if (design is null)
                     throw new InvalidOperationException(T("BarcodeDesign.DesignImportFailed"));
-                ApplyDesign(design, entry.Item.DesignID);
+                // Ready designs (negative id) open as an editable
+                // copy; Save stores it as the user's own design.
+                ApplyDesign(design,
+                    entry.Item.DesignID > 0 ? entry.Item.DesignID : null);
                 return;
             }
             _loadedDesignId = null;
@@ -1143,6 +1299,8 @@ public sealed class BcdDesWin : BaseWin
         {
             if (_cbDesigns.SelectedItem is not DesignEntry entry)
                 throw new InvalidOperationException(T("BarcodeDesign.SelectDesign"));
+            if (entry.Item.DesignID < 0)
+                throw new InvalidOperationException(T("BarcodeDesign.ReadyDesignReadOnly"));
             await LabelDesignRepo.DeleteAsync(entry.Item.DesignID, UserId);
             if (_loadedDesignId == entry.Item.DesignID)
                 _loadedDesignId = null;
@@ -1160,6 +1318,8 @@ public sealed class BcdDesWin : BaseWin
         {
             if (_cbDesigns.SelectedItem is not DesignEntry entry)
                 throw new InvalidOperationException(T("BarcodeDesign.SelectDesign"));
+            if (entry.Item.DesignID < 0)
+                throw new InvalidOperationException(T("BarcodeDesign.ReadyDesignReadOnly"));
             await LabelDesignRepo.SetDefaultAsync(entry.Item.DesignID, _companyId, UserId);
             await RefreshDesignsAsync();
         }
@@ -1205,10 +1365,13 @@ public sealed class BcdDesWin : BaseWin
             };
             if (dialog.ShowDialog(this) != true)
                 return;
-            var json = DesignFileSvc.ImportForTarget(dialog.FileName, PrnTgts.BarcodeLabel, out var designName);
+            var json = DesignFileSvc.ImportForTarget(dialog.FileName, PrnTgts.BarcodeLabel,
+                out var designName, out var refusal);
             var design = json is null ? null : LabelDesign.FromJson(json);
             if (design is null)
-                throw new InvalidOperationException(T("BarcodeDesign.DesignImportFailed"));
+                throw new InvalidOperationException(refusal == DesignFileSvc.Refusal.WrongType
+                    ? T("BarcodeDesign.WrongDesignType")
+                    : T("BarcodeDesign.DesignImportFailed"));
             if (!string.IsNullOrWhiteSpace(designName))
                 design.Name = designName;
             _loadedDesignId = await LabelDesignRepo.SaveAsync(
@@ -1224,9 +1387,16 @@ public sealed class BcdDesWin : BaseWin
 
     private void ResetDesign()
     {
+        _loadedStockKind = "ROLL";
+        _loadedSheetRows = 1;
+        _loadedPitchXmm = 38;
+        _loadedPitchYmm = 50;
+        _barcodeUnit = "MM";
+        _cbBarcodeUnit.SelectedItem = "MM";
         SetRollSize(38, 50);
-        _txtModuleWidth.Text = "2";
-        _txtBarHeight.Text = "44";
+        _txtModuleWidth.Text = "0.53";
+        _txtBarHeight.Text = "11.64";
+        _txtQuietZone.Text = "2";
         _cbSymbology.SelectedIndex = 0;
         _loadedDesignId = null;
         _txtDesignName.Text = string.Empty;
@@ -1239,12 +1409,21 @@ public sealed class BcdDesWin : BaseWin
         _chkShowName.IsChecked = true;
         _chkShowPrice.IsChecked = true;
         _chkShowCode.IsChecked = true;
-        _txtRollColumns.Text = "3";
+        foreach (var extra in _extraElements.Values)
+            extra.IsChecked = false;
+        _txtRollColumns.Text = "1";
         _txtGapMm.Text = "0";
+        _txtMarginLeftMm.Text = "3";
+        _txtMarginTopMm.Text = "3";
+        _txtMarginRightMm.Text = "3";
+        _txtMarginBottomMm.Text = "3";
         _chkCutAfterLabel.IsChecked = false;
         _txtName.Text = "Sample Product";
         _txtPrice.Text = "25.00";
         _txtCode.Text = "6281001234567";
+        var starter = new LabelDesign { WidthMm = 38, HeightMm = 50, ShowName = true, ShowPrice = true, ShowCode = true };
+        LabelDesignSurface.EnsureStarterElements(starter);
+        _elements = starter.Elements;
     }
 
     private static TextBlock MakeLabel(string text)
