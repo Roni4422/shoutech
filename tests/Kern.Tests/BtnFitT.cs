@@ -29,7 +29,7 @@ public sealed class BtnFitT
     public void DatWinModeCardsGrowWithWrappedText()
     {
         var xaml = Read("app", "Views", "DatWin.xaml");
-        Assert.DoesNotContain("Height=\"78\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Height=\"78\"", xaml, StringComparison.Ordinal);
         Assert.Contains("MinHeight=\"78\"", xaml, StringComparison.Ordinal);
     }
 
@@ -68,7 +68,7 @@ public sealed class BtnFitT
         var tax = Read("app", "SvcApp", "TaxSvc.cs");
         Assert.DoesNotContain("name_print_ar", tax, StringComparison.Ordinal);
         Assert.DoesNotContain("name_print_en", tax, StringComparison.Ordinal);
-        var itemsPart = tax.Substring(tax.IndexOf("ResolveItem", StringComparison.Ordinal));
+        var itemsPart = tax.Substring(tax.IndexOf("public static (long? Id", StringComparison.Ordinal));
         Assert.DoesNotContain("name_en", itemsPart, StringComparison.Ordinal);
     }
 
