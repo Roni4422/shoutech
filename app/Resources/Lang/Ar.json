@@ -1019,7 +1019,12 @@
     "GroupMoves": "حركة المواد حسب المجموعات",
     "Ungrouped": "بدون مجموعة",
     "ScheduledReports": "التقارير المجدولة",
-    "BankJournal": "يومية البنك"
+    "BankJournal": "يومية البنك",
+    "MaterialMovesTabs": {
+      "Operation": "العمليات",
+      "Document": "المستند",
+      "Material": "المادة"
+    }
   },
   "Tools": {
     "Title": "أدوات",
