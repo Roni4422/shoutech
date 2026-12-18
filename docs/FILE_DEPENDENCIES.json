@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "4b30fd902ee02da3e0fe8a6e0931753e831a288d",
+  "generated_from_commit": "fd9dec4dd41049fbac4c59e485568ccb704a6eda",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 409082,
+      "bytes": 409078,
       "lines": 7416,
-      "sha256": "c5349bf2b77b9541a673e10c73e1b51e67e523d6c37136f04d1f398a8a9a9124",
-      "git_blob": "b9b173248e590cff706c9d85570a072c9abe4b78",
+      "sha256": "1bfc5393891bb26c6fa9111d9850542743f9afbda98f2f12ff25f99c6fdfd5ee",
+      "git_blob": "284c95f08d4745f38c30e126900e618aa0d14b4b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 307160,
+      "bytes": 307156,
       "lines": 7274,
-      "sha256": "f2f01645b4bdfc5417b53f8a0cb93557c63687cc33dd57fed7b9be1207f79b54",
-      "git_blob": "5f8b892f1277d3f9882e235c2ec48649a84a38df",
+      "sha256": "cf6648b8a38b38b4091566d89cfe7a5e2e74fd992ae852f9df6dedf1542fd7cc",
+      "git_blob": "f8781b0e78d8515b105d35386328c54ba5687262",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 342248,
+      "bytes": 342244,
       "lines": 7286,
-      "sha256": "79e883d46fad9b1db7931e1652ddf0fbbfe90c02c3028827f98528bdcdd9d59e",
-      "git_blob": "b48473fb1563a9acf00fa2c0d4071cffedb58e44",
+      "sha256": "214be0bdd531c23b320e39c5a8032b0d389ce83c7aa661adf912f9845a0597c2",
+      "git_blob": "993177197d06024110db0bc008a6d1a9c10166be",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 322653,
+      "bytes": 322649,
       "lines": 7286,
-      "sha256": "ab68ed53cb3affc83f44c2443d0fb48ffcc18ca6ba585bb066921e446be894db",
-      "git_blob": "dbb4901c49fa400f1661cf0b7f5340a59f91d116",
+      "sha256": "bf9cc5457abfba7bda5ad846ee3d22c3e45f4055aa77767ed4367be73b9fc179",
+      "git_blob": "6e21a0a2e3b11cd20b423c95a081c0040c156c1a",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -4844,6 +4844,16 @@
       "description": "Documentation: Date-field keyboard arrows — comparison and build"
     },
     {
+      "path": "docs/DATETIME_AUDIT_2026-12-18.md",
+      "bytes": 1301,
+      "lines": 25,
+      "sha256": "a9443505e07b1e32fa87cb08a621fc550b63cf0e4f89c28adca709904e25a484",
+      "git_blob": "ea43536b77e7bb9d15e8f3ea6e0d1850a6fd8fd5",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Date/time storage audit — 2026-12-18"
+    },
+    {
       "path": "docs/DATWIN_ROUNDTRIP.md",
       "bytes": 7171,
       "lines": 134,
@@ -4995,10 +5005,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 851035,
-      "lines": 19643,
-      "sha256": "0cabeb73ebd695497a1c4716c223a346c363f8b62576a26a780c87a4429ef1a5",
-      "git_blob": "9f997bc08c226574f1045a3f5080a38b9dd730ff",
+      "bytes": 851194,
+      "lines": 19647,
+      "sha256": "2c7a3f3752fb0841ea67404c42484a0485ea7b0c413806d206a831753594aa0a",
+      "git_blob": "111d4ecf2cf55b87a62ddeb51e708ec825c6b44b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5007,8 +5017,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "6323fea468c0bcb6b6afdd05c25c3e35fa523b755e8c3c9c1253ba180051b9eb",
-      "git_blob": "22bc6a2df29b1f6ac847678f894db0afca9b990c",
+      "sha256": "c02fefbe1ec65fe9004146045f4f25c1643c5bd413cb1bbfb20ad0f3bac82ca7",
+      "git_blob": "3e59620390f2273130f7caee21efb3d584a5c519",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5017,8 +5027,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 294722,
       "lines": 1129,
-      "sha256": "94bb599011a742e6ba93b7e20d4f193faf1b85ea432383bf6ae945d07010b431",
-      "git_blob": "d961d50ee4de766333c167d87c660bb288a002ec",
+      "sha256": "f1f21b0f4f3c7fc2042b651da3115b8e2089a682d84c1b615b27d67b25dcace5",
+      "git_blob": "0686d8cc04f4502b8d84a41d1ca5264ca202e730",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5027,8 +5037,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 448992,
       "lines": 14531,
-      "sha256": "dae35cfff1fecc74ae4db18b9f09a24fceafdf82982c7e760b7b151d2527e546",
-      "git_blob": "0b6e0704711c5b82a5a15c9c2415eed17ad63cab",
+      "sha256": "04c70288cca67f500096aa0416dc1a2f251d7f300285db4e06c204fef772b901",
+      "git_blob": "7eca484ea1d738d4c615cb35e2352a6930cc7f1b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7215,10 +7225,10 @@
     },
     {
       "path": "src/Dom/Entty/PurReqWf.cs",
-      "bytes": 2874,
+      "bytes": 2862,
       "lines": 53,
-      "sha256": "da16bbeabb693556f9cb280a683148cc9197f251f6bbc5827bf63b4b2384d407",
-      "git_blob": "621acaddc577698b3910f229f07ee96bbc63a5e9",
+      "sha256": "125a1fe6f1cb80817d66895012ce98a06b1ce18af79d9a6323dfcba09d397023",
+      "git_blob": "c58c004b3e0789a3461f4c5e961043f30282ddb7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Requisition purpose (migration 107, R5), modelled on the ERPNext Item Request types ShouTech supports. Stored as text on the document header; only Purchase converts to RFQ/PO in this build."
@@ -9185,10 +9195,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 42407,
-      "lines": 820,
-      "sha256": "21ccba242613f65390af5f1004f7bb21836d49946f6d6cc1b4b6a448aaee71e4",
-      "git_blob": "8cc086cbfef49902c353bd6e0496d8d040359b59",
+      "bytes": 43484,
+      "lines": 840,
+      "sha256": "b1212244df24d98be56b3e057cb2e28f9c8569cb0c8846b2ddf3c32260a1f158",
+      "git_blob": "85000df03b9beeb562f23a57764da2527e395a7c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; item search Enter must search/open; selection must change the table row color). Source-level guards in the F"
