@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "2efb1b4ad009e4828b80041344bb6c186e0bc3eb",
+  "generated_from_commit": "ad0b2c6d4016b23545abcf642f13646ac8239d75",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/InfoSvc.cs",
-      "bytes": 54473,
+      "bytes": 54418,
       "lines": 1110,
-      "sha256": "a447c07ead31a4d840d6968dc3db0b9ae2451dff2af296eccb87e0789caeaec0",
-      "git_blob": "02af56b149cca8e18991b789f631535ecf8e75cf",
+      "sha256": "ad225d245ca63dec658e07e84583e8e694501abd18029057fe842a483d02eb85",
+      "git_blob": "6b18a1b070371e5f144eda5ca2f9b8d20c16490b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Entity kinds the global Information Window can describe."
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 750512,
       "lines": 17517,
-      "sha256": "9f4e51a3a686d3d6eded29847983af2004410cf0096b6f0e938437780c5014f4",
-      "git_blob": "6ae701f56b5acb5652062e4aa12f97ffcab29798",
+      "sha256": "e73fa05425a433869e767f569c5be71b0a581632472bfaad13671e3052900224",
+      "git_blob": "891940a1a9b6baeed47d0394d2cf2a100cd5ba52",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "2681d4f72c53b8ea6393ab8e098bc722fc8248811f8f008284535a077e8844aa",
-      "git_blob": "dcf6fc49a6a295f21bdf54eb6b9101d35cd2c2e4",
+      "sha256": "98dcf117d1eeef1404dc840c0b414c8421fb554de497348bd356f35008d5fdf1",
+      "git_blob": "69f4529c07b1ea346c3b4e21d06e283db2693ded",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 256871,
       "lines": 1006,
-      "sha256": "1405367ee66c6cdade9325ec8b176e79a1f10007e6ec471ea6dd0e8932380e26",
-      "git_blob": "78a51d28f90fc9473fdb2ea2d1153e0ac2305852",
+      "sha256": "9af0d5907a10be8e61b95cc6853f54f56f5b485562a4341fd6c8d1d537e92ceb",
+      "git_blob": "9a7fd3b811eb10d911b12243b861afbee42eaa86",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 407985,
       "lines": 13252,
-      "sha256": "208907f289ec3951bdc86ed79d2052dc1ed00a4b335359bf0581c31b75a809bc",
-      "git_blob": "a4c2fd2b53163e0b8f1695dd2c7b8294a6899a80",
+      "sha256": "a3c74e0b975c0a05f4c9c9c59fac874f9a5ede208009facead4dbd8323253da1",
+      "git_blob": "b6c336301654f044ab3286b8227ede68dadb1856",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8405,10 +8405,10 @@
     },
     {
       "path": "tools/Info/Program.cs",
-      "bytes": 18310,
+      "bytes": 18239,
       "lines": 241,
-      "sha256": "3ebfbcd07cd726715f8be609fd62f86acc8736c19459220ef8b51c04896bad3a",
-      "git_blob": "c03c007770ed1100fbf99140913e26fe92561c4c",
+      "sha256": "247ae41e2f12c0b18ea49e3fca46c8f156a9af874be1d2f6cd7e6c3dcaec593a",
+      "git_blob": "69e3ea229166bf6fa41b8dd24fda60351b017e5e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
