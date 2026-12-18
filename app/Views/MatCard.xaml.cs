@@ -1625,11 +1625,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     }).ToList();
                 }
 
-                var oldBaseUnit = oldUnitsForValidation.FirstOrDefault(unit => !string.IsNullOrWhiteSpace(unit.UnitName))?.UnitName?.Trim();
+                var oldBaseIndex = oldUnitsForValidation.FindIndex(unit => !string.IsNullOrWhiteSpace(unit.UnitName));
+                var oldBaseUnit = oldBaseIndex >= 0 ? oldUnitsForValidation[oldBaseIndex].UnitName.Trim() : null;
                 var newBaseUnit = active.FirstOrDefault()?.UnitName?.Trim();
-                if (usedUnitNames.Any(name => string.Equals(name, oldBaseUnit, StringComparison.OrdinalIgnoreCase))
-                    && !string.Equals(oldBaseUnit, newBaseUnit, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidOperationException(L("MatCard.ErrUnitUsed", "A unit used in sales or purchase documents cannot be renamed, removed, or have its conversion changed."));
+                if (oldBaseIndex >= 0)
+                    oldUnitsForValidation[oldBaseIndex].Factor = 1m;
+
+                if (!string.Equals(oldBaseUnit, newBaseUnit, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(L("MatCard.ErrUnitUsed", "The base unit cannot change after any unit has been used in sales or purchase documents."));
 
                 foreach (var usedName in usedUnitNames)
                 {
@@ -1637,7 +1640,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                         string.Equals(unit.UnitName?.Trim(), usedName, StringComparison.OrdinalIgnoreCase));
                     var newUnit = active.FirstOrDefault(unit =>
                         string.Equals(unit.UnitName?.Trim(), usedName, StringComparison.OrdinalIgnoreCase));
-                    if (oldUnit == null || newUnit == null || oldUnit.Factor != newUnit.Factor)
+                    var oldFactor = oldUnit?.Factor ?? 0m;
+                    var newFactor = newUnit?.Factor ?? 0m;
+                    if (oldUnit == null || newUnit == null || oldFactor != newFactor)
                         throw new InvalidOperationException(L("MatCard.ErrUnitUsed", "A unit used in sales or purchase documents cannot be renamed, removed, or have its conversion changed."));
                 }
             }
