@@ -1867,6 +1867,10 @@
     "ApprovalDenied": "Onay reddedildi. Kimlik bilgilerini, farklı kullanıcı olmasını ve DATA.VALIDATE iznini kontrol edin.",
     "Approve": "Onayla",
     "Cancel": "İptal"
+  ,
+    "SourceColumn": "Kaynak sütun",
+    "TargetField": "Hedef alan",
+    "LoadProject": "Kaydedilmiş içe aktarma projesini yükle"
   },
   "Backup": {
     "Title": "Yedekleme",
