@@ -382,6 +382,23 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
+    public void MaterialExportAndImport_UseMaterialIdWhenTheSchemaProvidesIt()
+    {
+        var exportFields = typeof(DataExportSvc).GetMethod(
+            "GetMaterialCardExportFieldNames", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var fields = ((IEnumerable<string>)exportFields.Invoke(
+            null, ["cls", new[] { "material_id", "code", "name", "itm_grp_code" }])!).ToArray();
+
+        Assert.Contains("material_id", fields);
+        Assert.DoesNotContain("cls_id", fields);
+
+        var matcher = typeof(DataExportSvc).GetMethod(
+            "MatchImportColumn", BindingFlags.Static | BindingFlags.NonPublic)!;
+        Assert.Equal("material_id", matcher.Invoke(
+            null, ["Internal ID", new[] { "material_id", "code", "name" }, "cls"]));
+    }
+
+    [Fact]
     public void ExcelImport_ResolvesLocalizedHeadersFromTrustedWorkbookIdentity()
     {
         var resolver = typeof(DataExportSvc).GetMethod(
