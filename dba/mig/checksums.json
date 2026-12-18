@@ -1504,6 +1504,14 @@
       "content": "8E45F2278794A83EF8894AADFCCC2C2739380358BD9C23767D377F7773C7573D",
       "id": "191_pos_term_touch_fields_materials.sql"
     },
+    "192_inventory_settlement.sql": {
+      "accepted": [
+        "3306F4E6CC498BDEAC9E6F226AE056720B4A3F78E7122F797D7F2653484E5DD8",
+        "9BC7F2423ECAAEBD51AE0846A1E1F8AD107F668C13D2BD9D7FE0A9351B2CF745"
+      ],
+      "content": "3306F4E6CC498BDEAC9E6F226AE056720B4A3F78E7122F797D7F2653484E5DD8",
+      "id": "192_inventory_settlement.sql"
+    },
     "192_material_group_kind.sql": {
       "accepted": [
         "4549D5F87D4294455ABD69978B895A50003322698DCCF0015BB2326F052706D2",
@@ -2994,6 +3002,14 @@
       ],
       "content": "B5EF080A0D4DC7B8DCC6B0C8E576A25208840C457194F98202A1DAC3F0C28B06",
       "id": "191_pos_term_touch_fields_materials.sql"
+    },
+    "192_inventory_settlement.sql": {
+      "accepted": [
+        "11C20D989F0DD42F74A04FF11E57F96C6DE11F6E0AAAF817131648BADFA47050",
+        "F65AFA499EC2085B3B92D68DB11777C8143A623A0587F367D0AA943A62DBE1C6"
+      ],
+      "content": "F65AFA499EC2085B3B92D68DB11777C8143A623A0587F367D0AA943A62DBE1C6",
+      "id": "192_inventory_settlement.sql"
     },
     "192_material_group_kind.sql": {
       "accepted": [

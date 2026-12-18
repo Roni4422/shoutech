@@ -350,7 +350,20 @@ public sealed class WhWinT
         Assert.Contains("CardStore.LoadCostCenters()", whs);
         Assert.DoesNotContain("materialLookup", whs);
         Assert.Contains("LoadStockRows(selectedId, dateTo.SelectedDate)", whs);
-        Assert.Contains("row.LiveQty + (countedBase - row.CurrentQty)", whs);
+        // Counted quantities feed the settlement window; Save there
+        // issues entry/exit invoices (owner 2026-12-18).
+        Assert.Contains("new SetlWin(new SetlWin.Input(", whs);
+        Assert.Contains("settlement.SavedSettlement", whs);
+        // Basic columns first, no price column, difference sign.
+        Assert.DoesNotContain("StockCountUnitCost", whs);
+        Assert.DoesNotContain("DifferenceValueText", whs);
+        Assert.Contains("(DisplayFactor == 0 ? CurrentQty : CurrentQty / DisplayFactor) - qty", whs);
+        var setl = Read("app", "Views", "SetlWin.cs");
+        Assert.DoesNotContain("UnitPrice", setl.Split("BuildModel")[0].Split("class Row")[1]);
+        Assert.Contains("SettlementViewEntry", setl);
+        Assert.Contains("SettlementViewExit", setl);
+        Assert.Contains("StlSvc.Save", setl);
+        Assert.Contains("StlSvc.Reverse", setl);
         Assert.Contains("EssentialActionKeys", whs);
         Assert.Contains("XptServ.Preview(dialog, BuildCountModel())", whs);
         Assert.Contains("XptServ.Print(dialog, BuildCountModel())", whs);

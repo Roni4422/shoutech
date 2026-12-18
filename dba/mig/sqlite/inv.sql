@@ -1119,3 +1119,67 @@ WHERE kind = 'class'
   );
 CREATE INDEX IF NOT EXISTS ix_material_groups_company_kind
     ON material_groups(company_id, kind);
+-- @shoutech-migration 192_inventory_settlement.sql 11C20D989F0DD42F74A04FF11E57F96C6DE11F6E0AAAF817131648BADFA47050 F65AFA499EC2085B3B92D68DB11777C8143A623A0587F367D0AA943A62DBE1C6 F65AFA499EC2085B3B92D68DB11777C8143A623A0587F367D0AA943A62DBE1C6 F65AFA499EC2085B3B92D68DB11777C8143A623A0587F367D0AA943A62DBE1C6
+-- 192 - Inventory settlement (taswiya jardiya): comparison of
+-- program (book) count vs actual count; Save issues a stock entry
+-- invoice for negative differences (program < actual) and/or a
+-- stock exit invoice for positive differences (program > actual).
+-- Stock entry/exit are inventory-only: no journal voucher.
+-- Settlement header + lines + audit events persist atomically with
+-- the generated documents (one transaction in StlSvc).
+CREATE TABLE IF NOT EXISTS inventory_settlements (
+    settlement_id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    settlement_no TEXT NOT NULL,
+    warehouse_id INTEGER NOT NULL,
+    warehouse_name TEXT NOT NULL DEFAULT '',
+    settle_date TEXT NOT NULL,
+    date_from TEXT,
+    date_to TEXT,
+    cost_center TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'Posted',
+    entry_doc_id INTEGER,
+    entry_doc_no TEXT NOT NULL DEFAULT '',
+    exit_doc_id INTEGER,
+    exit_doc_no TEXT NOT NULL DEFAULT '',
+    reversal_of_id TEXT,
+    reversed_by_id TEXT,
+    created_by TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reversed_by TEXT NOT NULL DEFAULT '',
+    reversed_at TEXT,
+    reversal_reason TEXT NOT NULL DEFAULT '',
+    is_deleted INTEGER NOT NULL DEFAULT 0
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_inventory_settlements_no
+    ON inventory_settlements(company_id, settlement_no) WHERE is_deleted = 0;
+CREATE INDEX IF NOT EXISTS ix_inventory_settlements_company_date
+    ON inventory_settlements(company_id, settle_date);
+CREATE TABLE IF NOT EXISTS inventory_settlement_lines (
+    settlement_id TEXT NOT NULL,
+    line_no INTEGER NOT NULL,
+    company_id TEXT NOT NULL,
+    material_id INTEGER NOT NULL,
+    material_code TEXT NOT NULL DEFAULT '',
+    material_name TEXT NOT NULL DEFAULT '',
+    unit TEXT NOT NULL DEFAULT '',
+    unit_factor NUMERIC NOT NULL DEFAULT 1,
+    program_qty NUMERIC NOT NULL DEFAULT 0,
+    actual_qty NUMERIC NOT NULL DEFAULT 0,
+    difference_qty NUMERIC NOT NULL DEFAULT 0,
+    doc_kind TEXT NOT NULL DEFAULT '',
+    doc_id INTEGER,
+    PRIMARY KEY (settlement_id, line_no)
+);
+CREATE TABLE IF NOT EXISTS inventory_settlement_events (
+    event_id TEXT PRIMARY KEY,
+    settlement_id TEXT NOT NULL,
+    company_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    actor TEXT NOT NULL DEFAULT '',
+    details TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS ix_inventory_settlement_events_settlement
+    ON inventory_settlement_events(settlement_id, created_at);

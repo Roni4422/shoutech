@@ -1103,6 +1103,137 @@ public static class InvRepo
         tx.Commit();
     }
 
+    /// <summary>Creates AND posts a stock entry/exit document inside
+    /// the caller's transaction (inventory settlement, owner
+    /// 2026-12-18): header + lines persist as Posted, stock moves
+    /// through StkPost.ApplyDocument, and NO journal voucher or party
+    /// ledger is created (InvPostingPolicy: StockIn/StockOut are
+    /// stock-only). The caller owns commit/rollback, so a settlement
+    /// issuing both invoices plus its own record is atomic.</summary>
+    internal static long PostStockDocInTx(
+        DbConnection connection, DbTransaction tx, InvDoc doc, string userId)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        if (doc.Kind is not (InvDocKind.StockIn or InvDocKind.StockOut))
+            throw new InvalidOperationException(
+                "Only stock entry/exit documents post through this path.");
+        if (doc.Lines.Count == 0)
+            throw new InvalidOperationException("A stock document needs at least one line.");
+        foreach (var line in doc.Lines)
+        {
+            if (line.Qty <= 0)
+                throw new InvalidOperationException(
+                    $"Line {line.LineNo}: quantity must be greater than zero.");
+            if (line.UnitPrice < 0)
+                throw new InvalidOperationException(
+                    $"Line {line.LineNo}: unit price cannot be negative.");
+        }
+        doc.RenumberLines();
+        doc.JournalDocNo = string.Empty;
+        doc.PaidAmount = 0m;
+        if (string.IsNullOrWhiteSpace(doc.DocNo))
+            doc.DocNo = AllocateDocNo(connection, tx, doc.Kind);
+
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        var hasW6Header = PartyLedger.ColumnExists(
+            connection, tx, provider, "purchase_documents", "return_reason_code");
+        var hasW6Lines = PartyLedger.ColumnExists(
+            connection, tx, provider, "purchase_document_lines", "return_condition");
+        var hasLineNotes = PartyLedger.ColumnExists(
+            connection, tx, provider, "purchase_document_lines", "notes");
+        var hasTaxProgram = PartyLedger.ColumnExists(
+            connection, tx, provider, "purchase_documents", "tax_program_code");
+        var w6Columns = hasW6Header
+            ? ", return_reason_code, return_source_kind, no_invoice, inspection_status, approval_status"
+            : string.Empty;
+        var w6Values = hasW6Header ? ", $rreason, $rsource, $noinv, $insp, $appr" : string.Empty;
+        var taxColumns = hasTaxProgram ? ", tax_program_code" : string.Empty;
+        var taxValues = hasTaxProgram ? ", $tprog" : string.Empty;
+        var postedAt = DatabaseRuntime.IsPostgreSql() ? "NOW()" : "datetime('now')";
+        long docId;
+        using (var cmd = connection.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = $"""
+                INSERT INTO purchase_documents
+                (company_id, doc_kind, doc_no, doc_date, party_id, party_code, party_name, warehouse_id,
+                 warehouse_name, currency_code, exchange_rate, subtotal, discount_amount, extra_amount,
+                 tax_amount, grand_total, paid_amount, status, tax_code, tax_rate, notes,
+                 payment_method, receipt_no, reference_no, supplier_credit_note_ref, branch_name, sales_rep_name, cost_center,
+                 party_account_name, goods_account_name,
+                 original_doc_id, original_doc_kind, original_doc_no, journal_doc_no,
+                 target_warehouse_id, target_warehouse_name, valid_till,
+                 created_by, posted_by, posted_at, is_deleted{w6Columns}{taxColumns})
+                VALUES
+                ($company, $kind, $no, $date, $party, $pcode, $pname, $wh,
+                 $whname, $cur, $fx, $sub, $disc, $extra,
+                 $tax, $grand, $paid, 'Posted', $tcode, $trate, $notes,
+                 $pay, $receipt, $ref, $cnref, $branch, $rep, $cc,
+                 $pacc, $gacc,
+                 $origId, $origKind, $origNo, $jrn,
+                 $twh, $twhname, $validTill,
+                 $user, $postedBy, {postedAt}, 0{w6Values}{taxValues})
+                {(DatabaseRuntime.IsPostgreSql() ? "RETURNING doc_id" : "; SELECT last_insert_rowid()")};
+                """;
+            BindHeader(cmd, doc);
+            Add(cmd, "$postedBy", userId);
+            if (hasW6Header) BindW6Header(cmd, doc);
+            docId = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+        doc.DocId = docId;
+        foreach (var line in doc.Lines)
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = $"""
+                INSERT INTO purchase_document_lines
+                (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+                 discount_pct, tax_code, tax_rate, tax_calculation_mode, line_subtotal, line_tax, line_total, warehouse_id, warehouse_name
+                 {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)})
+                VALUES
+                ($doc, $no, $mid, $mcode, $desc, $unit, $qty, $price,
+                 $disc, $tcode, $trate, $taxMode, $sub, $ltax, $ltot, $wh, $whname
+                 {(hasW6Lines ? ", $rcond, $rreason" : string.Empty)}{(hasLineNotes ? ", $notes" : string.Empty)});
+                """;
+            if (hasW6Lines)
+            {
+                Add(cmd, "$rcond", "Good");
+                Add(cmd, "$rreason", null);
+            }
+            if (hasLineNotes) Add(cmd, "$notes", line.Notes);
+            Add(cmd, "$doc", docId);
+            Add(cmd, "$no", line.LineNo);
+            Add(cmd, "$mid", line.MaterialId);
+            Add(cmd, "$mcode", line.MaterialCode);
+            Add(cmd, "$desc", line.Description);
+            Add(cmd, "$unit", line.Unit);
+            Add(cmd, "$qty", line.Qty);
+            Add(cmd, "$price", line.UnitPrice);
+            Add(cmd, "$disc", 0m);
+            Add(cmd, "$tcode", string.Empty);
+            Add(cmd, "$trate", 0m);
+            Add(cmd, "$taxMode", "Exclusive");
+            Add(cmd, "$sub", line.LineSubtotal);
+            Add(cmd, "$ltax", 0m);
+            Add(cmd, "$ltot", line.LineSubtotal);
+            Add(cmd, "$wh", line.WarehouseId ?? doc.WarehouseId);
+            Add(cmd, "$whname", string.IsNullOrWhiteSpace(line.WarehouseName)
+                ? doc.WarehouseName : line.WarehouseName);
+            cmd.ExecuteNonQuery();
+        }
+        // Stock only: ApplyDocument moves quantities/values; no GL
+        // lines are built for StockIn/StockOut anywhere in this path.
+        StkPost.ApplyDocument(connection, tx, doc);
+        BinRepo.ApplyPostingEffects(connection, tx, provider, Company, doc, userId);
+        DocEvents.Write(connection, tx, provider,
+            ResolveCompanyGuidOrNull(connection, tx)?.ToString("D") ?? Company,
+            "PURCHASE", doc.KindCode, docId, doc.DocNo,
+            DocEventTypes.Posted, userId,
+            $"grand_total={doc.GrandTotal.ToString(CultureInfo.InvariantCulture)} {doc.CurrencyCode}; journal=none (stock only)");
+        doc.Status = InvDocStatus.Posted;
+        return docId;
+    }
+
     public static void Post(long docId, InvDocKind kind, string userId,
         IReadOnlyDictionary<int, LineBatchSerialCapture>? batchSerialByLine = null,
         PosPostingContext? pos = null,
