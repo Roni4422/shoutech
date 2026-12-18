@@ -354,7 +354,7 @@ public static class InfoSvc
             FROM cls_stock_balances b
             LEFT JOIN warehouses w
               ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
-            WHERE b.company_id = @company AND b.material_id = @material AND b.is_deleted = {NotDeleted}
+            WHERE b.company_id = @company AND b.cls_id = @material AND b.is_deleted = {NotDeleted}
             ORDER BY b.warehouse_id;
             """,
             ("@company", company), ("@material", materialId));
