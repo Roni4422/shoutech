@@ -64,7 +64,8 @@
                          VerticalContentAlignment="Center"
                          Padding="7,0"
                          Margin="0,0,5,0"
-                         TextChanged="TxtSearch_TextChanged"/>
+                         TextChanged="TxtSearch_TextChanged"
+                         PreviewKeyDown="TxtSearch_PreviewKeyDown"/>
 
                 <Button x:Name="BtnSearch"
                         Grid.Column="2"
