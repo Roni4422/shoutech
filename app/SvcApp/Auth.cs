@@ -877,6 +877,87 @@ public sealed class AuthServ : IAuthSvc
         }
     }
 
+    /// <summary>
+    /// Verifies a second user's credentials for a controlled data-import approval
+    /// without changing the active application session or its permission set.
+    /// The approver must be a different active user and hold DATA.VALIDATE.
+    /// </summary>
+    public async Task<UserInfo?> VerifyDataImportApproverAsync(
+        string username,
+        string password,
+        string importingUserId,
+        string importingUsername)
+    {
+        var normalizedUser = username?.Trim() ?? string.Empty;
+        var companyCode = AppState.CurrentCompanyCode ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(normalizedUser) ||
+            string.IsNullOrWhiteSpace(password) ||
+            string.IsNullOrWhiteSpace(companyCode))
+            return null;
+
+        try
+        {
+            UserInfo? approver = null;
+            var localCompany = await CoLocalStore.FindUserCompanyAsync(companyCode, normalizedUser, password);
+            if (localCompany is not null)
+            {
+                approver = BuildCompanyAdminUser(normalizedUser, localCompany);
+            }
+            else
+            {
+                var attempt = await TryLoginFromDatabaseAsync(companyCode, normalizedUser, password);
+                if (attempt.Kind != DbLoginKind.Success || attempt.User is null)
+                {
+                    await SecurityAuditLog.WriteAsync(
+                        companyCode, attempt.UserId, normalizedUser,
+                        attempt.Kind == DbLoginKind.Locked || attempt.Kind == DbLoginKind.LockedNow
+                            ? SecurityAuditLog.LoginLocked
+                            : SecurityAuditLog.LoginFailure,
+                        "Data import approval authentication failed.");
+                    return null;
+                }
+                approver = attempt.User;
+            }
+
+            if (string.Equals(approver.Id, importingUserId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(approver.Username, importingUsername, StringComparison.OrdinalIgnoreCase))
+            {
+                await SecurityAuditLog.WriteAsync(
+                    companyCode, approver.Id, approver.Username,
+                    SecurityAuditLog.DataImportDenied,
+                    "Data import approval refused because the approver is the importing user.");
+                return null;
+            }
+
+            var hasApprovalPermission = approver.IsAdministrator;
+            if (!hasApprovalPermission)
+            {
+                var explanation = await AppHost.Permissions.ExplainAsync(approver.Id, PermCat.Data.Validate);
+                hasApprovalPermission = explanation.Allowed;
+            }
+
+            if (!hasApprovalPermission)
+            {
+                await SecurityAuditLog.WriteAsync(
+                    companyCode, approver.Id, approver.Username,
+                    SecurityAuditLog.DataImportDenied,
+                    "Data import approval refused because the second user lacks DATA.VALIDATE.");
+                return null;
+            }
+
+            await SecurityAuditLog.WriteAsync(
+                companyCode, approver.Id, approver.Username,
+                SecurityAuditLog.DataImport,
+                $"approval-authenticated | approver={approver.Username} | importer={importingUsername}");
+            return approver;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.AuthenticationFailed, ex, "Auth.VerifyDataImportApproverAsync");
+            return null;
+        }
+    }
+
     public Task LogoutAsync()
     {
         _currentUser = null;
