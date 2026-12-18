@@ -1907,7 +1907,7 @@
 
         <Setter
             Property="Padding"
-            Value="14,0"/>
+            Value="10,0"/>
 
         <Setter
             Property="FontFamily"
