@@ -41,6 +41,7 @@ public partial class DatWin : BaseWin, IWindowMode
     private bool _refreshingExportList;
     private bool _applyingImportProject;
     private readonly ObservableCollection<ImportMappingRow> _importMappingRows = [];
+    private readonly ObservableCollection<ImportStageIssueRow> _importStageIssues = [];
     private List<ImportProjectProfile> _importProjects = [];
     private sealed record ExchangeJobRecord(
         DateTime CompletedUtc,
@@ -71,6 +72,14 @@ public partial class DatWin : BaseWin, IWindowMode
         Dictionary<string, string> ColumnMappings,
         DateTime UpdatedUtc);
 
+    private sealed class ImportStageIssueRow
+    {
+        public int RowNumber { get; init; }
+        public string Column { get; init; } = string.Empty;
+        public string Message { get; init; } = string.Empty;
+        public bool SkipRow { get; set; }
+    }
+
     public DatWin() : this(ExchangeMode.Import)
     {
     }
@@ -92,6 +101,7 @@ public partial class DatWin : BaseWin, IWindowMode
             _ = LoadExportOptionsAsync();
             LoadImportProjects();
             ImportMappingGrid.ItemsSource = _importMappingRows;
+            ImportStageGrid.ItemsSource = _importStageIssues;
         };
     }
 
@@ -1037,6 +1047,7 @@ public partial class DatWin : BaseWin, IWindowMode
             var activeMappings = GetSelectedColumnMappings();
             var preview = await DataExportSvc.PreviewExcelAsync(path, option, columnMappings: activeMappings,
                 replaceMode: ImportReplaceRadio?.IsChecked == true);
+            UpdateImportStaging(preview.Issues);
             if (preview.HasIdentityMarker && preview.DatasetDiffersFromSelection)
             {
                 var match = (ImportDatasetBox.ItemsSource as IEnumerable<DataExportOption>)?
@@ -1315,19 +1326,29 @@ public partial class DatWin : BaseWin, IWindowMode
                     var importPreview = await DataExportSvc.PreviewExcelAsync(path, importOption,
                         columnMappings: GetSelectedColumnMappings(),
                         replaceMode: ImportReplaceRadio?.IsChecked == true);
+                    UpdateImportStaging(importPreview.Issues);
                     var blockingPreviewIssues = importPreview.Issues
                         .Where(issue => !issue.IsWarning)
                         .ToArray();
-                    if (blockingPreviewIssues.Length > 0)
+                    var skippedRows = _importStageIssues
+                        .Where(issue => issue.SkipRow)
+                        .Select(issue => issue.RowNumber)
+                        .ToHashSet();
+                    var canSkipInvalidRows = importOption.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase) &&
+                        blockingPreviewIssues.Length > 0 &&
+                        blockingPreviewIssues.All(issue => issue.RowNumber > 1 && skippedRows.Contains(issue.RowNumber));
+                    if (blockingPreviewIssues.Length > 0 && !canSkipInvalidRows)
                     {
-                        ResultStatusText.Text = L("PreviewIssuesFound", "Preview found rows that need correction");
+                        ResultStatusText.Text = L("PreviewIssuesFound", "Preview found rows that need correction or an explicit skip decision");
                         ResultTextBox.Text = string.Join(Environment.NewLine, importPreview.Issues
-                            .Select(issue => $"{(issue.IsWarning ? L("Warning", "Warning") : L("Error", "Error"))} | {issue.Column}: {issue.Message}"));
+                            .Select(issue => $"{(issue.IsWarning ? L("Warning", "Warning") : L("Error", "Error"))} | {(issue.RowNumber > 0 ? $"Row {issue.RowNumber} | " : string.Empty)}{issue.Column}: {issue.Message}"));
                         return;
                     }
 
                     var replaceMode = ImportReplaceRadio?.IsChecked == true;
                     var previewSummary = BuildExcelImportPreviewSummary(importOption, importPreview);
+                    if (skippedRows.Count > 0)
+                        previewSummary += Environment.NewLine + $"{L("RowsToSkip", "Invalid rows explicitly marked to skip")}: {skippedRows.Count.ToString("N0", CultureInfo.CurrentCulture)}";
                     ResultStatusText.Text = L("PreviewReady", "File checked — ready to import");
                     ResultTextBox.Text = previewSummary;
 
@@ -1372,7 +1393,8 @@ public partial class DatWin : BaseWin, IWindowMode
                         AppState.CurrentCompanyCode ?? string.Empty,
                         replaceMode: replaceMode,
                         ct: CancellationToken.None,
-                        columnMappings: GetSelectedColumnMappings());
+                        columnMappings: GetSelectedColumnMappings(),
+                        skippedRows: skippedRows);
 
                     var finishedAt = DateTime.Now;
                     ResultStatusText.Text = L("Success", "Completed successfully");
@@ -1381,6 +1403,7 @@ public partial class DatWin : BaseWin, IWindowMode
                         importResult.FollowedWorkbookIdentity ? L("FollowedIdentity", "Dataset was taken from the workbook, not from the dropdown.") : string.Empty,
                         $"{L("Mode", "Mode")}: {(replaceMode ? L("Replace", "Wipe to bin (missing rows soft-deleted)") : L("Upsert", "Update / insert only (missing rows kept)"))}",
                         $"{L("UpsertedRows", "Written rows")}: {importResult.UpsertedRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                        $"{L("RowsSkipped", "Rows skipped by decision")}: {importResult.SkippedRows.ToString("N0", CultureInfo.CurrentCulture)}",
                         $"{L("MatchedColumns", "Matched columns")}: {importResult.MatchedColumns.Count.ToString(CultureInfo.CurrentCulture)}",
                         importResult.SkippedColumns.Count == 0 ? string.Empty : $"{L("SkippedColumns", "Ignored columns")}: {string.Join(", ", importResult.SkippedColumns.Take(8))}",
                         $"{L("DeletedRows", "Removed rows")}: {importResult.DeletedRows.ToString("N0", CultureInfo.CurrentCulture)}",
@@ -1833,6 +1856,35 @@ public partial class DatWin : BaseWin, IWindowMode
             builder.Append(invalid.Contains(ch) ? '_' : ch);
 
         return builder.ToString();
+    }
+
+    private void UpdateImportStaging(IReadOnlyList<ExcelImportPreviewIssue> issues)
+    {
+        var priorDecisions = _importStageIssues
+            .GroupBy(item => item.RowNumber)
+            .ToDictionary(group => group.Key, group => group.Any(item => item.SkipRow));
+        _importStageIssues.Clear();
+
+        foreach (var group in issues
+                     .Where(issue => !issue.IsWarning && issue.RowNumber > 0)
+                     .GroupBy(issue => issue.RowNumber)
+                     .OrderBy(group => group.Key))
+        {
+            _importStageIssues.Add(new ImportStageIssueRow
+            {
+                RowNumber = group.Key,
+                Column = string.Join(", ", group.Select(issue => issue.Column).Distinct(StringComparer.OrdinalIgnoreCase)),
+                Message = string.Join(" | ", group.Select(issue => issue.Message).Distinct(StringComparer.Ordinal)),
+                SkipRow = priorDecisions.TryGetValue(group.Key, out var skip) && skip
+            });
+        }
+
+        ImportStagingPanel.Visibility = _importStageIssues.Count > 0 &&
+            ImportDatasetBox.SelectedItem is DataExportOption selected &&
+            selected.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        ImportStageGrid.Items.Refresh();
     }
 
     private Dictionary<string, string> GetSelectedColumnMappings()
