@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ec0d7a1d918a5d48ac932b5834118e176fc88593",
+  "generated_from_commit": "4b30fd902ee02da3e0fe8a6e0931753e831a288d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -945,10 +945,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 130673,
-      "lines": 2586,
-      "sha256": "631454f4c00c946195d41e50ec07ef805eabf7d88983bff43c1921b0fb66a872",
-      "git_blob": "eea491e81a427092c14817a816c514a8d0a643ab",
+      "bytes": 130699,
+      "lines": 2587,
+      "sha256": "1e2ca5d6d0f198bb9240dae491c13e6ace2e64906019a9cd3791feeaccb19be7",
+      "git_blob": "e3958733330d65fa4495f0775d5e55e6cc5216a6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -4995,10 +4995,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 850383,
-      "lines": 19627,
-      "sha256": "f43deeecced5d57f1dd0600ec9561fd9066fbf9cbd74154c7d0d019465b2124e",
-      "git_blob": "4f6527459fd7c6df9d06c0906bfe3356578969bf",
+      "bytes": 851035,
+      "lines": 19643,
+      "sha256": "0cabeb73ebd695497a1c4716c223a346c363f8b62576a26a780c87a4429ef1a5",
+      "git_blob": "9f997bc08c226574f1045a3f5080a38b9dd730ff",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5007,18 +5007,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "78c5ea456f4de8f37e787e2ac24b359116c4ffa4e1088d94071f0a68a6dbc227",
-      "git_blob": "65ab866e520537e14534b6afcfc30c08e12e63b6",
+      "sha256": "6323fea468c0bcb6b6afdd05c25c3e35fa523b755e8c3c9c1253ba180051b9eb",
+      "git_blob": "22bc6a2df29b1f6ac847678f894db0afca9b990c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 294498,
-      "lines": 1128,
-      "sha256": "f8707de199a49785f781edd4d51fe731f6b2fe4b690620891ace5c869821ae5d",
-      "git_blob": "615dcac1369fb637fdff882c2af5e74ebd065bcc",
+      "bytes": 294722,
+      "lines": 1129,
+      "sha256": "94bb599011a742e6ba93b7e20d4f193faf1b85ea432383bf6ae945d07010b431",
+      "git_blob": "d961d50ee4de766333c167d87c660bb288a002ec",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5027,8 +5027,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 448992,
       "lines": 14531,
-      "sha256": "dbc2bb1171c462fedfa34761341c6095575219635a8d142c78939590da440677",
-      "git_blob": "b59d931b39e2d0bbc13d2438422ef1a75772e18c",
+      "sha256": "dae35cfff1fecc74ae4db18b9f09a24fceafdf82982c7e760b7b151d2527e546",
+      "git_blob": "0b6e0704711c5b82a5a15c9c2415eed17ad63cab",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8137,8 +8137,8 @@
       "path": "tests/Kern.Tests/ChMfT.cs",
       "bytes": 44647,
       "lines": 762,
-      "sha256": "d119a6114f1a83cb297418a5e9789dfe6a692d1e1c1af9fb4e46e309e04ae2ae",
-      "git_blob": "56646b9dfe6f396925ce2446b6678dcce3436ba5",
+      "sha256": "0f8345623d9bfd328d14b699eca066829f4009df1456aa1cd3d7dc6c78310296",
+      "git_blob": "2a48b355b25c2cee325e087133cf8bd750e905ae",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -9035,10 +9035,10 @@
     },
     {
       "path": "tests/Kern.Tests/SchMgT.cs",
-      "bytes": 16983,
+      "bytes": 16975,
       "lines": 390,
-      "sha256": "040a2b0f04731db32e5d0a053aa3c090c59c3dfe1d26b4b05932dafe345e578f",
-      "git_blob": "ae03a27bf927f5f458ac5d73ba2c81e263313c77",
+      "sha256": "a131acd7f85563da4a2daa6c2a23b8fd50c10fdd9cea8e6265d842f3dd303c56",
+      "git_blob": "5ddebeb7cbb55d91ab33a93c347e95cf7987e275",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares SchemaMigratorTests, ErpPlanTests, BudgetServicePermissionTests"
@@ -11339,6 +11339,7 @@
       "docs/STRUCTURE_AUDIT.md",
       "docs/SUPERIORITY_2026-12-09.md",
       "docs/SVC1_STUDY.md",
+      "docs/TAFQEET_RESEARCH_2026-12-18.md",
       "docs/TaxRoadmap.md",
       "docs/TaxStatus.md",
       "docs/TELEMETRY_BACKUP_STUDY.md",
@@ -12362,6 +12363,7 @@
       "docs/STRUCTURE_AUDIT.md",
       "docs/SUPERIORITY_2026-12-09.md",
       "docs/SVC1_STUDY.md",
+      "docs/TAFQEET_RESEARCH_2026-12-18.md",
       "docs/TaxRoadmap.md",
       "docs/TaxStatus.md",
       "docs/TELEMETRY_BACKUP_STUDY.md",
@@ -17351,7 +17353,9 @@
       "docs/FILE_INDEX.md"
     ],
     "docs/TAFQEET_RESEARCH_2026-12-18.md": [
-      "app/SvcApp/NumWords.cs"
+      "app/SvcApp/NumWords.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/TELEMETRY_BACKUP_STUDY.md": [
       "app/SvcApp/CheckIn.cs",
