@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "e33b3b061a0aac887de7bdadb1cfa7dcc5c55c5f",
+  "generated_from_commit": "47eaac7e5811e4788b8a1b2de904836ba4ee55d9",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4997,8 +4997,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 850542,
       "lines": 19627,
-      "sha256": "e176e2292a50260b6c362610ea8117546648dc12f5f2f64924daa61a50962516",
-      "git_blob": "fcf5c90720da7704f38ed926bded1deed5ccfc17",
+      "sha256": "8340946bab48805f0e1a50e3f54d599251b2c7a9ee9002ec7a780258637f830d",
+      "git_blob": "0986847ac89225b338e30724be45c64899a8a6e2",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5007,8 +5007,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "a4530d21168a378082bf2d904dce434788b4bd5cd44c5a166126c1cdd29fbb55",
-      "git_blob": "cb8611a2278b6190e6f2e80672ffb1697a3c0ea2",
+      "sha256": "2245a32cf93710240913fcd489ad693e4ae8cd7a600b228ce8e9410ea15d88cf",
+      "git_blob": "59fd59c889a2815565b9bbb1a63b39d3f9be2c5a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5017,8 +5017,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 294573,
       "lines": 1128,
-      "sha256": "18cb1cd8185bd7e94274517fa0962deeb24fe3707f716b324cfd8e36eb8f636f",
-      "git_blob": "65034d16e1dcc3daa3c4eb172fb0c4a663af2b69",
+      "sha256": "8313a6f8fa36a5d83d282069bb2a78ffe675a353d686493128a6ed251b3a93c0",
+      "git_blob": "91fa3d297d32a7cf443b955637936700bf5d8dca",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5027,8 +5027,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 448992,
       "lines": 14531,
-      "sha256": "3289db3afb98d8be9548de86e0af7de1509629c138160195f39af1ff38b7ff6d",
-      "git_blob": "5ee8469214b3290c7fd3ba0a9434b08c1519c325",
+      "sha256": "e75b628fb1e3a782140e7ef0dfb11d5376f6d45dcead8216c0e9747b84cdbb0f",
+      "git_blob": "19433e6cb55e942d2964d8a32d4a2c5b39dc6f67",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8295,10 +8295,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 13853,
+      "bytes": 13816,
       "lines": 276,
-      "sha256": "04c299a5799565c461843f89e1c1b72dfb1419692b0e1b5215038c952da9d4ed",
-      "git_blob": "cf60ccec99e84428a5f8aca6e914199f02e124ca",
+      "sha256": "ce3b9239f21667c204fe85b7d7d643b54a75fda73854a3c97946709c2c00e6b0",
+      "git_blob": "07eb2ebf2d71339cb66eb9c360c3f76a1f6362f3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
@@ -9175,10 +9175,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 38807,
+      "bytes": 38813,
       "lines": 735,
-      "sha256": "e3fe2619764a0258b2b909339c15dfb2f92231ca401e0738adb302febb6a8618",
-      "git_blob": "c5ed170db5a98bb4f9c5bbbeb6a6953512f853a6",
+      "sha256": "aff5b3f306ead77cd325fe3a4b7d7c08fa9381bb44593ebb3ed110fcef84b6c8",
+      "git_blob": "676678d1b0503b9c704d8552835f38c02130eaff",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; material search Enter must search/open; selection must change the table row color). Source-level guards in t"
