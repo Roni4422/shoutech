@@ -68,6 +68,14 @@ public sealed class FinMetricEngineT
     }
 
     [Fact]
+    public void RejectsExpressionsAboveTheConfiguredLengthLimit()
+    {
+        var expression = new string('1', 513);
+        Assert.Throws<FormatException>(() => FinMetricEngine.Evaluate(expression, Values));
+        Assert.Throws<FormatException>(() => FinMetricEngine.Validate(expression, new[] { "Revenue" }));
+    }
+
+    [Fact]
     public void TryEvaluateReturnsFailureInsteadOfThrowing()
     {
         var success = FinMetricEngine.TryEvaluate("Revenue / 0", Values, out var value, out var error);
