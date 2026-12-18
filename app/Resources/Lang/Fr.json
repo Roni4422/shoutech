@@ -1769,8 +1769,19 @@
       "category": "Catégorie",
       "group_code": "Code du groupe"
     },
-    "SkippedDuplicates": "Doublons ignorés"
-  },
+    "SkippedDuplicates": "Doublons ignorés",
+    "SelectAllShown": "Tout sélectionner",
+    "ClearSelection": "Effacer la sélection",
+    "SelectedCount": "{0} sélectionné(s)",
+    "DatasetBatchZip": "Collection de fichiers Excel (*.zip)|*.zip",
+    "ExportingDatasetProgress": "Exportation {0} sur {1} : {2}",
+    "MultiDatasetExcelOnly": "Plusieurs jeux de données peuvent actuellement être exportés ensemble dans une collection ZIP Excel. Sélectionnez un seul jeu pour PDF ou STEI chiffré.",
+    "SelectedDatasets": "Jeux de données sélectionnés",
+    "ExportedDatasets": "Jeux exportés",
+    "SkippedDatasets": "Jeux ignorés",
+    "File": "Fichier",
+    "PartialSuccess": "Terminé avec certains jeux ignorés"
+},
   "Backup": {
     "Title": "Sauvegarde",
     "CompanyLine": "Société : {0}  |  Code : {1}",
