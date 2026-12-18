@@ -36,6 +36,7 @@
                     <TextBox x:Name="TxtSearch" Grid.Column="1" VerticalContentAlignment="Center"
                              TextChanged="TxtSearch_TextChanged" Style="{DynamicResource VisuTextBoxStyle}"/>
                     <ComboBox x:Name="CmbMaterialNameLookup" Grid.Column="2" Margin="6,0,0,0"
+                              Height="{DynamicResource FieldHeight}" VerticalContentAlignment="Center"
                               IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
                               DisplayMemberPath="DisplayName" MaxDropDownHeight="260"
                               ToolTip="Find material by name"
