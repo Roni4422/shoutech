@@ -598,6 +598,8 @@ def classify_pin(path, lines, i, line):
         return "flip clock opposite / daily information language-direction side (owner correction 2026-12-10)"
     if name == "DashVw.xaml.cs" and "FlowDirection.LeftToRight" in line:
         return "digital clock digits keep chronological order"
+    if name == "FinAnW.cs" and "FlowDirection.LeftToRight" in line:
+        return "financial time-series chart preserves chronological axis order"
     if name in ("MWin.xaml", "MWin.xaml.cs"):
         return "caption cluster / recycle-bin coordinate canvas"
     if "PART_" in window or "SortArrow" in window or "Knob" in window \
