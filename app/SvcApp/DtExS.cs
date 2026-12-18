@@ -1888,17 +1888,7 @@ public static class DataExportSvc
                     // accepting them would make the cleanup archive existing company records.
                     if (replaceMode)
                     {
-                        if (keyColumns.Any(key =>
-                            !values.TryGetValue(key, out var keyValue) ||
-                            keyValue is null ||
-                            string.IsNullOrWhiteSpace(Convert.ToString(keyValue, CultureInfo.InvariantCulture))))
-                            throw new InvalidDataException(
-                                "Replace mode requires every primary-key value in every imported row. Use Upsert mode for new records with automatically generated IDs.");
-
-                        var incomingKey = BuildCompositeKey(values, keyColumns);
-                        if (importedKeys.Contains(incomingKey, StringComparer.Ordinal))
-                            throw new InvalidDataException(
-                                "Replace mode cannot continue because the workbook contains duplicate primary keys. Correct the duplicates or use Upsert mode.");
+                        var incomingKey = ValidateReplaceImportKey(values, keyColumns, importedKeys);
                     }
 
                     ValidateDatasetRow(option, values);
@@ -1961,6 +1951,28 @@ public static class DataExportSvc
             parts[i] = value?.ToString() ?? string.Empty;
         }
         return string.Join("\u001f", parts);
+    }
+
+    internal static string ValidateReplaceImportKey(
+        IReadOnlyDictionary<string, object?> values,
+        IReadOnlyList<string> keyColumns,
+        IReadOnlyCollection<string> importedKeys)
+    {
+        if (keyColumns.Count == 0 ||
+            keyColumns.Any(key =>
+                !values.TryGetValue(key, out var keyValue) ||
+                keyValue is null ||
+                string.IsNullOrWhiteSpace(Convert.ToString(keyValue, CultureInfo.InvariantCulture))))
+            throw new InvalidDataException(
+                "Replace mode requires every primary-key value in every imported row. Use Upsert mode for new records with automatically generated IDs.");
+
+        var incomingKey = string.Join("\u001f", keyColumns.Select(key =>
+            Convert.ToString(values[key], CultureInfo.InvariantCulture) ?? string.Empty));
+        if (importedKeys.Contains(incomingKey, StringComparer.Ordinal))
+            throw new InvalidDataException(
+                "Replace mode cannot continue because the workbook contains duplicate primary keys. Correct the duplicates or use Upsert mode.");
+
+        return incomingKey;
     }
 
     private static async Task<int> DeleteRowsNotInImportAsync(
