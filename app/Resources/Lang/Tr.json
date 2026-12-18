@@ -5922,7 +5922,7 @@
     "RequestType": "Talep türü",
     "RequestType.Purchase": "Satın alma",
     "RequestType.ItemTransfer": "Ürün transferi",
-    "RequestType.MaterialIssue": "Ürün çıkışı",
+    "RequestType.ItemIssue": "Ürün çıkışı",
     "RequestType.Manufacture": "Üretim",
     "ReasonRequired": "Önce bir neden girin.",
     "Cancelled": "Talep iptal edildi.",

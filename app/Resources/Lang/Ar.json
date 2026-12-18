@@ -6064,7 +6064,7 @@
     "RequestType": "نوع الطلب",
     "RequestType.Purchase": "شراء",
     "RequestType.ItemTransfer": "تحويل مواد",
-    "RequestType.MaterialIssue": "صرف مواد",
+    "RequestType.ItemIssue": "صرف مواد",
     "RequestType.Manufacture": "تصنيع",
     "ReasonRequired": "أدخل سببًا أولًا.",
     "Cancelled": "تم إلغاء الطلب.",

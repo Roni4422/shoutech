@@ -8,10 +8,10 @@ public static class PurchaseRequisitionRequestTypes
 {
     public const string Purchase = "Purchase";
     public const string ItemTransfer = "ItemTransfer";
-    public const string MaterialIssue = "MaterialIssue";
+    public const string ItemIssue = "ItemIssue";
     public const string Manufacture = "Manufacture";
 
-    public static readonly IReadOnlyList<string> All = new[] { Purchase, ItemTransfer, MaterialIssue, Manufacture };
+    public static readonly IReadOnlyList<string> All = new[] { Purchase, ItemTransfer, ItemIssue, Manufacture };
 
     public static string Normalize(string? value)
         => All.FirstOrDefault(x => string.Equals(x, value?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? Purchase;

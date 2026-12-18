@@ -5922,7 +5922,7 @@
     "RequestType": "Type de demande",
     "RequestType.Purchase": "Achat",
     "RequestType.ItemTransfer": "Transfert de article",
-    "RequestType.MaterialIssue": "Sortie de article",
+    "RequestType.ItemIssue": "Sortie de article",
     "RequestType.Manufacture": "Fabrication",
     "ReasonRequired": "Saisissez d'abord un motif.",
     "Cancelled": "Demande annulée.",
