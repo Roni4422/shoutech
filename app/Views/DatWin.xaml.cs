@@ -807,7 +807,7 @@ public partial class DatWin : BaseWin, IWindowMode
             $"XLSX-ZIP | imported={imported.Count} | failed={commitErrors.Count} | rows={writtenRows} | user={actor} | company={GetCurrentCompanyCode()}");
     }
 
-    private string BuildExcelImportPreviewSummary(DataExportOption option, ExcelImportPreview preview)
+    private static string BuildExcelImportPreviewSummary(DataExportOption option, ExcelImportPreview preview)
     {
         var lines = new List<string>
         {
