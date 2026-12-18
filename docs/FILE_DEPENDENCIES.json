@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "73434fb18f6cb65b3c8eda2469718fd19f2a4032",
+  "generated_from_commit": "f52f59f95149a61bab280aa491257bac6f8d05c6",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5005,10 +5005,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 852535,
-      "lines": 19673,
-      "sha256": "82acdedde79705d8ad0429f570c3af7dc5dfffc31aef0e94a62e818cb5644925",
-      "git_blob": "439fc334adbc945a629dcc5ec4e3b14c8bad23fb",
+      "bytes": 852723,
+      "lines": 19679,
+      "sha256": "f6e3552dcdffe397f55a5eb798e97e0bc3c8bb6dbe79f38fa3131d3410736475",
+      "git_blob": "b5ebf8c524176d5d2694e89585ba01f7953961b1",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5017,8 +5017,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "1a8aee39aa314ca34a009eed329f14b4bf056310be28b6320be60f1f68d9eb3d",
-      "git_blob": "3e5f1f6fbd62d2d7f0a6abc1a8467557312a2aee",
+      "sha256": "3e44568bd43d2f2f129a6d0f6c60f4588e88486b7c043455831459908bcdcbee",
+      "git_blob": "ac5139203a1984fbde605f804755e15f5365631a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5027,8 +5027,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 295345,
       "lines": 1131,
-      "sha256": "8568a2e940a9666c777ec652d6de5f28b3b626e20bb3222c0487f561d5f49df7",
-      "git_blob": "781216364c42c3be37da1e24608a45a8181c0658",
+      "sha256": "4d5ef2be9f9ff00f3bd892cb6c6f0f6148644a6301335e9840c448bd8bc36e0e",
+      "git_blob": "90e897dc52f2f889ea32985f22b36d39647c3eb8",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5037,8 +5037,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 448992,
       "lines": 14531,
-      "sha256": "eb70b44d0506605d36a15ced832891463411057ebeda11f980bb0ab06d5c83d1",
-      "git_blob": "c715c235d37dcd37c61369154aff36b5e0f6645e",
+      "sha256": "8f274444807f560ee4a02b4ecbcff8fe5346ce694fb3f30234ba82d8989e6840",
+      "git_blob": "e311b9f710544976616ebaaee2567ac2d9d6308f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8115,10 +8115,10 @@
     },
     {
       "path": "tests/Kern.Tests/BtnFitT.cs",
-      "bytes": 3920,
+      "bytes": 3933,
       "lines": 87,
-      "sha256": "035f1c3548c093fddad3a4dbf3b75a88ee045d02923b26aac1d18f00a6d08a84",
-      "git_blob": "7205c05a43ddf200463205fa400a832f2054c434",
+      "sha256": "472d1e3a159fe588a913d32be146a0bccd0a3b8009426251e94a5d1c150f6f33",
+      "git_blob": "b902119f1d439eb3b60d2b7c8f0346902750769f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Button-fit guards (owner live defects 2026-12-18): DatWin top three buttons' height was disproportionate to the Arabic text inside and part of the text was clipped. Rule: central button height is a MINIMUM (MinHeight ControlHeight) with ver"
