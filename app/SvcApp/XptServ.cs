@@ -420,10 +420,10 @@ public static class XptServ
         try
         {
             model = WithEffectiveStyle(model);
-            var paginator = CreatePaginator(model);
             var setup = PageSetup.FromReportPageSize(
                 model.Style?.PageSize, model.Style?.MarginMm ?? 12, model.Style?.IsLandscape ?? false);
-            new PrintPreviewWin(owner, model.Title, model.Title, paginator, setup).ShowDialog();
+            new PrintPreviewWin(owner, model.Title, model.Title,
+                pageSetup => CreatePaginator(WithPageSetup(model, pageSetup)), setup).ShowDialog();
         }
         catch (Exception ex)
         {
@@ -444,6 +444,49 @@ public static class XptServ
 
         var paginator = CreatePaginator(model);
         dialog.PrintDocument(paginator, $"{model.Title} - {model.CompanyName}");
+    }
+
+    private static ExportModel WithPageSetup(ExportModel model, PageSetup setup)
+    {
+        var current = model.Style ?? new RptStyle();
+        return new ExportModel
+        {
+            ReportKey = model.ReportKey,
+            Title = model.Title,
+            CompanyName = model.CompanyName,
+            GeneratedBy = model.GeneratedBy,
+            FilterSummary = model.FilterSummary,
+            Columns = model.Columns,
+            Rows = model.Rows,
+            Totals = model.Totals,
+            Rtl = model.Rtl,
+            Translate = model.Translate,
+            DatasetIdentityHeader = model.DatasetIdentityHeader,
+            FileName = model.FileName,
+            CompanyAddress = model.CompanyAddress,
+            Style = new RptStyle
+            {
+                TitleFontFamily = current.TitleFontFamily,
+                TitleFontSize = current.TitleFontSize,
+                TitleBold = current.TitleBold,
+                HeaderFontFamily = current.HeaderFontFamily,
+                HeaderFontSize = current.HeaderFontSize,
+                HeaderBold = current.HeaderBold,
+                HeaderBackColor = current.HeaderBackColor,
+                HeaderTextColor = current.HeaderTextColor,
+                BodyFontFamily = current.BodyFontFamily,
+                BodyFontSize = current.BodyFontSize,
+                TotalsFontFamily = current.TotalsFontFamily,
+                TotalsFontSize = current.TotalsFontSize,
+                TotalsBold = current.TotalsBold,
+                BandingColor = current.BandingColor,
+                ShowGridLines = current.ShowGridLines,
+                PageSize = setup.ToReportPageSize(),
+                MarginMm = setup.MarginTopMm,
+                IsLandscape = setup.Landscape,
+                ShowCompanyAddress = current.ShowCompanyAddress
+            }
+        };
     }
 
     private static RptPaginator CreatePaginator(ExportModel model)
