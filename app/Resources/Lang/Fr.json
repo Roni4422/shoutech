@@ -1322,7 +1322,8 @@
     "CancelDraft": "Annuler le brouillon",
     "ID": "ID",
     "Select": "Sélectionner",
-    "SelectRecord": "Sélectionnez d’abord un enregistrement."
+    "SelectRecord": "Sélectionnez d’abord un enregistrement.",
+    "Preview": "Aperçu"
   },
   "Shell": {
     "ThemeDark": "Mode Sombre",
@@ -6624,5 +6625,15 @@
   "POS.TenderExceedsRemaining": "Ce paiement dépasse le solde restant de la facture.",
   "POS.OnAccountNeedsCustomer": "Sélectionnez un client avant d’appliquer un paiement à crédit.",
   "POS.Commission": "Commission",
-  "POS.NetSettlement": "Net bancaire"
+  "POS.NetSettlement": "Net bancaire",
+  "PrintPreview": {
+    "Title": "Aperçu avant impression",
+    "Paper": "Papier",
+    "Orientation": "Orientation",
+    "MarginMm": "Marges (mm)",
+    "ScalePercent": "Échelle (%)",
+    "Apply": "Appliquer",
+    "Portrait": "Portrait",
+    "Landscape": "Paysage"
+  }
 }
