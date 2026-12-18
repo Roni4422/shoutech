@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "fc19e3c20de5e20ba07ef4da45963a4c845c5751",
+  "generated_from_commit": "719d7776a261d9b6df4e9665345dd23c305acf31",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 526,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 621108,
+    "resolved_symbol_nodes": 622346,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1211,6 +1211,7 @@
       "app/Rptng/ReportModels.cs",
       "app/Rptng/RptRend.cs",
       "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/PdfWrt.cs",
@@ -1219,6 +1220,7 @@
       "app/SvcApp/XlsxWrt.cs",
       "app/SvcApp/XptCry.cs",
       "app/Views/AppState.cs",
+      "app/Views/PrnDesWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/UsrPref.cs": [
@@ -2141,6 +2143,7 @@
       "app/SvcApp/Localization.cs",
       "app/SvcApp/LookupSearch.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PrnPg.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxSvc.cs",
@@ -2160,6 +2163,7 @@
       "app/Views/MtDrW.xaml.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PickWin.cs",
+      "app/Views/PrnDesWin.cs",
       "app/Views/PtySrW.cs",
       "app/Views/PurAtW.cs",
       "app/Views/SerWin.xaml.cs",
@@ -2815,7 +2819,9 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/DsgFlS.cs",
+      "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/Permissions.cs",
+      "app/SvcApp/PrintSetSvc.cs",
       "app/SvcApp/PrnPg.cs",
       "app/SvcApp/WinAct.cs",
       "app/Views/AppState.cs",
@@ -2825,7 +2831,8 @@
       "app/Views/F2WinUi.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/PosSalesWin.cs",
-      "app/Views/PriceListWin.cs"
+      "app/Views/PriceListWin.cs",
+      "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/ProjWin.cs": [
       "app/SvcApp/AppHost.cs",
@@ -3274,6 +3281,7 @@
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/TxRpS.cs",
+      "app/SvcApp/XptServ.cs",
       "app/Views/BaseWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -5331,10 +5339,6 @@
       "app/Themes/VisuId.xaml",
       "app/Views/StpWiz.xaml.cs"
     ],
-    "app/Views/WhsWin.xaml": [
-      "app/Themes/VisuId.xaml",
-      "app/Views/WhsWin.xaml.cs"
-    ],
     "dev/LicCr/CrApp.xaml": [
       "dev/LicCr/CrApp.xaml.cs"
     ],
@@ -6100,6 +6104,7 @@
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/TaxSvc.cs",
+      "app/SvcApp/XptServ.cs",
       "app/Views/AbtWin.cs",
       "app/Views/AppState.cs",
       "app/Views/BaseWin.cs",
@@ -6584,6 +6589,7 @@
       "app/Views/PosTermWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrmWin.xaml.cs",
+      "app/Views/PrnDesWin.cs",
       "app/Views/ProjWin.cs",
       "app/Views/PurRcR.cs",
       "app/Views/PurRtW.cs",
@@ -7150,6 +7156,7 @@
       "app/Views/CshWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/OptWin.cs",
+      "app/Views/PrnDesWin.cs",
       "tools/FmtT/PrtStT.cs"
     ],
     "app/SvcApp/PrnPg.cs": [
@@ -7168,6 +7175,7 @@
       "app/Views/CshWin.cs",
       "app/Views/CusRpW.cs",
       "app/Views/InvDesWin.cs",
+      "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LabelDesignSurface.cs",
       "app/Views/PrnDesWin.cs",
@@ -7565,6 +7573,7 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
+      "app/Views/TaxReportWin.cs",
       "tests/Kern.Tests/DtExT.cs"
     ],
     "app/Themes/ShMenu.xaml": [
@@ -7604,8 +7613,7 @@
       "app/Views/RstCoW.xaml",
       "app/Views/SerWin.xaml",
       "app/Views/SplWin.xaml",
-      "app/Views/StpWiz.xaml",
-      "app/Views/WhsWin.xaml"
+      "app/Views/StpWiz.xaml"
     ],
     "app/UsrPref.cs": [
       "App.xaml.cs",
@@ -8476,7 +8484,9 @@
       "app/Views/PrmWin.xaml"
     ],
     "app/Views/PrnDesWin.cs": [
-      "app/SvcApp/RibbonNav.cs"
+      "app/SvcApp/RibbonNav.cs",
+      "app/SvcApp/XptServ.cs",
+      "app/Views/InvoiceWin.cs"
     ],
     "app/Views/ProjWin.cs": [
       "app/SvcApp/RptNav.cs"
@@ -8664,8 +8674,7 @@
     "app/Views/WhsWin.xaml.cs": [
       "app/SvcApp/RibbonNav.cs",
       "app/Views/BaseWin.cs",
-      "app/Views/MWin.xaml.cs",
-      "app/Views/WhsWin.xaml"
+      "app/Views/MWin.xaml.cs"
     ],
     "app/VwMdl/LogWinVM.cs": [
       "app/Views/LogWin.xaml.cs"
@@ -9870,6 +9879,7 @@
       "app/Views/PosTermWin.cs",
       "app/Views/PosWin.cs",
       "app/Views/PrmWin.xaml.cs",
+      "app/Views/PrnDesWin.cs",
       "app/Views/ProjWin.cs",
       "app/Views/PurMtW.cs",
       "app/Views/PurRcR.cs",
@@ -10755,8 +10765,8 @@
     ]
   },
   "xaml_metrics": {
-    "xaml_class_links": 28,
-    "resource_key_links": 1167,
+    "xaml_class_links": 27,
+    "resource_key_links": 1091,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -13268,16 +13278,6 @@
       "code_file": "app/Views/StpWiz.xaml.cs",
       "code_files": [
         "app/Views/StpWiz.xaml.cs"
-      ],
-      "linked": true
-    },
-    {
-      "xaml_file": "app/Views/WhsWin.xaml",
-      "xaml_class": "ShouTech.App.Views.WhsWin",
-      "root_element": "BaseWin",
-      "code_file": "app/Views/WhsWin.xaml.cs",
-      "code_files": [
-        "app/Views/WhsWin.xaml.cs"
       ],
       "linked": true
     },
