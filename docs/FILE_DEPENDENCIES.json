@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "463cdb1e9a6abc6dbc31215513104628e863188a",
+  "generated_from_commit": "a45028f8dfaf7fb20eb95df6a82e1d105b5bf480",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1815,10 +1815,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 87252,
-      "lines": 2081,
-      "sha256": "ff89354ccf9f6d833ff4449df97267afbd9a0e300e91011c9629f695160a87b3",
-      "git_blob": "9e91615488e8853300929a8c114acbc63b3056c3",
+      "bytes": 87572,
+      "lines": 2088,
+      "sha256": "1d43dd41148aa628bd3860ee96a9e59685368604f35c2c950edf1a7fdedda018",
+      "git_blob": "9a1c59175cbc423d5f225c263b43aafafd2301ec",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -3315,10 +3315,10 @@
     },
     {
       "path": "app/Views/StpWiz.xaml",
-      "bytes": 32283,
+      "bytes": 32282,
       "lines": 386,
-      "sha256": "e451970cdd0d91c72e1c992c0e1cef6154d6ef967160b1bd084a352ae4019a35",
-      "git_blob": "caec4b618cc8858e5b34ffb8fe0fbd713ef93df1",
+      "sha256": "b5a4577b0cb80d88942d7a5b42e58f35809bfb5b87feea1f33fdfb7dda76d05e",
+      "git_blob": "d785d9a4b6a62c49072ddf0b2c584b83c16efaae",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.StpWiz"
@@ -3455,20 +3455,20 @@
     },
     {
       "path": "app/Views/WhsWin.xaml",
-      "bytes": 27386,
-      "lines": 462,
-      "sha256": "0010c8926e917fd8ce55f76d57cab53e5ef68e875c43214a01d3ada96f932471",
-      "git_blob": "c732a2d2a838812989a9787404cb4ce6c557f69e",
+      "bytes": 26738,
+      "lines": 452,
+      "sha256": "cd96152fe39ce439608c7ba3bf45b048398bdd62a8afe1f2b4e80b5bb7f7c5c7",
+      "git_blob": "9ef84461a3226b6acf4d4f8a2ad2818883b7ce17",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.WhsWin"
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 104988,
-      "lines": 2341,
-      "sha256": "9fcfa2fc836f3af9ea4c4fa5a0e8b0bd3f7113c5885e7fe3284b3bd5c8c7cd77",
-      "git_blob": "0460ab7b955b4512280f8e777600aa5c2ab248a7",
+      "bytes": 105033,
+      "lines": 2342,
+      "sha256": "6d897a38ffd9b2430b0f0f783ae3cd28a0b3d77ccfc3513542074c68befde689",
+      "git_blob": "145c55f3b477c67953aa623d62196103ec9e76d2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 750512,
       "lines": 17517,
-      "sha256": "42946e01793bab0e488c9d6f084e35c51a041f82510b8c22d78af99afeb3722c",
-      "git_blob": "cb3da4e1e5a43817b69af0ff8b4d3bc2b4b4285f",
+      "sha256": "0d668fa8405f2bc7e28fae6663431415b0587111ab4c3eb516bbb9babd660b72",
+      "git_blob": "52206829b5733a42dcd2be42ee09c6838f763ad0",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "8d8f51c7de1968de9a332f370f6fecb2dcea8350ee44bfe0411884e3b52bbdf5",
-      "git_blob": "0940ad1d308da2d6163c98a748462c2c93b83e0e",
+      "sha256": "13bdce2703998ae41a4446458499b0a3e4f41e9eed2372c7c35def31a5a8e879",
+      "git_blob": "718813a009aa7e612b501d72aa20ea00da6d70af",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,18 +4477,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 256871,
       "lines": 1006,
-      "sha256": "34d80c5a66cac3bac8e08bb8da50d5880293d689f71d27ddaf0751cdc13e5434",
-      "git_blob": "92ea6b07ce9c0315242d3c6d2c1bada30c08f80b",
+      "sha256": "c4360f332322c7d98df4d5531594957062aef8edd19a2176c27882cab7586e8a",
+      "git_blob": "28b2f82a140a719804fbdc3a20e49c3190837441",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 408058,
-      "lines": 13254,
-      "sha256": "3deb47d1ca04024b022838423e13e1efba5931d6880f5af4697c3e389fbc375b",
-      "git_blob": "09eecffde3f72399101947acf4b44aac65031774",
+      "bytes": 407985,
+      "lines": 13252,
+      "sha256": "e157a490be44b0e0ef4caa225b8059fe4fffde609325cdc47bf114c416dff658",
+      "git_blob": "0f106d7cb6641c2745804d2f339b30d8822c12ac",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
