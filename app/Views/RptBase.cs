@@ -73,6 +73,9 @@ public abstract class RptBase : BaseWin
     /// <summary>Loads report rows for the collected filter values.</summary>
     protected abstract Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct);
 
+    /// <summary>Controls whether a report loads immediately when opened.</summary>
+    protected virtual bool LoadOnOpen => true;
+
     /// <summary>Optional row drill-through. Reports remain read-only; derived
     /// reports may navigate to the exact source document on a row double-click.</summary>
     protected virtual Task OpenRowAsync(IReadOnlyDictionary<string, object?> row)
@@ -108,7 +111,11 @@ public abstract class RptBase : BaseWin
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildLayout();
-        Loaded += async (_, _) => await RefreshAsync();
+        Loaded += async (_, _) =>
+        {
+            if (LoadOnOpen)
+                await RefreshAsync();
+        };
     }
 
     // ------------------------------------------------------------------
