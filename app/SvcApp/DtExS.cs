@@ -91,6 +91,7 @@ public sealed record ExcelImportResult(
     /// written (Step 10): live balances change only through posting.
     /// </summary>
     public IReadOnlyList<string> RejectedBalanceColumns { get; init; } = [];
+    public int SkippedRows { get; init; }
 }
 
 /// <summary>Read-only look at an .xlsx before any database write.</summary>
@@ -1419,7 +1420,8 @@ public static class DataExportSvc
         string companyCode,
         bool replaceMode,
         IReadOnlyDictionary<string, string>? columnMappings,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IReadOnlySet<int>? skippedRows = null)
     {
         ArgumentNullException.ThrowIfNull(option);
         // Step 10 (DX-03): service-layer DATA.IMPORT gate — before any
@@ -1479,8 +1481,28 @@ public static class DataExportSvc
                 plainSkipped = skipped;
             }
 
+            if (skippedRows is { Count: > 0 })
+            {
+                if (!IsMaterialsTable(option.TableName))
+                    throw new InvalidOperationException("Row-level skipping is currently restricted to material-card imports.");
+
+                var stagePreview = await PreviewExcelAsync(path, option, columnMappings, replaceMode: false, ct);
+                var eligibleRows = stagePreview.Issues
+                    .Where(issue => !issue.IsWarning && issue.RowNumber > 0)
+                    .Select(issue => issue.RowNumber)
+                    .ToHashSet();
+                if (stagePreview.Issues.Any(issue => !issue.IsWarning && issue.RowNumber <= 0) ||
+                    skippedRows.Any(row => row < 2 || !eligibleRows.Contains(row)))
+                    throw new InvalidDataException("Only rows identified by the current material preflight as invalid may be skipped. Refresh the preview and review the row decisions.");
+
+                var unresolvedRows = eligibleRows.Except(skippedRows).ToArray();
+                if (unresolvedRows.Length > 0)
+                    throw new InvalidDataException($"Material rows {string.Join(", ", unresolvedRows)} still contain errors. Correct them in Excel or explicitly skip each affected row.");
+            }
+
             var rowsResult = await ImportRowsAsync(
-                sheet, identity, option, companyCode, identityColumnIndex, replaceMode, ct, columnMappings);
+                sheet, identity, option, companyCode, identityColumnIndex, replaceMode, ct, columnMappings,
+                skippedRows: skippedRows);
             var result = rowsResult with
             {
                 DataRows = sheet.Rows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell))),
@@ -1628,7 +1650,8 @@ public static class DataExportSvc
         bool replaceMode,
         CancellationToken ct,
         IReadOnlyDictionary<string, string>? columnMappings = null,
-        bool simulation = false)
+        bool simulation = false,
+        IReadOnlySet<int>? skippedRows = null)
     {
         // Step 10 dataset policy — the single choke point every
         // spreadsheet import flows through (Excel and .shx alike), so a
@@ -1770,11 +1793,17 @@ public static class DataExportSvc
         try
         {
             var processed = 0;
+            var skippedRowCount = 0;
             var importedKeys = new List<string>();
             for (var rowIndex = 0; rowIndex < sheet.Rows.Count; rowIndex++)
             {
                 ct.ThrowIfCancellationRequested();
                 var sourceRow = sheet.Rows[rowIndex];
+                if (skippedRows?.Contains(rowIndex + 2) == true)
+                {
+                    skippedRowCount++;
+                    continue;
+                }
                 if (identityColumnIndex >= 0 && identityColumnIndex < sourceRow.Count &&
                     !string.IsNullOrWhiteSpace(sourceRow[identityColumnIndex]))
                     throw new InvalidDataException("The hidden dataset identity column must not contain row data.");
@@ -1893,7 +1922,8 @@ public static class DataExportSvc
                 await transaction.CommitAsync(ct);
             return new ExcelImportResult(processed, deleted, replaceMode, option.Key, option.TableName)
             {
-                RejectedBalanceColumns = rejectedBalanceColumns
+                RejectedBalanceColumns = rejectedBalanceColumns,
+                SkippedRows = skippedRowCount
             };
         }
         catch
