@@ -261,6 +261,8 @@
     "MaterialMoveNoHistory": "Aktarılacak malzeme hareketi bulunamadı.",
     "MaterialMoveFailed": "Malzeme hareketleri aktarılamadı.",
     "MaterialMoveCompleted": "Malzeme hareketleri aktarıldı. Kayıt: {0}",
+    "MaterialMoveConfirm": "Geçerli şirket için '{0}' malzemesinin tüm işlem ve stok geçmişi '{1}' malzemesine aktarılacak. Geçmiş belge referansları değiştirilecek. Devam edilsin mi?",
+    "MaterialMoveAction": "Hareket geçmişini aktar",
     "MaterialDiscounts": "Malzeme İndirimleri",
     "PurchaseRequisitions": "Satın alma talepleri",
     "LandedCosts": "Ek maliyetler"
