@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using ShouTech.App.Services;
 using Xunit;
 
 namespace Kern.Tests;

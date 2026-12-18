@@ -157,8 +157,11 @@ public sealed class BcdDesWin : BaseWin
     {
         Width = 1180;
         Height = 720;
-        MinWidth = 900;
-        MinHeight = 560;
+        // Minimum stays under the 684x384 screen-fit cap; the
+        // designer opens large via WorkAreaCapExempt below and
+        // the user may shrink it to the cap-safe minimum.
+        MinWidth = 660;
+        MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
