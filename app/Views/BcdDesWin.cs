@@ -122,7 +122,7 @@ public sealed class BcdDesWin : BaseWin
         Height = 380;
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         BuildUi();
         LoadDesign();
