@@ -38,6 +38,42 @@ public class DataExchangeStep10Tests
     private const string CompanyCode = "C1";
     private const string CompanyGuid = "11111111-1111-1111-1111-111111111111";
 
+    [Fact]
+    public void ReplaceImportKeyValidation_RejectsMissingPrimaryKeys()
+    {
+        var values = new Dictionary<string, object?> { ["name"] = "New row" };
+        var error = Assert.Throws<InvalidDataException>(() =>
+            DataExportSvc.ValidateReplaceImportKey(values, ["id"], Array.Empty<string>()));
+        Assert.Contains("every primary-key value", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ReplaceImportKeyValidation_RejectsDuplicateCompositeKeys()
+    {
+        var values = new Dictionary<string, object?>
+        {
+            ["company_id"] = "C1",
+            ["record_id"] = 42L
+        };
+        var existing = new[] { "C1\\u001f42" };
+        var error = Assert.Throws<InvalidDataException>(() =>
+            DataExportSvc.ValidateReplaceImportKey(values, ["company_id", "record_id"], existing));
+        Assert.Contains("duplicate primary keys", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ReplaceImportKeyValidation_AcceptsUniqueCompleteCompositeKey()
+    {
+        var values = new Dictionary<string, object?>
+        {
+            ["company_id"] = "C1",
+            ["record_id"] = 42L
+        };
+        var key = DataExportSvc.ValidateReplaceImportKey(
+            values, ["company_id", "record_id"], Array.Empty<string>());
+        Assert.Equal("C1\\u001f42", key);
+    }
+
     // ------------------------------------------------------------ catalog
 
     [Fact]
