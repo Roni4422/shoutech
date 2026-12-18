@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6c08450172f1b7e9d51c17995698bcf2e6708ec2",
+  "generated_from_commit": "e4f18ed0e96db949c43931dad35b393130fb1a22",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 526,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 620976,
+    "resolved_symbol_nodes": 620869,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -690,6 +690,14 @@
       "app/SvcApp/Auth.cs",
       "app/SvcApp/Company.cs"
     ],
+    "app/SvcApp/ItemsGroupRepo.cs": [
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/Views/AppState.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/SvcApp/License.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Entitlements.cs",
@@ -718,14 +726,6 @@
       "app/Views/F2WinUi.cs",
       "src/Dom/ErrorCodes.cs",
       "src/Dom/ProtPack.cs"
-    ],
-    "app/SvcApp/MatGroupRepo.cs": [
-      "app/SvcApp/AppHost.cs",
-      "app/SvcApp/Auth.cs",
-      "app/SvcApp/Data.cs",
-      "app/SvcApp/ErrorCatalog.cs",
-      "app/Views/AppState.cs",
-      "src/Dom/ErrorCodes.cs"
     ],
     "app/SvcApp/ModuleMap.cs": [
       "src/Dom/Enums/ModKey.cs"
@@ -1368,7 +1368,6 @@
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "src/Dom/AppError.cs",
@@ -1413,7 +1412,6 @@
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/PrnPg.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
@@ -2177,6 +2175,22 @@
       "src/Dom/WarnRules.cs",
       "src/Infra/JrnRp.cs"
     ],
+    "app/Views/ItemsGroupWin.xaml.cs": [
+      "App.xaml.cs",
+      "app/LocRes/Loc.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/GridEngine.cs",
+      "app/SvcApp/Inventory.cs",
+      "app/SvcApp/IServices.cs",
+      "app/SvcApp/ItemsGroupRepo.cs",
+      "app/SvcApp/Localization.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/Views/BaseWin.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/Views/JrnWin.cs": [
       "App.xaml.cs",
       "app/GrdTbB.cs",
@@ -2424,22 +2438,6 @@
       "app/Views/MatCard.xaml.cs",
       "src/Dom/ErrorCodes.cs"
     ],
-    "app/Views/MtGrW.xaml.cs": [
-      "App.xaml.cs",
-      "app/LocRes/Loc.cs",
-      "app/SvcApp/AppHost.cs",
-      "app/SvcApp/DlgSvc.cs",
-      "app/SvcApp/ErrorCatalog.cs",
-      "app/SvcApp/GridEngine.cs",
-      "app/SvcApp/Inventory.cs",
-      "app/SvcApp/IServices.cs",
-      "app/SvcApp/Localization.cs",
-      "app/SvcApp/MatGroupRepo.cs",
-      "app/SvcApp/Permissions.cs",
-      "app/SvcApp/VisuId.cs",
-      "app/Views/BaseWin.cs",
-      "src/Dom/ErrorCodes.cs"
-    ],
     "app/Views/MWin.xaml.cs": [
       "App.xaml.cs",
       "app/LocRes/Loc.cs",
@@ -2477,9 +2475,9 @@
       "app/Views/F2WinUi.cs",
       "app/Views/HelpWin.cs",
       "app/Views/InfoWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
@@ -3352,6 +3350,7 @@
       "src/Infra/Warranty.cs"
     ],
     "app/Views/WhsWin.xaml.cs": [
+      "App.xaml.cs",
       "app/Common.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
@@ -3361,6 +3360,7 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/Permissions.cs",
       "app/SvcApp/StkPost.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/AppState.cs",
@@ -4353,7 +4353,6 @@
     "tests/Kern.Tests/MtCdTt.cs": [
       "app/AppConfig.cs",
       "app/SvcApp/Inventory.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/Views/AppState.cs"
     ],
     "tests/Kern.Tests/MtDirTreeT.cs": [
@@ -5269,6 +5268,10 @@
       "app/Themes/VisuId.xaml",
       "app/Views/FinStmtWin.xaml.cs"
     ],
+    "app/Views/ItemsGroupWin.xaml": [
+      "app/Themes/VisuId.xaml",
+      "app/Views/ItemsGroupWin.xaml.cs"
+    ],
     "app/Views/Lang.xaml": [
       "App.xaml",
       "app/Themes/VisuId.xaml",
@@ -5292,10 +5295,6 @@
     "app/Views/MtDrW.xaml": [
       "app/Themes/VisuId.xaml",
       "app/Views/MtDrW.xaml.cs"
-    ],
-    "app/Views/MtGrW.xaml": [
-      "app/Themes/VisuId.xaml",
-      "app/Views/MtGrW.xaml.cs"
     ],
     "app/Views/MWin.xaml": [
       "App.xaml",
@@ -5480,13 +5479,13 @@
       "app/Views/CrmFunnelWin.cs",
       "app/Views/CshWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/Lang.xaml.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MatMoveWin.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
@@ -5501,6 +5500,7 @@
       "app/Views/SupAgingWin.cs",
       "app/Views/ToolsWin.cs",
       "app/Views/UnlW.cs",
+      "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
       "app/VwMdl/PrmWinVM.cs"
     ],
@@ -5720,11 +5720,11 @@
       "app/Views/DashVw.xaml.cs",
       "app/Views/FinStmtWin.xaml.cs",
       "app/Views/InfoWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/LogWin.xaml.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosWin.cs",
@@ -5889,10 +5889,10 @@
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/License.cs",
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Localization.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrCtR.cs",
@@ -5986,6 +5986,7 @@
       "app/Views/InsW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml.cs",
@@ -6000,7 +6001,6 @@
       "app/Views/MfgPlanWin.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
@@ -6088,7 +6088,7 @@
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/IServices.cs",
-      "app/SvcApp/MatGroupRepo.cs",
+      "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/PosTermRepo.cs",
@@ -6274,7 +6274,7 @@
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvRepo.cs",
-      "app/SvcApp/MatGroupRepo.cs",
+      "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosDraft.cs",
@@ -6352,13 +6352,13 @@
       "app/Views/GrpMgW.cs",
       "app/Views/InsW.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/MaintWin.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
@@ -6483,9 +6483,9 @@
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Localization.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PrCtR.cs",
@@ -6555,6 +6555,7 @@
       "app/Views/InfoWin.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml.cs",
@@ -6567,7 +6568,6 @@
       "app/Views/MfgPlanWin.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
@@ -6670,10 +6670,10 @@
       "app/Views/CshWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MfgOpsWin.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PayRecWin.cs",
       "app/Views/PosWin.cs",
@@ -6733,11 +6733,11 @@
       "app/Views/CatWin.xaml.cs",
       "app/Views/GroupOfferWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MatMoveWin.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PosReturnWin.cs",
       "app/Views/PosTermWin.cs",
@@ -6828,10 +6828,10 @@
       "app/Views/ChqWin.cs",
       "app/Views/CshWin.cs",
       "app/Views/DatWin.xaml.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/MaintWin.cs",
       "app/Views/MfgWin.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/PosWin.cs",
@@ -6844,6 +6844,9 @@
       "tests/Kern.Tests/LicT.cs",
       "tests/Kern.Tests/RbcPmT.cs",
       "tools/LicT/Program.cs"
+    ],
+    "app/SvcApp/ItemsGroupRepo.cs": [
+      "app/Views/ItemsGroupWin.xaml.cs"
     ],
     "app/SvcApp/License.cs": [
       "app/SvcApp/Accounting.cs",
@@ -6895,12 +6898,12 @@
       "app/Views/EulaWin.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/Lang.xaml.cs",
       "app/Views/LogWin.xaml.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
@@ -6935,11 +6938,6 @@
       "app/Views/PickWin.cs",
       "app/Views/SerWin.xaml.cs",
       "tests/Kern.Tests/LookupSearchTests.cs"
-    ],
-    "app/SvcApp/MatGroupRepo.cs": [
-      "app/Views/BcdGenWin.cs",
-      "app/Views/MtGrW.xaml.cs",
-      "tests/Kern.Tests/MtCdTt.cs"
     ],
     "app/SvcApp/ModuleMap.cs": [
       "app/SvcApp/Activation.cs",
@@ -7044,6 +7042,7 @@
       "app/Views/InsW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/LogWin.xaml.cs",
@@ -7054,7 +7053,6 @@
       "app/Views/MfgPlanWin.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
@@ -7102,6 +7100,7 @@
       "app/Views/ToolsWin.cs",
       "app/Views/UpdatesWin.cs",
       "app/Views/WarrantyWin.cs",
+      "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/PrmWinVM.cs",
       "tests/Kern.Tests/DtExT.cs",
       "tests/Kern.Tests/PosBdT.cs",
@@ -7455,6 +7454,7 @@
       "app/Views/HrOrgWins.cs",
       "app/Views/InsW.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/Lang.xaml.cs",
       "app/Views/LogWin.xaml.cs",
@@ -7465,7 +7465,6 @@
       "app/Views/MfgPlanWin.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
@@ -7593,12 +7592,12 @@
       "app/Views/DashVw.xaml",
       "app/Views/DatWin.xaml",
       "app/Views/FinStmtWin.xaml",
+      "app/Views/ItemsGroupWin.xaml",
       "app/Views/Lang.xaml",
       "app/Views/LogWin.xaml",
       "app/Views/MatCard.xaml",
       "app/Views/ModWsp.xaml",
       "app/Views/MtDrW.xaml",
-      "app/Views/MtGrW.xaml",
       "app/Views/MWin.xaml",
       "app/Views/PrmWin.xaml",
       "app/Views/RptGrV.xaml",
@@ -7694,7 +7693,7 @@
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/InvRepo.cs",
-      "app/SvcApp/MatGroupRepo.cs",
+      "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosDraft.cs",
@@ -7868,6 +7867,7 @@
       "app/Views/InsW.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LicenseWin.cs",
       "app/Views/LookupSuggest.cs",
@@ -7880,7 +7880,6 @@
       "app/Views/MfgPlanWin.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdTrW.cs",
@@ -8304,6 +8303,10 @@
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/RtrMfT.cs"
     ],
+    "app/Views/ItemsGroupWin.xaml.cs": [
+      "app/Views/ItemsGroupWin.xaml",
+      "app/Views/MWin.xaml.cs"
+    ],
     "app/Views/JrnWin.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/RptNav.cs",
@@ -8393,11 +8396,6 @@
       "app/Views/MWin.xaml.cs",
       "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/RtrMfT.cs"
-    ],
-    "app/Views/MtGrW.xaml.cs": [
-      "app/Views/BaseWin.cs",
-      "app/Views/MtGrW.xaml",
-      "app/Views/MWin.xaml.cs"
     ],
     "app/Views/MWin.xaml.cs": [
       "App.xaml.cs",
@@ -9767,10 +9765,10 @@
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/InvPrn.cs",
       "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/License.cs",
       "app/SvcApp/LicenseGate.cs",
       "app/SvcApp/Localization.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Online.cs",
       "app/SvcApp/Permissions.cs",
       "app/SvcApp/PosPosting.cs",
@@ -9843,6 +9841,7 @@
       "app/Views/InfoWin.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml.cs",
@@ -9855,7 +9854,6 @@
       "app/Views/MfgPlanWin.cs",
       "app/Views/MfgWin.cs",
       "app/Views/MtDrW.xaml.cs",
-      "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
@@ -13144,6 +13142,16 @@
       "linked": true
     },
     {
+      "xaml_file": "app/Views/ItemsGroupWin.xaml",
+      "xaml_class": "ShouTech.App.Views.ItemsGroupWin",
+      "root_element": "BaseWin",
+      "code_file": "app/Views/ItemsGroupWin.xaml.cs",
+      "code_files": [
+        "app/Views/ItemsGroupWin.xaml.cs"
+      ],
+      "linked": true
+    },
+    {
       "xaml_file": "app/Views/Lang.xaml",
       "xaml_class": "ShouTech.App.Views.Lang",
       "root_element": "Window",
@@ -13190,16 +13198,6 @@
       "code_file": "app/Views/MtDrW.xaml.cs",
       "code_files": [
         "app/Views/MtDrW.xaml.cs"
-      ],
-      "linked": true
-    },
-    {
-      "xaml_file": "app/Views/MtGrW.xaml",
-      "xaml_class": "ShouTech.App.Views.MatGroupWin",
-      "root_element": "BaseWin",
-      "code_file": "app/Views/MtGrW.xaml.cs",
-      "code_files": [
-        "app/Views/MtGrW.xaml.cs"
       ],
       "linked": true
     },
