@@ -281,7 +281,24 @@ public static class DataExportSvc
         "has_serial", "has_batch", "is_taxable", "tax_rate", "tax_code", "acc_inventory",
         "acc_sales", "acc_sales_return", "acc_cogs", "acc_purchase", "acc_purchase_return",
         "acc_expense", "acc_wip", "allow_sale", "allow_purchase", "allow_return",
-        "allow_negative", "image_path", "description"
+        "allow_negative", "image_path", "description",
+        // Complete the current material schema's business fields. Company scope
+        // and row-audit metadata remain intentionally excluded from Excel.
+        "name_en", "name_print_ar", "name_print_en", "short_name", "search_name",
+        "old_code", "customer_code", "manufacturer_code", "hs_code", "sku_external", "pos_name",
+        "sub_category", "grade", "class1", "class2", "class3", "class4", "class5",
+        "product_line", "season", "lifecycle_status", "make_or_buy", "stock_stage",
+        "weight_net", "weight_gross", "weight_unit", "volume", "volume_unit",
+        "length", "width", "height", "dim_unit", "area", "area_unit", "pack_qty",
+        "units_per_parcel", "brand_owner", "warranty_months", "catalogue_ref", "web_url", "tags",
+        "standard_cost", "last_purchase_cost", "avg_cost", "cost_currency", "overhead_pct",
+        "landed_cost", "last_purchase_date", "margin_target_pct", "discount_max_pct",
+        "lot_size", "order_multiple", "economic_order_qty", "replenishment_method",
+        "alert_before_expiry_days", "has_lot", "track_location", "quality_check_required",
+        "tax_account", "tax_type", "is_zero_rated", "commission_pct", "bonus_qty",
+        "bonus_item_code", "min_sale_qty", "max_sale_qty", "sales_blocked",
+        "image_path2", "attachment_path", "internal_notes", "spec_sheet", "label_text",
+        "prices_json", "attributes_json"
     ];
 
     public static async Task<IReadOnlyList<DataExportOption>> GetAvailableOptionsAsync(CancellationToken ct = default)
