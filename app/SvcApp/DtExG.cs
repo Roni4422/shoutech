@@ -87,8 +87,8 @@ public static class DataExchangeGuard
     public static readonly IReadOnlySet<string> SingleTableImportTables =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "chart_of_accounts", "materials", "material_classes", "brands",
-            "material_attributes", "material_suppliers", "material_extra_barcodes",
+            "chart_of_accounts", "items", "item_classes", "brands",
+            "item_attributes", "item_suppliers", "item_extra_barcodes",
             "parties", "party_groups", "sales_reps", "sales_rep_targets",
             "warehouses", "units_of_measure", "fiscal_years", "currencies",
             "currency_rates", "banks", "pos_terminals"
@@ -102,7 +102,7 @@ public static class DataExchangeGuard
     /// Live balance / engine-owned columns on otherwise importable
     /// master tables. Every single-table import path (Excel, .shx and
     /// .stei dataset alike) strips these and reports them instead of
-    /// writing them: a material's on-hand quantity and average cost, a
+    /// writing them: a item's on-hand quantity and average cost, a
     /// sales rep's actuals, and a party's opening-balance marker (which
     /// is only meaningful together with its opening journal entry)
     /// change only through posting. Full-package import / restore does
@@ -115,7 +115,7 @@ public static class DataExchangeGuard
     public static readonly IReadOnlyDictionary<string, string[]> EngineOwnedColumnsByTable =
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
-            ["materials"] = ["qty_on_hand", "avg_cost"],
+            ["items"] = ["qty_on_hand", "avg_cost"],
             ["sales_rep_targets"] = ["actual_sales", "commission_earned"],
             ["parties"] = ["opening_balance_amount", "opening_balance_date", "opening_journal_id"]
         };

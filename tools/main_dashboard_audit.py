@@ -285,14 +285,14 @@ check("all numbers use Western digits 1234567890",
       and '"hhmm", System.Globalization.CultureInfo.InvariantCulture' in code)
 catwin = (ROOT / "app" / "Views" / "ClsWin.xaml.cs").read_text(encoding="utf-8")
 matdir = (ROOT / "app" / "Views" / "MtDrW.xaml.cs").read_text(encoding="utf-8")
-check("class tree folders, materials under class, ascending",
+check("class tree folders, items under class, ascending",
       "\\U0001F4C2" in catwin
       and "\\U0001F4C1" in catwin
-      and "LoadClassMaterials" in catwin
-      and "CreateMaterialNode" in catwin
+      and "LoadClassItems" in catwin
+      and "CreateItemNode" in catwin
       and "TreeHierarchy.CodeComparer" in catwin
       and "TreeHierarchy.CodeComparer" in matdir
-      and "ResolveClassCode(material.Class)" in matdir)
+      and "ResolveClassCode(item.Class)" in matdir)
 
 print(f"\nDashboard audit: {len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

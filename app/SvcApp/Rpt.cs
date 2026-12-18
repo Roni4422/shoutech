@@ -30,14 +30,14 @@ public sealed record SalFlt(
     string? CostCenter = null,
     string? Currency = null,
     string? Warehouse = null,
-    string? Material = null,
-    string? MaterialGroup = null)
+    string? Item = null,
+    string? ItemGroup = null)
 {
     public bool IsEmpty =>
         string.IsNullOrWhiteSpace(Customer) && string.IsNullOrWhiteSpace(Rep) &&
         string.IsNullOrWhiteSpace(CostCenter) && string.IsNullOrWhiteSpace(Currency) &&
-        string.IsNullOrWhiteSpace(Warehouse) && string.IsNullOrWhiteSpace(Material) &&
-        string.IsNullOrWhiteSpace(MaterialGroup);
+        string.IsNullOrWhiteSpace(Warehouse) && string.IsNullOrWhiteSpace(Item) &&
+        string.IsNullOrWhiteSpace(ItemGroup);
 }
 
 /// <summary>
@@ -55,21 +55,21 @@ public sealed record PurFlt(
     string? CostCenter = null,
     string? Currency = null,
     string? Warehouse = null,
-    string? Material = null,
-    string? MaterialGroup = null)
+    string? Item = null,
+    string? ItemGroup = null)
 {
     public bool IsEmpty =>
         string.IsNullOrWhiteSpace(Supplier) &&
         string.IsNullOrWhiteSpace(CostCenter) &&
         string.IsNullOrWhiteSpace(Currency) &&
         string.IsNullOrWhiteSpace(Warehouse) &&
-        string.IsNullOrWhiteSpace(Material) &&
-        string.IsNullOrWhiteSpace(MaterialGroup);
+        string.IsNullOrWhiteSpace(Item) &&
+        string.IsNullOrWhiteSpace(ItemGroup);
 }
 
 /// <summary>
 /// Warehouse Inventory (جرد المستودعات) rich top-filter set (owner
-/// 2026-12-18): material, warehouse, class (صنف) and items group as
+/// 2026-12-18): item, warehouse, class (صنف) and items group as
 /// DISTINCT entities, unit (quantities/prices converted by the
 /// unit's equivalent), stock status, sales-period date range,
 /// most-sold/stagnant ranking with Top N, quantity range and price
@@ -77,7 +77,7 @@ public sealed record PurFlt(
 /// size (the query fetches one extra row to report truncation).
 /// </summary>
 public sealed record WhInvFlt(
-    string? Material = null,
+    string? Item = null,
     string? Warehouse = null,
     string? Class = null,
     string? ItemsGroup = null,
@@ -139,25 +139,25 @@ public static class RptQuery
     private static object DateEndExclusive(DateTime value)
         => DateStart(value.Date.AddDays(1));
 
-    /// <summary>Service-material rule (owner 2026-11-17) for stock
-    /// reports: a service / non-stock material is never stock, so no
+    /// <summary>Service-item rule (owner 2026-11-17) for stock
+    /// reports: a service / non-stock item is never stock, so no
     /// stock balance, movement, batch, shortage or stagnant/negative
     /// report may list it — even if a legacy/imported balance or
     /// movement row exists for it. Mirrors the three views
-    /// StkPost.TryGetStockableMaterial honors (is_stocked, is_service,
+    /// StkPost.TryGetStockableItem honors (is_stocked, is_service,
     /// item_type), with NULL flags treated as stocked/not-service so
     /// legacy rows are not silently dropped. Every stock query below
     /// appends this one fragment; sales reports deliberately do not
-    /// (service materials are sellable).</summary>
+    /// (service items are sellable).</summary>
     private static string StockedOnly(string alias = "m")
         => DatabaseRuntime.IsPostgreSql()
             ? $"({alias}.is_service IS NULL OR {alias}.is_service = FALSE) AND ({alias}.is_stocked IS NULL OR {alias}.is_stocked = TRUE) AND LOWER(COALESCE({alias}.item_type, '')) <> 'service'"
             : $"COALESCE({alias}.is_service, 0) = 0 AND COALESCE({alias}.is_stocked, 1) = 1 AND LOWER(COALESCE({alias}.item_type, '')) <> 'service'";
 
-    /// <summary>Deleted-material exclusion for stock reports that
-    /// LEFT JOIN materials (a deleted material's leftover balance or
+    /// <summary>Deleted-item exclusion for stock reports that
+    /// LEFT JOIN items (a deleted item's leftover balance or
     /// movement row must not resurface as live stock).</summary>
-    private static string MaterialNotDeleted(string alias = "m")
+    private static string ItemNotDeleted(string alias = "m")
         => $"CAST({alias}.is_deleted AS TEXT) IN ('0', 'false')";
 
     // ---- Sales filters (S2-R1) -------------------------------------
@@ -173,7 +173,7 @@ public static class RptQuery
     //           WHERE co.company_code = $company
     //             AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT)
     //                  OR d.company_id = co.company_code))
-    // and joins to CODE-keyed masters (parties, materials, warehouses,
+    // and joins to CODE-keyed masters (parties, items, warehouses,
     // movements, reps, cost centers) key on $company, never on the
     // document's own company_id spelling.
     private static string SalWhere(string alias) => $"""
@@ -190,24 +190,24 @@ public static class RptQuery
                             AND COALESCE({alias}.cost_center, '') <> ''
                             AND {alias}.cost_center IN (cc.name_en, cc.name_ar)))
           AND ($salWarehouse = '' OR CAST(COALESCE({alias}.warehouse_id, 0) AS TEXT) = $salWarehouse)
-          AND ($salMaterial = '' OR EXISTS (SELECT 1 FROM sales_document_lines fl
+          AND ($salItem = '' OR EXISTS (SELECT 1 FROM sales_document_lines fl
                           WHERE fl.doc_id = {alias}.doc_id
-                            AND (LOWER(COALESCE(fl.material_code, '')) LIKE '%' || LOWER($salMaterial) || '%'
-                                 OR LOWER(COALESCE(fl.description, '')) LIKE '%' || LOWER($salMaterial) || '%')))
+                            AND (LOWER(COALESCE(fl.item_code, '')) LIKE '%' || LOWER($salItem) || '%'
+                                 OR LOWER(COALESCE(fl.description, '')) LIKE '%' || LOWER($salItem) || '%')))
           AND ($salGroup = '' OR EXISTS (SELECT 1 FROM sales_document_lines fl
-                          INNER JOIN materials fm ON (fm.company_id = {alias}.company_id OR fm.company_id = $company)
-                                                 AND fm.material_id = fl.material_id
+                          INNER JOIN items fm ON (fm.company_id = {alias}.company_id OR fm.company_id = $company)
+                                                 AND fm.item_id = fl.item_id
                           WHERE fl.doc_id = {alias}.doc_id AND COALESCE(fm.group_code, '') = $salGroup))
         """;
-    // Material/group semantics (catalog filter matrix): on header
+    // Item/group semantics (catalog filter matrix): on header
     // reports the two filters SELECT documents containing a matching
     // line (document totals stay whole); on line reports
-    // (by-material/by-group/pricing) SalLineWhere additionally sums
+    // (by-item/by-group/pricing) SalLineWhere additionally sums
     // only the matching lines. Warehouse is a header column, so it
     // reconciles exactly across every view.
     private static string SalLineWhere(string lineAlias, string matAlias) => $"""
-          AND ($salMaterial = '' OR LOWER(COALESCE({lineAlias}.material_code, '')) LIKE '%' || LOWER($salMaterial) || '%'
-               OR LOWER(COALESCE({lineAlias}.description, '')) LIKE '%' || LOWER($salMaterial) || '%')
+          AND ($salItem = '' OR LOWER(COALESCE({lineAlias}.item_code, '')) LIKE '%' || LOWER($salItem) || '%'
+               OR LOWER(COALESCE({lineAlias}.description, '')) LIKE '%' || LOWER($salItem) || '%')
           AND ($salGroup = '' OR COALESCE({matAlias}.group_code, '') = $salGroup)
         """;
 
@@ -225,8 +225,8 @@ public static class RptQuery
         ("$salCostCenter", flt?.CostCenter?.Trim() ?? string.Empty),
         ("$salCurrency", flt?.Currency?.Trim() ?? string.Empty),
         ("$salWarehouse", flt?.Warehouse?.Trim() ?? string.Empty),
-        ("$salMaterial", flt?.Material?.Trim() ?? string.Empty),
-        ("$salGroup", flt?.MaterialGroup?.Trim() ?? string.Empty),
+        ("$salItem", flt?.Item?.Trim() ?? string.Empty),
+        ("$salGroup", flt?.ItemGroup?.Trim() ?? string.Empty),
     };
 
     private static (string Name, object? Value)[] WithSal(
@@ -271,18 +271,18 @@ public static class RptQuery
                             AND COALESCE({alias}.cost_center, '') <> ''
                             AND {alias}.cost_center IN (cc.name_en, cc.name_ar)))
           AND ($purWarehouse = '' OR CAST(COALESCE({alias}.warehouse_id, 0) AS TEXT) = $purWarehouse)
-          AND ($purMaterial = '' OR EXISTS (SELECT 1 FROM purchase_document_lines fl
+          AND ($purItem = '' OR EXISTS (SELECT 1 FROM purchase_document_lines fl
                           WHERE fl.doc_id = {alias}.doc_id
-                            AND (LOWER(COALESCE(fl.material_code, '')) LIKE '%' || LOWER($purMaterial) || '%'
-                                 OR LOWER(COALESCE(fl.description, '')) LIKE '%' || LOWER($purMaterial) || '%')))
+                            AND (LOWER(COALESCE(fl.item_code, '')) LIKE '%' || LOWER($purItem) || '%'
+                                 OR LOWER(COALESCE(fl.description, '')) LIKE '%' || LOWER($purItem) || '%')))
           AND ($purGroup = '' OR EXISTS (SELECT 1 FROM purchase_document_lines fl
-                          INNER JOIN materials fm ON fm.company_id = $company
-                                                 AND fm.material_id = fl.material_id
+                          INNER JOIN items fm ON fm.company_id = $company
+                                                 AND fm.item_id = fl.item_id
                           WHERE fl.doc_id = {alias}.doc_id AND COALESCE(fm.group_code, '') = $purGroup))
         """;
     private static string PurLineWhere(string lineAlias, string matAlias) => $"""
-          AND ($purMaterial = '' OR LOWER(COALESCE({lineAlias}.material_code, '')) LIKE '%' || LOWER($purMaterial) || '%'
-               OR LOWER(COALESCE({lineAlias}.description, '')) LIKE '%' || LOWER($purMaterial) || '%')
+          AND ($purItem = '' OR LOWER(COALESCE({lineAlias}.item_code, '')) LIKE '%' || LOWER($purItem) || '%'
+               OR LOWER(COALESCE({lineAlias}.description, '')) LIKE '%' || LOWER($purItem) || '%')
           AND ($purGroup = '' OR COALESCE({matAlias}.group_code, '') = $purGroup)
         """;
 
@@ -292,8 +292,8 @@ public static class RptQuery
         ("$purCostCenter", flt?.CostCenter?.Trim() ?? string.Empty),
         ("$purCurrency", flt?.Currency?.Trim() ?? string.Empty),
         ("$purWarehouse", flt?.Warehouse?.Trim() ?? string.Empty),
-        ("$purMaterial", flt?.Material?.Trim() ?? string.Empty),
-        ("$purGroup", flt?.MaterialGroup?.Trim() ?? string.Empty),
+        ("$purItem", flt?.Item?.Trim() ?? string.Empty),
+        ("$purGroup", flt?.ItemGroup?.Trim() ?? string.Empty),
     };
 
     private static (string Name, object? Value)[] WithPur(
@@ -536,16 +536,16 @@ public static class RptQuery
 
     /// <summary>Shortage lines: free quantity (available minus
     /// reserved, never counting reserved stock) against the
-    /// material's effective reorder level max(min, reorder point,
+    /// item's effective reorder level max(min, reorder point,
     /// safety stock) — the ReplenishEval rule planning also uses.
     /// With no warehouse chosen the quantity aggregates ALL
-    /// warehouses into one row per material: the level is
+    /// warehouses into one row per item: the level is
     /// company-wide, so one row per warehouse double-counted the
     /// needed quantity. A chosen warehouse compares that warehouse
     /// alone (Al-Ameen exceeded-limit report warehouse filter).
-    /// Materials with a level but no balance row are included.</summary>
+    /// Items with a level but no balance row are included.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ShortagesAsync(
-        string? warehouse, string? materialSearch, string? classCode, CancellationToken ct,
+        string? warehouse, string? itemSearch, string? classCode, CancellationToken ct,
         DateTime? from = null, DateTime? to = null)
     {
         DocSchema.Ensure();
@@ -553,17 +553,17 @@ public static class RptQuery
         var pg = DatabaseRuntime.IsPostgreSql();
         var greatest = pg ? "GREATEST" : "MAX";
         var stocked = StockedOnly();
-        // Owner redesign 2026-12-18: filter by ONE material, by
+        // Owner redesign 2026-12-18: filter by ONE item, by
         // CLASS (صنف, never items group), warehouse, and a date
         // range. On hand is the movement balance as of the To
-        // date; a material with no movements yet falls back to
+        // date; a item with no movements yet falls back to
         // its card quantity (the old balances-only read showed
         // 0 / no data for card-only stock). QtyIn/QtyOut are the
         // period movement inside From..To.
         var sql = $"""
             SELECT $wh AS Warehouse,
-                   m.code AS MaterialCode,
-                   COALESCE(NULLIF(m.name,''), NULLIF(m.short_name,''), m.code) AS MaterialName,
+                   m.code AS ItemCode,
+                   COALESCE(NULLIF(m.name,''), NULLIF(m.short_name,''), m.code) AS ItemName,
                    COALESCE(NULLIF(g.group_name,''), m.class_code, '') AS ClassName,
                    COALESCE(NULLIF(m.default_unit,''), m.unit1, '') AS Unit,
                    COALESCE(mv.balance, m.qty_on_hand, 0) AS AvailableQty,
@@ -579,25 +579,25 @@ public static class RptQuery
                    {greatest}(COALESCE(m.min_qty, 0), COALESCE(m.reorder_qty, 0),
                               COALESCE(m.safety_stock, 0)) AS EffectiveLevel,
                    COALESCE(m.avg_cost, m.cost, 0) AS AvgCost
-            FROM materials m
-            LEFT JOIN material_groups g
+            FROM items m
+            LEFT JOIN item_groups g
               ON g.company_id = m.company_id AND g.group_code = m.class_code
              AND g.kind = 'class'
             LEFT JOIN (
-                SELECT sm.company_id, sm.material_id,
+                SELECT sm.company_id, sm.item_id,
                        SUM(CASE WHEN sm.movement_date < $toEx
                                 THEN sm.qty_in - sm.qty_out ELSE 0 END) AS balance,
                        SUM(CASE WHEN sm.movement_date >= $from AND sm.movement_date < $toEx
                                 THEN sm.qty_in ELSE 0 END) AS qty_in,
                        SUM(CASE WHEN sm.movement_date >= $from AND sm.movement_date < $toEx
                                 THEN sm.qty_out ELSE 0 END) AS qty_out
-                FROM material_stock_movements sm
+                FROM item_stock_movements sm
                 LEFT JOIN warehouses w
                   ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
                 WHERE CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
                   AND ($wh = '' OR CAST(COALESCE(w.warehouse_code, '') AS TEXT) = $wh)
-                GROUP BY sm.company_id, sm.material_id
-            ) mv ON mv.company_id = m.company_id AND mv.material_id = m.material_id
+                GROUP BY sm.company_id, sm.item_id
+            ) mv ON mv.company_id = m.company_id AND mv.item_id = m.item_id
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND {stocked}
               AND COALESCE(mv.balance, m.qty_on_hand, 0) <= {greatest}(
@@ -606,39 +606,39 @@ public static class RptQuery
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
               AND ($class = '' OR COALESCE(m.class_code, '') = $class)
-            ORDER BY MaterialCode;
+            ORDER BY ItemCode;
             """;
         return await QueryAsync(sql, ct,
             ("$company", Company),
             ("$wh", warehouse ?? string.Empty),
-            ("$mat", materialSearch ?? string.Empty),
+            ("$mat", itemSearch ?? string.Empty),
             ("$class", classCode ?? string.Empty),
             ("$from", DateStart(from ?? new DateTime(DateTime.Today.Year, 1, 1))),
             ("$toEx", DateEndExclusive(to ?? DateTime.Today)));
     }
 
-    /// <summary>Material search / material list (owner 2026-12-18):
+    /// <summary>Item search / item list (owner 2026-12-18):
     /// the window opens EMPTY and loads only on an explicit
-    /// request — one material, the materials of one class (صنف,
-    /// kind='class', never items group), or all materials of one
+    /// request — one item, the items of one class (صنف,
+    /// kind='class', never items group), or all items of one
     /// warehouse. An all-empty request returns no rows WITHOUT
     /// querying, so opening or refreshing the window can never
     /// pull the whole catalogue (the freeze the owner hit: every
-    /// material, ~140 columns, plus analysis recompute, on open).
+    /// item, ~140 columns, plus analysis recompute, on open).
     /// The projection is the seven displayed columns only and the
-    /// filtering happens in SQL, never by loading all materials
-    /// into memory. Service materials are sellable/purchasable so
-    /// material/class requests include them; a warehouse request
-    /// reaches a material through a stock balance there, or its
-    /// default warehouse only when stocked — a service material
+    /// filtering happens in SQL, never by loading all items
+    /// into memory. Service items are sellable/purchasable so
+    /// item/class requests include them; a warehouse request
+    /// reaches a item through a stock balance there, or its
+    /// default warehouse only when stocked — a service item
     /// is never warehouse stock. No items-group field or column
     /// (owner 2026-12-18: not essential here) — the class
     /// column is the classification shown.</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialSearchAsync(
-        string? materialSearch, string? classSearch, string? warehouseSearch,
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemSearchAsync(
+        string? itemSearch, string? classSearch, string? warehouseSearch,
         CancellationToken ct)
     {
-        var mat = (materialSearch ?? string.Empty).Trim();
+        var mat = (itemSearch ?? string.Empty).Trim();
         var cls = (classSearch ?? string.Empty).Trim();
         var wh = (warehouseSearch ?? string.Empty).Trim();
         if (mat.Length == 0 && cls.Length == 0 && wh.Length == 0)
@@ -657,8 +657,8 @@ public static class RptQuery
                    COALESCE(NULLIF(m.default_unit, ''), m.unit1, '') AS Unit,
                    COALESCE(NULLIF(m.unit1_barcode, ''), m.gtin, '') AS Barcode,
                    COALESCE(m.price_retail, 0) AS Price
-            FROM materials m
-            LEFT JOIN material_groups c
+            FROM items m
+            LEFT JOIN item_groups c
               ON c.company_id = m.company_id AND c.group_code = m.class_code
              AND c.kind = 'class' AND {NotDeleted("c")}
             WHERE m.company_id = $company AND {NotDeleted("m")}
@@ -681,9 +681,9 @@ public static class RptQuery
                           OR LOWER(COALESCE(w.warehouse_name_ar, '')) LIKE '%' || LOWER($wh) || '%' ESCAPE '\'
                           OR LOWER(COALESCE(w.warehouse_name_en, '')) LIKE '%' || LOWER($wh) || '%' ESCAPE '\')
                      AND (EXISTS (
-                              SELECT 1 FROM material_stock_balances b
+                              SELECT 1 FROM item_stock_balances b
                               WHERE b.company_id = m.company_id
-                                AND b.material_id = m.material_id
+                                AND b.item_id = m.item_id
                                 AND b.warehouse_id = w.warehouse_id
                                 AND {NotDeleted("b")})
                           OR (COALESCE(m.default_warehouse, '')
@@ -711,7 +711,7 @@ public static class RptQuery
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StockBalancesAsync(
         string? warehouseId,
-        string? materialSearch,
+        string? itemSearch,
         string? groupCode,
         string? stockStatus,
         CancellationToken ct)
@@ -720,9 +720,9 @@ public static class RptQuery
         MatRepo.EnsureSchema();
         var sql = """
             SELECT COALESCE(w.warehouse_code, CAST(s.warehouse_id AS TEXT)) AS Warehouse,
-                   COALESCE(m.code, CAST(s.material_id AS TEXT)) AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
-                   COALESCE(m.name, '') AS MaterialNameEn,
+                   COALESCE(m.code, CAST(s.item_id AS TEXT)) AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
+                   COALESCE(m.name, '') AS ItemNameEn,
                    COALESCE(m.default_unit, '') AS Unit,
                    COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) AS Qty,
                    COALESCE(s.reserved_qty, 0) AS Reserved,
@@ -731,22 +731,22 @@ public static class RptQuery
                    COALESCE(s.average_cost, 0) AS AvgCost,
                    CASE WHEN COALESCE(s.stock_value, 0) <> 0 THEN s.stock_value
                         ELSE COALESCE(s.available_qty, 0) * COALESCE(s.average_cost, 0) END AS Value
-            FROM material_stock_balances s
+            FROM item_stock_balances s
             LEFT JOIN warehouses w
               ON w.company_id = s.company_id AND w.warehouse_id = s.warehouse_id
-            LEFT JOIN materials m
-              ON m.company_id = s.company_id AND m.material_id = s.material_id
+            LEFT JOIN items m
+              ON m.company_id = s.company_id AND m.item_id = s.item_id
             WHERE s.company_id = $company AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
               AND ($group = '' OR COALESCE(m.group_code, '') = $group
-                   OR EXISTS (SELECT 1 FROM material_group_items gi
-                              INNER JOIN material_groups g
+                   OR EXISTS (SELECT 1 FROM item_group_items gi
+                              INNER JOIN item_groups g
                                 ON g.company_id = gi.company_id AND g.group_id = gi.group_id
                                AND g.kind = 'itemsGroup' AND COALESCE(g.is_deleted, 0) = 0
                               WHERE gi.company_id = s.company_id
-                                AND gi.material_id = s.material_id
+                                AND gi.item_id = s.item_id
                                 AND g.group_code = $group))
               AND (
                     $state = ''
@@ -768,17 +768,17 @@ public static class RptQuery
         if (DatabaseRuntime.IsPostgreSql())
             sql = sql.Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal);
         // Step 6: a STOCK report excludes service and non-stocked
-        // materials (sweep finding — they inflated the stock value),
-        // and deleted materials' leftover balances.
-        sql += $" AND {StockedOnly()} AND {MaterialNotDeleted()}";
+        // items (sweep finding — they inflated the stock value),
+        // and deleted items' leftover balances.
+        sql += $" AND {StockedOnly()} AND {ItemNotDeleted()}";
         if (!string.IsNullOrWhiteSpace(warehouseId))
             sql += " AND CAST(s.warehouse_id AS TEXT) = $wh";
-        sql += " ORDER BY Warehouse, MaterialCode;";
+        sql += " ORDER BY Warehouse, ItemCode;";
 
         var args = new List<(string Name, object? Value)>
         {
             ("$company", Company),
-            ("$mat", materialSearch ?? string.Empty),
+            ("$mat", itemSearch ?? string.Empty),
             ("$group", groupCode ?? string.Empty),
             ("$state", stockStatus ?? string.Empty)
         };
@@ -787,13 +787,13 @@ public static class RptQuery
         return await QueryAsync(sql, ct, args.ToArray());
     }
 
-    /// <summary>Material Movement query options (owner 2026-12-18).
+    /// <summary>Item Movement query options (owner 2026-12-18).
     /// Types null = ALL operation types (the default); an empty set
     /// means the user unchecked every operation family and honestly
     /// yields no rows. Limit caps rows AFTER the running balance is
     /// computed, so a capped page never shows a wrong balance.</summary>
     public sealed record MatMoveQuery(
-        string? MaterialSearch,
+        string? ItemSearch,
         string? WarehouseId,
         IReadOnlyCollection<string>? Types,
         string? DocumentNo,
@@ -808,15 +808,15 @@ public static class RptQuery
 
     /// <summary>
     /// Warehouse Inventory (جرد المستودعات, owner 2026-12-18): one
-    /// row per warehouse x stocked material with the rich top
+    /// row per warehouse x stocked item with the rich top
     /// filters of <see cref="WhInvFlt"/>. Balances are the current
     /// book balances; the date range is the sales period behind
     /// QtySold / sold value / ABC / days cover. Service and
-    /// non-stock materials never appear (StockedOnly). Class
+    /// non-stock items never appear (StockedOnly). Class
     /// (صنف, kind='class' / class_code) and items group
     /// (kind='itemsGroup' / group_code + membership) are distinct
     /// filters and never conflated. A chosen unit keeps only
-    /// materials that have that unit among their UNLIMITED units
+    /// items that have that unit among their UNLIMITED units
     /// (units_json authoritative, legacy unit1..unit5 fallback) and
     /// converts quantities by its equivalent (المعادل: qty /
     /// equivalent, unit price x equivalent, value unchanged).
@@ -835,20 +835,20 @@ public static class RptQuery
             "MOST_VALUE" => "SoldValue DESC, QtySold DESC",
             "LEAST_QTY" => "QtySold ASC, Value DESC",
             "STAGNANT" => "Value DESC",
-            _ => "Warehouse, MaterialCode"
+            _ => "Warehouse, ItemCode"
         };
         var stagnant = flt.Ranking == "STAGNANT"
             ? " AND QtySold <= 0 AND OnHand > 0"
             : string.Empty;
         var sql = $$"""
             SELECT * FROM (
-            SELECT s.material_id AS MaterialId,
+            SELECT s.item_id AS ItemId,
                    CAST(s.warehouse_id AS TEXT) AS WarehouseId,
                    COALESCE(w.warehouse_code, CAST(s.warehouse_id AS TEXT)) AS Warehouse,
                    COALESCE(w.warehouse_name_ar, '') AS WarehouseName,
                    COALESCE(w.warehouse_name_en, '') AS WarehouseNameEn,
-                   COALESCE(m.code, CAST(s.material_id AS TEXT)) AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+                   COALESCE(m.code, CAST(s.item_id AS TEXT)) AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
                    COALESCE(m.class_code, '') AS ClassCode,
                    COALESCE(cg.group_name, '') AS ClassName,
                    COALESCE(cg.group_name_en, '') AS ClassNameEn,
@@ -893,65 +893,65 @@ public static class RptQuery
                                  ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
                              / SUM(COALESCE(sold.SoldCost, 0)) OVER ()
                         ELSE 1 END AS SoldShare
-            FROM material_stock_balances s
+            FROM item_stock_balances s
             LEFT JOIN warehouses w
               ON w.company_id = s.company_id AND w.warehouse_id = s.warehouse_id
-            LEFT JOIN materials m
-              ON m.company_id = s.company_id AND m.material_id = s.material_id
-            LEFT JOIN material_groups cg
+            LEFT JOIN items m
+              ON m.company_id = s.company_id AND m.item_id = s.item_id
+            LEFT JOIN item_groups cg
               ON cg.company_id = m.company_id AND cg.kind = 'class'
              AND cg.group_code = m.class_code
              AND CAST(cg.is_deleted AS TEXT) IN ('0', 'false')
-            LEFT JOIN material_groups ig
+            LEFT JOIN item_groups ig
               ON ig.company_id = m.company_id AND ig.kind = 'itemsGroup'
              AND ig.group_code = m.group_code
              AND CAST(ig.is_deleted AS TEXT) IN ('0', 'false')
             LEFT JOIN (
-                SELECT mv.material_id, mv.warehouse_id,
+                SELECT mv.item_id, mv.warehouse_id,
                        SUM(COALESCE(mv.qty_out, 0) - COALESCE(mv.qty_in, 0)) AS QtySold,
                        -SUM(COALESCE(mv.cost_amount,
                            (COALESCE(mv.qty_in, 0) - COALESCE(mv.qty_out, 0))
                            * COALESCE(mv.unit_cost, 0))) AS SoldCost,
                        MAX(mv.movement_date) AS LastSale
-                FROM material_stock_movements mv
+                FROM item_stock_movements mv
                 WHERE mv.company_id = $company
                   AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                   AND mv.movement_type IN ('SAL', 'POS', 'SRT')
                   AND mv.movement_date >= $from AND mv.movement_date < $toEx
-                GROUP BY mv.material_id, mv.warehouse_id
-            ) sold ON sold.material_id = s.material_id
+                GROUP BY mv.item_id, mv.warehouse_id
+            ) sold ON sold.item_id = s.item_id
                   AND sold.warehouse_id = s.warehouse_id
             LEFT JOIN (
-                SELECT mv.material_id, mv.warehouse_id,
+                SELECT mv.item_id, mv.warehouse_id,
                        MAX(mv.movement_date) AS LastMovement
-                FROM material_stock_movements mv
+                FROM item_stock_movements mv
                 WHERE mv.company_id = $company
                   AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
-                GROUP BY mv.material_id, mv.warehouse_id
-            ) lastmv ON lastmv.material_id = s.material_id
+                GROUP BY mv.item_id, mv.warehouse_id
+            ) lastmv ON lastmv.item_id = s.item_id
                     AND lastmv.warehouse_id = s.warehouse_id
             WHERE s.company_id = $company AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
-              AND {{StockedOnly()}} AND {{MaterialNotDeleted()}}
+              AND {{StockedOnly()}} AND {{ItemNotDeleted()}}
               AND ($wh = '' OR CAST(s.warehouse_id AS TEXT) = $wh)
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.gtin, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.brand, '')) LIKE '%' || LOWER($mat) || '%')
               AND ($class = '' OR COALESCE(m.class_code, '') = $class
-                   OR EXISTS (SELECT 1 FROM material_group_items gi
-                              INNER JOIN material_groups g
+                   OR EXISTS (SELECT 1 FROM item_group_items gi
+                              INNER JOIN item_groups g
                                 ON g.company_id = gi.company_id AND g.group_id = gi.group_id
                                AND g.kind = 'class' AND COALESCE(g.is_deleted, 0) = 0
                               WHERE gi.company_id = s.company_id
-                                AND gi.material_id = s.material_id
+                                AND gi.item_id = s.item_id
                                 AND g.group_code = $class))
               AND ($group = '' OR COALESCE(m.group_code, '') = $group
-                   OR EXISTS (SELECT 1 FROM material_group_items gi
-                              INNER JOIN material_groups g
+                   OR EXISTS (SELECT 1 FROM item_group_items gi
+                              INNER JOIN item_groups g
                                 ON g.company_id = gi.company_id AND g.group_id = gi.group_id
                                AND g.kind = 'itemsGroup' AND COALESCE(g.is_deleted, 0) = 0
                               WHERE gi.company_id = s.company_id
-                                AND gi.material_id = s.material_id
+                                AND gi.item_id = s.item_id
                                 AND g.group_code = $group))
               AND ($state = ''
                    OR ($state = 'IN_STOCK' AND COALESCE(s.available_qty, 0) > 0)
@@ -983,7 +983,7 @@ public static class RptQuery
         {
             ("$company", Company),
             ("$wh", flt.Warehouse?.Trim() ?? string.Empty),
-            ("$mat", flt.Material?.Trim() ?? string.Empty),
+            ("$mat", flt.Item?.Trim() ?? string.Empty),
             ("$class", flt.Class?.Trim() ?? string.Empty),
             ("$group", flt.ItemsGroup?.Trim() ?? string.Empty),
             ("$state", flt.State?.Trim() ?? string.Empty),
@@ -1063,13 +1063,13 @@ public static class RptQuery
                 ? "REORDER" : "IN_STOCK";
         return new Dictionary<string, object?>
         {
-            ["MaterialId"] = r.GetValueOrDefault("MaterialId"),
+            ["ItemId"] = r.GetValueOrDefault("ItemId"),
             ["WarehouseId"] = Str("WarehouseId"),
             ["Warehouse"] = Str("Warehouse"),
             ["WarehouseName"] = Str("WarehouseName"),
             ["WarehouseNameEn"] = Str("WarehouseNameEn"),
-            ["MaterialCode"] = Str("MaterialCode"),
-            ["MaterialName"] = Str("MaterialName"),
+            ["ItemCode"] = Str("ItemCode"),
+            ["ItemName"] = Str("ItemName"),
             ["ClassCode"] = Str("ClassCode"),
             ["ClassName"] = Str("ClassName"),
             ["ClassNameEn"] = Str("ClassNameEn"),
@@ -1107,7 +1107,7 @@ public static class RptQuery
     private sealed record WhInvUnit(
         string Name, decimal Equivalent, string Barcode, decimal PriceSale);
 
-    /// <summary>The material's unlimited units: units_json is
+    /// <summary>The item's unlimited units: units_json is
     /// authoritative; legacy unit1..unit5 only when no JSON rows.</summary>
     private static List<WhInvUnit> ParseWhInvUnits(
         IReadOnlyDictionary<string, object?> r)
@@ -1164,29 +1164,29 @@ public static class RptQuery
         return units;
     }
 
-    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialMovesAsync(
-        string? materialSearch,
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemMovesAsync(
+        string? itemSearch,
         string? warehouseId,
         string? movementType,
         string? documentNo,
         DateTime from,
         DateTime to,
         CancellationToken ct)
-        => MaterialMovesAsync(new MatMoveQuery(
-            materialSearch, warehouseId,
+        => ItemMovesAsync(new MatMoveQuery(
+            itemSearch, warehouseId,
             string.IsNullOrWhiteSpace(movementType) ? null : new[] { movementType },
             documentNo, from, to), ct);
 
     /// <summary>
-    /// ALL movements on a material (حركة مادة, owner 2026-12-18):
-    /// stock-ledger rows for stocked materials (qty/balance in the
+    /// ALL movements on a item (حركة مادة, owner 2026-12-18):
+    /// stock-ledger rows for stocked items (qty/balance in the
     /// FIRST/base unit — postings already applied qty × equivalent)
-    /// UNION posted-document lines for service / non-stock materials,
+    /// UNION posted-document lines for service / non-stock items,
     /// which are sellable + purchasable but NEVER stock, so their
     /// Balance is NULL (blank), never invented. Document joins add
     /// party, cost center, user and the transacted unit/price.
     /// </summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialMovesAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemMovesAsync(
         MatMoveQuery query, CancellationToken ct)
     {
         DocSchema.Ensure();
@@ -1209,8 +1209,8 @@ public static class RptQuery
                        COALESCE(w.warehouse_code, CAST(sm.warehouse_id AS TEXT)) AS Warehouse,
                        COALESCE(w.warehouse_name_ar, '') AS WarehouseName,
                        COALESCE(w.warehouse_name_en, '') AS WarehouseNameEn,
-                       COALESCE(m.code, '') AS MaterialCode,
-                       COALESCE(m.name, '') AS MaterialName,
+                       COALESCE(m.code, '') AS ItemCode,
+                       COALESCE(m.name, '') AS ItemName,
                        COALESCE(m.class_code, '') AS ClassCode,
                        COALESCE(sm.qty_in, 0) AS QtyIn,
                        COALESCE(sm.qty_out, 0) AS QtyOut,
@@ -1225,32 +1225,32 @@ public static class RptQuery
                        COALESCE(sd.posted_by, sd.created_by, pd.posted_by, pd.created_by, '') AS UserName,
                        COALESCE(
                            (SELECT l.unit FROM sales_document_lines l
-                             WHERE l.doc_id = sd.doc_id AND l.material_id = sm.material_id
+                             WHERE l.doc_id = sd.doc_id AND l.item_id = sm.item_id
                              ORDER BY l.line_no LIMIT 1),
                            (SELECT l.unit FROM purchase_document_lines l
-                             WHERE l.doc_id = pd.doc_id AND l.material_id = sm.material_id
+                             WHERE l.doc_id = pd.doc_id AND l.item_id = sm.item_id
                              ORDER BY l.line_no LIMIT 1),
                            NULLIF(m.unit1, ''), COALESCE(m.default_unit, '')) AS Unit,
                        COALESCE(
                            (SELECT l.unit_price FROM sales_document_lines l
-                             WHERE l.doc_id = sd.doc_id AND l.material_id = sm.material_id
+                             WHERE l.doc_id = sd.doc_id AND l.item_id = sm.item_id
                              ORDER BY l.line_no LIMIT 1),
                            (SELECT l.unit_price FROM purchase_document_lines l
-                             WHERE l.doc_id = pd.doc_id AND l.material_id = sm.material_id
+                             WHERE l.doc_id = pd.doc_id AND l.item_id = sm.item_id
                              ORDER BY l.line_no LIMIT 1),
                            sm.unit_cost, 0) AS UnitPrice,
                        1 AS IsStocked,
                        SUM(COALESCE(sm.qty_in, 0) - COALESCE(sm.qty_out, 0))
                            OVER (
-                               PARTITION BY sm.warehouse_id, sm.material_id
+                               PARTITION BY sm.warehouse_id, sm.item_id
                                ORDER BY sm.movement_date, sm.stock_movement_id
                                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
                            ) AS Balance
-                FROM material_stock_movements sm
+                FROM item_stock_movements sm
                 LEFT JOIN warehouses w
                   ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
-                LEFT JOIN materials m
-                  ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+                LEFT JOIN items m
+                  ON m.company_id = sm.company_id AND m.item_id = sm.item_id
                 LEFT JOIN sales_documents sd
                   ON sd.company_id = sm.company_id AND sd.doc_kind = sm.movement_type
                  AND sd.doc_no = sm.document_no AND sd.is_deleted = {notDeleted}
@@ -1258,13 +1258,13 @@ public static class RptQuery
                   ON pd.company_id = sm.company_id AND pd.doc_kind = sm.movement_type
                  AND pd.doc_no = sm.document_no AND pd.is_deleted = {notDeleted}
                 WHERE sm.company_id = $company AND sm.is_deleted = {notDeleted}
-                  AND {StockedOnly()} AND {MaterialNotDeleted()}
+                  AND {StockedOnly()} AND {ItemNotDeleted()}
                 UNION ALL
                 SELECT l.line_id, d.doc_date, d.doc_kind, d.doc_no,
                        COALESCE(l.warehouse_id, d.warehouse_id),
                        COALESCE(w.warehouse_code, CAST(COALESCE(l.warehouse_id, d.warehouse_id) AS TEXT), ''),
                        COALESCE(w.warehouse_name_ar, ''), COALESCE(w.warehouse_name_en, ''),
-                       COALESCE(m.code, l.material_code, ''), COALESCE(m.name, l.description, ''),
+                       COALESCE(m.code, l.item_code, ''), COALESCE(m.name, l.description, ''),
                        COALESCE(m.class_code, ''),
                        CASE WHEN d.doc_kind = 'SRT' THEN l.qty ELSE 0 END,
                        CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE l.qty END,
@@ -1275,19 +1275,19 @@ public static class RptQuery
                        l.unit_price, 0, NULL
                 FROM sales_document_lines l
                 JOIN sales_documents d ON d.doc_id = l.doc_id
-                JOIN materials m ON m.company_id = d.company_id AND m.material_id = l.material_id
+                JOIN items m ON m.company_id = d.company_id AND m.item_id = l.item_id
                 LEFT JOIN warehouses w
                   ON w.company_id = d.company_id
                  AND w.warehouse_id = COALESCE(l.warehouse_id, d.warehouse_id)
                 WHERE d.company_id = $company AND d.is_deleted = {notDeleted}
                   AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'SRT', 'POS')
-                  AND {serviceOnly} AND {MaterialNotDeleted()}
+                  AND {serviceOnly} AND {ItemNotDeleted()}
                 UNION ALL
                 SELECT l.line_id, d.doc_date, d.doc_kind, d.doc_no,
                        COALESCE(l.warehouse_id, d.warehouse_id),
                        COALESCE(w.warehouse_code, CAST(COALESCE(l.warehouse_id, d.warehouse_id) AS TEXT), ''),
                        COALESCE(w.warehouse_name_ar, ''), COALESCE(w.warehouse_name_en, ''),
-                       COALESCE(m.code, l.material_code, ''), COALESCE(m.name, l.description, ''),
+                       COALESCE(m.code, l.item_code, ''), COALESCE(m.name, l.description, ''),
                        COALESCE(m.class_code, ''),
                        CASE WHEN d.doc_kind = 'PUR' THEN l.qty ELSE 0 END,
                        CASE WHEN d.doc_kind = 'PUR' THEN 0 ELSE l.qty END,
@@ -1298,19 +1298,19 @@ public static class RptQuery
                        l.unit_price, 0, NULL
                 FROM purchase_document_lines l
                 JOIN purchase_documents d ON d.doc_id = l.doc_id
-                JOIN materials m ON m.company_id = d.company_id AND m.material_id = l.material_id
+                JOIN items m ON m.company_id = d.company_id AND m.item_id = l.item_id
                 LEFT JOIN warehouses w
                   ON w.company_id = d.company_id
                  AND w.warehouse_id = COALESCE(l.warehouse_id, d.warehouse_id)
                 WHERE d.company_id = $company AND d.is_deleted = {notDeleted}
                   AND d.status = 'Posted' AND d.doc_kind IN ('PUR', 'PRT')
-                  AND {serviceOnly} AND {MaterialNotDeleted()}
+                  AND {serviceOnly} AND {ItemNotDeleted()}
             )
             SELECT SortId AS "MovementId", MoveDate AS "MoveDate", MoveType AS "MoveType",
                    DocNo AS "DocNo", DocId AS "DocId", Warehouse AS "Warehouse",
                    WarehouseName AS "WarehouseName", WarehouseNameEn AS "WarehouseNameEn",
-                   MaterialCode AS "MaterialCode", MaterialName AS "MaterialName",
-                   MaterialName AS "MaterialNameEn", ClassCode AS "ClassCode",
+                   ItemCode AS "ItemCode", ItemName AS "ItemName",
+                   ItemName AS "ItemNameEn", ClassCode AS "ClassCode",
                    Unit AS "Unit", QtyIn AS "QtyIn", QtyOut AS "QtyOut",
                    UnitPrice AS "UnitPrice", UnitCost AS "UnitCost",
                    MoveValue AS "MoveValue", ValuationRate AS "ValuationRate",
@@ -1319,8 +1319,8 @@ public static class RptQuery
                    UserName AS "UserName", IsStocked AS "IsStocked", Note AS "Note"
             FROM ledger
             WHERE MoveDate >= $from AND MoveDate < $to
-              AND ($mat = '' OR LOWER(MaterialCode) LIKE '%' || LOWER($mat) || '%'
-                   OR LOWER(MaterialName) LIKE '%' || LOWER($mat) || '%')
+              AND ($mat = '' OR LOWER(ItemCode) LIKE '%' || LOWER($mat) || '%'
+                   OR LOWER(ItemName) LIKE '%' || LOWER($mat) || '%')
               AND ($wh = '' OR CAST(WarehouseId AS TEXT) = $wh)
               AND ($types = '' OR (',' || $types || ',') LIKE ('%,' || MoveType || ',%'))
               AND ($doc = '' OR DocNo LIKE '%' || $doc || '%')
@@ -1335,7 +1335,7 @@ public static class RptQuery
             ("$company", Company),
             ("$from", DateStart(query.From)),
             ("$to", DateEndExclusive(query.To)),
-            ("$mat", query.MaterialSearch ?? string.Empty),
+            ("$mat", query.ItemSearch ?? string.Empty),
             ("$wh", query.WarehouseId ?? string.Empty),
             ("$types", types),
             ("$doc", query.DocumentNo ?? string.Empty),
@@ -1347,10 +1347,10 @@ public static class RptQuery
     }
 
     /// <summary>
-    /// Material GROUP movement (R3): stock movements aggregated per
-    /// items group over the period. A material belonging to
+    /// Item GROUP movement (R3): stock movements aggregated per
+    /// items group over the period. A item belonging to
     /// several groups contributes its movement to EACH of them
-    /// (membership is many-to-many — see MatGroupRepo); materials
+    /// (membership is many-to-many — see MatGroupRepo); items
     /// with no group land in the empty-code bucket the window
     /// labels "Ungrouped". Values split by direction from the
     /// stored cost_amount (absolute), falling back to qty × unit
@@ -1368,36 +1368,36 @@ public static class RptQuery
             SELECT COALESCE(g.group_code, '') AS "GroupCode",
                    COALESCE(g.group_name, '') AS "GroupName",
                    COALESCE(g.group_name_en, '') AS "GroupNameEn",
-                   COUNT(DISTINCT sm.material_id) AS "MaterialCount",
+                   COUNT(DISTINCT sm.item_id) AS "ItemCount",
                    COALESCE(SUM(COALESCE(sm.qty_in, 0)), 0) AS "QtyIn",
                    COALESCE(SUM(COALESCE(sm.qty_out, 0)), 0) AS "QtyOut",
                    COALESCE(SUM(CASE WHEN COALESCE(sm.qty_in, 0) > 0
                         THEN ABS(COALESCE(sm.cost_amount, COALESCE(sm.qty_in, 0) * COALESCE(sm.unit_cost, 0))) ELSE 0 END), 0) AS "ValueIn",
                    COALESCE(SUM(CASE WHEN COALESCE(sm.qty_out, 0) > 0
                         THEN ABS(COALESCE(sm.cost_amount, COALESCE(sm.qty_out, 0) * COALESCE(sm.unit_cost, 0))) ELSE 0 END), 0) AS "ValueOut"
-            FROM material_stock_movements sm
-            INNER JOIN materials m
-              ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            FROM item_stock_movements sm
+            INNER JOIN items m
+              ON m.company_id = sm.company_id AND m.item_id = sm.item_id
             -- Membership rows for items groups only (a class-kind
             -- membership row must not claim the movement), falling
-            -- back to the material's single group_code when it has
-            -- no membership row, so grouped materials do not land
+            -- back to the item's single group_code when it has
+            -- no membership row, so grouped items do not land
             -- in the Ungrouped bucket.
-            LEFT JOIN material_group_items gi
-              ON gi.company_id = sm.company_id AND gi.material_id = sm.material_id
-             AND EXISTS (SELECT 1 FROM material_groups gg
+            LEFT JOIN item_group_items gi
+              ON gi.company_id = sm.company_id AND gi.item_id = sm.item_id
+             AND EXISTS (SELECT 1 FROM item_groups gg
                          WHERE gg.company_id = gi.company_id
                            AND gg.group_id = gi.group_id
                            AND gg.kind = 'itemsGroup'
                            AND COALESCE(gg.is_deleted, 0) = 0)
-            LEFT JOIN material_groups g
+            LEFT JOIN item_groups g
               ON g.company_id = sm.company_id AND g.kind = 'itemsGroup'
              AND COALESCE(g.is_deleted, 0) = 0
              AND (g.group_id = gi.group_id
                   OR (gi.group_id IS NULL AND COALESCE(m.group_code, '') <> ''
                       AND g.group_code = m.group_code))
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
-              AND {StockedOnly()} AND {MaterialNotDeleted()}
+              AND {StockedOnly()} AND {ItemNotDeleted()}
               AND sm.movement_date >= $from AND sm.movement_date < $to
               AND ($wh = '' OR CAST(sm.warehouse_id AS TEXT) = $wh)
             GROUP BY g.group_code, g.group_name, g.group_name_en
@@ -1658,7 +1658,7 @@ public static class RptQuery
                    r.doc_no AS ReceiptNo,
                    po.doc_no AS PurchaseOrderNo,
                    COALESCE(NULLIF(s.name_en, ''), s.name_ar, r.party_name, '') AS SupplierName,
-                   COALESCE(l.material_code, '') AS MaterialCode,
+                   COALESCE(l.item_code, '') AS ItemCode,
                    l.description AS Description,
                    l.qty AS ReceivedQty,
                    COALESCE(m.MatchedQty, 0) AS InvoicedQty,
@@ -2171,7 +2171,7 @@ public static class RptQuery
                                               (COALESCE(m.qty_in, 0) - COALESCE(m.qty_out, 0))
                                                   * COALESCE(m.unit_cost, 0))
                                           ELSE 0 END), 0) AS DeliveredMovementCostBase
-                FROM material_stock_movements m
+                FROM item_stock_movements m
                 WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
                   AND CAST(m.movement_date AS TEXT) <= $asOfText
             ),
@@ -2386,7 +2386,7 @@ public static class RptQuery
     {
         DocSchema.Ensure();
         // Step 6: Cost/Profit/MarginPct added — cost is the engine's
-        // movement cost_amount per material (net of returns), so this
+        // movement cost_amount per item (net of returns), so this
         // report finally shows profitability instead of revenue only.
         // Sales returns net against qty/revenue/cost.
         // S2-R1: revenue/tax/total are base-currency (line amount *
@@ -2405,8 +2405,8 @@ public static class RptQuery
               """
             : string.Empty;
         var sql = PgBoolFix($"""
-            SELECT agg.MaterialCode AS MaterialCode,
-                   agg.MaterialName AS MaterialName,
+            SELECT agg.ItemCode AS ItemCode,
+                   agg.ItemName AS ItemName,
                    agg.QtySold AS QtySold,
                    agg.Revenue AS Revenue,
                    agg.Tax AS Tax,
@@ -2416,8 +2416,8 @@ public static class RptQuery
                    CASE WHEN agg.Revenue = 0 THEN 0
                         ELSE (agg.Revenue - COALESCE(c.Cost, 0)) / agg.Revenue END AS MarginPct
             FROM (
-                SELECT COALESCE(l.material_code, '') AS MaterialCode,
-                       COALESCE(l.description, '') AS MaterialName,
+                SELECT COALESCE(l.item_code, '') AS ItemCode,
+                       COALESCE(l.description, '') AS ItemName,
                        COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END), 0) AS QtySold,
                        COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END
                                     * {SalRate("d")}), 0) AS Revenue,
@@ -2433,18 +2433,18 @@ public static class RptQuery
                   AND d.doc_kind IN ('SAL','POS','SRT')
                   AND d.doc_date >= $from AND d.doc_date <= $to
                 {SalWhere("d")}
-                GROUP BY l.material_code, l.description
+                GROUP BY l.item_code, l.description
             ) agg
             LEFT JOIN (
                 SELECT mm.code AS code, -SUM(mv.cost_amount) AS Cost
-                FROM material_stock_movements mv
-                INNER JOIN materials mm ON mm.company_id = mv.company_id AND mm.material_id = mv.material_id
+                FROM item_stock_movements mv
+                INNER JOIN items mm ON mm.company_id = mv.company_id AND mm.item_id = mv.item_id
                 {costScope}
                 WHERE mv.company_id = $company AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                   AND mv.movement_type IN ('SAL', 'POS', 'SRT')
                   AND mv.movement_date >= $from AND mv.movement_date < $toEx
                 GROUP BY mm.code
-            ) c ON c.code = agg.MaterialCode
+            ) c ON c.code = agg.ItemCode
             ORDER BY Revenue DESC;
             """);
         return await QueryAsync(sql, ct, WithSal(flt,
@@ -2455,7 +2455,7 @@ public static class RptQuery
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StockAdjustmentsAsync(
-        string? materialSearch,
+        string? itemSearch,
         string? warehouseId,
         string? documentNo,
         DateTime from,
@@ -2471,20 +2471,20 @@ public static class RptQuery
                    COALESCE(w.warehouse_code, CAST(sm.warehouse_id AS TEXT)) AS Warehouse,
                    COALESCE(w.warehouse_name_ar, '') AS WarehouseName,
                    COALESCE(w.warehouse_name_en, '') AS WarehouseNameEn,
-                   COALESCE(m.code, CAST(sm.material_id AS TEXT)) AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+                   COALESCE(m.code, CAST(sm.item_id AS TEXT)) AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
                    COALESCE(sm.qty_in, 0) AS QtyIn,
                    COALESCE(sm.qty_out, 0) AS QtyOut,
                    COALESCE(sm.unit_cost, 0) AS UnitCost,
                    COALESCE(sm.note, '') AS Note
-            FROM material_stock_movements sm
+            FROM item_stock_movements sm
             LEFT JOIN warehouses w
               ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
-            LEFT JOIN materials m
-              ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            LEFT JOIN items m
+              ON m.company_id = sm.company_id AND m.item_id = sm.item_id
             WHERE sm.company_id = $company
               AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
-              AND {StockedOnly()} AND {MaterialNotDeleted()}
+              AND {StockedOnly()} AND {ItemNotDeleted()}
               AND sm.movement_type IN ('ADJ', 'COUNT_CLOSE')
               AND sm.movement_date >= $from AND sm.movement_date < $to
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
@@ -2502,7 +2502,7 @@ public static class RptQuery
             ("$company", Company),
             ("$from", DateStart(from)),
             ("$to", DateEndExclusive(to)),
-            ("$mat", materialSearch ?? string.Empty),
+            ("$mat", itemSearch ?? string.Empty),
             ("$doc", documentNo ?? string.Empty)
         };
         if (!string.IsNullOrWhiteSpace(warehouseId))
@@ -2598,10 +2598,10 @@ public static class RptQuery
             ORDER BY code;
             """);
 
-    public static IReadOnlyList<KeyValuePair<string, string>> MaterialGroupChoices()
+    public static IReadOnlyList<KeyValuePair<string, string>> ItemGroupChoices()
         => MasterChoices("""
             SELECT group_code, COALESCE(group_name, ''), COALESCE(group_name_en, '')
-            FROM material_groups
+            FROM item_groups
             WHERE company_id = $company
               AND kind = 'itemsGroup'
               AND CAST(is_deleted AS TEXT) IN ('0', 'false')
@@ -2613,7 +2613,7 @@ public static class RptQuery
     public static IReadOnlyList<KeyValuePair<string, string>> ClassChoices()
         => MasterChoices("""
             SELECT group_code, COALESCE(group_name, ''), COALESCE(group_name_en, '')
-            FROM material_groups
+            FROM item_groups
             WHERE company_id = $company
               AND kind = 'class'
               AND CAST(is_deleted AS TEXT) IN ('0', 'false')
@@ -2687,37 +2687,37 @@ public static class RptQuery
         DateTime asOf, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
-        // Every stocked material appears (owner 2026-12-16:
-        // year-end inventory missing items): materials with no
+        // Every stocked item appears (owner 2026-12-16:
+        // year-end inventory missing items): items with no
         // movement yet were dropped by the movements-only FROM.
         // They show with their card quantity/cost as the balance.
         var sql = PgBoolFix("""
             SELECT COALESCE(w.warehouse_code, CAST(agg.warehouse_id AS TEXT), '') AS Warehouse,
-                   COALESCE(m.code, '') AS MaterialCode,
-                   COALESCE(NULLIF(m.name,''), NULLIF(m.short_name,''), m.code) AS MaterialName,
+                   COALESCE(m.code, '') AS ItemCode,
+                   COALESCE(NULLIF(m.name,''), NULLIF(m.short_name,''), m.code) AS ItemName,
                    COALESCE(NULLIF(m.default_unit,''), m.unit1, '') AS Unit,
                    COALESCE(agg.QtyIn, 0) AS QtyIn,
                    COALESCE(agg.QtyOut, 0) AS QtyOut,
                    COALESCE(agg.Balance, m.qty_on_hand, 0) AS Balance,
                    COALESCE(agg.AvgCost, m.avg_cost, m.cost, 0) AS AvgCost,
                    COALESCE(agg.Value, COALESCE(m.qty_on_hand, 0) * COALESCE(m.avg_cost, m.cost, 0)) AS Value
-            FROM materials m
+            FROM items m
             LEFT JOIN (
-                SELECT sm.material_id, sm.warehouse_id,
+                SELECT sm.item_id, sm.warehouse_id,
                        SUM(sm.qty_in) AS QtyIn, SUM(sm.qty_out) AS QtyOut,
                        SUM(sm.qty_in - sm.qty_out) AS Balance,
                        CASE WHEN SUM(sm.qty_in - sm.qty_out) = 0 THEN 0
                             ELSE SUM(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost)) / SUM(sm.qty_in - sm.qty_out) END AS AvgCost,
                        SUM(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost)) AS Value
-                FROM material_stock_movements sm
+                FROM item_stock_movements sm
                 WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false') AND sm.movement_date < $asof
-                GROUP BY sm.material_id, sm.warehouse_id
-            ) agg ON agg.material_id = m.material_id
+                GROUP BY sm.item_id, sm.warehouse_id
+            ) agg ON agg.item_id = m.item_id
             LEFT JOIN warehouses w ON w.company_id = m.company_id AND w.warehouse_id = agg.warehouse_id
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND CAST(m.is_service AS TEXT) IN ('0', 'false')
               AND CAST(m.is_stocked AS TEXT) IN ('1', 'true')
-            ORDER BY Warehouse, MaterialCode;
+            ORDER BY Warehouse, ItemCode;
             """);
         // Step 6: Value is the sum of the engine's signed cost_amount
         // (legacy rows fall back to qty x recorded unit_cost), and the
@@ -2728,44 +2728,44 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$asof", DateEndExclusive(asOf)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialMovementChartAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemMovementChartAsync(
         int year, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix($"""
-            SELECT COALESCE(m.code, '') AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+            SELECT COALESCE(m.code, '') AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
                    substr(CAST(sm.movement_date AS TEXT), 1, 7) AS Month,
                    COALESCE(SUM(sm.qty_in), 0) AS QtyIn,
                    COALESCE(SUM(sm.qty_out), 0) AS QtyOut,
                    COALESCE(SUM(sm.qty_in - sm.qty_out), 0) AS NetQty,
                    COUNT(*) AS MoveCount
-            FROM material_stock_movements sm
-            LEFT JOIN materials m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            FROM item_stock_movements sm
+            LEFT JOIN items m ON m.company_id = sm.company_id AND m.item_id = sm.item_id
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
-              AND {StockedOnly()} AND {MaterialNotDeleted()}
+              AND {StockedOnly()} AND {ItemNotDeleted()}
               AND sm.movement_date >= $from AND sm.movement_date < $toEx
             GROUP BY m.code, m.name, substr(CAST(sm.movement_date AS TEXT), 1, 7)
-            ORDER BY MaterialCode, Month;
+            ORDER BY ItemCode, Month;
             """);
         return await QueryAsync(sql, ct, ("$company", Company),
             ("$from", DateStart(new DateTime(year, 1, 1))),
             ("$toEx", DateEndExclusive(new DateTime(year, 12, 31))));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ExpiredMaterialsAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ExpiredItemsAsync(
         CancellationToken ct)
     {
         // Phase B 054: REAL batch expiry. Rows are batches with stock on
         // hand whose stock_batches.expiry_date is past, or within the
-        // material's alert_before_expiry_days of today — the same rule
+        // item's alert_before_expiry_days of today — the same rule
         // BatchSerialService.GetExpiredBatches implements for the
         // headless proof. The pre-054 inference (last movement + shelf
         // life) is gone: no date is ever fabricated here.
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix($"""
-            SELECT m.code AS MaterialCode,
-                   m.name AS MaterialName,
+            SELECT m.code AS ItemCode,
+                   m.name AS ItemName,
                    COALESCE(m.default_unit, '') AS Unit,
                    b.batch_no AS BatchNo,
                    COALESCE(w.warehouse_code, CAST(bb.warehouse_id AS TEXT)) AS Warehouse,
@@ -2774,7 +2774,7 @@ public static class RptQuery
                    bb.qty_on_hand AS OnHand
             FROM stock_batch_balances bb
             INNER JOIN stock_batches b ON b.batch_id = bb.batch_id
-            INNER JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            INNER JOIN items m ON m.company_id = b.company_id AND m.item_id = b.item_id
             LEFT JOIN warehouses w ON w.company_id = bb.company_id AND w.warehouse_id = bb.warehouse_id
             WHERE bb.company_id = $company AND bb.qty_on_hand > 0
               AND CAST(b.is_deleted AS TEXT) IN ('0', 'false') AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
@@ -2812,8 +2812,8 @@ public static class RptQuery
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix($"""
-            SELECT m.code AS MaterialCode,
-                   m.name AS MaterialName,
+            SELECT m.code AS ItemCode,
+                   m.name AS ItemName,
                    COALESCE(m.default_unit, '') AS Unit,
                    b.batch_no AS BatchNo,
                    COALESCE(b.supplier_batch_no, '') AS SupplierBatchNo,
@@ -2824,7 +2824,7 @@ public static class RptQuery
                    bb.qty_on_hand AS OnHand
             FROM stock_batch_balances bb
             INNER JOIN stock_batches b ON b.batch_id = bb.batch_id
-            INNER JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            INNER JOIN items m ON m.company_id = b.company_id AND m.item_id = b.item_id
             LEFT JOIN warehouses w ON w.company_id = bb.company_id AND w.warehouse_id = bb.warehouse_id
             WHERE bb.company_id = $company AND CAST(b.is_deleted AS TEXT) IN ('0', 'false') AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND {StockedOnly()}
@@ -2941,14 +2941,14 @@ public static class RptQuery
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PriceHistoryAsync(
-        string? materialSearch, DateTime from, DateTime to, CancellationToken ct)
+        string? itemSearch, DateTime from, DateTime to, CancellationToken ct)
     {
         DocSchema.Ensure();
         const string sql = """
             SELECT d.doc_date AS DocDate, d.doc_no AS DocNo, d.doc_kind AS Kind,
                    COALESCE(d.party_name, '') AS PartyName,
-                   COALESCE(l.material_code, '') AS MaterialCode,
-                   COALESCE(l.description, '') AS MaterialName,
+                   COALESCE(l.item_code, '') AS ItemCode,
+                   COALESCE(l.description, '') AS ItemName,
                    COALESCE(l.qty, 0) AS Qty,
                    COALESCE(l.unit_price, 0) AS UnitPrice,
                    COALESCE(l.line_total, 0) AS Total
@@ -2956,45 +2956,45 @@ public static class RptQuery
             INNER JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_date >= $from AND d.doc_date <= $to
-              AND ($mat = '' OR LOWER(COALESCE(l.material_code, '')) LIKE '%' || LOWER($mat) || '%'
+              AND ($mat = '' OR LOWER(COALESCE(l.item_code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(l.description, '')) LIKE '%' || LOWER($mat) || '%')
             UNION ALL
             SELECT d.doc_date, d.doc_no, d.doc_kind,
                    COALESCE(d.party_name, ''),
-                   COALESCE(l.material_code, ''),
+                   COALESCE(l.item_code, ''),
                    COALESCE(l.description, ''),
                    COALESCE(l.qty, 0), COALESCE(l.unit_price, 0), COALESCE(l.line_total, 0)
             FROM purchase_document_lines l
             INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
             WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_date >= $from AND d.doc_date <= $to
-              AND ($mat = '' OR LOWER(COALESCE(l.material_code, '')) LIKE '%' || LOWER($mat) || '%'
+              AND ($mat = '' OR LOWER(COALESCE(l.item_code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(l.description, '')) LIKE '%' || LOWER($mat) || '%')
             ORDER BY DocDate DESC, DocNo DESC;
             """;
         return await QueryAsync(sql, ct, ("$company", Company),
-            ("$from", FmtDate(from)), ("$to", FmtDate(to)), ("$mat", materialSearch ?? string.Empty));
+            ("$from", FmtDate(from)), ("$to", FmtDate(to)), ("$mat", itemSearch ?? string.Empty));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ServiceMaterialsAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ServiceItemsAsync(
         CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix($"""
-            SELECT m.code AS MaterialCode,
-                   m.name AS MaterialName,
+            SELECT m.code AS ItemCode,
+                   m.name AS ItemName,
                    COALESCE(m.default_unit, '') AS Unit,
-                   COALESCE((SELECT COUNT(*) FROM material_stock_movements x
-                     WHERE x.company_id = m.company_id AND x.material_id = m.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS MoveCount,
-                   COALESCE((SELECT SUM(x.qty_in) FROM material_stock_movements x
-                     WHERE x.company_id = m.company_id AND x.material_id = m.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyIn,
-                   COALESCE((SELECT SUM(x.qty_out) FROM material_stock_movements x
-                     WHERE x.company_id = m.company_id AND x.material_id = m.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyOut,
+                   COALESCE((SELECT COUNT(*) FROM item_stock_movements x
+                     WHERE x.company_id = m.company_id AND x.item_id = m.item_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS MoveCount,
+                   COALESCE((SELECT SUM(x.qty_in) FROM item_stock_movements x
+                     WHERE x.company_id = m.company_id AND x.item_id = m.item_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyIn,
+                   COALESCE((SELECT SUM(x.qty_out) FROM item_stock_movements x
+                     WHERE x.company_id = m.company_id AND x.item_id = m.item_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyOut,
                    COALESCE((SELECT SUM(l.line_total) FROM sales_document_lines l
                      INNER JOIN sales_documents d ON d.doc_id = l.doc_id
                      WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
-                       AND l.material_code = m.code), 0) AS Revenue
-            FROM materials m
+                       AND l.item_code = m.code), 0) AS Revenue
+            FROM items m
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND (CAST(m.is_service AS TEXT) IN ('1', 'true') OR LOWER(COALESCE(m.item_type, '')) = 'service')
             ORDER BY m.code;
@@ -3002,18 +3002,18 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialStatisticsAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemStatisticsAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         // Step 6: Cost comes from the engine's movement cost_amount
-        // (per material, net of sales returns), and sales/purchase
+        // (per item, net of sales returns), and sales/purchase
         // aggregates net their returns (SRT/PRT) instead of ignoring
         // them. The old Cost multiplied raw line qty by the card's
         // avg_cost — a figure no posting path maintained.
         var sql = PgBoolFix("""
-            SELECT m.code AS MaterialCode,
-                   m.name AS MaterialName,
+            SELECT m.code AS ItemCode,
+                   m.name AS ItemName,
                    COALESCE(s.QtySold, 0) AS QtySold,
                    COALESCE(s.Revenue, 0) AS Revenue,
                    COALESCE(p.QtyPurchased, 0) AS QtyPurchased,
@@ -3022,33 +3022,33 @@ public static class RptQuery
                    COALESCE(s.Revenue, 0) - COALESCE(c.Cost, 0) AS Margin,
                    CASE WHEN COALESCE(s.Revenue, 0) = 0 THEN 0
                         ELSE (COALESCE(s.Revenue, 0) - COALESCE(c.Cost, 0)) / s.Revenue END AS MarginPct
-            FROM materials m
+            FROM items m
             LEFT JOIN (
-                SELECT l.material_code AS code,
+                SELECT l.item_code AS code,
                        SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END) AS QtySold,
                        SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END) AS Revenue
                 FROM sales_document_lines l INNER JOIN sales_documents d ON d.doc_id = l.doc_id
                 WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
-                GROUP BY l.material_code
+                GROUP BY l.item_code
             ) s ON s.code = m.code
             LEFT JOIN (
-                SELECT l.material_code AS code,
+                SELECT l.item_code AS code,
                        SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END) AS QtyPurchased,
                        SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_total ELSE l.line_total END) AS PurchaseAmount
                 FROM purchase_document_lines l INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
                 WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
-                GROUP BY l.material_code
+                GROUP BY l.item_code
             ) p ON p.code = m.code
             LEFT JOIN (
-                SELECT mv.material_id AS mid, -SUM(mv.cost_amount) AS Cost
-                FROM material_stock_movements mv
+                SELECT mv.item_id AS mid, -SUM(mv.cost_amount) AS Cost
+                FROM item_stock_movements mv
                 WHERE mv.company_id = $company AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                   AND mv.movement_type IN ('SAL', 'POS', 'SRT')
                   AND mv.movement_date >= $from AND mv.movement_date < $toEx
-                GROUP BY mv.material_id
-            ) c ON c.mid = m.material_id
+                GROUP BY mv.item_id
+            ) c ON c.mid = m.item_id
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND (COALESCE(s.QtySold, 0) <> 0 OR COALESCE(p.QtyPurchased, 0) <> 0)
             ORDER BY Revenue DESC;
@@ -3057,53 +3057,53 @@ public static class RptQuery
             ("$toEx", DateEndExclusive(to)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StagnantMaterialsAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StagnantItemsAsync(
         int days, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var cutoff = FmtDate(DateTime.Today.AddDays(-Math.Max(0, days)));
         var sql = PgBoolFix($"""
             SELECT COALESCE(w.warehouse_code, CAST(b.warehouse_id AS TEXT)) AS Warehouse,
-                   COALESCE(m.code, '') AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+                   COALESCE(m.code, '') AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
                    COALESCE(b.available_qty, 0) AS OnHand,
                    COALESCE(b.average_cost, 0) AS AvgCost,
                    CASE WHEN COALESCE(b.stock_value, 0) <> 0 THEN b.stock_value
                         ELSE COALESCE(b.available_qty, 0) * COALESCE(b.average_cost, 0) END AS Value,
-                   (SELECT MAX(x.movement_date) FROM material_stock_movements x
+                   (SELECT MAX(x.movement_date) FROM item_stock_movements x
                      WHERE x.company_id = b.company_id AND x.warehouse_id = b.warehouse_id
-                       AND x.material_id = b.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false') AND x.qty_out > 0) AS LastOutDate
-            FROM material_stock_balances b
-            LEFT JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+                       AND x.item_id = b.item_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false') AND x.qty_out > 0) AS LastOutDate
+            FROM item_stock_balances b
+            LEFT JOIN items m ON m.company_id = b.company_id AND m.item_id = b.item_id
             LEFT JOIN warehouses w ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
             WHERE b.company_id = $company AND CAST(b.is_deleted AS TEXT) IN ('0', 'false') AND COALESCE(b.available_qty, 0) > 0
-              AND {StockedOnly()} AND {MaterialNotDeleted()}
+              AND {StockedOnly()} AND {ItemNotDeleted()}
               AND NOT EXISTS (
-                  SELECT 1 FROM material_stock_movements x
+                  SELECT 1 FROM item_stock_movements x
                   WHERE x.company_id = b.company_id AND x.warehouse_id = b.warehouse_id
-                    AND x.material_id = b.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')
+                    AND x.item_id = b.item_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')
                     AND x.qty_out > 0 AND x.movement_date >= $cutoff)
             ORDER BY Value DESC;
             """);
         return await QueryAsync(sql, ct, ("$company", Company), ("$cutoff", cutoff));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MostActiveMaterialsAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MostActiveItemsAsync(
         int limit, DateTime from, DateTime to, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix($"""
-            SELECT COALESCE(m.code, '') AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+            SELECT COALESCE(m.code, '') AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
                    COUNT(*) AS MoveCount,
                    COALESCE(SUM(sm.qty_in), 0) AS QtyIn,
                    COALESCE(SUM(sm.qty_out), 0) AS QtyOut,
                    COALESCE(SUM(sm.qty_in + sm.qty_out), 0) AS TotalQty,
                    COALESCE(SUM(ABS(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost))), 0) AS Value
-            FROM material_stock_movements sm
-            LEFT JOIN materials m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            FROM item_stock_movements sm
+            LEFT JOIN items m ON m.company_id = sm.company_id AND m.item_id = sm.item_id
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
-              AND {StockedOnly()} AND {MaterialNotDeleted()}
+              AND {StockedOnly()} AND {ItemNotDeleted()}
               AND sm.movement_date >= $from AND sm.movement_date < $toEx
             GROUP BY m.code, m.name
             ORDER BY TotalQty DESC
@@ -3113,13 +3113,13 @@ public static class RptQuery
             ("$from", DateStart(from)), ("$toEx", DateEndExclusive(to)), ("$limit", Math.Max(1, limit)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialComparisonAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemComparisonAsync(
         DateTime f1, DateTime t1, DateTime f2, DateTime t2, CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix($"""
-            SELECT COALESCE(m.code, '') AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+            SELECT COALESCE(m.code, '') AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
                    COALESCE(SUM(CASE WHEN sm.movement_date >= $f1 AND sm.movement_date < $t1Ex THEN sm.qty_in - sm.qty_out ELSE 0 END), 0) AS Qty1,
                    COALESCE(SUM(CASE WHEN sm.movement_date >= $f1 AND sm.movement_date < $t1Ex THEN COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost) ELSE 0 END), 0) AS Value1,
                    COALESCE(SUM(CASE WHEN sm.movement_date >= $f2 AND sm.movement_date < $t2Ex THEN sm.qty_in - sm.qty_out ELSE 0 END), 0) AS Qty2,
@@ -3128,13 +3128,13 @@ public static class RptQuery
                      - COALESCE(SUM(CASE WHEN sm.movement_date >= $f1 AND sm.movement_date < $t1Ex THEN sm.qty_in - sm.qty_out ELSE 0 END), 0) AS QtyDiff,
                    COALESCE(SUM(CASE WHEN sm.movement_date >= $f2 AND sm.movement_date < $t2Ex THEN COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost) ELSE 0 END), 0)
                      - COALESCE(SUM(CASE WHEN sm.movement_date >= $f1 AND sm.movement_date < $t1Ex THEN COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost) ELSE 0 END), 0) AS ValueDiff
-            FROM material_stock_movements sm
-            LEFT JOIN materials m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            FROM item_stock_movements sm
+            LEFT JOIN items m ON m.company_id = sm.company_id AND m.item_id = sm.item_id
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
-              AND {StockedOnly()} AND {MaterialNotDeleted()}
+              AND {StockedOnly()} AND {ItemNotDeleted()}
               AND ((sm.movement_date >= $f1 AND sm.movement_date < $t1Ex) OR (sm.movement_date >= $f2 AND sm.movement_date < $t2Ex))
             GROUP BY m.code, m.name
-            ORDER BY MaterialCode;
+            ORDER BY ItemCode;
             """);
         return await QueryAsync(sql, ct, ("$company", Company),
             ("$f1", DateStart(f1)), ("$t1Ex", DateEndExclusive(t1)),
@@ -3151,17 +3151,17 @@ public static class RptQuery
         // with it whenever the two derivations diverged.
         var sql = PgBoolFix($"""
             SELECT COALESCE(w.warehouse_code, CAST(b.warehouse_id AS TEXT)) AS Warehouse,
-                   COALESCE(m.code, '') AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+                   COALESCE(m.code, '') AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
                    COALESCE(b.available_qty, 0) AS Balance,
                    COALESCE(b.average_cost, 0) AS AvgCost,
                    CASE WHEN COALESCE(b.stock_value, 0) <> 0 THEN b.stock_value
                         ELSE COALESCE(b.available_qty, 0) * COALESCE(b.average_cost, 0) END AS Value
-            FROM material_stock_balances b
-            LEFT JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            FROM item_stock_balances b
+            LEFT JOIN items m ON m.company_id = b.company_id AND m.item_id = b.item_id
             LEFT JOIN warehouses w ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
             WHERE b.company_id = $company AND CAST(b.is_deleted AS TEXT) IN ('0', 'false') AND COALESCE(b.available_qty, 0) < -0.0001
-              AND {StockedOnly()} AND {MaterialNotDeleted()}
+              AND {StockedOnly()} AND {ItemNotDeleted()}
             ORDER BY Balance;
             """);
         return await QueryAsync(sql, ct, ("$company", Company));
@@ -3174,8 +3174,8 @@ public static class RptQuery
         const string sql = """
             SELECT COALESCE(d.party_code, '') AS PartyCode,
                    COALESCE(d.party_name, '') AS PartyName,
-                   COALESCE(l.material_code, '') AS MaterialCode,
-                   COALESCE(l.description, '') AS MaterialName,
+                   COALESCE(l.item_code, '') AS ItemCode,
+                   COALESCE(l.description, '') AS ItemName,
                    COALESCE(SUM(l.qty), 0) AS Qty,
                    COALESCE(SUM(l.line_total), 0) AS Value,
                    COUNT(DISTINCT d.doc_id) AS InvoiceCount
@@ -3183,30 +3183,30 @@ public static class RptQuery
             INNER JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS') AND d.doc_date >= $from AND d.doc_date <= $to
-            GROUP BY d.party_code, d.party_name, l.material_code, l.description
+            GROUP BY d.party_code, d.party_name, l.item_code, l.description
             ORDER BY PartyName, Value DESC;
             """;
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BranchMaterialsAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BranchItemsAsync(
         CancellationToken ct)
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix($"""
             SELECT CAST(COALESCE(w.warehouse_code, b.warehouse_id) AS TEXT) || ' - ' || COALESCE(w.warehouse_name_en, w.warehouse_name_ar, '') AS Branch,
-                   COALESCE(m.code, '') AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+                   COALESCE(m.code, '') AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
                    COALESCE(b.available_qty, 0) AS Qty,
                    COALESCE(b.average_cost, 0) AS AvgCost,
                    CASE WHEN COALESCE(b.stock_value, 0) <> 0 THEN b.stock_value
                         ELSE COALESCE(b.available_qty, 0) * COALESCE(b.average_cost, 0) END AS Value
-            FROM material_stock_balances b
-            LEFT JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            FROM item_stock_balances b
+            LEFT JOIN items m ON m.company_id = b.company_id AND m.item_id = b.item_id
             LEFT JOIN warehouses w ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
             WHERE b.company_id = $company AND CAST(b.is_deleted AS TEXT) IN ('0', 'false')
-              AND {StockedOnly()} AND {MaterialNotDeleted()}
-            ORDER BY Branch, MaterialCode;
+              AND {StockedOnly()} AND {ItemNotDeleted()}
+            ORDER BY Branch, ItemCode;
             """);
         return await QueryAsync(sql, ct, ("$company", Company));
     }
@@ -3584,14 +3584,14 @@ public static class RptQuery
                    CASE WHEN d.doc_kind = 'SRT' THEN -COALESCE(SUM(l.line_total), 0)
                         ELSE COALESCE(SUM(l.line_total), 0) END AS Revenue,
                    -COALESCE((
-                       SELECT SUM(mv.cost_amount) FROM material_stock_movements mv
+                       SELECT SUM(mv.cost_amount) FROM item_stock_movements mv
                        WHERE mv.company_id = $company AND mv.document_no = d.doc_no
                          AND mv.movement_type IN ('SAL', 'POS', 'SRT') AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                    ), 0) AS Cost,
                    (CASE WHEN d.doc_kind = 'SRT' THEN -COALESCE(SUM(l.line_total), 0)
                          ELSE COALESCE(SUM(l.line_total), 0) END)
                    + COALESCE((
-                       SELECT SUM(mv.cost_amount) FROM material_stock_movements mv
+                       SELECT SUM(mv.cost_amount) FROM item_stock_movements mv
                        WHERE mv.company_id = $company AND mv.document_no = d.doc_no
                          AND mv.movement_type IN ('SAL', 'POS', 'SRT') AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                    ), 0) AS Profit,
@@ -3599,7 +3599,7 @@ public static class RptQuery
                         ELSE ((CASE WHEN d.doc_kind = 'SRT' THEN -COALESCE(SUM(l.line_total), 0)
                                     ELSE COALESCE(SUM(l.line_total), 0) END)
                               + COALESCE((
-                                  SELECT SUM(mv.cost_amount) FROM material_stock_movements mv
+                                  SELECT SUM(mv.cost_amount) FROM item_stock_movements mv
                                   WHERE mv.company_id = $company AND mv.document_no = d.doc_no
                                     AND mv.movement_type IN ('SAL', 'POS', 'SRT') AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                               ), 0))
@@ -3622,15 +3622,15 @@ public static class RptQuery
             SELECT d.doc_date AS DocDate,
                    d.doc_no AS DocNo,
                    COALESCE(d.party_name, '') AS PartyName,
-                   COALESCE(l.material_code, '') AS MaterialCode,
-                   COALESCE(l.description, '') AS MaterialName,
+                   COALESCE(l.item_code, '') AS ItemCode,
+                   COALESCE(l.description, '') AS ItemName,
                    COALESCE(l.qty, 0) AS Qty,
                    COALESCE(l.unit, '') AS Unit,
                    COALESCE(l.qty, 0) * COALESCE(m.weight_net, 0) AS WeightNet,
                    COALESCE(l.qty, 0) * COALESCE(m.weight_gross, 0) AS WeightGross
             FROM sales_documents d
             INNER JOIN sales_document_lines l ON l.doc_id = d.doc_id
-            LEFT JOIN materials m ON m.company_id = $company AND m.code = l.material_code
+            LEFT JOIN items m ON m.company_id = $company AND m.code = l.item_code
             WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'DLV', 'POS') AND d.doc_date >= $from AND d.doc_date <= $to
             ORDER BY d.doc_date DESC, d.doc_no DESC, l.line_no;
@@ -3851,9 +3851,9 @@ public static class RptQuery
     }
 
     /// <summary>Net posted sales grouped by items group
-    /// (materials.group_code, S2-R1): returns subtract, amounts are
-    /// base-currency; lines whose material carries no group (or no
-    /// material) fall in the empty-code bucket, never dropped.</summary>
+    /// (items.group_code, S2-R1): returns subtract, amounts are
+    /// base-currency; lines whose item carries no group (or no
+    /// item) fall in the empty-code bucket, never dropped.</summary>
     public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByGroupAsync(
         DateTime from, DateTime to, CancellationToken ct)
         => SalesByGroupAsync(from, to, null, ct);
@@ -3865,7 +3865,7 @@ public static class RptQuery
         var sql = $"""
             SELECT agg.GroupCode AS GroupCode,
                    COALESCE((SELECT COALESCE(NULLIF(g.group_name_en, ''), g.group_name)
-                             FROM material_groups g
+                             FROM item_groups g
                              WHERE g.company_id = $company AND g.kind = 'itemsGroup' AND g.group_code = agg.GroupCode
                              ORDER BY g.group_id LIMIT 1), '') AS GroupName,
                    agg.DocCount AS DocCount,
@@ -3885,8 +3885,8 @@ public static class RptQuery
                                     * {SalRate("d")}), 0) AS Total
                 FROM sales_document_lines l
                 INNER JOIN sales_documents d ON d.doc_id = l.doc_id
-                LEFT JOIN materials m
-                  ON m.company_id = $company AND m.material_id = l.material_id
+                LEFT JOIN items m
+                  ON m.company_id = $company AND m.item_id = l.item_id
                 WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
                 {SalWhere("d")} {SalLineWhere("l", "m")}
@@ -3973,7 +3973,7 @@ public static class RptQuery
     // The purchase mirror of the sales catalog above: posted purchase
     // invoices (PUR) net of posted purchase returns (PRT), amounts in
     // BASE currency (grand_total * exchange_rate) so the by-supplier,
-    // by-material, by-period, by-warehouse and by-group totals all
+    // by-item, by-period, by-warehouse and by-group totals all
     // reconcile to the same period net. Drafts never count. Every
     // query scopes through the dual company-key join (manual code key
     // + chain Guid key) and honours the shared PurFlt fragment.
@@ -4029,21 +4029,21 @@ public static class RptQuery
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
-    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByMaterialAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByItemAsync(
         DateTime from, DateTime to, CancellationToken ct)
-        => PurchasesByMaterialAsync(from, to, null, ct);
+        => PurchasesByItemAsync(from, to, null, ct);
 
-    /// <summary>Net posted purchases by material: quantity (returns
+    /// <summary>Net posted purchases by item: quantity (returns
     /// subtract), base subtotal/tax/total, the weighted average base
     /// unit price actually paid, how many suppliers supplied it and
     /// the last purchase date in the period.</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByMaterialAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByItemAsync(
         DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
         var sql = $"""
-            SELECT COALESCE(NULLIF(l.material_code, ''), '') AS MaterialCode,
-                   COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS MaterialName,
+            SELECT COALESCE(NULLIF(l.item_code, ''), '') AS ItemCode,
+                   COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS ItemName,
                    COALESCE(MAX(l.unit), '') AS Unit,
                    COUNT(DISTINCT CASE WHEN d.doc_kind = 'PRT' THEN NULL ELSE d.doc_id END) AS DocCount,
                    COUNT(DISTINCT COALESCE(NULLIF(d.party_code, ''), s.code, '')) AS SupplierCount,
@@ -4063,12 +4063,12 @@ public static class RptQuery
             INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
             {PurCompanyJoin("d")}
             {PurSupplierJoin("d")}
-            LEFT JOIN materials m
-              ON m.company_id = $company AND m.material_id = l.material_id
+            LEFT JOIN items m
+              ON m.company_id = $company AND m.item_id = l.item_id
             WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
             {PurWhere("d")} {PurLineWhere("l", "m")}
-            GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
+            GROUP BY COALESCE(NULLIF(l.item_code, ''), '')
             ORDER BY Total DESC;
             """;
         return await QueryAsync(sql, ct, WithPur(flt,
@@ -4148,9 +4148,9 @@ public static class RptQuery
         => PurchasesByGroupAsync(from, to, null, ct);
 
     /// <summary>Net posted purchases grouped by items group
-    /// (materials.group_code): returns subtract, amounts are
-    /// base-currency; lines whose material carries no group (or no
-    /// material) fall in the empty-code bucket, never dropped.</summary>
+    /// (items.group_code): returns subtract, amounts are
+    /// base-currency; lines whose item carries no group (or no
+    /// item) fall in the empty-code bucket, never dropped.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasesByGroupAsync(
         DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
     {
@@ -4158,7 +4158,7 @@ public static class RptQuery
         var sql = $"""
             SELECT agg.GroupCode AS GroupCode,
                    COALESCE((SELECT COALESCE(NULLIF(g.group_name_en, ''), g.group_name)
-                             FROM material_groups g
+                             FROM item_groups g
                              WHERE g.company_id = $company AND g.kind = 'itemsGroup' AND g.group_code = agg.GroupCode
                              ORDER BY g.group_id LIMIT 1), '') AS GroupName,
                    agg.DocCount AS DocCount,
@@ -4180,8 +4180,8 @@ public static class RptQuery
                 INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
                 {PurCompanyJoin("d")}
                 {PurSupplierJoin("d")}
-                LEFT JOIN materials m
-                  ON m.company_id = $company AND m.material_id = l.material_id
+                LEFT JOIN items m
+                  ON m.company_id = $company AND m.item_id = l.item_id
                 WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
                 {PurWhere("d")} {PurLineWhere("l", "m")}
@@ -4226,23 +4226,23 @@ public static class RptQuery
             ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
-    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByMaterialAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByItemAsync(
         DateTime from, DateTime to, CancellationToken ct)
-        => SalesByMaterialAsync(from, to, null, ct);
+        => SalesByItemAsync(from, to, null, ct);
 
-    /// <summary>Net posted sales by material (P1 sales gap — the
+    /// <summary>Net posted sales by item (P1 sales gap — the
     /// catalog had by-customer/warehouse/group/period but not the
-    /// material view): quantity (returns subtract), base
+    /// item view): quantity (returns subtract), base
     /// subtotal/tax/total, weighted average base unit price, customer
     /// count and last sale date. Reconciles with the other sales
     /// aggregates on the same base basis.</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByMaterialAsync(
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByItemAsync(
         DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
         var sql = $"""
-            SELECT COALESCE(NULLIF(l.material_code, ''), '') AS MaterialCode,
-                   COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS MaterialName,
+            SELECT COALESCE(NULLIF(l.item_code, ''), '') AS ItemCode,
+                   COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS ItemName,
                    COALESCE(MAX(l.unit), '') AS Unit,
                    COUNT(DISTINCT CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE d.doc_id END) AS DocCount,
                    COUNT(DISTINCT COALESCE(d.party_code, '')) AS CustomerCount,
@@ -4260,12 +4260,12 @@ public static class RptQuery
                    MAX(CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE d.doc_date END) AS LastDate
             FROM sales_document_lines l
             INNER JOIN sales_documents d ON d.doc_id = l.doc_id
-            LEFT JOIN materials m
-              ON m.company_id = $company AND m.material_id = l.material_id
+            LEFT JOIN items m
+              ON m.company_id = $company AND m.item_id = l.item_id
             WHERE EXISTS (SELECT 1 FROM companies co WHERE co.company_code = $company AND (CAST(co.company_id AS TEXT) = CAST(d.company_id AS TEXT) OR d.company_id = co.company_code)) AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
             {SalWhere("d")} {SalLineWhere("l", "m")}
-            GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
+            GROUP BY COALESCE(NULLIF(l.item_code, ''), '')
             ORDER BY Total DESC;
             """;
         return await QueryAsync(sql, ct, WithSal(flt,
@@ -4283,8 +4283,8 @@ public static class RptQuery
         var sql = $"""
             SELECT sm.movement_date AS MoveDate,
                    s.serial_no AS SerialNo,
-                   COALESCE(m.code, CAST(s.material_id AS TEXT)) AS MaterialCode,
-                   COALESCE(m.name, '') AS MaterialName,
+                   COALESCE(m.code, CAST(s.item_id AS TEXT)) AS ItemCode,
+                   COALESCE(m.name, '') AS ItemName,
                    sm.movement_type AS MoveType,
                    COALESCE(sm.document_no, '') AS DocNo,
                    COALESCE(CAST(w.warehouse_code AS TEXT), CAST(sm.warehouse_id AS TEXT), '') AS Warehouse,
@@ -4292,11 +4292,11 @@ public static class RptQuery
                    COALESCE(a.qty, 0) AS Qty
             FROM stock_movement_allocations a
             INNER JOIN stock_serials s ON s.serial_id = a.serial_id
-            INNER JOIN material_stock_movements sm ON sm.stock_movement_id = a.stock_movement_id
-            LEFT JOIN materials m ON m.company_id = s.company_id AND m.material_id = s.material_id
+            INNER JOIN item_stock_movements sm ON sm.stock_movement_id = a.stock_movement_id
+            LEFT JOIN items m ON m.company_id = s.company_id AND m.item_id = s.item_id
             LEFT JOIN warehouses w ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
             WHERE s.company_id = $company AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
-              AND {StockedOnly()} AND {MaterialNotDeleted()}
+              AND {StockedOnly()} AND {ItemNotDeleted()}
               AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
               AND sm.movement_date >= $from AND sm.movement_date < $toEx
             ORDER BY sm.movement_date DESC, s.serial_no;
@@ -4437,7 +4437,7 @@ public static class RptQuery
         // (MfgLineKinds: RAW and COST only — the old filters hunted
         // OVERHEAD/LABOR/FINISHED line kinds that can never exist):
         //   Total    — every order line (RAW + COST).
-        //   Raw      — RAW lines only (materials consumed).
+        //   Raw      — RAW lines only (items consumed).
         //   Overhead — COST lines only (the additional-cost lines; the
         //              order's lump overhead_amount is a header figure
         //              with no standard, so it has no line variance).
@@ -4524,7 +4524,7 @@ public static class RptQuery
         // (join on o.id, company through the order, RAW lines only — the
         // only lines that consume stock). Required is restated in BASE
         // units below (line qty × unit equivalent, the StkPost rule),
-        // because OnHand (material_stock_balances) is a base-unit figure;
+        // because OnHand (item_stock_balances) is a base-unit figure;
         // comparing a display-unit requirement against it understated or
         // overstated shortages for every non-base-unit line.
         //
@@ -4533,9 +4533,9 @@ public static class RptQuery
         // Closed / Posted / Cancelled need nothing more), not deleted,
         // and Required is the REMAINING quantity to issue
         // (qty - consumed_qty, the domain's RemainingToIssue), not the
-        // full line qty -- material already issued is no longer a
-        // shortage. Service / non-stock materials never consume stock
-        // (the service-material rule), so their lines are excluded
+        // full line qty -- item already issued is no longer a
+        // shortage. Service / non-stock items never consume stock
+        // (the service-item rule), so their lines are excluded
         // instead of reporting a permanent false shortage.
         var sql = PgBoolFix("""
             SELECT o.doc_no AS DocNo,
@@ -4543,18 +4543,18 @@ public static class RptQuery
                    l.item_code AS LineItemCode,
                    COALESCE(l.qty, 0) - COALESCE(l.consumed_qty, 0) AS RequiredQty,
                    COALESCE(l.unit_code, '') AS Unit,
-                   m2.material_id AS LineMaterialId,
-                   COALESCE((SELECT SUM(b.available_qty) FROM material_stock_balances b
-                     INNER JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+                   m2.item_id AS LineItemId,
+                   COALESCE((SELECT SUM(b.available_qty) FROM item_stock_balances b
+                     INNER JOIN items m ON m.company_id = b.company_id AND m.item_id = b.item_id
                      WHERE b.company_id = o.company_id AND m.code = l.item_code AND CAST(b.is_deleted AS TEXT) IN ('0', 'false')), 0) AS OnHand
             FROM mfg_orders o
             INNER JOIN mfg_order_lines l ON l.order_id = o.id
-            LEFT JOIN materials m2 ON m2.company_id = o.company_id AND m2.code = l.item_code AND CAST(m2.is_deleted AS TEXT) IN ('0', 'false')
+            LEFT JOIN items m2 ON m2.company_id = o.company_id AND m2.code = l.item_code AND CAST(m2.is_deleted AS TEXT) IN ('0', 'false')
             WHERE o.company_id = $company AND o.status IN ('Confirmed', 'InProcess')
               AND CAST(o.is_deleted AS TEXT) IN ('0', 'false')
               AND l.line_kind = 'RAW'
               AND COALESCE(l.qty, 0) - COALESCE(l.consumed_qty, 0) > 0
-              AND (m2.material_id IS NULL
+              AND (m2.item_id IS NULL
                    OR ((m2.is_service IS NULL OR CAST(m2.is_service AS TEXT) IN ('0', 'false'))
                        AND (m2.is_stocked IS NULL OR CAST(m2.is_stocked AS TEXT) IN ('1', 'true'))
                        AND LOWER(COALESCE(m2.item_type, '')) <> 'service'))
@@ -4578,12 +4578,12 @@ public static class RptQuery
             {
                 var requiredQty = RptWinUtil.Dec(r.GetValueOrDefault("RequiredQty"));
                 var unit = Convert.ToString(r.GetValueOrDefault("Unit"), CultureInfo.InvariantCulture);
-                var materialIdValue = r.GetValueOrDefault("LineMaterialId");
+                var itemIdValue = r.GetValueOrDefault("LineItemId");
                 var required = requiredQty;
-                if (materialIdValue is not null && !string.IsNullOrWhiteSpace(unit))
+                if (itemIdValue is not null && !string.IsNullOrWhiteSpace(unit))
                 {
-                    var materialId = Convert.ToInt64(materialIdValue, CultureInfo.InvariantCulture);
-                    required = StkPost.ToBaseUnits(connection, tx, materialId, unit, requiredQty, 0m).BaseQty;
+                    var itemId = Convert.ToInt64(itemIdValue, CultureInfo.InvariantCulture);
+                    required = StkPost.ToBaseUnits(connection, tx, itemId, unit, requiredQty, 0m).BaseQty;
                 }
                 rows.Add(new Dictionary<string, object?>
                 {
@@ -4944,7 +4944,7 @@ public static class RptQuery
 
     /// <summary>Lines of every Posted sales order of the current company.
     /// The exceptions window allocates the linked delivered quantities
-    /// against these lines with the same material-key, line-order
+    /// against these lines with the same item-key, line-order
     /// consumption OrderDocumentRepository.GetProgressAsync uses.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesOrderLinesAsync(
         CancellationToken ct)
@@ -4957,7 +4957,7 @@ public static class RptQuery
                    COALESCE(NULLIF(d.party_name, ''), '') AS PartyName,
                    d.delivery_date AS DeliveryDate,
                    l.line_no AS LineNo,
-                   l.material_id AS MaterialId,
+                   l.item_id AS ItemId,
                    COALESCE(l.qty, 0) AS Qty
             FROM sales_documents d
             INNER JOIN companies co
@@ -4985,7 +4985,7 @@ public static class RptQuery
                    d.doc_date AS DocDate,
                    COALESCE(NULLIF(d.party_name, ''), '') AS PartyName,
                    l.line_no AS LineNo,
-                   l.material_id AS MaterialId,
+                   l.item_id AS ItemId,
                    COALESCE(l.qty, 0) AS Qty,
                    COALESCE(l.line_total, 0) AS LineTotal,
                    COALESCE(d.delivery_cost, 0) AS DeliveryCost
@@ -5004,7 +5004,7 @@ public static class RptQuery
 
     /// <summary>Quantities carried from Posted chain documents into a
     /// target kind, aggregated per source document + target line
-    /// (material_id, line_no) — the raw shape of
+    /// (item_id, line_no) — the raw shape of
     /// OrderDocumentRepository.LinkedQuantitiesAsync, set-based over
     /// the whole company instead of per document. Used with
     /// (SO -&gt; DLV) for delivered quantities and (DLV -&gt; SAL) for
@@ -5015,7 +5015,7 @@ public static class RptQuery
         DocSchema.Ensure();
         const string sql = """
             SELECT dl.source_doc_id AS SourceId,
-                   l.material_id AS MaterialId,
+                   l.item_id AS ItemId,
                    l.line_no AS LineNo,
                    COALESCE(SUM(l.qty), 0) AS Qty
             FROM document_links dl
@@ -5031,7 +5031,7 @@ public static class RptQuery
              AND CAST(td.is_deleted AS TEXT) IN ('0', 'false')
             INNER JOIN sales_document_lines l ON l.doc_id = td.doc_id
             WHERE dl.source_doc_kind = $sk AND dl.target_doc_kind = $tk
-            GROUP BY dl.source_doc_id, l.material_id, l.line_no;
+            GROUP BY dl.source_doc_id, l.item_id, l.line_no;
             """;
         return await QueryAsync(sql, ct,
             ("$company", Company),
@@ -5084,7 +5084,7 @@ public static class RptQuery
         DateTime from, DateTime to, CancellationToken ct)
         => SalesPricingAsync(from, to, null, ct);
 
-    /// <summary>Price and discount analysis by material (spec:
+    /// <summary>Price and discount analysis by item (spec:
     /// pricing): gross at list line price (qty x unit_price), line
     /// discount actually given (gross minus line subtotal), net
     /// subtotal, discount %, weighted average and min/max unit price
@@ -5096,8 +5096,8 @@ public static class RptQuery
     {
         DocSchema.Ensure();
         var sql = $"""
-            SELECT agg.MaterialCode AS MaterialCode,
-                   agg.MaterialName AS MaterialName,
+            SELECT agg.ItemCode AS ItemCode,
+                   agg.ItemName AS ItemName,
                    agg.Unit AS Unit,
                    agg.DocCount AS DocCount,
                    agg.Qty AS Qty,
@@ -5109,8 +5109,8 @@ public static class RptQuery
                    agg.MinPrice AS MinPrice,
                    agg.MaxPrice AS MaxPrice
             FROM (
-                SELECT COALESCE(NULLIF(l.material_code, ''), '') AS MaterialCode,
-                       COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS MaterialName,
+                SELECT COALESCE(NULLIF(l.item_code, ''), '') AS ItemCode,
+                       COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS ItemName,
                        COALESCE(MAX(l.unit), '') AS Unit,
                        COUNT(DISTINCT CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE d.doc_id END) AS DocCount,
                        COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END), 0) AS Qty,
@@ -5122,12 +5122,12 @@ public static class RptQuery
                        COALESCE(MAX(CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE l.unit_price * {SalRate("d")} END), 0) AS MaxPrice
                 FROM sales_document_lines l
                 INNER JOIN sales_documents d ON d.doc_id = l.doc_id
-                LEFT JOIN materials m
-                  ON m.company_id = d.company_id AND m.material_id = l.material_id
+                LEFT JOIN items m
+                  ON m.company_id = d.company_id AND m.item_id = l.item_id
                 WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
                 {SalWhere("d")} {SalLineWhere("l", "m")}
-                GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
+                GROUP BY COALESCE(NULLIF(l.item_code, ''), '')
             ) agg
             ORDER BY agg.Subtotal DESC;
             """;
@@ -5140,14 +5140,14 @@ public static class RptQuery
         => PurchasePricingAsync(from, to, null, ct);
 
     /// <summary>Purchase mirror of SalesPricingAsync: price/discount
-    /// actually obtained from suppliers, by material.</summary>
+    /// actually obtained from suppliers, by item.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchasePricingAsync(
         DateTime from, DateTime to, PurFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
         var sql = $"""
-            SELECT agg.MaterialCode AS MaterialCode,
-                   agg.MaterialName AS MaterialName,
+            SELECT agg.ItemCode AS ItemCode,
+                   agg.ItemName AS ItemName,
                    agg.Unit AS Unit,
                    agg.DocCount AS DocCount,
                    agg.Qty AS Qty,
@@ -5159,8 +5159,8 @@ public static class RptQuery
                    agg.MinPrice AS MinPrice,
                    agg.MaxPrice AS MaxPrice
             FROM (
-                SELECT COALESCE(NULLIF(l.material_code, ''), '') AS MaterialCode,
-                       COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS MaterialName,
+                SELECT COALESCE(NULLIF(l.item_code, ''), '') AS ItemCode,
+                       COALESCE(MAX(NULLIF(m.name, '')), MAX(l.description), '') AS ItemName,
                        COALESCE(MAX(l.unit), '') AS Unit,
                        COUNT(DISTINCT CASE WHEN d.doc_kind = 'PRT' THEN NULL ELSE d.doc_id END) AS DocCount,
                        COALESCE(SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END), 0) AS Qty,
@@ -5174,12 +5174,12 @@ public static class RptQuery
                 INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
                 {PurCompanyJoin("d")}
                 {PurSupplierJoin("d")}
-                LEFT JOIN materials m
-                  ON m.company_id = $company AND m.material_id = l.material_id
+                LEFT JOIN items m
+                  ON m.company_id = $company AND m.item_id = l.item_id
                 WHERE CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
                 {PurWhere("d")} {PurLineWhere("l", "m")}
-                GROUP BY COALESCE(NULLIF(l.material_code, ''), '')
+                GROUP BY COALESCE(NULLIF(l.item_code, ''), '')
             ) agg
             ORDER BY agg.Subtotal DESC;
             """;
@@ -5230,7 +5230,7 @@ public static class RptQuery
                       OR d.company_id = co.company_code)
                 INNER JOIN sales_document_lines l ON l.doc_id = d.doc_id
                 LEFT JOIN (
-                    SELECT dl.source_doc_id AS SourceId, tl.material_id AS MaterialId,
+                    SELECT dl.source_doc_id AS SourceId, tl.item_id AS ItemId,
                            tl.line_no AS LineNo, SUM(tl.qty) AS Qty
                     FROM document_links dl
                     INNER JOIN sales_documents td
@@ -5238,9 +5238,9 @@ public static class RptQuery
                      AND td.status = 'Posted' AND CAST(td.is_deleted AS TEXT) IN ('0', 'false')
                     INNER JOIN sales_document_lines tl ON tl.doc_id = td.doc_id
                     WHERE dl.source_doc_kind = 'SO' AND dl.target_doc_kind = 'DLV'
-                    GROUP BY dl.source_doc_id, tl.material_id, tl.line_no
+                    GROUP BY dl.source_doc_id, tl.item_id, tl.line_no
                 ) del ON del.SourceId = d.doc_id
-                     AND ((del.MaterialId IS NULL AND l.material_id IS NULL) OR del.MaterialId = l.material_id)
+                     AND ((del.ItemId IS NULL AND l.item_id IS NULL) OR del.ItemId = l.item_id)
                      AND del.LineNo = l.line_no
                 WHERE d.doc_kind = 'SO' AND d.status = 'Posted'
                   AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
@@ -5360,7 +5360,7 @@ public static class RptQuery
                 {PurSupplierJoin("d")}
                 INNER JOIN purchase_document_lines l ON l.doc_id = d.doc_id
                 LEFT JOIN (
-                    SELECT dl.source_doc_id AS SourceId, tl.material_id AS MaterialId,
+                    SELECT dl.source_doc_id AS SourceId, tl.item_id AS ItemId,
                            tl.line_no AS LineNo, SUM(tl.qty) AS Qty
                     FROM document_links dl
                     INNER JOIN purchase_documents td
@@ -5368,9 +5368,9 @@ public static class RptQuery
                      AND td.status = 'Posted' AND CAST(td.is_deleted AS TEXT) IN ('0', 'false')
                     INNER JOIN purchase_document_lines tl ON tl.doc_id = td.doc_id
                     WHERE dl.source_doc_kind = 'PO' AND dl.target_doc_kind = 'RCV'
-                    GROUP BY dl.source_doc_id, tl.material_id, tl.line_no
+                    GROUP BY dl.source_doc_id, tl.item_id, tl.line_no
                 ) rec ON rec.SourceId = d.doc_id
-                     AND ((rec.MaterialId IS NULL AND l.material_id IS NULL) OR rec.MaterialId = l.material_id)
+                     AND ((rec.ItemId IS NULL AND l.item_id IS NULL) OR rec.ItemId = l.item_id)
                      AND rec.LineNo = l.line_no
                 WHERE d.doc_kind = 'PO' AND d.status = 'Posted'
                   AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
@@ -5399,7 +5399,7 @@ public static class RptQuery
     /// collections): per customer, invoiced and collected in the
     /// period from the party ledger (base amounts) plus the balance
     /// outstanding as of the period end. Customer/currency filters
-    /// apply; rep/warehouse/material have no ledger column and are
+    /// apply; rep/warehouse/item have no ledger column and are
     /// not offered on this window.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CustomerCollectionsAsync(
         DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)

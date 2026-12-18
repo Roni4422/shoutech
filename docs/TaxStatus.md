@@ -10,7 +10,7 @@ Branch: `work/full-app-stabilization-2026-11-18`
 - Company tax activation is persisted in the company creation transaction for both SQLite and PostgreSQL. If the user opts in but the database write fails, company creation is refused rather than silently saving an untaxed company record.
 - Added company-scoped tax settings and effective-dated tax-rule tables in migration 067 for SQLite and PostgreSQL. The schema migration itself does not seed rates; company creation seeds only the jurisdiction's initial rule set after explicit opt-in.
 - Changed tax lookup to fail closed: missing settings, missing rules, an unavailable database or an exception produces a zero default tax rate, never a guessed 15% rate.
-- Material tax rates are suppressed when the company has not enabled its tax system.
+- Item tax rates are suppressed when the company has not enabled its tax system.
 - Invoice tax input is read-only when tax is disabled, and invoice capture forces all new line tax rates to zero in that state.
 - Added baseline standard-rate rules for Saudi Arabia, Jordan, Egypt, UAE, Bahrain, Oman, Lebanon, the UK, Türkiye and the 27 EU member states. Added limited schedule/reduced-rate starters for Jordan, Egypt, the UK and Türkiye, plus zero-rated and exempt placeholders. These are starter rules, not complete legal classifications.
 - Added a custom tax-rule editor for jurisdictions without a universal starter rate, including US state/local configuration, and a tax registration number field.

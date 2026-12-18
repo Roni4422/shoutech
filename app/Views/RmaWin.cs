@@ -59,21 +59,21 @@ public sealed class RmaWin : BaseWin
     private readonly Button _closeButton = new();
 
     /// <summary>Editable RMA line row (the create form's grid).
-    /// INotifyPropertyChanged so a material pick visibly fills the
+    /// INotifyPropertyChanged so a item pick visibly fills the
     /// remaining cells (description / unit / price) at once.</summary>
     public sealed class RmaLineEdit : System.ComponentModel.INotifyPropertyChanged
     {
         private int _sourceLineNo;
-        private long? _materialId;
-        private string _materialCode = string.Empty;
+        private long? _itemId;
+        private string _itemCode = string.Empty;
         private string _description = string.Empty;
         private string _unit = string.Empty;
         private decimal _qty;
         private decimal _unitPrice;
 
         public int SourceLineNo { get => _sourceLineNo; set { _sourceLineNo = value; OnChanged(); } }
-        public long? MaterialId { get => _materialId; set { _materialId = value; OnChanged(); } }
-        public string MaterialCode { get => _materialCode; set { _materialCode = value; OnChanged(); } }
+        public long? ItemId { get => _itemId; set { _itemId = value; OnChanged(); } }
+        public string ItemCode { get => _itemCode; set { _itemCode = value; OnChanged(); } }
         public string Description { get => _description; set { _description = value; OnChanged(); } }
         public string Unit { get => _unit; set { _unit = value; OnChanged(); } }
         public decimal Qty { get => _qty; set { _qty = value; OnChanged(); } }
@@ -207,7 +207,7 @@ public sealed class RmaWin : BaseWin
 
         ConfigureLineGrid(_lineGrid);
         _lineGrid.Columns.Add(TextCol("Rma.Col.SourceLine", nameof(RmaLineEdit.SourceLineNo), 80, numeric: true));
-        _lineGrid.Columns.Add(TextCol("Rma.Col.Material", nameof(RmaLineEdit.MaterialCode), 120));
+        _lineGrid.Columns.Add(TextCol("Rma.Col.Item", nameof(RmaLineEdit.ItemCode), 120));
         _lineGrid.Columns.Add(TextCol("Rma.Col.Description", nameof(RmaLineEdit.Description), 220));
         _lineGrid.Columns.Add(TextCol("Rma.Col.Unit", nameof(RmaLineEdit.Unit), 70));
         _lineGrid.Columns.Add(TextCol("Rma.Col.Qty", nameof(RmaLineEdit.Qty), 80, numeric: true));
@@ -287,8 +287,8 @@ public sealed class RmaWin : BaseWin
                     _editLines.Add(new RmaLineEdit
                     {
                         SourceLineNo = line.LineNo,
-                        MaterialId = line.MaterialId,
-                        MaterialCode = line.MaterialCode,
+                        ItemId = line.ItemId,
+                        ItemCode = line.ItemCode,
                         Description = line.Description,
                         Unit = line.Unit,
                         Qty = line.Qty,
@@ -306,8 +306,8 @@ public sealed class RmaWin : BaseWin
                     _editLines.Add(new RmaLineEdit
                     {
                         SourceLineNo = line.LineNo,
-                        MaterialId = line.MaterialId,
-                        MaterialCode = line.MaterialCode,
+                        ItemId = line.ItemId,
+                        ItemCode = line.ItemCode,
                         Description = line.Description,
                         Unit = line.Unit,
                         Qty = line.Qty,
@@ -339,7 +339,7 @@ public sealed class RmaWin : BaseWin
             _lineGrid.CommitEdit(DataGridEditingUnit.Cell, true);
             _lineGrid.CommitEdit(DataGridEditingUnit.Row, true);
             var lines = _editLines.Where(l => l.Qty > 0m).Select(l => new SrtRepo.RmaLine(
-                l.SourceLineNo, l.MaterialId, l.MaterialCode?.Trim() ?? string.Empty,
+                l.SourceLineNo, l.ItemId, l.ItemCode?.Trim() ?? string.Empty,
                 l.Description?.Trim() ?? string.Empty, l.Unit?.Trim() ?? string.Empty,
                 l.Qty, l.UnitPrice)).ToList();
             var id = SrtRepo.CreateRma(

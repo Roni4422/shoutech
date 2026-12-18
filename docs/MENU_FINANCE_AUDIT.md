@@ -17,7 +17,7 @@ audit ran on Linux; build/tests only).
    report windows below) and no visible Search action. `RptBase` now
    carries Search + Close in the bottom bar (Refresh/Search/Print/
    Close essential, Columns/Export overflow), Enter in any filter
-   field runs the report, a material filter Enter opens the material
+   field runs the report, a item filter Enter opens the item
    search window, and after a search/refresh the first row is
    selected, scrolled into view and highlighted by the selected-row
    color.
@@ -80,7 +80,7 @@ applicable; FIXED = defect above repaired in this branch.
 | Link to accounts | CcListWin | OK — same cost-center tree (linking surface) |
 | Fixed assets | AssetWin | FIXED (7); save/delete, post/reverse depreciation, acquire/dispose/reverse posting |
 | Cost center report | CostCenterRptWin (RptBase) | FIXED (1) |
-| Cost center material movement | MatMoveWin (RptBase) | FIXED (1) |
+| Cost center item movement | MatMoveWin (RptBase) | FIXED (1) |
 | Cost center trial balance | CostCenterTrialWin (RptBase) | FIXED (1) |
 | Tax configuration | TaxSetupWin | OK — bottom New/Save/Refresh/Close, rules grid localized |
 | Tax period report | TaxReportWin | FIXED (10) |

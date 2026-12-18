@@ -13,7 +13,7 @@ namespace ShouTech.Infrastructure;
 /// recalculation, the Al-Ameen regenerate-costs / ERPNext repost
 /// pattern made manual and visible).
 ///
-/// Replays material_stock_movements for the requested scope in
+/// Replays item_stock_movements for the requested scope in
 /// (movement_date, stock_movement_id) order through the same
 /// ValuationMath the posting engine uses, rewriting the valuation
 /// columns of every movement from the from-date onward, rebuilding
@@ -32,13 +32,13 @@ namespace ShouTech.Infrastructure;
 /// recalculated VALUE DELTA is restated by new adjustment entries.
 /// <see cref="PreviewAsync"/> runs the replay in a rolled-back
 /// transaction and returns every cost change plus the adjustment each
-/// material implies (inventory account vs COGS/adjustment account,
+/// item implies (inventory account vs COGS/adjustment account,
 /// the pairing every stock-value posting uses). <see cref="ApplyAsync"/>
 /// re-runs the replay, refuses to post when the fresh result differs
 /// from the approved preview (INV-6017), and — inside the same
 /// transaction as the stock restatement — persists the run record
 /// (stock_revaluation_jobs + stock_revaluation_job_lines, migration
-/// 127) and posts one balanced journal entry per adjusted material
+/// 127) and posts one balanced journal entry per adjusted item
 /// through GlPosting (source STKREVAL / run id), so the run, its
 /// lines, the stock values, and the GL adjustments commit or roll
 /// back together. A bounded range is only coherent when no in-scope
@@ -64,7 +64,7 @@ public sealed class StockRecalculationService
     private string NowExpr => IsPg ? "now()" : "datetime('now')";
 
     public async Task<RecalculationResult> RecalculateAsync(
-        string companyId, long? warehouseId, long? materialId,
+        string companyId, long? warehouseId, long? itemId,
         DateOnly fromDate, string? reason, string userId,
         CancellationToken cancellationToken = default)
     {
@@ -76,13 +76,13 @@ public sealed class StockRecalculationService
         var jobId = Guid.NewGuid().ToString("D");
         var fromText = fromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        await WriteJobAsync(jobId, company, warehouseId, materialId, fromText, reason,
+        await WriteJobAsync(jobId, company, warehouseId, itemId, fromText, reason,
             "Running", userId, null, 0, 0m, cancellationToken).ConfigureAwait(false);
         try
         {
-            var (replayed, delta) = await ReplayAsync(company, warehouseId, materialId, fromDate, fromText, jobId, cancellationToken)
+            var (replayed, delta) = await ReplayAsync(company, warehouseId, itemId, fromDate, fromText, jobId, cancellationToken)
                 .ConfigureAwait(false);
-            await WriteJobAsync(jobId, company, warehouseId, materialId, fromText, reason,
+            await WriteJobAsync(jobId, company, warehouseId, itemId, fromText, reason,
                 "Done", userId, DateTime.UtcNow, replayed, delta, cancellationToken).ConfigureAwait(false);
             return new RecalculationResult(jobId, replayed, delta);
         }
@@ -106,14 +106,14 @@ public sealed class StockRecalculationService
     /// <summary>
     /// Dry-run of a range recalculation: replays the same engine inside
     /// a transaction that is rolled back, returning every cost change
-    /// and the GL adjustment each material's change implies. Nothing is
+    /// and the GL adjustment each item's change implies. Nothing is
     /// written — no movement, balance, job row, or journal entry. The
     /// range must cover every in-scope movement (INV-6018) and stay
     /// inside open fiscal periods (INV-6004), exactly as an approved
     /// run requires.
     /// </summary>
     public async Task<RecalculationPreview> PreviewAsync(
-        string companyId, long? warehouseId, long? materialId,
+        string companyId, long? warehouseId, long? itemId,
         DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken = default)
     {
         var company = RequireCompany(companyId);
@@ -130,7 +130,7 @@ public sealed class StockRecalculationService
         try
         {
             var (replayed, delta) = await ReplayCoreAsync(connection, transaction, company,
-                warehouseId, materialId, fromDate, fromText, probeJobId, toText, details, cancellationToken)
+                warehouseId, itemId, fromDate, fromText, probeJobId, toText, details, cancellationToken)
                 .ConfigureAwait(false);
             await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
             rolledBack = true;
@@ -150,14 +150,14 @@ public sealed class StockRecalculationService
     /// the data moved after the preview; nothing posts), then, inside
     /// the SAME transaction, completes the run record, persists its
     /// cost-change lines, and posts one balanced journal entry per
-    /// adjusted material through the central GlPosting engine (source
-    /// STKREVAL, source id = run id + material), so the stock
+    /// adjusted item through the central GlPosting engine (source
+    /// STKREVAL, source id = run id + item), so the stock
     /// restatement, its run record, and its GL adjustments commit or
     /// roll back together. Each entry's lines and the job lines carry
     /// the run id — the audit link back to this run.
     /// </summary>
     public async Task<RecalculationApplyResult> ApplyAsync(
-        string companyId, long? warehouseId, long? materialId,
+        string companyId, long? warehouseId, long? itemId,
         DateOnly fromDate, DateOnly toDate, string? reason, string userId,
         DateOnly entryDate, RecalculationPreview approvedPreview,
         CancellationToken cancellationToken = default)
@@ -174,7 +174,7 @@ public sealed class StockRecalculationService
         var toText = DateText(toDate);
         var jobId = Guid.NewGuid().ToString("D");
 
-        await WriteJobAsync(jobId, company, warehouseId, materialId, fromText, reason,
+        await WriteJobAsync(jobId, company, warehouseId, itemId, fromText, reason,
             "Running", userId, null, 0, 0m, cancellationToken).ConfigureAwait(false);
         try
         {
@@ -185,13 +185,13 @@ public sealed class StockRecalculationService
             {
                 var details = new List<KeyDetail>();
                 var (replayed, delta) = await ReplayCoreAsync(connection, transaction, company,
-                    warehouseId, materialId, fromDate, fromText, jobId, toText, details, cancellationToken)
+                    warehouseId, itemId, fromDate, fromText, jobId, toText, details, cancellationToken)
                     .ConfigureAwait(false);
                 EnsureMatchesPreview(approvedPreview, replayed, delta, details);
 
                 var adjustments = BuildAdjustments(details);
                 var posted = new List<RecalcPostedEntry>();
-                var entryByMaterial = new Dictionary<long, Guid>();
+                var entryByItem = new Dictionary<long, Guid>();
                 if (adjustments.Count > 0)
                 {
                     var companyGuid = await ResolveCompanyGuidAsync(connection, transaction, company, cancellationToken)
@@ -205,13 +205,13 @@ public sealed class StockRecalculationService
                     {
                         var result = GlPosting.PostInTransaction(connection, transaction, _provider,
                             BuildAdjustmentRequest(companyGuid, entryDate, currency, jobId, adjustment), userId);
-                        posted.Add(new RecalcPostedEntry(adjustment.MaterialId, adjustment.MaterialCode,
+                        posted.Add(new RecalcPostedEntry(adjustment.ItemId, adjustment.ItemCode,
                             result.JournalEntryId, result.DocumentNumber));
-                        entryByMaterial[adjustment.MaterialId] = result.JournalEntryId;
+                        entryByItem[adjustment.ItemId] = result.JournalEntryId;
                     }
                 }
 
-                await WriteJobLinesInTxAsync(connection, transaction, jobId, company, details, entryByMaterial, cancellationToken)
+                await WriteJobLinesInTxAsync(connection, transaction, jobId, company, details, entryByItem, cancellationToken)
                     .ConfigureAwait(false);
                 await CompleteJobInTxAsync(connection, transaction, jobId, toText, replayed, delta,
                     posted.Select(p => p.JournalEntryId), cancellationToken).ConfigureAwait(false);
@@ -280,11 +280,11 @@ public sealed class StockRecalculationService
         return fallback;
     }
 
-    /// <summary>One changed (warehouse, material) key of a replay:
-    /// the raw material the preview rows, the GL adjustments, and the
+    /// <summary>One changed (warehouse, item) key of a replay:
+    /// the raw item the preview rows, the GL adjustments, and the
     /// persisted job lines are all built from.</summary>
     private sealed record KeyDetail(
-        long WarehouseId, long MaterialId, string MaterialCode, string MaterialName,
+        long WarehouseId, long ItemId, string ItemCode, string ItemName,
         string? AccInventory, string? AccCogs,
         decimal QtyOnHand, decimal OldAvgCost, decimal NewAvgCost,
         decimal OldValue, decimal NewValue)
@@ -292,7 +292,7 @@ public sealed class StockRecalculationService
         public decimal ValueDelta => NewValue - OldValue;
 
         public RecalcCostChange ToChange() => new(
-            WarehouseId, MaterialId, MaterialCode, MaterialName,
+            WarehouseId, ItemId, ItemCode, ItemName,
             QtyOnHand, OldAvgCost, NewAvgCost, OldValue, NewValue, ValueDelta);
     }
 
@@ -304,26 +304,26 @@ public sealed class StockRecalculationService
     }
 
     /// <summary>
-    /// The GL adjustment per material: its cost changes across all
-    /// warehouses summed, restated between the material's inventory
+    /// The GL adjustment per item: its cost changes across all
+    /// warehouses summed, restated between the item's inventory
     /// account (acc_inventory, else 1203) and its COGS/adjustment
     /// account (acc_cogs, else 401) — the pairing every stock-value
-    /// posting in the system uses. Zero-delta materials get no entry:
+    /// posting in the system uses. Zero-delta items get no entry:
     /// no adjustment without a matching shown cost change.
     /// </summary>
     private static List<RecalcAdjustment> BuildAdjustments(List<KeyDetail> details) => details
-        .GroupBy(d => d.MaterialId)
+        .GroupBy(d => d.ItemId)
         .Select(g =>
         {
             var first = g.First();
             return new RecalcAdjustment(
-                g.Key, first.MaterialCode, first.MaterialName,
+                g.Key, first.ItemCode, first.ItemName,
                 string.IsNullOrWhiteSpace(first.AccInventory) ? GlAccounts.Inventory : first.AccInventory.Trim(),
                 string.IsNullOrWhiteSpace(first.AccCogs) ? GlAccounts.Cogs : first.AccCogs.Trim(),
                 g.Sum(d => d.ValueDelta));
         })
         .Where(a => a.Amount != 0m)
-        .OrderBy(a => a.MaterialCode, StringComparer.OrdinalIgnoreCase)
+        .OrderBy(a => a.ItemCode, StringComparer.OrdinalIgnoreCase)
         .ToList();
 
     /// <summary>
@@ -341,7 +341,7 @@ public sealed class StockRecalculationService
             && approved.TotalDelta == delta
             && approved.Changes.Count == fresh.Count
             && approved.Changes.All(a => fresh.Any(f =>
-                f.WarehouseId == a.WarehouseId && f.MaterialId == a.MaterialId
+                f.WarehouseId == a.WarehouseId && f.ItemId == a.ItemId
                 && f.QtyOnHand == a.QtyOnHand && f.NewAvgCost == a.NewAvgCost
                 && f.NewValue == a.NewValue && f.ValueDelta == a.ValueDelta));
         if (!matches)
@@ -350,10 +350,10 @@ public sealed class StockRecalculationService
     }
 
     /// <summary>
-    /// One material's adjustment as a GlPosting request: a value gain
+    /// One item's adjustment as a GlPosting request: a value gain
     /// debits inventory and credits the offset account; a loss
     /// reverses the pair. The source identity (STKREVAL / run id +
-    /// material) makes the entry unique per run and material and is
+    /// item) makes the entry unique per run and item and is
     /// the audit link back to the recalculation run.
     /// </summary>
     private static GlDocumentRequest BuildAdjustmentRequest(
@@ -374,36 +374,36 @@ public sealed class StockRecalculationService
               };
         return new GlDocumentRequest(
             companyGuid, entryDate,
-            $"Stock cost revaluation {adjustment.MaterialCode} - run {jobId}",
+            $"Stock cost revaluation {adjustment.ItemCode} - run {jobId}",
             "STKREVAL",
-            jobId + ":" + adjustment.MaterialId.ToString(CultureInfo.InvariantCulture),
-            $"RCV-{jobId[..8]}-{adjustment.MaterialCode}",
+            jobId + ":" + adjustment.ItemId.ToString(CultureInfo.InvariantCulture),
+            $"RCV-{jobId[..8]}-{adjustment.ItemCode}",
             currencyCode, 1m, lines);
     }
 
     private async Task WriteJobLinesInTxAsync(
         DbConnection connection, DbTransaction transaction, string jobId, string company,
-        List<KeyDetail> details, IReadOnlyDictionary<long, Guid> entryByMaterial, CancellationToken ct)
+        List<KeyDetail> details, IReadOnlyDictionary<long, Guid> entryByItem, CancellationToken ct)
     {
         foreach (var d in details)
         {
             await using var cmd = CreateCommand(connection, transaction, """
                 INSERT INTO stock_revaluation_job_lines
-                    (job_id, company_id, warehouse_id, material_id, qty_on_hand,
+                    (job_id, company_id, warehouse_id, item_id, qty_on_hand,
                      old_avg_cost, new_avg_cost, old_value, new_value, value_delta, journal_entry_id)
                 VALUES (@id, @c, @w, @m, @qty, @oldAvg, @newAvg, @oldVal, @newVal, @delta, @entry)
                 """);
             Add(cmd, "@id", jobId);
             Add(cmd, "@c", company);
             Add(cmd, "@w", d.WarehouseId);
-            Add(cmd, "@m", d.MaterialId);
+            Add(cmd, "@m", d.ItemId);
             Add(cmd, "@qty", d.QtyOnHand);
             Add(cmd, "@oldAvg", d.OldAvgCost);
             Add(cmd, "@newAvg", d.NewAvgCost);
             Add(cmd, "@oldVal", d.OldValue);
             Add(cmd, "@newVal", d.NewValue);
             Add(cmd, "@delta", d.ValueDelta);
-            Add(cmd, "@entry", entryByMaterial.TryGetValue(d.MaterialId, out var entry)
+            Add(cmd, "@entry", entryByItem.TryGetValue(d.ItemId, out var entry)
                 ? (object)entry.ToString("D") : DBNull.Value);
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
@@ -437,16 +437,16 @@ public sealed class StockRecalculationService
     /// </summary>
     private async Task EnsureNoMovementsAfterAsync(
         DbConnection connection, DbTransaction transaction, string company,
-        long? warehouseFilter, long? materialFilter, string toText, CancellationToken ct)
+        long? warehouseFilter, long? itemFilter, string toText, CancellationToken ct)
     {
         await using var cmd = CreateCommand(connection, transaction, $"""
-            SELECT MAX(movement_date) FROM material_stock_movements
+            SELECT MAX(movement_date) FROM item_stock_movements
             WHERE company_id = @c AND {NotDeleted}
-              AND (@w IS NULL OR warehouse_id = @w) AND (@m IS NULL OR material_id = @m)
+              AND (@w IS NULL OR warehouse_id = @w) AND (@m IS NULL OR item_id = @m)
             """);
         Add(cmd, "@c", company);
         Add(cmd, "@w", (object?)warehouseFilter ?? DBNull.Value);
-        Add(cmd, "@m", (object?)materialFilter ?? DBNull.Value);
+        Add(cmd, "@m", (object?)itemFilter ?? DBNull.Value);
         var latest = NormalizeDateText(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false));
         if (latest.Length > 0 && string.CompareOrdinal(latest, toText) > 0)
             throw new AppError(ErrorCodes.RecalculationMovementsAfterRange,
@@ -502,7 +502,7 @@ public sealed class StockRecalculationService
     }
 
     private async Task WriteJobAsync(
-        string jobId, string company, long? warehouseId, long? materialId, string fromText,
+        string jobId, string company, long? warehouseId, long? itemId, string fromText,
         string? reason, string status, string userId, DateTime? completedAt,
         int replayed, decimal delta, CancellationToken cancellationToken)
     {
@@ -510,7 +510,7 @@ public sealed class StockRecalculationService
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = CreateCommand(connection, null, """
             INSERT INTO stock_revaluation_jobs
-                (job_id, company_id, warehouse_id, material_id, from_date, reason, status, created_by, movements_replayed, value_delta)
+                (job_id, company_id, warehouse_id, item_id, from_date, reason, status, created_by, movements_replayed, value_delta)
             VALUES (@id, @c, @w, @m, @from, @reason, @status, @user, @replayed, @delta)
             ON CONFLICT (job_id) DO UPDATE SET status = EXCLUDED.status,
                 movements_replayed = EXCLUDED.movements_replayed, value_delta = EXCLUDED.value_delta
@@ -519,7 +519,7 @@ public sealed class StockRecalculationService
         Add(cmd, "@id", jobId);
         Add(cmd, "@c", company);
         Add(cmd, "@w", (object?)warehouseId ?? DBNull.Value);
-        Add(cmd, "@m", (object?)materialId ?? DBNull.Value);
+        Add(cmd, "@m", (object?)itemId ?? DBNull.Value);
         Add(cmd, "@from", fromText);
         Add(cmd, "@reason", (object?)reason ?? DBNull.Value);
         Add(cmd, "@status", status);
@@ -544,7 +544,7 @@ public sealed class StockRecalculationService
         decimal QtyIn, decimal QtyOut, decimal UnitCost, decimal CostAmount);
 
     private async Task<(int Replayed, decimal Delta)> ReplayAsync(
-        string company, long? warehouseFilter, long? materialFilter,
+        string company, long? warehouseFilter, long? itemFilter,
         DateOnly fromDate, string fromText, string jobId, CancellationToken ct)
     {
         await using var connection = CreateConnection();
@@ -553,7 +553,7 @@ public sealed class StockRecalculationService
         try
         {
             var result = await ReplayCoreAsync(connection, transaction, company, warehouseFilter,
-                materialFilter, fromDate, fromText, jobId, null, null, ct).ConfigureAwait(false);
+                itemFilter, fromDate, fromText, jobId, null, null, ct).ConfigureAwait(false);
             await transaction.CommitAsync(ct).ConfigureAwait(false);
             return result;
         }
@@ -567,21 +567,21 @@ public sealed class StockRecalculationService
     /// <summary>
     /// The replay itself, inside the caller's transaction: the period
     /// guard, the optional range-end guard (INV-6018), the per-key
-    /// replay, and the material-card refresh. When
+    /// replay, and the item-card refresh. When
     /// <paramref name="details"/> is supplied it collects one
-    /// cost-change detail per changed (warehouse, material) key — the
+    /// cost-change detail per changed (warehouse, item) key — the
     /// data the preview shows and the approved run persists. The
     /// caller owns commit/rollback.
     /// </summary>
     private async Task<(int Replayed, decimal Delta)> ReplayCoreAsync(
         DbConnection connection, DbTransaction transaction, string company,
-        long? warehouseFilter, long? materialFilter,
+        long? warehouseFilter, long? itemFilter,
         DateOnly fromDate, string fromText, string jobId, string? toText,
         List<KeyDetail>? details, CancellationToken ct)
     {
             await EnsurePeriodOpenAsync(connection, transaction, company, fromDate, fromText, ct).ConfigureAwait(false);
             if (toText is not null)
-                await EnsureNoMovementsAfterAsync(connection, transaction, company, warehouseFilter, materialFilter, toText, ct).ConfigureAwait(false);
+                await EnsureNoMovementsAfterAsync(connection, transaction, company, warehouseFilter, itemFilter, toText, ct).ConfigureAwait(false);
 
             // Cross-warehouse / cross-key lookups the per-key replay
             // needs: transfer-in rates (the matching transfer-out's
@@ -592,17 +592,17 @@ public sealed class StockRecalculationService
             var originalDocByReturnDoc = await LoadOriginalDocsAsync(connection, transaction, company, ct).ConfigureAwait(false);
             var stockReversalDocs = await LoadStockReversalDocsAsync(connection, transaction, company, ct).ConfigureAwait(false);
 
-            var keys = new List<(long WarehouseId, long MaterialId)>();
+            var keys = new List<(long WarehouseId, long ItemId)>();
             await using (var cmd = CreateCommand(connection, transaction, $"""
-                SELECT DISTINCT warehouse_id, material_id FROM material_stock_movements
+                SELECT DISTINCT warehouse_id, item_id FROM item_stock_movements
                 WHERE company_id = @c AND {NotDeleted}
-                  AND (@w IS NULL OR warehouse_id = @w) AND (@m IS NULL OR material_id = @m)
-                ORDER BY warehouse_id, material_id
+                  AND (@w IS NULL OR warehouse_id = @w) AND (@m IS NULL OR item_id = @m)
+                ORDER BY warehouse_id, item_id
                 """))
             {
                 Add(cmd, "@c", company);
                 Add(cmd, "@w", (object?)warehouseFilter ?? DBNull.Value);
-                Add(cmd, "@m", (object?)materialFilter ?? DBNull.Value);
+                Add(cmd, "@m", (object?)itemFilter ?? DBNull.Value);
                 await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
                 while (await reader.ReadAsync(ct).ConfigureAwait(false))
                     keys.Add((Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
@@ -611,49 +611,49 @@ public sealed class StockRecalculationService
 
             var totalReplayed = 0;
             var totalDelta = 0m;
-            var touchedMaterials = new HashSet<long>();
-            foreach (var (warehouseId, materialId) in keys)
+            var touchedItems = new HashSet<long>();
+            foreach (var (warehouseId, itemId) in keys)
             {
                 var (replayed, delta, detail) = await ReplayKeyAsync(connection, transaction, company,
-                    warehouseId, materialId, fromText, jobId, transferOutRates, originalDocByReturnDoc,
+                    warehouseId, itemId, fromText, jobId, transferOutRates, originalDocByReturnDoc,
                     stockReversalDocs, ct)
                     .ConfigureAwait(false);
                 totalReplayed += replayed;
                 totalDelta += delta;
-                if (replayed > 0) touchedMaterials.Add(materialId);
+                if (replayed > 0) touchedItems.Add(itemId);
                 if (detail is not null) details?.Add(detail);
             }
 
-            foreach (var materialId in touchedMaterials)
-                await RefreshMaterialCardAsync(connection, transaction, company, materialId, ct).ConfigureAwait(false);
+            foreach (var itemId in touchedItems)
+                await RefreshItemCardAsync(connection, transaction, company, itemId, ct).ConfigureAwait(false);
 
             return (totalReplayed, totalDelta);
     }
 
     private async Task<(int Replayed, decimal Delta, KeyDetail? Detail)> ReplayKeyAsync(
         DbConnection connection, DbTransaction transaction, string company,
-        long warehouseId, long materialId, string fromText, string jobId,
-        IReadOnlyDictionary<(string DocNo, long MaterialId), decimal> transferOutRates,
+        long warehouseId, long itemId, string fromText, string jobId,
+        IReadOnlyDictionary<(string DocNo, long ItemId), decimal> transferOutRates,
         IReadOnlyDictionary<string, string> originalDocByReturnDoc,
         IReadOnlySet<string> stockReversalDocs,
         CancellationToken ct)
     {
-        // Method + card fallbacks for this material, plus the identity
+        // Method + card fallbacks for this item, plus the identity
         // the preview/apply flow reports (code, name, GL accounts) and
         // the service / non-stock flags.
         string method = ValuationMath.WeightedAvg;
         decimal standardCost = 0m, lastPurchase = 0m, cardAvg = 0m;
-        string materialCode = string.Empty, materialName = string.Empty;
+        string itemCode = string.Empty, itemName = string.Empty;
         string? accInventory = null, accCogs = null;
         var isService = false;
         var isStocked = true;
         await using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT cost_method, standard_cost, last_purchase_cost, avg_cost,
-                   code, name, acc_inventory, acc_cogs, is_service, is_stocked FROM materials
-            WHERE material_id = @m AND {NotDeleted} LIMIT 1
+                   code, name, acc_inventory, acc_cogs, is_service, is_stocked FROM items
+            WHERE item_id = @m AND {NotDeleted} LIMIT 1
             """))
         {
-            Add(cmd, "@m", materialId);
+            Add(cmd, "@m", itemId);
             await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
             if (await reader.ReadAsync(ct).ConfigureAwait(false))
             {
@@ -661,8 +661,8 @@ public sealed class StockRecalculationService
                 standardCost = ValuationText.ToDecimal(reader.GetValue(1));
                 lastPurchase = ValuationText.ToDecimal(reader.GetValue(2));
                 cardAvg = ValuationText.ToDecimal(reader.GetValue(3));
-                materialCode = ValuationText.ToText(reader.GetValue(4)) ?? string.Empty;
-                materialName = ValuationText.ToText(reader.GetValue(5)) ?? string.Empty;
+                itemCode = ValuationText.ToText(reader.GetValue(4)) ?? string.Empty;
+                itemName = ValuationText.ToText(reader.GetValue(5)) ?? string.Empty;
                 accInventory = ValuationText.ToText(reader.GetValue(6));
                 accCogs = ValuationText.ToText(reader.GetValue(7));
                 isService = ToFlag(reader.GetValue(8));
@@ -670,8 +670,8 @@ public sealed class StockRecalculationService
             }
         }
 
-        // Standing service-material rule: a service or non-stock
-        // material is sellable/purchasable but NEVER stock — it takes
+        // Standing service-item rule: a service or non-stock
+        // item is sellable/purchasable but NEVER stock — it takes
         // no part in valuation, so the replay (and with it the preview
         // and the GL restatement) skips it entirely.
         if (isService || !isStocked) return (0, 0m, null);
@@ -680,14 +680,14 @@ public sealed class StockRecalculationService
         await using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT stock_movement_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost,
                    COALESCE(cost_amount, 0)
-            FROM material_stock_movements
-            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m AND {NotDeleted}
+            FROM item_stock_movements
+            WHERE company_id = @c AND warehouse_id = @w AND item_id = @m AND {NotDeleted}
             ORDER BY movement_date, stock_movement_id
             """))
         {
             Add(cmd, "@c", company);
             Add(cmd, "@w", warehouseId);
-            Add(cmd, "@m", materialId);
+            Add(cmd, "@m", itemId);
             await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
             while (await reader.ReadAsync(ct).ConfigureAwait(false))
             {
@@ -707,13 +707,13 @@ public sealed class StockRecalculationService
         decimal balanceBefore = 0m;
         decimal qtyBefore = 0m;
         await using (var cmd = CreateCommand(connection, transaction, $"""
-            SELECT COALESCE(stock_value, 0), COALESCE(available_qty, 0) FROM material_stock_balances
-            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m AND {NotDeleted} LIMIT 1
+            SELECT COALESCE(stock_value, 0), COALESCE(available_qty, 0) FROM item_stock_balances
+            WHERE company_id = @c AND warehouse_id = @w AND item_id = @m AND {NotDeleted} LIMIT 1
             """))
         {
             Add(cmd, "@c", company);
             Add(cmd, "@w", warehouseId);
-            Add(cmd, "@m", materialId);
+            Add(cmd, "@m", itemId);
             await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
             if (await reader.ReadAsync(ct).ConfigureAwait(false))
             {
@@ -758,7 +758,7 @@ public sealed class StockRecalculationService
                 continue; // a movement is one-sided by construction; skip corrupt rows untouched
             if (movement.QtyIn > 0)
             {
-                var rate = ReplayReceiptRate(movement, materialId, method, standardCost, state,
+                var rate = ReplayReceiptRate(movement, itemId, method, standardCost, state,
                     transferOutRates, originalDocByReturnDoc, issueRateByDoc);
                 var outcome = ValuationMath.Receipt(state, method, movement.QtyIn, rate, movement.Date);
                 valuationRate = outcome.ValuationRate;
@@ -811,7 +811,7 @@ public sealed class StockRecalculationService
             if (!inScope) continue;
             replayed++;
             await using var upd = CreateCommand(connection, transaction, $"""
-                UPDATE material_stock_movements
+                UPDATE item_stock_movements
                 SET valuation_rate = @rate, cost_amount = @costAmt,
                     balance_qty_after = @balQty, stock_value_after = @stockVal,
                     valuation_method = @method, repost_batch_id = @job
@@ -833,16 +833,16 @@ public sealed class StockRecalculationService
         // Rebuild the balance + layer queue from the replayed end state.
         var displayRate = state.Quantity > 0 ? ValuationMath.RoundRate(state.Value / state.Quantity) : 0m;
         await using (var cmd = CreateCommand(connection, transaction, $"""
-            INSERT INTO material_stock_balances
-                (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated)
+            INSERT INTO item_stock_balances
+                (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated)
             VALUES (@c, @w, @m, @qty, 0, @avg, @avg, @val, {NowExpr})
-            ON CONFLICT (company_id, warehouse_id, material_id)
+            ON CONFLICT (company_id, warehouse_id, item_id)
             DO UPDATE SET available_qty = @qty, average_cost = @avg, stock_value = @val, last_updated = {NowExpr}
             """))
         {
             Add(cmd, "@c", company);
             Add(cmd, "@w", warehouseId);
-            Add(cmd, "@m", materialId);
+            Add(cmd, "@m", itemId);
             Add(cmd, "@qty", state.Quantity);
             Add(cmd, "@avg", displayRate);
             Add(cmd, "@val", state.Value);
@@ -852,21 +852,21 @@ public sealed class StockRecalculationService
         if (ValuationMath.UsesLayers(method))
         {
             await using (var del = CreateCommand(connection, transaction,
-                "DELETE FROM stock_cost_layers WHERE company_id = @c AND warehouse_id = @w AND material_id = @m"))
+                "DELETE FROM stock_cost_layers WHERE company_id = @c AND warehouse_id = @w AND item_id = @m"))
             {
                 Add(del, "@c", company);
                 Add(del, "@w", warehouseId);
-                Add(del, "@m", materialId);
+                Add(del, "@m", itemId);
                 await del.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
             }
             foreach (var layer in state.Layers.Where(l => l.QtyRemaining != 0))
             {
                 await using var ins = CreateCommand(connection, transaction, IsPg
-                    ? "INSERT INTO stock_cost_layers (company_id, warehouse_id, material_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, NULL, @date, @qin, @rem, @cost, TRUE)"
-                    : "INSERT INTO stock_cost_layers (company_id, warehouse_id, material_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, NULL, @date, @qin, @rem, @cost, 1)");
+                    ? "INSERT INTO stock_cost_layers (company_id, warehouse_id, item_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, NULL, @date, @qin, @rem, @cost, TRUE)"
+                    : "INSERT INTO stock_cost_layers (company_id, warehouse_id, item_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, NULL, @date, @qin, @rem, @cost, 1)");
                 Add(ins, "@c", company);
                 Add(ins, "@w", warehouseId);
-                Add(ins, "@m", materialId);
+                Add(ins, "@m", itemId);
                 Add(ins, "@date", layer.LayerDate);
                 Add(ins, "@qin", Math.Max(layer.QtyIn, 0m));
                 Add(ins, "@rem", layer.QtyRemaining);
@@ -879,14 +879,14 @@ public sealed class StockRecalculationService
         var oldAvg = qtyBefore > 0 ? ValuationMath.RoundRate(balanceBefore / qtyBefore) : 0m;
         KeyDetail? detail = null;
         if (delta != 0m || oldAvg != displayRate)
-            detail = new KeyDetail(warehouseId, materialId, materialCode, materialName,
+            detail = new KeyDetail(warehouseId, itemId, itemCode, itemName,
                 accInventory, accCogs, state.Quantity, oldAvg, displayRate, balanceBefore, state.Value);
         return (replayed, delta, detail);
     }
 
     private static decimal ReplayReceiptRate(
-        MovementRow movement, long movementMaterialId, string method, decimal standardCost, ValuationState state,
-        IReadOnlyDictionary<(string DocNo, long MaterialId), decimal> transferOutRates,
+        MovementRow movement, long movementItemId, string method, decimal standardCost, ValuationState state,
+        IReadOnlyDictionary<(string DocNo, long ItemId), decimal> transferOutRates,
         IReadOnlyDictionary<string, string> originalDocByReturnDoc,
         IReadOnlyDictionary<string, decimal> issueRateByDoc)
     {
@@ -904,8 +904,8 @@ public sealed class StockRecalculationService
                 return state.DisplayRate > 0 ? state.DisplayRate : movement.UnitCost;
             case "TRANSFER_IN":
                 // In at the matching transfer-out's rate (same document
-                // number + material), else the recorded entry cost.
-                return transferOutRates.TryGetValue((movement.DocNo, movementMaterialId), out var outRate)
+                // number + item), else the recorded entry cost.
+                return transferOutRates.TryGetValue((movement.DocNo, movementItemId), out var outRate)
                     ? outRate
                     : movement.UnitCost;
             case "CNT":
@@ -959,15 +959,15 @@ public sealed class StockRecalculationService
         return docs;
     }
 
-    private async Task<Dictionary<(string DocNo, long MaterialId), decimal>> LoadTransferOutRatesAsync(
+    private async Task<Dictionary<(string DocNo, long ItemId), decimal>> LoadTransferOutRatesAsync(
         DbConnection connection, DbTransaction transaction, string company, CancellationToken ct)
     {
-        // Keyed by (document_no, material_id); stored in a flat map the
-        // caller probes with the movement's own material.
+        // Keyed by (document_no, item_id); stored in a flat map the
+        // caller probes with the movement's own item.
         var map = new Dictionary<(string, long), decimal>();
         await using var cmd = CreateCommand(connection, transaction, $"""
-            SELECT document_no, material_id, COALESCE(valuation_rate, unit_cost)
-            FROM material_stock_movements
+            SELECT document_no, item_id, COALESCE(valuation_rate, unit_cost)
+            FROM item_stock_movements
             WHERE company_id = @c AND movement_type = 'TRANSFER_OUT' AND {NotDeleted}
             """);
         Add(cmd, "@c", company);
@@ -975,8 +975,8 @@ public sealed class StockRecalculationService
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             var doc = ValuationText.ToText(reader.GetValue(0)) ?? string.Empty;
-            var material = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
-            map[(doc, material)] = ValuationText.ToDecimal(reader.GetValue(2));
+            var item = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
+            map[(doc, item)] = ValuationText.ToDecimal(reader.GetValue(2));
         }
         return map;
     }
@@ -1038,18 +1038,18 @@ public sealed class StockRecalculationService
                 fromText);
     }
 
-    private async Task RefreshMaterialCardAsync(
-        DbConnection connection, DbTransaction transaction, string company, long materialId, CancellationToken ct)
+    private async Task RefreshItemCardAsync(
+        DbConnection connection, DbTransaction transaction, string company, long itemId, CancellationToken ct)
     {
         decimal qty = 0m, value = 0m;
         await using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0)
-            FROM material_stock_balances
-            WHERE company_id = @c AND material_id = @m AND {NotDeleted}
+            FROM item_stock_balances
+            WHERE company_id = @c AND item_id = @m AND {NotDeleted}
             """))
         {
             Add(cmd, "@c", company);
-            Add(cmd, "@m", materialId);
+            Add(cmd, "@m", itemId);
             await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
             if (await reader.ReadAsync(ct).ConfigureAwait(false))
             {
@@ -1059,10 +1059,10 @@ public sealed class StockRecalculationService
         }
         if (qty <= 0) return;
         await using var upd = CreateCommand(connection, transaction,
-            "UPDATE materials SET avg_cost = @avg WHERE company_id = @c AND material_id = @m");
+            "UPDATE items SET avg_cost = @avg WHERE company_id = @c AND item_id = @m");
         Add(upd, "@avg", ValuationMath.RoundRate(value / qty));
         Add(upd, "@c", company);
-        Add(upd, "@m", materialId);
+        Add(upd, "@m", itemId);
         await upd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 

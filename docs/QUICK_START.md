@@ -46,8 +46,8 @@ name in the main window before entering data.
 2. Header: the date defaults to today; the invoice number is assigned
    automatically. Choose the customer, payment method
    (Cash / Credit / Checks), currency, and warehouse.
-3. Lines: type part of a material name (or scan its barcode) and pick
-   the material; enter quantity and price. Pressing **Enter** moves
+3. Lines: type part of a item name (or scan its barcode) and pick
+   the item; enter quantity and price. Pressing **Enter** moves
    across the row to the next cell, like a spreadsheet.
 4. Save, then **Post**. Posting writes the journal entry and stock
    movements; the invoice number and totals are then fixed. Use the

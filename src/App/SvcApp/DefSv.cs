@@ -211,7 +211,7 @@ public sealed class DefinitionService
                 break;
             case "visit_order":
             case "sort_order":
-            case "material_id":
+            case "item_id":
                 if (value < 0)
                     throw new InvalidOperationException($"Field '{columnName}' cannot be negative.");
                 break;

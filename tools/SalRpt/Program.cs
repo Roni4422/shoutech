@@ -73,7 +73,7 @@ Exec($"""
     UPDATE journal_entries SET status = 1 WHERE journal_entry_id = 'j1';
     INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, warehouse_name_en)
       VALUES ('{CompanyCode}', 1, 'Main', 'Main');
-    INSERT INTO materials (company_id, code, name) VALUES ('{CompanyCode}', 'M1', 'Material 1');
+    INSERT INTO items (company_id, code, name) VALUES ('{CompanyCode}', 'M1', 'Item 1');
     INSERT INTO srt_return_reasons (reason_id, company_id, code, name_en, name_ar)
       VALUES ('r1', '{CompanyCode}', 'DMG', 'Damaged goods', 'Damaged goods');
     INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, party_code, party_name, warehouse_id, warehouse_name, subtotal, tax_amount, grand_total, status)
@@ -88,11 +88,11 @@ Exec($"""
       VALUES ('{CompanyCode}', 'SAL', 'S4', '2026-02-22', 'C1', 'Customer One', 700, 0, 700, 'Cancelled');
     INSERT INTO sct_contracts (contract_id, company_id, contract_no, party_name, start_date, end_date, status)
       VALUES ('ct1', '{CompanyCode}', 'CT-1', 'Customer One', '2026-01-01', '2026-12-31', 'Active');
-    INSERT INTO sct_contract_lines (line_id, company_id, contract_id, line_no, material_id, contracted_qty, unit_price, delivered_qty, invoiced_qty)
+    INSERT INTO sct_contract_lines (line_id, company_id, contract_id, line_no, item_id, contracted_qty, unit_price, delivered_qty, invoiced_qty)
       VALUES ('cl1', '{CompanyCode}', 'ct1', 1, 1, 100, 10, 60, 40);
-    INSERT INTO stock_serials (company_id, material_id, serial_no, status, current_warehouse_id)
+    INSERT INTO stock_serials (company_id, item_id, serial_no, status, current_warehouse_id)
       VALUES ('{CompanyCode}', 1, 'SN-001', 'Sold', 1);
-    INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_out)
+    INSERT INTO item_stock_movements (company_id, warehouse_id, item_id, movement_date, movement_type, document_no, qty_out)
       VALUES ('{CompanyCode}', 1, 1, '2026-01-10', 'SAL', 'S1', 1);
     INSERT INTO stock_movement_allocations (stock_movement_id, serial_id, qty) VALUES (1, 1, 1);
     """);
@@ -152,15 +152,15 @@ Check("serial number traced", serials.Count == 1 && (string?)serials[0]["SerialN
 // ------------------------------------------------- S2-R1 phase 2
 // A USD invoice + USD return for customer C2 (rep stored by NAME,
 // cost center by CODE, as the invoice header writes them) and a SAR
-// invoice for C1, all with lines on material M1 (group G1).
+// invoice for C1, all with lines on item M1 (group G1).
 Exec($"""
     INSERT INTO parties (id, company_id, kind, code, name_en)
       VALUES ('p1', '{CompanyCode}', 'C', 'C1', 'Customer One'), ('p2', '{CompanyCode}', 'C', 'C2', 'Customer Two');
     INSERT INTO sales_reps (id, company_id, code, name_en) VALUES ('rep1', '{CompanyCode}', 'REP1', 'Rep One');
     INSERT INTO cost_centers (id, company_id, code, name_en) VALUES ('cc1', '{CompanyCode}', 'CC1', 'Center One');
     INSERT INTO currencies (id, company_id, code, name_en) VALUES ('cur1', '{CompanyCode}', 'USD', 'US Dollar');
-    UPDATE materials SET group_code = 'G1' WHERE company_id = '{CompanyCode}' AND code = 'M1';
-    INSERT INTO material_groups (company_id, group_code, group_name, group_name_en)
+    UPDATE items SET group_code = 'G1' WHERE company_id = '{CompanyCode}' AND code = 'M1';
+    INSERT INTO item_groups (company_id, group_code, group_name, group_name_en)
       VALUES ('{CompanyCode}', 'G1', 'Group One', 'Group One');
     UPDATE sct_contracts SET party_code = 'C1', currency_code = 'SAR' WHERE contract_id = 'ct1';
     INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, party_code, party_name, sales_rep_name, cost_center, currency_code, exchange_rate, subtotal, tax_amount, grand_total, status)
@@ -169,12 +169,12 @@ Exec($"""
       VALUES ('{CompanyCode}', 'SRT', 'R2', '2026-03-15', 'C2', 'Customer Two', 'Rep One', 'CC1', 'USD', 3.75, 20, 3, 23, 'Posted');
     INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, party_code, party_name, sales_rep_name, cost_center, currency_code, exchange_rate, subtotal, tax_amount, grand_total, status)
       VALUES ('{CompanyCode}', 'SAL', 'S6', '2026-03-20', 'C1', 'Customer One', 'Other Rep', 'CC2', 'SAR', 1, 200, 0, 200, 'Posted');
-    INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, qty, line_subtotal, line_tax, line_total)
-      SELECT doc_id, 1, 1, 'M1', 'Material 1', 5, 100, 15, 115 FROM sales_documents WHERE doc_no = 'S5';
-    INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, qty, line_subtotal, line_tax, line_total)
-      SELECT doc_id, 1, 1, 'M1', 'Material 1', 1, 20, 3, 23 FROM sales_documents WHERE doc_no = 'R2';
-    INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, qty, line_subtotal, line_tax, line_total)
-      SELECT doc_id, 1, 1, 'M1', 'Material 1', 1, 200, 0, 200 FROM sales_documents WHERE doc_no = 'S6';
+    INSERT INTO sales_document_lines (doc_id, line_no, item_id, item_code, description, qty, line_subtotal, line_tax, line_total)
+      SELECT doc_id, 1, 1, 'M1', 'Item 1', 5, 100, 15, 115 FROM sales_documents WHERE doc_no = 'S5';
+    INSERT INTO sales_document_lines (doc_id, line_no, item_id, item_code, description, qty, line_subtotal, line_tax, line_total)
+      SELECT doc_id, 1, 1, 'M1', 'Item 1', 1, 20, 3, 23 FROM sales_documents WHERE doc_no = 'R2';
+    INSERT INTO sales_document_lines (doc_id, line_no, item_id, item_code, description, qty, line_subtotal, line_tax, line_total)
+      SELECT doc_id, 1, 1, 'M1', 'Item 1', 1, 200, 0, 200 FROM sales_documents WHERE doc_no = 'S6';
     """);
 
 var byCustAll = await RptQuery.SalesByPartyAsync(from, to, ct);

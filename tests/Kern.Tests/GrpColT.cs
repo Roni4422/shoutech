@@ -8,7 +8,7 @@ namespace Kern.Tests;
 /// consumer guards. The WPF window cannot run on this host, so the
 /// layout contract and the central invocation points that every
 /// consumer (sales invoice, POS, sales order, purchase line,
-/// material card, reports) must go through are pinned at source
+/// item card, reports) must go through are pinned at source
 /// level, in the FamT style.</summary>
 public sealed class GrpColT
 {
@@ -26,7 +26,7 @@ public sealed class GrpColT
     }
 
     [Fact]
-    public void FieldsColumnAtReadingStartMaterialsBesideIt()
+    public void FieldsColumnAtReadingStartItemsBesideIt()
     {
         var xaml = Read("app", "Views", "MtGrW.xaml");
         // Column 0 = reading start (right in Arabic RTL, left in LTR);
@@ -37,7 +37,7 @@ public sealed class GrpColT
         Assert.Contains("<ColumnDefinition Width=\"2*\"/>", xaml);
         Assert.Contains("<ColumnDefinition Width=\"3*\"/>", xaml);
         Assert.Contains("GrpGroups\" Grid.Column=\"0\" Grid.Row=\"0\"", xaml);
-        Assert.Contains("GrpMaterials\" Grid.Column=\"1\" Grid.Row=\"0\"", xaml);
+        Assert.Contains("GrpItems\" Grid.Column=\"1\" Grid.Row=\"0\"", xaml);
         Assert.Contains("Grid.ColumnSpan=\"2\"", xaml);
         Assert.DoesNotContain("FlowDirection=\"LeftToRight\"", xaml);
         Assert.DoesNotContain("FlowDirection=\"RightToLeft\"", xaml);
@@ -93,7 +93,7 @@ public sealed class GrpColT
         // Purchase + sales lines take the group default warehouse
         // through the central repo, never by reading group tables.
         Assert.Contains("MatGroupRepo.DefaultWarehouseCodeFor(match.Id)", invoice);
-        Assert.Contains("public static string? DefaultWarehouseCodeFor(long materialId)",
+        Assert.Contains("public static string? DefaultWarehouseCodeFor(long itemId)",
             Read("app", "SvcApp", "MatGroupRepo.cs"));
 
         var order = Read("app", "Views", "OrdWin.cs");
@@ -108,11 +108,11 @@ public sealed class GrpColT
         Assert.True(pos.Split("ApplyResolvedPricing(existing);").Length - 1 >= 4,
             "POS first-add paths must re-resolve pricing");
 
-        // Material card membership sync and the by-group report
+        // Item card membership sync and the by-group report
         // dimension stay on the same membership table.
-        Assert.Contains("SyncMaterialGroupMembership",
+        Assert.Contains("SyncItemGroupMembership",
             Read("app", "SvcApp", "Inventory.cs"));
-        Assert.Contains("material_group_items gi", Read("app", "SvcApp", "Rpt.cs"));
+        Assert.Contains("item_group_items gi", Read("app", "SvcApp", "Rpt.cs"));
     }
 
     // Owner 2026-12-18: «الاحظ وجود حقل مجموعة المواد في اغلب النوافذ
@@ -120,8 +120,8 @@ public sealed class GrpColT
     // field is not essential in most windows. It stays ONLY where
     // essential by design (next fact); the windows below must never
     // grow it back. Class (الصنف) fields are a different entity and
-    // remain. Material search (SerWin), warehouse inventory/count
-    // (WhsWin) and material movement (MatMoveWin) are owned by
+    // remain. Item search (SerWin), warehouse inventory/count
+    // (WhsWin) and item movement (MatMoveWin) are owned by
     // parallel work and deliberately not pinned here.
     [Fact]
     public void NonEssentialWindowsHaveNoItemsGroupField()
@@ -133,9 +133,9 @@ public sealed class GrpColT
                  })
         {
             var code = Read("app", "Views", file);
-            Assert.DoesNotContain("RptFltKind.MaterialGroup", code);
-            Assert.DoesNotContain("MaterialGroupFilter", code);
-            Assert.DoesNotContain("Filter.MaterialGroup", code);
+            Assert.DoesNotContain("RptFltKind.ItemGroup", code);
+            Assert.DoesNotContain("ItemGroupFilter", code);
+            Assert.DoesNotContain("Filter.ItemGroup", code);
             Assert.DoesNotContain("LoadItemsGroups", code);
         }
         // Report windows pass null (= all) for the backend group
@@ -156,7 +156,7 @@ public sealed class GrpColT
         Assert.DoesNotContain("GroupCode",
             Read("app", "Views", "ClsWin.xaml.cs"));
 
-        // Material info sheet: class stays, items group goes
+        // Item info sheet: class stays, items group goes
         // (party/rep "Group" properties are other entities).
         var info = Read("app", "SvcApp", "InfoSvc.cs");
         Assert.DoesNotContain("rec.GroupCode", info);
@@ -176,13 +176,13 @@ public sealed class GrpColT
         // POS/sales group-policy invocation (no casual field):
         // opt-in POS grouping, invoice/order offer resolution,
         // commission policy scoped by group.
-        Assert.Contains("PosTerm.ShowMaterialGroups",
+        Assert.Contains("PosTerm.ShowItemGroups",
             Read("app", "Views", "PosTermWin.cs"));
-        Assert.Contains("_touch.ShowMaterialGroups",
+        Assert.Contains("_touch.ShowItemGroups",
             Read("app", "Views", "PosWin.cs"));
         Assert.Contains("MatGroupRepo.DefaultWarehouseCodeFor(match.Id)",
             Read("app", "Views", "InvoiceWin.cs"));
-        Assert.Contains("MaterialGroupCode",
+        Assert.Contains("ItemGroupCode",
             Read("app", "Views", "CommWin.cs"));
         // By-group reports: the group columns ARE the report
         // dimension; only their redundant filter was removed.

@@ -30,7 +30,7 @@ public sealed class GroupPromotionMathTests
     [Theory]
     [InlineData("Bonus item (Bonus)", true)]
     [InlineData("Gift item (Promotion: Summer Offer)", true)]
-    [InlineData("Regular material", false)]
+    [InlineData("Regular item", false)]
     [InlineData("", false)]
     public void IsGeneratedGiftDescription_RecognizesPersistedGiftMarkers(string description, bool expected)
     {

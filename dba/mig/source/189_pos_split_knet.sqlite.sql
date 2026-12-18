@@ -24,7 +24,7 @@ WHERE company_id = '' AND code = 'VISA' AND pos_sort_order = 4;
 UPDATE chart_of_accounts SET account_role = 'BANK_CHARGES'
 WHERE account_role IS NULL AND account_code = '508' AND account_type = 'EXPENSE';
 -- F6 is the till Total key (opens/completes split payment) and F7
--- the program material-card key, so the seeded Cash F6 / Visa F7
+-- the program item-card key, so the seeded Cash F6 / Visa F7
 -- shortcuts move to Ctrl+5 / Ctrl+7 (K-Net Ctrl+6 between them,
 -- credit keeps F8); only the exact seeded values move, a company
 -- shortcut choice is untouched.

@@ -73,8 +73,8 @@ decimal AccountNet(string account) // credit - debit over all posted entries
 decimal PartyBalance(long partyId)
     => Scalar($"SELECT COALESCE(SUM(credit)-SUM(debit),0) FROM party_ledger WHERE company_id='{CompanyCode}' AND party_id={partyId}");
 
-decimal StockQty(long materialId)
-    => Scalar($"SELECT COALESCE(SUM(available_qty),0) FROM material_stock_balances WHERE company_id='{CompanyCode}' AND material_id={materialId}");
+decimal StockQty(long itemId)
+    => Scalar($"SELECT COALESCE(SUM(available_qty),0) FROM item_stock_balances WHERE company_id='{CompanyCode}' AND item_id={itemId}");
 
 async Task<Exception?> Capture(Func<Task> action)
 {
@@ -109,8 +109,8 @@ var structure = new AccountingStructureRepository("SQLite", cs);
 await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
 
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 0, 10, 10, 1000, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 0, 10, 10, 1000, 0);");
 Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, credit_limit, is_active, is_deleted, created_by, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'S', 'SUP-1', 'P2P Supplier', 0, 1, 0, '{Actor}', 9);");
 Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, credit_limit, is_active, is_deleted, created_by, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'S', 'SHIP-1', 'Shipper One', 0, 1, 0, '{Actor}', 10);");
 
@@ -391,7 +391,7 @@ Check("GRNI tie-out at period end: open receipts 36 == GL 2203 36, difference 0"
 long PostReturn(decimal qty, string creditRef)
 {
     // Mirror the real window: load the original invoice and copy its
-    // line's material/unit/price/discount/tax/warehouse verbatim.
+    // line's item/unit/price/discount/tax/warehouse verbatim.
     var orig = InvRepo.LoadByNumber(inv2No, InvDocKind.PurchaseInvoice)!;
     var ol = orig.Lines[0];
     var doc = new InvDoc
@@ -414,7 +414,7 @@ long PostReturn(decimal qty, string creditRef)
         {
             new InvLine
             {
-                LineNo = 1, MaterialId = ol.MaterialId, MaterialCode = ol.MaterialCode,
+                LineNo = 1, ItemId = ol.ItemId, ItemCode = ol.ItemCode,
                 Description = ol.Description, Unit = ol.Unit,
                 Qty = qty, UnitPrice = ol.UnitPrice, DiscountPct = ol.DiscountPct,
                 TaxCode = ol.TaxCode, TaxRate = ol.TaxRate, TaxCalculationMode = ol.TaxCalculationMode,
@@ -508,7 +508,7 @@ long PostReturnAgainst(long origId, string origNo, decimal qty, string creditRef
         {
             new InvLine
             {
-                LineNo = 1, MaterialId = ol.MaterialId, MaterialCode = ol.MaterialCode,
+                LineNo = 1, ItemId = ol.ItemId, ItemCode = ol.ItemCode,
                 Description = ol.Description, Unit = ol.Unit,
                 Qty = qty, UnitPrice = ol.UnitPrice, DiscountPct = ol.DiscountPct,
                 TaxCode = ol.TaxCode, TaxRate = ol.TaxRate, TaxCalculationMode = ol.TaxCalculationMode,
@@ -563,7 +563,7 @@ var headerDoc = new InvDoc
     {
         new InvLine
         {
-            LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42",
+            LineNo = 1, ItemId = 42, ItemCode = "MAT-42",
             Description = "Item 42", Unit = "PCS", Qty = 1m, UnitPrice = 11m,
             TaxCode = headerOrig.TaxCode ?? string.Empty, TaxRate = headerOrig.DefaultTaxRate,
             WarehouseId = headerOrig.WarehouseId
@@ -632,7 +632,7 @@ for (var i = 1; i <= 12; i++)
         {
             new InvLine
             {
-                LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42",
+                LineNo = 1, ItemId = 42, ItemCode = "MAT-42",
                 Description = "Item 42", Unit = "PCS", Qty = 1m, UnitPrice = 11m,
                 TaxCode = headerOrig.TaxCode ?? string.Empty, TaxRate = headerOrig.DefaultTaxRate,
                 WarehouseId = headerOrig.WarehouseId
@@ -675,7 +675,7 @@ Check("navigation skips binned documents",
 // ------------------------------------------------ stage 13: header posting consumption
 // The header account, goods account, cost center and payment
 // situation reach the journal: a fully paid Checks purchase invoice
-// debits the header goods account (PPV 415, the material carries no
+// debits the header goods account (PPV 415, the item carries no
 // purchase account) with the header cost center and credits the
 // header settlement account (Cash 131) instead of the bank default.
 var postDoc = new InvDoc
@@ -701,7 +701,7 @@ var postDoc = new InvDoc
     {
         new InvLine
         {
-            LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42",
+            LineNo = 1, ItemId = 42, ItemCode = "MAT-42",
             Description = "Item 42", Unit = "PCS", Qty = 1m, UnitPrice = 11m,
             TaxCode = headerOrig.TaxCode ?? string.Empty, TaxRate = headerOrig.DefaultTaxRate,
             WarehouseId = headerOrig.WarehouseId

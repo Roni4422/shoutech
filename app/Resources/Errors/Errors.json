@@ -685,8 +685,8 @@
   },
   "USR-2101": {
     "type": "User",
-    "name": "InsufficientRawMaterial",
-    "message": "Insufficient Raw Material",
+    "name": "InsufficientRawItem",
+    "message": "Insufficient Raw Item",
     "messageKey": "Errors.USR-2101"
   },
   "INV-TRF-001": {
@@ -731,42 +731,42 @@
   },
   "INV-MRG-001": {
     "type": "User",
-    "name": "InvalidMaterialHistoryMove",
-    "message": "Invalid Material History Move",
+    "name": "InvalidItemHistoryMove",
+    "message": "Invalid Item History Move",
     "severity": "Warning",
-    "catalogRef": "INVENTORY.MATERIAL_MOVE.001",
+    "catalogRef": "INVENTORY.ITEM_MOVE.001",
     "messageKey": "Errors.INV-MRG-001"
   },
   "INV-MRG-002": {
     "type": "System",
-    "name": "MaterialHistoryMoveContextUnavailable",
-    "message": "Material History Move Context Unavailable",
+    "name": "ItemHistoryMoveContextUnavailable",
+    "message": "Item History Move Context Unavailable",
     "severity": "Error",
-    "catalogRef": "INVENTORY.MATERIAL_MOVE.002",
+    "catalogRef": "INVENTORY.ITEM_MOVE.002",
     "messageKey": "Errors.INV-MRG-002"
   },
   "INV-MRG-003": {
     "type": "User",
-    "name": "MaterialHistoryUnitMismatch",
-    "message": "Material History Unit Mismatch",
+    "name": "ItemHistoryUnitMismatch",
+    "message": "Item History Unit Mismatch",
     "severity": "Warning",
-    "catalogRef": "INVENTORY.MATERIAL_MOVE.003",
+    "catalogRef": "INVENTORY.ITEM_MOVE.003",
     "messageKey": "Errors.INV-MRG-003"
   },
   "INV-MRG-004": {
     "type": "User",
-    "name": "MaterialHistoryNotFound",
-    "message": "Material History Not Found",
+    "name": "ItemHistoryNotFound",
+    "message": "Item History Not Found",
     "severity": "Warning",
-    "catalogRef": "INVENTORY.MATERIAL_MOVE.004",
+    "catalogRef": "INVENTORY.ITEM_MOVE.004",
     "messageKey": "Errors.INV-MRG-004"
   },
   "INV-MRG-005": {
     "type": "System",
-    "name": "MaterialHistoryMoveFailed",
-    "message": "Material History Move Failed",
+    "name": "ItemHistoryMoveFailed",
+    "message": "Item History Move Failed",
     "severity": "Error",
-    "catalogRef": "INVENTORY.MATERIAL_MOVE.005",
+    "catalogRef": "INVENTORY.ITEM_MOVE.005",
     "messageKey": "Errors.INV-MRG-005"
   },
   "INV-CNT-001": {

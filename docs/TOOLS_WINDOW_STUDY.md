@@ -43,7 +43,7 @@ hub (§2) gives them one home.
 | Report designer (CustomReportsWin) | own window over ReportRepo / ReportDesignerVM; .strd design files | ribbon Reports.CustomizeReports |
 | Invoice designer (InvDesWin) | own window; .stid design files | ribbon Invoices.InvoiceDesigner |
 | Barcode designer (BcdDesWin) / generator (BcdGenWin) | own windows; .stld label designs | RptNav.OpenBarcodeDesigner / OpenBarcodeGenerator |
-| Definitions (DefManagerWin sets) | units, payment methods, custom fields, material specs, drivers, delivery prices (+ DeliveryDeskWin flows) | ribbon OtherTools.* keys |
+| Definitions (DefManagerWin sets) | units, payment methods, custom fields, item specs, drivers, delivery prices (+ DeliveryDeskWin flows) | ribbon OtherTools.* keys |
 | Calculator (CalculatorWin), on-screen keyboard | own window / OS launch | ribbon Tools.Calculator / Tools.Keyboard |
 | Change password (ChangePasswordWin) | own window | ribbon Tools.ChangePassword |
 | Add-ons (AddonsWin) | own window, read-only by design — no runtime module toggle API exists and the window says so | ribbon Tools.Addons |

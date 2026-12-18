@@ -404,9 +404,9 @@ public static class GridCellNavigator
 /// <summary>
 /// Pure parser for the binding paths grids actually use. Report and
 /// search-dialog rows are dictionary-backed, so their columns bind
-/// through indexers ("[MaterialCode]", "Values[Name]") instead of plain
+/// through indexers ("[ItemCode]", "Values[Name]") instead of plain
 /// properties; central copy/paste/search code that split on '.' and
-/// looked up a property named "[MaterialCode]" silently produced blank
+/// looked up a property named "[ItemCode]" silently produced blank
 /// cells and zero search matches in those windows. Parsing here keeps
 /// the rule in one WPF-free, unit-tested place.
 /// </summary>

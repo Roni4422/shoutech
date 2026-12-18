@@ -21,7 +21,7 @@ namespace ShouTech.App.Views;
 /// Sales contracts console (owner sales spec section 10, migration
 /// 101, workstream W7c): the one window for the contracts pillar —
 /// master list + header editor + editable lines entry grid (first
-/// column is the material name-search; choosing a material fills
+/// column is the item name-search; choosing a item fills
 /// description / unit / price from the card), status actions
 /// (Activate / Suspend / Renew), the scheduled-delivery generation
 /// run, the expiry sweep, an expiring-soon view, and the selected
@@ -191,7 +191,7 @@ public sealed class ContractWin : BaseWin
         _linesHeader.Margin = new Thickness(0, 0, 0, 6);
         DockPanel.SetDock(_linesHeader, Dock.Top);
         right.Children.Add(_linesHeader);
-        // Entry table (owner rule): first column is the material
+        // Entry table (owner rule): first column is the item
         // name-search; description is its own search cell too, and
         // a choice fills unit / price / identity from the card
         // (central row-fill). Progress columns stay read-only.
@@ -201,7 +201,7 @@ public sealed class ContractWin : BaseWin
         _lineGrid.CanUserDeleteRows = true;
         _lineGrid.SelectionMode = DataGridSelectionMode.Single;
         _lineGrid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
-        _lineGrid.Columns.Add(TextCol("Contract.Col.Material", nameof(ContractLineVm.MaterialCode), 110));
+        _lineGrid.Columns.Add(TextCol("Contract.Col.Item", nameof(ContractLineVm.ItemCode), 110));
         _lineGrid.Columns.Add(TextCol("Invoice.Col.Description", nameof(ContractLineVm.Description), 180));
         _lineGrid.Columns.Add(TextCol("MfgOrder.Unit", nameof(ContractLineVm.Unit), 60));
         _lineGrid.Columns.Add(TextCol("Contract.Col.Contracted", nameof(ContractLineVm.ContractedQty), 90));
@@ -450,7 +450,7 @@ public sealed class ContractWin : BaseWin
     }
 
     /// <summary>Editor rows to contract lines. A row with a typed
-    /// material that never resolved to a card is refused by name,
+    /// item that never resolved to a card is refused by name,
     /// never saved against a guessed id; stored progress and line
     /// identity survive the edit.</summary>
     private List<SalesContractLine> BuildLines(Guid contractId)
@@ -458,22 +458,22 @@ public sealed class ContractWin : BaseWin
         var lines = new List<SalesContractLine>();
         foreach (var row in _lineRows)
         {
-            if (row.MaterialId <= 0
-                && string.IsNullOrWhiteSpace(row.MaterialCode)
+            if (row.ItemId <= 0
+                && string.IsNullOrWhiteSpace(row.ItemCode)
                 && string.IsNullOrWhiteSpace(row.Description))
                 continue;
-            if (row.MaterialId <= 0)
+            if (row.ItemId <= 0)
                 throw new InvalidOperationException(Tf(
                     "Contract.LineInvalid",
-                    string.IsNullOrWhiteSpace(row.MaterialCode)
-                        ? row.Description : row.MaterialCode));
+                    string.IsNullOrWhiteSpace(row.ItemCode)
+                        ? row.Description : row.ItemCode));
             lines.Add(new SalesContractLine
             {
                 Id = row.Id,
                 ContractId = contractId,
                 LineNo = lines.Count + 1,
-                MaterialId = row.MaterialId,
-                MaterialCode = NullIfBlank(row.MaterialCode),
+                ItemId = row.ItemId,
+                ItemCode = NullIfBlank(row.ItemCode),
                 Description = NullIfBlank(row.Description),
                 Unit = NullIfBlank(row.Unit),
                 ContractedQty = row.ContractedQty,
@@ -489,12 +489,12 @@ public sealed class ContractWin : BaseWin
     }
 
     /// <summary>Editable contract line row. INotifyPropertyChanged
-    /// so a material pick visibly fills description / unit / price
+    /// so a item pick visibly fills description / unit / price
     /// at once (central row-fill).</summary>
     private sealed class ContractLineVm : INotifyPropertyChanged
     {
-        private long _materialId;
-        private string _materialCode = string.Empty;
+        private long _itemId;
+        private string _itemCode = string.Empty;
         private string _description = string.Empty;
         private string _unit = string.Empty;
         private decimal _contractedQty;
@@ -510,8 +510,8 @@ public sealed class ContractWin : BaseWin
         public static ContractLineVm From(SalesContractLine line) => new()
         {
             Id = line.Id,
-            MaterialId = line.MaterialId,
-            MaterialCode = line.MaterialCode ?? string.Empty,
+            ItemId = line.ItemId,
+            ItemCode = line.ItemCode ?? string.Empty,
             Description = line.Description ?? string.Empty,
             Unit = line.Unit ?? string.Empty,
             ContractedQty = line.ContractedQty,
@@ -523,8 +523,8 @@ public sealed class ContractWin : BaseWin
             InvoicedQty = line.InvoicedQty
         };
 
-        public long MaterialId { get => _materialId; set { _materialId = value; OnChanged(); } }
-        public string MaterialCode { get => _materialCode; set { _materialCode = value; OnChanged(); } }
+        public long ItemId { get => _itemId; set { _itemId = value; OnChanged(); } }
+        public string ItemCode { get => _itemCode; set { _itemCode = value; OnChanged(); } }
         public string Description { get => _description; set { _description = value; OnChanged(); } }
         public string Unit { get => _unit; set { _unit = value; OnChanged(); } }
         public decimal ContractedQty { get => _contractedQty; set { _contractedQty = value; OnChanged(); OnChanged(nameof(RemainingQty)); } }

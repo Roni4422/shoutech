@@ -433,7 +433,7 @@ public static class PrnTgts
     // 2026-12-18): cards, vouchers, orders and statements each
     // carry their OWN extension, so a design file for one window
     // type is refused by every other type on import.
-    public static PrnTgt MaterialCard { get; } = new("MATERIAL_CARD", DesignFileSvc.Kind.Report, ".stmat", "PrintDesigner.MaterialCard", null, "Card");
+    public static PrnTgt ItemCard { get; } = new("ITEM_CARD", DesignFileSvc.Kind.Report, ".stmat", "PrintDesigner.ItemCard", null, "Card");
     public static PrnTgt CustomerCard { get; } = new("CUSTOMER_CARD", DesignFileSvc.Kind.Report, ".stcus", "PrintDesigner.CustomerCard", null, "Card");
     public static PrnTgt SupplierCard { get; } = new("SUPPLIER_CARD", DesignFileSvc.Kind.Report, ".stsup", "PrintDesigner.SupplierCard", null, "Card");
     public static PrnTgt AccountCard { get; } = new("ACCOUNT_CARD", DesignFileSvc.Kind.Report, ".stacc", "PrintDesigner.AccountCard", null, "Card");
@@ -473,7 +473,7 @@ public static class PrnTgts
         StockEntry, StockExit, JournalVoucher, CashVoucher, ChequeForm,
         PosReceipt, PosInvoice, PosCashReport, PosPerformanceReport, PosSessionReport,
         CustomReport, BarcodeLabel,
-        MaterialCard, CustomerCard, SupplierCard, AccountCard, WarehouseCard,
+        ItemCard, CustomerCard, SupplierCard, AccountCard, WarehouseCard,
         ClassCard, ItemsGroupCard, AssetCard, EmployeeCard, CostCenterCard,
         BankCard, CurrencyCard, RepCard,
         ReceiptVoucher, PaymentVoucher,
@@ -522,7 +522,7 @@ public static class PrnTgts
     private static readonly Dictionary<string, PrnTgt> ByWindowClass =
         new Dictionary<string, PrnTgt>(StringComparer.OrdinalIgnoreCase)
         {
-            ["MatCard"] = MaterialCard, ["CstCard"] = CustomerCard,
+            ["MatCard"] = ItemCard, ["CstCard"] = CustomerCard,
             ["NewCustWin"] = CustomerCard, ["AccCard"] = AccountCard,
             ["CoaWin"] = AccountCard, ["WhsWin"] = WarehouseCard,
             ["ClsWin"] = ClassCard, ["MatGroupWin"] = ItemsGroupCard,
@@ -639,7 +639,7 @@ public static class PrnVars
 
     public static IReadOnlyList<RcptVar> Label { get; } = new[]
     {
-        V("Label", "MaterialName"), V("Label", "Barcode"),
+        V("Label", "ItemName"), V("Label", "Barcode"),
         V("Label", "Price"), V("Label", "Unit"), V("Label", "Code")
     };
 
@@ -740,7 +740,7 @@ public sealed class RcptDes
 
     public static IReadOnlyList<string> ItemFieldKeys { get; } = new[]
     {
-        "LineNo", "MaterialCode", "Description", "Unit", "Qty",
+        "LineNo", "ItemCode", "Description", "Unit", "Qty",
         "UnitPrice", "DiscountPct", "LineDiscount", "TaxRate",
         "LineSubtotal", "LineTax", "LineTotal", "WarehouseName"
     };

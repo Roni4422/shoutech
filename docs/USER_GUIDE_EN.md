@@ -55,9 +55,9 @@ Master data is reused by transactions and reports. Keep it accurate and avoid cr
 4. Check contact details, tax/registration details (only when applicable), currency, payment terms, and credit settings.
 5. Save the record and verify that it can be found using the list/search screen.
 
-### Item and material records
+### Item and item records
 
-1. Open Inventory and select the item/material card command.
+1. Open Inventory and select the item/item card command.
 2. Enter the item code and description.
 3. Select the correct unit, item group, and default warehouse where required.
 4. Enter barcode, costing, pricing, and tax information only when applicable and authorized.
@@ -146,7 +146,7 @@ barcode or search by code/name, verify quantity, unit, price, tax, customer,
 and discount, then take cash, card, credit, points, or a permitted split
 tender. Hold and recall bills within the configured limit. Session sales can
 be reviewed, reprinted, returned, or exchanged through the linked return
-document. Service and non-stock materials sell normally but never move stock.
+document. Service and non-stock items sell normally but never move stock.
 
 Use **X** for a non-closing snapshot. At shift end use **Z** with the
 denomination count; ShouTech compares counted cash with expected cash from
@@ -169,7 +169,7 @@ duplicate charges or duplicate sales.
 
 A report with no rows may mean that the filters are too restrictive; it does not necessarily mean that no transactions exist. Check the company, period, status, and date range.
 
-Search works the same way in fields and tables. Press Ctrl+K in the main window and type part of a window, report, setting, or help name in any program language; favorites and recent commands appear first, and Ctrl+D adds or removes a favorite. In any window, Ctrl+F opens the schedule search (or focuses the window search field): type part of a code, barcode, or name, optionally choose one column, keep Filter rows on to hide non-matching rows or turn it off to only find, then use Enter or F3 for the next match and Shift+Enter or Shift+F3 for the previous one. Matching cells are highlighted, and your column and filter choices are remembered for that window. The Options window has its own settings search above the section list. In designated search fields and grid cells (customer/supplier, material, account, warehouse, sales rep, cost center, currency, tax), type part of the code, barcode, or name: suggestions narrow as you type, and Enter places an exact or unique match in place with its related data. If nothing or several records match, Enter opens that field's own search window with your typed text (F9 opens it directly); choosing a record fills the field or cell. Other fields do not search.
+Search works the same way in fields and tables. Press Ctrl+K in the main window and type part of a window, report, setting, or help name in any program language; favorites and recent commands appear first, and Ctrl+D adds or removes a favorite. In any window, Ctrl+F opens the schedule search (or focuses the window search field): type part of a code, barcode, or name, optionally choose one column, keep Filter rows on to hide non-matching rows or turn it off to only find, then use Enter or F3 for the next match and Shift+Enter or Shift+F3 for the previous one. Matching cells are highlighted, and your column and filter choices are remembered for that window. The Options window has its own settings search above the section list. In designated search fields and grid cells (customer/supplier, item, account, warehouse, sales rep, cost center, currency, tax), type part of the code, barcode, or name: suggestions narrow as you type, and Enter places an exact or unique match in place with its related data. If nothing or several records match, Enter opens that field's own search window with your typed text (F9 opens it directly); choosing a record fills the field or cell. Other fields do not search.
 
 ## 11. Tax settings
 
@@ -263,7 +263,7 @@ Use Excel Tables (Ctrl+T) for structured datasets that expand with new rows. Use
 A professional report should identify its reporting period, scope, filters, currency, preparation date and data source. Separate summary indicators from detailed transactions, and make totals traceable to their underlying records.
 
 ### Financial analysis
-Compare actual results with budget and prior periods. Investigate material variances, consider seasonality, and distinguish cash flow from accounting profit. Explain assumptions and avoid presenting forecasts as actual results.
+Compare actual results with budget and prior periods. Investigate item variances, consider seasonality, and distinguish cash flow from accounting profit. Explain assumptions and avoid presenting forecasts as actual results.
 
 ### Cost accounting
 Separate direct costs from indirect costs before selecting a consistent allocation basis. Document the allocation method and apply it consistently across comparable production batches and periods.
@@ -279,7 +279,7 @@ Company data is isolated in the database selected for that company. Posted comme
 
 # Professional knowledge library
 
-This reference section expands the short daily dashboard cards into practical learning material. It is educational guidance, not a substitute for the applicable accounting standards, local tax law, a company's approved accounting policy, or professional advice. Examples use fictional amounts and generic account names. Configure account mappings, tax treatment, currencies, and approval limits for each company before using any workflow.
+This reference section expands the short daily dashboard cards into practical learning item. It is educational guidance, not a substitute for the applicable accounting standards, local tax law, a company's approved accounting policy, or professional advice. Examples use fictional amounts and generic account names. Configure account mappings, tax treatment, currencies, and approval limits for each company before using any workflow.
 
 ## 17. Accounting foundations
 
@@ -350,7 +350,7 @@ Examples of adjustments that may be required under the company's accounting poli
 - Inventory write-downs when the applicable measurement test requires them.
 - Foreign-currency remeasurement of monetary balances at the appropriate reporting date.
 
-The amount and account mapping depend on evidence, policy, materiality and the applicable reporting framework. Do not copy a prior-period adjustment without checking whether the underlying facts still apply.
+The amount and account mapping depend on evidence, policy, itemity and the applicable reporting framework. Do not copy a prior-period adjustment without checking whether the underlying facts still apply.
 
 ### 19.3 Period-end review checklist
 
@@ -413,7 +413,7 @@ Use distinct documents for receipts, issues, transfers, returns and adjustments.
 
 ### 22.3 Physical stock count
 
-Prepare a count scope and cutoff, control movements during the count, count independently where practical, record damaged and obsolete items separately, compare counted quantities with system quantities, recount material differences, and approve adjustments before posting. Retain the count sheet and reason for each adjustment.
+Prepare a count scope and cutoff, control movements during the count, count independently where practical, record damaged and obsolete items separately, compare counted quantities with system quantities, recount item differences, and approve adjustments before posting. Retain the count sheet and reason for each adjustment.
 
 ### 22.4 Costing concepts
 
@@ -431,15 +431,15 @@ The trial balance lists account balances at a point in time or over a selected p
 
 ### 23.2 Income statement
 
-The income statement explains financial performance over a period. Present revenue, cost of sales, gross profit, operating expenses and other material items with consistent classifications. Compare current results with budget and prior periods and explain significant variances.
+The income statement explains financial performance over a period. Present revenue, cost of sales, gross profit, operating expenses and other item items with consistent classifications. Compare current results with budget and prior periods and explain significant variances.
 
 ### 23.3 Statement of financial position
 
-The statement of financial position reports assets, liabilities and equity at a specific date. Review classification, current/non-current presentation, supporting schedules and reconciliation of material balances.
+The statement of financial position reports assets, liabilities and equity at a specific date. Review classification, current/non-current presentation, supporting schedules and reconciliation of item balances.
 
 ### 23.4 Cash flow statement
 
-Cash flows are generally classified as operating, investing and financing activities under IAS 7. Profit is not the same as cash generated. Explain material non-cash items and reconcile cash and cash equivalents to the relevant statement-of-financial-position balances.
+Cash flows are generally classified as operating, investing and financing activities under IAS 7. Profit is not the same as cash generated. Explain item non-cash items and reconcile cash and cash equivalents to the relevant statement-of-financial-position balances.
 
 ### 23.5 Report quality checklist
 
@@ -571,7 +571,7 @@ External references may change. Verify the current publication, jurisdiction, ef
 - Separate accounting principles from ShouTech-specific screen instructions.
 - Mark features as available, configuration-dependent, planned, or not supported; never document a planned feature as if it works today.
 - Link screen instructions to the actual command and F1 topic key. Validate those links when a window or command is renamed.
-- Keep offline help bundled with the application. Online material must be retrieved only from verified sources, cached with source and timestamp, and clearly distinguished from the offline reference.
+- Keep offline help bundled with the application. Online item must be retrieved only from verified sources, cached with source and timestamp, and clearly distinguished from the offline reference.
 - Review standards, tax and regulatory articles when official sources publish changes.
 - Do not copy proprietary third-party text or screenshots. Use any supplied topic index as a coverage checklist and write original ShouTech guidance.
 
@@ -595,7 +595,7 @@ A purchase order is a commitment. It does not increase stock or create a supplie
 
 1. Open **Orders → Request for Quotation**.
 2. Enter the request date and response deadline.
-3. Add each material or service, the required quantity, and the unit.
+3. Add each item or service, the required quantity, and the unit.
 4. You may leave the supplier fields empty when the same RFQ will be sent to several suppliers.
 5. Save the request as a draft, review the requested lines, and post it when it is ready to be issued.
 6. Print the posted RFQ and send it to the invited suppliers.
@@ -606,11 +606,11 @@ The RFQ is a sourcing request; posting it does not receive stock, create a suppl
 
 1. Open **Purchases → Purchase Orders**.
 2. Select the supplier and currency.
-3. Add material or service cards, quantities, agreed unit prices, discounts, and the delivery details.
+3. Add item or service cards, quantities, agreed unit prices, discounts, and the delivery details.
 4. Save the order as a draft and review the totals.
 5. Post the order when it is approved.
 
-Use a material card for each stock item and for each non-stock service. A service card must be configured as non-stock/service so it is expensed rather than added to inventory.
+Use a item card for each stock item and for each non-stock service. A service card must be configured as non-stock/service so it is expensed rather than added to inventory.
 
 ### 3. Receive goods
 
@@ -625,7 +625,7 @@ The application prevents receiving more than the remaining purchase-order quanti
 
 ### Accounting effect at receipt
 
-- Stock-tracked materials increase inventory at discounted purchase cost.
+- Stock-tracked items increase inventory at discounted purchase cost.
 - Non-stock/service items are accrued to the purchase expense account without creating stock movements.
 - The other side is credited to the Goods Received Not Invoiced (GRNI) control account.
 - A receipt does not create a supplier payable.
@@ -732,8 +732,8 @@ step keeps a link to the step before it so nothing is typed twice.
   customer, cash/credit/check payment choice, currency and its
   equivalence, sales representative, warehouse, tax system, cost
   center, account, statement, and goods account. Lines hold the
-  material, unit and its equivalent quantity, price, discounts, and
-  tax. Service and non-stock materials can be sold but never touch
+  item, unit and its equivalent quantity, price, discounts, and
+  tax. Service and non-stock items can be sold but never touch
   warehouse quantities.
 - A sales return refers back to the original invoice lines, brings
   stock back at the original cost basis, and reverses the matching
@@ -753,8 +753,8 @@ period. Filter first, then print or export from the report window.
 - A terminal belongs to a warehouse and a cash drawer. Opening a
   session records the starting float; only one session per terminal
   should be open at a time.
-- The sales screen is built for speed: scan or type the material,
-  quantities and prices fill from the material card and price list,
+- The sales screen is built for speed: scan or type the item,
+  quantities and prices fill from the item card and price list,
   held bills wait without blocking the queue, and payment can split
   across cash, card, and check where enabled.
 - Drawer paid-ins and paid-outs record money that enters or leaves
@@ -769,15 +769,15 @@ period. Filter first, then print or export from the report window.
 
 ## 34. Manufacturing in detail
 
-- A bill of materials lists what one unit of a finished material
+- A bill of items lists what one unit of a finished item
   consumes, including scrap allowance. Work orders plan a quantity
-  against a BOM, issue materials from a warehouse, record stage
+  against a BOM, issue items from a warehouse, record stage
   quantities as production advances, and receive finished goods.
-- Material issued by mistake returns through the material-return
+- Item issued by mistake returns through the item-return
   document, re-entering stock at the original rate and batch or
   serial identity, with its own accounting effect.
 - Finishing a work order values the received goods from the issued
-  material cost plus recorded conversion cost. Variance and cost
+  item cost plus recorded conversion cost. Variance and cost
   reports compare planned against actual consumption.
 
 ## 35. Human resources and payroll in detail
@@ -842,9 +842,9 @@ reflects the filtered rows.
   other for the same company and period.
 - Party reports: customer and supplier balances, statements,
   aging, due documents, collections, and representative movement.
-- Material reports: stock balance, movement, batch and serial
-  movement, expiry, stagnant and most-active materials, negative
-  stock, shortage list on free stock, price history, and material
+- Item reports: stock balance, movement, batch and serial
+  movement, expiry, stagnant and most-active items, negative
+  stock, shortage list on free stock, price history, and item
   statistics.
 - Reversed documents net against their originals in every report,
   so a corrected entry never double-counts.
@@ -900,24 +900,24 @@ millimetres: pick a common roll size such as 25 x 38 or 38 x 50,
 or type a custom width and height in millimetres. Use New to
 start a fresh design without overwriting the saved one, choose a
 saved design from the list to load it, and use Import design to
-bring in a design file. The designer arranges material name,
+bring in a design file. The designer arranges item name,
 price, barcode, and other fields on the label, and labels print
 across the roll columns set in the design.
 
-In Generate barcode, search and select the materials first, then
-generate for the selected materials without a barcode (or
-regenerate all selected), save the codes to the material cards,
+In Generate barcode, search and select the items first, then
+generate for the selected items without a barcode (or
+regenerate all selected), save the codes to the item cards,
 preview the labels at the default design's roll size, and print
 the number of copies you set. Generating barcodes keeps codes
 unique within the company.
 
 ### Items groups
 Items groups has two sections one above the other: group names
-above and the selected group's materials below, both tight to the
+above and the selected group's items below, both tight to the
 window edges. Choose New, type a group name such as Today offer,
-tick the different materials that belong to it (for an offer, gifts,
+tick the different items that belong to it (for an offer, gifts,
 or a similar purpose), then Save. Selecting a group above shows its
-materials below; a material may belong to more than one group.
+items below; a item may belong to more than one group.
 
 ## 40. Options, tools, and security in detail
 
@@ -965,7 +965,7 @@ materials below; a material may belong to more than one group.
 
 Use F1 inside a window for its topic. In short: company and sign-in
 windows choose where you work; cards maintain customers, suppliers,
-materials, accounts, warehouses, currencies, representatives, and
+items, accounts, warehouses, currencies, representatives, and
 cost centers; invoice, voucher, cheque, and journal windows record
 documents; order, quotation, delivery, receipt, and return windows
 run the sales and purchase paths; POS windows run the till;

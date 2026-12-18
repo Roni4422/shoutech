@@ -259,8 +259,8 @@
   "INV-6002": {
     "code": "INV-6002",
     "name": "StockValuationFailed",
-    "message": "Stock valuation failed for material '{0}'.",
-    "hint": "Check the material cost method and stock balance, then post again."
+    "message": "Stock valuation failed for item '{0}'.",
+    "hint": "Check the item cost method and stock balance, then post again."
   },
   "INV-6003": {
     "code": "INV-6003",
@@ -277,37 +277,37 @@
   "INV-6005": {
     "code": "INV-6005",
     "name": "BatchSerialRequired",
-    "message": "Batch or serial data is required to post material '{0}'.",
+    "message": "Batch or serial data is required to post item '{0}'.",
     "hint": "Capture the batch (with expiry) or the serial numbers for the line, then post again."
   },
   "INV-6006": {
     "code": "INV-6006",
     "name": "BatchStockInsufficient",
-    "message": "Batch '{0}' does not hold enough stock for material '{1}'.",
+    "message": "Batch '{0}' does not hold enough stock for item '{1}'.",
     "hint": "Choose another batch or reduce the quantity, then post again."
   },
   "INV-6007": {
     "code": "INV-6007",
     "name": "SerialUnavailable",
-    "message": "Serial '{0}' is not available in stock for material '{1}'.",
+    "message": "Serial '{0}' is not available in stock for item '{1}'.",
     "hint": "Only serials in stock at the document warehouse can be issued; check the serial status and warehouse."
   },
   "INV-6008": {
     "code": "INV-6008",
     "name": "SerialDuplicate",
-    "message": "Serial '{0}' already exists for material '{1}'.",
-    "hint": "Serial numbers are unique per material; correct the number and post again."
+    "message": "Serial '{0}' already exists for item '{1}'.",
+    "hint": "Serial numbers are unique per item; correct the number and post again."
   },
   "INV-6009": {
     "code": "INV-6009",
     "name": "BatchAllocationMismatch",
-    "message": "The batch/serial allocations do not match the movement quantity for material '{0}'.",
+    "message": "The batch/serial allocations do not match the movement quantity for item '{0}'.",
     "hint": "Allocate exactly the line quantity across batches, or exactly one serial per unit."
   },
   "INV-6010": {
     "code": "INV-6010",
     "name": "BatchExpired",
-    "message": "Batch '{0}' for material '{1}' expired on {2} and cannot be issued.",
+    "message": "Batch '{0}' for item '{1}' expired on {2} and cannot be issued.",
     "hint": "Choose a batch that has not expired, or post with the expired-batch override permission (the override is recorded)."
   },
   "LIC-8001": {
@@ -431,19 +431,19 @@
   "INV-6011": {
     "code": "INV-6011",
     "name": "QualityGateBlocked",
-    "message": "A rejected quality inspection blocks document '{1}' for material '{0}'.",
+    "message": "A rejected quality inspection blocks document '{1}' for item '{0}'.",
     "hint": "Resolve the failed inspection's alert (root cause and corrective action) or complete a new inspection before posting."
   },
   "INV-6012": {
     "code": "INV-6012",
     "name": "QualityQuarantinedSale",
-    "message": "Material '{0}' is in quarantine awaiting quality inspection and cannot be sold in Stop gate mode (document '{1}').",
+    "message": "Item '{0}' is in quarantine awaiting quality inspection and cannot be sold in Stop gate mode (document '{1}').",
     "hint": "Complete the pending quality inspection to release the stock, or switch the company QC gate mode to Warn."
   },
   "INV-6013": {
     "code": "INV-6013",
     "name": "QualityOutgoingInspectionRequired",
-    "message": "Material '{0}' requires an accepted outgoing quality inspection before document '{1}' can be delivered (Stop gate mode).",
+    "message": "Item '{0}' requires an accepted outgoing quality inspection before document '{1}' can be delivered (Stop gate mode).",
     "hint": "Create and complete an outgoing inspection for the document, or switch the company QC gate mode to Warn."
   },
   "INV-6014": {
@@ -515,13 +515,13 @@
   "MFG-1001": {
     "code": "MFG-1001",
     "name": "BomCycleDetected",
-    "message": "Bill of materials for '{0}' references itself directly or through other bills of materials; the cycle must be removed before the BOM can be used.",
-    "hint": "Open the BOM and remove the component that (transitively) produces the finished material itself."
+    "message": "Bill of items for '{0}' references itself directly or through other bills of items; the cycle must be removed before the BOM can be used.",
+    "hint": "Open the BOM and remove the component that (transitively) produces the finished item itself."
   },
   "MFG-1002": {
     "code": "MFG-1002",
     "name": "BomNotFoundOrInactive",
-    "message": "Bill of materials '{0}' was not found or is not active for this company.",
+    "message": "Bill of items '{0}' was not found or is not active for this company.",
     "hint": "Activate the BOM version in the BOM window or choose another version."
   },
   "MFG-1003": {
@@ -948,15 +948,15 @@
   },
   "SAL-7018": {
     "name": "Price below minimum",
-    "message": "The selling price is below the material's minimum price and no authorized override was supplied."
+    "message": "The selling price is below the item's minimum price and no authorized override was supplied."
   },
   "SAL-7019": {
     "name": "Margin below minimum",
-    "message": "The selling price yields a margin below the material's target margin and no authorized override was supplied."
+    "message": "The selling price yields a margin below the item's target margin and no authorized override was supplied."
   },
   "SAL-7020": {
     "name": "Discount exceeds limit",
-    "message": "The discount exceeds the material's maximum discount percentage and no authorized override was supplied."
+    "message": "The discount exceeds the item's maximum discount percentage and no authorized override was supplied."
   },
   "SAL-7021": {
     "name": "Return quantity exceeded",
@@ -1440,15 +1440,15 @@
   },
   "INV-6019": {
     "code": "INV-6019",
-    "name": "DuplicateMaterialName",
-    "message": "A material with this name already exists.",
-    "hint": "Use a different material name or open the existing material."
+    "name": "DuplicateItemName",
+    "message": "A item with this name already exists.",
+    "hint": "Use a different item name or open the existing item."
   },
   "INV-6020": {
     "code": "INV-6020",
-    "name": "ServiceMaterialNotStockable",
-    "message": "A service / non-stock material cannot move stock.",
-    "hint": "Remove the material from the stock document, or change its card to a stocked material."
+    "name": "ServiceItemNotStockable",
+    "message": "A service / non-stock item cannot move stock.",
+    "hint": "Remove the item from the stock document, or change its card to a stocked item."
   },
   "INV-6021": {
     "code": "INV-6021",
@@ -1567,7 +1567,7 @@
   "INV-6024": {
     "code": "INV-6024",
     "name": "BinStockInsufficient",
-    "message": "Bin '{0}' does not hold enough of this material.",
+    "message": "Bin '{0}' does not hold enough of this item.",
     "hint": "Check the bin balance, or pick from another bin."
   },
   "INV-6025": {
@@ -1580,7 +1580,7 @@
     "code": "INV-6026",
     "name": "PutawayRuleInvalid",
     "message": "Putaway rule is invalid: {0}",
-    "hint": "Name a material, class, or group and an active bin of the warehouse."
+    "hint": "Name a item, class, or group and an active bin of the warehouse."
   },
   "INV-6027": {
     "code": "INV-6027",
@@ -1640,12 +1640,12 @@
     "code": "INV-6030",
     "name": "BinReservationInvalid",
     "message": "Bin reservation is invalid: {0}",
-    "hint": "Name an owner, a stockable material and a positive quantity."
+    "hint": "Name an owner, a stockable item and a positive quantity."
   },
   "INV-6031": {
     "code": "INV-6031",
-    "name": "MaterialLevelsInvalid",
-    "message": "Material stock levels are invalid: {0}",
+    "name": "ItemLevelsInvalid",
+    "message": "Item stock levels are invalid: {0}",
     "hint": "Levels cannot be negative, and the maximum cannot be below the minimum, reorder point or safety stock."
   },
   "INV-6032": {
@@ -1741,7 +1741,7 @@
   "MFG-1013": {
     "code": "MFG-1013",
     "name": "BomVersionInUse",
-    "message": "Bill of materials '{0}' is referenced by manufacturing orders and cannot be deleted.",
+    "message": "Bill of items '{0}' is referenced by manufacturing orders and cannot be deleted.",
     "hint": "Deactivate this version and create a new version instead."
   },
   "HR-1019": {

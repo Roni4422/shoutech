@@ -1120,7 +1120,7 @@ public sealed class CshWin : BaseWin, IWindowMode
     }
 
     // ------------------------------------------------------------------
-    // Account entry (owner grid spec item 5, mirroring material
+    // Account entry (owner grid spec item 5, mirroring item
     // entry): committing the ACCOUNT cell resolves a typed code or
     // (partial) name immediately when unambiguous; otherwise the
     // chart of accounts opens as the search window, pre-filtered.

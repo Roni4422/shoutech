@@ -6,7 +6,7 @@ namespace ShouTech.Infrastructure;
 /// One open row of the FIFO/LIFO layer queue (stock_cost_layers,
 /// migration 053). QtyRemaining may be negative: a negative layer is the
 /// ERPNext-style deficit record created when an issue exceeds the stock
-/// on hand for a material that allows negative stock; the next receipt
+/// on hand for a item that allows negative stock; the next receipt
 /// offsets it before opening a new layer.
 /// </summary>
 public sealed class CostLayerState
@@ -19,7 +19,7 @@ public sealed class CostLayerState
 }
 
 /// <summary>
-/// The complete valuation state of one (company, warehouse, material):
+/// The complete valuation state of one (company, warehouse, item):
 /// quantity, stock value and the layer queue. The database engine loads
 /// it, <see cref="ValuationMath"/> mutates it, and the engine writes the
 /// result back — so posting and the Recalculate Costs replay run the
@@ -45,8 +45,8 @@ public sealed record IssueOutcome(
 public sealed record ReceiptOutcome(decimal CostAmount, decimal ValuationRate);
 
 /// <summary>
-/// Pure stock-valuation math for the five material cost methods
-/// (materials.cost_method): WeightedAvg, FIFO, LIFO, Standard,
+/// Pure stock-valuation math for the five item cost methods
+/// (items.cost_method): WeightedAvg, FIFO, LIFO, Standard,
 /// LastPurchase. No database access — Kern.Tests pins this logic
 /// directly, and StockValuationEngine / StockRecalculationService are
 /// thin persistence shells over it.

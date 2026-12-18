@@ -137,7 +137,7 @@ public class BaseCurrencyTests
             WarehouseId = 1,
             CurrencyCode = "USD",
             ExchangeRate = 0m, // no document rate, and no master rate exists
-            Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 } }
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 } }
         };
         InvRepo.SaveDraft(doc);
         var error = Assert.Throws<AppError>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
@@ -163,7 +163,7 @@ public class BaseCurrencyTests
             WarehouseId = 1,
             CurrencyCode = "USD",
             ExchangeRate = 0m,
-            Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 } }
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 } }
         };
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
@@ -246,7 +246,7 @@ public class BaseCurrencyTests
             WarehouseId = 1,
             CurrencyCode = currency,
             ExchangeRate = rate,
-            Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = qty, UnitPrice = price, WarehouseId = 1 } }
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = qty, UnitPrice = price, WarehouseId = 1 } }
         };
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, kind, Actor);
@@ -315,9 +315,9 @@ public class BaseCurrencyTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            ExecLocal($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            ExecLocal($"INSERT INTO items (item_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             ExecLocal($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            ExecLocal($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            ExecLocal($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
             // Canonical party for the ledger rows (migration 061 identity).
             ExecLocal($"INSERT INTO parties (id, company_id, kind, code, name_en, name_ar, is_active, is_deleted, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'C', 'CUST-1', 'Customer One', 'Customer One', 1, 0, 7);");
         }

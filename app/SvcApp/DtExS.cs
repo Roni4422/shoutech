@@ -195,12 +195,12 @@ public static class DataExportSvc
     [
         new("Company", "Company data", ["companies"], Policy: DatasetImportPolicy.PackageOnly),
         new("Accounts", "Chart of accounts", ["chart_of_accounts"]),
-        new("Products", "Product cards and directory", ["materials"]),
-        new("ProductClasses", "Product classes", ["material_classes"]),
+        new("Items", "Item cards and directory", ["items"]),
+        new("ItemClasses", "Item classes", ["item_classes"]),
         new("Brands", "Brands", ["brands"]),
-        new("ProductAttributes", "Product attributes", ["material_attributes"]),
-        new("ProductSuppliers", "Product suppliers", ["material_suppliers"]),
-        new("ProductBarcodes", "Product barcodes", ["material_extra_barcodes"]),
+        new("ItemAttributes", "Item attributes", ["item_attributes"]),
+        new("ItemSuppliers", "Item suppliers", ["item_suppliers"]),
+        new("ItemBarcodes", "Item barcodes", ["item_extra_barcodes"]),
         new("Customers", "Customer cards", ["parties"], DataExportFilter.CustomerParties),
         new("CustomerGroups", "Customer groups", ["party_groups"], DataExportFilter.CustomerGroups),
         new("Suppliers", "Supplier cards", ["parties"], DataExportFilter.SupplierParties),
@@ -221,8 +221,8 @@ public static class DataExportSvc
         new("PurchaseLines", "Purchase invoice details", ["purchase_document_lines"], DataExportFilter.PurchaseLines, DatasetImportPolicy.PackageOnly),
         new("PurchaseReturns", "Purchase returns", ["purchase_documents"], DataExportFilter.PurchaseReturnDocuments, DatasetImportPolicy.PackageOnly),
         new("PurchaseReturnLines", "Purchase return details", ["purchase_document_lines"], DataExportFilter.PurchaseReturnLines, DatasetImportPolicy.PackageOnly),
-        new("OpeningStock", "Opening stock and balances", ["material_stock_balances"], Policy: DatasetImportPolicy.EngineOwned),
-        new("StockMovements", "Inventory movements", ["material_stock_movements"], Policy: DatasetImportPolicy.PackageOnly),
+        new("OpeningStock", "Opening stock and balances", ["item_stock_balances"], Policy: DatasetImportPolicy.EngineOwned),
+        new("StockMovements", "Inventory movements", ["item_stock_movements"], Policy: DatasetImportPolicy.PackageOnly),
         new("CostLayers", "Inventory cost layers", ["stock_cost_layers"], Policy: DatasetImportPolicy.EngineOwned),
         new("ProductionOrders", "Production orders", ["mfg_orders"], Policy: DatasetImportPolicy.PackageOnly),
         new("ProductionOrderLines", "Production order details", ["mfg_order_lines"], DataExportFilter.ProductionOrderLines, DatasetImportPolicy.PackageOnly),
@@ -267,7 +267,7 @@ public static class DataExportSvc
     private static readonly HashSet<string> GuidCompanyTables =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "chart_of_accounts", "fiscal_years", "brands", "material_classes", "units_of_measure"
+            "chart_of_accounts", "fiscal_years", "brands", "item_classes", "units_of_measure"
         };
 
     /// <summary>Parent scope for line tables that carry no company_id of their own.</summary>
@@ -282,14 +282,12 @@ public static class DataExportSvc
             ["mfg_order_lines"] = new("mfg_orders", "id", "order_id")
         };
 
-    private static readonly string[] MaterialCardExportFields =
+    private static readonly string[] ItemCardExportFields =
     [
-        "material_id", "code", "name", "group_code", "item_type", "class_code",
+        "item_id", "code", "name", "group_code", "item_type", "class_code",
         "brand", "model", "color", "size_spec", "manufacturer", "origin_country", "source",
         "alt_code", "gtin", "supplier_code", "abc_class", "status", "is_stocked", "is_purchased",
-        "is_sold", "is_produced", "is_service", "notes", "unit1", "unit1_factor", "unit1_barcode",
-        "unit2", "unit2_factor", "unit2_barcode", "unit3", "unit3_factor", "unit3_barcode",
-        "unit4", "unit4_factor", "unit4_barcode", "unit5", "unit5_factor", "unit5_barcode",
+        "is_sold", "is_produced", "is_service", "notes",
         "default_unit", "purchase_unit", "sales_unit", "cost_method", "cost", "price_retail",
         "price_wholesale", "price_special", "price_min", "price_list", "price_export",
         "price_distributor", "price_online", "price_cost", "price_work",
@@ -375,7 +373,7 @@ public static class DataExportSvc
         // Product-class exports must never leak the retired Arabic/English split.
         // Migration 129 renames the canonical value to name and removes both legacy
         // columns; fail closed if an older tenant database has not applied it.
-        if (option.TableName.Equals("material_classes", StringComparison.OrdinalIgnoreCase))
+        if (option.TableName.Equals("item_classes", StringComparison.OrdinalIgnoreCase))
         {
             if (!tableColumns.Contains("name", StringComparer.OrdinalIgnoreCase) ||
                 tableColumns.Contains("class_name_ar", StringComparer.OrdinalIgnoreCase) ||
@@ -392,6 +390,7 @@ public static class DataExportSvc
         // fields as WholeNumber and makes a valid value such as 1.6 fail on
         // re-import.
         var declaredColumnTypes = await GetColumnTypeMapAsync(connection, option.TableName, ct);
+        var columnDefaults = await GetColumnDefaultMapAsync(connection, option.TableName, ct);
         var (sql, scopeParameters) = await BuildScopedExportQueryAsync(connection, option, tableColumns, companyCode, ct);
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
@@ -409,10 +408,10 @@ public static class DataExportSvc
             .Select(i => new { Index = i, Name = reader.GetName(i), Type = reader.GetFieldType(i) })
             .ToList();
         var fieldsByName = fields.ToDictionary(field => field.Name, StringComparer.OrdinalIgnoreCase);
-        if (IsMaterialsTable(option.TableName) && !fieldsByName.ContainsKey("name"))
+        if (IsItemsTable(option.TableName) && !fieldsByName.ContainsKey("name"))
             throw new InvalidOperationException(
-                "Material cards cannot be exported because the active materials table is missing its required language-neutral name column. Recreate or migrate the company database before exporting.");
-        fields = GetMaterialCardExportFieldNames(option.TableName, fieldsByName.Keys)
+                "Item cards cannot be exported because the active items table is missing its required language-neutral name column. Recreate or migrate the company database before exporting.");
+        fields = GetItemCardExportFieldNames(option.TableName, fieldsByName.Keys)
             .Select(name => fieldsByName[name])
             .ToList();
         if (fields.Count == 0)
@@ -431,8 +430,8 @@ public static class DataExportSvc
         }).ToArray();
         var rows = new List<IReadOnlyDictionary<string, object?>>();
 
-        var classCards = IsMaterialsTable(option.TableName) ? LoadClassCards() : new List<MatRepo.MaterialClassRec>();
-        var classColumnKey = IsMaterialsTable(option.TableName)
+        var classCards = IsItemsTable(option.TableName) ? LoadClassCards() : new List<MatRepo.ItemClassRec>();
+        var classColumnKey = IsItemsTable(option.TableName)
             ? Enumerable.Range(0, fields.Count)
                 .Where(i => fields[i].Name.Equals("class_code", StringComparison.OrdinalIgnoreCase))
                 .Select(i => columnKeys[i]).FirstOrDefault()
@@ -455,18 +454,49 @@ public static class DataExportSvc
         if (rows.Count == 0)
             throw new InvalidOperationException("No records were found for the selected dataset and company.");
 
-        if (IsMaterialsTable(option.TableName))
-            (columns, rows) = ExpandMaterialUnitColumns(columns, rows);
+        if (IsItemsTable(option.TableName))
+            (columns, rows) = ExpandItemUnitColumns(columns, rows);
 
         // Owner 2026-12-18: do not export columns empty for every
-        // row; identity/key columns always stay for round-trip.
+        // row, nor columns that are entirely zero/default where
+        // omitting them is safe (the column default is zero/empty,
+        // so import restores the same value); identity/key columns
+        // always stay for round-trip. Import maps by header name,
+        // so any subset/order of headers is accepted.
+        bool IsDefaultValue(RptCol c, object? v)
+        {
+            if (v is null || v is string { Length: 0 } ||
+                v is string text && string.IsNullOrWhiteSpace(text))
+                return true;
+            var isZero = v switch
+            {
+                bool b => !b,
+                decimal d => d == 0m,
+                double d => d == 0d,
+                float f => f == 0f,
+                long l => l == 0,
+                int i => i == 0,
+                short sh => sh == 0,
+                byte by => by == 0,
+                _ => false
+            };
+            if (!isZero)
+                return false;
+            // Zero is omittable only when the schema default is
+            // zero/empty (or the field is a dynamic unit field,
+            // whose absence means "not set"). A zero in a column
+            // defaulting to 1 (e.g. is_stocked) must travel.
+            if (IsDynamicUnitField(c.HeaderTextKey))
+                return true;
+            return columnDefaults.TryGetValue(c.HeaderTextKey, out var dflt) &&
+                   (dflt is null || dflt.Trim() is "0" or "0.0" or "false" or "FALSE" or "''");
+        }
         var keep = columns.Where(c =>
             c.HeaderTextKey.EndsWith("_id", StringComparison.OrdinalIgnoreCase)
             || c.HeaderTextKey.Equals("code", StringComparison.OrdinalIgnoreCase)
             || c.HeaderTextKey.Equals("name", StringComparison.OrdinalIgnoreCase)
-            || rows.Any(r => r.TryGetValue(c.Key, out var v)
-                && v is not null
-                && !(v is string s && string.IsNullOrWhiteSpace(s)))).ToArray();
+            || rows.Any(r => !IsDefaultValue(c,
+                r.TryGetValue(c.Key, out var v) ? v : null))).ToArray();
         if (keep.Length > 0 && keep.Length < columns.Length)
         {
             columns = keep;
@@ -510,18 +540,26 @@ public static class DataExportSvc
             RegexOptions.IgnoreCase);
 
     private static (RptCol[] Columns, List<IReadOnlyDictionary<string, object?>> Rows)
-        ExpandMaterialUnitColumns(
+        ExpandItemUnitColumns(
             RptCol[] columns,
             List<IReadOnlyDictionary<string, object?>> rows)
     {
-        var jsonColumn = columns.FirstOrDefault(c =>
-            c.HeaderTextKey.Equals("units_json", StringComparison.OrdinalIgnoreCase));
+        // Units are UNLIMITED: the sheet carries unit1..unitN where
+        // N is the largest unit count among the exported items —
+        // never a fixed five. Source is units_json; cards saved
+        // before it fall back to the legacy unit1-5 columns, which
+        // are then dropped from the sheet like units_json itself.
+        var byField = columns.ToDictionary(
+            c => c.HeaderTextKey, c => c.Key, StringComparer.OrdinalIgnoreCase);
+        object? Cell(IReadOnlyDictionary<string, object?> row, string field)
+            => byField.TryGetValue(field, out var key) &&
+               row.TryGetValue(key, out var value) ? value : null;
+
         var parsed = rows.Select(row =>
         {
             var units = new List<Dictionary<string, object?>>();
-            if (jsonColumn is not null &&
-                row.TryGetValue(jsonColumn.Key, out var raw) &&
-                raw is string json && !string.IsNullOrWhiteSpace(json))
+            if (Cell(row, "units_json") is string json &&
+                !string.IsNullOrWhiteSpace(json))
             {
                 try
                 {
@@ -537,53 +575,57 @@ public static class DataExportSvc
                                     JsonValueKind.Number => prop.Value.TryGetDecimal(out var d) ? d : null,
                                     _ => null
                                 };
-                            units.Add(unit);
+                            if (!string.IsNullOrWhiteSpace(
+                                    Convert.ToString(unit.GetValueOrDefault("UnitName"),
+                                        CultureInfo.InvariantCulture)))
+                                units.Add(unit);
                         }
                 }
                 catch (JsonException)
                 {
-                    // Malformed units_json: legacy unit1-5 columns
-                    // already in the row remain the export.
+                    // Malformed units_json: legacy columns below.
                 }
             }
+            if (units.Count == 0)
+                for (var n = 1; n <= 5; n++)
+                {
+                    var name = Convert.ToString(Cell(row, $"unit{n}"),
+                        CultureInfo.InvariantCulture)?.Trim();
+                    if (string.IsNullOrWhiteSpace(name))
+                        continue;
+                    units.Add(new Dictionary<string, object?>
+                    {
+                        ["UnitName"] = name,
+                        ["Factor"] = Cell(row, $"unit{n}_factor"),
+                        ["Barcode"] = Cell(row, $"unit{n}_barcode"),
+                        ["Usage"] = Cell(row, $"unit{n}_usage")
+                    });
+                }
             return units;
         }).ToList();
         var maxUnits = parsed.Count == 0 ? 0 : parsed.Max(u => u.Count);
 
-        var dynamicFields = new List<(string Field, RptColType Type, Func<Dictionary<string, object?>, object?> Value)>();
+        var dynamicFields = new List<(string Field, RptColType Type, string JsonKey)>();
         for (var n = 1; n <= maxUnits; n++)
         {
-            var index = n - 1;
-            if (n > 5)
-            {
-                dynamicFields.Add(($"unit{n}", RptColType.Text,
-                    u => u.GetValueOrDefault("UnitName")));
-                dynamicFields.Add(($"unit{n}_factor", RptColType.FractionalNumber,
-                    u => u.GetValueOrDefault("Factor")));
-                dynamicFields.Add(($"unit{n}_barcode", RptColType.Text,
-                    u => u.GetValueOrDefault("Barcode")));
-            }
-            dynamicFields.Add(($"unit{n}_usage", RptColType.Text,
-                u => u.GetValueOrDefault("Usage")));
-            if (n > 1)
-            {
-                dynamicFields.Add(($"unit{n}_price_sale", RptColType.Money,
-                    u => u.GetValueOrDefault("PriceSale")));
-                dynamicFields.Add(($"unit{n}_price_wholesale", RptColType.Money,
-                    u => u.GetValueOrDefault("PriceWholesale")));
-                dynamicFields.Add(($"unit{n}_price_retail", RptColType.Money,
-                    u => u.GetValueOrDefault("PriceRetail")));
-            }
-            _ = index;
+            dynamicFields.Add(($"unit{n}", RptColType.Text, "UnitName"));
+            dynamicFields.Add(($"unit{n}_factor", RptColType.FractionalNumber, "Factor"));
+            dynamicFields.Add(($"unit{n}_barcode", RptColType.Text, "Barcode"));
+            dynamicFields.Add(($"unit{n}_usage", RptColType.Text, "Usage"));
+            dynamicFields.Add(($"unit{n}_price_sale", RptColType.Money, "PriceSale"));
+            dynamicFields.Add(($"unit{n}_price_wholesale", RptColType.Money, "PriceWholesale"));
+            dynamicFields.Add(($"unit{n}_price_retail", RptColType.Money, "PriceRetail"));
         }
 
         var kept = columns
-            .Where(c => !c.HeaderTextKey.Equals("units_json", StringComparison.OrdinalIgnoreCase))
+            .Where(c => !c.HeaderTextKey.Equals("units_json", StringComparison.OrdinalIgnoreCase) &&
+                        !Regex.IsMatch(c.HeaderTextKey,
+                            @"^unit[1-5](_factor|_barcode|_usage)?$",
+                            RegexOptions.IgnoreCase))
             .ToList();
-        var insertAt = kept.FindLastIndex(c =>
-            Regex.IsMatch(c.HeaderTextKey, @"^unit[1-5](_factor|_barcode)?$",
-                RegexOptions.IgnoreCase)) + 1;
-        if (insertAt <= 0) insertAt = kept.Count;
+        var insertAt = kept.FindIndex(c =>
+            c.HeaderTextKey.Equals("default_unit", StringComparison.OrdinalIgnoreCase));
+        if (insertAt < 0) insertAt = kept.Count;
         var newColumns = new List<RptCol>(kept);
         var dynamicKeys = new List<string>();
         for (var i = 0; i < dynamicFields.Count; i++)
@@ -603,42 +645,44 @@ public static class DataExportSvc
             var copy = new Dictionary<string, object?>(StringComparer.Ordinal);
             foreach (var column in kept)
                 copy[column.Key] = row.TryGetValue(column.Key, out var v) ? v : null;
-            // Dynamic values are positional per unit index.
-            var unitIndex = 0;
-            var fieldIndex = 0;
-            for (var n = 1; n <= maxUnits; n++)
+            for (var i = 0; i < dynamicFields.Count; i++)
             {
-                var unit = unitIndex < parsed[rowIndex].Count
-                    ? parsed[rowIndex][unitIndex]
-                    : new Dictionary<string, object?>();
-                var count = (n > 5 ? 3 : 0) + 1 + (n > 1 ? 3 : 0);
-                for (var k = 0; k < count; k++, fieldIndex++)
-                    copy[dynamicKeys[fieldIndex]] = dynamicFields[fieldIndex].Value(unit);
-                unitIndex++;
+                var unitIndex = i / 7;
+                copy[dynamicKeys[i]] = unitIndex < parsed[rowIndex].Count
+                    ? parsed[rowIndex][unitIndex].GetValueOrDefault(dynamicFields[i].JsonKey)
+                    : null;
             }
             return (IReadOnlyDictionary<string, object?>)copy;
         }).ToList();
         return (newColumns.ToArray(), newRows);
     }
 
-    internal static IReadOnlyList<string> GetMaterialCardExportFieldNames(
+    internal static IReadOnlyList<string> GetItemCardExportFieldNames(
         string tableName,
         IEnumerable<string> availableFieldNames)
     {
         ArgumentNullException.ThrowIfNull(availableFieldNames);
-        if (!tableName.Equals("materials", StringComparison.OrdinalIgnoreCase))
+        if (!tableName.Equals("items", StringComparison.OrdinalIgnoreCase))
             return availableFieldNames.ToArray();
 
         var available = new HashSet<string>(availableFieldNames, StringComparer.OrdinalIgnoreCase);
-        var fields = MaterialCardExportFields
+        var fields = ItemCardExportFields
             .Where(available.Contains)
             .ToList();
         // Units are UNLIMITED (owner 2026-12-18: 20+ units on one
-        // material; the exported file capped at unit5 was a grave
+        // item; the exported file capped at unit5 was a grave
         // error). units_json is read only to expand dynamic
         // unit6..unitN columns; it is never exported raw.
         if (available.Contains("units_json"))
             fields.Add("units_json");
+        // Legacy unit1-5 columns are read ONLY as a fallback source
+        // for cards saved before units_json; ExpandItemUnitColumns
+        // drops them and emits dynamic unit1..unitN (N = max units
+        // among exported items, never a fixed five).
+        for (var n = 1; n <= 5; n++)
+            foreach (var suffix in new[] { "", "_factor", "_barcode", "_usage" })
+                if (available.Contains($"unit{n}{suffix}"))
+                    fields.Add($"unit{n}{suffix}");
         return fields;
     }
 
@@ -687,10 +731,29 @@ public static class DataExportSvc
             false);
     }
 
+    // Legacy dataset keys from exports made before the
+    // material/product -> item rename; the signed identity in
+    // such a file still imports into the renamed dataset.
+    private static string NormalizeLegacyDatasetKey(string key) => key switch
+    {
+        "Products" => "Items",
+        "ProductClasses" => "ItemClasses",
+        "ProductAttributes" => "ItemAttributes",
+        "ProductSuppliers" => "ItemSuppliers",
+        "ProductBarcodes" => "ItemBarcodes",
+        _ => key
+    };
+
+    private static string NormalizeLegacyField(string field)
+        => field.StartsWith("material_", StringComparison.OrdinalIgnoreCase)
+            ? "item_" + field["material_".Length..]
+            : field;
+
     private static async Task<DataExportOption?> ResolveOptionByKeyAsync(string key, CancellationToken ct)
     {
         var options = await GetAvailableOptionsAsync(ct);
-        return options.FirstOrDefault(option => string.Equals(option.Key, key, StringComparison.Ordinal));
+        var normalized = NormalizeLegacyDatasetKey(key);
+        return options.FirstOrDefault(option => string.Equals(option.Key, normalized, StringComparison.Ordinal));
     }
 
     public static async Task<ExcelImportResult> ImportExcelAsync(
@@ -945,6 +1008,14 @@ public static class DataExportSvc
         if (replaceMode && policy != DatasetImportPolicy.Master)
             throw new InvalidOperationException("Replace mode is only available for master-data datasets.");
 
+        // Exports made before the material -> item rename carry
+        // material_* field names in the signed identity; map them
+        // onto the renamed schema so those files still import.
+        identity = identity with
+        {
+            Fields = identity.Fields.Select(NormalizeLegacyField).ToArray()
+        };
+
         if (identity.Headers.Length == 0 ||
             identity.Headers.Length != identity.Fields.Length ||
             identity.Headers.Length != identity.Types.Length ||
@@ -969,7 +1040,7 @@ public static class DataExportSvc
         for (var i = 0; i < identity.Headers.Length; i++)
         {
             if ((!columns.Contains(identity.Fields[i], StringComparer.OrdinalIgnoreCase) &&
-                 !(IsMaterialsTable(option.TableName) && IsDynamicUnitField(identity.Fields[i]))) ||
+                 !(IsItemsTable(option.TableName) && IsDynamicUnitField(identity.Fields[i]))) ||
                 !fieldNames.Add(identity.Fields[i]))
                 throw new InvalidDataException("The workbook fields do not match the selected dataset.");
         }
@@ -979,8 +1050,8 @@ public static class DataExportSvc
             throw new InvalidDataException("The workbook does not contain the complete primary key required for a safe import.");
 
         var notNullColumns = await GetNotNullColumnNamesAsync(connection, option.TableName, ct);
-        var isMaterialsImport = IsMaterialsTable(option.TableName);
-        var importClassCards = isMaterialsImport ? LoadClassCards() : new List<MatRepo.MaterialClassRec>();
+        var isItemsImport = IsItemsTable(option.TableName);
+        var importClassCards = isItemsImport ? LoadClassCards() : new List<MatRepo.ItemClassRec>();
         var companyId = await FindCompanyIdAsync(connection, companyCode, ct);
         var companyColumn = columns.FirstOrDefault(x =>
             x.Equals("company_id", StringComparison.OrdinalIgnoreCase) ||
@@ -1067,8 +1138,8 @@ public static class DataExportSvc
                             : parsed;
                 }
 
-                // Material cards use one user-entered name in materials.name.
-                if (option.TableName.Equals("materials", StringComparison.OrdinalIgnoreCase))
+                // Item cards use one user-entered name in items.name.
+                if (option.TableName.Equals("items", StringComparison.OrdinalIgnoreCase))
                 {
                     if (!values.TryGetValue("name", out var canonicalName) ||
                         string.IsNullOrWhiteSpace(Convert.ToString(canonicalName, CultureInfo.InvariantCulture)))
@@ -1076,15 +1147,15 @@ public static class DataExportSvc
                 }
 
                 // Product cards: the sheet shows the class NAME; store the card code.
-                if (isMaterialsImport && values.TryGetValue("class_code", out var classCell) && classCell is string classText)
+                if (isItemsImport && values.TryGetValue("class_code", out var classCell) && classCell is string classText)
                     values["class_code"] = ClassNameToCode(classText, importClassCards)!;
 
                 // Unlimited units: rebuild units_json from the
                 // dynamic unit{n} columns (any n), mirror the first
                 // five into the legacy columns, and drop the
                 // dynamic-only fields before the upsert.
-                if (isMaterialsImport)
-                    ApplyImportedMaterialUnits(values);
+                if (isItemsImport)
+                    ApplyImportedItemUnits(values);
 
                 // Blank cell + NOT NULL column: omit it (DEFAULT applies on insert,
                 // existing value kept on update) instead of writing NULL.
@@ -1134,7 +1205,7 @@ public static class DataExportSvc
             if (replaceMode)
             {
                 // Database rows for this company that are absent from the file are removed.
-                // Product/material tables prefer soft-delete (is_deleted) when the column exists.
+                // Product/item tables prefer soft-delete (is_deleted) when the column exists.
                 deleted = await DeleteRowsNotInImportAsync(
                     connection, transaction, option.TableName, keyColumns,
                     companyColumn, companyScopeValue, importedKeys, ct);
@@ -1154,7 +1225,7 @@ public static class DataExportSvc
         }
     }
 
-    internal static void ApplyImportedMaterialUnits(
+    internal static void ApplyImportedItemUnits(
         Dictionary<string, object?> values)
     {
         var unitFields = values.Keys
@@ -1771,18 +1842,18 @@ public static class DataExportSvc
         static string Compact(string value)
             => new string(value.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
 
-        // Material-card exports intentionally use business-facing labels
+        // Item-card exports intentionally use business-facing labels
         // ("Internal ID", "Item No") instead of the physical database names.
         // The encrypted workbook marker normally preserves this mapping, but
         // Excel editors and third-party spreadsheet tools may remove that
         // hidden marker when a user edits/saves the workbook. Keep a stable
         // fallback mapping so the exported workbook remains editable/importable.
-        if (tableName.Equals("materials", StringComparison.OrdinalIgnoreCase))
+        if (tableName.Equals("items", StringComparison.OrdinalIgnoreCase))
         {
             var alias = Compact(header);
             var target = alias switch
             {
-                "internalid" or "materialid" or "id" => "material_id",
+                "internalid" or "itemid" or "materialid" or "id" => "item_id",
                 "itemno" or "itemnumber" or "itemcode" or "itemnumbercode" => "code",
                 // Export header is "Class" (الصنف); the column is class_code.
                 "class" => "class_code",
@@ -1797,7 +1868,7 @@ public static class DataExportSvc
             }
         }
 
-        if (tableName.Equals("materials", StringComparison.OrdinalIgnoreCase))
+        if (tableName.Equals("items", StringComparison.OrdinalIgnoreCase))
         {
             var compact = Compact(header);
             var unitMatch = Regex.Match(compact,
@@ -1874,6 +1945,41 @@ public static class DataExportSvc
                 map[column] = RptColType.Boolean.ToString();
         }
 
+        return map;
+    }
+
+    /// <summary>Declared column defaults (null = no default / nullable
+    /// empty). Export uses it to omit all-zero columns only where the
+    /// default restores the same value on import.</summary>
+    private static async Task<Dictionary<string, string?>> GetColumnDefaultMapAsync(
+        DbConnection connection,
+        string table,
+        CancellationToken ct)
+    {
+        var map = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        await using var command = connection.CreateCommand();
+        if (DatabaseRuntime.IsSqlite())
+        {
+            command.CommandText = $"PRAGMA table_info({QuoteIdentifier(table)})";
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                map[reader.GetString(1)] = reader.IsDBNull(4) ? null : reader.GetString(4);
+        }
+        else
+        {
+            command.CommandText = """
+                SELECT column_name, column_default
+                FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = @table
+                """;
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = "@table";
+            parameter.Value = table;
+            command.Parameters.Add(parameter);
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                map[reader.GetString(0)] = reader.IsDBNull(1) ? null : reader.GetString(1);
+        }
         return map;
     }
 
@@ -1973,20 +2079,20 @@ public static class DataExportSvc
         return result;
     }
 
-    private static bool IsMaterialsTable(string table)
-        => table.Equals("materials", StringComparison.OrdinalIgnoreCase);
+    private static bool IsItemsTable(string table)
+        => table.Equals("items", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Class cards (material_groups) of the active company: code -> display name.
-    /// materials.class_code stores the CARD CODE; spreadsheets show the NAME.
+    /// Class cards (item_groups) of the active company: code -> display name.
+    /// items.class_code stores the CARD CODE; spreadsheets show the NAME.
     /// </summary>
-    // materials.class_code stores material_classes.class_id, not a
-    // material_groups code. Resolve the actual class card so Excel displays
+    // items.class_code stores item_classes.class_id, not a
+    // item_groups code. Resolve the actual class card so Excel displays
     // its name while retaining the stable class ID in the hidden dataset
     // identity for safe round-trip imports.
-    private static List<MatRepo.MaterialClassRec> LoadClassCards()
+    private static List<MatRepo.ItemClassRec> LoadClassCards()
     {
-        try { return MatRepo.LoadMaterialClasses() ?? new(); }
+        try { return MatRepo.LoadItemClasses() ?? new(); }
         catch (Exception ex)
         {
             LogWarn($"Product classes could not be loaded for the workbook: {ex.Message}");
@@ -1994,13 +2100,13 @@ public static class DataExportSvc
         }
     }
 
-    private static string ClassDisplayName(MatRepo.MaterialClassRec card)
+    private static string ClassDisplayName(MatRepo.ItemClassRec card)
     {
         return string.IsNullOrWhiteSpace(card.Name) ? card.Code : card.Name.Trim();
     }
 
     /// <summary>Export: class ID or code -> class display name.</summary>
-    private static string? ClassCodeToName(string? value, IReadOnlyList<MatRepo.MaterialClassRec> cards)
+    private static string? ClassCodeToName(string? value, IReadOnlyList<MatRepo.ItemClassRec> cards)
     {
         if (string.IsNullOrWhiteSpace(value)) return value;
         var key = value.Trim();
@@ -2012,9 +2118,9 @@ public static class DataExportSvc
 
     /// <summary>
     /// Import: a class name, code or ID from Excel -> class_id stored
-    /// in materials.class_code. Ambiguous or unknown names remain unchanged.
+    /// in items.class_code. Ambiguous or unknown names remain unchanged.
     /// </summary>
-    private static string? ClassNameToCode(string? value, IReadOnlyList<MatRepo.MaterialClassRec> cards)
+    private static string? ClassNameToCode(string? value, IReadOnlyList<MatRepo.ItemClassRec> cards)
     {
         if (string.IsNullOrWhiteSpace(value)) return value;
         var text = value.Trim();
@@ -2136,7 +2242,7 @@ public static class DataExportSvc
         // Step 10: the company-key shape is decided by GuidCompanyTables
         // (the FK-declaring tables store the internal Guid; every other
         // catalog table stores the company CODE). The previous list put
-        // chart_of_accounts / brands / material_classes /
+        // chart_of_accounts / brands / item_classes /
         // units_of_measure in the CODE family, so an Accounts import
         // wrote a company code into a Guid-keyed FK column.
         return !GuidCompanyTables.Contains(tableName);

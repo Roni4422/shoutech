@@ -5,7 +5,7 @@ namespace ShouTech.Infrastructure;
 
 /// <summary>
 /// THE unit-equivalent resolution for the infrastructure layer (Fix Phase
-/// Step 11). Stock is kept in the material's FIRST (base) unit; a quantity
+/// Step 11). Stock is kept in the item's FIRST (base) unit; a quantity
 /// expressed in another unit moves qty × equivalent(chosen unit), and a
 /// unit price quoted per chosen unit is restated per base unit so
 /// qty × cost keeps the line's value (owner definition, 2026-11-17 —
@@ -18,7 +18,7 @@ namespace ShouTech.Infrastructure;
 /// copies now delegate here, and MfgOrderRepository consumes it directly —
 /// there is exactly ONE async implementation of the rule in this layer.
 ///
-/// Rules: the equivalence comes from the unit rows saved on the material
+/// Rules: the equivalence comes from the unit rows saved on the item
 /// card (units_json carries the complete list; the unit1..unit5 column
 /// pairs are the fallback for legacy rows). No unit chosen, the base unit
 /// itself, an unknown or free-typed unit, or a stored equivalent of 0 or
@@ -27,16 +27,16 @@ namespace ShouTech.Infrastructure;
 public static class UnitEquivalents
 {
     /// <summary>
-    /// Resolves the equivalence of a chosen unit relative to the material's
-    /// first (base) unit. <paramref name="companyId"/> scopes the material
-    /// lookup when the caller keys materials by company (MfgOrderRepository
+    /// Resolves the equivalence of a chosen unit relative to the item's
+    /// first (base) unit. <paramref name="companyId"/> scopes the item
+    /// lookup when the caller keys items by company (MfgOrderRepository
     /// does); pass null when the connection is already scoped to one
-    /// company's database and the lookup keys on material_id alone (the
+    /// company's database and the lookup keys on item_id alone (the
     /// delivery-note / order-chain convention).
     /// </summary>
     public static async Task<decimal> ResolveAsync(
         DbConnection connection, DbTransaction? transaction, string? companyId,
-        long materialId, string? unitName, CancellationToken cancellationToken)
+        long itemId, string? unitName, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(unitName)) return 1m;
         var wanted = unitName.Trim();
@@ -46,19 +46,19 @@ public static class UnitEquivalents
             ? """
               SELECT unit1, unit1_factor, unit2, unit2_factor, unit3, unit3_factor,
                      unit4, unit4_factor, unit5, unit5_factor, units_json
-              FROM materials
-              WHERE material_id = @material
+              FROM items
+              WHERE item_id = @item
               """
             : """
               SELECT unit1, unit1_factor, unit2, unit2_factor, unit3, unit3_factor,
                      unit4, unit4_factor, unit5, unit5_factor, units_json
-              FROM materials
-              WHERE company_id = @company AND material_id = @material
+              FROM items
+              WHERE company_id = @company AND item_id = @item
               """;
         await using (var command = CreateCommand(connection, transaction, sql))
         {
             if (companyId is not null) Add(command, "@company", companyId.Trim());
-            Add(command, "@material", materialId);
+            Add(command, "@item", itemId);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) return 1m;
 
@@ -144,7 +144,7 @@ public static class UnitEquivalents
         command.Parameters.Add(parameter);
     }
 
-    /// <summary>One unit row as serialized into materials.units_json by the material card.</summary>
+    /// <summary>One unit row as serialized into items.units_json by the item card.</summary>
     private sealed class UnitFactorRow
     {
         public string? UnitName { get; set; }

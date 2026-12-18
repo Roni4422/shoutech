@@ -1,7 +1,7 @@
 # MatCard Fixes — Navigator, Group/Class Sources, Status Bar, Unit Autocomplete, Equivalent
 
 Branch: `fix/matcard-navigator-groups` (from main @ `3dbfb3f`). Eight defects
-reported by the owner from a live Windows run of the Material Card (MatCard),
+reported by the owner from a live Windows run of the Item Card (MatCard),
 fixed on this branch. Not pushed / not merged — owner approval pending.
 
 Files touched:
@@ -9,12 +9,12 @@ Files touched:
 - `cod/app/src/Views/MatCard.xaml` / `MatCard.xaml.cs` — defects 1, 2, 3, 4, 5 (labels)
 - `cod/app/src/Services/Inventory.cs` — `MatRepo.LoadUnitNameSuggestions()` (defect 4)
 - `cod/app/src/Services/StkPost.cs` — unit-equivalent conversion in document posting (defect 5)
-- `src/ShouTech.Infrastructure/CommercialDocumentRepository.cs` — same conversion for delivery notes (defect 5); service-material skip (defect 7)
-- `src/ShouTech.Infrastructure/MfgOrderRepository.cs` — service-material skip in manufacturing post/cancel (defect 7 expansion)
+- `src/ShouTech.Infrastructure/CommercialDocumentRepository.cs` — same conversion for delivery notes (defect 5); service-item skip (defect 7)
+- `src/ShouTech.Infrastructure/MfgOrderRepository.cs` — service-item skip in manufacturing post/cancel (defect 7 expansion)
 - `cod/app/src/Resources/Lang/{En,Ar,Fr,Tr}.json` — new key + renamed labels
 - `tests/Kern.Tests/UnitEquivalentPostingTests.cs` (new), `tests/Kern.Tests/SalesChainPostingTests.cs` — defect 5 facts
-- `tests/Kern.Tests/MaterialCardRoundTripTests.cs` (new) — defect 6 round-trip + isolation facts
-- `tests/Kern.Tests/ServiceMaterialPostingTests.cs` (new) — defect 7 service-material facts
+- `tests/Kern.Tests/ItemCardRoundTripTests.cs` (new) — defect 6 round-trip + isolation facts
+- `tests/Kern.Tests/ServiceItemPostingTests.cs` (new) — defect 7 service-item facts
 
 No migration was added.
 
@@ -52,27 +52,27 @@ number (`TxtItemNo`) sat in the header form next to the Inactive checkbox.
 
 | Concept | Window | Storage | Key columns |
 |---|---|---|---|
-| الأصناف (classes) | ClsWin — "Class Card" (بطاقة صنف) | `material_groups` via `MatRepo.LoadGroups()` / `MatRepo.SaveGroup()` (`Services/Inventory.cs`) | `group_code`, `group_name`, `group_name_en`, `parent_code` (tree) |
-| مجموعات المواد (items groups) | MatGroupWin (مجموعات المواد) | **the same** `material_groups` via `MatRepo.LoadGroups()`; membership in `material_group_items` (migration 018) via `MatGroupRepo` | same rows; membership keyed by `group_code` |
-| (orphaned) product classes | — no window — | `material_classes` (sqlite mig 014 / pg mig 017), repo `MaterialClassRepo` | `class_id`, `class_code`, names |
+| الأصناف (classes) | ClsWin — "Class Card" (بطاقة صنف) | `item_groups` via `MatRepo.LoadGroups()` / `MatRepo.SaveGroup()` (`Services/Inventory.cs`) | `group_code`, `group_name`, `group_name_en`, `parent_code` (tree) |
+| مجموعات المواد (items groups) | MatGroupWin (مجموعات المواد) | **the same** `item_groups` via `MatRepo.LoadGroups()`; membership in `item_group_items` (migration 018) via `MatGroupRepo` | same rows; membership keyed by `group_code` |
+| (orphaned) product classes | — no window — | `item_classes` (sqlite mig 014 / pg mig 017), repo `ItemClassRepo` | `class_id`, `class_code`, names |
 
 Findings, with references:
 
-- **ClsWin is the sole creator of `material_groups` rows** (`SaveGroup` is
+- **ClsWin is the sole creator of `item_groups` rows** (`SaveGroup` is
   called only from ClsWin); it presents them as a tree built from
   `parent_code` (ClsWin `LoadCards`/`BuildTree`). MatGroupWin reads the
-  same full list flat and manages which materials belong to each group
-  (`material_group_items`, backfilled from `materials.group_code` by
+  same full list flat and manages which items belong to each group
+  (`item_group_items`, backfilled from `items.group_code` by
   migration 018). Its "Manage group cards" button opens ClsWin.
-- **`material_classes` is orphaned**: `MaterialClassRepo` has zero
+- **`item_classes` is orphaned**: `ItemClassRepo` has zero
   callers; no window populates the table; the only other references are a
   DataExportSvc dataset and the recycle bin. MatCard's old Class source
-  (`MatRepo.LoadMaterialClasses()`) therefore listed a table nothing
+  (`MatRepo.LoadItemClasses()`) therefore listed a table nothing
   maintains — in practice an empty combo.
 - **No discriminator exists** between "classes" and "groups" in
-  storage: both windows read every non-deleted `material_groups` row.
+  storage: both windows read every non-deleted `item_groups` row.
   The `is_sales_class` flag on the table is never set by any UI (dead).
-  Membership (`material_group_items`) distinguishes *member materials*,
+  Membership (`item_group_items`) distinguishes *member items*,
   not kinds of groups.
 
 ### Resolution (minimal honest separation — no migration)
@@ -82,28 +82,28 @@ Findings, with references:
   ClsWin's tree order (new `OrderCardsAsTree` helper: roots first, each
   followed by its children depth-first), option key = `group_code`,
   display language-aware "code - name". Selection still persists to
-  **`materials.class_code`** via the existing `Collect()`/`SetClass()`
+  **`items.class_code`** via the existing `Collect()`/`SetClass()`
   paths, and the pre-existing stored-value fallback is preserved: a stored
-  value missing from the list (e.g. a legacy `material_classes` id) is
+  value missing from the list (e.g. a legacy `item_classes` id) is
   added as a single fallback option so it displays and re-saves instead of
   being silently cleared.
 - **المجموعة (`CmbGroup`)** keeps listing MatGroupWin's operational
-  groups: `MatRepo.LoadGroups()` → persists to **`materials.group_code`**
+  groups: `MatRepo.LoadGroups()` → persists to **`items.group_code`**
   (unchanged). The wholesale `"[Auto]"` fallback (every distinct
-  `materials.group_code` presented as a competing source) is **removed**;
+  `items.group_code` presented as a competing source) is **removed**;
   `InitGroups(preferredValue)` now mirrors `InitClasses`: a stored
   value missing from the list survives only as a single fallback entry.
-- `MatRepo.LoadMaterialClasses()` remains in place (now unused by
+- `MatRepo.LoadItemClasses()` remains in place (now unused by
   MatCard) for the export/recycle-bin surface that still references the
   table.
 
 **Ambiguity the owner should know:** because ClsWin and MatGroupWin share
 one table with no discriminator, the two combos now draw on the same card
 store — they differ in *role and persistence column* (classification →
-`materials.class_code`; operational group → `materials.group_code`), which
+`items.class_code`; operational group → `items.group_code`), which
 is the separation the current data model supports. A true store-level
-separation (adopting the orphaned `material_classes` for الصنف, or a
-card-kind discriminator column on `material_groups`) requires a migration
+separation (adopting the orphaned `item_classes` for الصنف, or a
+card-kind discriminator column on `item_groups`) requires a migration
 and a data decision — deliberately **not** done here, per the task gate.
 
 ## Defect 3 — UserInfo type name in MatCard's status bar
@@ -124,7 +124,7 @@ it reads a string property and works, so it was left as is.
 **Was:** the الوحدة column of `DgUnits` was a plain text cell; no
 type-to-search pattern existed anywhere in the app (searched: no
 `DataGridComboBoxColumn`/`DataGridTemplateColumn` anywhere; InvoiceWin's
-material "find" only focuses a cell).
+item "find" only focuses a cell).
 
 **Now:**
 
@@ -139,7 +139,7 @@ material "find" only focuses a cell).
 - Suggestions come from the new `MatRepo.LoadUnitNameSuggestions()`:
   `units_of_measure.uom_code` for the current company (active, not
   deleted; provider-aware boolean literals) **merged with** the distinct
-  unit names already saved on materials' `unit1..unit5` rows — the master
+  unit names already saved on items' `unit1..unit5` rows — the master
   can be empty in a fresh company (nothing else populates it), so the
   merge guarantees suggestions exist whenever units exist anywhere. Each
   source reports failures separately via
@@ -206,7 +206,7 @@ by that first suggestion on Enter.
 ### Rename
 
 The units-grid column is the unit's **equivalent relative to the
-material's first (base) unit** (owner's definition: first unit = 1 kg →
+item's first (base) unit** (owner's definition: first unit = 1 kg →
 equivalent 1; second unit = 250 g → equivalent 0.25; base quantity =
 quantity × equivalent). Only the MatCard units labels changed — the Lang
 *keys* (`MatCard.Factor`, `MatCard.GridFactor`) are unchanged, the
@@ -240,7 +240,7 @@ Both posting writers now convert every line through a resolver
 `ResolveUnitEquivalentAsync`, same rules):
 
 - base_qty = line_qty × equivalent(chosen unit), resolved from the unit
-  rows saved on the material card (`units_json` first — it carries the
+  rows saved on the item card (`units_json` first — it carries the
   complete list; `unit1..unit5` column pairs as the legacy fallback).
 - The chosen unit **is** the first unit → equivalent 1 by definition.
   No unit chosen, an unknown/free-typed unit, or a stored equivalent
@@ -272,7 +272,7 @@ suite):
   legacy columns-only card (no `units_json`) converts.
 - `SalesChainPostingTests.PostingDeliveryNote_InSecondUnit_DeductsQuantityTimesEquivalent`:
   delivering 10 PCS (equivalent 0.25) deducts exactly 2.5 base units.
-  The pre-existing delivery-note fact (no material card seeded) still
+  The pre-existing delivery-note fact (no item card seeded) still
   expects raw quantities — the resolver returns 1 when no card exists.
 
 ---
@@ -296,19 +296,19 @@ INSERT/UPDATE column lists (every column bound, every parameter used).
 
 | Control | Record property | DB column/table | Saved | Loaded | Verdict |
 |---|---|---|---|---|---|
-| TxtCode | Code | materials.code | ✓ | ✓ | round-trips |
-| CmbGroup (المجموعة) | GroupCode | materials.group_code | ✓ | ✓ | round-trips (defect 2) |
-| CmbItemType (النوع) | ItemType | materials.item_type | ✓ | ✓ | round-trips; options below |
-| CmbStatus ⇄ ChkInactive | Status | materials.status | ✓ | ✓ | synced pair, one store |
+| TxtCode | Code | items.code | ✓ | ✓ | round-trips |
+| CmbGroup (المجموعة) | GroupCode | items.group_code | ✓ | ✓ | round-trips (defect 2) |
+| CmbItemType (النوع) | ItemType | items.item_type | ✓ | ✓ | round-trips; options below |
+| CmbStatus ⇄ ChkInactive | Status | items.status | ✓ | ✓ | synced pair, one store |
 | TxtName | Name | name | ✓ | ✓ | round-trips in the user's entered language |
-| CmbClass (الصنف) | Class | materials.class_code | ✓ | ✓ | round-trips (defect 2) |
+| CmbClass (الصنف) | Class | items.class_code | ✓ | ✓ | round-trips (defect 2) |
 | TxtBrand / TxtModel / TxtSizeSpec | Brand / Model / SizeSpec | brand / model / size_spec | ✓ | ✓ | round-trips |
-| CmbColor | Color | materials.color | ✓ | ✓ | round-trips (F3 for out-of-list) |
+| CmbColor | Color | items.color | ✓ | ✓ | round-trips (F3 for out-of-list) |
 | TxtManufacturer / TxtOriginCountry / TxtSource | Manufacturer / OriginCountry / Source | manufacturer / origin_country / source | ✓ | ✓ | round-trips |
-| TxtAltCode / TxtGtin / TxtSupplierCode | AltCode / Gtin / SupplierCode | alt_code / gtin / supplier_code | ✓ | ✓ | round-trips (per-material numbers) |
-| CmbAbcClass | AbcClass | materials.abc_class | ✓ | ✓ | round-trips |
+| TxtAltCode / TxtGtin / TxtSupplierCode | AltCode / Gtin / SupplierCode | alt_code / gtin / supplier_code | ✓ | ✓ | round-trips (per-item numbers) |
+| CmbAbcClass | AbcClass | items.abc_class | ✓ | ✓ | round-trips |
 | ChkIsStocked / IsPurchased / IsSold / IsProduced / IsService | IsStocked / IsPurchased / IsSold / IsProduced / IsService | is_stocked / is_purchased / is_sold / is_produced / is_service | ✓ | ✓ | round-trips (service interplay: defect 7) |
-| TxtNotes | Notes | materials.notes | ✓ | ✓ | round-trips |
+| TxtNotes | Notes | items.notes | ✓ | ✓ | round-trips |
 
 **Combo option sets — every option value persists and loads back as the same option**
 
@@ -328,11 +328,11 @@ INSERT/UPDATE column lists (every column bound, every parameter used).
 |---|---|---|---|---|---|
 | TxtMinQty / TxtMaxQty | MinQty / MaxQty | min_qty / max_qty | ✓ | ✓ | round-trips |
 | CmbPriceCurrency | PriceCurrency | price_currency | ✓ | ✓ | round-trips |
-| TxtCost | Cost | materials.cost | ✓ | ✓ | **fixed F2** |
+| TxtCost | Cost | items.cost | ✓ | ✓ | **fixed F2** |
 | CmbCostMethod | CostMethod | cost_method | ✓ | ✓ | round-trips |
 | TxtTaxRate | TaxRate | tax_rate | ✓ | ✓ | round-trips |
 | ChkIsTaxable / ChkPriceIncludesTax | IsTaxable / PriceIncludesTax | is_taxable / price_includes_tax | ✓ | ✓ | round-trips |
-| ChkHasSerial / ChkHasExpiry / ChkHasBatch | HasSerial / HasExpiry / HasBatch | has_serial / has_expiry / has_batch | ✓ | ✓ | round-trips (serial/expiry/batch settings are per-material) |
+| ChkHasSerial / ChkHasExpiry / ChkHasBatch | HasSerial / HasExpiry / HasBatch | has_serial / has_expiry / has_batch | ✓ | ✓ | round-trips (serial/expiry/batch settings are per-item) |
 | TxtShelfLifeDays | ShelfLifeDays | shelf_life_days | ✓ | ✓ | round-trips |
 | DgUnits # (LineNo) | MatUnitRow.LineNo | units_json (renumbered on collect) | ✓ | ✓ | round-trips |
 | DgUnits Unit | UnitName | units_json + unit1..unit5 | ✓ | ✓ | round-trips (autocomplete: defect 4) |
@@ -346,7 +346,7 @@ INSERT/UPDATE column lists (every column bound, every parameter used).
 
 | Control | Record property | DB column/table | Saved | Loaded | Verdict |
 |---|---|---|---|---|---|
-| TxtQtyOnHand | QtyOnHand | qty_on_hand | preserved | ✓ | display-only in the window (read-only); the loaded value is carried through every save via CloneSparse — stock itself lives in material_stock_balances |
+| TxtQtyOnHand | QtyOnHand | qty_on_hand | preserved | ✓ | display-only in the window (read-only); the loaded value is carried through every save via CloneSparse — stock itself lives in item_stock_balances |
 | TxtReorderQty / TxtSafetyStock | ReorderQty / SafetyStock | reorder_qty / safety_stock | ✓ | ✓ | round-trips |
 | CmbDefaultWarehouse | DefaultWarehouse | default_warehouse | ✓ | ✓ | round-trips |
 | TxtShelfBin / TxtLeadTimeDays | ShelfBin / LeadTimeDays | shelf_bin / lead_time_days | ✓ | ✓ | round-trips |
@@ -365,22 +365,22 @@ INSERT/UPDATE column lists (every column bound, every parameter used).
 
 | Control / column | Record property | DB column/table | Saved | Loaded | Verdict |
 |---|---|---|---|---|---|
-| DgAttributes Group | MatAttrRow.Group | material_attributes.attr_group | ✓ | ✓ | round-trips (child table) |
-| DgAttributes Key | MatAttrRow.Key | material_attributes.attr_key | ✓ | ✓ | round-trips |
-| DgAttributes Value | MatAttrRow.Value | material_attributes.attr_value | ✓ | ✓ | round-trips |
-| (row order) | MatAttrRow.SortOrder | material_attributes.sort_order | ✓ | ✓ | **fixed F4** (renumbered by grid position) |
-| TxtImagePath + ImgPreview | ImagePath | materials.image_path | ✓ | ✓ | round-trips; preview clears when empty |
+| DgAttributes Group | MatAttrRow.Group | item_attributes.attr_group | ✓ | ✓ | round-trips (child table) |
+| DgAttributes Key | MatAttrRow.Key | item_attributes.attr_key | ✓ | ✓ | round-trips |
+| DgAttributes Value | MatAttrRow.Value | item_attributes.attr_value | ✓ | ✓ | round-trips |
+| (row order) | MatAttrRow.SortOrder | item_attributes.sort_order | ✓ | ✓ | **fixed F4** (renumbered by grid position) |
+| TxtImagePath + ImgPreview | ImagePath | items.image_path | ✓ | ✓ | round-trips; preview clears when empty |
 
 **JSON-backed collections vs their columnar counterparts**
 
 | Representation | Written by | Read by | Divergence verdict |
 |---|---|---|---|
-| units_json (complete unit list) vs unit1..unit5 / factors / barcodes / unit-1 price columns | ONLY MatRepo.Save, both from the same MatRec in the same transaction; DatWin/STEI exchange moves whole materials rows (both representations travel together); no other code writes either representation (verified by search) | Card prefers units_json, falls back to columns; POS and the defect-5 posting resolver use the same json-first/columns-fallback rule | **cannot diverge** through any app path |
-| prices_json | nobody in the app writes it today (preserved verbatim by CloneSparse); live price data is units_json + price columns + material_price_list child rows | loaded by Map, consumed by nothing | inert legacy column — own line per the audit rule: persisted ✓ (preserved), shown ✗ (no control), verdict: harmless, flagged for the owner's awareness |
-| attributes_json | same as prices_json | same | inert legacy column — the live store is the material_attributes child table; preserved on save, never shown |
+| units_json (complete unit list) vs unit1..unit5 / factors / barcodes / unit-1 price columns | ONLY MatRepo.Save, both from the same MatRec in the same transaction; DatWin/STEI exchange moves whole items rows (both representations travel together); no other code writes either representation (verified by search) | Card prefers units_json, falls back to columns; POS and the defect-5 posting resolver use the same json-first/columns-fallback rule | **cannot diverge** through any app path |
+| prices_json | nobody in the app writes it today (preserved verbatim by CloneSparse); live price data is units_json + price columns + item_price_list child rows | loaded by Map, consumed by nothing | inert legacy column — own line per the audit rule: persisted ✓ (preserved), shown ✗ (no control), verdict: harmless, flagged for the owner's awareness |
+| attributes_json | same as prices_json | same | inert legacy column — the live store is the item_attributes child table; preserved on save, never shown |
 
 **Persisted columns the card never shows** (own line per the audit rule):
-the ~60 sparse materials columns with no MatCard control — print/search
+the ~60 sparse items columns with no MatCard control — print/search
 names, old/customer/manufacturer codes, HS code, SKU, POS name,
 sub-class, grade, classes 1–5, product line, season, lifecycle,
 make-or-buy, stock stage, weight/volume/dimension units and measures,
@@ -396,7 +396,7 @@ Map and preserved verbatim on every card save via CloneSparse**
 property MatRepo.Save binds). One exception was found and fixed (F1:
 PriceMin was in neither and was actively zeroed).
 
-**Intentionally non-persistent (UI state, not material data):** TxtGoto
+**Intentionally non-persistent (UI state, not item data):** TxtGoto
 (search box), TxtItemNo (record identity — display + navigator jump,
 defect 1), TxtMeta / TxtStatusCompany / TxtStatusUser / TxtStockHint
 (status texts).
@@ -412,7 +412,7 @@ defect 1), TxtMeta / TxtStatusCompany / TxtStatusUser / TxtStockHint
   `TxtCost`, Collect overwrote `m.Cost` with unit 1's grid purchase
   price whenever that cell was filled, so the section's Cost field came
   back showing a different value than the user saved. Fix: TxtCost is
-  authoritative for `materials.cost`; the grid purchase price keeps its
+  authoritative for `items.cost`; the grid purchase price keeps its
   own store (`units_json`). **Behavior change, flagged:** cards saved
   after this fix keep the Cost the user typed even when unit 1 has a
   purchase price.
@@ -430,7 +430,7 @@ defect 1), TxtMeta / TxtStatusCompany / TxtStatusUser / TxtStockHint
   the unit rows' LineNo.
 - **F5 — isolation bleed in ClearForm (see below).**
 
-### Per-material isolation verdicts
+### Per-item isolation verdicts
 
 - **Navigation isolation — PASS.** `BindToUi` clears `_units` and
   `_attrs` before refilling them from the newly loaded record (a record
@@ -438,36 +438,36 @@ defect 1), TxtMeta / TxtStatusCompany / TxtStatusUser / TxtStockHint
   overwritten; `LoadImage` nulls the preview when the record has no
   image. `ClearForm` resets every field, both grids, and the image.
 - **Save isolation — PASS at the repository.** On update, Save deletes
-  child rows scoped `WHERE company_id=$company AND material_id=$id`
+  child rows scoped `WHERE company_id=$company AND item_id=$id`
   for all four child tables, then inserts the record's own rows under
-  its own id — saving material A cannot write or delete material B's
+  its own id — saving item A cannot write or delete item B's
   specifications, barcodes, price lines, or suppliers. Units live in
-  the material's own row (units_json + unit columns).
+  the item's own row (units_json + unit columns).
 - **F5 — typed-text bleed in editable combos — FIXED.** `ClearForm`
   cleared `SelectedIndex` but not `Text` on the editable combos
-  (CmbGroup, CmbDefaultWarehouse): free text typed for one material
-  survived into the New form and could be saved onto the next material.
+  (CmbGroup, CmbDefaultWarehouse): free text typed for one item
+  survived into the New form and could be saved onto the next item.
   ClearForm now clears their text as well.
 
 ### Evidence
 
-`tests/Kern.Tests/MaterialCardRoundTripTests.cs` (2 facts, execution
+`tests/Kern.Tests/ItemCardRoundTripTests.cs` (2 facts, execution
 owed on Windows): a fully populated record round-trips every card field
 through Save → LoadById (including attributes, extra barcodes, price
 lines, suppliers, PriceMin, QtyOnHand), and an update that rewrites
-material A's children leaves material B's name, attributes, and units
+item A's children leaves item B's name, attributes, and units
 untouched. The window-level Collect/BindToUi mapping is proven by the
 trace table above (the WPF window is not instantiated by the test host).
 
-## Defect 7 — Service materials are non-stock, end to end
+## Defect 7 — Service items are non-stock, end to end
 
-Owner rule: a service material (مادة خدمية) can be sold and purchased
+Owner rule: a service item (مادة خدمية) can be sold and purchased
 but is not warehouse stock and must never affect stock quantities.
 
 **Link 1 — MatCard: DIVERGED, FIXED.** Three controls define
 service-ness — the النوع combo (Service option), the خدمية checkbox
 (ChkIsService), and the مخزنية checkbox (ChkIsStocked) — and nothing
-kept them in agreement: a material could be saved as type Service with
+kept them in agreement: a item could be saved as type Service with
 IsStocked on, or flagged Service with type Stock. Now each control's
 gesture brings the others into agreement (choosing the Service type
 checks Service and unchecks Stocked; checking Service does the same;
@@ -480,10 +480,10 @@ IsStocked off).
 `InvRepo.Post` writes the party ledger / journal from the document
 totals first (all lines, services included — the accounting side posts
 normally), then calls `StkPost.ApplyDocument` for inventory effects
-only; its guard already skipped lines whose material is not stocked
+only; its guard already skipped lines whose item is not stocked
 or is flagged service. POS posts through the same InvRepo.Post path.
 Gap: the guard never consulted `item_type`, so a legacy row typed
-Service with unsynced flags still moved stock. `TryGetStockableMaterial`
+Service with unsynced flags still moved stock. `TryGetStockableItem`
 now also treats `item_type = 'Service'` as non-stock. Stock documents
 (in/out, counts via balances, opening) share the same guard.
 Purchases are symmetric (no stock-in for services).
@@ -491,49 +491,49 @@ Purchases are symmetric (no stock-in for services).
 **Link 3 — Chain delivery notes: DIVERGED, FIXED.**
 `CommercialDocumentRepository`'s delivery-note posting had NO
 stockability check at all — a service on a delivery note deducted
-stock. It now skips lines whose material card marks them non-stock
-(same three-view rule); a line whose material has no card row keeps
+stock. It now skips lines whose item card marks them non-stock
+(same three-view rule); a line whose item has no card row keeps
 the historical behavior.
 
 **Link 4 — Balances/reports: HELD.** Stock reports read
-`material_stock_balances`; a balance row is only ever created by the
-posting paths above, so a material that has always been a service
+`item_stock_balances`; a balance row is only ever created by the
+posting paths above, so a item that has always been a service
 never appears with a stock quantity. (A balance created while a
-material was stocked truthfully remains if the material is later
+item was stocked truthfully remains if the item is later
 converted to a service — that stock physically exists; the report
 shows balances, not card types.) Stock counts are built from balance
 rows, so services are never counted.
 
-**Evidence:** `tests/Kern.Tests/ServiceMaterialPostingTests.cs`
+**Evidence:** `tests/Kern.Tests/ServiceItemPostingTests.cs`
 (5 facts: service by flags, service by type only, service purchase,
 mixed stock+service document, not-stocked purchase) and a chain fact
-(delivery note for a service material creates no movement and no
+(delivery note for a service item creates no movement and no
 balance). Execution owed on Windows, as with the rest of the suite.
 
-### Expansion — every consumer of materials, per-window verdicts
+### Expansion — every consumer of items, per-window verdicts
 
 The audit was broadened from the posting paths to every window/report
-that reads or acts on materials:
+that reads or acts on items:
 
 | Window / path | Knows service? | Treatment | Verdict |
 |---|---|---|---|
-| InvoiceWin (sales/purchase/returns/quotations) | via StkPost guard | Quotation posts nothing at all; invoice lines for services skip only the inventory effect — ledger/journal post in full; the material picker does not filter services out (they stay sellable/purchasable); no entry-time stock checks block them | already correct (guard hardened for type-only rows) |
+| InvoiceWin (sales/purchase/returns/quotations) | via StkPost guard | Quotation posts nothing at all; invoice lines for services skip only the inventory effect — ledger/journal post in full; the item picker does not filter services out (they stay sellable/purchasable); no entry-time stock checks block them | already correct (guard hardened for type-only rows) |
 | PosWin / PosCheckoutWin | via InvRepo.Post → StkPost | Same guard; POS finds services by scan/lookup (LoadById, unfiltered) | already correct |
 | OrdWin (sales/purchase orders) | n/a | Orders post no GL and no stock (by design); conversion creates invoices/deliveries through the guarded paths | already correct |
 | Chain delivery notes (CommercialDocumentRepository) | **no → fixed** | Had no stockability check at all; now skips non-stock lines (three-view rule) | **fixed** |
 | WhsWin stock count / adjustment | yes | Rows come from `MatRepo.LoadStockRows`, which filters `is_stocked=1 AND is_service=0` — services are never listed, so they can never be counted into stock; the type-only case is now filtered too | already correct + hardened |
 | WhsWin warehouse transfer | by construction | Transfer grid is fed from stock balances; a service has none and cannot be selected; `StkPost.PostTransfer` additionally refuses insufficient-balance lines | already correct |
-| WhsWin move-history (merge) tool | n/a | Administrative merge of one material's history into another; existence operation, no stock creation | already correct |
-| Manufacturing (MfgWin → MfgOrderRepository) | **no → fixed** | Post consumed/produced ANY material into stock. Now: non-stock components contribute cost but no movement/balance; a non-stock finished item posts costs/status without entering stock; Cancel mirrors the same skips. (The unused CardStore.PostOrder copy has no callers.) | **fixed** |
-| Stock balances / valuation (StkBalWin, RptQuery.StockBalancesAsync) | by construction | Read material_stock_balances only; services never have rows | already correct |
+| WhsWin move-history (merge) tool | n/a | Administrative merge of one item's history into another; existence operation, no stock creation | already correct |
+| Manufacturing (MfgWin → MfgOrderRepository) | **no → fixed** | Post consumed/produced ANY item into stock. Now: non-stock components contribute cost but no movement/balance; a non-stock finished item posts costs/status without entering stock; Cancel mirrors the same skips. (The unused CardStore.PostOrder copy has no callers.) | **fixed** |
+| Stock balances / valuation (StkBalWin, RptQuery.StockBalancesAsync) | by construction | Read item_stock_balances only; services never have rows | already correct |
 | Shortage / reorder list (ShortListWin) | by construction | Built from StockBalancesAsync rows only | already correct |
-| Movement reports | by construction | Read material_stock_movements; services have none | already correct |
-| Expiry report (ExpiredWin) | data-driven | Lists materials flagged has_expiry with on-hand summed from balances (0 for a service); creates nothing. A service carrying has_expiry is a card-data choice, not a stock effect | already correct (noted) |
+| Movement reports | by construction | Read item_stock_movements; services have none | already correct |
+| Expiry report (ExpiredWin) | data-driven | Lists items flagged has_expiry with on-hand summed from balances (0 for a service); creates nothing. A service carrying has_expiry is a card-data choice, not a stock effect | already correct (noted) |
 | MatListWin / PriceListWin | n/a | Directory/price listings — no stock quantities shown; services correctly included | already correct |
 | MatDirWin / SerWin lookups | n/a | Unfiltered LoadAll — services are FINDABLE for selling/buying (exemption is from stock, not existence) | already correct |
 | BarWin / BcdGenWin (barcode labels) | n/a | LoadAll for label printing; services legitimately carry barcodes | already correct |
-| DatWin exports (DataExportSvc) | n/a | Raw table datasets (materials incl. its flags; balances/movements as stored) — no stock computation; a service simply has no balance/movement rows to export | already correct |
-| Dashboard (MWin) | n/a | No direct stock computation over materials found | already correct |
+| DatWin exports (DataExportSvc) | n/a | Raw table datasets (items incl. its flags; balances/movements as stored) — no stock computation; a service simply has no balance/movement rows to export | already correct |
+| Dashboard (MWin) | n/a | No direct stock computation over items found | already correct |
 
 ## Defect 8 — Labels floated far from their fields
 
@@ -582,7 +582,7 @@ token, so field edges did not coincide across sections.
 - Runtime pass on Windows: navigator Enter-jump, autocomplete dropdown
   interaction (including RTL + Arabic input), status-bar name.
 - Kern.Tests execution on Windows (includes the new facts: 5 unit-equivalent
-  + 2 delivery-note, 2 round-trip/isolation, 5 service-material + 1 chain
+  + 2 delivery-note, 2 round-trip/isolation, 5 service-item + 1 chain
   service).
 - Live PostgreSQL pass for the new queries (provider-aware literals are
   written, not yet exercised against a live PG).

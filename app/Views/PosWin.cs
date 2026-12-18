@@ -139,7 +139,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private Grid? _customerRow;
     private DockPanel? _discountRow;
     private Button? _chooseRepButton;
-    private List<string> _assignedMaterials = new();
+    private List<string> _assignedItems = new();
     private long? _lastPostedDocId;
 
     // F6 is the till Total key (owner screenshot), not region
@@ -319,7 +319,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
         if (e.Key == Key.F2) { _scan.Focus(); _scan.SelectAll(); e.Handled = true; }
         else if (e.Key == Key.Delete && _grid.SelectedItem is PosLine)
-        { CancelMaterialCmd(); e.Handled = true; }
+        { CancelItemCmd(); e.Handled = true; }
         else if (e.Key == Key.Escape && _cart.Count > 0)
         { ClearSale(); e.Handled = true; }
         else if (e.Key == Key.F12) { Checkout(); e.Handled = true; }
@@ -329,7 +329,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     // POS layout (owner screenshot reference, 2026-12-17): the
     // till follows the classic two-command-column structure —
-    // header (company-POS + invoice number), material table with
+    // header (company-POS + invoice number), item table with
     // the two-column command panel at the reading start (right in
     // Arabic, mirrored in LTR by the whole-window FlowDirection),
     // and a fixed bottom zone (command stack, customer/payment,
@@ -439,12 +439,12 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         header.Child = headerLayout; Grid.SetRow(header, 0); root.Children.Add(header);
 
         // Touch product strip: product buttons built from the
-        // materials' own data; shown for browsing, name-search
+        // items' own data; shown for browsing, name-search
         // results and the service screen, hidden while scanning.
         _productCard.Child = new ScrollViewer { Content = _productStrip, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         Grid.SetRow(_productCard, 1); root.Children.Add(_productCard);
 
-        // ---- Body: two-column command panel + material table.
+        // ---- Body: two-column command panel + item table.
         var body = new Grid();
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(304) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -459,7 +459,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 ("CmdInvoiceDiscount", "Invoice discount", (Action)InvoiceDiscountCmd, false),
                 ("CmdEditQty", "Edit quantity", (Action)EditQtyCmd, false),
                 ("CmdPriceCheck", "Price check", (Action)PriceCheckCmd, false),
-                ("CmdAdvancedSearch", "Advanced material search", (Action)AdvancedSearchCmd, false),
+                ("CmdAdvancedSearch", "Advanced item search", (Action)AdvancedSearchCmd, false),
                 ("CmdServiceScreen", "Service screen", (Action)ServiceScreenCmd, false),
                 ("CmdSalesReturn", "Sales return", (Action)OpenReturn, false),
                 ("CmdCancelInvoice", "Cancel invoice", (Action)CancelInvoiceCmd, true),
@@ -476,8 +476,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             {
                 ("CmdOpenDrawer", "Open drawer", (Action)OpenDrawerCmd, true),
                 ("CmdPrintBarcode", "Print barcode", (Action)PrintBarcodeCmd, false),
-                ("CmdMaterialMovement", "Material movement", (Action)MaterialMovementCmd, false),
-                ("CmdMaterialCard", "Material card", (Action)MaterialCardCmd, false),
+                ("CmdItemMovement", "Item movement", (Action)ItemMovementCmd, false),
+                ("CmdItemCard", "Item card", (Action)ItemCardCmd, false),
                 ("CmdClassCard", "Class card", (Action)ClassCardCmd, false),
                 ("CmdProtectionScreen", "Protection screen", (Action)ProtectionScreenCmd, true),
             }),
@@ -531,7 +531,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
         _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
         var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
-        // Screenshot column structure: # / material code / material
+        // Screenshot column structure: # / item code / item
         // / qty / unit / unit price / total, with the line discount
         // and tax the posting engine needs kept visible between
         // price and total. Stock lives in price check / info.
@@ -580,9 +580,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             ("CmdChooseCustomer", "Choose customer", ChooseCustomerCmd, false),
             ("CmdChooseRep", "Choose rep", ChooseRepCmd, false),
-            ("CmdSwitchMaterial", "Switch material", SwitchMaterialCmd, false),
+            ("CmdSwitchItem", "Switch item", SwitchItemCmd, false),
             ("CmdGiftInvoice", "Print gift invoice", GiftInvoiceCmd, false),
-            ("CmdCancelMaterial", "Cancel material", CancelMaterialCmd, true),
+            ("CmdCancelItem", "Cancel item", CancelItemCmd, true),
         };
         foreach (var (key, fallback, handler, sensitive) in stackCommands)
         {
@@ -923,7 +923,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var layout = new DockPanel { Margin = new Thickness(14) };
         // Plain label, not Lbl: a dialog must not register a
         // permanent localization action on the till.
-        var prompt = new TextBlock { Text = Local("PriceCheckPrompt", "Scan or type a material code or name:"), FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(14), FontWeight = FontWeights.Bold, Foreground = Ink, TextWrapping = TextWrapping.Wrap };
+        var prompt = new TextBlock { Text = Local("PriceCheckPrompt", "Scan or type a item code or name:"), FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(14), FontWeight = FontWeights.Bold, Foreground = Ink, TextWrapping = TextWrapping.Wrap };
         DockPanel.SetDock(prompt, Dock.Top); layout.Children.Add(prompt);
         var box = new TextBox { Height = 40, FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Margin = new Thickness(0, 8, 0, 8), Text = _scan.Text.Trim() };
         DockPanel.SetDock(box, Dock.Top); layout.Children.Add(box);
@@ -949,32 +949,32 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             try
             {
                 var (code, _) = TaxSvc.ParseScan(query);
-                var material = TaxSvc.ResolveMaterial(code, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
-                if (material is null)
+                var item = TaxSvc.ResolveItem(code, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                if (item is null)
                 {
-                    result.Text = Local("PriceCheckNotFound", "Material not found.");
+                    result.Text = Local("PriceCheckNotFound", "Item not found.");
                     return;
                 }
-                var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, 1m, material.Value.Unit);
-                var price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price;
+                var resolution = TaxSvc.ResolveSalesPrice(_partyCode, item.Value.Id, code, 1m, item.Value.Unit);
+                var price = resolution is not null && resolution.Price > 0 ? resolution.Price : item.Value.Price;
                 var currency = _session?.CurrencyCode ?? UsrPref.Load().CurrencyCode;
                 var lines = new List<string>
                 {
-                    material.Value.Name,
+                    item.Value.Name,
                     $"{Local("Barcode", "CODE")}: {code}",
-                    $"{Local("UnitPrice", "Unit price")}: {price:N2} {currency} / {material.Value.Unit}",
-                    $"{Local("Tax", "Tax")}: {material.Value.TaxRate:N2}%"
+                    $"{Local("UnitPrice", "Unit price")}: {price:N2} {currency} / {item.Value.Unit}",
+                    $"{Local("Tax", "Tax")}: {item.Value.TaxRate:N2}%"
                 };
                 if (resolution?.DiscountPct > 0)
                     lines.Add($"{Local("DiscPct", "DISC %")}: {resolution.DiscountPct:N2}%");
                 var service = AppHost.Pos;
-                if (service is not null && material.Value.Id is long id)
+                if (service is not null && item.Value.Id is long id)
                 {
                     var products = await service.SearchProductsAsync(CurrentCompanyCode, code, _activeWarehouseId, 12);
-                    var product = products.FirstOrDefault(x => x.MaterialId == id);
+                    var product = products.FirstOrDefault(x => x.ItemId == id);
                     if (product is not null)
                         lines.Add(product.IsService
-                            ? Local("ServiceMaterial", "Service material (no stock).")
+                            ? Local("ServiceItem", "Service item (no stock).")
                             : $"{Local("StockAvailable", "Available")}: {product.SellableQty:N3}");
                 }
                 result.Text = string.Join(Environment.NewLine, lines);
@@ -995,7 +995,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void EditQtyCmd()
     {
         if (_grid.SelectedItem is not PosLine)
-        { SetStatus("Select a material line first.", true); return; }
+        { SetStatus("Select a item line first.", true); return; }
         if (!RequirePos(PermCat.Pos.QuantityOverride, "StatusQtyDenied",
                 "Changing quantity needs the POS quantity override permission."))
             return;
@@ -1018,10 +1018,10 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void AdvancedSearchCmd()
     {
-        ContextSearch.Material(this, _scan.Text.Trim(), picked =>
+        ContextSearch.Item(this, _scan.Text.Trim(), picked =>
         {
-            foreach (var material in picked)
-                AddMaterialByCode(material.Code);
+            foreach (var item in picked)
+                AddItemByCode(item.Code);
         });
         _scan.Focus();
     }
@@ -1049,17 +1049,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _scan.Focus();
     }
 
-    private void MaterialMovementCmd()
+    private void ItemMovementCmd()
     {
         new ShouTech.App.Views.Reports.MatMoveWin { Owner = this }.ShowDialog();
         _scan.Focus();
     }
 
-    private void MaterialCardCmd()
+    private void ItemCardCmd()
     {
         var card = new MatCard { Owner = this };
-        if (_grid.SelectedItem is PosLine { MaterialId: long id } && id > 0)
-            card.OpenMaterial(id);
+        if (_grid.SelectedItem is PosLine { ItemId: long id } && id > 0)
+            card.OpenItem(id);
         card.ShowDialog();
         _scan.Focus();
     }
@@ -1296,32 +1296,32 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ? string.Empty
             : $"{Local("SalesRep", "Sales rep")}: {_salesRepName}";
 
-    private void SwitchMaterialCmd()
+    private void SwitchItemCmd()
     {
         if (_grid.SelectedItem is not PosLine line)
-        { SetStatus("Select a material line first.", true); return; }
-        ContextSearch.Material(this, string.Empty, picked =>
+        { SetStatus("Select a item line first.", true); return; }
+        ContextSearch.Item(this, string.Empty, picked =>
         {
             if (picked.Count == 0) return;
-            var material = picked[0];
-            var resolved = TaxSvc.ResolveMaterial(material.Code,
+            var item = picked[0];
+            var resolved = TaxSvc.ResolveItem(item.Code,
                 TaxSvc.GetDefaultProgramCode(), DateTime.Today);
             if (resolved is null)
             {
-                SetStatus(Local("PriceCheckNotFound", "Material not found."), true);
+                SetStatus(Local("PriceCheckNotFound", "Item not found."), true);
                 return;
             }
-            // Same quantity, new material: price/discount/tax are
+            // Same quantity, new item: price/discount/tax are
             // re-resolved for the replacement, never carried over.
-            line.MaterialId = resolved.Value.Id;
-            line.Code = material.Code;
+            line.ItemId = resolved.Value.Id;
+            line.Code = item.Code;
             line.Name = resolved.Value.Name;
             line.Unit = resolved.Value.Unit;
             line.Price = resolved.Value.Price;
             line.DiscountPct = 0m;
             line.ManualDiscountPct = 0m;
             line.AutoPromotionDiscountPct = 0m;
-            var tax = TaxSvc.ResolveRateForMaterial(resolved.Value.TaxRate,
+            var tax = TaxSvc.ResolveRateForItem(resolved.Value.TaxRate,
                 TaxSvc.GetDefaultProgramCode(), DateTime.Today);
             line.TaxRate = tax.Rate; line.TaxCode = tax.Code;
             line.TaxCalculationMode = tax.CalculationMode;
@@ -1330,7 +1330,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _grid.Items.Refresh();
             UpdateTotals();
             SelectGridRow(_grid, line);
-            SetStatus($"{Local("CmdSwitchMaterial", "Switch material")}: {line.Name}");
+            SetStatus($"{Local("CmdSwitchItem", "Switch item")}: {line.Name}");
         });
         _scan.Focus();
     }
@@ -1360,7 +1360,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _scan.Focus();
     }
 
-    private void CancelMaterialCmd()
+    private void CancelItemCmd()
     {
         if (!RequirePos(PermCat.Pos.ItemDelete, "StatusItemDeleteDenied",
                 "Removing a cart line needs the POS item-delete permission."))
@@ -1371,14 +1371,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             UpdateTotals();
         }
         else
-            SetStatus("Select a material line first.", true);
+            SetStatus("Select a item line first.", true);
         _scan.Focus();
     }
 
-    /// <summary>Adds one material by code through the same scan
+    /// <summary>Adds one item by code through the same scan
     /// path (merge, price resolver, unit priority), used by the
-    /// advanced material search.</summary>
-    private void AddMaterialByCode(string code)
+    /// advanced item search.</summary>
+    private void AddItemByCode(string code)
     {
         if (string.IsNullOrWhiteSpace(code)) return;
         _scan.Text = code.Trim();
@@ -1645,50 +1645,50 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var rawCode = _scan.Text.Trim();
         if (rawCode.Length == 0) return;
         // Composite scale labels (§3.4): the pre-pass splits an
-        // embedded-weight barcode into material code + weight; the
+        // embedded-weight barcode into item code + weight; the
         // weight becomes the line quantity instead of 1.
         var (code, scanQty) = TaxSvc.ParseScan(rawCode);
         var qtyDelta = scanQty ?? 1m;
         var taxProgram = TaxSvc.GetDefaultProgramCode();
-        var match = TaxSvc.MatchMaterial(code, taxProgram, DateTime.Today);
-        (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? material;
+        var match = TaxSvc.MatchItem(code, taxProgram, DateTime.Today);
+        (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? item;
         try
         {
-            material = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
+            item = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (match.Id, match.Name, match.Price, match.Unit, match.TaxRate)
-                : TaxSvc.ResolveMaterial(code, taxProgram, DateTime.Today);
+                : TaxSvc.ResolveItem(code, taxProgram, DateTime.Today);
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.AddScannedItem");
-            LogPosEvent($"Material lookup exception. Company='{AppState.CurrentCompanyCode ?? ""}', Query='{code}', Error='{ex.GetType().Name}: {ex.Message}'.");
+            LogPosEvent($"Item lookup exception. Company='{AppState.CurrentCompanyCode ?? ""}', Query='{code}', Error='{ex.GetType().Name}: {ex.Message}'.");
             _scan.Clear(); _scan.Focus(); return;
         }
-        if (material is not null && material.Value.Id is long scannedId)
+        if (item is not null && item.Value.Id is long scannedId)
         {
             // Unit usage priority (owner 2026-12-17): POS defaults
             // to the Sale-marked unit; the cashier can change it in
             // the unit chooser, where every unit remains listed.
             var priorityUnit = SalePriorityUnit(scannedId);
             if (!string.IsNullOrWhiteSpace(priorityUnit))
-                material = (material.Value.Id, material.Value.Name,
-                    material.Value.Price, priorityUnit, material.Value.TaxRate);
+                item = (item.Value.Id, item.Value.Name,
+                    item.Value.Price, priorityUnit, item.Value.TaxRate);
         }
-        if (material is null)
+        if (item is null)
         {
             // Search-by-name fallback (Build POS 066): the scan box is
             // also the search box — a miss on exact resolution runs the
             // contains-search and offers the matches as product buttons.
-            LogPosEvent($"Material lookup miss. Company='{AppState.CurrentCompanyCode ?? ""}', Query='{code}'.");
+            LogPosEvent($"Item lookup miss. Company='{AppState.CurrentCompanyCode ?? ""}', Query='{code}'.");
             _ = ShowSearchResultsAsync(code);
             _scan.Focus(); return;
         }
-        // Merge by material + unit (Build POS 066): the sweep found
+        // Merge by item + unit (Build POS 066): the sweep found
         // the old merge keyed on the TYPED STRING, so scanning by name
         // after scanning by code duplicated the line, and re-scanning
         // after a unit change incremented the old unit's line.
-        var existing = _cart.FirstOrDefault(x => x.MaterialId == material.Value.Id
-            && string.Equals(x.Unit, material.Value.Unit, StringComparison.OrdinalIgnoreCase));
+        var existing = _cart.FirstOrDefault(x => x.ItemId == item.Value.Id
+            && string.Equals(x.Unit, item.Value.Unit, StringComparison.OrdinalIgnoreCase));
         if (existing is not null)
         {
             existing.Qty += qtyDelta;
@@ -1698,31 +1698,31 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             // W7a: the till consults the ONE price resolver too
             // (walk-in sale: no party, so customer-specific rules fall
-            // through to the price list / material card) — the card
-            // price from ResolveMaterial is only the fallback.
-            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, qtyDelta, material.Value.Unit);
-            var tax = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
+            // through to the price list / item card) — the card
+            // price from ResolveItem is only the fallback.
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, item.Value.Id, code, qtyDelta, item.Value.Unit);
+            var tax = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
-                : TaxSvc.ResolveRateForMaterial(material.Value.TaxRate, taxProgram, DateTime.Today);
-            existing = new PosLine { MaterialId = material.Value.Id, Code = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial } ? match.Code : code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
+                : TaxSvc.ResolveRateForItem(item.Value.TaxRate, taxProgram, DateTime.Today);
+            existing = new PosLine { ItemId = item.Value.Id, Code = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial } ? match.Code : code, Name = item.Value.Name, Unit = item.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : item.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
             ApplyResolvedPricing(existing);
         }
-        _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale.");
+        _scan.Clear(); UpdateTotals(); SetStatus($"Added {item.Value.Name} to the sale.");
         SelectGridRow(_grid, existing);
         _scan.Focus();
-        _ = RefreshLineStockAsync(existing, material.Value.Id, code);
+        _ = RefreshLineStockAsync(existing, item.Value.Id, code);
     }
 
-    private async System.Threading.Tasks.Task RefreshLineStockAsync(PosLine line, long? materialId, string lookup)
+    private async System.Threading.Tasks.Task RefreshLineStockAsync(PosLine line, long? itemId, string lookup)
     {
         try
         {
-            if (materialId is not long id) return;
+            if (itemId is not long id) return;
             var service = AppHost.Pos;
             if (service is null) return;
             var products = await service.SearchProductsAsync(CurrentCompanyCode, lookup, _activeWarehouseId, 12);
-            var product = products.FirstOrDefault(x => x.MaterialId == id);
+            var product = products.FirstOrDefault(x => x.ItemId == id);
             if (product is null) return;
             line.AvailableQty = product.SellableQty;
             _grid.Items.Refresh();
@@ -1811,7 +1811,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 _cartKey, _partyId, _partyCode, _partyName,
                 UsrPref.Load().CurrencyCode, BillDiscountValue(), _selectedPaymentMethod,
                 _cart.Select(x => new PosCartDraftLine(
-                    x.MaterialId, x.Code, x.Name, x.Unit, x.Qty, x.Price,
+                    x.ItemId, x.Code, x.Name, x.Unit, x.Qty, x.Price,
                     x.DiscountPct, x.TaxRate, x.TaxCode, x.TaxCalculationMode)).ToList()));
             _draftPersisted = true;
         }
@@ -1839,7 +1839,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             foreach (var line in draft.Lines)
                 _cart.Add(new PosLine
                 {
-                    MaterialId = line.MaterialId, Code = line.MaterialCode, Name = line.Description,
+                    ItemId = line.ItemId, Code = line.ItemCode, Name = line.Description,
                     Unit = line.Unit, Qty = line.Qty, Price = line.UnitPrice,
                     DiscountPct = line.DiscountPct, TaxRate = line.TaxRate,
                     TaxCode = line.TaxCode, TaxCalculationMode = line.TaxCalculationMode
@@ -1865,17 +1865,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     }
 
     // ---- Global Information Window provider (INFO_WINDOW_STUDY) ----
-    // The selected cart line's material, in the context of THIS sale:
+    // The selected cart line's item, in the context of THIS sale:
     // the attached customer (last-price-to-this-customer), the active
-    // warehouse, and the cart's pending-out quantity for the material
+    // warehouse, and the cart's pending-out quantity for the item
     // converted to base units through the card's unit equivalents —
     // the projected balance Phenix shows. When any line's unit cannot
     // be resolved to an equivalent, the projection is omitted rather
     // than approximated.
 
     public InfoRef? CurrentInfoRef
-        => _grid.SelectedItem is PosLine line && line.MaterialId is > 0
-            ? new InfoRef(InfoKind.Material, Id: line.MaterialId)
+        => _grid.SelectedItem is PosLine line && line.ItemId is > 0
+            ? new InfoRef(InfoKind.Item, Id: line.ItemId)
             : null;
 
     public InfoContext? CurrentInfoContext
@@ -1883,15 +1883,15 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         get
         {
             decimal? pendingOut = null;
-            if (_grid.SelectedItem is PosLine selected && selected.MaterialId is > 0)
+            if (_grid.SelectedItem is PosLine selected && selected.ItemId is > 0)
             {
                 var total = 0m;
                 var resolved = true;
                 foreach (var line in _cart)
                 {
-                    if (line.MaterialId != selected.MaterialId)
+                    if (line.ItemId != selected.ItemId)
                         continue;
-                    var factor = UnitFactor(selected.MaterialId.Value, line.Unit);
+                    var factor = UnitFactor(selected.ItemId.Value, line.Unit);
                     if (factor is null) { resolved = false; break; }
                     total += line.Qty * factor.Value;
                 }
@@ -1906,25 +1906,25 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
     }
 
-    /// <summary>Base-unit equivalent of one unit of the material
+    /// <summary>Base-unit equivalent of one unit of the item
     /// (the units grid's equivalent relative to the FIRST unit), or null
     /// when the unit name is not on the card.</summary>
-    private static decimal? UnitFactor(long materialId, string unit)
+    private static decimal? UnitFactor(long itemId, string unit)
     {
         if (string.IsNullOrWhiteSpace(unit))
             return 1m;
-        var material = MatRepo.LoadById(materialId, false);
-        if (material is null)
+        var item = MatRepo.LoadById(itemId, false);
+        if (item is null)
             return null;
         // Unlimited units (owner 2026-12-18): unit 20 resolves
         // exactly like unit 2.
-        foreach (var row in MatRepo.UnitsOf(material))
+        foreach (var row in MatRepo.UnitsOf(item))
         {
             if (string.Equals(row.UnitName.Trim(), unit.Trim(), StringComparison.OrdinalIgnoreCase))
                 return row.Factor is > 0m ? row.Factor.Value : 1m;
         }
-        if (!string.IsNullOrWhiteSpace(material.DefaultUnit)
-            && string.Equals(material.DefaultUnit.Trim(), unit.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(item.DefaultUnit)
+            && string.Equals(item.DefaultUnit.Trim(), unit.Trim(), StringComparison.OrdinalIgnoreCase))
             return 1m;
         return null;
     }
@@ -1957,7 +1957,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             _touch = await service.GetTerminalTouchAsync(CurrentCompanyCode, _terminal);
             // Touch/field options + customized assortment from the
             // terminal definition (migration 191).
-            _assignedMaterials = PosTermRepo.LoadTerminalMaterials(_terminal);
+            _assignedItems = PosTermRepo.LoadTerminalItems(_terminal);
             if (_customerRow is not null)
                 _customerRow.Visibility = _touch.ShowCustomerField ? Visibility.Visible : Visibility.Collapsed;
             _customerMeta.Visibility = _touch.ShowCustomerField ? Visibility.Visible : Visibility.Collapsed;
@@ -2095,13 +2095,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void ApplyResolvedPricing(PosLine line)
     {
-        if (line.MaterialId is not long materialId || materialId <= 0
+        if (line.ItemId is not long itemId || itemId <= 0
             || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
             return;
-        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit,
+        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, itemId, line.Code, line.Qty, line.Unit,
             channel: "POS",
-            documentLines: _cart.Where(x => x.MaterialId is > 0)
-                .Select(x => (x.MaterialId!.Value, x.Qty)).ToList());
+            documentLines: _cart.Where(x => x.ItemId is > 0)
+                .Select(x => (x.ItemId!.Value, x.Qty)).ToList());
         line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
         if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
             line.Price = resolution.Price;
@@ -2229,26 +2229,26 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var found = await service.SearchProductsAsync(CurrentCompanyCode, term, _activeWarehouseId, servicesOnly ? 200 : 48);
             var products = servicesOnly ? found.Where(x => x.IsService).Take(48).ToList() : found.ToList();
             // Customized assortment: the browse strip shows only
-            // the materials assigned to this point; typed search
+            // the items assigned to this point; typed search
             // still reaches the whole catalog.
-            if (string.IsNullOrWhiteSpace(term) && !servicesOnly && _assignedMaterials.Count > 0)
+            if (string.IsNullOrWhiteSpace(term) && !servicesOnly && _assignedItems.Count > 0)
                 products = products
-                    .Where(x => _assignedMaterials.Contains(x.Code, StringComparer.OrdinalIgnoreCase))
-                    .OrderBy(x => _assignedMaterials.FindIndex(c =>
+                    .Where(x => _assignedItems.Contains(x.Code, StringComparer.OrdinalIgnoreCase))
+                    .OrderBy(x => _assignedItems.FindIndex(c =>
                         string.Equals(c, x.Code, StringComparison.OrdinalIgnoreCase)))
                     .ToList();
-            if (_touch.ShowMaterialGroups)
+            if (_touch.ShowItemGroups)
                 products = products
                     .OrderBy(x => x.GroupCode ?? string.Empty, StringComparer.OrdinalIgnoreCase)
                     .ThenBy(x => x.Code, StringComparer.OrdinalIgnoreCase)
                     .ToList();
             if (servicesOnly && products.Count == 0)
-                SetStatus(Local("StatusNoServices", "No service materials are defined."), true);
+                SetStatus(Local("StatusNoServices", "No service items are defined."), true);
             _productStrip.Children.Clear();
             string? currentGroup = null;
             foreach (var product in products)
             {
-                if (_touch.ShowMaterialGroups
+                if (_touch.ShowItemGroups
                     && !string.Equals(currentGroup, product.GroupCode ?? string.Empty, StringComparison.OrdinalIgnoreCase))
                 {
                     currentGroup = product.GroupCode ?? string.Empty;
@@ -2305,7 +2305,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
 
     private void AddProduct(ShouTech.Domain.Entities.PosProduct product)
     {
-        var existing = _cart.FirstOrDefault(x => x.MaterialId == product.MaterialId
+        var existing = _cart.FirstOrDefault(x => x.ItemId == product.ItemId
             && string.Equals(x.Unit, product.Unit, StringComparison.OrdinalIgnoreCase));
         if (existing is not null)
         {
@@ -2316,9 +2316,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         else
         {
             // W7a: same resolver consultation as the scan path.
-            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit);
-            var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
-            existing = new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty };
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.ItemId, product.Code, 1, product.Unit);
+            var tax = TaxSvc.ResolveRateForItem(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+            existing = new PosLine { ItemId = product.ItemId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty };
             _cart.Add(existing);
             ApplyResolvedPricing(existing);
         }
@@ -2344,7 +2344,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 BillDiscount = BillDiscountValue(),
                 Lines = _cart.Select(x => new ShouTech.Domain.Entities.PosHeldLine
                 {
-                    MaterialId = x.MaterialId, MaterialCode = x.Code, Description = x.Name, Unit = x.Unit,
+                    ItemId = x.ItemId, ItemCode = x.Code, Description = x.Name, Unit = x.Unit,
                     Qty = x.Qty, UnitPrice = x.Price, DiscountPct = x.DiscountPct, TaxRate = x.TaxRate
                 }).ToList()
             };
@@ -2399,8 +2399,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                     _cartKey = PosPosting.NewIdempotencyKey();
                     foreach (var line in recalled.Lines)
                     {
-                        var tax = TaxSvc.ResolveRateForMaterial(line.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
-                        _cart.Add(new PosLine { MaterialId = line.MaterialId, Code = line.MaterialCode ?? string.Empty, Name = line.Description, Unit = line.Unit ?? string.Empty, Qty = line.Qty, Price = line.UnitPrice, DiscountPct = line.DiscountPct, ManualDiscountPct = line.DiscountPct, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode });
+                        var tax = TaxSvc.ResolveRateForItem(line.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
+                        _cart.Add(new PosLine { ItemId = line.ItemId, Code = line.ItemCode ?? string.Empty, Name = line.Description, Unit = line.Unit ?? string.Empty, Qty = line.Qty, Price = line.UnitPrice, DiscountPct = line.DiscountPct, ManualDiscountPct = line.DiscountPct, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode });
                     }
                     ResetBillDiscount();
                     _billDiscount.Text = recalled.BillDiscount.ToString(CultureInfo.InvariantCulture);
@@ -2464,14 +2464,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _shortcutDigits = string.Empty;
         _shortcutHint.Text = string.Empty;
         if (_grid.SelectedItem is not PosLine line)
-        { SetStatus("Select a material line first.", true); return; }
+        { SetStatus("Select a item line first.", true); return; }
         if (!decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) || value < 0 || (command == '*' && value <= 0))
         { SetStatus("Enter a valid positive quantity or non-negative price.", true); return; }
         if (command == '*') line.Qty = value;
         else if (command == '+')
         {
             // Price edits are an override (Build POS 066): the till's
-            // price comes from the material card unless the cashier
+            // price comes from the item card unless the cashier
             // holds POS.PRICE.OVERRIDE.
             if (!AppHost.Permissions.Has(PermCat.Pos.PriceOverride))
             { SetStatus(Local("StatusPriceDenied", "Price changes need the POS price override permission."), true); _scan.Focus(); return; }
@@ -2484,20 +2484,20 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _scan.Focus();
     }
 
-    // The Sale-marked (else Both, else empty) unit of a material,
+    // The Sale-marked (else Both, else empty) unit of a item,
     // or null when no unit carries an explicit usage mark.
-    private static string? SalePriorityUnit(long materialId)
+    private static string? SalePriorityUnit(long itemId)
     {
-        var material = MatRepo.LoadById(materialId);
-        if (material is null)
+        var item = MatRepo.LoadById(itemId);
+        if (item is null)
             return null;
         var rows = new System.Collections.Generic.List<MatUnitRow>();
-        if (!string.IsNullOrWhiteSpace(material.UnitsJson))
+        if (!string.IsNullOrWhiteSpace(item.UnitsJson))
         {
             try
             {
                 rows = JsonSerializer.Deserialize<
-                    System.Collections.Generic.List<MatUnitRow>>(material.UnitsJson)
+                    System.Collections.Generic.List<MatUnitRow>>(item.UnitsJson)
                     ?? new();
             }
             catch (JsonException ex)
@@ -2517,11 +2517,11 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                         Usage = usage ?? string.Empty
                     });
             }
-            AddLegacy(material.Unit1, material.Unit1Usage);
-            AddLegacy(material.Unit2, material.Unit2Usage);
-            AddLegacy(material.Unit3, material.Unit3Usage);
-            AddLegacy(material.Unit4, material.Unit4Usage);
-            AddLegacy(material.Unit5, material.Unit5Usage);
+            AddLegacy(item.Unit1, item.Unit1Usage);
+            AddLegacy(item.Unit2, item.Unit2Usage);
+            AddLegacy(item.Unit3, item.Unit3Usage);
+            AddLegacy(item.Unit4, item.Unit4Usage);
+            AddLegacy(item.Unit5, item.Unit5Usage);
         }
         return MatUnitRow.Preferred(rows, salesSide: true)?.UnitName;
     }
@@ -2529,37 +2529,37 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void OpenUnitChooser()
     {
         if (_grid.SelectedItem is not PosLine line)
-        { SetStatus("Select a material line first.", true); return; }
-        if (line.MaterialId is not long materialId)
-        { SetStatus("The selected material has no valid identifier.", true); return; }
+        { SetStatus("Select a item line first.", true); return; }
+        if (line.ItemId is not long itemId)
+        { SetStatus("The selected item has no valid identifier.", true); return; }
 
         try
         {
-            var material = MatRepo.LoadById(materialId);
+            var item = MatRepo.LoadById(itemId);
             var units = new System.Collections.Generic.List<MatUnitRow>();
-            if (!string.IsNullOrWhiteSpace(material?.UnitsJson))
-                units = JsonSerializer.Deserialize<System.Collections.Generic.List<MatUnitRow>>(material.UnitsJson) ?? new();
-            if (units.Count == 0 && material != null)
+            if (!string.IsNullOrWhiteSpace(item?.UnitsJson))
+                units = JsonSerializer.Deserialize<System.Collections.Generic.List<MatUnitRow>>(item.UnitsJson) ?? new();
+            if (units.Count == 0 && item != null)
             {
                 void AddLegacy(string? name, decimal factor, decimal price, string? barcode, string? usage)
                 {
                     if (!string.IsNullOrWhiteSpace(name)) units.Add(new MatUnitRow { LineNo = units.Count + 1, UnitName = name, Factor = factor > 0 ? factor : 1m, PriceSale = price > 0 ? price : null, Barcode = barcode ?? string.Empty, Usage = usage ?? string.Empty });
                 }
-                AddLegacy(material.Unit1, material.Unit1Factor, material.PriceRetail, material.Unit1Barcode, material.Unit1Usage);
-                AddLegacy(material.Unit2, material.Unit2Factor, 0, material.Unit2Barcode, material.Unit2Usage);
-                AddLegacy(material.Unit3, material.Unit3Factor, 0, material.Unit3Barcode, material.Unit3Usage);
-                AddLegacy(material.Unit4, material.Unit4Factor, 0, material.Unit4Barcode, material.Unit4Usage);
-                AddLegacy(material.Unit5, material.Unit5Factor, 0, material.Unit5Barcode, material.Unit5Usage);
+                AddLegacy(item.Unit1, item.Unit1Factor, item.PriceRetail, item.Unit1Barcode, item.Unit1Usage);
+                AddLegacy(item.Unit2, item.Unit2Factor, 0, item.Unit2Barcode, item.Unit2Usage);
+                AddLegacy(item.Unit3, item.Unit3Factor, 0, item.Unit3Barcode, item.Unit3Usage);
+                AddLegacy(item.Unit4, item.Unit4Factor, 0, item.Unit4Barcode, item.Unit4Usage);
+                AddLegacy(item.Unit5, item.Unit5Factor, 0, item.Unit5Barcode, item.Unit5Usage);
             }
             // POS is sales side, but unit usage is priority, not
             // exclusion (owner 2026-12-17): every unit stays
             // choosable here; the Sale-marked unit was only the
-            // default when the material entered the cart.
+            // default when the item entered the cart.
             units = units.Where(u => !string.IsNullOrWhiteSpace(u.UnitName)).ToList();
             if (units.Count == 0)
-            { SetStatus("No units are configured for this material.", true); return; }
+            { SetStatus("No units are configured for this item.", true); return; }
 
-            var dlg = new Window { Title = Local("UnitChooserTitle", "Choose material unit"), Width = 520, Height = 360, MinWidth = 420, MinHeight = 260, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.CanResize, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), FlowDirection = FlowDirection };
+            var dlg = new Window { Title = Local("UnitChooserTitle", "Choose item unit"), Width = 520, Height = 360, MinWidth = 420, MinHeight = 260, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.CanResize, Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), FlowDirection = FlowDirection };
             var layout = new DockPanel { Margin = new Thickness(14) };
             var prompt = new TextBlock { Text = $"{Local("ChooseUnitFor", "Select a unit for")} {line.Name}", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(15), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 10) };
             DockPanel.SetDock(prompt, Dock.Top); layout.Children.Add(prompt);
@@ -2585,8 +2585,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.OpenUnitChooser");
-            LogPosEvent($"Unit chooser failed for material '{line.Code}': {ex.GetType().Name}: {ex.Message}");
-            SetStatus("Unable to load units for the selected material. See application log.", true);
+            LogPosEvent($"Unit chooser failed for item '{line.Code}': {ex.GetType().Name}: {ex.Message}");
+            SetStatus("Unable to load units for the selected item. See application log.", true);
         }
     }
 
@@ -2752,9 +2752,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var localized = message switch
         {
             "Scan a barcode or enter an item code or name to begin." => Local("StatusScanPrompt", message),
-            "Select a material line first." => Local("StatusSelectLine", message),
-            "No units are configured for this material." => Local("StatusNoUnits", message),
-            "Unable to load units for the selected material. See application log." => Local("StatusUnitError", message),
+            "Select a item line first." => Local("StatusSelectLine", message),
+            "No units are configured for this item." => Local("StatusNoUnits", message),
+            "Unable to load units for the selected item. See application log." => Local("StatusUnitError", message),
             "Add at least one item before continuing." => Local("StatusEmptySale", message),
             _ => message
         };
@@ -2883,7 +2883,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             Notes = $"POS sale {DateTime.Now:yyyy-MM-dd HH:mm:ss}; user: {CurrentUserDisplay}; company: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? ""}); session: {sessionNo ?? _session?.SessionNo ?? "session-less"}; terminal: {_terminal}.",
             Lines = _cart.Select((x, i) => new InvLine
             {
-                LineNo = i + 1, MaterialId = x.MaterialId, MaterialCode = x.Code, Description = x.Name,
+                LineNo = i + 1, ItemId = x.ItemId, ItemCode = x.Code, Description = x.Name,
                 Unit = x.Unit, Qty = x.Qty, UnitPrice = x.Price, DiscountPct = x.DiscountPct,
                 TaxRate = x.TaxRate,
                 TaxCode = !string.IsNullOrWhiteSpace(x.TaxCode) ? x.TaxCode : TaxSvc.GetCodeForRate(x.TaxRate, taxProgram, DateTime.Today),
@@ -2896,7 +2896,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private sealed class PosLine
     {
         public int LineNo { get; set; }
-        public long? MaterialId { get; set; }
+        public long? ItemId { get; set; }
         public string Code { get; set; } = "";
         public string Name { get; set; } = "";
         public string Unit { get; set; } = "";

@@ -340,7 +340,7 @@ namespace Kern.Tests
         }
 
         [Theory]
-        [InlineData("materials", "materials", "products", "Products")]
+        [InlineData("items", "items", "products", "Products")]
         [InlineData("warehouses", "Warehouses", "warehouses")]
         [InlineData("accounts", "accounts", "chart_of_accounts", "Accounts")]
         public void DataExportSvc_ShouldResolveActualDatabaseTableName(
@@ -353,7 +353,7 @@ namespace Kern.Tests
 
             var result = resolve.Invoke(null, new object[]
             {
-                new[] { "materials", "warehouses", "accounts" },
+                new[] { "items", "warehouses", "accounts" },
                 candidates
             });
 
@@ -361,29 +361,29 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void DataExportSvc_ShouldExportOnlyMaterialCardFields()
+        public void DataExportSvc_ShouldExportOnlyItemCardFields()
         {
             var getFields = typeof(DataExportSvc).GetMethod(
-                "GetMaterialCardExportFieldNames",
+                "GetItemCardExportFieldNames",
                 BindingFlags.Static | BindingFlags.NonPublic)!;
             var availableFields = new[]
             {
-                "material_id", "company_id", "code", "name", "units_json",
+                "item_id", "company_id", "code", "name", "units_json",
                 "prices_json", "attributes_json", "created_at", "created_by", "qty_on_hand"
             };
 
             var result = (IReadOnlyList<string>)getFields.Invoke(
-                null, new object[] { "materials", availableFields })!;
+                null, new object[] { "items", availableFields })!;
 
             // units_json travels: unlimited units (Man 2026-12-18).
-            Assert.Equal(new[] { "material_id", "code", "name", "qty_on_hand", "units_json" }, result);
+            Assert.Equal(new[] { "item_id", "code", "name", "qty_on_hand", "units_json" }, result);
         }
 
         [Fact]
-        public void DataExportSvc_ShouldResolveMaterialClassIdToItsNameAndBack()
+        public void DataExportSvc_ShouldResolveItemClassIdToItsNameAndBack()
         {
             var assembly = typeof(DataExportSvc).Assembly;
-            var classType = assembly.GetType("ShouTech.App.Services.MatRepo+MaterialClassRec")!;
+            var classType = assembly.GetType("ShouTech.App.Services.MatRepo+ItemClassRec")!;
             var instance = Activator.CreateInstance(classType)!;
             classType.GetProperty("Id")!.SetValue(instance, "class-guid-1");
             classType.GetProperty("Code")!.SetValue(instance, "CAT-01");
@@ -797,7 +797,7 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void MoveMaterialHistory_ShouldMergeReferencesAndBalancesWithoutChangingMovementDetails()
+        public void MoveItemHistory_ShouldMergeReferencesAndBalancesWithoutChangingMovementDetails()
         {
             var databasePath = Path.Combine(Path.GetTempPath(), $"shoutech-merge-{Guid.NewGuid():N}.sqlite3");
             var settingsField = typeof(AppCfgSvc).GetField("_settings", BindingFlags.NonPublic | BindingFlags.Static)!;
@@ -830,7 +830,7 @@ namespace Kern.Tests
                 {
                     connection.Open();
                     Execute(connection, """
-                        INSERT INTO materials (company_id, code, name, default_unit, unit1)
+                        INSERT INTO items (company_id, code, name, default_unit, unit1)
                         VALUES
                           ('TEST-MERGE', 'SRC', 'Source name', 'kg', 'كغ'),
                           ('TEST-MERGE', 'DST', 'Target name', 'kg', 'كيلوغرام');
@@ -839,23 +839,23 @@ namespace Kern.Tests
                         INSERT INTO purchase_documents (company_id, doc_kind, doc_no, doc_date)
                         VALUES ('TEST-MERGE', 'PUR', 'P-1', '2024-01-03');
                         INSERT INTO sales_document_lines
-                          (doc_id, line_no, material_id, material_code, description, unit, qty,
+                          (doc_id, line_no, item_id, item_code, description, unit, qty,
                            unit_price, discount_pct, line_subtotal, line_total)
                         VALUES
                           (1, 1, 1, 'SRC', 'Source name', 'kg', 2, 10, 5, 19, 19),
                           (1, 2, 2, 'DST', 'Custom invoice description', 'kg', 1, 20, 0, 20, 20);
                         INSERT INTO purchase_document_lines
-                          (doc_id, line_no, material_id, material_code, description, unit, qty,
+                          (doc_id, line_no, item_id, item_code, description, unit, qty,
                            unit_price, discount_pct, line_subtotal, line_total)
                         VALUES (1, 1, 1, 'SRC', 'Custom purchase description', 'kg', 3, 4, 0, 12, 12);
-                        INSERT INTO material_stock_movements
-                          (company_id, warehouse_id, material_id, movement_date, movement_type,
+                        INSERT INTO item_stock_movements
+                          (company_id, warehouse_id, item_id, movement_date, movement_type,
                            document_no, qty_in, qty_out, unit_cost, note)
                         VALUES
                           ('TEST-MERGE', 1, 1, '2024-01-02', 'SAL', 'S-1', 0, 2, 10, 'Keep movement note'),
                           ('OTHER-COMPANY', 1, 1, '2024-01-04', 'SAL', 'OTHER-1', 0, 1, 8, 'Other company');
-                        INSERT INTO material_stock_balances
-                          (company_id, warehouse_id, material_id, available_qty, reserved_qty,
+                        INSERT INTO item_stock_balances
+                          (company_id, warehouse_id, item_id, available_qty, reserved_qty,
                            average_cost, last_cost, stock_value, is_deleted)
                         VALUES
                           ('TEST-MERGE', 1, 1, 4, 2, 3, 3, 12, 0),
@@ -868,27 +868,27 @@ namespace Kern.Tests
                     connection.Open();
                     // First units كغ vs كيلوغرام: exact-match rule
                     // refuses even though the meaning is the same.
-                    Execute(connection, "UPDATE materials SET unit1='كيلوغرام' WHERE material_id=2;");
+                    Execute(connection, "UPDATE items SET unit1='كيلوغرام' WHERE item_id=2;");
                 }
-                var unitError = Assert.Throws<StkPost.MaterialHistoryMoveException>(
-                    () => StkPost.MoveMaterialHistory(1, 2));
+                var unitError = Assert.Throws<StkPost.ItemHistoryMoveException>(
+                    () => StkPost.MoveItemHistory(1, 2));
                 Assert.Equal("INV-MRG-003", unitError.ErrorCode);
                 using (var connection = new SqliteConnection($"Data Source={databasePath}"))
                 {
                     connection.Open();
                     Assert.Equal(1L, ScalarLong(connection,
-                        "SELECT COUNT(1) FROM sales_document_lines WHERE material_id=1;"));
-                    Execute(connection, "UPDATE materials SET unit1='كغ' WHERE material_id=2;");
+                        "SELECT COUNT(1) FROM sales_document_lines WHERE item_id=1;"));
+                    Execute(connection, "UPDATE items SET unit1='كغ' WHERE item_id=2;");
                 }
 
-                var result = StkPost.MoveMaterialHistory(1, 2);
+                var result = StkPost.MoveItemHistory(1, 2);
 
                 using var verify = new SqliteConnection($"Data Source={databasePath}");
                 verify.Open();
                 Assert.Equal(2, result.DocumentLines);
                 Assert.Equal(1, result.Movements);
                 Assert.Equal(2, ScalarLong(verify,
-                    "SELECT COUNT(1) FROM sales_document_lines WHERE material_id=2 AND material_code='DST';"));
+                    "SELECT COUNT(1) FROM sales_document_lines WHERE item_id=2 AND item_code='DST';"));
                 Assert.Equal("Target name", ScalarText(verify,
                     "SELECT description FROM sales_document_lines WHERE line_no=1;"));
                 Assert.Equal("Custom invoice description", ScalarText(verify,
@@ -900,25 +900,25 @@ namespace Kern.Tests
                 Assert.Equal(5m, ScalarDecimal(verify,
                     "SELECT discount_pct FROM sales_document_lines WHERE line_no=1;"));
                 Assert.Equal("2024-01-02", ScalarText(verify,
-                    "SELECT movement_date FROM material_stock_movements WHERE material_id=2;"));
+                    "SELECT movement_date FROM item_stock_movements WHERE item_id=2;"));
                 Assert.Equal("Keep movement note", ScalarText(verify,
-                    "SELECT note FROM material_stock_movements WHERE material_id=2;"));
+                    "SELECT note FROM item_stock_movements WHERE item_id=2;"));
                 Assert.Equal(1L, ScalarLong(verify,
-                    "SELECT COUNT(1) FROM material_stock_movements WHERE company_id='OTHER-COMPANY' AND material_id=1 AND note='Other company';"));
+                    "SELECT COUNT(1) FROM item_stock_movements WHERE company_id='OTHER-COMPANY' AND item_id=1 AND note='Other company';"));
                 Assert.Equal(10m, ScalarDecimal(verify,
-                    "SELECT available_qty FROM material_stock_balances WHERE material_id=2 AND is_deleted=0;"));
+                    "SELECT available_qty FROM item_stock_balances WHERE item_id=2 AND is_deleted=0;"));
                 Assert.Equal(3m, ScalarDecimal(verify,
-                    "SELECT reserved_qty FROM material_stock_balances WHERE material_id=2 AND is_deleted=0;"));
+                    "SELECT reserved_qty FROM item_stock_balances WHERE item_id=2 AND is_deleted=0;"));
                 Assert.Equal(4.2m, ScalarDecimal(verify,
-                    "SELECT average_cost FROM material_stock_balances WHERE material_id=2 AND is_deleted=0;"));
+                    "SELECT average_cost FROM item_stock_balances WHERE item_id=2 AND is_deleted=0;"));
                 Assert.Equal(0L, ScalarLong(verify,
-                    "SELECT COUNT(1) FROM material_stock_movements WHERE company_id='TEST-MERGE' AND material_id=1;"));
+                    "SELECT COUNT(1) FROM item_stock_movements WHERE company_id='TEST-MERGE' AND item_id=1;"));
                 Assert.Equal(0L, ScalarLong(verify,
-                    "SELECT COUNT(1) FROM sales_document_lines WHERE material_id=1;"));
+                    "SELECT COUNT(1) FROM sales_document_lines WHERE item_id=1;"));
                 Assert.Equal(0L, ScalarLong(verify,
-                    "SELECT COUNT(1) FROM purchase_document_lines WHERE material_id=1;"));
+                    "SELECT COUNT(1) FROM purchase_document_lines WHERE item_id=1;"));
                 Assert.Equal(0L, ScalarLong(verify,
-                    "SELECT COUNT(1) FROM material_stock_balances WHERE material_id=1 AND is_deleted=0;"));
+                    "SELECT COUNT(1) FROM item_stock_balances WHERE item_id=1 AND is_deleted=0;"));
                 verify.Close();
             }
             finally

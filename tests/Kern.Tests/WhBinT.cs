@@ -14,7 +14,7 @@ namespace Kern.Tests;
 /// Warehouse bins / putaway / goods in transit (migration 166,
 /// Microsoft-friend review item 5) plus FEFO lots and bin-level
 /// reservation (migration 171): specificity order, capacity and
-/// balance guards, service-material refusal, in-transit lifecycle,
+/// balance guards, service-item refusal, in-transit lifecycle,
 /// bin-mandatory gate, earliest-expiry directed picking, reserved
 /// quantity not pickable by others, hold consume/release. Schema
 /// mirrors migrations 166 + 171 on SQLite.
@@ -35,8 +35,8 @@ public sealed class WhBinT : IDisposable
                 warehouse_code INTEGER NOT NULL DEFAULT 0, warehouse_name_ar TEXT NOT NULL DEFAULT '',
                 is_active INTEGER NOT NULL DEFAULT 1, is_deleted INTEGER NOT NULL DEFAULT 0,
                 bin_mandatory INTEGER NOT NULL DEFAULT 0);
-            CREATE TABLE materials (
-                material_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
+            CREATE TABLE items (
+                item_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
                 code TEXT NOT NULL, name TEXT NOT NULL DEFAULT '', class_code TEXT, group_code TEXT,
                 is_stocked INTEGER NOT NULL DEFAULT 1, is_service INTEGER NOT NULL DEFAULT 0,
                 item_type TEXT);
@@ -53,18 +53,18 @@ public sealed class WhBinT : IDisposable
                 ON warehouse_bins(company_id, warehouse_id, bin_code) WHERE is_deleted = 0;
             CREATE TABLE bin_stock_balances (
                 bin_balance_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
-                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, material_id INTEGER NOT NULL,
+                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, item_id INTEGER NOT NULL,
                 qty NUMERIC NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(company_id, bin_id, material_id));
+                UNIQUE(company_id, bin_id, item_id));
             CREATE TABLE bin_stock_movements (
                 bin_movement_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
-                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, material_id INTEGER NOT NULL,
+                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, item_id INTEGER NOT NULL,
                 movement_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, movement_type TEXT NOT NULL,
                 document_no TEXT NOT NULL DEFAULT '', qty_in NUMERIC NOT NULL DEFAULT 0,
                 qty_out NUMERIC NOT NULL DEFAULT 0, note TEXT, created_by TEXT);
             CREATE TABLE putaway_rules (
                 rule_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
-                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, material_id INTEGER,
+                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, item_id INTEGER,
                 class_code TEXT, group_code TEXT, priority INTEGER NOT NULL DEFAULT 100,
                 capacity_qty NUMERIC NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1,
                 created_by TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
@@ -72,21 +72,21 @@ public sealed class WhBinT : IDisposable
                 transit_id TEXT NOT NULL PRIMARY KEY, company_id TEXT NOT NULL DEFAULT '',
                 document_no TEXT NOT NULL DEFAULT '', from_warehouse_id INTEGER NOT NULL,
                 to_warehouse_id INTEGER NOT NULL, from_bin_id INTEGER, to_bin_id INTEGER,
-                material_id INTEGER NOT NULL, qty NUMERIC NOT NULL CHECK (qty > 0),
+                item_id INTEGER NOT NULL, qty NUMERIC NOT NULL CHECK (qty > 0),
                 received_qty NUMERIC NOT NULL DEFAULT 0, unit_cost NUMERIC NOT NULL DEFAULT 0,
                 status TEXT NOT NULL DEFAULT 'Shipped', shipped_by TEXT,
                 shipped_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 received_by TEXT, received_at TEXT, note TEXT);
             CREATE TABLE bin_stock_lots (
                 bin_lot_id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
-                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, material_id INTEGER NOT NULL,
+                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, item_id INTEGER NOT NULL,
                 batch_no TEXT NOT NULL DEFAULT '', expiry_date TEXT,
                 qty NUMERIC NOT NULL DEFAULT 0 CHECK (qty >= 0),
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE(company_id, bin_id, material_id, batch_no));
+                UNIQUE(company_id, bin_id, item_id, batch_no));
             CREATE TABLE bin_reservations (
                 bin_reservation_id TEXT NOT NULL PRIMARY KEY, company_id TEXT NOT NULL DEFAULT '',
-                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, material_id INTEGER NOT NULL,
+                warehouse_id INTEGER NOT NULL, bin_id INTEGER NOT NULL, item_id INTEGER NOT NULL,
                 batch_no TEXT NOT NULL DEFAULT '', expiry_date TEXT,
                 owner_kind TEXT NOT NULL, owner_id TEXT NOT NULL,
                 owner_line_no INTEGER NOT NULL DEFAULT 0, document_no TEXT NOT NULL DEFAULT '',
@@ -96,7 +96,7 @@ public sealed class WhBinT : IDisposable
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_by TEXT, updated_at TEXT, closed_reason TEXT);
             INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar) VALUES ('C1', 1, 'Main'), ('C1', 2, 'Branch');
-            INSERT INTO materials (company_id, code, name, class_code, group_code, is_stocked, is_service)
+            INSERT INTO items (company_id, code, name, class_code, group_code, is_stocked, is_service)
             VALUES ('C1', 'M1', 'Mat1', 'CAT1', 'GRP1', 1, 0), ('C1', 'S1', 'Svc1', 'CAT1', 'GRP1', 0, 1);
             """);
     }
@@ -114,11 +114,11 @@ public sealed class WhBinT : IDisposable
         await TxRun(async (c, tx) =>
         {
             await WarehouseBins.CreatePutawayRuleAsync(c, tx, "SQLite", "C1", 1, binB, groupCode: "GRP1", priority: 1, actor: "t");
-            await WarehouseBins.CreatePutawayRuleAsync(c, tx, "SQLite", "C1", 1, binA, materialId: 1, priority: 50, actor: "t");
+            await WarehouseBins.CreatePutawayRuleAsync(c, tx, "SQLite", "C1", 1, binA, itemId: 1, priority: 50, actor: "t");
         });
         var suggest = await Tx((c, tx) => WarehouseBins.SuggestBinAsync(c, tx, "SQLite", "C1", 1, 1, 5m));
         Assert.Equal(binA, suggest!.BinId);
-        Assert.Equal("Material", suggest.MatchedBy);
+        Assert.Equal("Item", suggest.MatchedBy);
         var big = await Tx((c, tx) => WarehouseBins.SuggestBinAsync(c, tx, "SQLite", "C1", 1, 1, 500m));
         Assert.Equal("Default", big!.MatchedBy);
 
@@ -129,7 +129,7 @@ public sealed class WhBinT : IDisposable
         Assert.Equal(ErrorCodes.BinStockInsufficient, pick.Code);
         var svc = await Assert.ThrowsAsync<AppError>(() =>
             TxRun((c, tx) => WarehouseBins.PutAwayAsync(c, tx, "SQLite", "C1", 1, binA, 2, 1m, "RCV-2", "t")));
-        Assert.Equal(ErrorCodes.ServiceMaterialNotStockable, svc.Code);
+        Assert.Equal(ErrorCodes.ServiceItemNotStockable, svc.Code);
     }
 
     [Fact]
@@ -229,11 +229,11 @@ public sealed class WhBinT : IDisposable
         Assert.Equal(2m, await Tx((c, tx) => WarehouseBins.BinPickableAsync(c, tx, "SQLite", "C1", 1, binA, 1)));
         Assert.Empty(await Tx((c, tx) => WarehouseBins.ListBinReservationsAsync(c, tx, "SQLite", "C1", "SO", "7")));
 
-        // Service materials never reserve or pick from bins.
+        // Service items never reserve or pick from bins.
         var svc = await Assert.ThrowsAsync<AppError>(() =>
             TxRun((c, tx) => WarehouseBins.SyncBinReservationAsync(
                 c, tx, "SQLite", "C1", 1, 2, 1m, "SO", "8", 1, "SO-8", "t")));
-        Assert.Equal(ErrorCodes.ServiceMaterialNotStockable, svc.Code);
+        Assert.Equal(ErrorCodes.ServiceItemNotStockable, svc.Code);
     }
 
     [Fact]
@@ -260,21 +260,21 @@ public sealed class WhBinT : IDisposable
     [Fact]
     public async Task BinRepo_PostingEffects_UseBaseUnitQuantity()
     {
-        // Material 1: base unit PCS, BOX = 12 PCS (equivalent rule).
+        // Item 1: base unit PCS, BOX = 12 PCS (equivalent rule).
         Exec("""
-            ALTER TABLE materials ADD COLUMN unit1 TEXT;
-            ALTER TABLE materials ADD COLUMN unit1_factor NUMERIC;
-            ALTER TABLE materials ADD COLUMN unit2 TEXT;
-            ALTER TABLE materials ADD COLUMN unit2_factor NUMERIC;
-            ALTER TABLE materials ADD COLUMN unit3 TEXT;
-            ALTER TABLE materials ADD COLUMN unit3_factor NUMERIC;
-            ALTER TABLE materials ADD COLUMN unit4 TEXT;
-            ALTER TABLE materials ADD COLUMN unit4_factor NUMERIC;
-            ALTER TABLE materials ADD COLUMN unit5 TEXT;
-            ALTER TABLE materials ADD COLUMN unit5_factor NUMERIC;
-            ALTER TABLE materials ADD COLUMN units_json TEXT;
-            UPDATE materials SET unit1 = 'PCS', unit1_factor = 1,
-                unit2 = 'BOX', unit2_factor = 12 WHERE material_id = 1;
+            ALTER TABLE items ADD COLUMN unit1 TEXT;
+            ALTER TABLE items ADD COLUMN unit1_factor NUMERIC;
+            ALTER TABLE items ADD COLUMN unit2 TEXT;
+            ALTER TABLE items ADD COLUMN unit2_factor NUMERIC;
+            ALTER TABLE items ADD COLUMN unit3 TEXT;
+            ALTER TABLE items ADD COLUMN unit3_factor NUMERIC;
+            ALTER TABLE items ADD COLUMN unit4 TEXT;
+            ALTER TABLE items ADD COLUMN unit4_factor NUMERIC;
+            ALTER TABLE items ADD COLUMN unit5 TEXT;
+            ALTER TABLE items ADD COLUMN unit5_factor NUMERIC;
+            ALTER TABLE items ADD COLUMN units_json TEXT;
+            UPDATE items SET unit1 = 'PCS', unit1_factor = 1,
+                unit2 = 'BOX', unit2_factor = 12 WHERE item_id = 1;
             """);
         await Tx((c, tx) => WarehouseBins.CreateBinAsync(c, tx, "SQLite", "C1", 1, "A-01", isDefault: true, actor: "t"));
 
@@ -285,7 +285,7 @@ public sealed class WhBinT : IDisposable
             WarehouseId = 1,
             Lines = new System.Collections.Generic.List<InvLine>
             {
-                new() { MaterialId = 1, MaterialCode = "M1", Unit = "BOX", Qty = qty, WarehouseId = 1 },
+                new() { ItemId = 1, ItemCode = "M1", Unit = "BOX", Qty = qty, WarehouseId = 1 },
             },
         };
 
@@ -311,7 +311,7 @@ public sealed class WhBinT : IDisposable
         using var connection = new SqliteConnection($"Data Source={_path}");
         connection.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT COALESCE(SUM(qty), 0) FROM bin_stock_balances WHERE company_id = 'C1' AND material_id = 1";
+        cmd.CommandText = "SELECT COALESCE(SUM(qty), 0) FROM bin_stock_balances WHERE company_id = 'C1' AND item_id = 1";
         return Convert.ToDecimal(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
     }
 

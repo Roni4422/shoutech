@@ -8,9 +8,9 @@ ShouTech implementation, no copied code or text.
 | Aspect | Dynamics 365 Business Central | ERPNext | Odoo | ShouTech choice |
 |---|---|---|---|---|
 | Bin model | Bins inside a location; Bin Mandatory tier per location; directed put-away/pick is the top tier | Warehouse tree (room/row/shelf/bin as nested warehouses) | Hierarchical internal locations | Bins as optional sub-locations of a warehouse (zone/aisle/rack/shelf/bin), `bin_mandatory` per warehouse — a warehouse without bins keeps working unchanged |
-| Putaway | Default/fixed bin per item/variant/UoM; directed rules with bin ranking/capacity | Putaway rule: item + warehouse to target location, capacity, priority; receipt split by capacity | Rule on product or class, arrives-in to store-to; most specific wins | Rule on material, class, or group; specificity material > class > group, then priority, skipping full bins; warehouse default bin fallback |
+| Putaway | Default/fixed bin per item/variant/UoM; directed rules with bin ranking/capacity | Putaway rule: item + warehouse to target location, capacity, priority; receipt split by capacity | Rule on product or class, arrives-in to store-to; most specific wins | Rule on item, class, or group; specificity item > class > group, then priority, skipping full bins; warehouse default bin fallback |
 | Capacity | Bin capacity in directed warehousing | Rule/location capacity stops suggestion when full | Storage-class capacity | Bin capacity + optional rule capacity, enforced on putaway and in suggestion |
-| In transit | In-transit location buffers transfer orders; stock owned, cannot be reserved/picked/sold | Material Transfer "Add to Transit" into a Transit warehouse, ended at destination | Transit location between warehouses | `stock_in_transit` custody record: Shipped / PartiallyReceived / Received / Cancelled, partial receipt, cancel returns to source bin; never sellable from either side |
+| In transit | In-transit location buffers transfer orders; stock owned, cannot be reserved/picked/sold | Item Transfer "Add to Transit" into a Transit warehouse, ended at destination | Transit location between warehouses | `stock_in_transit` custody record: Shipped / PartiallyReceived / Received / Cancelled, partial receipt, cancel returns to source bin; never sellable from either side |
 | Ledger | Bin contents under item ledger | Stock ledger per warehouse node | Moves history per location | `bin_stock_balances` + `bin_stock_movements` under the warehouse stock ledger; bin moves never change warehouse totals |
 
 ## Implemented (migration 166, SQLite + PostgreSQL)
@@ -22,7 +22,7 @@ ShouTech implementation, no copied code or text.
   bins, putaway suggestion, putaway/pick/bin-move with balance and
   capacity guards, ship/receive/cancel in transit, bin-mandatory
   gate. All inside the caller's transaction; service/non-stock
-  materials refused (INV-6020); errors INV-6023..6028 in the catalog
+  items refused (INV-6020); errors INV-6023..6028 in the catalog
   in four languages.
 - UI: `WhBinWin` from the warehouse card (Bins button), family shape
   (form, schedule, bottom buttons), bins grid + open in-transit grid,
@@ -60,7 +60,7 @@ own. `bin_stock_lots` is the batch/expiry sub-ledger of
 picked last; pre-171 balances backfilled as untracked lots).
 `bin_reservations` is the bin-level hold ledger under the
 warehouse-level `stock_reservations` (139): owner kind/id/line, bin,
-material, lot, consumed/released quantities, Active /
+item, lot, consumed/released quantities, Active /
 PartiallyConsumed / Consumed / Released.
 
 - Receipt posting carries the line's batch/expiry capture into FEFO
@@ -75,7 +75,7 @@ PartiallyConsumed / Consumed / Released.
 - Reserved bin quantity is not pickable by other documents: directed
   pick, direct bin pick, bin move and in-transit ship all refuse or
   skip other owners' holds (INV-6029); the owning document picks
-  against its hold and consumes it. Service/non-stock materials
+  against its hold and consumes it. Service/non-stock items
   never enter lots or holds (INV-6020). New errors INV-6029/6030 in
   the catalog in four languages.
 - PostgreSQL lot/reservation rows are locked `FOR UPDATE` inside the

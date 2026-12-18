@@ -48,10 +48,10 @@ migration system.
 ## Design
 
 - Migration 139 adds `stock_reservations` (one row per sales-order line,
-  warehouse, and material) and `stock_reservation_events` (Reserve /
+  warehouse, and item) and `stock_reservation_events` (Reserve /
   Consume / Release / Restore audit rows with source document, actor, and
   reason). Quantities are stored in base units.
-- `material_stock_balances.reserved_qty` remains the fast aggregate. It is
+- `item_stock_balances.reserved_qty` remains the fast aggregate. It is
   maintained transactionally with the ledger; `available_qty` remains the
   physical on-hand quantity, so free quantity is
   `available_qty - reserved_qty`.
@@ -64,7 +64,7 @@ migration system.
   validates the consumption against the aggregate hold, refuses issues into
   other reservations with SAL-7030, and decrements `reserved_qty` in the
   same balance update that issues the stock.
-- Service and non-stock materials never reserve. Unit quantities reserve and
+- Service and non-stock items never reserve. Unit quantities reserve and
   consume in base units (`qty × equivalent`), matching posting.
 - Reservation is automatic under the existing order permissions
   (post/cancel/convert/delivery). No separate reservation permission is
@@ -82,8 +82,8 @@ migration system.
 
 ## Recorded limits
 
-- Reservation is at material + warehouse level. Batch/serial balances are
-  not pinned to a specific order; the material-level hold still prevents
+- Reservation is at item + warehouse level. Batch/serial balances are
+  not pinned to a specific order; the item-level hold still prevents
   other issues from taking the reserved quantity, and the owning delivery
   allocates batches/serials through the existing engine rules.
 - Incoming stock does not auto-top-up a partial reservation. A later

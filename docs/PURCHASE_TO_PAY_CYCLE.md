@@ -21,7 +21,7 @@ Purchase documents are company-scoped. Posted source documents remain auditable;
 
 ## 1. Purchase order
 
-- Create a purchase order for a supplier and add material or service lines.
+- Create a purchase order for a supplier and add item or service lines.
 - Save it as a draft, review quantities, prices, discounts, tax settings, currency, warehouse, and delivery details, then post it.
 - Posting an order records the commitment and status only. It does not increase stock and does not create a supplier payable.
 - The order is the source document for subsequent goods receipts and supplier invoices.
@@ -41,9 +41,9 @@ Purchase documents are company-scoped. Posted source documents remain auditable;
 
 - Create a supplier invoice from the posted purchase order.
 - The invoice entry screen starts with received, not-yet-invoiced quantities. Users can enter a partial invoice quantity and change the supplier's actual unit price, discount, and tax rate.
-- Invoice lines must refer to materials on the source order. A service line is also matchable when it has a material/service card.
+- Invoice lines must refer to items on the source order. A service line is also matchable when it has a item/service card.
 - Invoice quantity cannot exceed the remaining unbilled quantity on posted receipts. Invoicing before a posted receipt is rejected.
-- The repository matches invoice lines against posted receipt lines for the same purchase order and material. Partial invoices can consume part of a receipt; later invoices can consume the remainder and quantities from subsequent receipts.
+- The repository matches invoice lines against posted receipt lines for the same purchase order and item. Partial invoices can consume part of a receipt; later invoices can consume the remainder and quantities from subsequent receipts.
 - Each match records receipt and invoice line identities, matched quantity, both unit costs, both exchange rates, base amounts, and the resulting variance.
 - The invoice, receipt-to-invoice links, match records, supplier ledger entry, and GL entry commit together.
 - Supplier invoice posting does not receive stock again. The stock movement is created by the goods receipt only.
@@ -81,7 +81,7 @@ Purchase documents are company-scoped. Posted source documents remain auditable;
 - Migration 080 stores the return-line to original-invoice-line allocation, returned quantity, actor, and timestamp. Allocation rows are inserted in the same posting transaction as stock, GL, and supplier-ledger effects.
 - The source invoice is serialized during return posting so concurrent partial returns cannot both consume the same remaining quantity.
 - Full purchase-invoice reversals use the same source-line allocation guard; a partial return therefore prevents a later full reversal from returning more than the remaining quantity.
-- Tracked materials require batch/serial capture during return posting.
+- Tracked items require batch/serial capture during return posting.
 
 - A separate pre-invoice return can be created from a posted goods receipt through `PurchaseReceiptReturnWin`; only quantities not already invoiced or returned are eligible.
 - The receipt return, line allocations, stock issue, GRNI debit, valuation variance, and source link are committed atomically. It does not create a supplier payable or supplier debit note.
@@ -145,7 +145,7 @@ The purchase-to-pay flow must pass the following checks before release:
 
 ## Known boundaries
 
-This implementation matches by purchase order, material/service identity, and quantity. RFQ responses are compared line-by-line and normalized to base currency; supplier award remains an explicit user decision. The company-scoped three-way-match control is now implemented across the commercial-document engine and application shell:
+This implementation matches by purchase order, item/service identity, and quantity. RFQ responses are compared line-by-line and normalized to base currency; supplier award remains an explicit user decision. The company-scoped three-way-match control is now implemented across the commercial-document engine and application shell:
 - Migrations 082 and 083 create opt-in company policy, immutable invoice evaluations, append-only override audit, dedicated permissions, and the unique override/evaluation guard for SQLite and PostgreSQL.
 - Purchase invoice conversion evaluates price, tax, and base-currency variances inside the same posting transaction as the invoice and GRNI/GL writes.
 - Payment allocation checks the active company policy and the latest evaluation inside its allocation transaction. An enabled policy fails closed when the invoice has no evaluation, when the evaluation was made under an older policy version, or when the decision is invalid. Blocked decisions require an override for that exact evaluation.
@@ -200,21 +200,21 @@ not a claim that every procurement feature in the ERP is complete.
 
 - A receipt can be created only from a posted purchase order in the active company.
 - The receipt UI defaults each line to the outstanding quantity and permits partial quantities.
-- Receipt posting validates material identity, positive quantities, and the remaining ordered quantity.
+- Receipt posting validates item identity, positive quantities, and the remaining ordered quantity.
 - Receipt document, stock movement, GRNI journal, and PO-to-receipt link commit in one database transaction.
-- Stock-tracked materials increase inventory at discounted purchase cost and the receipt-date exchange rate.
-- Non-stock/service materials do not create stock movements; their receipt value is debited to the purchases/expense account.
+- Stock-tracked items increase inventory at discounted purchase cost and the receipt-date exchange rate.
+- Non-stock/service items do not create stock movements; their receipt value is debited to the purchases/expense account.
 - Both paths credit the GRNI control account (2203).
 - Receipt posting does not create a supplier payable or supplier-ledger entry.
 - Repeated submission cannot receive beyond the PO's remaining quantity.
 
 ### 3. Supplier invoice and three-way matching
 
-- The supplier invoice UI defaults to received-but-not-yet-invoiced quantities and allocates duplicate material lines in source-line order.
+- The supplier invoice UI defaults to received-but-not-yet-invoiced quantities and allocates duplicate item lines in source-line order.
 - Users can enter actual supplier unit prices and discounts. Tax is sourced from company tax rules and the tax-rate column is hidden when tax is disabled.
 - The repository rejects taxable supplier invoices unless the company explicitly enabled its tax system; selecting a country alone does not activate tax.
 - A supplier invoice cannot be posted before a receipt or for quantities beyond posted, unbilled receipts.
-- Each invoice line retains its original purchase-order line number and is allocated FIFO against receipt lines for that same source line. Duplicate material cards on separate PO lines therefore retain their own quantity and cost history. The allocation is persisted in
+- Each invoice line retains its original purchase-order line number and is allocated FIFO against receipt lines for that same source line. Duplicate item cards on separate PO lines therefore retain their own quantity and cost history. The allocation is persisted in
   `purchase_receipt_invoice_matches`, including receipt/invoice line IDs, quantities,
   historical costs, exchange rates, and base-currency variance.
 - Invoice posting does not move stock a second time.

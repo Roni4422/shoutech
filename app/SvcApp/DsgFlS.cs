@@ -469,7 +469,7 @@ public static class DesignFolderSvc
         "POS_SESSION_REPORT" => "posSession",
         "CUSTOM_REPORT" => "report",
         "BARCODE_LABEL" => "barcode",
-        "MATERIAL_CARD" => "materialCard",
+        "ITEM_CARD" => "itemCard",
         "CUSTOMER_CARD" => "customerCard",
         "SUPPLIER_CARD" => "supplierCard",
         "ACCOUNT_CARD" => "accountCard",

@@ -1,4 +1,4 @@
--- @shoutech-migration 078_purchase_receipt_invoice_matches.sql BD8F8F889FEFD73B404A7B6635FBEAA4A4148DC11EA064B46BD571E139F52216 777643F6F07587E98D83A1A35B78E432560F027AA530B290B55FA2E3FA71EB5F 777643F6F07587E98D83A1A35B78E432560F027AA530B290B55FA2E3FA71EB5F 777643F6F07587E98D83A1A35B78E432560F027AA530B290B55FA2E3FA71EB5F
+-- @shoutech-migration 078_purchase_receipt_invoice_matches.sql AD789D30294C73A0F663552FAC25FD8F1F1C0F875C787B8578937F17905F9962 722938979CC2C9B406EEDEF4AFD893BC5066E2AA183C5693E646DA192E17F046 722938979CC2C9B406EEDEF4AFD893BC5066E2AA183C5693E646DA192E17F046 722938979CC2C9B406EEDEF4AFD893BC5066E2AA183C5693E646DA192E17F046
 -- Line-level three-way match between purchase receipts and supplier invoices.
 -- The match quantity is the authoritative quantity consumed from each receipt
 -- line; cost and FX snapshots make GRNI and price variance auditable.
@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS purchase_receipt_invoice_matches (
     receipt_line_id INTEGER NOT NULL,
     invoice_doc_id INTEGER NOT NULL,
     invoice_line_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     matched_qty NUMERIC NOT NULL CHECK (matched_qty > 0),
     receipt_unit_cost NUMERIC NOT NULL CHECK (receipt_unit_cost >= 0),
     receipt_exchange_rate NUMERIC NOT NULL CHECK (receipt_exchange_rate > 0),
@@ -29,8 +29,8 @@ CREATE INDEX IF NOT EXISTS ix_purchase_receipt_matches_receipt
 CREATE INDEX IF NOT EXISTS ix_purchase_receipt_matches_invoice
     ON purchase_receipt_invoice_matches(company_id, invoice_doc_id);
 CREATE INDEX IF NOT EXISTS ix_purchase_receipt_matches_order
-    ON purchase_receipt_invoice_matches(company_id, purchase_order_id, material_id);
--- @shoutech-migration 080_purchase_return_line_allocations.sql 8906333318EF7327D7B5541AF55B3F561E28C4F8A65DEE10FA7842DB0EED81B7 9F50578277D54B3D5B8E528CC8D54B1B0D78B8832B4519378BE2D32B3594E061 9F50578277D54B3D5B8E528CC8D54B1B0D78B8832B4519378BE2D32B3594E061 9F50578277D54B3D5B8E528CC8D54B1B0D78B8832B4519378BE2D32B3594E061
+    ON purchase_receipt_invoice_matches(company_id, purchase_order_id, item_id);
+-- @shoutech-migration 080_purchase_return_line_allocations.sql 56C640BA9801A065D9319D7B7E34C35D9CF4E1883F87050EDB35D8AE69C24B55 9B3FF2CF430C4620262819FFFB203D378C50B26889D393368BD32B526BF407B9 9B3FF2CF430C4620262819FFFB203D378C50B26889D393368BD32B526BF407B9 9B3FF2CF430C4620262819FFFB203D378C50B26889D393368BD32B526BF407B9
 -- Purchase return lineage: each posted return line consumes quantity from one original invoice line.
 -- Kept separate from document_links because quantity allocation is line-level and cumulative.
 CREATE TABLE IF NOT EXISTS purchase_return_line_allocations (
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS purchase_return_line_allocations (
     return_line_id INTEGER NOT NULL,
     original_doc_id INTEGER NOT NULL,
     original_line_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     returned_qty NUMERIC NOT NULL CHECK (returned_qty > 0),
     created_by TEXT NOT NULL,
     created_at TEXT NOT NULL,
@@ -55,7 +55,7 @@ CREATE INDEX IF NOT EXISTS ix_purchase_return_source_line
 CREATE INDEX IF NOT EXISTS ix_purchase_return_document
     ON purchase_return_line_allocations
        (company_id, return_doc_id);
--- @shoutech-migration 081_purchase_receipt_return_line_allocations.sql 6C8CD84FD77D092B56DE6FCF7AF336B81972C999FC8B11A12E7E15B082800D64 94E2AA624CAF10E259DAE52690DA44B5E828121780FDD37ABFD7C43E78169903 94E2AA624CAF10E259DAE52690DA44B5E828121780FDD37ABFD7C43E78169903 94E2AA624CAF10E259DAE52690DA44B5E828121780FDD37ABFD7C43E78169903
+-- @shoutech-migration 081_purchase_receipt_return_line_allocations.sql 6EBCD5DC955BB934700BF1A3327882E5CDCB149392D6143303DD92F8BC4C250D E11FAD2587516B85C7017BD83150A8AB1CEECD02742BA9DCD1A434B6012D8D4F E11FAD2587516B85C7017BD83150A8AB1CEECD02742BA9DCD1A434B6012D8D4F E11FAD2587516B85C7017BD83150A8AB1CEECD02742BA9DCD1A434B6012D8D4F
 -- Tracks quantities returned to suppliers before a supplier invoice exists.
 -- One allocation ties each posted return line to the exact original receipt line.
 CREATE TABLE IF NOT EXISTS purchase_receipt_return_line_allocations (
@@ -65,7 +65,7 @@ CREATE TABLE IF NOT EXISTS purchase_receipt_return_line_allocations (
     return_line_id INTEGER NOT NULL,
     original_doc_id INTEGER NOT NULL,
     original_line_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     returned_qty NUMERIC NOT NULL CHECK (returned_qty > 0),
     created_by TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -268,7 +268,7 @@ VALUES('PUR.ATTACH.DELETE','Purchase Attachment - Delete','PURCHASING','ATTACHME
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('PUR.ATTACH.VIEW','PUR.ATTACH.UPLOAD','PUR.ATTACH.DELETE');
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('PUR.ATTACH.VIEW','PUR.ATTACH.UPLOAD');
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code='PUR.ATTACH.VIEW';
--- @shoutech-migration 087_purchase_landed_costs.sql 31838840ECAF144AF2183927725FE63B0DCD2AB3ABFB486037FDDBD6F7870B40 02590BC41ACD32A6A89A8424F3F17DE07FE8E13254BBCC20B65F9689D6ED1D11 02590BC41ACD32A6A89A8424F3F17DE07FE8E13254BBCC20B65F9689D6ED1D11 02590BC41ACD32A6A89A8424F3F17DE07FE8E13254BBCC20B65F9689D6ED1D11
+-- @shoutech-migration 087_purchase_landed_costs.sql 8CC26B1838D355A2BB12B328A7BC40E4A3C18D4FE6A3FDBA22146C7BB923B265 8D0906368EDF0E5B0C7FA46B3CB9D8A3950122D31B1A1254754929156F34F2C3 8D0906368EDF0E5B0C7FA46B3CB9D8A3950122D31B1A1254754929156F34F2C3 8D0906368EDF0E5B0C7FA46B3CB9D8A3950122D31B1A1254754929156F34F2C3
 -- 087 - Landed cost voucher and line allocation ledger (SQLite).
 -- Posting is append-only: posted vouchers are corrected by reversal vouchers.
 CREATE TABLE IF NOT EXISTS purchase_landed_costs (
@@ -318,7 +318,7 @@ CREATE TABLE IF NOT EXISTS purchase_landed_cost_allocations (
     company_id TEXT NOT NULL,
     receipt_doc_id INTEGER NOT NULL,
     receipt_line_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     warehouse_id INTEGER,
     base_quantity NUMERIC NOT NULL CHECK (base_quantity > 0),
     allocated_base_amount NUMERIC NOT NULL,
@@ -358,7 +358,7 @@ WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('PUR.LANDEDCOST.VIEW','P
 INSERT OR IGNORE INTO role_permissions(role_id,permission_id)
 SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code='ROLE_VIEWER' AND p.permission_code='PUR.LANDEDCOST.VIEW';
--- @shoutech-migration 088_lcsa.sql BEBEECD1E99ED1D4EA8AA55AD5336CC0AE2E5FD36D1CDAEF8CFD624E441D6A33 E925161E225055DBD4DB9F9EACEC4B05DC49C7FE8E289710681A34FEAC8DA6C8 E925161E225055DBD4DB9F9EACEC4B05DC49C7FE8E289710681A34FEAC8DA6C8 E925161E225055DBD4DB9F9EACEC4B05DC49C7FE8E289710681A34FEAC8DA6C8
+-- @shoutech-migration 088_lcsa.sql 6CE2BBCADAC80A93141D8614BB96F297246B04F4FF6686B9270DEA46CEF0F548 A4DB8F32379D7B9312908C3E233B86B23BC20E0A88C5D560A768A10F187E616B A4DB8F32379D7B9312908C3E233B86B23BC20E0A88C5D560A768A10F187E616B A4DB8F32379D7B9312908C3E233B86B23BC20E0A88C5D560A768A10F187E616B
 -- 088 - Persist the inventory / consumed-cost split for landed-cost postings (SQLite).
 -- This ledger is written in the same transaction as the stock revaluation and GL entry.
 CREATE TABLE IF NOT EXISTS purchase_landed_cost_stock_adjustments (
@@ -368,7 +368,7 @@ CREATE TABLE IF NOT EXISTS purchase_landed_cost_stock_adjustments (
     allocation_id TEXT NOT NULL,
     source_movement_id INTEGER NOT NULL,
     warehouse_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     allocated_base_amount NUMERIC NOT NULL,
     original_quantity NUMERIC NOT NULL CHECK (original_quantity > 0),
     remaining_quantity NUMERIC NOT NULL CHECK (remaining_quantity >= 0 AND remaining_quantity <= original_quantity),
@@ -382,30 +382,30 @@ CREATE TABLE IF NOT EXISTS purchase_landed_cost_stock_adjustments (
     FOREIGN KEY(landed_cost_id) REFERENCES purchase_landed_costs(landed_cost_id),
     FOREIGN KEY(allocation_id) REFERENCES purchase_landed_cost_allocations(allocation_id)
 );
-CREATE INDEX IF NOT EXISTS ix_lc_stock_adj_material
-    ON purchase_landed_cost_stock_adjustments(company_id, material_id, warehouse_id, created_at);
--- @shoutech-migration 090_lcbf.sql 1E8DDDEA6D25F3FF389474248667FAE5322D2B3B9B59BC848EA11DAFADD8C057 E7AD60375F35F2EEB25E029811DBED90864E5683A6D8EBBECBF9BE0069F2DDC5 E7AD60375F35F2EEB25E029811DBED90864E5683A6D8EBBECBF9BE0069F2DDC5 E7AD60375F35F2EEB25E029811DBED90864E5683A6D8EBBECBF9BE0069F2DDC5
+CREATE INDEX IF NOT EXISTS ix_lc_stock_adj_item
+    ON purchase_landed_cost_stock_adjustments(company_id, item_id, warehouse_id, created_at);
+-- @shoutech-migration 090_lcbf.sql 26913ADB227641C04CFE9E4DD3F2A5360F8DCC1CA5C707049D2A7C428D4251BA 0EB21057281CAFBEC676509DF0B110E9FD5237855E9292178B2BDF368C252617 0EB21057281CAFBEC676509DF0B110E9FD5237855E9292178B2BDF368C252617 0EB21057281CAFBEC676509DF0B110E9FD5237855E9292178B2BDF368C252617
 -- 090 - Backfill exact source receipt lines for legacy stock movements (SQLite).
--- Only unambiguous receipt-line matches are populated; duplicate material/warehouse lines remain untouched.
+-- Only unambiguous receipt-line matches are populated; duplicate item/warehouse lines remain untouched.
 WITH candidates AS (
     SELECT sm.stock_movement_id, MIN(l.line_id) AS line_id, COUNT(*) AS match_count
-    FROM material_stock_movements sm
+    FROM item_stock_movements sm
     JOIN companies co ON co.company_code = sm.company_id
     JOIN purchase_documents d
       ON d.company_id = CAST(co.company_id AS TEXT)
      AND d.doc_kind = 'RCV' AND d.doc_no = sm.document_no
     JOIN purchase_document_lines l
       ON l.doc_id = d.doc_id
-     AND l.material_id = sm.material_id
+     AND l.item_id = sm.item_id
      AND COALESCE(l.warehouse_id, d.warehouse_id) = sm.warehouse_id
     WHERE sm.movement_type = 'RCV'
       AND sm.source_document_line_id IS NULL
     GROUP BY sm.stock_movement_id
 )
-UPDATE material_stock_movements
+UPDATE item_stock_movements
 SET source_document_line_id = (
     SELECT line_id FROM candidates
-    WHERE candidates.stock_movement_id = material_stock_movements.stock_movement_id
+    WHERE candidates.stock_movement_id = item_stock_movements.stock_movement_id
 )
 WHERE stock_movement_id IN (SELECT stock_movement_id FROM candidates WHERE match_count = 1);
 -- @shoutech-migration 091_prqc.sql A29C5F0A63A33B5D117CB5B776DFC060D3816950650FFD815E026CE735A87EBE 85F1BC1836D83AADF2D45585B667474CFE61D4217FE0D643B498A56A1E85ACED 85F1BC1836D83AADF2D45585B667474CFE61D4217FE0D643B498A56A1E85ACED 85F1BC1836D83AADF2D45585B667474CFE61D4217FE0D643B498A56A1E85ACED
@@ -595,7 +595,7 @@ ALTER TABLE purchase_documents ADD COLUMN due_date TEXT;
 
 CREATE INDEX IF NOT EXISTS ix_purchase_documents_due_date
     ON purchase_documents (company_id, doc_kind, status, due_date);
--- @shoutech-migration 111_p2p_b1_core.sql 0FFE3DD82756B887CBCEB11371A5CE4E0F1D213712917B69837E3AD4FC585CD5 AE02915975D9431CA549011FD29D15C7B00085254ED82F46CEE46DACACDEF64E AE02915975D9431CA549011FD29D15C7B00085254ED82F46CEE46DACACDEF64E AE02915975D9431CA549011FD29D15C7B00085254ED82F46CEE46DACACDEF64E
+-- @shoutech-migration 111_p2p_b1_core.sql 2ACE726190CA50D6C5427A2CD89AFB8AFFBCA312B6CB00A2216BB8162D5138D3 9D977C4EAA961EE0712ED4AD3C0E4688C3F7BFD3263CBB52211E5D5ADFF040C5 9D977C4EAA961EE0712ED4AD3C0E4688C3F7BFD3263CBB52211E5D5ADFF040C5 9D977C4EAA961EE0712ED4AD3C0E4688C3F7BFD3263CBB52211E5D5ADFF040C5
 -- 111 - Purchase-cycle completion B1 core (SQLite): P3 PO header facts,
 -- P4 stored line UOM factor + per-line required-by, P5 stored
 -- per_received / per_billed, Q2 rejected qty at receipt, Q3 receipt
@@ -670,7 +670,7 @@ ALTER TABLE purchase_documents ADD COLUMN amended_from_doc_id INTEGER;
 ALTER TABLE sales_documents ADD COLUMN amended_from_doc_id INTEGER;
 -- @endif
 
--- P4: stored UOM conversion factor per line (snapshot from the material
+-- P4: stored UOM conversion factor per line (snapshot from the item
 -- card's UnitEquivalents at entry; posting uses the STORED factor) and
 -- the per-line required-by date (defaults from the header).
 -- @if-column-missing purchase_document_lines.uom_factor

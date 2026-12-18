@@ -10,7 +10,7 @@ using ShouTech.Infrastructure;
 ///     its outcome in both directions.
 /// X — the real stores against a migrated SQLite database:
 ///     company options round-trip, the operations lock refusing
-///     a posting date (ACC-5031), and duplicate material names
+///     a posting date (ACC-5031), and duplicate item names
 ///     refused only when the company option is off.</summary>
 internal static class WarnChecks
 {
@@ -34,9 +34,9 @@ internal static class WarnChecks
             WarnEval.PaymentWarnings(all, 150m, 100m).Count == 1
             && WarnEval.PaymentWarnings(none, 150m, 100m).Count == 0
             && WarnEval.PaymentWarnings(all, 100m, 100m).Count == 0, "");
-        check("W5 duplicate material fires only when enabled",
-            WarnEval.DuplicateMaterialWarnings(all, new[] { "A", "B", "A" }).Count == 1
-            && WarnEval.DuplicateMaterialWarnings(none, new[] { "A", "B", "A" }).Count == 0, "");
+        check("W5 duplicate item fires only when enabled",
+            WarnEval.DuplicateItemWarnings(all, new[] { "A", "B", "A" }).Count == 1
+            && WarnEval.DuplicateItemWarnings(none, new[] { "A", "B", "A" }).Count == 0, "");
 
         var stock = new[] { new StockLineFact("M1", 30m, 20m, 0m, 5m, 100m, 25m, true) };
         var stockHits = WarnEval.StockWarnings(all, stock).Select(h => h.Kind).ToHashSet();
@@ -151,7 +151,7 @@ internal static class WarnChecks
             OpsLockGraceDays = 2,
             OpsLockEnforceManager = true,
             RequireWarehousePerLine = true,
-            AllowDuplicateMaterialName = false,
+            AllowDuplicateItemName = false,
             ExpiryFifo = true
         };
         CoOptSvc.Save(saved, "harness");
@@ -160,7 +160,7 @@ internal static class WarnChecks
         check("X2 company options round-trip",
             loaded.OpsLockDate == saved.OpsLockDate && loaded.OpsLockGraceDays == 2
             && loaded.OpsLockEnforceManager && loaded.RequireWarehousePerLine
-            && !loaded.AllowDuplicateMaterialName && loaded.ExpiryFifo
+            && !loaded.AllowDuplicateItemName && loaded.ExpiryFifo
             && loaded.RestorePriceOnUnitChange, "");
 
         var companyGuid = Guid.NewGuid();
@@ -197,12 +197,12 @@ internal static class WarnChecks
             MatRepo.Save(new MatRepo.MatRec { Code = "W002", Name = "Warn Widget" }, true);
         }
         catch (AppError ex) { dupCode = ex.Code; }
-        check("X5 duplicate material name refused when the option is off (INV-6019)",
-            dupCode == ErrorCodes.DuplicateMaterialName, dupCode ?? "no refusal");
+        check("X5 duplicate item name refused when the option is off (INV-6019)",
+            dupCode == ErrorCodes.DuplicateItemName, dupCode ?? "no refusal");
 
-        CoOptSvc.Save(saved with { AllowDuplicateMaterialName = true }, "harness");
+        CoOptSvc.Save(saved with { AllowDuplicateItemName = true }, "harness");
         var allowed = MatRepo.Save(new MatRepo.MatRec { Code = "W003", Name = "Warn Widget" }, true);
-        check("X6 duplicate material name allowed when the option is on",
+        check("X6 duplicate item name allowed when the option is on",
             allowed.Id > 0, "");
     }
 }

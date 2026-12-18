@@ -225,7 +225,7 @@ one control point for the whole program's paper identity.
 | Print serial numbers in invoices ✓ | **B** | Serial capture subsystem (mig 054) + designed invoice lines carry serial data where the design includes it. |
 | Show user name on POS invoices ✓ | **B** | Receipt already prints the cashier (`BuildReceiptPage`). |
 | Print user name on invoices ☐ | **M** — `print_settings.print_user_on_invoice` | InvPrn footer/meta band adds the posting user. |
-| Print item balance on vouchers ✓ | **A** | Vouchers (CshWin/JrnWin) print through the journal print path, which has no per-line material balance concept — the governed behaviour (stock balance per voucher line) does not exist. Noted for the voucher-print backlog. |
+| Print item balance on vouchers ✓ | **A** | Vouchers (CshWin/JrnWin) print through the journal print path, which has no per-line item balance concept — the governed behaviour (stock balance per voucher line) does not exist. Noted for the voucher-print backlog. |
 | Invoice number as barcode at POS ☐ | **A** | The designed-invoice barcode exists (`DocDesign.ShowBarcode`, **B** for invoices). The thermal receipt is a fixed text layout; a receipt barcode is a receipt-layout change, recorded with the receipt backlog — not faked as a toggle. |
 | Print unit price / gifts on cash invoices ✓✓ | **B** | Receipt prints unit prices per line today; gift lines are ordinary zero-price lines on the POS document and print as such. |
 | Advanced print system ✓ | **B** | Our equivalent is the design system itself (Invoice Designer B3 + Report Designer B2) — per-document designs, stronger than a mode flag. |
@@ -244,26 +244,26 @@ consumer it governs.
 Phenix's Barcode page is **not** label design (our BcdDesWin covers
 that, B4) — it is a **composite scan template**: a prefix + fixed
 positions from which a scanned code is split into segments —
-material barcode digits 3→6, weight integer 7→8, weight fraction
+item barcode digits 3→6, weight integer 7→8, weight fraction
 9→11 in the owner's example — so a scale-printed label resolves to
-*material + embedded weight* at scan time. Plus a data-collector
+*item + embedded weight* at scan time. Plus a data-collector
 block (port/parity/stop bits/flow).
 
 We have **no composite parsing anywhere** (grep-verified): scans
-resolve by exact code/barcode/name via `TaxSvc.ResolveMaterial`
-(POS) and `TaxSvc.MatchMaterial` (document grids).
+resolve by exact code/barcode/name via `TaxSvc.ResolveItem`
+(POS) and `TaxSvc.MatchItem` (document grids).
 
 | Piece | Status | Consumer |
 |---|---|---|
 | Template store (one active template per company: prefix, total length, segments code/weight-int/weight-frac as start+length) | **M** — `barcode_templates`, mig 126 | Parser below. |
-| Parser (pure core in `src/`: prefix + length match → extract material code + weight = int + frac/10^n) | **M** | `TaxSvc` scan resolution: POS `AddScannedItem` applies the parsed weight as the line quantity; InvoiceWin's material-cell commit (the `MatchMaterial` call site) applies it to the line quantity the same way. Both call sites, or the feature is half-wired — complete-pillars rule. |
+| Parser (pure core in `src/`: prefix + length match → extract item code + weight = int + frac/10^n) | **M** | `TaxSvc` scan resolution: POS `AddScannedItem` applies the parsed weight as the line quantity; InvoiceWin's item-cell commit (the `MatchItem` call site) applies it to the line quantity the same way. Both call sites, or the feature is half-wired — complete-pillars rule. |
 | Data-collector block | **A** | No data-collector import consumer exists → headline-adjacent backlog (device family, G4). |
 
 Form divergence: Phenix edits a free segment grid with start/end
 *codes* and positions. Ours edits three named segment rows
-(material code / weight integer / weight fraction) with start +
+(item code / weight integer / weight fraction) with start +
 length steppers and a **live test field**: type a sample code, see
-the extracted material code and weight — the parser itself is the
+the extracted item code and weight — the parser itself is the
 preview, so what the owner tests is what the till will do.
 
 ### 3.5 Point of sale (نقاط البيع) + cash sales invoices (فواتير المبيعات النقدية) — BUILD (Landing 4; migration 127)
@@ -283,9 +283,9 @@ drift). Settings store: `pos_settings` (mig 066) extended by mig
 | Receipt header text / footer text (from الملحقات common footer) | `InvPrn.BuildReceiptPage` (fixed layout today: company name only) prints header text under the company name and footer text at the end. |
 | Roll width (80mm) + margins (from الطباعة) | `PrintPosReceipt` page size + `BuildReceiptPage` width/padding. |
 
-**Exists + bound (B), no build:** show material balance/price on
+**Exists + bound (B), no build:** show item balance/price on
 search (POS search shows both; InfoWin F9 deepens it) · warn when
-material not found ✓ (scan path reports and keeps focus) · edit
+item not found ✓ (scan path reports and keeps focus) · edit
 unit price when total edited (grid behaviour in PosWin) · audit
 expiry date / enable alerts (batch/expiry subsystem, mig 054,
 FEFO) · multi-currency settlement (POS 066 sessions carry currency;
@@ -299,7 +299,7 @@ audit times — **A**, refused by design).
 
 **Absent-with-reason (A):** print exchange as two invoices ·
 settle returns by purchase voucher · new voucher on partial
-collection · POS discounts priority to cheapest materials
+collection · POS discounts priority to cheapest items
 (discounts are explicit per line in our pricing engine — an
 allocation strategy subsystem does not exist) · central cash system
 (our sessions are per-terminal by design; a central-cash pooling
@@ -309,7 +309,7 @@ original document program-wide today; a restriction policy is a
 named backlog item, not a toggle without the policy) · invoice
 recovery system on unsaved (till crash-recovery of an *unsaved*
 bill — held bills are the recovery mechanism that exists; unsaved
-keystroke recovery does not) · touch properties block (material
+keystroke recovery does not) · touch properties block (item
 images / tree classes / cell geometry on the touch surface —
 the touch surface itself is a deferred POS phase; settings would
 be fake) · sale-invoice design button (exists as P4 per-point
@@ -352,16 +352,16 @@ exist in a stronger, more specific form than a global toggle:
 
 | Phenix guardrail | Our status |
 |---|---|
-| Warn below cost+margin / block below cost | **B, stronger** — the pricing engine enforces per-material minimum price and margin target as hard posting breaches (`PriceBelowMinimum`, `MarginBelowMinimum`). A warn-only mode would *weaken* the owner's own sales-cycle enforcement decision → not built (**A** for the toggle). |
-| Warn/block negative sale | **B, stronger** — stock engine blocks negative stock per material (`materials.allow_negative`), per-material beats global. |
-| Expiry warn ≤15d / block ≤90d (sale + purchase) | **B, per-material** — `shelf_life_days` / `alert_before_expiry_days` on the material card + FEFO. Global day-counts would override per-material shelf lives → **A** for globals. |
+| Warn below cost+margin / block below cost | **B, stronger** — the pricing engine enforces per-item minimum price and margin target as hard posting breaches (`PriceBelowMinimum`, `MarginBelowMinimum`). A warn-only mode would *weaken* the owner's own sales-cycle enforcement decision → not built (**A** for the toggle). |
+| Warn/block negative sale | **B, stronger** — stock engine blocks negative stock per item (`items.allow_negative`), per-item beats global. |
+| Expiry warn ≤15d / block ≤90d (sale + purchase) | **B, per-item** — `shelf_life_days` / `alert_before_expiry_days` on the item card + FEFO. Global day-counts would override per-item shelf lives → **A** for globals. |
 | Block sale to rep over credit limit | **B** — credit-limit enforcement exists in the sales cycle (party credit limits checked at posting). |
 | Serial rules (block negative serial, auto-generate, consolidate, search) | **B/A** — serial subsystem exists (mig 054, BatchSerialCaptureSvc); capture is scan-driven by design; the individual mode toggles are **A** (no separate modes exist to switch). |
 | VAT enable / VAT on collection | **B** — `company_tax_settings` (mig 067) + TaxSvc; edited in the tax surface, not duplicated here. VAT-on-collection is a tax-regime variant → **A** until a regime demands it. |
 | UoM system ☐ | **B** — the units system (equivalents, mig 121 names) is core, not optional. |
-| Statistical-unit system · multi-spec materials | **A / partial** — materials carry spec classes (class1..5); a statistical-unit reporting subsystem does not exist. |
+| Statistical-unit system · multi-spec items | **A / partial** — items carry spec classes (class1..5); a statistical-unit reporting subsystem does not exist. |
 | Save-confirmation message ✓ · password-only login ✓ | **B** — behaviours exist. |
-| Allow duplicate material/class names ☐ | **A** — uniqueness is structural (codes unique; names governed by data), not a mode. |
+| Allow duplicate item/class names ☐ | **A** — uniqueness is structural (codes unique; names governed by data), not a mode. |
 | Ask about installment on save | **A** — installments are their own document family (InstallmentsWin); an intercept prompt has no flow to attach to. |
 | Auto-generate invoice in orders ✓ | **B** — order→invoice conversion exists in the order chain (mig 064 + sales cycle). |
 | Block main-warehouse / main-cost-center use | **A** — no "main warehouse" singleton concept exists to block; warehouses are per-document. |
@@ -436,7 +436,7 @@ native order engine (MfgOrderService + BOM + GlPosting) — posting
 is engine-defined, not pattern-mapped, so the pickers have nothing
 to bind to (**A**, architecture divergence, ours is the stricter
 model). Warn/block negative manufacturing → governed by the stock
-engine's per-material `allow_negative` (**B**, §3.7). Model
+engine's per-item `allow_negative` (**B**, §3.7). Model
 determines quantity ✓ → **B** (BOM quantities drive orders).
 Auto distribution ratio → **B-equivalent** (cost distribution
 follows BOM/actuals in the costing engine). Barcode printing in
@@ -466,7 +466,7 @@ not photographed; **nothing guessed**. Our General and Backup
 sections remain exactly as built in B2. (SVC1 recorded Accounts /
 Invoice-extras as absent-with-reason from *tutorial* evidence;
 the owner's screenshots supersede tutorials, so both revert to W
-until he photographs them.) The web research's backup material
+until he photographs them.) The web research's backup item
 describes the Tools-menu backup *command* and its scheduling
 capability (vendor/agent prose), not the Options section's fields —
 it feeds gap **G11**, and does not lift the W on this section.
@@ -541,7 +541,7 @@ reserved in PermCat).
 صلاحية السندات · صلاحية الطلبات · صلاحية نقاط البيع · الأوراق
 المالية · صلاحيات متقدمة. The الصلاحيات tab is a **module tree
 spanning every window family** (~21 modules in the photographed
-tree: companies, materials, accounts, customers, suppliers, POS,
+tree: companies, items, accounts, customers, suppliers, POS,
 invoices, vouchers, orders, reports, manufacturing, HR, …) with
 per-module grant states; the document tabs are **matrices**:
 rows = document types (11 invoice types in the photographed

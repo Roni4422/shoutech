@@ -41,10 +41,10 @@ public sealed class BomService
         return _repository.GetByIdAsync(RequireCompany(companyId), bomId, cancellationToken);
     }
 
-    public Task<Bom?> GetDefaultForMaterialAsync(string companyId, string materialCode, CancellationToken cancellationToken = default)
+    public Task<Bom?> GetDefaultForItemAsync(string companyId, string itemCode, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(materialCode)) throw new ArgumentException("Material is required.", nameof(materialCode));
-        return _repository.GetDefaultForMaterialAsync(RequireCompany(companyId), materialCode.Trim(), cancellationToken);
+        if (string.IsNullOrWhiteSpace(itemCode)) throw new ArgumentException("Item is required.", nameof(itemCode));
+        return _repository.GetDefaultForItemAsync(RequireCompany(companyId), itemCode.Trim(), cancellationToken);
     }
 
     public async Task<Guid> SaveAsync(string companyId, Bom bom, string userId, CancellationToken cancellationToken = default)
@@ -70,15 +70,15 @@ public sealed class BomService
         return _repository.ExplodeAsync(RequireCompany(companyId), bomId, outputQty, cancellationToken);
     }
 
-    public Task<BomExplosion> ExplodeForMaterialAsync(string companyId, string materialCode, decimal outputQty, CancellationToken cancellationToken = default)
+    public Task<BomExplosion> ExplodeForItemAsync(string companyId, string itemCode, decimal outputQty, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(materialCode)) throw new ArgumentException("Material is required.", nameof(materialCode));
+        if (string.IsNullOrWhiteSpace(itemCode)) throw new ArgumentException("Item is required.", nameof(itemCode));
         if (outputQty <= 0) throw new InvalidOperationException("The output quantity must be greater than zero.");
-        return _repository.ExplodeForMaterialAsync(RequireCompany(companyId), materialCode.Trim(), outputQty, cancellationToken);
+        return _repository.ExplodeForItemAsync(RequireCompany(companyId), itemCode.Trim(), outputQty, cancellationToken);
     }
 
-    public Task<IReadOnlyList<MfgMaterialOption>> GetMaterialOptionsAsync(string companyId, CancellationToken cancellationToken = default)
-        => _repository.GetMaterialOptionsAsync(RequireCompany(companyId), cancellationToken);
+    public Task<IReadOnlyList<MfgItemOption>> GetItemOptionsAsync(string companyId, CancellationToken cancellationToken = default)
+        => _repository.GetItemOptionsAsync(RequireCompany(companyId), cancellationToken);
 
     public Task<IReadOnlyList<MfgWarehouseOption>> GetWarehouseOptionsAsync(string companyId, CancellationToken cancellationToken = default)
         => _repository.GetWarehouseOptionsAsync(RequireCompany(companyId), cancellationToken);
@@ -86,14 +86,14 @@ public sealed class BomService
     private static void Validate(Bom bom)
     {
         ArgumentNullException.ThrowIfNull(bom);
-        if (string.IsNullOrWhiteSpace(bom.MaterialCode))
-            throw new InvalidOperationException("The finished material code is required.");
+        if (string.IsNullOrWhiteSpace(bom.ItemCode))
+            throw new InvalidOperationException("The finished item code is required.");
         if (bom.Version < 1)
             throw new InvalidOperationException("The BOM version must be at least 1.");
         if (bom.OutputQty <= 0)
             throw new InvalidOperationException("The BOM output quantity must be greater than zero.");
         if (bom.Lines is null || bom.Lines.Count == 0)
-            throw new InvalidOperationException("A bill of materials requires at least one component line.");
+            throw new InvalidOperationException("A bill of items requires at least one component line.");
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var line in bom.Lines)
         {
@@ -107,7 +107,7 @@ public sealed class BomService
                 throw new InvalidOperationException($"Scrap percentage for '{line.ComponentCode}' must be between 0 and 100.");
             line.ComponentCode = line.ComponentCode.Trim();
         }
-        bom.MaterialCode = bom.MaterialCode.Trim();
+        bom.ItemCode = bom.ItemCode.Trim();
         if (string.IsNullOrWhiteSpace(bom.OutputUnit)) bom.OutputUnit = "PCS";
     }
 

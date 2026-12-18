@@ -1,6 +1,6 @@
 # ShouTech Engineering Reference Library
 
-This is the curated external reference index for developers. Use it to understand established business processes, data concepts, security controls and integration contracts. The reference material informs ShouTech design; it does not override ShouTech's architecture or prove local legal compliance.
+This is the curated external reference index for developers. Use it to understand established business processes, data concepts, security controls and integration contracts. The reference item informs ShouTech design; it does not override ShouTech's architecture or prove local legal compliance.
 
 ## Reference-use rules
 
@@ -27,7 +27,7 @@ This is the curated external reference index for developers. Use it to understan
 
 | Standard/source | Scope | Application |
 |---|---|---|
-| [IFRS Foundation](https://www.ifrs.org/issued-standards/list-of-standards/) | International financial reporting standards | Accounting policy research; use licensed/official material and jurisdiction adoption status |
+| [IFRS Foundation](https://www.ifrs.org/issued-standards/list-of-standards/) | International financial reporting standards | Accounting policy research; use licensed/official item and jurisdiction adoption status |
 | [IFRS jurisdiction profiles](https://www.ifrs.org/use-around-the-world/use-of-ifrs-standards-by-jurisdiction/) | Country adoption of IFRS | Determine which accounting framework applies; do not assume universal adoption |
 | [XBRL International](https://www.xbrl.org/) | Structured business and financial reporting | Consider future structured reporting/export requirements |
 | [GS1 standards](https://www.gs1.org/standards) | Product identifiers, barcodes, traceability | Barcode formats, identifiers and supply-chain interoperability |

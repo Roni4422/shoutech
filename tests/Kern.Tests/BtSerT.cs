@@ -23,7 +23,7 @@ namespace Kern.Tests;
 ///     serial, double-issue refused with INV-6007, duplicate receipt
 ///     refused with INV-6008;
 ///   * a linked return re-enters the ORIGINAL batch;
-///   * an untracked material posts exactly as the pre-054 baseline
+///   * an untracked item posts exactly as the pre-054 baseline
 ///     (no allocation rows at all);
 ///   * a tracked receipt without batch data fails with INV-6005 and
 ///     writes nothing;
@@ -43,7 +43,7 @@ public class BatchSerialEngineTests
     public async Task BatchIssue_AllocatesFefo_AllocationsAndBatchBalancesExact()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 61, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
+        SeedItem(db, 61, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
 
         // Receipt order is LATE-expiry first: FIFO would take LATE,
         // FEFO must take EARLY first.
@@ -70,7 +70,7 @@ public class BatchSerialEngineTests
     public async Task SerialIssue_NamedSerialOut_OthersRemain_DoubleIssueRefused()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 62, hasSerial: true);
+        SeedItem(db, 62, hasSerial: true);
         Apply(db, Req(62, "2026-01-01", "PUR", "P-1", qtyIn: 3m, receiptCost: 50m,
             serials: new[] { new SerialSelection("SN-1"), new SerialSelection("SN-2"), new SerialSelection("SN-3") }));
 
@@ -96,7 +96,7 @@ public class BatchSerialEngineTests
     public async Task PurchaseReturn_UsesSelectedBatchAndSerialFromExactReceiptLine()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 64, hasBatch: true, hasSerial: true);
+        SeedItem(db, 64, hasBatch: true, hasSerial: true);
 
         Apply(db, Req(64, "2026-01-01", "RCV", "RCV-TRACK-01", qtyIn: 1m, receiptCost: 50m,
             batches: new[] { new BatchAllocationRequest("B-LINE-1", 1m) },
@@ -120,14 +120,14 @@ public class BatchSerialEngineTests
         Assert.Equal("Delivered", SerialStatus(db, "SN-LINE-1"));
         Assert.Equal("InStock", SerialStatus(db, "SN-LINE-2"));
         Assert.Equal(101m, Scalar(db,
-            "SELECT original_source_document_line_id FROM material_stock_movements WHERE document_no = 'RCR-TRACK-01';"));
+            "SELECT original_source_document_line_id FROM item_stock_movements WHERE document_no = 'RCR-TRACK-01';"));
     }
 
     [Fact]
     public async Task SerialReceipt_DuplicateSerial_RefusedWith6008()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 63, hasSerial: true);
+        SeedItem(db, 63, hasSerial: true);
         Apply(db, Req(63, "2026-01-01", "PUR", "P-1", qtyIn: 1m, receiptCost: 50m,
             serials: new[] { new SerialSelection("SN-X") }));
         var ex = Assert.Throws<AppError>(() =>
@@ -140,7 +140,7 @@ public class BatchSerialEngineTests
     public async Task SalesReturn_ReEntersOriginalBatch()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 64, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
+        SeedItem(db, 64, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
         Apply(db, Req(64, "2026-01-01", "PUR", "P-1", qtyIn: 10m, receiptCost: 10m,
             batches: new[] { new BatchAllocationRequest("B-1", 10m, "2027-01-01") }));
         Apply(db, Req(64, "2026-01-02", "SAL", "S-1", qtyOut: 4m));
@@ -154,10 +154,10 @@ public class BatchSerialEngineTests
     }
 
     [Fact]
-    public async Task UntrackedMaterial_PostsExactlyAsBaseline_NoAllocations()
+    public async Task UntrackedItem_PostsExactlyAsBaseline_NoAllocations()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 65);
+        SeedItem(db, 65);
         Apply(db, Req(65, "2026-01-01", "PUR", "P-1", qtyIn: 10m, receiptCost: 10m));
         var issue = Apply(db, Req(65, "2026-01-02", "SAL", "S-1", qtyOut: 4m));
         Assert.Empty(issue.AllocationRecords);
@@ -171,7 +171,7 @@ public class BatchSerialEngineTests
     public async Task TrackedReceipt_WithoutBatchData_Fails6005_AndWritesNothing()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 66, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
+        SeedItem(db, 66, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
         var ex = Assert.Throws<AppError>(() =>
             Apply(db, Req(66, "2026-01-01", "PUR", "P-1", qtyIn: 5m, receiptCost: 10m)));
         Assert.Equal(ErrorCodes.BatchSerialRequired, ex.Code);
@@ -182,8 +182,8 @@ public class BatchSerialEngineTests
         using var connection = new SqliteConnection($"Data Source={db.DbPath};");
         connection.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT (SELECT COUNT(*) FROM material_stock_movements),"
-            + " (SELECT COUNT(*) FROM material_stock_balances),"
+        cmd.CommandText = "SELECT (SELECT COUNT(*) FROM item_stock_movements),"
+            + " (SELECT COUNT(*) FROM item_stock_balances),"
             + " (SELECT COUNT(*) FROM stock_batches),"
             + " (SELECT COUNT(*) FROM stock_movement_allocations);";
         using var reader = cmd.ExecuteReader();
@@ -199,7 +199,7 @@ public class BatchSerialEngineTests
     public async Task ExpiredBatch_IssueBlocked6010_OverrideAllows()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 67, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
+        SeedItem(db, 67, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
         Apply(db, Req(67, "2026-01-01", "PUR", "P-1", qtyIn: 5m, receiptCost: 10m,
             batches: new[] { new BatchAllocationRequest("B-EXP", 5m, "2026-01-10") }));
 
@@ -216,7 +216,7 @@ public class BatchSerialEngineTests
     public async Task BatchReceipt_ExpiryDefaultsToReceiptPlusShelfLife()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 68, hasBatch: true, hasExpiry: true, shelfLifeDays: 90, alertDays: 10);
+        SeedItem(db, 68, hasBatch: true, hasExpiry: true, shelfLifeDays: 90, alertDays: 10);
         Apply(db, Req(68, "2026-01-01", "PUR", "P-1", qtyIn: 5m, receiptCost: 10m,
             batches: new[] { new BatchAllocationRequest("B-D", 5m) }));
         Assert.Equal("2026-04-01", Text(db,
@@ -227,7 +227,7 @@ public class BatchSerialEngineTests
     public async Task ExpiredBatches_ServiceReturnsExactlyExpiredAndNearExpiry()
     {
         var db = await SeededAsync();
-        SeedMaterial(db, 69, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
+        SeedItem(db, 69, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
         Apply(db, Req(69, "2025-12-01", "PUR", "P-1", qtyIn: 5m, receiptCost: 10m,
             batches: new[] { new BatchAllocationRequest("B-EXP", 5m, "2026-01-15") }));
         Apply(db, Req(69, "2025-12-01", "PUR", "P-2", qtyIn: 3m, receiptCost: 10m,
@@ -254,7 +254,7 @@ public class BatchSerialEngineTests
     public async Task Trace_BothDirections_AndRecallList()
     {
         var db = await SeededAsync();
-        SeedMaterial(db, 70, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
+        SeedItem(db, 70, hasBatch: true, hasExpiry: true, shelfLifeDays: 365, alertDays: 30);
         var receipt = Apply(db, Req(70, "2026-01-01", "PUR", "P-1", qtyIn: 10m, receiptCost: 10m,
             batches: new[] { new BatchAllocationRequest("B-T", 10m, "2027-01-01") }));
         var issue = Apply(db, Req(70, "2026-01-02", "SAL", "S-1", qtyOut: 3m));
@@ -281,8 +281,8 @@ public class BatchSerialEngineTests
     public async Task Warranty_RegisterFromDocument_UsesCardTerm_IsIdempotent_AndClaimsGateOnExpiry()
     {
         var db = await SeededAsync();
-        SeedMaterial(db, 71, hasSerial: true);
-        ExecSql(db, "UPDATE materials SET warranty_months = 24 WHERE material_id = 71;");
+        SeedItem(db, 71, hasSerial: true);
+        ExecSql(db, "UPDATE items SET warranty_months = 24 WHERE item_id = 71;");
         Apply(db, Req(71, "2026-01-10", "PUR", "P-W1", qtyIn: 2m, receiptCost: 50m,
             serials: new[] { new SerialSelection("SN-W1"), new SerialSelection("SN-W2") }));
         // The posted invoice the serials leave on (header row only —
@@ -338,7 +338,7 @@ public class BatchSerialEngineTests
     public async Task Warranty_ManualRegistration_Void_AndReturnClaimLink()
     {
         var db = await SeededAsync();
-        SeedMaterial(db, 72, hasSerial: true);
+        SeedItem(db, 72, hasSerial: true);
         Apply(db, Req(72, "2026-02-01", "PUR", "P-W2", qtyIn: 1m, receiptCost: 80m,
             serials: new[] { new SerialSelection("SN-W3") }));
         Apply(db, Req(72, "2026-02-03", "SAL", "S-W2", qtyOut: 1m,
@@ -375,8 +375,8 @@ public class BatchSerialEngineTests
     public async Task Warranty_Replace_IssuesSerialStockAndGl_TransfersCover_RepairCostPostsGl()
     {
         var db = await SeededAsync();
-        SeedMaterial(db, 73, hasSerial: true);
-        ExecSql(db, "UPDATE materials SET warranty_months = 12 WHERE material_id = 73;");
+        SeedItem(db, 73, hasSerial: true);
+        ExecSql(db, "UPDATE items SET warranty_months = 12 WHERE item_id = 73;");
         // Fiscal year + GL accounts the execution journals post against.
         ExecSql(db, $"""
             INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed)
@@ -439,7 +439,7 @@ public class BatchSerialEngineTests
                 return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
             }
             // Stock: 3 in - 1 sold - 1 replacement = 1 left (SN-S1).
-            Assert.Equal(1m, Q("SELECT available_qty FROM material_stock_balances WHERE material_id = 73 AND warehouse_id = 1"));
+            Assert.Equal(1m, Q("SELECT available_qty FROM item_stock_balances WHERE item_id = 73 AND warehouse_id = 1"));
             Assert.Equal(1m, Q("SELECT COUNT(*) FROM stock_serials WHERE serial_no = 'SN-R1' AND status = 'Delivered'"));
             // GL: Dr expense 50 / Cr inventory 50 on the WARR journal.
             Assert.Equal(50m, Q("SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'WARR' AND a.account_code = '401'"));
@@ -474,15 +474,15 @@ public class BatchSerialEngineTests
         var partsClaim = service.ListClaims(CompanyCode, warranty.Id).Single(c => c.Id == partsClaimId);
         Assert.Equal(60m, partsClaim.RepairCost);
         // Migration 186: the issued part line is persisted with its
-        // material snapshot, warehouse, serial and valuation cost.
+        // item snapshot, warehouse, serial and valuation cost.
         var persistedPart = Assert.Single(service.ListClaimParts(CompanyCode, partsClaimId));
-        Assert.Equal(73, persistedPart.MaterialId);
+        Assert.Equal(73, persistedPart.ItemId);
         Assert.Equal(1, persistedPart.WarehouseId);
         Assert.Equal(1m, persistedPart.Qty);
         Assert.Equal("SN-S1", persistedPart.SerialNo);
         Assert.Equal(50m, persistedPart.TotalCost);
         Assert.Equal(50m, persistedPart.UnitCost);
-        Assert.Contains(service.ListPartMaterials(CompanyCode), m => m.MaterialId == 73);
+        Assert.Contains(service.ListPartItems(CompanyCode), m => m.ItemId == 73);
         Assert.Contains(service.ListWarehouses(CompanyCode), w => w.WarehouseId == 1);
         using (var check = new SqliteConnection(db.ConnectionString))
         {
@@ -493,7 +493,7 @@ public class BatchSerialEngineTests
                 cmd.CommandText = sql;
                 return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
             }
-            Assert.Equal(0m, Q("SELECT available_qty FROM material_stock_balances WHERE material_id = 73 AND warehouse_id = 1"));
+            Assert.Equal(0m, Q("SELECT available_qty FROM item_stock_balances WHERE item_id = 73 AND warehouse_id = 1"));
             Assert.Equal(60m, Q($"SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'WARR' AND e.source_doc_id = '{partsClaimId}' AND a.account_code = '401'"));
             Assert.Equal(-50m, Q($"SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'WARR' AND e.source_doc_id = '{partsClaimId}' AND a.account_code = '1203'"));
             Assert.Equal(-10m, Q($"SELECT COALESCE(SUM(l.debit - l.credit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id JOIN chart_of_accounts a ON a.account_id = l.account_id WHERE e.source_doc_type = 'WARR' AND e.source_doc_id = '{partsClaimId}' AND a.account_code = '2201'"));
@@ -512,14 +512,14 @@ public class BatchSerialEngineTests
     // ---------------- Helpers ----------------
 
     private static StockMovementRequest Req(
-        long materialId, string date, string type, string docNo,
+        long itemId, string date, string type, string docNo,
         decimal qtyIn = 0m, decimal qtyOut = 0m,
         decimal? receiptCost = null,
         IReadOnlyList<BatchAllocationRequest>? batches = null,
         IReadOnlyList<SerialSelection>? serials = null,
         string? originalDocNo = null, bool allowExpired = false,
         long? sourceLineId = null, long? originalSourceLineId = null)
-        => new(CompanyCode, 1, materialId, date, type, docNo,
+        => new(CompanyCode, 1, itemId, date, type, docNo,
                qtyIn, qtyOut, ReceiptUnitCost: receiptCost,
                BatchAllocations: batches, Serials: serials,
                OriginalDocumentNo: originalDocNo, AllowExpiredBatchIssue: allowExpired,
@@ -529,14 +529,14 @@ public class BatchSerialEngineTests
     private static StockMovementResult Apply(TestDb db, StockMovementRequest request)
         => StockValuationEngine.Apply(db.Connection, db.Tx, "SQLite", request);
 
-    private static void SeedMaterial(TestDb db, long id,
+    private static void SeedItem(TestDb db, long id,
         bool hasBatch = false, bool hasSerial = false, bool hasExpiry = false,
         int shelfLifeDays = 0, int alertDays = 0)
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
         cmd.CommandText = $"""
-            INSERT INTO materials (material_id, company_id, code, name,
+            INSERT INTO items (item_id, company_id, code, name,
                 is_stocked, is_service, cost_method, allow_negative, is_deleted,
                 has_batch, has_serial, has_expiry, shelf_life_days, alert_before_expiry_days,
                 removal_strategy)
@@ -548,11 +548,11 @@ public class BatchSerialEngineTests
         cmd.ExecuteNonQuery();
     }
 
-    private static (decimal Qty, decimal Value) Balance(TestDb db, long materialId)
+    private static (decimal Qty, decimal Value) Balance(TestDb db, long itemId)
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
-        cmd.CommandText = $"SELECT available_qty, stock_value FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = {materialId};";
+        cmd.CommandText = $"SELECT available_qty, stock_value FROM item_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND item_id = {itemId};";
         using var reader = cmd.ExecuteReader();
         Assert.True(reader.Read());
         return (reader.GetDecimal(0), reader.GetDecimal(1));

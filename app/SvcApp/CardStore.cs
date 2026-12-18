@@ -35,12 +35,12 @@ public static class CardStore
     // ------------------------------------------------------------------
 
     public sealed record MfgLineRec(
-        int LineNo, long? MaterialId, string MaterialCode, string MaterialName,
+        int LineNo, long? ItemId, string ItemCode, string ItemName,
         string UnitCode, decimal Quantity, decimal UnitCost);
 
     public sealed record MfgOrderRec(
-        long Id, string OrderNo, DateTime OrderDate, long? FinishedMaterialId,
-        string FinishedMaterialCode, string FinishedMaterialName, decimal Quantity,
+        long Id, string OrderNo, DateTime OrderDate, long? FinishedItemId,
+        string FinishedItemCode, string FinishedItemName, decimal Quantity,
         string UnitCode, long? WarehouseId, string WarehouseCode, decimal OverheadCost,
         decimal TotalCost, decimal UnitCost, string Status, IReadOnlyList<MfgLineRec> Lines);
 
@@ -75,8 +75,8 @@ public static class CardStore
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT order_id, order_no, order_date, finished_material_id, finished_material_code,
-                       finished_material_name, quantity, unit_code, warehouse_id, warehouse_code,
+                SELECT order_id, order_no, order_date, finished_item_id, finished_item_code,
+                       finished_item_name, quantity, unit_code, warehouse_id, warehouse_code,
                        overhead_cost, total_cost, unit_cost, status
                 FROM manufacturing_orders
                 WHERE company_id=$c AND order_no=$no AND is_deleted=0
@@ -98,7 +98,7 @@ public static class CardStore
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT line_no, material_id, material_code, material_name, unit_code, quantity, unit_cost
+                SELECT line_no, item_id, item_code, item_name, unit_code, quantity, unit_cost
                 FROM manufacturing_order_lines
                 WHERE company_id=$c AND order_id=$id
                 ORDER BY line_no;
@@ -146,8 +146,8 @@ public static class CardStore
             if (existing.HasValue)
             {
                 cmd.CommandText = $"""
-                    UPDATE manufacturing_orders SET order_date=$date, finished_material_id=$fmid,
-                        finished_material_code=$fmcode, finished_material_name=$fmname, quantity=$qty,
+                    UPDATE manufacturing_orders SET order_date=$date, finished_item_id=$fmid,
+                        finished_item_code=$fmcode, finished_item_name=$fmname, quantity=$qty,
                         unit_code=$unit, warehouse_id=$whid, warehouse_code=$whcode,
                         overhead_cost=$over, total_cost=$total, unit_cost=$ucost,
                         updated_by=$actor, updated_at={Now()}
@@ -159,8 +159,8 @@ public static class CardStore
             {
                 cmd.CommandText = """
                     INSERT INTO manufacturing_orders
-                        (company_id, order_no, order_date, finished_material_id, finished_material_code,
-                         finished_material_name, quantity, unit_code, warehouse_id, warehouse_code,
+                        (company_id, order_no, order_date, finished_item_id, finished_item_code,
+                         finished_item_name, quantity, unit_code, warehouse_id, warehouse_code,
                          overhead_cost, total_cost, unit_cost, status, created_by, updated_by)
                     VALUES ($c, $no, $date, $fmid, $fmcode, $fmname, $qty, $unit, $whid, $whcode,
                             $over, $total, $ucost, 'Draft', $actor, $actor)
@@ -170,9 +170,9 @@ public static class CardStore
             }
             Add(cmd, "$c", Company());
             Add(cmd, "$date", rec.OrderDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            Add(cmd, "$fmid", rec.FinishedMaterialId);
-            Add(cmd, "$fmcode", rec.FinishedMaterialCode);
-            Add(cmd, "$fmname", rec.FinishedMaterialName);
+            Add(cmd, "$fmid", rec.FinishedItemId);
+            Add(cmd, "$fmcode", rec.FinishedItemCode);
+            Add(cmd, "$fmname", rec.FinishedItemName);
             Add(cmd, "$qty", rec.Quantity);
             Add(cmd, "$unit", rec.UnitCode);
             Add(cmd, "$whid", rec.WarehouseId);
@@ -199,16 +199,16 @@ public static class CardStore
             ins.Transaction = tx;
             ins.CommandText = """
                 INSERT INTO manufacturing_order_lines
-                    (company_id, order_id, line_no, material_id, material_code, material_name,
+                    (company_id, order_id, line_no, item_id, item_code, item_name,
                      unit_code, quantity, unit_cost, total_cost)
                 VALUES ($c, $id, $no, $mid, $mcode, $mname, $unit, $qty, $ucost, $total);
                 """;
             Add(ins, "$c", Company());
             Add(ins, "$id", id);
             Add(ins, "$no", line.LineNo);
-            Add(ins, "$mid", line.MaterialId);
-            Add(ins, "$mcode", line.MaterialCode);
-            Add(ins, "$mname", line.MaterialName);
+            Add(ins, "$mid", line.ItemId);
+            Add(ins, "$mcode", line.ItemCode);
+            Add(ins, "$mname", line.ItemName);
             Add(ins, "$unit", line.UnitCode);
             Add(ins, "$qty", line.Quantity);
             Add(ins, "$ucost", line.UnitCost);
@@ -221,7 +221,7 @@ public static class CardStore
 
     /// <summary>
     /// Posts a saved draft order in ONE transaction: consumes the raw
-    /// materials (qty_out) and receives the finished good (qty_in at the
+    /// items (qty_out) and receives the finished good (qty_in at the
     /// computed unit cost) through the ONE StockValuationEngine
     /// (Step 6, Phase B 053 — this class's private weighted-average copy
     /// is gone), then flips the order to Posted.
@@ -234,8 +234,8 @@ public static class CardStore
             throw new InvalidOperationException("The manufacturing order is already posted.");
         if (order.WarehouseId is null)
             throw new InvalidOperationException("The order warehouse could not be resolved; posting requires a warehouse.");
-        if (order.FinishedMaterialId is null)
-            throw new InvalidOperationException("The finished material could not be resolved; posting requires a material card.");
+        if (order.FinishedItemId is null)
+            throw new InvalidOperationException("The finished item could not be resolved; posting requires a item card.");
 
         var cs = ConnectionString() ?? throw new InvalidOperationException("No database connection is configured.");
         using var connection = Open(cs);
@@ -250,24 +250,24 @@ public static class CardStore
         // total cost restated per base unit.
         foreach (var line in order.Lines)
         {
-            if (line.MaterialId is null || line.Quantity <= 0) continue;
-            var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, line.MaterialId.Value,
+            if (line.ItemId is null || line.Quantity <= 0) continue;
+            var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, line.ItemId.Value,
                 line.UnitCode, line.Quantity, line.UnitCost);
             // Batch/serial (054): raw batches auto-allocate FEFO/FIFO;
             // serials auto-pick (no capture UI on this path).
             StockValuationEngine.Apply(connection, tx, provider,
-                new StockMovementRequest(Company(), order.WarehouseId.Value, line.MaterialId.Value,
+                new StockMovementRequest(Company(), order.WarehouseId.Value, line.ItemId.Value,
                     dateText, "MFG-OUT", order.OrderNo,
-                    QtyIn: 0m, QtyOut: baseQty, Note: line.MaterialName,
+                    QtyIn: 0m, QtyOut: baseQty, Note: line.ItemName,
                     AutoAllocateSerials: true));
         }
 
         var (finishedBaseQty, finishedBaseCost) = StkPost.ToBaseUnits(connection, tx,
-            order.FinishedMaterialId.Value, order.UnitCode, order.Quantity, order.UnitCost);
+            order.FinishedItemId.Value, order.UnitCode, order.Quantity, order.UnitCost);
         // Batch/serial (054): finished batch named after the order;
         // finished serials system-generated, mirroring MfgOrderRepository.
         var finishedTracking = BatchSerialCapture.LoadTracking(connection, tx, provider,
-            Company(), order.FinishedMaterialId.Value);
+            Company(), order.FinishedItemId.Value);
         IReadOnlyList<BatchAllocationRequest>? finishedBatches = null;
         IReadOnlyList<SerialSelection>? finishedSerials = null;
         if (finishedTracking.HasBatch)
@@ -276,16 +276,16 @@ public static class CardStore
         {
             if (finishedBaseQty != decimal.Truncate(finishedBaseQty))
                 throw new InvalidOperationException(
-                    "The finished material is serial-tracked: the produced quantity must be a whole number of units.");
+                    "The finished item is serial-tracked: the produced quantity must be a whole number of units.");
             finishedSerials = Enumerable.Range(1, (int)finishedBaseQty)
                 .Select(i => new SerialSelection($"{order.OrderNo}-{i}"))
                 .ToList();
         }
         StockValuationEngine.Apply(connection, tx, provider,
-            new StockMovementRequest(Company(), order.WarehouseId.Value, order.FinishedMaterialId.Value,
+            new StockMovementRequest(Company(), order.WarehouseId.Value, order.FinishedItemId.Value,
                 dateText, "MFG-IN", order.OrderNo,
                 QtyIn: finishedBaseQty, QtyOut: 0m, ReceiptUnitCost: finishedBaseCost,
-                Note: order.FinishedMaterialName,
+                Note: order.FinishedItemName,
                 BatchAllocations: finishedBatches, Serials: finishedSerials));
 
         using (var cmd = connection.CreateCommand())
@@ -320,8 +320,8 @@ public static class CardStore
         return orderNo is null ? null : LoadOrder(orderNo);
     }
 
-    /// <summary>Resolves a material code to (id, name) in the active company; null when unknown.</summary>
-    public static (long Id, string Name)? ResolveMaterial(string code)
+    /// <summary>Resolves a item code to (id, name) in the active company; null when unknown.</summary>
+    public static (long Id, string Name)? ResolveItem(string code)
     {
         if (string.IsNullOrWhiteSpace(code)) return null;
         var cs = ConnectionString();
@@ -331,7 +331,7 @@ public static class CardStore
             using var connection = Open(cs);
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
-                SELECT material_id, name FROM materials
+                SELECT item_id, name FROM items
                 WHERE company_id=$c AND code=$code AND is_deleted=0
                 LIMIT 1;
                 """;
@@ -343,7 +343,7 @@ public static class CardStore
         }
         catch (Exception ex)
         {
-            AppHost.Logging?.LogError("CardStore", $"ResolveMaterial failed | Code={code}", ex);
+            AppHost.Logging?.LogError("CardStore", $"ResolveItem failed | Code={code}", ex);
             return null;
         }
     }

@@ -9,7 +9,7 @@ namespace ShouTech.Infrastructure;
 
 /// <summary>Canonical GL account codes of the seeded chart templates
 /// (cod/app/src/Resources/COA/*.shc — every template carries these codes).
-/// Per-material acc_* columns override the inventory / sales / COGS legs
+/// Per-item acc_* columns override the inventory / sales / COGS legs
 /// when they hold an account CODE; these constants are the fallback.</summary>
 public static class GlAccounts
 {
@@ -22,7 +22,7 @@ public static class GlAccounts
     // a delivery-linked invoice credits when COGS is released. The plan
     // named this account 1204, but 1204 is "Prepaid Expenses" in every
     // seeded template and chart codes are unique per company, so the
-    // first free inventory-family code is used: 1215 (1210 raw materials,
+    // first free inventory-family code is used: 1215 (1210 raw items,
     // 1211 WIP, 1212 finished goods, 1213 spare parts). Only the
     // industrial-family templates carry 1211/1212 and most charts will
     // not carry 1215 until migration 094 reaches them, so posting code

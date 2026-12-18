@@ -1090,15 +1090,15 @@ namespace ShouTech.App.Views
                 grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
                 var rows = new List<StockCountRow>();
                 System.ComponentModel.ICollectionView? rowsView = null;
-                long? selectedMaterialId = null;
+                long? selectedItemId = null;
                 long? loadedWarehouseId = null;
                 // Owner design 2026-12-18: few fields only - from/to
-                // dates, material name search, class search below it,
+                // dates, item name search, class search below it,
                 // cost center; main buttons at the bottom with
                 // Preview and Print. Every search field searches
                 // itself on Enter (no lookup/magnifier button).
-                var materialFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
-                materialFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+                var itemFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
+                itemFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
                 var classFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
                 classFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
                 var costCenterFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
@@ -1114,7 +1114,7 @@ namespace ShouTech.App.Views
                     MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium
                 };
                 // Counting unit (owner 2026-12-18): first/second/
-                // third... unit of each material; counted quantity
+                // third... unit of each item; counted quantity
                 // is entered in that unit and converted by its
                 // equivalent. Position is unlimited.
                 var unitPicker = new ComboBox
@@ -1165,16 +1165,16 @@ namespace ShouTech.App.Views
                         FormatWestern(invalid));
                 }
 
-                // Basic columns first (owner 2026-12-18): material
+                // Basic columns first (owner 2026-12-18): item
                 // name, unit, code (الرمز), barcode; then addable
-                // basic material columns; then جرد البرنامج
+                // basic item columns; then جرد البرنامج
                 // (program count), الجرد الفعلي (actual count),
                 // الفرق (difference = program - actual). PRICE is
                 // not this table's field: no price/cost column here
                 // or in the Columns chooser.
                 grid.Columns.Add(new DataGridTextColumn
                 {
-                    Header = T("Reports.Col.MaterialName"),
+                    Header = T("Reports.Col.ItemName"),
                     Binding = new System.Windows.Data.Binding(nameof(StockCountRow.Name)),
                     IsReadOnly = true,
                     Width = new DataGridLength(1, DataGridLengthUnitType.Star)
@@ -1188,7 +1188,7 @@ namespace ShouTech.App.Views
                 });
                 grid.Columns.Add(new DataGridTextColumn
                 {
-                    Header = T("Reports.Col.MaterialCode"),
+                    Header = T("Reports.Col.ItemCode"),
                     Binding = new System.Windows.Data.Binding(nameof(StockCountRow.Code)),
                     IsReadOnly = true,
                     Width = 110
@@ -1260,7 +1260,7 @@ namespace ShouTech.App.Views
                         catch (System.Text.Json.JsonException ex)
                         {
                             AppHost.Logging?.LogError("InventoryCount",
-                                "[INV-CNT-002] Material units could not be read.", ex);
+                                "[INV-CNT-002] Item units could not be read.", ex);
                         }
                     }
                     return new List<MatUnitRow>
@@ -1295,7 +1295,7 @@ namespace ShouTech.App.Views
                     rows = MatRepo.LoadStockRows(selectedId, dateTo.SelectedDate)
                         .Select(x => new StockCountRow
                         {
-                            MaterialId = x.MaterialId,
+                            ItemId = x.ItemId,
                             Code = x.Code,
                             Name = x.Name,
                             NameEn = x.NameEn,
@@ -1328,9 +1328,9 @@ namespace ShouTech.App.Views
                         if (selectedClassCodes is not null &&
                             !selectedClassCodes.Contains(row.ClassCode))
                             return false;
-                        if (selectedMaterialId is long selectedId)
-                            return row.MaterialId == selectedId;
-                        var query = materialFilter.Text.Trim();
+                        if (selectedItemId is long selectedId)
+                            return row.ItemId == selectedId;
+                        var query = itemFilter.Text.Trim();
                         return query.Length == 0 ||
                                row.Code.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                row.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
@@ -1451,22 +1451,22 @@ namespace ShouTech.App.Views
                     Text = T("Inventory.StockCountHint"),
                     Margin = new Thickness(0, 4, 0, 0)
                 };
-                var materialSearchRow = new Grid { Margin = new Thickness(0, 4, 0, 0) };
-                materialSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                materialSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                materialSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                var materialSearchLabel = new TextBlock
+                var itemSearchRow = new Grid { Margin = new Thickness(0, 4, 0, 0) };
+                itemSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                itemSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                itemSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var itemSearchLabel = new TextBlock
                 {
-                    Text = T("Inventory.MaterialFilter"),
+                    Text = T("Inventory.ItemFilter"),
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 8, 0)
                 };
-                materialFilter.ToolTip = T("Inventory.MaterialFilterHint");
-                Grid.SetColumn(materialFilter, 1);
-                materialSearchRow.Children.Add(materialSearchLabel);
-                materialSearchRow.Children.Add(materialFilter);
-                Grid.SetRow(materialSearchRow, 1);
-                layout.Children.Add(materialSearchRow);
+                itemFilter.ToolTip = T("Inventory.ItemFilterHint");
+                Grid.SetColumn(itemFilter, 1);
+                itemSearchRow.Children.Add(itemSearchLabel);
+                itemSearchRow.Children.Add(itemFilter);
+                Grid.SetRow(itemSearchRow, 1);
+                layout.Children.Add(itemSearchRow);
 
                 var classSearchRow = new Grid { Margin = new Thickness(0, 4, 0, 0) };
                 classSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1546,7 +1546,7 @@ namespace ShouTech.App.Views
                     Tag = "Inventory.SettlementTitle",
                     MinWidth = ShouTech.App.Services.VisuId.PrimaryButtonMinWidth,
                     Margin = new Thickness(0, 0, 4, 0)
-                    // Not IsDefault: Enter in the material search
+                    // Not IsDefault: Enter in the item search
                     // field must search, not post the count.
                 };
                 post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
@@ -1558,32 +1558,32 @@ namespace ShouTech.App.Views
                     IsCancel = true
                 };
                 cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                materialFilter.TextChanged += (_, _) =>
+                itemFilter.TextChanged += (_, _) =>
                 {
-                    selectedMaterialId = null;
+                    selectedItemId = null;
                     RefreshRowsView();
                 };
-                void PickMaterialDirect()
+                void PickItemDirect()
                 {
-                    var material = SerWin.PickMaterial(dialog, materialFilter.Text);
-                    if (material == null)
+                    var item = SerWin.PickItem(dialog, itemFilter.Text);
+                    if (item == null)
                         return;
-                    selectedMaterialId = material.Id;
-                    var name = material.Name;
-                    materialFilter.Text = $"{material.Code} - {name}";
-                    selectedMaterialId = material.Id;
+                    selectedItemId = item.Id;
+                    var name = item.Name;
+                    itemFilter.Text = $"{item.Code} - {name}";
+                    selectedItemId = item.Id;
                     RefreshRowsView();
-                    var row = rows.FirstOrDefault(x => x.MaterialId == material.Id);
+                    var row = rows.FirstOrDefault(x => x.ItemId == item.Id);
                     if (row != null)
                     {
                         grid.SelectedItem = row;
                         grid.ScrollIntoView(row);
                     }
                 }
-                // Enter in material search = search/open (2026-12-16):
+                // Enter in item search = search/open (2026-12-16):
                 // unique typed match selects its row in place,
-                // otherwise the material search window opens.
-                materialFilter.PreviewKeyDown += (_, e) =>
+                // otherwise the item search window opens.
+                itemFilter.PreviewKeyDown += (_, e) =>
                 {
                     if (e.Key is not (System.Windows.Input.Key.Enter
                             or System.Windows.Input.Key.F9))
@@ -1591,20 +1591,20 @@ namespace ShouTech.App.Views
                     e.Handled = true;
                     var query = e.Key == System.Windows.Input.Key.F9
                         ? string.Empty
-                        : materialFilter.Text.Trim();
+                        : itemFilter.Text.Trim();
                     var matches = rows.Where(x =>
                         x.Code.Equals(query, StringComparison.OrdinalIgnoreCase) ||
                         x.Name.Equals(query, StringComparison.OrdinalIgnoreCase)).ToList();
                     if (matches.Count == 1)
                     {
-                        selectedMaterialId = matches[0].MaterialId;
+                        selectedItemId = matches[0].ItemId;
                         RefreshRowsView();
                         grid.SelectedItem = matches[0];
                         grid.ScrollIntoView(matches[0]);
                         grid.Focus();
                         return;
                     }
-                    PickMaterialDirect();
+                    PickItemDirect();
                 };
                 classFilter.TextChanged += (_, _) =>
                 {
@@ -1616,7 +1616,7 @@ namespace ShouTech.App.Views
                 };
                 // Class field searches itself: Enter opens the class
                 // search (classes only, never items groups); choosing
-                // a class counts its materials including sub-classes.
+                // a class counts its items including sub-classes.
                 classFilter.PreviewKeyDown += (_, e) =>
                 {
                     if (e.Key is not (System.Windows.Input.Key.Enter
@@ -1665,7 +1665,7 @@ namespace ShouTech.App.Views
                 };
                 // Cost center field searches itself; the chosen center
                 // is the count dimension recorded on posting and on
-                // the printed sheet. (No material-to-cost-center link
+                // the printed sheet. (No item-to-cost-center link
                 // exists in the schema, so it cannot scope rows yet.)
                 costCenterFilter.PreviewKeyDown += (_, e) =>
                 {
@@ -1723,9 +1723,9 @@ namespace ShouTech.App.Views
                     var visible = rowsView?.Cast<StockCountRow>().ToList() ?? rows;
                     var columns = new[]
                     {
-                        new RptCol { Key = "Name", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+                        new RptCol { Key = "Name", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
                         new RptCol { Key = "Unit", HeaderTextKey = "Inventory.StockCountUnit", Type = RptColType.Text, Width = 80 },
-                        new RptCol { Key = "Code", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
+                        new RptCol { Key = "Code", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
                         new RptCol { Key = "Barcode", HeaderTextKey = "Reports.Col.Barcode", Type = RptColType.Text, Width = 130 },
                         new RptCol { Key = "ProgramQty", HeaderTextKey = "Inventory.StockCountCurrent", Type = RptColType.FractionalNumber, Width = 120, Format = "N4" },
                         new RptCol { Key = "ActualQty", HeaderTextKey = "Inventory.StockCountQty", Type = RptColType.FractionalNumber, Width = 120, Format = "N4" },
@@ -1814,7 +1814,7 @@ namespace ShouTech.App.Views
                     }
                     if (rows.Count == 0 || grid.HasItems is false)
                     {
-                        ShowCountValidation(T("Inventory.StockCountNoMaterials"));
+                        ShowCountValidation(T("Inventory.StockCountNoItems"));
                         return;
                     }
 
@@ -1846,7 +1846,7 @@ namespace ShouTech.App.Views
                             }
                             var factor = row.DisplayFactor <= 0 ? 1m : row.DisplayFactor;
                             inputRows.Add(new SetlWin.InputRow(
-                                row.MaterialId, row.Code, row.Name,
+                                row.ItemId, row.Code, row.Name,
                                 row.DisplayUnit, factor,
                                 ProgramQty: row.CurrentQty / factor,
                                 ActualQty: countedQty,
@@ -1892,7 +1892,7 @@ namespace ShouTech.App.Views
                 Grid.SetRow(buttons, 5);
                 layout.Children.Add(buttons);
 
-                // Clicking a material (code/name cell) opens its
+                // Clicking a item (code/name cell) opens its
                 // movement window (owner 2026-12-18); other cells
                 // keep selecting/editing the count.
                 void OpenMovement(StockCountRow row)
@@ -1944,11 +1944,11 @@ namespace ShouTech.App.Views
                         grid.Focus();
                         grid.BeginEdit();
                     }
-                    AddItem(T("Reports.MaterialMoves"), () => OpenMovement(row));
-                    AddItem(T("Inventory.MaterialCard"), () =>
+                    AddItem(T("Reports.ItemMoves"), () => OpenMovement(row));
+                    AddItem(T("Inventory.ItemCard"), () =>
                     {
                         var card = new MatCard { Owner = dialog };
-                        card.OpenMaterial(row.MaterialId);
+                        card.OpenItem(row.ItemId);
                         card.Show();
                     });
                     menu.Items.Add(new Separator());
@@ -2048,10 +2048,10 @@ namespace ShouTech.App.Views
                 headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var searchStack = new StackPanel { Margin = new Thickness(16, 0, 0, 0) };
-                layout.Children.Remove(materialSearchRow);
+                layout.Children.Remove(itemSearchRow);
                 information.Children.Remove(classSearchRow);
                 information.Children.Remove(costCenterRow);
-                searchStack.Children.Add(materialSearchRow);
+                searchStack.Children.Add(itemSearchRow);
                 searchStack.Children.Add(classSearchRow);
                 searchStack.Children.Add(costCenterRow);
                 layout.Children.Remove(warehouseRow);
@@ -2067,9 +2067,9 @@ namespace ShouTech.App.Views
                     dialog.Title = isAdjustment
                         ? T("Inventory.InventoryAdjustment")
                         : T("Inventory.StockCountTitle");
-                    grid.Columns[0].Header = T("Reports.Col.MaterialName");
+                    grid.Columns[0].Header = T("Reports.Col.ItemName");
                     grid.Columns[1].Header = T("Inventory.StockCountUnit");
-                    grid.Columns[2].Header = T("Reports.Col.MaterialCode");
+                    grid.Columns[2].Header = T("Reports.Col.ItemCode");
                     grid.Columns[3].Header = T("Reports.Col.Barcode");
                     grid.Columns[4].Header = T("Reports.Col.Class");
                     grid.Columns[5].Header = T("Reports.Col.GroupCode");
@@ -2085,8 +2085,8 @@ namespace ShouTech.App.Views
                     warehouseLabel.Text = T("Reports.Col.Warehouse");
                     dateFromLabel.Text = T("Reports.Filter.DateFrom");
                     dateToLabel.Text = T("Reports.Filter.DateTo");
-                    materialSearchLabel.Text = T("Inventory.MaterialFilter");
-                    materialFilter.ToolTip = T("Inventory.MaterialFilterHint");
+                    itemSearchLabel.Text = T("Inventory.ItemFilter");
+                    itemFilter.ToolTip = T("Inventory.ItemFilterHint");
                     classSearchLabel.Text = T("Inventory.ClassFilter");
                     costCenterLabel.Text = T("Invoice.CostCenter");
                     preview.Content = T("Common.Preview");
@@ -2114,7 +2114,7 @@ namespace ShouTech.App.Views
 
         private sealed class StockCountRow
         {
-            public long MaterialId { get; init; }
+            public long ItemId { get; init; }
             public string Code { get; init; } = "";
             public string Name { get; init; } = "";
             public string NameEn { get; init; } = "";
@@ -2409,17 +2409,17 @@ namespace ShouTech.App.Views
                     private readonly Button _cancel = new();
                     private readonly List<TransferRow> _rows = new();
                     private List<MatRepo.WarehouseRec> _warehouses = new();
-                    private readonly TextBox _sourceMaterial = new();
-                    private readonly TextBox _targetMaterial = new();
-                    private readonly TextBlock _sourceMaterialLabel = new();
-                    private readonly TextBlock _targetMaterialLabel = new();
+                    private readonly TextBox _sourceItem = new();
+                    private readonly TextBox _targetItem = new();
+                    private readonly TextBlock _sourceItemLabel = new();
+                    private readonly TextBlock _targetItemLabel = new();
                     private readonly Button _sourceLookup = new();
                     private readonly Button _targetLookup = new();
-                    private long? _sourceMaterialId;
-                    private long? _targetMaterialId;
+                    private long? _sourceItemId;
+                    private long? _targetItemId;
                     private bool _isMovingHistory;
 
-                    protected override string PrefKey => "MaterialHistoryMoveWin";
+                    protected override string PrefKey => "ItemHistoryMoveWin";
                     // OK/Cancel/Close only (owner 2026-12-18).
                     protected override bool ButtonMinimumExempt => true;
                     private readonly Button _close = new();
@@ -2436,19 +2436,19 @@ namespace ShouTech.App.Views
                         SetResourceReference(FontFamilyProperty, "ApplicationFontFamily");
                         SetResourceReference(FontSizeProperty, "ApplicationFontSize");
                         VisuId.ApplyWindow(this);
-                        BuildMaterialMoveLayout();
+                        BuildItemMoveLayout();
                         ApplyLocalizedText();
                     }
 
                     protected override void ApplyLocalizedText()
                     {
-                        Title = T("Inventory.MaterialMoveTitle");
-                        _sourceMaterialLabel.Text = T("Inventory.MaterialMoveFrom");
-                        _targetMaterialLabel.Text = T("Inventory.MaterialMoveTo");
-                        _sourceMaterial.ToolTip = T("Inventory.MaterialFilterHint");
-                        _targetMaterial.ToolTip = T("Inventory.MaterialFilterHint");
-                        _sourceLookup.ToolTip = T("Inventory.SearchMaterial");
-                        _targetLookup.ToolTip = T("Inventory.SearchMaterial");
+                        Title = T("Inventory.ItemMoveTitle");
+                        _sourceItemLabel.Text = T("Inventory.ItemMoveFrom");
+                        _targetItemLabel.Text = T("Inventory.ItemMoveTo");
+                        _sourceItem.ToolTip = T("Inventory.ItemFilterHint");
+                        _targetItem.ToolTip = T("Inventory.ItemFilterHint");
+                        _sourceLookup.ToolTip = T("Inventory.SearchItem");
+                        _targetLookup.ToolTip = T("Inventory.SearchItem");
                         _post.Content = T("Common.OK");
                         _cancel.Content = T("Common.Cancel");
                         _close.Content = T("Common.Close");
@@ -2460,7 +2460,7 @@ namespace ShouTech.App.Views
                         window.ShowDialog();
                     }
 
-                    private void BuildMaterialMoveLayout()
+                    private void BuildItemMoveLayout()
                     {
                         var root = new Grid { Margin = new Thickness(12, 10, 12, 8) };
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -2468,11 +2468,11 @@ namespace ShouTech.App.Views
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-                        AddMaterialPickerRow(root, 0, _sourceMaterialLabel, _sourceMaterial, _sourceLookup,
-                            (_, _) => PickMaterial(_sourceMaterial, true));
-                        AddMaterialPickerRow(root, 1, _targetMaterialLabel, _targetMaterial, _targetLookup,
-                            (_, _) => PickMaterial(_targetMaterial, false));
-                        _sourceMaterial.Margin = new Thickness(0, 0, 0, 6);
+                        AddItemPickerRow(root, 0, _sourceItemLabel, _sourceItem, _sourceLookup,
+                            (_, _) => PickItem(_sourceItem, true));
+                        AddItemPickerRow(root, 1, _targetItemLabel, _targetItem, _targetLookup,
+                            (_, _) => PickItem(_targetItem, false));
+                        _sourceItem.Margin = new Thickness(0, 0, 0, 6);
 
                         var buttons = new StackPanel
                         {
@@ -2483,7 +2483,7 @@ namespace ShouTech.App.Views
                         _post.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _post.Margin = new Thickness(0, 0, 4, 0);
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
-                        // Not IsDefault: Enter in a material field
+                        // Not IsDefault: Enter in a item field
                         // must search/open, not move history.
                         _post.Click += MoveHistory_Click;
                         _cancel.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
@@ -2500,24 +2500,24 @@ namespace ShouTech.App.Views
                         Grid.SetRow(buttons, 2);
                         root.Children.Add(buttons);
 
-                        _sourceMaterial.TextChanged += (_, _) => _sourceMaterialId = null;
-                        _targetMaterial.TextChanged += (_, _) => _targetMaterialId = null;
-                        _sourceMaterial.PreviewKeyDown += (_, e) =>
+                        _sourceItem.TextChanged += (_, _) => _sourceItemId = null;
+                        _targetItem.TextChanged += (_, _) => _targetItemId = null;
+                        _sourceItem.PreviewKeyDown += (_, e) =>
                         {
                             if (e.Key != System.Windows.Input.Key.Enter) return;
                             e.Handled = true;
-                            ResolveMaterialId(_sourceMaterial, true);
+                            ResolveItemId(_sourceItem, true);
                         };
-                        _targetMaterial.PreviewKeyDown += (_, e) =>
+                        _targetItem.PreviewKeyDown += (_, e) =>
                         {
                             if (e.Key != System.Windows.Input.Key.Enter) return;
                             e.Handled = true;
-                            ResolveMaterialId(_targetMaterial, false);
+                            ResolveItemId(_targetItem, false);
                         };
                         Content = root;
                     }
 
-                    private static void AddMaterialPickerRow(
+                    private static void AddItemPickerRow(
                         Grid root,
                         int row,
                         TextBlock label,
@@ -2560,20 +2560,20 @@ namespace ShouTech.App.Views
                         root.Children.Add(line);
                     }
 
-                    private void PickMaterial(TextBox input, bool source)
+                    private void PickItem(TextBox input, bool source)
                     {
-                        var material = SerWin.PickMaterial(this, input.Text);
-                        if (material is null)
+                        var item = SerWin.PickItem(this, input.Text);
+                        if (item is null)
                             return;
-                        input.Text = $"{material.Code} — {DisplayMaterialName(material)}";
+                        input.Text = $"{item.Code} — {DisplayItemName(item)}";
                         if (source)
-                            _sourceMaterialId = material.Id;
+                            _sourceItemId = item.Id;
                         else
-                            _targetMaterialId = material.Id;
+                            _targetItemId = item.Id;
                     }
 
-                    private static string DisplayMaterialName(MatRepo.MatRec material)
-                        => material.Name;
+                    private static string DisplayItemName(MatRepo.MatRec item)
+                        => item.Name;
 
                     private void MoveHistory_Click(object sender, RoutedEventArgs e)
                     {
@@ -2588,13 +2588,13 @@ namespace ShouTech.App.Views
                         long? targetId;
                         try
                         {
-                            sourceId = ResolveMaterialId(_sourceMaterial, true);
-                            targetId = ResolveMaterialId(_targetMaterial, false);
+                            sourceId = ResolveItemId(_sourceItem, true);
+                            targetId = ResolveItemId(_targetItem, false);
                         }
                         catch (Exception ex)
                         {
                             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.MoveHistory_Click");
-                            ShowFailure("INV-MRG-005", ex, "Loading materials for history transfer failed.");
+                            ShowFailure("INV-MRG-005", ex, "Loading items for history transfer failed.");
                             return;
                         }
                         if (sourceId is not long ||
@@ -2609,13 +2609,13 @@ namespace ShouTech.App.Views
                         _post.IsEnabled = false;
                         try
                         {
-                            var result = StkPost.MoveMaterialHistory(sourceId.Value, targetId.Value);
+                            var result = StkPost.MoveItemHistory(sourceId.Value, targetId.Value);
                             AppHost.Logging?.LogInfo(
-                                "MaterialHistoryMove",
-                                $"[INV-MRG-000] Moved {result.DocumentLines} document lines and {result.Movements} stock movements from material {sourceId} to {targetId} for company '{AppState.CurrentCompanyCode}'.");
+                                "ItemHistoryMove",
+                                $"[INV-MRG-000] Moved {result.DocumentLines} document lines and {result.Movements} stock movements from item {sourceId} to {targetId} for company '{AppState.CurrentCompanyCode}'.");
                             MessageBox.Show(
                                 this,
-                                T("Inventory.MaterialMoveCompleted").Replace(
+                                T("Inventory.ItemMoveCompleted").Replace(
                                     "{0}",
                                     result.Total.ToString(CultureInfo.InvariantCulture),
                                     StringComparison.Ordinal),
@@ -2624,7 +2624,7 @@ namespace ShouTech.App.Views
                                 MessageBoxImage.Information);
                             DialogResult = true;
                         }
-                        catch (StkPost.MaterialHistoryMoveException ex)
+                        catch (StkPost.ItemHistoryMoveException ex)
                         {
                             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.MoveHistory_Click");
                             ShowFailure(ex.ErrorCode, ex, ex.Message);
@@ -2632,7 +2632,7 @@ namespace ShouTech.App.Views
                         catch (Exception ex)
                         {
                             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.MoveHistory_Click");
-                            ShowFailure("INV-MRG-005", ex, "Moving material history failed.");
+                            ShowFailure("INV-MRG-005", ex, "Moving item history failed.");
                         }
                         finally
                         {
@@ -2641,35 +2641,35 @@ namespace ShouTech.App.Views
                         }
                     }
 
-                    private long? ResolveMaterialId(TextBox input, bool source)
+                    private long? ResolveItemId(TextBox input, bool source)
                     {
-                        var selectedId = source ? _sourceMaterialId : _targetMaterialId;
+                        var selectedId = source ? _sourceItemId : _targetItemId;
                         if (selectedId is not null)
                             return selectedId;
                         var query = input.Text.Trim();
                         if (query.Length == 0)
                             return null;
 
-                        var materials = MatRepo.LoadAll();
-                        var matches = materials.Where(material =>
-                                material.Code.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                material.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                material.ShortName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                material.SearchName.Contains(query, StringComparison.OrdinalIgnoreCase))
+                        var items = MatRepo.LoadAll();
+                        var matches = items.Where(item =>
+                                item.Code.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                item.ShortName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                item.SearchName.Contains(query, StringComparison.OrdinalIgnoreCase))
                             .ToList();
                         if (matches.Count == 1)
                         {
                             var match = matches[0];
-                            input.Text = $"{match.Code} — {DisplayMaterialName(match)}";
+                            input.Text = $"{match.Code} — {DisplayItemName(match)}";
                             if (source)
-                                _sourceMaterialId = match.Id;
+                                _sourceItemId = match.Id;
                             else
-                                _targetMaterialId = match.Id;
+                                _targetItemId = match.Id;
                             return match.Id;
                         }
 
-                        PickMaterial(input, source);
-                        return source ? _sourceMaterialId : _targetMaterialId;
+                        PickItem(input, source);
+                        return source ? _sourceItemId : _targetItemId;
                     }
 
                     private void BuildLayout()
@@ -2823,7 +2823,7 @@ namespace ShouTech.App.Views
                         return style;
                     }
 
-                    private void LoadMaterials()
+                    private void LoadItems()
                     {
                         if (_source.SelectedItem is not MatRepo.WarehouseRec warehouse)
                             return;
@@ -2834,7 +2834,7 @@ namespace ShouTech.App.Views
                                 .Where(x => x.Quantity > 0)
                                 .Select(x => new TransferRow
                                 {
-                                    MaterialId = x.MaterialId,
+                                    ItemId = x.ItemId,
                                     Code = x.Code,
                                     Name = x.Name,
                                     Available = x.Quantity
@@ -2848,9 +2848,9 @@ namespace ShouTech.App.Views
                         }
                         catch (Exception ex)
                         {
-                            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.LoadMaterials");
+                            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.LoadItems");
                             _post.IsEnabled = false;
-                            ShowFailure(ErrLoad, ex, "Loading material balances for transfer failed.");
+                            ShowFailure(ErrLoad, ex, "Loading item balances for transfer failed.");
                         }
                     }
 
@@ -2891,7 +2891,7 @@ namespace ShouTech.App.Views
                                 ShowValidation($"{row.Code}: {T("Inventory.TransferQtyInvalid")}");
                                 return;
                             }
-                            lines.Add(new StkPost.StockTransferLine(row.MaterialId, row.Code, qty));
+                            lines.Add(new StkPost.StockTransferLine(row.ItemId, row.Code, qty));
                         }
 
                         if (lines.Count == 0)
@@ -2925,7 +2925,7 @@ namespace ShouTech.App.Views
                         catch (Exception ex)
                         {
                             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WhsWin.xaml.Post_Click");
-                            ShowFailure(ErrPost, ex, "Posting material transfer failed.");
+                            ShowFailure(ErrPost, ex, "Posting item transfer failed.");
                         }
                     }
 
@@ -2945,11 +2945,11 @@ namespace ShouTech.App.Views
                     {
                         var message = code switch
                         {
-                            "INV-MRG-001" => T("Inventory.MaterialMoveInvalid"),
-                            "INV-MRG-002" => T("Inventory.MaterialMoveFailed"),
-                            "INV-MRG-003" => T("Inventory.MaterialMoveUnitMismatch"),
-                            "INV-MRG-004" => T("Inventory.MaterialMoveNoHistory"),
-                            "INV-MRG-005" => T("Inventory.MaterialMoveFailed"),
+                            "INV-MRG-001" => T("Inventory.ItemMoveInvalid"),
+                            "INV-MRG-002" => T("Inventory.ItemMoveFailed"),
+                            "INV-MRG-003" => T("Inventory.ItemMoveUnitMismatch"),
+                            "INV-MRG-004" => T("Inventory.ItemMoveNoHistory"),
+                            "INV-MRG-005" => T("Inventory.ItemMoveFailed"),
                             "INV-TRF-001" => T("Inventory.TransferInvalid"),
                             "INV-TRF-002" => T("Inventory.TransferFailed"),
                             "INV-TRF-003" => T("Inventory.TransferLoadFailed"),
@@ -2970,13 +2970,13 @@ namespace ShouTech.App.Views
 
                     private static void LogError(string code, string message, Exception? exception = null)
                         => AppHost.Logging?.LogError(
-                            "MaterialHistoryMove",
+                            "ItemHistoryMove",
                             $"[{code}] {message}",
                             exception);
 
                     private sealed class TransferRow
                     {
-                        public long MaterialId { get; init; }
+                        public long ItemId { get; init; }
                         public string Code { get; init; } = "";
                         public string Name { get; init; } = "";
                         public decimal Available { get; init; }

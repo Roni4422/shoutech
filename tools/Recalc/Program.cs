@@ -8,7 +8,7 @@
 //   MAT-B: bought 50 @ 20            -> value 1000.
 //          Price corrected to 18     -> value 900, delta -100,
 //          adjustment Dr 401 100 / Cr 1203 100.
-//   MAT-S: a SERVICE material (never stock) with a bogus balance of
+//   MAT-S: a SERVICE item (never stock) with a bogus balance of
 //          990 — excluded from the preview and untouched by the run.
 //
 // Opening GL: Dr 1203 1600 / Cr 32 1600, so after approval the GL
@@ -80,9 +80,9 @@ decimal GlAccountBalance(string accountCode, Guid company) =>
                $"WHERE e.company_id = '{company:D}' AND e.status = 1 AND e.is_deleted = 0 " +
                $"AND a.account_code = '{accountCode}'"));
 
-decimal StockBalance(long materialId) =>
-    Dec(Scalar($"SELECT COALESCE(stock_value, 0) FROM material_stock_balances " +
-               $"WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = {materialId} AND is_deleted = 0"));
+decimal StockBalance(long itemId) =>
+    Dec(Scalar($"SELECT COALESCE(stock_value, 0) FROM item_stock_balances " +
+               $"WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND item_id = {itemId} AND is_deleted = 0"));
 
 long StkRevalEntryCount() =>
     Lng(Scalar($"SELECT COUNT(*) FROM journal_entries WHERE company_id = '{companyId:D}' " +
@@ -125,25 +125,25 @@ await structure.CreateFiscalYearAsync(closedCompanyId, 2026, Actor);
 Check("opening entry posts (GL inventory = 1600)", GlAccountBalance(GlAccounts.Inventory, companyId) == 1600m,
     GlAccountBalance(GlAccounts.Inventory, companyId).ToString(CultureInfo.InvariantCulture));
 
-// Materials, movements, balances — the state AFTER the original
+// Items, movements, balances — the state AFTER the original
 // postings at the ORIGINAL prices.
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 1, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (101, '{CompanyCode}', 'MAT-A', 'Material A', 1, 0, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (102, '{CompanyCode}', 'MAT-B', 'Material B', 1, 0, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (103, '{CompanyCode}', 'MAT-S', 'Service S', 0, 1, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (101, '{CompanyCode}', 'MAT-A', 'Item A', 1, 0, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (102, '{CompanyCode}', 'MAT-B', 'Item B', 1, 0, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (103, '{CompanyCode}', 'MAT-S', 'Service S', 0, 1, 0);");
 
-Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{CompanyCode}', 1, 101, '2026-01-10', 'PUR', 'PUR-1', 100, 0, 10, 0);");
-Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{CompanyCode}', 1, 101, '2026-01-15', 'SAL', 'SAL-1', 0, 40, 10, 0);");
-Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{CompanyCode}', 1, 102, '2026-01-11', 'PUR', 'PUR-2', 50, 0, 20, 0);");
-Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{CompanyCode}', 1, 103, '2026-01-12', 'PUR', 'PUR-3', 10, 0, 99, 0);");
+Exec($"INSERT INTO item_stock_movements (company_id, warehouse_id, item_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{CompanyCode}', 1, 101, '2026-01-10', 'PUR', 'PUR-1', 100, 0, 10, 0);");
+Exec($"INSERT INTO item_stock_movements (company_id, warehouse_id, item_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{CompanyCode}', 1, 101, '2026-01-15', 'SAL', 'SAL-1', 0, 40, 10, 0);");
+Exec($"INSERT INTO item_stock_movements (company_id, warehouse_id, item_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{CompanyCode}', 1, 102, '2026-01-11', 'PUR', 'PUR-2', 50, 0, 20, 0);");
+Exec($"INSERT INTO item_stock_movements (company_id, warehouse_id, item_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{CompanyCode}', 1, 103, '2026-01-12', 'PUR', 'PUR-3', 10, 0, 99, 0);");
 
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 101, 60, 0, 10, 10, 600, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 102, 50, 0, 20, 20, 1000, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 103, 10, 0, 99, 99, 990, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 101, 60, 0, 10, 10, 600, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 102, 50, 0, 20, 20, 1000, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 103, 10, 0, 99, 99, 990, 0);");
 
 // The purchase-price corrections the recalculation must pick up.
-Exec("UPDATE material_stock_movements SET unit_cost = 13 WHERE company_id = '" + CompanyCode + "' AND document_no = 'PUR-1';");
-Exec("UPDATE material_stock_movements SET unit_cost = 18 WHERE company_id = '" + CompanyCode + "' AND document_no = 'PUR-2';");
+Exec("UPDATE item_stock_movements SET unit_cost = 13 WHERE company_id = '" + CompanyCode + "' AND document_no = 'PUR-1';");
+Exec("UPDATE item_stock_movements SET unit_cost = 18 WHERE company_id = '" + CompanyCode + "' AND document_no = 'PUR-2';");
 
 var svc = new StockRecalculationService("SQLite", cs);
 var from = new DateOnly(2026, 1, 1);
@@ -151,30 +151,30 @@ var to = new DateOnly(2026, 12, 31);
 
 // ---------------------------------------------------------------- preview
 var preview = await svc.PreviewAsync(CompanyCode, null, null, from, to);
-Check("preview replays 3 movements (service material skipped)", preview.MovementsReplayed == 3,
+Check("preview replays 3 movements (service item skipped)", preview.MovementsReplayed == 3,
     preview.MovementsReplayed.ToString(CultureInfo.InvariantCulture));
 Check("preview lists exactly 2 cost changes", preview.Changes.Count == 2,
     preview.Changes.Count.ToString(CultureInfo.InvariantCulture));
 
-var changeA = preview.Changes.FirstOrDefault(c => c.MaterialId == 101);
+var changeA = preview.Changes.FirstOrDefault(c => c.ItemId == 101);
 Check("MAT-A change: 60 on hand, 10 -> 13, 600 -> 780, delta +180",
     changeA is not null && changeA.QtyOnHand == 60m && changeA.OldAvgCost == 10m && changeA.NewAvgCost == 13m
     && changeA.OldValue == 600m && changeA.NewValue == 780m && changeA.ValueDelta == 180m,
     changeA?.ToString() ?? "missing");
-var changeB = preview.Changes.FirstOrDefault(c => c.MaterialId == 102);
+var changeB = preview.Changes.FirstOrDefault(c => c.ItemId == 102);
 Check("MAT-B change: 50 on hand, 20 -> 18, 1000 -> 900, delta -100",
     changeB is not null && changeB.QtyOnHand == 50m && changeB.OldAvgCost == 20m && changeB.NewAvgCost == 18m
     && changeB.OldValue == 1000m && changeB.NewValue == 900m && changeB.ValueDelta == -100m,
     changeB?.ToString() ?? "missing");
-Check("service material absent from preview",
-    preview.Changes.All(c => c.MaterialId != 103) && preview.Adjustments.All(a => a.MaterialId != 103));
+Check("service item absent from preview",
+    preview.Changes.All(c => c.ItemId != 103) && preview.Adjustments.All(a => a.ItemId != 103));
 Check("preview total delta = +80", preview.TotalDelta == 80m,
     preview.TotalDelta.ToString(CultureInfo.InvariantCulture));
 
 Check("preview lists exactly 2 adjustments", preview.Adjustments.Count == 2,
     preview.Adjustments.Count.ToString(CultureInfo.InvariantCulture));
-var adjA = preview.Adjustments.FirstOrDefault(a => a.MaterialId == 101);
-var adjB = preview.Adjustments.FirstOrDefault(a => a.MaterialId == 102);
+var adjA = preview.Adjustments.FirstOrDefault(a => a.ItemId == 101);
+var adjB = preview.Adjustments.FirstOrDefault(a => a.ItemId == 102);
 Check("MAT-A adjustment: +180 against 1203/401",
     adjA is not null && adjA.Amount == 180m && adjA.InventoryAccountCode == "1203" && adjA.OffsetAccountCode == "401",
     adjA?.ToString() ?? "missing");
@@ -191,7 +191,7 @@ Check("preview writes no job rows",
     Lng(Scalar($"SELECT COUNT(*) FROM stock_revaluation_jobs WHERE company_id = '{CompanyCode}'")) == 0);
 
 // ------------------------------------------------------- stale approval
-Exec("UPDATE material_stock_movements SET unit_cost = 19 WHERE company_id = '" + CompanyCode + "' AND document_no = 'PUR-2';");
+Exec("UPDATE item_stock_movements SET unit_cost = 19 WHERE company_id = '" + CompanyCode + "' AND document_no = 'PUR-2';");
 string? staleCode = null;
 try
 {
@@ -206,7 +206,7 @@ Check("stale approval posted nothing and rolled the replay back",
 Check("stale approval leaves a Failed run record naming INV-6017",
     Txt(Scalar($"SELECT error FROM stock_revaluation_jobs WHERE company_id = '{CompanyCode}' AND status = 'Failed' ORDER BY created_at DESC LIMIT 1"))
         .Contains(ErrorCodes.RecalculationChangedSincePreview));
-Exec("UPDATE material_stock_movements SET unit_cost = 18 WHERE company_id = '" + CompanyCode + "' AND document_no = 'PUR-2';");
+Exec("UPDATE item_stock_movements SET unit_cost = 18 WHERE company_id = '" + CompanyCode + "' AND document_no = 'PUR-2';");
 
 // ---------------------------------------------------------------- apply
 var freshPreview = await svc.PreviewAsync(CompanyCode, null, null, from, to);
@@ -222,10 +222,10 @@ Check("every STKREVAL entry is balanced",
                $"JOIN journal_entries e ON e.journal_entry_id = l.journal_entry_id " +
                $"WHERE e.company_id = '{companyId:D}' AND e.source_doc_type = 'STKREVAL' AND e.status = 1 AND e.is_deleted = 0 " +
                $"GROUP BY l.journal_entry_id HAVING SUM(l.debit) <> SUM(l.credit))")) == 0);
-Check("every STKREVAL entry carries the run link (source id = run id + material)",
+Check("every STKREVAL entry carries the run link (source id = run id + item)",
     applied.PostedEntries.All(p => Txt(Scalar(
         $"SELECT source_doc_id FROM journal_entries WHERE journal_entry_id = '{p.JournalEntryId:D}'"))
-        == $"{applied.JobId}:{p.MaterialId}"));
+        == $"{applied.JobId}:{p.ItemId}"));
 Check("GL inventory balance = 1680 after approval", GlAccountBalance(GlAccounts.Inventory, companyId) == 1680m,
     GlAccountBalance(GlAccounts.Inventory, companyId).ToString(CultureInfo.InvariantCulture));
 Check("GL COGS balance = -80 after approval (180 credit - 100 debit)", GlAccountBalance(GlAccounts.Cogs, companyId) == -80m,
@@ -233,7 +233,7 @@ Check("GL COGS balance = -80 after approval (180 credit - 100 debit)", GlAccount
 Check("stock value and GL inventory agree (780 + 900 = 1680)",
     StockBalance(101) == 780m && StockBalance(102) == 900m
     && StockBalance(101) + StockBalance(102) == GlAccountBalance(GlAccounts.Inventory, companyId));
-Check("service material balance untouched by the run", StockBalance(103) == 990m);
+Check("service item balance untouched by the run", StockBalance(103) == 990m);
 
 // Run record + lines.
 Check("run record persisted Done with range end and delta",
@@ -243,14 +243,14 @@ Check("run record persisted Done with range end and delta",
 var recordedIds = Txt(Scalar($"SELECT gl_entry_ids FROM stock_revaluation_jobs WHERE job_id = '{applied.JobId}'"));
 Check("run record lists both posted entry ids",
     applied.PostedEntries.All(p => recordedIds.Contains(p.JournalEntryId.ToString("D"))), recordedIds);
-Check("run has exactly 2 job lines (one per changed material)",
+Check("run has exactly 2 job lines (one per changed item)",
     Lng(Scalar($"SELECT COUNT(*) FROM stock_revaluation_job_lines WHERE job_id = '{applied.JobId}'")) == 2);
-Check("each job line carries its material's posted entry id",
+Check("each job line carries its item's posted entry id",
     applied.PostedEntries.All(p => Txt(Scalar(
-        $"SELECT journal_entry_id FROM stock_revaluation_job_lines WHERE job_id = '{applied.JobId}' AND material_id = {p.MaterialId}"))
+        $"SELECT journal_entry_id FROM stock_revaluation_job_lines WHERE job_id = '{applied.JobId}' AND item_id = {p.ItemId}"))
         == p.JournalEntryId.ToString("D")));
-Check("no job line for the service material",
-    Lng(Scalar($"SELECT COUNT(*) FROM stock_revaluation_job_lines WHERE job_id = '{applied.JobId}' AND material_id = 103")) == 0);
+Check("no job line for the service item",
+    Lng(Scalar($"SELECT COUNT(*) FROM stock_revaluation_job_lines WHERE job_id = '{applied.JobId}' AND item_id = 103")) == 0);
 
 // ------------------------------------------------------------ idempotent
 var second = await svc.PreviewAsync(CompanyCode, null, null, from, to);
@@ -269,8 +269,8 @@ Check("range ending before a later movement refused with INV-6018",
     afterRangeCode == ErrorCodes.RecalculationMovementsAfterRange, afterRangeCode ?? "no error");
 
 // ------------------------------------------------------------- INV-6004
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (201, '{ClosedCompanyCode}', 'MAT-C', 'Material C', 1, 0, 0);");
-Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{ClosedCompanyCode}', 1, 201, '2026-01-10', 'PUR', 'PUR-C1', 10, 0, 5, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (201, '{ClosedCompanyCode}', 'MAT-C', 'Item C', 1, 0, 0);");
+Exec($"INSERT INTO item_stock_movements (company_id, warehouse_id, item_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, is_deleted) VALUES ('{ClosedCompanyCode}', 1, 201, '2026-01-10', 'PUR', 'PUR-C1', 10, 0, 5, 0);");
 Exec($"UPDATE fiscal_periods SET status = 'CLOSED' WHERE company_id = '{closedCompanyId:D}' AND period_number = 1;");
 string? closedCode = null;
 try

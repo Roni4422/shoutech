@@ -14,16 +14,16 @@ namespace ShouTech.Infrastructure;
 /// own: bins are an optional sub-location layer inside a warehouse,
 /// bin balances/movements are the bin ledger under the warehouse
 /// stock ledger and never change warehouse totals, putaway resolves
-/// material &gt; class &gt; group then priority then capacity, and
+/// item &gt; class &gt; group then priority then capacity, and
 /// in-transit stock is shipped-not-received between two warehouses.
-/// Migration 171 adds the FEFO lot sub-ledger (bin x material x batch,
+/// Migration 171 adds the FEFO lot sub-ledger (bin x item x batch,
 /// expiry-ordered directed picking, Dynamics/Odoo FEFO removal) and
 /// bin-level reservation holds under the warehouse-level stock
 /// reservations: reserved bin quantity is not pickable by another
 /// owner, holds are consumed on fulfilment and released on
 /// cancel/close. Every method runs inside the caller's transaction so
 /// bin, stock, GL and document state commit or roll back together.
-/// Service / non-stock materials never enter a bin, a lot or a hold
+/// Service / non-stock items never enter a bin, a lot or a hold
 /// (owner service rule).
 /// </summary>
 public static class WarehouseBins
@@ -39,7 +39,7 @@ public static class WarehouseBins
     public sealed record PutawaySuggestion(long BinId, string BinCode, long RuleId, string MatchedBy);
     public sealed record TransitRow(string TransitId, string DocumentNo,
         long FromWarehouseId, long ToWarehouseId, long? FromBinId, long? ToBinId,
-        long MaterialId, decimal Qty, decimal ReceivedQty, decimal UnitCost, string Status);
+        long ItemId, decimal Qty, decimal ReceivedQty, decimal UnitCost, string Status);
 
     public const string ReservationActive = "Active";
     public const string ReservationPartiallyConsumed = "PartiallyConsumed";
@@ -68,7 +68,7 @@ public static class WarehouseBins
         IReadOnlyList<PickAllocation> Allocations);
     /// <summary>One bin-level reservation hold row (migration 171).</summary>
     public sealed record BinReservationRow(string BinReservationId, long WarehouseId,
-        long BinId, string BinCode, long MaterialId, string BatchNo, string? ExpiryDate,
+        long BinId, string BinCode, long ItemId, string BatchNo, string? ExpiryDate,
         string OwnerKind, string OwnerId, int OwnerLineNo, string DocumentNo,
         decimal Qty, decimal ConsumedQty, decimal ReleasedQty, string Status);
 
@@ -170,7 +170,7 @@ public static class WarehouseBins
     /// THE bin effect of one posting line, shared by every posting
     /// path (native invoice via BinRepo, order conversion, chain
     /// delivery, receipt/return and their reversals): inbound lines
-    /// put away into the suggested bin (material/class/group rule,
+    /// put away into the suggested bin (item/class/group rule,
     /// else first bin) carrying batch/expiry captures into FEFO lots;
     /// outbound lines pick directed FEFO across bins, consuming the
     /// named owner's bin hold and never taking another owner's.
@@ -182,7 +182,7 @@ public static class WarehouseBins
     /// </summary>
     public static async Task ApplyPostingLineAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long materialId, decimal baseQty,
+        string companyId, long warehouseId, long itemId, decimal baseQty,
         bool inbound, string documentNo, string? actor,
         string? ownerKind = null, string? ownerId = null, int ownerLineNo = 0,
         IReadOnlyList<(string? BatchNo, string? ExpiryDate, decimal BaseQty)>? batchAllocations = null,
@@ -199,7 +199,7 @@ public static class WarehouseBins
         }
         if (inbound)
         {
-            var suggestion = await SuggestBinAsync(connection, transaction, provider, companyId, warehouseId, materialId, baseQty, cancellationToken).ConfigureAwait(false);
+            var suggestion = await SuggestBinAsync(connection, transaction, provider, companyId, warehouseId, itemId, baseQty, cancellationToken).ConfigureAwait(false);
             var binId = suggestion?.BinId ?? bins[0].BinId;
             var allocated = 0m;
             if (batchAllocations is not null)
@@ -208,17 +208,17 @@ public static class WarehouseBins
                     if (batch.BaseQty <= 0m || allocated >= baseQty) continue;
                     var take = Math.Min(batch.BaseQty, baseQty - allocated);
                     await PutAwayAsync(connection, transaction, provider, companyId, warehouseId, binId,
-                        materialId, take, documentNo, actor, batch.BatchNo, batch.ExpiryDate, cancellationToken).ConfigureAwait(false);
+                        itemId, take, documentNo, actor, batch.BatchNo, batch.ExpiryDate, cancellationToken).ConfigureAwait(false);
                     allocated += take;
                 }
             if (allocated < baseQty)
                 await PutAwayAsync(connection, transaction, provider, companyId, warehouseId, binId,
-                    materialId, baseQty - allocated, documentNo, actor, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    itemId, baseQty - allocated, documentNo, actor, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         else
         {
             var pick = await DirectedPickAsync(connection, transaction, provider, companyId, warehouseId,
-                materialId, baseQty, documentNo, actor, ownerKind, ownerId, ownerLineNo,
+                itemId, baseQty, documentNo, actor, ownerKind, ownerId, ownerLineNo,
                 requireFull: false, cancellationToken).ConfigureAwait(false);
             if (pick.ShortfallQty > 0m)
                 await RequireBinIfMandatoryAsync(connection, transaction, provider, companyId, warehouseId, null, cancellationToken).ConfigureAwait(false);
@@ -230,23 +230,23 @@ public static class WarehouseBins
     public static async Task<long> CreatePutawayRuleAsync(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyId, long warehouseId, long binId,
-        long? materialId = null, string? classCode = null, string? groupCode = null,
+        long? itemId = null, string? classCode = null, string? groupCode = null,
         int priority = 100, decimal capacityQty = 0m, string? actor = null,
         CancellationToken cancellationToken = default)
     {
         var isPg = IsPg(provider);
-        if (materialId is null && string.IsNullOrWhiteSpace(classCode) && string.IsNullOrWhiteSpace(groupCode))
+        if (itemId is null && string.IsNullOrWhiteSpace(classCode) && string.IsNullOrWhiteSpace(groupCode))
             throw new AppError(ErrorCodes.PutawayRuleInvalid,
-                "Putaway rule names no material, class or group.", "no target");
+                "Putaway rule names no item, class or group.", "no target");
         if (priority < 1 || capacityQty < 0m)
             throw new AppError(ErrorCodes.PutawayRuleInvalid,
                 "Putaway priority or capacity is invalid.", "priority/capacity");
         await RequireBinAsync(connection, transaction, isPg, companyId, warehouseId, binId, cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, transaction, isPg
-            ? """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cls,@grp,@pri,@cap,@by) RETURNING rule_id"""
-            : """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, material_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cls,@grp,@pri,@cap,@by); SELECT last_insert_rowid();""");
+            ? """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, item_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cls,@grp,@pri,@cap,@by) RETURNING rule_id"""
+            : """INSERT INTO putaway_rules (company_id, warehouse_id, bin_id, item_id, class_code, group_code, priority, capacity_qty, created_by) VALUES (@c,@w,@b,@m,@cls,@grp,@pri,@cap,@by); SELECT last_insert_rowid();""");
         Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@b", binId);
-        Add(command, "@m", (object?)materialId ?? DBNull.Value);
+        Add(command, "@m", (object?)itemId ?? DBNull.Value);
         Add(command, "@cls", string.IsNullOrWhiteSpace(classCode) ? DBNull.Value : classCode.Trim());
         Add(command, "@grp", string.IsNullOrWhiteSpace(groupCode) ? DBNull.Value : groupCode.Trim());
         Add(command, "@pri", priority); Add(command, "@cap", capacityQty);
@@ -256,22 +256,22 @@ public static class WarehouseBins
     }
 
     /// <summary>
-    /// Best putaway bin for a receipt line: material rule beats class
+    /// Best putaway bin for a receipt line: item rule beats class
     /// beats group (Odoo specificity), then lowest priority number
     /// (ERPNext), skipping bins whose rule/bin capacity cannot take the
     /// quantity; falls back to the warehouse default bin, else null.
     /// </summary>
     public static async Task<PutawaySuggestion?> SuggestBinAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long materialId, decimal qty,
+        string companyId, long warehouseId, long itemId, decimal qty,
         CancellationToken cancellationToken = default)
     {
         var isPg = IsPg(provider);
         string? classCode = null, groupCode = null;
         await using (var mat = CreateCommand(connection, transaction,
-            "SELECT class_code, group_code FROM materials WHERE material_id = @m"))
+            "SELECT class_code, group_code FROM items WHERE item_id = @m"))
         {
-            Add(mat, "@m", materialId);
+            Add(mat, "@m", itemId);
             await using var r = await mat.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             if (await r.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
@@ -280,7 +280,7 @@ public static class WarehouseBins
             }
         }
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT r.rule_id, r.bin_id, b.bin_code, r.material_id, r.class_code, r.group_code,
+            SELECT r.rule_id, r.bin_id, b.bin_code, r.item_id, r.class_code, r.group_code,
                    r.priority, r.capacity_qty, b.capacity_qty,
                    COALESCE((SELECT SUM(bb.qty) FROM bin_stock_balances bb
                              WHERE bb.company_id = r.company_id AND bb.bin_id = r.bin_id), 0)
@@ -289,11 +289,11 @@ public static class WarehouseBins
             WHERE r.company_id = @c AND r.warehouse_id = @w
               AND r.is_active = {(isPg ? "TRUE" : "1")}
               AND b.is_active = {(isPg ? "TRUE" : "1")} AND b.is_deleted = {(isPg ? "FALSE" : "0")}
-              AND (r.material_id = @m
-                   OR (r.material_id IS NULL AND r.class_code IS NOT NULL AND r.class_code = @cls)
-                   OR (r.material_id IS NULL AND r.class_code IS NULL AND r.group_code IS NOT NULL AND r.group_code = @grp))
+              AND (r.item_id = @m
+                   OR (r.item_id IS NULL AND r.class_code IS NOT NULL AND r.class_code = @cls)
+                   OR (r.item_id IS NULL AND r.class_code IS NULL AND r.group_code IS NOT NULL AND r.group_code = @grp))
             """);
-        Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", materialId);
+        Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", itemId);
         Add(command, "@cls", (object?)classCode ?? DBNull.Value);
         Add(command, "@grp", (object?)groupCode ?? DBNull.Value);
         var candidates = new List<(int Rank, int Priority, long RuleId, long BinId, string Code, string By, decimal Room)>();
@@ -301,20 +301,20 @@ public static class WarehouseBins
         {
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                var byMaterial = !reader.IsDBNull(3);
-                var byClass = !byMaterial && !reader.IsDBNull(4);
+                var byItem = !reader.IsDBNull(3);
+                var byClass = !byItem && !reader.IsDBNull(4);
                 var ruleCap = Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture);
                 var binCap = Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture);
                 var used = Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture);
                 var cap = ruleCap > 0m && binCap > 0m ? Math.Min(ruleCap, binCap)
                     : Math.Max(ruleCap, binCap);
                 var room = cap > 0m ? cap - used : decimal.MaxValue;
-                candidates.Add((byMaterial ? 0 : byClass ? 1 : 2,
+                candidates.Add((byItem ? 0 : byClass ? 1 : 2,
                     Convert.ToInt32(reader.GetValue(6), CultureInfo.InvariantCulture),
                     Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                     Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
                     reader.GetString(2),
-                    byMaterial ? "Material" : byClass ? "Class" : "Group",
+                    byItem ? "Item" : byClass ? "Class" : "Group",
                     room));
             }
         }
@@ -345,12 +345,12 @@ public static class WarehouseBins
     /// (migration 171); without it, in the untracked lot.</summary>
     public static Task PutAwayAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long binId, long materialId, decimal qty,
+        string companyId, long warehouseId, long binId, long itemId, decimal qty,
         string documentNo = "", string? actor = null,
         string? batchNo = null, string? expiryDate = null,
         CancellationToken cancellationToken = default)
         => AdjustBinAsync(connection, transaction, provider, companyId, warehouseId, binId,
-            materialId, qty, "Putaway", documentNo, actor, cancellationToken,
+            itemId, qty, "Putaway", documentNo, actor, cancellationToken,
             batchNo, expiryDate, null, null, 0);
 
     /// <summary>Issues qty out of a bin (pick), balance-guarded, FEFO
@@ -360,12 +360,12 @@ public static class WarehouseBins
     /// hold and consumes it. An explicit batchNo picks only that lot.</summary>
     public static Task PickAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long binId, long materialId, decimal qty,
+        string companyId, long warehouseId, long binId, long itemId, decimal qty,
         string documentNo = "", string? actor = null,
         string? batchNo = null, string? ownerKind = null, string? ownerId = null,
         int ownerLineNo = 0, CancellationToken cancellationToken = default)
         => AdjustBinAsync(connection, transaction, provider, companyId, warehouseId, binId,
-            materialId, -qty, "Pick", documentNo, actor, cancellationToken,
+            itemId, -qty, "Pick", documentNo, actor, cancellationToken,
             batchNo, null, ownerKind, ownerId, ownerLineNo);
 
     /// <summary>Moves qty between two bins of one warehouse atomically,
@@ -374,37 +374,37 @@ public static class WarehouseBins
     public static async Task MoveBinAsync(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyId, long warehouseId, long fromBinId, long toBinId,
-        long materialId, decimal qty, string documentNo = "", string? actor = null,
+        long itemId, decimal qty, string documentNo = "", string? actor = null,
         CancellationToken cancellationToken = default)
     {
         if (fromBinId == toBinId)
             throw new AppError(ErrorCodes.BinInvalid,
                 "Source and destination bin are the same.", fromBinId.ToString(CultureInfo.InvariantCulture));
         var slices = await AdjustBinAsync(connection, transaction, provider, companyId, warehouseId, fromBinId,
-            materialId, -qty, "BinMoveOut", documentNo, actor, cancellationToken,
+            itemId, -qty, "BinMoveOut", documentNo, actor, cancellationToken,
             null, null, null, null, 0).ConfigureAwait(false);
         if (slices.Count == 0)
         {
             await AdjustBinAsync(connection, transaction, provider, companyId, warehouseId, toBinId,
-                materialId, qty, "BinMoveIn", documentNo, actor, cancellationToken,
+                itemId, qty, "BinMoveIn", documentNo, actor, cancellationToken,
                 null, null, null, null, 0).ConfigureAwait(false);
             return;
         }
         foreach (var slice in slices)
             await AdjustBinAsync(connection, transaction, provider, companyId, warehouseId, toBinId,
-                materialId, slice.Qty, "BinMoveIn", documentNo, actor, cancellationToken,
+                itemId, slice.Qty, "BinMoveIn", documentNo, actor, cancellationToken,
                 slice.BatchNo, slice.ExpiryDate, null, null, 0).ConfigureAwait(false);
     }
 
     public static async Task<decimal> BinBalanceAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long binId, long materialId,
+        string companyId, long binId, long itemId,
         CancellationToken cancellationToken = default)
     {
         _ = IsPg(provider);
         var value = await ScalarAsync(connection, transaction,
-            "SELECT qty FROM bin_stock_balances WHERE company_id = @c AND bin_id = @b AND material_id = @m",
-            cancellationToken, ("@c", companyId), ("@b", binId), ("@m", materialId)).ConfigureAwait(false);
+            "SELECT qty FROM bin_stock_balances WHERE company_id = @c AND bin_id = @b AND item_id = @m",
+            cancellationToken, ("@c", companyId), ("@b", binId), ("@m", itemId)).ConfigureAwait(false);
         return value is null or DBNull ? 0m
             : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
     }
@@ -414,17 +414,17 @@ public static class WarehouseBins
     /// active bin reservations.</summary>
     public static async Task<decimal> BinPickableAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long binId, long materialId,
+        string companyId, long warehouseId, long binId, long itemId,
         string? ownerKind = null, string? ownerId = null, int ownerLineNo = 0,
         CancellationToken cancellationToken = default)
     {
         var isPg = IsPg(provider);
         var balance = await BinBalanceAsync(connection, transaction, provider,
-            companyId, binId, materialId, cancellationToken).ConfigureAwait(false);
+            companyId, binId, itemId, cancellationToken).ConfigureAwait(false);
         if (!await Has171Async(connection, transaction, isPg, cancellationToken).ConfigureAwait(false))
             return balance;
         var reservations = await LoadReservationsAsync(connection, transaction, isPg,
-            companyId, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
+            companyId, warehouseId, itemId, cancellationToken).ConfigureAwait(false);
         var heldByOthers = reservations
             .Where(r => r.BinId == binId && !IsOwner(r, ownerKind, ownerId, ownerLineNo))
             .Sum(r => r.Qty);
@@ -446,7 +446,7 @@ public static class WarehouseBins
     /// </summary>
     public static async Task<DirectedPickResult> DirectedPickAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long materialId, decimal qty,
+        string companyId, long warehouseId, long itemId, decimal qty,
         string documentNo = "", string? actor = null,
         string? ownerKind = null, string? ownerId = null, int ownerLineNo = 0,
         bool requireFull = true, CancellationToken cancellationToken = default)
@@ -456,12 +456,12 @@ public static class WarehouseBins
             throw new AppError(ErrorCodes.BinInvalid, "Pick quantity is not positive.",
                 warehouseId.ToString(CultureInfo.InvariantCulture));
         await RequireWarehouseAsync(connection, transaction, isPg, companyId, warehouseId, cancellationToken).ConfigureAwait(false);
-        await RequireStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false);
+        await RequireStockableAsync(connection, transaction, itemId, cancellationToken).ConfigureAwait(false);
         var lots = await LoadLotsAsync(connection, transaction, isPg, companyId,
-            warehouseId, materialId, null, cancellationToken).ConfigureAwait(false);
+            warehouseId, itemId, null, cancellationToken).ConfigureAwait(false);
         var reservations = await Has171Async(connection, transaction, isPg, cancellationToken).ConfigureAwait(false)
             ? await LoadReservationsAsync(connection, transaction, isPg, companyId,
-                warehouseId, materialId, cancellationToken).ConfigureAwait(false)
+                warehouseId, itemId, cancellationToken).ConfigureAwait(false)
             : new List<BinReservationRow>();
 
         var plan = new List<(LotSlice Lot, decimal Take)>();
@@ -480,10 +480,10 @@ public static class WarehouseBins
             var onHand = lots.GroupBy(l => l.BinId).Sum(g => g.First().BalanceQty);
             if (onHand >= qty)
                 throw new AppError(ErrorCodes.BinReserved,
-                    $"Warehouse {warehouseId} holds {onHand} of material {materialId} in bins, but only {qty - remaining} is pickable; the rest is reserved for other documents.",
+                    $"Warehouse {warehouseId} holds {onHand} of item {itemId} in bins, but only {qty - remaining} is pickable; the rest is reserved for other documents.",
                     warehouseId.ToString(CultureInfo.InvariantCulture));
             throw new AppError(ErrorCodes.BinStockInsufficient,
-                $"Bins of warehouse {warehouseId} hold {onHand} of material {materialId}; {qty} requested.",
+                $"Bins of warehouse {warehouseId} hold {onHand} of item {itemId}; {qty} requested.",
                 warehouseId.ToString(CultureInfo.InvariantCulture));
         }
 
@@ -493,7 +493,7 @@ public static class WarehouseBins
             var bin = await RequireBinAsync(connection, transaction, isPg, companyId,
                 warehouseId, group.Key, cancellationToken).ConfigureAwait(false);
             await ApplyBinDeltaAsync(connection, transaction, isPg, companyId, warehouseId,
-                bin, materialId, -group.Sum(p => p.Take), "Pick", documentNo, actor,
+                bin, itemId, -group.Sum(p => p.Take), "Pick", documentNo, actor,
                 group.Select(p => (p.Lot, p.Take)).ToList(), cancellationToken).ConfigureAwait(false);
             foreach (var (lot, take) in group)
             {
@@ -509,7 +509,7 @@ public static class WarehouseBins
     // ------------------------------------------- bin-level reservation
 
     /// <summary>
-    /// Reconciles one owner's bin-level hold for a material in a
+    /// Reconciles one owner's bin-level hold for a item in a
     /// warehouse to the desired quantity (the bin layer of the
     /// warehouse stock reservation): growth allocates FEFO from free
     /// lot quantity (balance minus every active hold), shrinkage
@@ -521,7 +521,7 @@ public static class WarehouseBins
     /// </summary>
     public static async Task<decimal> SyncBinReservationAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long materialId, decimal desiredQty,
+        string companyId, long warehouseId, long itemId, decimal desiredQty,
         string ownerKind, string ownerId, int ownerLineNo = 0,
         string documentNo = "", string? actor = null,
         CancellationToken cancellationToken = default)
@@ -533,21 +533,21 @@ public static class WarehouseBins
                 "Bin reservation needs an owner and a non-negative quantity.",
                 ownerId ?? string.Empty);
         await RequireWarehouseAsync(connection, transaction, isPg, companyId, warehouseId, cancellationToken).ConfigureAwait(false);
-        await RequireStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false);
+        await RequireStockableAsync(connection, transaction, itemId, cancellationToken).ConfigureAwait(false);
         if (!await Has171Async(connection, transaction, isPg, cancellationToken).ConfigureAwait(false))
             throw new AppError(ErrorCodes.BinReservationInvalid,
                 "Bin reservation storage is unavailable; run the database migrations.",
                 "bin_reservations");
 
         var reservations = await LoadReservationsAsync(connection, transaction, isPg,
-            companyId, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
+            companyId, warehouseId, itemId, cancellationToken).ConfigureAwait(false);
         var own = reservations.Where(r => IsOwner(r, ownerKind, ownerId, ownerLineNo)).ToList();
         var held = own.Sum(r => r.Qty);
 
         if (desiredQty > held)
         {
             var lots = await LoadLotsAsync(connection, transaction, isPg, companyId,
-                warehouseId, materialId, null, cancellationToken).ConfigureAwait(false);
+                warehouseId, itemId, null, cancellationToken).ConfigureAwait(false);
             var remaining = desiredQty - held;
             foreach (var lot in lots.OrderBy(l => l, FefoComparer.Instance))
             {
@@ -557,7 +557,7 @@ public static class WarehouseBins
                 if (free <= 0m) continue;
                 var take = Math.Min(remaining, free);
                 await MaterializeLotAsync(connection, transaction, isPg, companyId,
-                    warehouseId, materialId, lot, cancellationToken).ConfigureAwait(false);
+                    warehouseId, itemId, lot, cancellationToken).ConfigureAwait(false);
                 var existing = own.FirstOrDefault(r => r.BinId == lot.BinId && r.BatchNo == lot.BatchNo);
                 if (existing is not null)
                 {
@@ -569,7 +569,7 @@ public static class WarehouseBins
                 else
                 {
                     var row = new BinReservationRow(Guid.NewGuid().ToString("N"), warehouseId,
-                        lot.BinId, lot.BinCode, materialId, lot.BatchNo, lot.ExpiryDate,
+                        lot.BinId, lot.BinCode, itemId, lot.BatchNo, lot.ExpiryDate,
                         ownerKind, ownerId, ownerLineNo, documentNo ?? "", take, 0m, 0m,
                         ReservationActive);
                     await InsertHoldAsync(connection, transaction, isPg, companyId, row,
@@ -617,7 +617,7 @@ public static class WarehouseBins
         var rows = new List<BinReservationRow>();
         await using (var command = CreateCommand(connection, transaction, $"""
             SELECT r.bin_reservation_id, r.warehouse_id, r.bin_id,
-                   COALESCE(b.bin_code, ''), r.material_id, r.batch_no, r.expiry_date,
+                   COALESCE(b.bin_code, ''), r.item_id, r.batch_no, r.expiry_date,
                    r.owner_kind, r.owner_id, r.owner_line_no, r.document_no,
                    r.qty, r.consumed_qty, r.released_qty, r.status
             FROM bin_reservations r
@@ -657,7 +657,7 @@ public static class WarehouseBins
         var rows = new List<BinReservationRow>();
         await using var command = CreateCommand(connection, transaction, """
             SELECT r.bin_reservation_id, r.warehouse_id, r.bin_id,
-                   COALESCE(b.bin_code, ''), r.material_id, r.batch_no, r.expiry_date,
+                   COALESCE(b.bin_code, ''), r.item_id, r.batch_no, r.expiry_date,
                    r.owner_kind, r.owner_id, r.owner_line_no, r.document_no,
                    r.qty, r.consumed_qty, r.released_qty, r.status
             FROM bin_reservations r
@@ -743,14 +743,14 @@ public static class WarehouseBins
         return Convert.ToInt64(value, CultureInfo.InvariantCulture) > 0;
     }
 
-    /// <summary>All lot slices of a material in a warehouse (or one
+    /// <summary>All lot slices of a item in a warehouse (or one
     /// bin), including a synthetic untracked slice for any balance
     /// received before lots existed. PostgreSQL rows are locked for
     /// the caller's transaction so concurrent picks/reservations
     /// serialize on the same lots.</summary>
     private static async Task<List<LotSlice>> LoadLotsAsync(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        string companyId, long warehouseId, long materialId, long? binId,
+        string companyId, long warehouseId, long itemId, long? binId,
         CancellationToken cancellationToken)
     {
         var bins = await ListBinsAsync(connection, transaction,
@@ -759,12 +759,12 @@ public static class WarehouseBins
         var balances = new Dictionary<long, decimal>();
         await using (var command = CreateCommand(connection, transaction, $"""
             SELECT bin_id, qty FROM bin_stock_balances
-            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m
+            WHERE company_id = @c AND warehouse_id = @w AND item_id = @m
               {(binId is null ? string.Empty : "AND bin_id = @b")}
             {(isPg ? "FOR UPDATE" : string.Empty)}
             """))
         {
-            Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", materialId);
+            Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", itemId);
             if (binId is long b) Add(command, "@b", b);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -776,11 +776,11 @@ public static class WarehouseBins
         {
             await using var command = CreateCommand(connection, transaction, $"""
                 SELECT bin_id, batch_no, expiry_date, qty FROM bin_stock_lots
-                WHERE company_id = @c AND warehouse_id = @w AND material_id = @m
+                WHERE company_id = @c AND warehouse_id = @w AND item_id = @m
                   {(binId is null ? string.Empty : "AND bin_id = @b")}
                 {(isPg ? "FOR UPDATE" : string.Empty)}
                 """);
-            Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", materialId);
+            Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", itemId);
             if (binId is long b) Add(command, "@b", b);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -811,22 +811,22 @@ public static class WarehouseBins
 
     private static async Task<List<BinReservationRow>> LoadReservationsAsync(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        string companyId, long warehouseId, long materialId,
+        string companyId, long warehouseId, long itemId,
         CancellationToken cancellationToken)
     {
         var rows = new List<BinReservationRow>();
         await using var command = CreateCommand(connection, transaction, $"""
             SELECT r.bin_reservation_id, r.warehouse_id, r.bin_id,
-                   COALESCE(b.bin_code, ''), r.material_id, r.batch_no, r.expiry_date,
+                   COALESCE(b.bin_code, ''), r.item_id, r.batch_no, r.expiry_date,
                    r.owner_kind, r.owner_id, r.owner_line_no, r.document_no,
                    r.qty, r.consumed_qty, r.released_qty, r.status
             FROM bin_reservations r
             LEFT JOIN warehouse_bins b ON b.bin_id = r.bin_id
-            WHERE r.company_id = @c AND r.warehouse_id = @w AND r.material_id = @m
+            WHERE r.company_id = @c AND r.warehouse_id = @w AND r.item_id = @m
               AND r.status IN ('Active', 'PartiallyConsumed') AND r.qty > 0
             {(isPg ? "FOR UPDATE OF r" : string.Empty)}
             """);
-        Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", materialId);
+        Add(command, "@c", companyId); Add(command, "@w", warehouseId); Add(command, "@m", itemId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             rows.Add(ReadHold(reader));
@@ -854,9 +854,9 @@ public static class WarehouseBins
         string companyId, BinReservationRow row, string? actor,
         CancellationToken cancellationToken)
         => await ExecAsync(connection, transaction,
-            """INSERT INTO bin_reservations (bin_reservation_id, company_id, warehouse_id, bin_id, material_id, batch_no, expiry_date, owner_kind, owner_id, owner_line_no, document_no, qty, status, created_by) VALUES (@id,@c,@w,@b,@m,@batch,@exp,@ok,@oi,@line,@doc,@q,'Active',@by)""",
+            """INSERT INTO bin_reservations (bin_reservation_id, company_id, warehouse_id, bin_id, item_id, batch_no, expiry_date, owner_kind, owner_id, owner_line_no, document_no, qty, status, created_by) VALUES (@id,@c,@w,@b,@m,@batch,@exp,@ok,@oi,@line,@doc,@q,'Active',@by)""",
             cancellationToken, ("@id", row.BinReservationId), ("@c", companyId),
-            ("@w", row.WarehouseId), ("@b", row.BinId), ("@m", row.MaterialId),
+            ("@w", row.WarehouseId), ("@b", row.BinId), ("@m", row.ItemId),
             ("@batch", row.BatchNo), ("@exp", (object?)row.ExpiryDate ?? DBNull.Value),
             ("@ok", row.OwnerKind), ("@oi", row.OwnerId), ("@line", row.OwnerLineNo),
             ("@doc", row.DocumentNo), ("@q", row.Qty),
@@ -919,15 +919,15 @@ public static class WarehouseBins
     /// lot identity is durable.</summary>
     private static async Task MaterializeLotAsync(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        string companyId, long warehouseId, long materialId, LotSlice lot,
+        string companyId, long warehouseId, long itemId, LotSlice lot,
         CancellationToken cancellationToken)
     {
         if (lot.LotRowQty >= lot.Qty) return;
         await ExecAsync(connection, transaction, isPg
-            ? """INSERT INTO bin_stock_lots (company_id, warehouse_id, bin_id, material_id, batch_no, expiry_date, qty) VALUES (@c,@w,@b,@m,@batch,@exp,@q) ON CONFLICT (company_id, bin_id, material_id, batch_no) DO UPDATE SET qty = EXCLUDED.qty, updated_at = NOW()"""
-            : """INSERT INTO bin_stock_lots (company_id, warehouse_id, bin_id, material_id, batch_no, expiry_date, qty) VALUES (@c,@w,@b,@m,@batch,@exp,@q) ON CONFLICT(company_id, bin_id, material_id, batch_no) DO UPDATE SET qty = excluded.qty, updated_at = datetime('now')""",
+            ? """INSERT INTO bin_stock_lots (company_id, warehouse_id, bin_id, item_id, batch_no, expiry_date, qty) VALUES (@c,@w,@b,@m,@batch,@exp,@q) ON CONFLICT (company_id, bin_id, item_id, batch_no) DO UPDATE SET qty = EXCLUDED.qty, updated_at = NOW()"""
+            : """INSERT INTO bin_stock_lots (company_id, warehouse_id, bin_id, item_id, batch_no, expiry_date, qty) VALUES (@c,@w,@b,@m,@batch,@exp,@q) ON CONFLICT(company_id, bin_id, item_id, batch_no) DO UPDATE SET qty = excluded.qty, updated_at = datetime('now')""",
             cancellationToken, ("@c", companyId), ("@w", warehouseId), ("@b", lot.BinId),
-            ("@m", materialId), ("@batch", lot.BatchNo),
+            ("@m", itemId), ("@batch", lot.BatchNo),
             ("@exp", (object?)lot.ExpiryDate ?? DBNull.Value), ("@q", lot.Qty)).ConfigureAwait(false);
     }
 
@@ -936,18 +936,18 @@ public static class WarehouseBins
     /// The caller has already planned slices and reservation guards.</summary>
     private static async Task ApplyBinDeltaAsync(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        string companyId, long warehouseId, BinRow bin, long materialId,
+        string companyId, long warehouseId, BinRow bin, long itemId,
         decimal delta, string movementType, string documentNo, string? actor,
         IReadOnlyList<(LotSlice Lot, decimal Qty)> slices,
         CancellationToken cancellationToken)
     {
         var provider = isPg ? "PostgreSQL" : "SQLite";
         var current = await BinBalanceAsync(connection, transaction, provider,
-            companyId, bin.BinId, materialId, cancellationToken).ConfigureAwait(false);
+            companyId, bin.BinId, itemId, cancellationToken).ConfigureAwait(false);
         var next = current + delta;
         if (next < 0m)
             throw new AppError(ErrorCodes.BinStockInsufficient,
-                $"Bin '{bin.BinCode}' holds {current} of material {materialId}; {Math.Abs(delta)} requested.",
+                $"Bin '{bin.BinCode}' holds {current} of item {itemId}; {Math.Abs(delta)} requested.",
                 bin.BinCode);
         if (delta > 0m && bin.CapacityQty > 0m)
         {
@@ -961,10 +961,10 @@ public static class WarehouseBins
                     bin.BinCode);
         }
         await ExecAsync(connection, transaction, isPg
-            ? """INSERT INTO bin_stock_balances (company_id, warehouse_id, bin_id, material_id, qty) VALUES (@c,@w,@b,@m,@q) ON CONFLICT (company_id, bin_id, material_id) DO UPDATE SET qty = EXCLUDED.qty, updated_at = NOW()"""
-            : """INSERT INTO bin_stock_balances (company_id, warehouse_id, bin_id, material_id, qty) VALUES (@c,@w,@b,@m,@q) ON CONFLICT(company_id, bin_id, material_id) DO UPDATE SET qty = excluded.qty, updated_at = datetime('now')""",
+            ? """INSERT INTO bin_stock_balances (company_id, warehouse_id, bin_id, item_id, qty) VALUES (@c,@w,@b,@m,@q) ON CONFLICT (company_id, bin_id, item_id) DO UPDATE SET qty = EXCLUDED.qty, updated_at = NOW()"""
+            : """INSERT INTO bin_stock_balances (company_id, warehouse_id, bin_id, item_id, qty) VALUES (@c,@w,@b,@m,@q) ON CONFLICT(company_id, bin_id, item_id) DO UPDATE SET qty = excluded.qty, updated_at = datetime('now')""",
             cancellationToken, ("@c", companyId), ("@w", warehouseId), ("@b", bin.BinId),
-            ("@m", materialId), ("@q", next)).ConfigureAwait(false);
+            ("@m", itemId), ("@q", next)).ConfigureAwait(false);
 
         var has171 = await Has171Async(connection, transaction, isPg, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<(LotSlice Lot, decimal Qty)> movementSlices = slices.Count > 0
@@ -979,9 +979,9 @@ public static class WarehouseBins
                     ? $"batch {lot.BatchNo}"
                     : $"batch {lot.BatchNo} expiry {lot.ExpiryDate}";
             await ExecAsync(connection, transaction,
-                """INSERT INTO bin_stock_movements (company_id, warehouse_id, bin_id, material_id, movement_type, document_no, qty_in, qty_out, note, created_by) VALUES (@c,@w,@b,@m,@t,@doc,@in,@out,@note,@by)""",
+                """INSERT INTO bin_stock_movements (company_id, warehouse_id, bin_id, item_id, movement_type, document_no, qty_in, qty_out, note, created_by) VALUES (@c,@w,@b,@m,@t,@doc,@in,@out,@note,@by)""",
                 cancellationToken, ("@c", companyId), ("@w", warehouseId), ("@b", bin.BinId),
-                ("@m", materialId), ("@t", movementType), ("@doc", documentNo ?? ""),
+                ("@m", itemId), ("@t", movementType), ("@doc", documentNo ?? ""),
                 ("@in", delta > 0m ? qty : 0m), ("@out", delta < 0m ? qty : 0m),
                 ("@note", (object?)note ?? DBNull.Value),
                 ("@by", (object?)actor ?? DBNull.Value)).ConfigureAwait(false);
@@ -991,10 +991,10 @@ public static class WarehouseBins
                 // First expiry recorded for a batch lot wins; a later
                 // receipt of the same batch does not rewrite FEFO.
                 await ExecAsync(connection, transaction, isPg
-                    ? """INSERT INTO bin_stock_lots (company_id, warehouse_id, bin_id, material_id, batch_no, expiry_date, qty) VALUES (@c,@w,@b,@m,@batch,@exp,@q) ON CONFLICT (company_id, bin_id, material_id, batch_no) DO UPDATE SET qty = bin_stock_lots.qty + EXCLUDED.qty, expiry_date = COALESCE(bin_stock_lots.expiry_date, EXCLUDED.expiry_date), updated_at = NOW()"""
-                    : """INSERT INTO bin_stock_lots (company_id, warehouse_id, bin_id, material_id, batch_no, expiry_date, qty) VALUES (@c,@w,@b,@m,@batch,@exp,@q) ON CONFLICT(company_id, bin_id, material_id, batch_no) DO UPDATE SET qty = bin_stock_lots.qty + excluded.qty, expiry_date = COALESCE(bin_stock_lots.expiry_date, excluded.expiry_date), updated_at = datetime('now')""",
+                    ? """INSERT INTO bin_stock_lots (company_id, warehouse_id, bin_id, item_id, batch_no, expiry_date, qty) VALUES (@c,@w,@b,@m,@batch,@exp,@q) ON CONFLICT (company_id, bin_id, item_id, batch_no) DO UPDATE SET qty = bin_stock_lots.qty + EXCLUDED.qty, expiry_date = COALESCE(bin_stock_lots.expiry_date, EXCLUDED.expiry_date), updated_at = NOW()"""
+                    : """INSERT INTO bin_stock_lots (company_id, warehouse_id, bin_id, item_id, batch_no, expiry_date, qty) VALUES (@c,@w,@b,@m,@batch,@exp,@q) ON CONFLICT(company_id, bin_id, item_id, batch_no) DO UPDATE SET qty = bin_stock_lots.qty + excluded.qty, expiry_date = COALESCE(bin_stock_lots.expiry_date, excluded.expiry_date), updated_at = datetime('now')""",
                     cancellationToken, ("@c", companyId), ("@w", warehouseId), ("@b", bin.BinId),
-                    ("@m", materialId), ("@batch", lot.BatchNo),
+                    ("@m", itemId), ("@batch", lot.BatchNo),
                     ("@exp", (object?)lot.ExpiryDate ?? DBNull.Value), ("@q", qty)).ConfigureAwait(false);
             }
             else if (lot.LotRowQty > 0m)
@@ -1003,9 +1003,9 @@ public static class WarehouseBins
                     UPDATE bin_stock_lots
                     SET qty = CASE WHEN qty - @q < 0 THEN 0 ELSE qty - @q END,
                         updated_at = {(isPg ? "NOW()" : "datetime('now')")}
-                    WHERE company_id = @c AND bin_id = @b AND material_id = @m AND batch_no = @batch
+                    WHERE company_id = @c AND bin_id = @b AND item_id = @m AND batch_no = @batch
                     """, cancellationToken, ("@q", qty), ("@c", companyId), ("@b", bin.BinId),
-                    ("@m", materialId), ("@batch", lot.BatchNo)).ConfigureAwait(false);
+                    ("@m", itemId), ("@batch", lot.BatchNo)).ConfigureAwait(false);
             }
         }
     }
@@ -1015,7 +1015,7 @@ public static class WarehouseBins
     /// (empty on a pre-171 schema, where only the aggregate moves).</summary>
     private static async Task<IReadOnlyList<PickAllocation>> AdjustBinAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long binId, long materialId, decimal delta,
+        string companyId, long warehouseId, long binId, long itemId, decimal delta,
         string movementType, string documentNo, string? actor, CancellationToken cancellationToken,
         string? batchNo, string? expiryDate, string? ownerKind, string? ownerId, int ownerLineNo)
     {
@@ -1023,17 +1023,17 @@ public static class WarehouseBins
         if (delta == 0m)
             throw new AppError(ErrorCodes.BinInvalid, "Bin quantity is zero.", binId.ToString(CultureInfo.InvariantCulture));
         var bin = await RequireBinAsync(connection, transaction, isPg, companyId, warehouseId, binId, cancellationToken).ConfigureAwait(false);
-        await RequireStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false);
-        var current = await BinBalanceAsync(connection, transaction, provider, companyId, binId, materialId, cancellationToken).ConfigureAwait(false);
+        await RequireStockableAsync(connection, transaction, itemId, cancellationToken).ConfigureAwait(false);
+        var current = await BinBalanceAsync(connection, transaction, provider, companyId, binId, itemId, cancellationToken).ConfigureAwait(false);
         if (current + delta < 0m)
             throw new AppError(ErrorCodes.BinStockInsufficient,
-                $"Bin '{bin.BinCode}' holds {current} of material {materialId}; {Math.Abs(delta)} requested.",
+                $"Bin '{bin.BinCode}' holds {current} of item {itemId}; {Math.Abs(delta)} requested.",
                 bin.BinCode);
 
         if (!await Has171Async(connection, transaction, isPg, cancellationToken).ConfigureAwait(false))
         {
             await ApplyBinDeltaAsync(connection, transaction, isPg, companyId, warehouseId,
-                bin, materialId, delta, movementType, documentNo, actor,
+                bin, itemId, delta, movementType, documentNo, actor,
                 Array.Empty<(LotSlice, decimal)>(), cancellationToken).ConfigureAwait(false);
             return Array.Empty<PickAllocation>();
         }
@@ -1044,16 +1044,16 @@ public static class WarehouseBins
                 string.IsNullOrWhiteSpace(expiryDate) ? null : expiryDate.Trim(),
                 delta, 0m, current);
             await ApplyBinDeltaAsync(connection, transaction, isPg, companyId, warehouseId,
-                bin, materialId, delta, movementType, documentNo, actor,
+                bin, itemId, delta, movementType, documentNo, actor,
                 new List<(LotSlice, decimal)> { (slice, delta) }, cancellationToken).ConfigureAwait(false);
             return new[] { new PickAllocation(binId, bin.BinCode, slice.BatchNo, slice.ExpiryDate, delta) };
         }
 
         var qty = -delta;
         var reservations = await LoadReservationsAsync(connection, transaction, isPg,
-            companyId, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
+            companyId, warehouseId, itemId, cancellationToken).ConfigureAwait(false);
         var lots = await LoadLotsAsync(connection, transaction, isPg, companyId,
-            warehouseId, materialId, binId, cancellationToken).ConfigureAwait(false);
+            warehouseId, itemId, binId, cancellationToken).ConfigureAwait(false);
         var plan = new List<(LotSlice Lot, decimal Take)>();
         if (!string.IsNullOrWhiteSpace(batchNo))
         {
@@ -1067,7 +1067,7 @@ public static class WarehouseBins
                         $"Batch '{batchNo}' in bin '{bin.BinCode}' is reserved for another document.",
                         bin.BinCode);
                 throw new AppError(ErrorCodes.BinStockInsufficient,
-                    $"Bin '{bin.BinCode}' batch '{batchNo}' holds {lot?.Qty ?? 0m} of material {materialId}; {qty} requested.",
+                    $"Bin '{bin.BinCode}' batch '{batchNo}' holds {lot?.Qty ?? 0m} of item {itemId}; {qty} requested.",
                     bin.BinCode);
             }
             plan.Add((lot, qty));
@@ -1086,11 +1086,11 @@ public static class WarehouseBins
             }
             if (remaining > 0m)
                 throw new AppError(ErrorCodes.BinReserved,
-                    $"Bin '{bin.BinCode}' holds {current} of material {materialId}, but {qty - remaining} is pickable; the rest is reserved for other documents.",
+                    $"Bin '{bin.BinCode}' holds {current} of item {itemId}, but {qty - remaining} is pickable; the rest is reserved for other documents.",
                     bin.BinCode);
         }
         await ApplyBinDeltaAsync(connection, transaction, isPg, companyId, warehouseId,
-            bin, materialId, delta, movementType, documentNo, actor,
+            bin, itemId, delta, movementType, documentNo, actor,
             plan, cancellationToken).ConfigureAwait(false);
         foreach (var (lot, take) in plan)
             await ConsumeOwnHoldAsync(connection, transaction, isPg, reservations,
@@ -1111,7 +1111,7 @@ public static class WarehouseBins
     public static async Task<string> ShipInTransitAsync(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyId, string documentNo, long fromWarehouseId, long toWarehouseId,
-        long materialId, decimal qty, decimal unitCost = 0m,
+        long itemId, decimal qty, decimal unitCost = 0m,
         long? fromBinId = null, long? toBinId = null, string? actor = null,
         CancellationToken cancellationToken = default)
     {
@@ -1122,19 +1122,19 @@ public static class WarehouseBins
                 documentNo ?? string.Empty);
         await RequireWarehouseAsync(connection, transaction, isPg, companyId, fromWarehouseId, cancellationToken).ConfigureAwait(false);
         await RequireWarehouseAsync(connection, transaction, isPg, companyId, toWarehouseId, cancellationToken).ConfigureAwait(false);
-        await RequireStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false);
+        await RequireStockableAsync(connection, transaction, itemId, cancellationToken).ConfigureAwait(false);
         if (fromBinId is long fb)
             await PickAsync(connection, transaction, provider, companyId, fromWarehouseId, fb,
-                materialId, qty, documentNo ?? "", actor, cancellationToken: cancellationToken).ConfigureAwait(false);
+                itemId, qty, documentNo ?? "", actor, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (toBinId is long tb)
             await RequireBinAsync(connection, transaction, isPg, companyId, toWarehouseId, tb, cancellationToken).ConfigureAwait(false);
         var id = Guid.NewGuid().ToString("N");
         await ExecAsync(connection, transaction,
-            """INSERT INTO stock_in_transit (transit_id, company_id, document_no, from_warehouse_id, to_warehouse_id, from_bin_id, to_bin_id, material_id, qty, unit_cost, status, shipped_by) VALUES (@id,@c,@doc,@fw,@tw,@fb,@tb,@m,@q,@cost,'Shipped',@by)""",
+            """INSERT INTO stock_in_transit (transit_id, company_id, document_no, from_warehouse_id, to_warehouse_id, from_bin_id, to_bin_id, item_id, qty, unit_cost, status, shipped_by) VALUES (@id,@c,@doc,@fw,@tw,@fb,@tb,@m,@q,@cost,'Shipped',@by)""",
             cancellationToken, ("@id", id), ("@c", companyId), ("@doc", documentNo ?? ""),
             ("@fw", fromWarehouseId), ("@tw", toWarehouseId),
             ("@fb", (object?)fromBinId ?? DBNull.Value), ("@tb", (object?)toBinId ?? DBNull.Value),
-            ("@m", materialId), ("@q", qty), ("@cost", unitCost),
+            ("@m", itemId), ("@q", qty), ("@cost", unitCost),
             ("@by", (object?)actor ?? DBNull.Value)).ConfigureAwait(false);
         return id;
     }
@@ -1156,7 +1156,7 @@ public static class WarehouseBins
                 row.DocumentNo);
         if (row.ToBinId is long tb)
             await PutAwayAsync(connection, transaction, provider, companyId, row.ToWarehouseId, tb,
-                row.MaterialId, qty, row.DocumentNo, actor, cancellationToken: cancellationToken).ConfigureAwait(false);
+                row.ItemId, qty, row.DocumentNo, actor, cancellationToken: cancellationToken).ConfigureAwait(false);
         var received = row.ReceivedQty + qty;
         var status = received >= row.Qty ? TransitReceived : TransitPartiallyReceived;
         await ExecAsync(connection, transaction, $"""
@@ -1185,7 +1185,7 @@ public static class WarehouseBins
                 row.DocumentNo);
         if (row.FromBinId is long fb)
             await PutAwayAsync(connection, transaction, provider, companyId, row.FromWarehouseId, fb,
-                row.MaterialId, row.Qty, row.DocumentNo, actor, cancellationToken: cancellationToken).ConfigureAwait(false);
+                row.ItemId, row.Qty, row.DocumentNo, actor, cancellationToken: cancellationToken).ConfigureAwait(false);
         await ExecAsync(connection, transaction,
             "UPDATE stock_in_transit SET status = 'Cancelled' WHERE transit_id = @id AND company_id = @c",
             cancellationToken, ("@id", transitId), ("@c", companyId)).ConfigureAwait(false);
@@ -1199,7 +1199,7 @@ public static class WarehouseBins
         var rows = new List<TransitRow>();
         await using var command = CreateCommand(connection, transaction, $"""
             SELECT transit_id, document_no, from_warehouse_id, to_warehouse_id,
-                   from_bin_id, to_bin_id, material_id, qty, received_qty, unit_cost, status
+                   from_bin_id, to_bin_id, item_id, qty, received_qty, unit_cost, status
             FROM stock_in_transit
             WHERE company_id = @c AND status IN ('Shipped', 'PartiallyReceived')
             ORDER BY shipped_at, document_no
@@ -1219,7 +1219,7 @@ public static class WarehouseBins
     {
         await using var command = CreateCommand(connection, transaction, $"""
             SELECT transit_id, document_no, from_warehouse_id, to_warehouse_id,
-                   from_bin_id, to_bin_id, material_id, qty, received_qty, unit_cost, status
+                   from_bin_id, to_bin_id, item_id, qty, received_qty, unit_cost, status
             FROM stock_in_transit WHERE company_id = @c AND transit_id = @id
             {(isPg ? "FOR UPDATE" : string.Empty)}
             """);
@@ -1281,24 +1281,24 @@ public static class WarehouseBins
     }
 
     private static async Task RequireStockableAsync(
-        DbConnection connection, DbTransaction transaction, long materialId,
+        DbConnection connection, DbTransaction transaction, long itemId,
         CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
-            "SELECT is_stocked, is_service, item_type FROM materials WHERE material_id = @m");
-        Add(command, "@m", materialId);
+            "SELECT is_stocked, is_service, item_type FROM items WHERE item_id = @m");
+        Add(command, "@m", itemId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             throw new AppError(ErrorCodes.BinInvalid,
-                $"Material {materialId} was not found.", materialId.ToString(CultureInfo.InvariantCulture));
+                $"Item {itemId} was not found.", itemId.ToString(CultureInfo.InvariantCulture));
         var isStocked = !reader.IsDBNull(0) && Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture);
         var isService = !reader.IsDBNull(1) && Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
         var itemType = reader.IsDBNull(2) ? null : reader.GetValue(2)?.ToString();
         if (!isStocked || isService
             || string.Equals(itemType, "Service", StringComparison.OrdinalIgnoreCase))
-            throw new AppError(ErrorCodes.ServiceMaterialNotStockable,
-                $"Material {materialId} is a service / non-stock material and cannot enter a bin.",
-                materialId.ToString(CultureInfo.InvariantCulture));
+            throw new AppError(ErrorCodes.ServiceItemNotStockable,
+                $"Item {itemId} is a service / non-stock item and cannot enter a bin.",
+                itemId.ToString(CultureInfo.InvariantCulture));
     }
 
     private static DbCommand CreateCommand(DbConnection connection, DbTransaction transaction, string sql)

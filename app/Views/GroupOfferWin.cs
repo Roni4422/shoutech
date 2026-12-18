@@ -13,7 +13,7 @@ namespace ShouTech.App.Views;
 
 /// <summary>
 /// Maintains promotions owned by one items group. The group is the
-/// qualifying set; a gift can be a different material. Rules are disabled
+/// qualifying set; a gift can be a different item. Rules are disabled
 /// by default and only become active after the user explicitly enables them.
 /// </summary>
 public sealed class GroupOfferWin : BaseWin
@@ -24,13 +24,13 @@ public sealed class GroupOfferWin : BaseWin
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly TextBlock _groupHeader = new();
     private readonly TextBlock _hint = new();
-    private readonly System.Collections.Generic.List<MatRepo.ClsMatRec> _materials = new();
+    private readonly System.Collections.Generic.List<MatRepo.ClsMatRec> _items = new();
     private readonly DataGrid _grid = new();
     private readonly TextBox _title = new();
     private readonly ComboBox _type = new();
     private readonly TextBox _discount = new();
     private readonly TextBox _minQty = new();
-    private readonly ComboBox _giftMaterial = new();
+    private readonly ComboBox _giftItem = new();
     private readonly TextBox _giftQty = new();
     private readonly TextBox _customer = new();
     private readonly DatePicker _from = new();
@@ -124,13 +124,13 @@ public sealed class GroupOfferWin : BaseWin
         AddFormField(_labels, form, 1, 1, "GroupPromotions.MinQty", _minQty);
         AddFormField(_labels, form, 1, 2, "GroupPromotions.Customer", _customer);
 
-        _materials.AddRange(MatRepo.LoadClassMaterials());
-        _giftMaterial.ItemsSource = _materials;
-        _giftMaterial.DisplayMemberPath = "Name";
-        _giftMaterial.SelectedValuePath = "Code";
-        _giftMaterial.IsEditable = true;
-        _giftMaterial.IsTextSearchEnabled = true;
-        AddFormField(_labels, form, 2, 0, "GroupPromotions.GiftMaterial", _giftMaterial);
+        _items.AddRange(MatRepo.LoadClassItems());
+        _giftItem.ItemsSource = _items;
+        _giftItem.DisplayMemberPath = "Name";
+        _giftItem.SelectedValuePath = "Code";
+        _giftItem.IsEditable = true;
+        _giftItem.IsTextSearchEnabled = true;
+        AddFormField(_labels, form, 2, 0, "GroupPromotions.GiftItem", _giftItem);
         AddFormField(_labels, form, 2, 1, "GroupPromotions.GiftQty", _giftQty);
 
         var datePanel = new StackPanel { Orientation = Orientation.Horizontal };
@@ -165,7 +165,7 @@ public sealed class GroupOfferWin : BaseWin
         _grid.Columns.Add(Column(T("GroupPromotions.Type"), nameof(GroupPromotionRepo.PromotionRec.OfferType), 60));
         _grid.Columns.Add(Column(T("GroupPromotions.DiscountPct"), nameof(GroupPromotionRepo.PromotionRec.DiscountPct), 65));
         _grid.Columns.Add(Column(T("GroupPromotions.MinQty"), nameof(GroupPromotionRepo.PromotionRec.MinQty), 60));
-        _grid.Columns.Add(Column(T("GroupPromotions.GiftMaterial"), nameof(GroupPromotionRepo.PromotionRec.GiftMaterialCode), 85));
+        _grid.Columns.Add(Column(T("GroupPromotions.GiftItem"), nameof(GroupPromotionRepo.PromotionRec.GiftItemCode), 85));
         _grid.Columns.Add(Column(T("GroupPromotions.GiftQty"), nameof(GroupPromotionRepo.PromotionRec.GiftQty), 55));
         _grid.Columns.Add(Column(T("GroupPromotions.Priority"), nameof(GroupPromotionRepo.PromotionRec.Priority), 50));
         _grid.Columns.Add(Column(T("GroupPromotions.Active"), nameof(GroupPromotionRepo.PromotionRec.IsActive), 55));
@@ -238,7 +238,7 @@ public sealed class GroupOfferWin : BaseWin
         _type.SelectedIndex = row.OfferType == "GIFT" ? 1 : 0;
         _discount.Text = row.DiscountPct.ToString(CultureInfo.InvariantCulture);
         _minQty.Text = row.MinQty.ToString(CultureInfo.InvariantCulture);
-        _giftMaterial.SelectedValue = row.GiftMaterialCode;
+        _giftItem.SelectedValue = row.GiftItemCode;
         _giftQty.Text = row.GiftQty.ToString(CultureInfo.InvariantCulture);
         _customer.Text = row.CustomerCode ?? string.Empty;
         _from.SelectedDate = ParseDate(row.ValidFrom);
@@ -259,8 +259,8 @@ public sealed class GroupOfferWin : BaseWin
         _type.SelectedIndex = 0;
         _discount.Text = "0";
         _minQty.Text = "0";
-        _giftMaterial.SelectedItem = null;
-        _giftMaterial.Text = string.Empty;
+        _giftItem.SelectedItem = null;
+        _giftItem.Text = string.Empty;
         _giftQty.Text = "0";
         _customer.Clear();
         _from.SelectedDate = null;
@@ -289,10 +289,10 @@ public sealed class GroupOfferWin : BaseWin
             if (!int.TryParse(_priority.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var priority)
                 || priority < 1 || priority > 9999)
                 throw new InvalidOperationException(T("GroupPromotions.InvalidPriority"));
-            var giftText = _giftMaterial.Text.Trim();
+            var giftText = _giftItem.Text.Trim();
             if (string.IsNullOrWhiteSpace(giftText))
-                giftText = _giftMaterial.SelectedValue?.ToString();
-            var giftCode = _materials.FirstOrDefault(m =>
+                giftText = _giftItem.SelectedValue?.ToString();
+            var giftCode = _items.FirstOrDefault(m =>
                 string.Equals(m.Code, giftText, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(m.Name, giftText, StringComparison.OrdinalIgnoreCase))?.Code;
             var row = new GroupPromotionRepo.PromotionRec(
@@ -359,7 +359,7 @@ public sealed class GroupOfferWin : BaseWin
     {
         var gift = (_type.SelectedItem as ComboBoxItem)?.Tag?.ToString() == "GIFT";
         _discount.IsEnabled = !gift;
-        _giftMaterial.IsEnabled = gift;
+        _giftItem.IsEnabled = gift;
         _giftQty.IsEnabled = gift;
     }
 
@@ -374,7 +374,7 @@ public sealed class GroupOfferWin : BaseWin
             ((ComboBoxItem)_type.Items[0]).Content = T("GroupPromotions.Discount");
             ((ComboBoxItem)_type.Items[1]).Content = T("GroupPromotions.Gift");
         }
-        var headers = new[] { "Name", "Type", "DiscountPct", "MinQty", "GiftMaterial", "GiftQty", "Priority", "Active" };
+        var headers = new[] { "Name", "Type", "DiscountPct", "MinQty", "GiftItem", "GiftQty", "Priority", "Active" };
         for (var i = 0; i < Math.Min(headers.Length, _grid.Columns.Count); i++)
             _grid.Columns[i].Header = T("GroupPromotions." + headers[i]);
         _new.Content = T("Common.New");

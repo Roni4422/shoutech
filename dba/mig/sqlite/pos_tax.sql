@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 
 CREATE INDEX IF NOT EXISTS ix_support_tickets_company_kind
     ON support_tickets(company_id, kind, status);
--- @shoutech-migration 066_pos_sessions.sql 254FA3C18850577EE659225C6A9D4081B7B38DB629A8AA772C148D07DF5091C4 B11AE06D3C4F151D33E84CFD6F0F4462153A5D69ED2D22BAFC295BEF8CD01471 B11AE06D3C4F151D33E84CFD6F0F4462153A5D69ED2D22BAFC295BEF8CD01471 B11AE06D3C4F151D33E84CFD6F0F4462153A5D69ED2D22BAFC295BEF8CD01471
+-- @shoutech-migration 066_pos_sessions.sql C1991D3C6D0CFAA9728E4CACEFCDDEA1176AD5987C3FF0FF5E0813CEBFD0870A CDCC0AC797710A3E95411440EF11C021A3E2C24FA481AE5C39933D3987722255 CDCC0AC797710A3E95411440EF11C021A3E2C24FA481AE5C39933D3987722255 CDCC0AC797710A3E95411440EF11C021A3E2C24FA481AE5C39933D3987722255
 -- ============================================================================
 -- 066 - POS full build (SQLite)
 --
@@ -170,8 +170,8 @@ CREATE TABLE IF NOT EXISTS pos_held_bill_lines (
     id TEXT PRIMARY KEY,
     held_id TEXT NOT NULL REFERENCES pos_held_bills(id),
     line_no INTEGER NOT NULL,
-    material_id INTEGER,
-    material_code TEXT,
+    item_id INTEGER,
+    item_code TEXT,
     description TEXT NOT NULL DEFAULT '',
     unit TEXT,
     qty REAL NOT NULL DEFAULT 0,
@@ -946,7 +946,7 @@ ALTER TABLE pos_session_expenses
 ALTER TABLE pos_terminals ADD COLUMN entry_password_hash TEXT;
 -- @if-column-missing pos_terminals.entry_password_salt
 ALTER TABLE pos_terminals ADD COLUMN entry_password_salt TEXT;
--- @shoutech-migration 159_pos_idempotency_cart_draft.sql 3480BC8A5F44EF5B4946EB60CE62F050ADD0E9CEA9794B258A61E954EE153F0E 35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678 35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678 35C46200D3BF3C2839860F5596870810F143AAF9A6C32B771AE4EF5140966678
+-- @shoutech-migration 159_pos_idempotency_cart_draft.sql 1056971D56D51801648D76DDE656E2D7A3938D24C936E7479A58506A13DE8AEB F41211BDE30988B2C15D170EFDCBA162EDD2EFEA5C5914107BF637FD50A316A4 F41211BDE30988B2C15D170EFDCBA162EDD2EFEA5C5914107BF637FD50A316A4 F41211BDE30988B2C15D170EFDCBA162EDD2EFEA5C5914107BF637FD50A316A4
 -- 159 - POS sale idempotency + cart draft recovery (SQLite).
 -- sales_documents.pos_idempotency_key: one checkout attempt carries
 -- one client-generated key for its whole life (cart draft -> draft
@@ -991,8 +991,8 @@ CREATE TABLE IF NOT EXISTS pos_cart_draft_lines (
     id TEXT PRIMARY KEY,
     draft_id TEXT NOT NULL REFERENCES pos_cart_drafts(id),
     line_no INTEGER NOT NULL,
-    material_id INTEGER,
-    material_code TEXT,
+    item_id INTEGER,
+    item_code TEXT,
     description TEXT NOT NULL DEFAULT '',
     unit TEXT,
     qty REAL NOT NULL DEFAULT 0,
@@ -1155,7 +1155,7 @@ DELETE FROM permission_template_grants
 WHERE template_id IN (SELECT template_id FROM permission_templates WHERE company_id IS NULL AND template_code = 'SYS_CASHIER')
   AND permission_id IN (SELECT permission_id FROM permissions WHERE permission_code IN
     ('POS.INVOICE.CORRECT','POS.INVOICE.DELETE','DOC.POS.UPDATE','DOC.POS.DELETE','DOC.POS.ACCOUNT','DOC.POS.FIELDS'));
--- @shoutech-migration 189_pos_split_knet.sql 66915881D99DE9E8D3BCE3EDAA3727BA6A6C8C720E03B218C15DBF243389A683 E0375AFDBC369CD0D34EB328C2CEB3146EF486C2EEFEC2DB12152E5BBE518057 E0375AFDBC369CD0D34EB328C2CEB3146EF486C2EEFEC2DB12152E5BBE518057 E0375AFDBC369CD0D34EB328C2CEB3146EF486C2EEFEC2DB12152E5BBE518057
+-- @shoutech-migration 189_pos_split_knet.sql 84FB99157F746E50FC6BB073AE1F3FCF7BD56142C1BF271086D3E2128A698FDB D9946BF3D5F5017EE3BA3E98C64CE96A98A09E8C8584460D6337265C339D9B43 D9946BF3D5F5017EE3BA3E98C64CE96A98A09E8C8584460D6337265C339D9B43 D9946BF3D5F5017EE3BA3E98C64CE96A98A09E8C8584460D6337265C339D9B43
 -- 189 - Payment-method fixed commission + POS split payment K-Net seed.
 -- Integrated from the payment-methods definition slice (fixed +
 -- percent commission, Tools -> Payment Methods) and the POS split-
@@ -1182,7 +1182,7 @@ WHERE company_id = '' AND code = 'VISA' AND pos_sort_order = 4;
 UPDATE chart_of_accounts SET account_role = 'BANK_CHARGES'
 WHERE account_role IS NULL AND account_code = '508' AND account_type = 'EXPENSE';
 -- F6 is the till Total key (opens/completes split payment) and F7
--- the program material-card key, so the seeded Cash F6 / Visa F7
+-- the program item-card key, so the seeded Cash F6 / Visa F7
 -- shortcuts move to Ctrl+5 / Ctrl+7 (K-Net Ctrl+6 between them,
 -- credit keeps F8); only the exact seeded values move, a company
 -- shortcut choice is untouched.
@@ -1234,29 +1234,29 @@ ALTER TABLE pos_terminals ADD COLUMN exchange_doc_kind TEXT;
 ALTER TABLE pos_terminals ADD COLUMN protection_enabled INTEGER NOT NULL DEFAULT 1;
 -- @if-column-missing pos_terminals.protection_auto_lock_minutes
 ALTER TABLE pos_terminals ADD COLUMN protection_auto_lock_minutes INTEGER NOT NULL DEFAULT 0;
--- @shoutech-migration 191_pos_term_touch_fields_materials.sql C0E79B2734CD78B87372278D12EC9F616EC7DC07D5F96C0CD8090041B3D6F681 B5EF080A0D4DC7B8DCC6B0C8E576A25208840C457194F98202A1DAC3F0C28B06 B5EF080A0D4DC7B8DCC6B0C8E576A25208840C457194F98202A1DAC3F0C28B06 B5EF080A0D4DC7B8DCC6B0C8E576A25208840C457194F98202A1DAC3F0C28B06
+-- @shoutech-migration 191_pos_term_touch_fields_items.sql 6C3638CD10A286F15AC563D480E03B7C032F94E4F540884EF32ADF53AF6B4C48 F9F9B2AEFDC486D03D0646D2FD0DDF15E31C9C4F6DDC52132E26999B6138314D F9F9B2AEFDC486D03D0646D2FD0DDF15E31C9C4F6DDC52132E26999B6138314D F9F9B2AEFDC486D03D0646D2FD0DDF15E31C9C4F6DDC52132E26999B6138314D
 -- 191 - POS terminal definition: touch enable, items groups,
--- POS fields, customized materials (SQLite).
+-- POS fields, customized items (SQLite).
 -- Owner definition-window video (2026-12-17), legible functions:
--- touch enable, customize materials, show items groups,
+-- touch enable, customize items, show items groups,
 -- POS-fields button. Touch/field options live on
 -- pos_terminal_touch; the customized assortment is one row per
--- material assigned to the point.
+-- item assigned to the point.
 -- @if-column-missing pos_terminal_touch.touch_enabled
 ALTER TABLE pos_terminal_touch ADD COLUMN touch_enabled INTEGER NOT NULL DEFAULT 1;
--- @if-column-missing pos_terminal_touch.show_material_groups
-ALTER TABLE pos_terminal_touch ADD COLUMN show_material_groups INTEGER NOT NULL DEFAULT 0;
+-- @if-column-missing pos_terminal_touch.show_item_groups
+ALTER TABLE pos_terminal_touch ADD COLUMN show_item_groups INTEGER NOT NULL DEFAULT 0;
 -- @if-column-missing pos_terminal_touch.show_customer_field
 ALTER TABLE pos_terminal_touch ADD COLUMN show_customer_field INTEGER NOT NULL DEFAULT 1;
 -- @if-column-missing pos_terminal_touch.show_rep_field
 ALTER TABLE pos_terminal_touch ADD COLUMN show_rep_field INTEGER NOT NULL DEFAULT 1;
 -- @if-column-missing pos_terminal_touch.show_discount_field
 ALTER TABLE pos_terminal_touch ADD COLUMN show_discount_field INTEGER NOT NULL DEFAULT 1;
-CREATE TABLE IF NOT EXISTS pos_terminal_materials (
+CREATE TABLE IF NOT EXISTS pos_terminal_items (
     id TEXT PRIMARY KEY,
     company_id TEXT NOT NULL,
     terminal_code TEXT NOT NULL,
-    material_code TEXT NOT NULL,
+    item_code TEXT NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0,
     is_deleted INTEGER NOT NULL DEFAULT 0,
     created_by TEXT,
@@ -1264,6 +1264,6 @@ CREATE TABLE IF NOT EXISTS pos_terminal_materials (
     updated_by TEXT,
     updated_at TEXT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_pos_terminal_materials
-    ON pos_terminal_materials(company_id, terminal_code, material_code)
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pos_terminal_items
+    ON pos_terminal_items(company_id, terminal_code, item_code)
     WHERE is_deleted = 0;

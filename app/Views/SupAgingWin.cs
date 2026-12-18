@@ -289,7 +289,7 @@ public sealed class CustomerDueWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/InvCustomersWin.cs ----
-/// <summary>Materials bought per customer, from posted sales lines.</summary>
+/// <summary>Items bought per customer, from posted sales lines.</summary>
 public sealed class InvCustomersWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
@@ -300,8 +300,8 @@ public sealed class InvCustomersWin : RptBase
         {
             new() { Key = "PartyCode", HeaderTextKey = "Reports.Col.PartyCode", Type = RptColType.Text, Width = 100 },
             new() { Key = "PartyName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 200 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 200 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 200 },
             new() { Key = "Qty", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "Value", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120 },
             new() { Key = "InvoiceCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 100 }
@@ -397,7 +397,7 @@ public sealed class InvoiceAgeWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/InvoiceProfitsWin.cs ----
-/// <summary>Per posted sales invoice: revenue, cost at material average cost, profit and margin.</summary>
+/// <summary>Per posted sales invoice: revenue, cost at item average cost, profit and margin.</summary>
 public sealed class InvoiceProfitsWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
@@ -446,8 +446,8 @@ public sealed class ItemProfitWin : RptBase
         TitleTextKey = "Reports.ItemProfitability",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Width = 220 },
             new() { Key = "QtySold", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "Revenue", HeaderTextKey = "Reports.Col.Subtotal", Type = RptColType.Money, Width = 110, Format = "N2" },
             new() { Key = "Tax", HeaderTextKey = "Reports.Col.Tax", Type = RptColType.Money, Width = 90, Format = "N2" },
@@ -468,8 +468,8 @@ public sealed class ItemProfitWin : RptBase
         var raw = await RptQuery.ItemProfitabilityAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
-            ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
-            ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+            ["ItemCode"] = r.GetValueOrDefault("ItemCode"),
+            ["ItemName"] = r.GetValueOrDefault("ItemName"),
             ["QtySold"] = Dec(r.GetValueOrDefault("QtySold")),
             ["Revenue"] = Dec(r.GetValueOrDefault("Revenue")),
             ["Tax"] = Dec(r.GetValueOrDefault("Tax")),
@@ -486,7 +486,7 @@ public sealed class ItemProfitWin : RptBase
             Rows = rows,
             Totals = new Dictionary<string, object?>
             {
-                ["MaterialName"] = T("Reports.Totals"),
+                ["ItemName"] = T("Reports.Totals"),
                 ["QtySold"] = rows.Sum(x => Dec(x["QtySold"])),
                 ["Revenue"] = totalRevenue,
                 ["Tax"] = rows.Sum(x => Dec(x["Tax"])),
@@ -727,7 +727,7 @@ public sealed class SalListWin : RptBase
             new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
             new() { Key = "Rep", LabelTextKey = "Reports.Filter.Rep", Kind = RptFltKind.Rep },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
-            new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
+            new() { Key = "Item", LabelTextKey = "Reports.Filter.Item", Kind = RptFltKind.Item },
             new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
         }

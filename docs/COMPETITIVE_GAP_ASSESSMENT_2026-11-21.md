@@ -100,7 +100,7 @@ The most important parity gaps are not basic invoice screens. They are complete 
 **What ERPNext sets as a practical benchmark**
 
 - Accounting, tax, receivables/payables, payment entries, budgets, cost centres, fixed assets and consolidated financial reporting.
-- Procurement lifecycle: material request, supplier quotation, purchase order, purchase receipt, purchase invoice and payment.
+- Procurement lifecycle: item request, supplier quotation, purchase order, purchase receipt, purchase invoice and payment.
 - Sales lifecycle: lead/opportunity, quotation, sales order, delivery, sales invoice, payment and returns.
 - Stock ledger, warehouses, stock reconciliation, FIFO/moving-average valuation, batches, serial numbers, stock reservations, landed costs and reposting after backdated changes.
 - Manufacturing with multi-level BOM, MRP, production plan, work orders, job cards, operations, capacity, subcontracting, scrap and quality checks.
@@ -161,7 +161,7 @@ These should be treated as deliberate product-scope decisions, not automatically
 
 **What Al-Ameen 10 sets as a regional benchmark**
 
-The vendor's published material advertises:
+The vendor's published item advertises:
 - Accounting, branches and multiple warehouses managed from one control surface.
 - Real-time inventory updates with sales transactions.
 - Saudi ZATCA e-invoicing support, including Phase 2 marketing claims.
@@ -174,7 +174,7 @@ The vendor's published material advertises:
 
 **ShouTech comparison**
 
-ShouTech has the right foundations for many of these areas: warehouse and material cards, barcode windows, stock transfer/count paths, tax setup, POS, manufacturing, reports, users/permissions, assets, HR and backup.
+ShouTech has the right foundations for many of these areas: warehouse and item cards, barcode windows, stock transfer/count paths, tax setup, POS, manufacturing, reports, users/permissions, assets, HR and backup.
 
 However, the following are not yet established as fully accepted:
 - ZATCA production compliance, authority connectivity, signing/clearance/reporting behavior and certification scope.
@@ -274,7 +274,7 @@ The following are **foundations visible in the current repository**, not blanket
 - Tax settings, rule editor, tax snapshots, tax GL posting and tax report foundations.
 
 ### 4.3 Inventory and operations
-- Material/class/group/warehouse cards, barcodes, transfer, adjustment and stock reports.
+- Item/class/group/warehouse cards, barcodes, transfer, adjustment and stock reports.
 - Stock posting and valuation/recalculation foundations.
 - Batch/serial capture and picker foundations.
 - POS sessions, checkout, return, sync and cash reporting windows.
@@ -332,7 +332,7 @@ These items must be closed before expanding the feature surface.
 #### D. Security and audit completeness
 
 - Enforce RBAC and company/branch scope in service/application boundaries, not only by hiding UI buttons.
-- Audit all material changes and sensitive actions, including before/after values or a safe structured delta, actor, timestamp, company, source document, reason and correlation ID.
+- Audit all item changes and sensitive actions, including before/after values or a safe structured delta, actor, timestamp, company, source document, reason and correlation ID.
 - A best-effort audit write is not equivalent to immutable transactional audit. Critical audit events must be transactionally committed or written through a durable outbox.
 - Test backup encryption, secret handling, credential rotation, lockout, least privilege and restore.
 - Add MFA/stronger authentication options where deployment and customer requirements justify them; never weaken the user's configured password policy.
@@ -412,12 +412,12 @@ Required:
 - Versioned multi-level BOM and engineering change history.
 - Routings, operations, work centres, shifts/calendars and capacity.
 - Demand planning and MRP with lead times, safety stock and open purchase/production supply.
-- Work orders, job cards, material reservation/issue/return, partial completion and WIP.
+- Work orders, job cards, item reservation/issue/return, partial completion and WIP.
 - Scrap, by-products, rework and subcontracting.
-- Actual material, labor and overhead costing; standard-vs-actual variance.
+- Actual item, labor and overhead costing; standard-vs-actual variance.
 - Quality gates at incoming, in-process and finished-goods stages.
 
-**Acceptance:** planned and actual material/cost, output quantity, WIP, scrap, stock valuation and GL reconcile for partial, cancelled, failed and completed jobs.
+**Acceptance:** planned and actual item/cost, output quantity, WIP, scrap, stock valuation and GL reconcile for partial, cancelled, failed and completed jobs.
 
 #### F. Finance depth
 
@@ -673,7 +673,7 @@ The following official product pages and documentation were used as the public b
 
 ### Phenix 10
 - Publicly advertised capabilities and evidence limitations are recorded in the repository document: [PHENIX10-COMPETITIVE-ROADMAP.md](PHENIX10-COMPETITIVE-ROADMAP.md).
-- Treat vendor marketing material as a discovery source, not independent certification.
+- Treat vendor marketing item as a discovery source, not independent certification.
 
 ### Internal ShouTech evidence
 - [Developer roadmap](DEVELOPER_ROADMAP.md)
@@ -692,7 +692,7 @@ The following official product pages and documentation were used as the public b
 
 ## 11. Change control
 
-- This assessment is tied to the branch and commit shown at the top. Re-audit it when the branch head changes materially.
+- This assessment is tied to the branch and commit shown at the top. Re-audit it when the branch head changes itemly.
 - Every status change must cite a source file, test name, CI run and exact commit.
 - If a feature's evidence is missing, keep its status at **Partial / verify** or **Gap / not evidenced**.
 - Update this document, the module catalog and the developer roadmap when an acceptance gate changes.
@@ -758,7 +758,7 @@ Important benchmark behaviours:
 - Buying is a connected lifecycle: request/requisition -> supplier quotation -> purchase order -> receipt -> supplier invoice -> payment, with partial receipts, returns and landed-cost implications.
 - Stock events have traceable source documents, warehouse/bin locations, valuation effects, reservations, serial/batch tracking and returns.
 - Operational documents create the appropriate GL effects on posting; ordinary sales/purchases/payments should not be replaced by arbitrary manual journals.
-- Manufacturing connects BOM revisions, demand/MRP, work orders/operations, material issue, finished output, scrap/by-products, work-in-progress and actual-vs-standard cost.
+- Manufacturing connects BOM revisions, demand/MRP, work orders/operations, item issue, finished output, scrap/by-products, work-in-progress and actual-vs-standard cost.
 - Accounting includes multi-currency/base-currency valuation, taxes, dimensions/cost centres, budgets, bank reconciliation, receivables/payables ageing, period closing and audit trail.
 - Asset, HR/payroll, project, quality, maintenance and support processes should integrate with accounting and operational cost rather than exist as isolated forms.
 
@@ -779,9 +779,9 @@ These are evidence of implementation foundations only. A class, table, report or
 | General ledger | JournalService, GlPosting, Accounting, chart/accounting entities | Automated source-document posting, dimensions, accrual/cash basis where applicable, recurring journals, allocations, period lock/close, audit | Every posted source document produces balanced GL; reversals preserve original and net correctly; trial balance and statements reconcile |
 | Sales / AR | SalesChainService, OrderService, CommercialDocumentRepository, PartyLedger, invoice/order/delivery windows | Lead/quotation/order/delivery/invoice/credit note/receipt lifecycle, partial fulfilment, credit limits, price lists, discounts, tax, returns, dunning/ageing | Complete and partial paths pass; stock, AR, revenue, tax, COGS and cash reconcile for each path |
 | Buying / AP | OrderDocumentRepository, OrderService, supplier ledger, purchasing document foundations | Requisition/RFQ/supplier quotation/PO/receipt/bill/payment, partial receipt, supplier return, price variance, landed cost, three-way match | Ordered/received/billed quantities and values reconcile; AP, stock, tax and GRNI clear correctly |
-| Inventory / WMS | StockValuationEngine, StockRecalculationService, BatchSerial, warehouse/material windows and reports | Multi-warehouse locations/bins, reservations, replenishment, put-away/picking, transfers, cycle counts, lot/serial/expiry, valuation methods, landed cost | Quantity and value reconcile by item/warehouse/lot; no duplicate movements; negative-stock policy enforced; replay/recalculation is deterministic |
+| Inventory / WMS | StockValuationEngine, StockRecalculationService, BatchSerial, warehouse/item windows and reports | Multi-warehouse locations/bins, reservations, replenishment, put-away/picking, transfers, cycle counts, lot/serial/expiry, valuation methods, landed cost | Quantity and value reconcile by item/warehouse/lot; no duplicate movements; negative-stock policy enforced; replay/recalculation is deterministic |
 | POS | PosService, PosRepository, PosPosting, session/checkout/return windows | Offline shift/cash control, multiple tenders, customer credit, refunds, exchanges, price override permissions, cash-up/Z report, safe sync/idempotency | Reopen/retry/sync does not duplicate sales; refunds mirror settlements and stock; session totals equal cash/bank/GL |
-| Manufacturing | BomService, MfgOrderService, MfgOrderRepository, PlanningService, Mfg windows/reports | Multi-level/revision-controlled BOM, routings/work centres/capacity, MRP, job cards, WIP, scrap/by-products, subcontracting, actual costing and variance | Material issue/output/WIP/GL agree; insufficient stock rolls back; cancellation restores balances; cost variance is explainable |
+| Manufacturing | BomService, MfgOrderService, MfgOrderRepository, PlanningService, Mfg windows/reports | Multi-level/revision-controlled BOM, routings/work centres/capacity, MRP, job cards, WIP, scrap/by-products, subcontracting, actual costing and variance | Item issue/output/WIP/GL agree; insufficient stock rolls back; cancellation restores balances; cost variance is explainable |
 | Quality / Maintenance | QualityService, QualityGate, quality and maintenance windows | Incoming/in-process/final inspections, non-conformance, corrective actions, equipment schedules, preventive maintenance and downtime cost | Failed inspection blocks configured next step; corrective action and equipment history are traceable |
 | Fixed assets | AssetService, AssetRepository, FixedAsset entity, AssetWin | Acquisition/capitalisation, depreciation books/methods, disposals, transfers, impairment/revaluation, maintenance, GL integration | Asset register ties to GL; schedules reproduce; disposal and period close are auditable |
 | Cash / Bank / Cheques | Cash services, ChequeService, ReconciliationService, bank reconciliation window | Cash forecasts, bank statement import/matching, reconciliation rules, deposits, cheque lifecycle, bounced/replaced cheques, fees and FX differences | Reconciled statement balance ties to bank GL; unmatched items remain visible; cheque status changes post correct entries |
@@ -889,7 +889,7 @@ ERPNext:
 - `erpnext/selling/doctype/sales_order/sales_order.py` — submit-time validation and per-delivered/per-billed progress.
 - `erpnext/buying/doctype/purchase_order/purchase_order.py` — per-received/per-billed quantities and linked-document status.
 - `erpnext/stock/stock_ledger.py` — immutable stock ledger entries and future-entry reposting after backdated changes.
-- `erpnext/manufacturing/doctype/work_order/work_order.py` — BOM-driven production, material transfer and operation/job-card lifecycle.
+- `erpnext/manufacturing/doctype/work_order/work_order.py` — BOM-driven production, item transfer and operation/job-card lifecycle.
 - `erpnext/accounts/doctype/payment_entry/payment_entry.py` and `erpnext/accounts/general_ledger.py` — allocation, outstanding updates and GL posting.
 
 Source links:
@@ -927,7 +927,7 @@ Source links:
 | Sales | `SalesChainService` supports quotation → order → delivery → invoice, including partial delivery quantities; `OrderDocumentRepository` calculates fulfilment/billing progress. | Surface partial states in the order UI and strengthen linked-document cancellation/closure rules. |
 | Purchasing | `OrderService` supports RFQ/purchase-order workflows and purchase-invoice conversion; progress calculation already recognizes purchase receipts. | No complete purchase-receipt creation/posting service was found. Add PO → partial/full receipt → supplier invoice → payment, including received-not-invoiced (GRNI) accounting and no double stock receipt. |
 | Inventory | `StockValuationEngine` supports weighted average/FIFO/LIFO, stock cost layers and replay; migrations 053/054 add valuation, batch and serial tracking. | Complete warehouse execution: location/bin-level picking and put-away, reservation visibility, replenishment and stock-count variance controls. |
-| Manufacturing | `MfgOrderRepository` supports staged material issue, WIP, finished output, by-products/scrap and close/cancel paths. | Add routings, operation sequence, work centres, capacity/calendar planning, job cards and actual-vs-standard operation time/cost. |
+| Manufacturing | `MfgOrderRepository` supports staged item issue, WIP, finished output, by-products/scrap and close/cancel paths. | Add routings, operation sequence, work centres, capacity/calendar planning, job cards and actual-vs-standard operation time/cost. |
 | Accounting | Shared GL posting, base-currency amounts, FX rates, party ledger, payment allocations, budgets, cost centres and bank reconciliation are present. | Finish reversal/settlement regression coverage and reconcile all posting paths against the same accounting-period, currency and audit rules. |
 | Fixed assets | Asset records and depreciation scheduling/posting are present. | Complete acquisition/capitalisation, transfer, disposal/sale, impairment and revaluation with linked GL entries and audit history. |
 | POS | Sessions, held bills, split tenders, customer-on-account and return flows exist. | Complete cash-up/shift variance, tender reconciliation and return/refund edge-case acceptance tests. |
@@ -997,7 +997,7 @@ Status vocabulary:
 - Minimum and maximum permitted currency values.
 - A common-field lookup workflow linking invoices and vouchers.
 - Invoice import/export with the warehouse management application.
-- Visibility of stock balances across warehouses from material lookup inside invoices.
+- Visibility of stock balances across warehouses from item lookup inside invoices.
 - Account credit limits enforced during invoicing.
 - Voucher/invoice reconciliation during head-office/branch synchronization.
 - Branch-specific account mapping for customer assets, unified customer accounts, cash closing, and cash differences.
@@ -1033,7 +1033,7 @@ Status vocabulary:
 - Import of manufacturing templates.
 
 ### 2.6 Product-suite capabilities advertised by Phenix
-The vendor also markets accounting, inventory, restaurants, POS, manufacturing, fixed assets, HR, clinics, pharmacies, sales representatives, cloud, mobile applications, and integrations. Inventory pages specifically describe multi-unit support, product specifications, multiple barcodes, serial numbers, expiry dates, stock counts, reorder/shortage alerts, branch transfers, and landed-cost components. Manufacturing pages describe production tracking, BOM/model definition, material planning, production scheduling, workforce control, cost measurement, and cost variance reporting. POS pages describe barcode sales, unlimited POS points/users/items, cash-session reporting, peak-time analysis, cashier permissions, and stock-count integration.
+The vendor also markets accounting, inventory, restaurants, POS, manufacturing, fixed assets, HR, clinics, pharmacies, sales representatives, cloud, mobile applications, and integrations. Inventory pages specifically describe multi-unit support, product specifications, multiple barcodes, serial numbers, expiry dates, stock counts, reorder/shortage alerts, branch transfers, and landed-cost components. Manufacturing pages describe production tracking, BOM/model definition, item planning, production scheduling, workforce control, cost measurement, and cost variance reporting. POS pages describe barcode sales, unlimited POS points/users/items, cash-session reporting, peak-time analysis, cashier permissions, and stock-count integration.
 
 ## 3. ShouTech baseline and competitive position
 
@@ -1135,7 +1135,7 @@ The goal is not to match a marketing checklist. ShouTech should exceed it in the
 ### Phase 1 — High-value daily workflow improvements
 - Persist grid layouts and column permissions.
 - Add cross-document finder for invoices, vouchers, orders, receipts, and returns.
-- Add warehouse availability matrix to material lookup in invoices.
+- Add warehouse availability matrix to item lookup in invoices.
 - Strengthen credit exposure and margin visibility.
 - Add period-based inventory turnover analysis.
 - Exit gate: UI/service integration tests, permission tests, performance test on large datasets, and exact reconciliation with source ledgers.
@@ -1325,7 +1325,7 @@ Manager is a useful benchmark for workflow simplicity and broad accounting cover
 - Inventory items, inventory kits, inventory locations, transfers, write-offs, reorder points, quantity-to-order, quantity-to-deliver, and quantity-to-receive.
 - Item-level valuation policy documented for FIFO and weighted average.
 - Inventory costing worksheets/corrections and cost drill-down to underlying transactions.
-- Production orders, production stages, input material consumption, finished-goods output, and allocation of non-inventory production costs.
+- Production orders, production stages, input item consumption, finished-goods output, and allocation of non-inventory production costs.
 - Inventory quantity/value by location, inventory profit margin, price lists, and costing calculation reports.
 
 ### 2.4 Payroll and assets
@@ -1476,12 +1476,12 @@ Status meanings: **Foundation found** = relevant source components exist, full p
 |---|---|---|---|---|---|
 | Lead-to-cash | Lead/opportunity, quotation, sales order, delivery note, sales invoice, payment entry, returns/credit note | CRM opportunity/quotation, sales order, delivery, invoice, payment, credit note/return | CrmService, SalesChainService, OrderService, CommercialDocumentRepository, PartyLedger; CRM/order/invoice/delivery/return windows | Foundation found | Convert lead → quote → order → partial delivery → invoice → partial receipt; preserve source links; reconcile AR, revenue, tax, COGS and stock; support return/refund/reversal |
 | POS / counter sale | POS profile/session, POS invoice, payments, returns | POS session, orders, payments, refunds, stock/accounting integration | PosService, PosRepository, PosPosting; PosWin, PosCheckoutWin, PosSessionWin, PosReturnWin, PosSyncWin | Foundation found | Multi-tender checkout, cash/card/on-account split, idempotent offline retry, shift opening/closing, cash-up/Z report, partial return/refund; no duplicate GL/stock/settlement |
-| Procure-to-pay | Material Request, RFQ, Supplier Quotation, Purchase Order, Purchase Receipt, Purchase Invoice, Payment Entry | Purchase requisition/RFQ, PO, receipt, vendor bill, payment | OrderService, OrderDocumentRepository, supplier ledger, RFQ/quotation comparison and award, receipt/GRNI, three-way match, returns and payment allocation | Partial / verify | Implement purchase requisition with need/budget checks and multi-level approval; enforce supplier invoice external-reference uniqueness and attachments; complete landed-cost capitalization, receipt-time lot/serial/expiry traceability, GRNI aging/exception reporting; pass current-head SQLite/PostgreSQL and concurrency acceptance |
-| Inventory / WMS | Item, warehouse, bins, stock entry, transfer, reconciliation, reservations, batch/serial, valuation and reposting | Products, locations, receipts/deliveries, internal transfers, inventory adjustments, lots/serials, valuation | StockValuationEngine, StockRecalculationService, BatchSerial; material, warehouse, transfer, adjustment, barcode and stock reports | Foundation found | Multi-warehouse/bin movement, reservations, picking/put-away, cycle count, lot/serial/expiry, returns, negative-stock policy, deterministic FIFO/average valuation and ledger reconciliation |
+| Procure-to-pay | Item Request, RFQ, Supplier Quotation, Purchase Order, Purchase Receipt, Purchase Invoice, Payment Entry | Purchase requisition/RFQ, PO, receipt, vendor bill, payment | OrderService, OrderDocumentRepository, supplier ledger, RFQ/quotation comparison and award, receipt/GRNI, three-way match, returns and payment allocation | Partial / verify | Implement purchase requisition with need/budget checks and multi-level approval; enforce supplier invoice external-reference uniqueness and attachments; complete landed-cost capitalization, receipt-time lot/serial/expiry traceability, GRNI aging/exception reporting; pass current-head SQLite/PostgreSQL and concurrency acceptance |
+| Inventory / WMS | Item, warehouse, bins, stock entry, transfer, reconciliation, reservations, batch/serial, valuation and reposting | Products, locations, receipts/deliveries, internal transfers, inventory adjustments, lots/serials, valuation | StockValuationEngine, StockRecalculationService, BatchSerial; item, warehouse, transfer, adjustment, barcode and stock reports | Foundation found | Multi-warehouse/bin movement, reservations, picking/put-away, cycle count, lot/serial/expiry, returns, negative-stock policy, deterministic FIFO/average valuation and ledger reconciliation |
 | GL / period close | Journal Entry, automated GL, dimensions, immutable ledger, cancellation/reversal, reposting, period closing | Journals, automated accounting, analytic accounting, lock dates, audit trail, reversal entries | JournalService, GlPosting, Accounting, chart of accounts, fiscal period services, reports | Foundation found; correctness gate open | Every posted source document creates balanced linked GL; no duplicate posting; reversals preserve originals; closed periods reject posting; trial balance and statements reconcile |
 | AR / AP | Payment Entry, allocations, advances, ageing, dunning, credit limits | Register payment, outstanding reconciliation, follow-up, credit notes | PartyLedger, payment/receipt services, ageing and customer/supplier reports | Partial / verify | Partial allocations, advances, overpayments, refunds, write-offs, multi-currency differences, ageing and settlement reversals reconcile to GL |
 | Returns / corrections | Return Sales/Purchase Invoice, credit/debit notes, cancellation and amendment, immutable ledger | Reverse transfer plus credit note/refund; vendor credit note; reversal | InvRepo reversal path, POS return flow, commercial document entities | Foundation found | Return before/after invoice; partial quantities; return stock at correct valuation; refund and AR/AP effects; preserve original and link reversal documents |
-| Manufacturing | BOM revisions, Work Order, Job Cards/operations, material issue, WIP, finished output, scrap/by-products, subcontracting | BoM, manufacturing order, work orders, components, operations, scrap/by-products, work centers | BomService, MfgOrderService, MfgOrderRepository, PlanningService; Mfg/BOM/planning windows and reports | Foundation found | Multi-level revision-controlled BOM; plan/reserve; issue materials; WIP; partial completion; scrap/by-products; actual-vs-standard variance; subcontracting; cancellation restores stock and GL |
+| Manufacturing | BOM revisions, Work Order, Job Cards/operations, item issue, WIP, finished output, scrap/by-products, subcontracting | BoM, manufacturing order, work orders, components, operations, scrap/by-products, work centers | BomService, MfgOrderService, MfgOrderRepository, PlanningService; Mfg/BOM/planning windows and reports | Foundation found | Multi-level revision-controlled BOM; plan/reserve; issue items; WIP; partial completion; scrap/by-products; actual-vs-standard variance; subcontracting; cancellation restores stock and GL |
 | Quality | Quality Inspection templates, incoming/in-process/final checks, non-conformance | Quality checks, quality alerts, control points, corrective actions | QualityService, QualityGate, QC windows | Partial / verify | Failed inspection blocks configured receipt/issue/production; non-conformance and corrective action trace to source lot/order |
 | Fixed assets | Asset, purchase/capitalization, depreciation, sale/disposal, maintenance | Asset model, depreciation boards, acquisition, disposal, asset accounting | AssetService, AssetRepository, FixedAsset, AssetWin | Foundation found | Acquisition to GL; depreciation methods/books; additions, transfers, impairment/revaluation, disposal and gain/loss; asset register ties to GL |
 | Cash / bank / cheques | Bank transactions, payment entries, bank reconciliation, cheque management | Bank import/sync, reconciliation, outstanding payments, cash journals | Cash services, ChequeService, ReconciliationService; bank/cash/cheque windows and reports | Foundation found | Statement import, matching rules, partial matches, fees, FX, bounced/replaced cheques; reconciled balance ties to bank GL |
@@ -1556,7 +1556,7 @@ A ShouTech process is parity-accepted only when its happy path and key exception
 A process remains **not verified** until evidence is recorded. Do not claim full Odoo/ERPNext parity or sale readiness before the relevant gates pass.
 
 
-## 6. Phenix feature evidence — public marketing material supplied by the user
+## 6. Phenix feature evidence — public marketing item supplied by the user
 
 **Evidence boundary:** This section records capabilities explicitly advertised in the Phenix Systems posts supplied on 2026-11-20. Marketing statements are not independent proof of technical implementation, regulatory certification, service-level guarantees, or detailed feature behavior. Validate each item against product documentation, demonstrations, contracts, and country-specific legal requirements before treating it as a benchmark acceptance criterion.
 

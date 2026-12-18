@@ -29,7 +29,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
     private readonly DatePicker _requiredBy=new();
     private readonly ComboBox _requestType=new();
     private readonly DataGrid _lines=new(),_approvals=new();
-    private LookupSuggest<MatRepo.MatLookupRec>? _materialSuggest;
+    private LookupSuggest<MatRepo.MatLookupRec>? _itemSuggest;
     private readonly ObservableCollection<LineVm> _lineRows=new();
     private readonly ObservableCollection<ApprovalVm> _approvalRows=new();
     private readonly TextBlock _status=new();
@@ -66,7 +66,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         var body=new Grid();body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(2,GridUnitType.Star)});body.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});body.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
         var header=new Grid{Margin=new Thickness(0,0,0,1)};for(int i=0;i<4;i++)header.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});for(int i=0;i<3;i++)header.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         AddField(header,0,0,"PurchaseRequisition.Department",_department);AddField(header,1,0,"PurchaseRequisition.Date",_date);AddField(header,2,0,"PurchaseRequisition.Number",CreateRecordNumberBar(_number,offset=>_ = NavigateRequisitionsAsync(offset),FetchTypedNumberAsync,CurrentSerialNumber,includeLabel:false),span:2);AddField(header,2,2,"PurchaseRequisition.Currency",_currency);AddField(header,0,1,"PurchaseRequisition.ExchangeRate",_rate);AddField(header,1,1,"PurchaseRequisition.Warehouse",_warehouse);AddField(header,2,1,"PurchaseRequisition.Notes",_notes);AddField(header,3,1,"PurchaseRequisition.Approvers",_approvers);AddField(header,0,2,"PurchaseRequisition.RequiredDate",_requiredBy);AddField(header,1,2,"PurchaseRequisition.RequestType",_requestType);Grid.SetRow(header,0);body.Children.Add(header);
-        ConfigureGrid(_lines);AddCol(_lines,"PurchaseRequisition.LineNo",nameof(LineVm.LineNo),55,numeric:true);AddCol(_lines,"PurchaseRequisition.MaterialId",nameof(LineVm.MaterialId),85,numeric:true);AddCol(_lines,"PurchaseRequisition.MaterialCode",nameof(LineVm.MaterialCode),100);AddCol(_lines,"PurchaseRequisition.Description",nameof(LineVm.Description),2);AddCol(_lines,"PurchaseRequisition.Unit",nameof(LineVm.Unit),65);AddCol(_lines,"PurchaseRequisition.Quantity",nameof(LineVm.Quantity),85,numeric:true);AddCol(_lines,"PurchaseRequisition.EstimatedPrice",nameof(LineVm.EstimatedPrice),110,numeric:true);AddCol(_lines,"PurchaseRequisition.ConvertQuantity",nameof(LineVm.ConvertQuantity),110,numeric:true);Grid.SetRow(_lines,1);body.Children.Add(_lines);
+        ConfigureGrid(_lines);AddCol(_lines,"PurchaseRequisition.LineNo",nameof(LineVm.LineNo),55,numeric:true);AddCol(_lines,"PurchaseRequisition.ItemId",nameof(LineVm.ItemId),85,numeric:true);AddCol(_lines,"PurchaseRequisition.ItemCode",nameof(LineVm.ItemCode),100);AddCol(_lines,"PurchaseRequisition.Description",nameof(LineVm.Description),2);AddCol(_lines,"PurchaseRequisition.Unit",nameof(LineVm.Unit),65);AddCol(_lines,"PurchaseRequisition.Quantity",nameof(LineVm.Quantity),85,numeric:true);AddCol(_lines,"PurchaseRequisition.EstimatedPrice",nameof(LineVm.EstimatedPrice),110,numeric:true);AddCol(_lines,"PurchaseRequisition.ConvertQuantity",nameof(LineVm.ConvertQuantity),110,numeric:true);Grid.SetRow(_lines,1);body.Children.Add(_lines);
         var decision=new Grid{Margin=new Thickness(0,2,0,2)};decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(2,GridUnitType.Star)});decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});decision.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});AddField(decision,0,0,"PurchaseRequisition.Reason",_reason);AddField(decision,1,0,"PurchaseRequisition.SupplierId",_supplierId);AddField(decision,2,0,"PurchaseRequisition.SupplierName",_supplierName);Grid.SetRow(decision,2);body.Children.Add(decision);
         ConfigureGrid(_approvals);AddCol(_approvals,"PurchaseRequisition.Round",nameof(ApprovalVm.RoundNo),55,numeric:true);AddCol(_approvals,"PurchaseRequisition.ApprovalStep",nameof(ApprovalVm.StepNo),65,numeric:true);AddCol(_approvals,"PurchaseRequisition.Approver",nameof(ApprovalVm.Approver),150);AddCol(_approvals,"PurchaseRequisition.ApprovalStatus",nameof(ApprovalVm.Status),100);AddCol(_approvals,"PurchaseRequisition.ApprovalReason",nameof(ApprovalVm.Reason),2);Grid.SetRow(_approvals,3);body.Children.Add(_approvals);
         // Scroll guard: at the 660x372 minimum the stacked bands scroll
@@ -85,16 +85,16 @@ public sealed class PurchaseRequisitionWin : BaseWin
             supplierField.PreviewKeyDown+=(_,e)=>{if(e.Key is Key.Enter or Key.Return){e.Handled=true;PickSupplier();}};
             ContextualSearchRegistry.Register(supplierField,()=>{PickSupplier();return true;});
         }
-        // Material code AND description cells: type to search,
+        // Item code AND description cells: type to search,
         // Enter/unique match fills the line; none/multiple opens
-        // the material search window. The description cell
+        // the item search window. The description cell
         // previously had no search of its own.
-        _lines.PreparingCellForEdit+=AttachMaterialSuggestions;
+        _lines.PreparingCellForEdit+=AttachItemSuggestions;
         _lines.CellEditEnding+=(_,e)=>{
             if(e.Row.Item is LineVm line&&e.Column is DataGridTextColumn col&&col.Binding is Binding binding)
             {
-                if(binding.Path?.Path==nameof(LineVm.MaterialCode))ResolveMaterial(line);
-                else if(binding.Path?.Path==nameof(LineVm.Description))ResolveMaterialByDescription(line);
+                if(binding.Path?.Path==nameof(LineVm.ItemCode))ResolveItem(line);
+                else if(binding.Path?.Path==nameof(LineVm.Description))ResolveItemByDescription(line);
             }
         };
     }
@@ -130,7 +130,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         RelocalizeLabels(this);
         if (_lines.Columns.Count == 8)
         {
-            var keys = new[] { "PurchaseRequisition.LineNo", "PurchaseRequisition.MaterialId", "PurchaseRequisition.MaterialCode", "PurchaseRequisition.Description", "PurchaseRequisition.Unit", "PurchaseRequisition.Quantity", "PurchaseRequisition.EstimatedPrice", "PurchaseRequisition.ConvertQuantity" };
+            var keys = new[] { "PurchaseRequisition.LineNo", "PurchaseRequisition.ItemId", "PurchaseRequisition.ItemCode", "PurchaseRequisition.Description", "PurchaseRequisition.Unit", "PurchaseRequisition.Quantity", "PurchaseRequisition.EstimatedPrice", "PurchaseRequisition.ConvertQuantity" };
             for (var i = 0; i < keys.Length; i++) _lines.Columns[i].Header = T(keys[i]);
         }
         if (_approvals.Columns.Count == 5)
@@ -166,7 +166,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
 
 
     private string CurrentSerialNumber()=>LangDirSv.WesternDigits(_storedNumber);
-    private string CaptureEditState()=>string.Join("\u001f",_department.Text,_warehouse.Text,_notes.Text,_approvers.Text,_reason.Text,_supplierId.Text,_supplierName.Text,_currency.Text,_rate.Text,string.Join("\u001e",_lineRows.Select(x=>$"{x.MaterialId}|{x.MaterialCode}|{x.Description}|{x.Unit}|{x.Quantity}|{x.EstimatedPrice}")));
+    private string CaptureEditState()=>string.Join("\u001f",_department.Text,_warehouse.Text,_notes.Text,_approvers.Text,_reason.Text,_supplierId.Text,_supplierName.Text,_currency.Text,_rate.Text,string.Join("\u001e",_lineRows.Select(x=>$"{x.ItemId}|{x.ItemCode}|{x.Description}|{x.Unit}|{x.Quantity}|{x.EstimatedPrice}")));
     private bool ConfirmDiscardEdits()=>string.Equals(_editSnapshot,CaptureEditState(),StringComparison.Ordinal)||DlgSvc.ConfirmDestructive(this,T("RecordNavigation.DiscardChanges"),T("RecordNavigation.Title"),"Common.Discard","Discard");
     private static IEnumerable<string> TypedNumberCandidates(string typed){yield return typed;if(long.TryParse(typed,NumberStyles.Integer,CultureInfo.InvariantCulture,out var number)){yield return $"PRQ-{number.ToString(CultureInfo.InvariantCulture)}";yield return $"PRQ-{number.ToString("D4",CultureInfo.InvariantCulture)}";}}
     private async Task<bool> FetchTypedNumberAsync(string typed)
@@ -186,7 +186,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         }
         catch(Exception ex){AppHost.Errors.Report(ErrorCodes.NavigationFailed,ex,"PurchaseRequisitionWin.FetchTypedNumber");ReportWindowError(ex,MessageBoxImage.Warning);return false;}
     }
-    private void ApplyLoadedDocument(CommercialDocumentSnapshot doc){_documentId=doc.DocId;_attachments.IsEnabled=true;_storedNumber=LangDirSv.WesternDigits(doc.DocNo);_number.Text=_storedNumber;_date.SelectedDate=doc.DocDate.ToDateTime(TimeOnly.MinValue);_notes.Text=doc.Notes??"";_department.Text=doc.Department??"";_warehouse.Text=doc.WarehouseId?.ToString(CultureInfo.InvariantCulture)??"";_requiredBy.SelectedDate=doc.RequiredByDate?.ToDateTime(TimeOnly.MinValue);SelectRequestType(doc.RequestType);_currency.Text=doc.CurrencyCode;_rate.Text=doc.ExchangeRate.ToString(CultureInfo.InvariantCulture);_lineRows.Clear();foreach(var x in doc.Lines)_lineRows.Add(new(){LineNo=x.LineNo,MaterialId=x.MaterialId?.ToString(CultureInfo.InvariantCulture)??"",MaterialCode=x.MaterialCode??"",Description=x.Description,Unit=x.Unit??"",Quantity=x.Qty.ToString(CultureInfo.InvariantCulture),EstimatedPrice=x.UnitPrice.ToString(CultureInfo.InvariantCulture)});WarnDirty=false;_editSnapshot=CaptureEditState();}
+    private void ApplyLoadedDocument(CommercialDocumentSnapshot doc){_documentId=doc.DocId;_attachments.IsEnabled=true;_storedNumber=LangDirSv.WesternDigits(doc.DocNo);_number.Text=_storedNumber;_date.SelectedDate=doc.DocDate.ToDateTime(TimeOnly.MinValue);_notes.Text=doc.Notes??"";_department.Text=doc.Department??"";_warehouse.Text=doc.WarehouseId?.ToString(CultureInfo.InvariantCulture)??"";_requiredBy.SelectedDate=doc.RequiredByDate?.ToDateTime(TimeOnly.MinValue);SelectRequestType(doc.RequestType);_currency.Text=doc.CurrencyCode;_rate.Text=doc.ExchangeRate.ToString(CultureInfo.InvariantCulture);_lineRows.Clear();foreach(var x in doc.Lines)_lineRows.Add(new(){LineNo=x.LineNo,ItemId=x.ItemId?.ToString(CultureInfo.InvariantCulture)??"",ItemCode=x.ItemCode??"",Description=x.Description,Unit=x.Unit??"",Quantity=x.Qty.ToString(CultureInfo.InvariantCulture),EstimatedPrice=x.UnitPrice.ToString(CultureInfo.InvariantCulture)});WarnDirty=false;_editSnapshot=CaptureEditState();}
     private async Task NavigateRequisitionsAsync(int offset)
     {
         try
@@ -201,7 +201,7 @@ public sealed class PurchaseRequisitionWin : BaseWin
         catch(Exception ex){AppHost.Errors.Report(ErrorCodes.NavigationFailed,ex,"PurchaseRequisitionWin.Navigate");ReportWindowError(ex,MessageBoxImage.Warning);}
     }
     private async Task NewAsync(){_documentId=null;_attachments.IsEnabled=false;_storedNumber=LangDirSv.WesternDigits(await AppHost.Orders!.NextDocNoAsync(CommercialDocSide.Purchase,_companyId,CommercialDocKinds.PurchaseRequisition));_number.Text=_storedNumber;_date.SelectedDate=DateTime.Today;_requiredBy.SelectedDate=null;SelectRequestType(PurchaseRequisitionRequestTypes.Purchase);_department.Clear();_warehouse.Clear();_notes.Clear();_approvers.Clear();_reason.Clear();_supplierId.Clear();_supplierName.Clear();_lineRows.Clear();_lineRows.Add(new(){LineNo=1,Quantity="1",EstimatedPrice="0"});_approvalRows.Clear();_status.Text="Draft";WarnDirty=false;_editSnapshot=CaptureEditState();}
-    private CommercialDocumentDraft BuildDraft(){var currency=_currency.Text.Trim().ToUpperInvariant();if(!decimal.TryParse(_rate.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var rate)||rate<=0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));var lines=_lineRows.Where(x=>!string.IsNullOrWhiteSpace(x.Description)).Select((x,i)=>new CommercialLineDraft(ParseLong(x.MaterialId),x.MaterialCode,x.Description,x.Unit,ParseDecimal(x.Quantity),ParseDecimal(x.EstimatedPrice),0,0,ParseLong(_warehouse.Text),i+1)).ToArray();if(lines.Length==0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));DateOnly? requiredBy=_requiredBy.SelectedDate is { } day?DateOnly.FromDateTime(day):null;var department=string.IsNullOrWhiteSpace(_department.Text)?null:_department.Text.Trim();return new(_companyId,CommercialDocKinds.PurchaseRequisition,_storedNumber,DateOnly.FromDateTime(_date.SelectedDate??DateTime.Today),null,null,ParseLong(_warehouse.Text),currency,rate,_notes.Text,lines,DeliveryDate:requiredBy,RequiredByDate:requiredBy,RequestType:SelectedRequestType(),Department:department);}
+    private CommercialDocumentDraft BuildDraft(){var currency=_currency.Text.Trim().ToUpperInvariant();if(!decimal.TryParse(_rate.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var rate)||rate<=0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));var lines=_lineRows.Where(x=>!string.IsNullOrWhiteSpace(x.Description)).Select((x,i)=>new CommercialLineDraft(ParseLong(x.ItemId),x.ItemCode,x.Description,x.Unit,ParseDecimal(x.Quantity),ParseDecimal(x.EstimatedPrice),0,0,ParseLong(_warehouse.Text),i+1)).ToArray();if(lines.Length==0)throw new InvalidOperationException(T("PurchaseRequisition.InvalidInput"));DateOnly? requiredBy=_requiredBy.SelectedDate is { } day?DateOnly.FromDateTime(day):null;var department=string.IsNullOrWhiteSpace(_department.Text)?null:_department.Text.Trim();return new(_companyId,CommercialDocKinds.PurchaseRequisition,_storedNumber,DateOnly.FromDateTime(_date.SelectedDate??DateTime.Today),null,null,ParseLong(_warehouse.Text),currency,rate,_notes.Text,lines,DeliveryDate:requiredBy,RequiredByDate:requiredBy,RequestType:SelectedRequestType(),Department:department);}
     private async Task SaveAsync(){if(!AppHost.Permissions.Has("PUR.REQ.EDIT")){MessageBox.Show(this,T("PurchaseRequisition.PermissionDenied"),Title);return;}try{var draft=BuildDraft();if(_documentId is null){_documentId=await AppHost.PurchaseRequisitions!.CreateDraftAsync(draft,CurrentUserId);var saved=await AppHost.Orders!.FindByIdAsync(CommercialDocSide.Purchase,_documentId.Value);if(saved is not null){_storedNumber=LangDirSv.WesternDigits(saved.DocNo);_number.Text=_storedNumber;}}else await AppHost.PurchaseRequisitions!.UpdateDraftAsync(_companyId,_documentId.Value,draft,CurrentUserId);_status.Text=T("PurchaseRequisition.Saved");_attachments.IsEnabled=_documentId is not null;WarnDirty=false;_editSnapshot=CaptureEditState();}catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}}
     private async Task LoadAsync()=>await FetchTypedNumberAsync(LangDirSv.WesternDigits(_number.Text.Trim()));
     private void PickSupplier()
@@ -212,44 +212,44 @@ public sealed class PurchaseRequisitionWin : BaseWin
         _supplierId.Text=picked.LedgerId.ToString(CultureInfo.InvariantCulture);
         _supplierName.Text=string.Equals(App.CurrentLanguageCode,"ar",StringComparison.OrdinalIgnoreCase)&&!string.IsNullOrWhiteSpace(picked.NameAr)?picked.NameAr:picked.NameEn;
     }
-    private void AttachMaterialSuggestions(object? sender,DataGridPreparingCellForEditEventArgs e)
+    private void AttachItemSuggestions(object? sender,DataGridPreparingCellForEditEventArgs e)
     {
-        if(e.Column is not DataGridBoundColumn bound||bound.Binding is not Binding binding||binding.Path?.Path is not (nameof(LineVm.MaterialCode) or nameof(LineVm.Description))||e.EditingElement is not TextBox editor||e.Row.Item is not LineVm line)return;
+        if(e.Column is not DataGridBoundColumn bound||bound.Binding is not Binding binding||binding.Path?.Path is not (nameof(LineVm.ItemCode) or nameof(LineVm.Description))||e.EditingElement is not TextBox editor||e.Row.Item is not LineVm line)return;
         var byDescription=binding.Path.Path==nameof(LineVm.Description);
-        _materialSuggest?.Detach();
-        _materialSuggest=new LookupSuggest<MatRepo.MatLookupRec>(
+        _itemSuggest?.Detach();
+        _itemSuggest=new LookupSuggest<MatRepo.MatLookupRec>(
             editor,
             query=>Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(()=>MatRepo.SearchLookup(query,8)),
-            material=>$"{material.Name}  |  {material.Code}  |  {material.Gtin}",
-            selected=>{line.MaterialCode=selected.Code;line.Description=selected.Name;editor.Text=byDescription?selected.Name:selected.Code;ResolveMaterial(line);_lines.Items.Refresh();_lines.SelectedItem=line;_lines.ScrollIntoView(line);},
-            query=>ContextSearch.Material(this,query,picked=>{
-                line.MaterialCode=picked[0].Code;line.Description=picked[0].Name;editor.Text=byDescription?picked[0].Name:picked[0].Code;
-                ResolveMaterial(line);_lines.Items.Refresh();_lines.SelectedItem=line;_lines.ScrollIntoView(line);
+            item=>$"{item.Name}  |  {item.Code}  |  {item.Gtin}",
+            selected=>{line.ItemCode=selected.Code;line.Description=selected.Name;editor.Text=byDescription?selected.Name:selected.Code;ResolveItem(line);_lines.Items.Refresh();_lines.SelectedItem=line;_lines.ScrollIntoView(line);},
+            query=>ContextSearch.Item(this,query,picked=>{
+                line.ItemCode=picked[0].Code;line.Description=picked[0].Name;editor.Text=byDescription?picked[0].Name:picked[0].Code;
+                ResolveItem(line);_lines.Items.Refresh();_lines.SelectedItem=line;_lines.ScrollIntoView(line);
             }));
     }
     // Typed description committed without a pick: exact/unique
     // partial name resolves and fills the line; other text stays
     // a custom description snapshot.
-    private void ResolveMaterialByDescription(LineVm line)
+    private void ResolveItemByDescription(LineVm line)
     {
         var typed=line.Description.Trim();
         if(typed.Length==0)return;
-        var match=TaxSvc.MatchMaterial(typed,TaxSvc.GetDefaultProgramCode(),_date.SelectedDate??DateTime.Today);
-        if(match is {Kind:TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial})
+        var match=TaxSvc.MatchItem(typed,TaxSvc.GetDefaultProgramCode(),_date.SelectedDate??DateTime.Today);
+        if(match is {Kind:TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial})
         {
-            line.MaterialCode=match.Code;
-            ResolveMaterial(line);
+            line.ItemCode=match.Code;
+            ResolveItem(line);
             _lines.Items.Refresh();
         }
     }
-    private void ResolveMaterial(LineVm line)
+    private void ResolveItem(LineVm line)
     {
-        if(string.IsNullOrWhiteSpace(line.MaterialCode))return;
-        var match=TaxSvc.MatchMaterial(line.MaterialCode.Trim(),TaxSvc.GetDefaultProgramCode(),_date.SelectedDate??DateTime.Today);
-        if(match is not {Kind:TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial}){line.MaterialId="";return;}
-        var changed=line.MaterialId!=match.Id.ToString(CultureInfo.InvariantCulture);
-        line.MaterialId=match.Id.ToString(CultureInfo.InvariantCulture);
-        line.MaterialCode=match.Code;
+        if(string.IsNullOrWhiteSpace(line.ItemCode))return;
+        var match=TaxSvc.MatchItem(line.ItemCode.Trim(),TaxSvc.GetDefaultProgramCode(),_date.SelectedDate??DateTime.Today);
+        if(match is not {Kind:TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial}){line.ItemId="";return;}
+        var changed=line.ItemId!=match.Id.ToString(CultureInfo.InvariantCulture);
+        line.ItemId=match.Id.ToString(CultureInfo.InvariantCulture);
+        line.ItemCode=match.Code;
         if(changed||string.IsNullOrWhiteSpace(line.Description))line.Description=match.Name;
         // Purchase side: purchase unit + last purchase price fill
         // the row (owner example), not the sales unit/retail price.
@@ -283,6 +283,6 @@ public sealed class PurchaseRequisitionWin : BaseWin
     private async Task RefreshWorkflowAsync(){_approvalRows.Clear();if(_documentId is null)return;var w=await AppHost.PurchaseRequisitions!.GetAsync(_companyId,_documentId.Value);if(w is null){_status.Text="Draft";return;}_status.Text=T("PurchaseRequisition.Status")+": "+w.Status;foreach(var a in w.Approvals)_approvalRows.Add(new(a.ApprovalId,a.RoundNo,a.StepNo,a.ApproverUserId,a.Status,a.Reason??""));}
     private static long? ParseLong(string? s)=>long.TryParse(s,NumberStyles.Integer,CultureInfo.InvariantCulture,out var v)?v:null;
     private static decimal ParseDecimal(string s)=>decimal.TryParse(s,NumberStyles.Number,CultureInfo.InvariantCulture,out var v)?v:0m;
-    private sealed class LineVm{public int LineNo{get;set;}public string MaterialId{get;set;}="";public string MaterialCode{get;set;}="";public string Description{get;set;}="";public string Unit{get;set;}="";public string Quantity{get;set;}="1";public string EstimatedPrice{get;set;}="0";public string ConvertQuantity{get;set;}="";}
+    private sealed class LineVm{public int LineNo{get;set;}public string ItemId{get;set;}="";public string ItemCode{get;set;}="";public string Description{get;set;}="";public string Unit{get;set;}="";public string Quantity{get;set;}="1";public string EstimatedPrice{get;set;}="0";public string ConvertQuantity{get;set;}="";}
     private sealed record ApprovalVm(long Id,int RoundNo,int StepNo,string Approver,string Status,string Reason);
 }

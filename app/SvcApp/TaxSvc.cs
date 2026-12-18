@@ -142,37 +142,37 @@ public static class TaxSvc
     }
 
     /// <summary>
-    /// Resolves a material's tax classification INSIDE the chosen tax
-    /// system: the material's tax code when that code belongs to the
-    /// system, else the system code matching the material rate, else
-    /// the system default. A material rate/code from another system
+    /// Resolves a item's tax classification INSIDE the chosen tax
+    /// system: the item's tax code when that code belongs to the
+    /// system, else the system code matching the item rate, else
+    /// the system default. A item rate/code from another system
     /// therefore never leaks into a document governed by this system.
     /// </summary>
-    public static (decimal Rate, string Code, string CalculationMode) ResolveMaterialTax(
-        string? materialTaxCode, decimal materialTaxRate, string? programCode = null, DateTime? asOf = null)
+    public static (decimal Rate, string Code, string CalculationMode) ResolveItemTax(
+        string? itemTaxCode, decimal itemTaxRate, string? programCode = null, DateTime? asOf = null)
     {
         if (!IsEnabled) return (0m, string.Empty, "Exclusive");
         var codes = LoadCodes(asOf, NormalizeProgramCode(programCode));
         if (codes.Count == 0) return (0m, string.Empty, "Exclusive");
 
-        var code = (materialTaxCode ?? string.Empty).Trim();
+        var code = (itemTaxCode ?? string.Empty).Trim();
         var byCode = code.Length == 0
             ? null
             : codes.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase));
         if (byCode is not null) return (byCode.Rate, byCode.Code, byCode.CalculationMode);
 
-        var byRate = codes.FirstOrDefault(x => x.Rate == materialTaxRate);
+        var byRate = codes.FirstOrDefault(x => x.Rate == itemTaxRate);
         if (byRate is not null) return (byRate.Rate, byRate.Code, byRate.CalculationMode);
 
         var fallback = codes[0];
         return (fallback.Rate, fallback.Code, fallback.CalculationMode);
     }
 
-    /// <summary>Resolves a bare material rate inside the chosen tax
-    /// system (see <see cref="ResolveMaterialTax"/>).</summary>
-    public static (decimal Rate, string Code, string CalculationMode) ResolveRateForMaterial(
-        decimal materialTaxRate, string? programCode = null, DateTime? asOf = null)
-        => ResolveMaterialTax(null, materialTaxRate, programCode, asOf);
+    /// <summary>Resolves a bare item rate inside the chosen tax
+    /// system (see <see cref="ResolveItemTax"/>).</summary>
+    public static (decimal Rate, string Code, string CalculationMode) ResolveRateForItem(
+        decimal itemTaxRate, string? programCode = null, DateTime? asOf = null)
+        => ResolveItemTax(null, itemTaxRate, programCode, asOf);
 
     /// <summary>
     /// Persists the explicit company decision. A false value disables tax
@@ -1049,7 +1049,7 @@ public static class TaxSvc
         }
     }
 
-    public static (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? ResolveMaterial(
+    public static (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? ResolveItem(
         string code, string? programCode = null, DateTime? asOf = null)
     {
         if (string.IsNullOrWhiteSpace(code)) return null;
@@ -1061,17 +1061,17 @@ public static class TaxSvc
         {
             using var connection = Open(cs);
             using var cmd = connection.CreateCommand();
-            var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted,0)=0";
+            var activeItemPredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted,0)=0";
             cmd.CommandText = $"""
-                SELECT material_id,
+                SELECT item_id,
                        COALESCE(NULLIF(pos_name,''), NULLIF(name_en,''), NULLIF(name,''), code),
                        COALESCE(price_retail, price_list, 0),
                        COALESCE(default_unit, unit1, ''),
                        COALESCE(tax_rate, 0),
                        COALESCE(tax_code, '')
-                FROM materials
+                FROM items
                 WHERE company_id=$c
-                  AND {activeMaterialPredicate}
+                  AND {activeItemPredicate}
                   AND (
                     code=$code OR alt_code=$code OR old_code=$code OR gtin=$code OR sku_external=$code
                     OR unit1_barcode=$code OR unit2_barcode=$code OR unit3_barcode=$code
@@ -1092,14 +1092,14 @@ public static class TaxSvc
             Add(cmd, "$like", "%" + code.Trim() + "%");
             using var reader = cmd.ExecuteReader();
             if (!reader.Read()) return null;
-            var materialTaxRate = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
-            var materialTaxCode = Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? "";
+            var itemTaxRate = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture);
+            var itemTaxCode = Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? "";
             return (
                 Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                 Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
                 Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture),
                 Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
-                ResolveMaterialTax(materialTaxCode, materialTaxRate, programCode, asOf).Rate);
+                ResolveItemTax(itemTaxCode, itemTaxRate, programCode, asOf).Rate);
         }
         catch (Exception exL168)
         {
@@ -1108,11 +1108,11 @@ public static class TaxSvc
         }
     }
 
-    /// <summary>How a typed material text matched the catalog
+    /// <summary>How a typed item text matched the catalog
     /// (owner grid spec 2026-11-24 15:07 item 3).</summary>
-    public enum MaterialMatchKind
+    public enum ItemMatchKind
     {
-        /// <summary>No material matches the typed text.</summary>
+        /// <summary>No item matches the typed text.</summary>
         None,
         /// <summary>Exactly one exact hit (code, any barcode, or exact name).</summary>
         Exact,
@@ -1122,22 +1122,22 @@ public static class TaxSvc
         Ambiguous
     }
 
-    /// <summary>One material match candidate with the data a document
+    /// <summary>One item match candidate with the data a document
     /// line needs (default unit, card price, tax rate, canonical code
     /// and name).</summary>
-    public sealed record MaterialMatch(
+    public sealed record ItemMatch(
         long Id, string Code, string Name, string Unit, decimal Price, decimal TaxRate,
-        MaterialMatchKind Kind, int CandidateCount,
+        ItemMatchKind Kind, int CandidateCount,
         string TaxCode = "", string TaxCalculationMode = "Exclusive");
 
     /// <summary>
-    /// The material-entry matcher for document grids: typing a code,
-    /// a barcode (material or any unit barcode), an exact name, or
-    /// PART of a name resolves the material when the match is
+    /// The item-entry matcher for document grids: typing a code,
+    /// a barcode (item or any unit barcode), an exact name, or
+    /// PART of a name resolves the item when the match is
     /// unambiguous — Exact for code/barcode/exact-name hits,
     /// UniquePartial when exactly one name contains the text. When
-    /// several materials match (Ambiguous) or none do (None), the
-    /// caller opens the material search (MatDirWin picker) with the
+    /// several items match (Ambiguous) or none do (None), the
+    /// caller opens the item search (MatDirWin picker) with the
     /// <summary>
     /// Quantity-prefix entry ("3*barcode", "2.5*item name"): the
     /// keyboard-first till technique shown across POS/ERP training
@@ -1214,9 +1214,9 @@ public static class TaxSvc
     }
 
     /// typed text instead of guessing. Same predicates as
-    /// ResolveMaterial; failures are reported, never thrown.
+    /// ResolveItem; failures are reported, never thrown.
     /// </summary>
-    public static MaterialMatch? MatchMaterial(string text, string? programCode = null, DateTime? asOf = null)
+    public static ItemMatch? MatchItem(string text, string? programCode = null, DateTime? asOf = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         var cs = DatabaseRuntime.GetConnectionString();
@@ -1225,7 +1225,7 @@ public static class TaxSvc
         var needle = text.Trim();
 
         const string columns = """
-            material_id, code,
+            item_id, code,
             COALESCE(NULLIF(pos_name,''), NULLIF(name_en,''), NULLIF(name,''), code),
             COALESCE(default_unit, unit1, ''),
             COALESCE(price_retail, price_list, 0),
@@ -1242,7 +1242,7 @@ public static class TaxSvc
             OR LOWER(COALESCE(hs_code,''))=LOWER($code)
             OR LOWER(COALESCE(gtin,''))=LOWER($code)
             OR LOWER(COALESCE(sku_external,''))=LOWER($code)
-            OR CAST(material_id AS TEXT)=LOWER($code)
+            OR CAST(item_id AS TEXT)=LOWER($code)
             OR LOWER(COALESCE(name_en,''))=LOWER($code)
             OR LOWER(COALESCE(name,''))=LOWER($code)
             OR LOWER(COALESCE(name_print_ar,''))=LOWER($code)
@@ -1290,19 +1290,19 @@ public static class TaxSvc
             OR LOWER(COALESCE(unit4_barcode,''))=LOWER($code)
             OR LOWER(COALESCE(unit5_barcode,''))=LOWER($code)
             OR EXISTS (
-                SELECT 1 FROM material_extra_barcodes eb
-                WHERE eb.company_id=materials.company_id
-                  AND eb.material_id=materials.material_id
+                SELECT 1 FROM item_extra_barcodes eb
+                WHERE eb.company_id=items.company_id
+                  AND eb.item_id=items.item_id
                   AND LOWER(eb.barcode)=LOWER($code))
             OR EXISTS (
-                SELECT 1 FROM material_suppliers ms
-                WHERE ms.company_id=materials.company_id
-                  AND ms.material_id=materials.material_id
+                SELECT 1 FROM item_suppliers ms
+                WHERE ms.company_id=items.company_id
+                  AND ms.item_id=items.item_id
                   AND LOWER(COALESCE(ms.supplier_item_code,''))=LOWER($code))
             OR EXISTS (
-                SELECT 1 FROM material_attributes ma
-                WHERE ma.company_id=materials.company_id
-                  AND ma.material_id=materials.material_id
+                SELECT 1 FROM item_attributes ma
+                WHERE ma.company_id=items.company_id
+                  AND ma.item_id=items.item_id
                   AND (LOWER(ma.attr_value)=LOWER($code)
                        OR LOWER(ma.attr_key)=LOWER($code)
                        OR LOWER(ma.attr_group)=LOWER($code)))
@@ -1331,7 +1331,7 @@ public static class TaxSvc
               OR (LOWER(COALESCE(manufacturer_code,'')) LIKE LOWER($like) OR LOWER(COALESCE(manufacturer_code,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(hs_code,'')) LIKE LOWER($like) OR LOWER(COALESCE(hs_code,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(gtin,'')) LIKE LOWER($like) OR LOWER(COALESCE(gtin,'')) LIKE LOWER($likeWord))
-              OR (CAST(material_id AS TEXT) LIKE LOWER($like) OR CAST(material_id AS TEXT) LIKE LOWER($likeWord))
+              OR (CAST(item_id AS TEXT) LIKE LOWER($like) OR CAST(item_id AS TEXT) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(label_text,'')) LIKE LOWER($like) OR LOWER(COALESCE(label_text,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(description,'')) LIKE LOWER($like) OR LOWER(COALESCE(description,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(notes,'')) LIKE LOWER($like) OR LOWER(COALESCE(notes,'')) LIKE LOWER($likeWord))
@@ -1373,17 +1373,17 @@ public static class TaxSvc
               OR (LOWER(COALESCE(unit4_barcode,'')) LIKE LOWER($like) OR LOWER(COALESCE(unit4_barcode,'')) LIKE LOWER($likeWord))
               OR (LOWER(COALESCE(unit5_barcode,'')) LIKE LOWER($like) OR LOWER(COALESCE(unit5_barcode,'')) LIKE LOWER($likeWord))
               OR EXISTS (
-                  SELECT 1 FROM material_extra_barcodes eb
-                  WHERE eb.company_id=materials.company_id AND eb.material_id=materials.material_id
+                  SELECT 1 FROM item_extra_barcodes eb
+                  WHERE eb.company_id=items.company_id AND eb.item_id=items.item_id
                     AND (LOWER(eb.barcode) LIKE LOWER($like) OR LOWER(eb.barcode) LIKE LOWER($likeWord)))
               OR EXISTS (
-                  SELECT 1 FROM material_suppliers ms
-                  WHERE ms.company_id=materials.company_id AND ms.material_id=materials.material_id
+                  SELECT 1 FROM item_suppliers ms
+                  WHERE ms.company_id=items.company_id AND ms.item_id=items.item_id
                     AND (LOWER(COALESCE(ms.supplier_item_code,'')) LIKE LOWER($like)
                          OR LOWER(COALESCE(ms.supplier_item_code,'')) LIKE LOWER($likeWord)))
               OR EXISTS (
-                  SELECT 1 FROM material_attributes ma
-                  WHERE ma.company_id=materials.company_id AND ma.material_id=materials.material_id
+                  SELECT 1 FROM item_attributes ma
+                  WHERE ma.company_id=items.company_id AND ma.item_id=items.item_id
                     AND (LOWER(ma.attr_value) LIKE LOWER($like) OR LOWER(ma.attr_value) LIKE LOWER($likeWord)
                          OR LOWER(ma.attr_key) LIKE LOWER($like) OR LOWER(ma.attr_key) LIKE LOWER($likeWord)
                          OR LOWER(ma.attr_group) LIKE LOWER($like) OR LOWER(ma.attr_group) LIKE LOWER($likeWord)))
@@ -1405,7 +1405,7 @@ public static class TaxSvc
               OR LOWER(COALESCE(manufacturer_code,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(hs_code,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(gtin,'')) LIKE LOWER($like)
-              OR CAST(material_id AS TEXT) LIKE LOWER($like)
+              OR CAST(item_id AS TEXT) LIKE LOWER($like)
               OR LOWER(COALESCE(label_text,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(description,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(notes,'')) LIKE LOWER($like)
@@ -1446,16 +1446,16 @@ public static class TaxSvc
               OR LOWER(COALESCE(unit4_barcode,'')) LIKE LOWER($like)
               OR LOWER(COALESCE(unit5_barcode,'')) LIKE LOWER($like)
               OR EXISTS (
-                  SELECT 1 FROM material_extra_barcodes eb
-                  WHERE eb.company_id=materials.company_id AND eb.material_id=materials.material_id
+                  SELECT 1 FROM item_extra_barcodes eb
+                  WHERE eb.company_id=items.company_id AND eb.item_id=items.item_id
                     AND LOWER(eb.barcode) LIKE LOWER($like))
               OR EXISTS (
-                  SELECT 1 FROM material_suppliers ms
-                  WHERE ms.company_id=materials.company_id AND ms.material_id=materials.material_id
+                  SELECT 1 FROM item_suppliers ms
+                  WHERE ms.company_id=items.company_id AND ms.item_id=items.item_id
                     AND LOWER(COALESCE(ms.supplier_item_code,'')) LIKE LOWER($like))
               OR EXISTS (
-                  SELECT 1 FROM material_attributes ma
-                  WHERE ma.company_id=materials.company_id AND ma.material_id=materials.material_id
+                  SELECT 1 FROM item_attributes ma
+                  WHERE ma.company_id=items.company_id AND ma.item_id=items.item_id
                     AND (LOWER(ma.attr_value) LIKE LOWER($like)
                          OR LOWER(ma.attr_key) LIKE LOWER($like)
                          OR LOWER(ma.attr_group) LIKE LOWER($like)))
@@ -1465,16 +1465,16 @@ public static class TaxSvc
         try
         {
             using var connection = Open(cs);
-            var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted,0)=0";
+            var activeItemPredicate = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted,0)=0";
 
-            MaterialMatch? ReadMatch(System.Data.Common.DbCommand cmd, MaterialMatchKind kind, int count)
+            ItemMatch? ReadMatch(System.Data.Common.DbCommand cmd, ItemMatchKind kind, int count)
             {
                 using var reader = cmd.ExecuteReader();
                 if (!reader.Read()) return null;
-                var materialTaxRate = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture);
-                var materialTaxCode = Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? "";
-                var tax = ResolveMaterialTax(materialTaxCode, materialTaxRate, programCode, asOf);
-                return new MaterialMatch(
+                var itemTaxRate = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture);
+                var itemTaxCode = Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? "";
+                var tax = ResolveItemTax(itemTaxCode, itemTaxRate, programCode, asOf);
+                return new ItemMatch(
                     Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                     Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
                     Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
@@ -1488,28 +1488,28 @@ public static class TaxSvc
             using (var cmd = connection.CreateCommand())
             {
                 cmd.CommandText = $"""
-                    SELECT {columns} FROM materials
-                    WHERE company_id=$c AND {activeMaterialPredicate} AND ({exactPredicate})
+                    SELECT {columns} FROM items
+                    WHERE company_id=$c AND {activeItemPredicate} AND ({exactPredicate})
                     ORDER BY COALESCE(NULLIF(name_en,''), name, code) LIMIT 2
                     """;
                 Add(cmd, "$c", company);
                 Add(cmd, "$code", needle);
-                var first = ReadMatch(cmd, MaterialMatchKind.Exact, 1);
+                var first = ReadMatch(cmd, ItemMatchKind.Exact, 1);
                 if (first is not null)
                 {
                     // A second exact row means the text is not a
                     // unique identifier — let the search decide.
                     using var countCmd = connection.CreateCommand();
                     countCmd.CommandText = $"""
-                        SELECT COUNT(*) FROM materials
-                        WHERE company_id=$c AND {activeMaterialPredicate} AND ({exactPredicate})
+                        SELECT COUNT(*) FROM items
+                        WHERE company_id=$c AND {activeItemPredicate} AND ({exactPredicate})
                         """;
                     Add(countCmd, "$c", company);
                     Add(countCmd, "$code", needle);
                     var exactCount = Convert.ToInt32(countCmd.ExecuteScalar(), CultureInfo.InvariantCulture);
                     return exactCount == 1
                         ? first
-                        : first with { Kind = MaterialMatchKind.Ambiguous, CandidateCount = exactCount };
+                        : first with { Kind = ItemMatchKind.Ambiguous, CandidateCount = exactCount };
                 }
             }
 
@@ -1517,35 +1517,35 @@ public static class TaxSvc
             using (var cmd = connection.CreateCommand())
             {
                 cmd.CommandText = $"""
-                    SELECT COUNT(*) FROM materials
-                    WHERE company_id=$c AND {activeMaterialPredicate} AND ({partialPredicate})
+                    SELECT COUNT(*) FROM items
+                    WHERE company_id=$c AND {activeItemPredicate} AND ({partialPredicate})
                     """;
                 Add(cmd, "$c", company);
                 Add(cmd, "$like", wordBeginnings ? needle + "%" : "%" + needle + "%");
                 if (wordBeginnings) Add(cmd, "$likeWord", "% " + needle + "%");
                 var count = Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
                 if (count == 0)
-                    return new MaterialMatch(0, "", "", "", 0m, 0m, MaterialMatchKind.None, 0);
+                    return new ItemMatch(0, "", "", "", 0m, 0m, ItemMatchKind.None, 0);
                 if (count > 1)
-                    return new MaterialMatch(0, "", "", "", 0m, 0m, MaterialMatchKind.Ambiguous, count);
+                    return new ItemMatch(0, "", "", "", 0m, 0m, ItemMatchKind.Ambiguous, count);
             }
 
             using (var cmd = connection.CreateCommand())
             {
                 cmd.CommandText = $"""
-                    SELECT {columns} FROM materials
-                    WHERE company_id=$c AND {activeMaterialPredicate} AND ({partialPredicate})
+                    SELECT {columns} FROM items
+                    WHERE company_id=$c AND {activeItemPredicate} AND ({partialPredicate})
                     ORDER BY COALESCE(NULLIF(name_en,''), name, code) LIMIT 1
                     """;
                 Add(cmd, "$c", company);
                 Add(cmd, "$like", wordBeginnings ? needle + "%" : "%" + needle + "%");
                 if (wordBeginnings) Add(cmd, "$likeWord", "% " + needle + "%");
-                return ReadMatch(cmd, MaterialMatchKind.UniquePartial, 1);
+                return ReadMatch(cmd, ItemMatchKind.UniquePartial, 1);
             }
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSvc.MatchMaterial");
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSvc.MatchItem");
             return null;
         }
     }
@@ -1553,19 +1553,19 @@ public static class TaxSvc
     /// <summary>
     /// W7a price resolution for window line entry (InvoiceWin / OrdWin /
     /// PosWin): the ONE resolver (contract hook → customer_prices →
-    /// price list by party tier → tier column → material card) plus the
+    /// price list by party tier → tier column → item card) plus the
     /// automatic discount % and BXGY free quantity. Returns null when
-    /// the material cannot be identified or no database is connected;
+    /// the item cannot be identified or no database is connected;
     /// failures are reported through the error catalog, never thrown
     /// into line entry.
     /// </summary>
     public static PriceResolution? ResolveSalesPrice(
-        string? partyCode, long? materialId, string? materialCode,
+        string? partyCode, long? itemId, string? itemCode,
         decimal qty, string? unit = null, string? currency = null, DateTime? asOfDate = null,
         string channel = "ALL",
-        System.Collections.Generic.IReadOnlyList<(long MaterialId, decimal Qty)>? documentLines = null)
+        System.Collections.Generic.IReadOnlyList<(long ItemId, decimal Qty)>? documentLines = null)
     {
-        if (materialId is not > 0 && string.IsNullOrWhiteSpace(materialCode))
+        if (itemId is not > 0 && string.IsNullOrWhiteSpace(itemCode))
             return null;
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs))
@@ -1580,7 +1580,7 @@ public static class TaxSvc
             var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
             return SalesPriceResolver.Default.Resolve(
                 connection, tx, provider, company, partyCode,
-                materialId ?? 0, materialCode, qty <= 0 ? 1m : qty, unit, currency,
+                itemId ?? 0, itemCode, qty <= 0 ? 1m : qty, unit, currency,
                 (asOfDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 channel, documentLines);
         }
@@ -1591,13 +1591,13 @@ public static class TaxSvc
         }
     }
 
-    /// <summary>Reads a specifically requested material/customer price tier.</summary>
+    /// <summary>Reads a specifically requested item/customer price tier.</summary>
     public static decimal? ResolveExplicitPrice(
-        string? partyCode, long? materialId, string? materialCode,
+        string? partyCode, long? itemId, string? itemCode,
         string priceLevel, string? unit = null, string? currency = null,
         DateTime? asOfDate = null)
     {
-        if (materialId is not > 0 && string.IsNullOrWhiteSpace(materialCode))
+        if (itemId is not > 0 && string.IsNullOrWhiteSpace(itemCode))
             return null;
         var cs = DatabaseRuntime.GetConnectionString();
         var company = AppState.CurrentCompanyCode ?? string.Empty;
@@ -1610,7 +1610,7 @@ public static class TaxSvc
             return SalesPriceResolver.Default.ResolveExplicitPrice(
                 connection, tx,
                 DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite",
-                company, partyCode, materialId ?? 0, materialCode,
+                company, partyCode, itemId ?? 0, itemCode,
                 priceLevel, unit, currency,
                 (asOfDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         }
@@ -1622,17 +1622,17 @@ public static class TaxSvc
     }
 
     /// <summary>
-    /// W5 live margin: the material's current valuation cost through
+    /// W5 live margin: the item's current valuation cost through
     /// the SAME fallback chain the pricing guard's margin rule uses
     /// (SalesPriceGuard.GetCurrentCost). Fail-soft by design — margin
     /// display must never block line entry: any failure is reported
     /// through the error catalog and surfaced as null ("cost
-    /// unavailable", shown as —), as is a material with no cost
+    /// unavailable", shown as —), as is a item with no cost
     /// anywhere (the guard's chain returns 0 there).
     /// </summary>
-    public static decimal? GetMaterialCost(long? materialId)
+    public static decimal? GetItemCost(long? itemId)
     {
-        if (materialId is not > 0) return null;
+        if (itemId is not > 0) return null;
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) return null;
         var company = AppState.CurrentCompanyCode ?? "";
@@ -1642,12 +1642,12 @@ public static class TaxSvc
             using var connection = Open(cs);
             using var tx = connection.BeginTransaction();
             var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
-            var cost = SalesPriceGuard.GetCurrentCost(connection, tx, provider, company, materialId.Value);
+            var cost = SalesPriceGuard.GetCurrentCost(connection, tx, provider, company, itemId.Value);
             return cost > 0m ? cost : null;
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSvc.GetMaterialCost");
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "TaxSvc.GetItemCost");
             return null;
         }
     }

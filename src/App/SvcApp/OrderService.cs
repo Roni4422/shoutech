@@ -811,8 +811,8 @@ public sealed class OrderService
             if (line.SourceLineNo is not { } sourceLineNo || !requested.TryGetValue(sourceLineNo, out var source))
                 throw new InvalidOperationException("Every supplier quotation line must reference an original RFQ line.");
             if (!seen.Add(sourceLineNo) || line.Qty != source.Qty ||
-                line.MaterialId != source.MaterialId ||
-                !string.Equals(line.MaterialCode, source.MaterialCode, StringComparison.OrdinalIgnoreCase))
+                line.ItemId != source.ItemId ||
+                !string.Equals(line.ItemCode, source.ItemCode, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Supplier quotation lines must match the RFQ items and requested quantities exactly.");
         }
 
@@ -856,8 +856,8 @@ public sealed class OrderService
                 continue;
             var quotedLines = quote.Lines.Select(line => new SupplierQuotationLineOffer(
                 line.LineNo,
-                line.MaterialId,
-                line.MaterialCode,
+                line.ItemId,
+                line.ItemCode,
                 line.Description,
                 line.Unit,
                 line.Qty,
@@ -915,7 +915,7 @@ public sealed class OrderService
         var docNo = await _orders.NextDocNoAsync(
             CommercialDocSide.Purchase, quote.CompanyId, CommercialDocKinds.PurchaseOrder, cancellationToken).ConfigureAwait(false);
         var lines = awarded.Select(line => new CommercialLineDraft(
-            line.MaterialId, line.MaterialCode, line.Description, line.Unit, line.Qty,
+            line.ItemId, line.ItemCode, line.Description, line.Unit, line.Qty,
             line.UnitPrice, line.DiscountPct, line.TaxRate, line.WarehouseId, line.LineNo,
             UomFactor: line.UomFactor, LineRequiredBy: line.LineRequiredBy, TaxCode: line.TaxCode)).ToArray();
         // Award fidelity: the SQ stores its external reference + terms
@@ -967,8 +967,8 @@ public sealed class OrderService
                 throw new InvalidOperationException("Order line quantities must be greater than zero.");
             if (line.UnitPrice < 0m)
                 throw new InvalidOperationException("Order line prices cannot be negative.");
-            if (line.MaterialId is null)
-                throw new InvalidOperationException($"Order line '{line.MaterialCode}' does not match a saved material. Choose the material from the search list.");
+            if (line.ItemId is null)
+                throw new InvalidOperationException($"Order line '{line.ItemCode}' does not match a saved item. Choose the item from the search list.");
         }
     }
 }

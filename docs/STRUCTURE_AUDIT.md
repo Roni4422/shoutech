@@ -30,7 +30,7 @@ Branch: `reduce`
 - Kept Domain, App and Infra as separate bounded technical layers. Their assembly and runtime boundaries are intentional.
 - Kept WPF XAML and code-behind pairs together. They are generated/build boundaries, not arbitrary file fragmentation.
 - Moved isolated one-purpose UI files and small view groups to their owning parent folders where namespace and build behavior remain unchanged.
-- Removed obsolete nested company README material; the root README remains the single repository landing page.
+- Removed obsolete nested company README item; the root README remains the single repository landing page.
 
 ## Current inventory
 

@@ -19,7 +19,7 @@ namespace ShouTech.App.Views;
 /// Inventory settlement window — تسوية جردية (owner 2026-12-18).
 /// Fed by the stock-count window (جرد المواد): counted quantities
 /// arrive here, count entry is never duplicated. Table starts with
-/// the basic material data — material name, unit, code (الرمز),
+/// the basic item data — item name, unit, code (الرمز),
 /// barcode — then addable basic columns through the Columns chooser,
 /// then جرد البرنامج (program count), الجرد الفعلي (actual count),
 /// الفرق (difference = program − actual). PRICE is not a field of
@@ -30,7 +30,7 @@ namespace ShouTech.App.Views;
 /// record (StlSvc); inventory only, no journal voucher. Bottom:
 /// main buttons New/Edit/Delete(reverse)/Preview/Save/Close, Print,
 /// and two buttons to VIEW the entry and exit invoices.
-/// Clicking a material opens its movement window (حركة مادة);
+/// Clicking a item opens its movement window (حركة مادة);
 /// right-mouse menu mirrors the count window's original set.
 /// </summary>
 public sealed class SetlWin : BaseWin
@@ -40,7 +40,7 @@ public sealed class SetlWin : BaseWin
     /// unit's equivalent against the first unit. UnitCostBase is
     /// internal valuation only and is never displayed.</summary>
     public sealed record InputRow(
-        long MaterialId, string Code, string Name, string Unit,
+        long ItemId, string Code, string Name, string Unit,
         decimal UnitFactor, decimal ProgramQty, decimal ActualQty,
         decimal UnitCostBase, string Barcode, string ClassCode,
         string GroupCode, decimal MinQty, decimal MaxQty,
@@ -53,7 +53,7 @@ public sealed class SetlWin : BaseWin
 
     private sealed class Row
     {
-        public long MaterialId { get; init; }
+        public long ItemId { get; init; }
         public string Code { get; init; } = string.Empty;
         public string Name { get; init; } = string.Empty;
         public string Unit { get; init; } = string.Empty;
@@ -116,7 +116,7 @@ public sealed class SetlWin : BaseWin
         _input = input ?? throw new ArgumentNullException(nameof(input));
         _rows = input.Rows.Select(r => new Row
         {
-            MaterialId = r.MaterialId, Code = r.Code, Name = r.Name,
+            ItemId = r.ItemId, Code = r.Code, Name = r.Name,
             Unit = r.Unit, UnitFactor = r.UnitFactor <= 0m ? 1m : r.UnitFactor,
             ProgramQty = r.ProgramQty,
             ActualQtyText = AppFormat.FormatNumber(r.ActualQty, "0.0000"),
@@ -207,13 +207,13 @@ public sealed class SetlWin : BaseWin
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
         _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
         _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
-        // Basic columns first (owner 2026-12-18): material name,
-        // unit, code, barcode; then addable basic material columns;
+        // Basic columns first (owner 2026-12-18): item name,
+        // unit, code, barcode; then addable basic item columns;
         // then program count / actual count / difference. No price
         // column anywhere — price is not this table's field.
-        AddColumn("Reports.Col.MaterialName", nameof(Row.Name), 0, true, star: true);
+        AddColumn("Reports.Col.ItemName", nameof(Row.Name), 0, true, star: true);
         AddColumn("Inventory.StockCountUnit", nameof(Row.Unit), 80, true);
-        AddColumn("Reports.Col.MaterialCode", nameof(Row.Code), 110, true);
+        AddColumn("Reports.Col.ItemCode", nameof(Row.Code), 110, true);
         AddColumn("Reports.Col.Barcode", nameof(Row.Barcode), 130, true);
         AddColumn("Reports.Col.Class", nameof(Row.ClassCode), 100, false);
         // No items-group column (owner 2026-12-18: not essential
@@ -395,11 +395,11 @@ public sealed class SetlWin : BaseWin
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
-        AddItem(T("Reports.MaterialMoves"), () => OpenMovement(row));
-        AddItem(T("Inventory.MaterialCard"), () =>
+        AddItem(T("Reports.ItemMoves"), () => OpenMovement(row));
+        AddItem(T("Inventory.ItemCard"), () =>
         {
             var card = new MatCard { Owner = this };
-            card.OpenMaterial(row.MaterialId);
+            card.OpenItem(row.ItemId);
             card.Show();
         });
         menu.Items.Add(new Separator());
@@ -496,7 +496,7 @@ public sealed class SetlWin : BaseWin
                 return;
             }
             lines.Add(new StlSvc.Line(
-                row.MaterialId, row.Code, row.Name, row.Unit, row.UnitFactor,
+                row.ItemId, row.Code, row.Name, row.Unit, row.UnitFactor,
                 row.ProgramQty, actual, row.UnitCostBase));
         }
         try
@@ -634,8 +634,8 @@ public sealed class SetlWin : BaseWin
             _rows.Clear();
             _rows.AddRange(lines.Select(line => new Row
             {
-                MaterialId = line.MaterialId, Code = line.MaterialCode,
-                Name = line.MaterialName, Unit = line.Unit,
+                ItemId = line.ItemId, Code = line.ItemCode,
+                Name = line.ItemName, Unit = line.Unit,
                 UnitFactor = line.UnitFactor, ProgramQty = line.ProgramQty,
                 ActualQtyText = AppFormat.FormatNumber(line.ActualQty, "0.0000")
             }));
@@ -670,9 +670,9 @@ public sealed class SetlWin : BaseWin
         // basic columns then program/actual/difference, no price.
         var columns = new[]
         {
-            new RptCol { Key = "Name", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new RptCol { Key = "Name", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new RptCol { Key = "Unit", HeaderTextKey = "Inventory.StockCountUnit", Type = RptColType.Text, Width = 80 },
-            new RptCol { Key = "Code", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
+            new RptCol { Key = "Code", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
             new RptCol { Key = "Barcode", HeaderTextKey = "Reports.Col.Barcode", Type = RptColType.Text, Width = 130 },
             new RptCol { Key = "ProgramQty", HeaderTextKey = "Inventory.SettlementProgramQty", Type = RptColType.FractionalNumber, Width = 120, Format = "N4" },
             new RptCol { Key = "ActualQty", HeaderTextKey = "Inventory.SettlementActualQty", Type = RptColType.FractionalNumber, Width = 120, Format = "N4" },
@@ -735,8 +735,8 @@ public sealed class SetlWin : BaseWin
         _hint.Text = T("Inventory.SettlementHint");
         var headers = new[]
         {
-            "Reports.Col.MaterialName", "Inventory.StockCountUnit",
-            "Reports.Col.MaterialCode", "Reports.Col.Barcode",
+            "Reports.Col.ItemName", "Inventory.StockCountUnit",
+            "Reports.Col.ItemCode", "Reports.Col.Barcode",
             "Reports.Col.Class",
             "Reports.Col.MinQty", "Reports.Col.MaxQty",
             "Reports.Col.ReorderQty", "Reports.Col.ShelfBin",

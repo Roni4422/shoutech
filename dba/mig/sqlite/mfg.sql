@@ -1,7 +1,7 @@
--- @shoutech-migration 034_manufacturing.sql E9747D8D36D33BA7C97812130B0C01D9DF2DB684A1324BD74749050277BE3879 3D774BA679DB450DDA55E1C361502D9DFC877788442AE8CBC205A597A6665013 3D774BA679DB450DDA55E1C361502D9DFC877788442AE8CBC205A597A6665013 3D774BA679DB450DDA55E1C361502D9DFC877788442AE8CBC205A597A6665013
+-- @shoutech-migration 034_manufacturing.sql 62F631CA8F9664A32301C3FEC840A134E4F7073D16E6DCDB859AE95141392FEA FA2FB5C9F173E2B8DF4A0AD66E5DB49E18DA20D6B1F16F3756D9AF64F4BA459F FA2FB5C9F173E2B8DF4A0AD66E5DB49E18DA20D6B1F16F3756D9AF64F4BA459F FA2FB5C9F173E2B8DF4A0AD66E5DB49E18DA20D6B1F16F3756D9AF64F4BA459F
 -- Owns Manufacturing orders (RS-8): mfg_orders + mfg_order_lines.
--- Posting consumes raw materials and produces the finished item through
--- material_stock_movements in one transaction (see MfgOrderRepository).
+-- Posting consumes raw items and produces the finished item through
+-- item_stock_movements in one transaction (see MfgOrderRepository).
 -- Dates are stored as ISO text (yyyy-MM-dd) on both providers.
 -- Runtime services must not create tables.
 
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS mfg_order_lines (
 
 CREATE INDEX IF NOT EXISTS ix_mfg_order_lines_order
     ON mfg_order_lines(order_id);
--- @shoutech-migration 056_quality.sql B8D6044C64D43DFDBE7FCA8CC3C9481AD61715B303D88FDA2A6B4E21B30E1897 1B5036818BB91E5D23CAC3D408F36AF60F40118550CEBD2E2099794ED98E723F 1B5036818BB91E5D23CAC3D408F36AF60F40118550CEBD2E2099794ED98E723F 1B5036818BB91E5D23CAC3D408F36AF60F40118550CEBD2E2099794ED98E723F
+-- @shoutech-migration 056_quality.sql 2C18E37B05C0578232200EB0A46259206E70AF87C37A28CC5F925ECAF66E84DA 40C5106BC8D098B000C7706E36F3E803ADB498E7ADC0BD049B2D7D021D286A5B 40C5106BC8D098B000C7706E36F3E803ADB498E7ADC0BD049B2D7D021D286A5B 40C5106BC8D098B000C7706E36F3E803ADB498E7ADC0BD049B2D7D021D286A5B
 -- ============================================================================
 -- 056 - Quality management (SQLite)
 --
@@ -63,7 +63,7 @@ CREATE INDEX IF NOT EXISTS ix_mfg_order_lines_order
 -- GATE MODEL (the task mandate's quarantine flow, reconciling the
 -- design's Stop/Warn vocabulary with its disposition section):
 --   * A receipt (purchase / stock-in / opening / manufacturing
---     completion) of a material with quality_check_required = 1 lands
+--     completion) of a item with quality_check_required = 1 lands
 --     in the company's QUARANTINE warehouse - not in sellable stock -
 --     and a Draft inspection is created against the receipt in the
 --     same transaction (QualityGate, src/ShouTech.Infrastructure).
@@ -84,7 +84,7 @@ CREATE INDEX IF NOT EXISTS ix_mfg_order_lines_order
 -- GROUND-TRUTH ADAPTATIONS vs the design sketch (documented in
 -- docs/BUILD_PHASEB_056.md):
 --   * Quality lives in the STOCK world, so company_id is the company
---     CODE (TEXT), exactly like materials / stock_batches (054) - not
+--     CODE (TEXT), exactly like items / stock_batches (054) - not
 --     the journal world's Guid keying that budgets (055) use.
 --   * quality_inspections gains: template_id (which template the
 --     lines were snapshotted from), total_qty (the full received
@@ -112,7 +112,7 @@ CREATE INDEX IF NOT EXISTS ix_mfg_order_lines_order
 -- NUMBERING NOTE: like 053-055, this file sorts before the
 -- already-shipped 059-064 files; the migrator applies pending
 -- migrations in filename order and skips by checksum. 056 depends on
--- 013/016-era objects (materials, warehouses) plus roles/permissions
+-- 013/016-era objects (items, warehouses) plus roles/permissions
 -- (002-004), never on 059-064 objects.
 --
 -- Idempotent: table/index creation is IF NOT EXISTS, column adds are
@@ -198,7 +198,7 @@ CREATE TABLE IF NOT EXISTS quality_inspections (
     ref_doc_kind TEXT NOT NULL DEFAULT '',
     ref_doc_id TEXT NOT NULL DEFAULT '',
     ref_doc_no TEXT NOT NULL DEFAULT '',
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     batch_id INTEGER,
     warehouse_id INTEGER NOT NULL DEFAULT 0,
     quarantine_warehouse_id INTEGER,
@@ -225,10 +225,10 @@ CREATE TABLE IF NOT EXISTS quality_inspections (
 CREATE INDEX IF NOT EXISTS ix_quality_inspections_pending
     ON quality_inspections(company_id, status, due_date) WHERE is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_quality_inspections_doc
-    ON quality_inspections(company_id, ref_doc_kind, ref_doc_no, material_id)
+    ON quality_inspections(company_id, ref_doc_kind, ref_doc_no, item_id)
     WHERE is_deleted = 0;
-CREATE INDEX IF NOT EXISTS ix_quality_inspections_material
-    ON quality_inspections(company_id, material_id, status) WHERE is_deleted = 0;
+CREATE INDEX IF NOT EXISTS ix_quality_inspections_item
+    ON quality_inspections(company_id, item_id, status) WHERE is_deleted = 0;
 
 CREATE TABLE IF NOT EXISTS quality_inspection_lines (
     line_id TEXT NOT NULL PRIMARY KEY,
@@ -265,7 +265,7 @@ CREATE TABLE IF NOT EXISTS quality_alerts (
     alert_type TEXT NOT NULL DEFAULT 'FailedInspection'
         CHECK (alert_type IN ('FailedInspection','OverdueInspection','GateWarning')),
     inspection_id TEXT,
-    material_id INTEGER,
+    item_id INTEGER,
     batch_id INTEGER,
     party_id INTEGER,
     message TEXT,
@@ -287,13 +287,13 @@ CREATE INDEX IF NOT EXISTS ix_quality_alerts_company_status
 CREATE INDEX IF NOT EXISTS ix_quality_alerts_inspection
     ON quality_alerts(inspection_id) WHERE is_deleted = 0;
 
--- ---- Material / warehouse QC columns ----------------------------------------------
--- @if-column-missing materials.qc_template_in_id
-ALTER TABLE materials ADD COLUMN qc_template_in_id TEXT;
--- @if-column-missing materials.qc_template_out_id
-ALTER TABLE materials ADD COLUMN qc_template_out_id TEXT;
--- @if-column-missing materials.qc_outgoing_required
-ALTER TABLE materials ADD COLUMN qc_outgoing_required INTEGER NOT NULL DEFAULT 0;
+-- ---- Item / warehouse QC columns ----------------------------------------------
+-- @if-column-missing items.qc_template_in_id
+ALTER TABLE items ADD COLUMN qc_template_in_id TEXT;
+-- @if-column-missing items.qc_template_out_id
+ALTER TABLE items ADD COLUMN qc_template_out_id TEXT;
+-- @if-column-missing items.qc_outgoing_required
+ALTER TABLE items ADD COLUMN qc_outgoing_required INTEGER NOT NULL DEFAULT 0;
 -- @if-column-missing warehouses.is_quarantine
 ALTER TABLE warehouses ADD COLUMN is_quarantine INTEGER NOT NULL DEFAULT 0;
 
@@ -304,7 +304,7 @@ INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,fea
 UPDATE permissions SET group_code='QUALITY',feature_code='PARAM',operation_code='EDIT',name_ar='Quality Parameter - Edit',name_en='Quality Parameter - Edit',display_order=350,is_sensitive=0 WHERE permission_code='QUALITY.PARAM.EDIT';
 INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.VIEW','Quality Template - View','QUALITY','TEMPLATE','VIEW','Quality Template - View','Quality Template - View','View quality inspection templates (Phase B 056)',351,0);
 UPDATE permissions SET group_code='QUALITY',feature_code='TEMPLATE',operation_code='VIEW',name_ar='Quality Template - View',name_en='Quality Template - View',display_order=351,is_sensitive=0 WHERE permission_code='QUALITY.TEMPLATE.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.EDIT','Quality Template - Edit','QUALITY','TEMPLATE','EDIT','Quality Template - Edit','Quality Template - Edit','Create and edit quality inspection templates and material assignments (Phase B 056)',352,0);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.EDIT','Quality Template - Edit','QUALITY','TEMPLATE','EDIT','Quality Template - Edit','Quality Template - Edit','Create and edit quality inspection templates and item assignments (Phase B 056)',352,0);
 UPDATE permissions SET group_code='QUALITY',feature_code='TEMPLATE',operation_code='EDIT',name_ar='Quality Template - Edit',name_en='Quality Template - Edit',display_order=352,is_sensitive=0 WHERE permission_code='QUALITY.TEMPLATE.EDIT';
 INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.VIEW','Quality Inspection - View','QUALITY','INSPECT','VIEW','Quality Inspection - View','Quality Inspection - View','View quality inspections and the pending-inspection worklist (Phase B 056)',353,0);
 UPDATE permissions SET group_code='QUALITY',feature_code='INSPECT',operation_code='VIEW',name_ar='Quality Inspection - View',name_en='Quality Inspection - View',display_order=353,is_sensitive=0 WHERE permission_code='QUALITY.INSPECT.VIEW';
@@ -326,7 +326,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('QUALITY.PARAM.VIEW','QUALITY.TEMPLATE.VIEW','QUALITY.INSPECT.VIEW','QUALITY.ALERT.VIEW');
--- @shoutech-migration 058_manufacturing_bom_planning.sql 08F304D5D4229C7B32143E51126182AEABC304E9519A81A855D012A3A54F0FC8 D9C7541351D944F6B5A478456EB01303CA0D6AAC7142A03B6ABE8FB2D9B972C8 D9C7541351D944F6B5A478456EB01303CA0D6AAC7142A03B6ABE8FB2D9B972C8 D9C7541351D944F6B5A478456EB01303CA0D6AAC7142A03B6ABE8FB2D9B972C8
+-- @shoutech-migration 058_manufacturing_bom_planning.sql 96D1A08F8929D5670C652D7618314DA4C6D78881F19F1207B85243E44C83FA91 3A5D0547485FC5C14AD469AE8ABB83A92AD7B5AD9CF0ED69CC27E10858904AF5 3A5D0547485FC5C14AD469AE8ABB83A92AD7B5AD9CF0ED69CC27E10858904AF5 3A5D0547485FC5C14AD469AE8ABB83A92AD7B5AD9CF0ED69CC27E10858904AF5
 -- ============================================================================
 -- 058 - Manufacturing build-out: BOM master, staged workflow, WIP/variance
 --       GL support and MRP-lite planning (SQLite)
@@ -382,8 +382,8 @@ WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.
 CREATE TABLE IF NOT EXISTS mfg_boms (
     id TEXT PRIMARY KEY,
     company_id TEXT NOT NULL,
-    material_code TEXT NOT NULL,
-    material_name TEXT,
+    item_code TEXT NOT NULL,
+    item_name TEXT,
     version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
     is_active INTEGER NOT NULL DEFAULT 1,
     is_default INTEGER NOT NULL DEFAULT 0,
@@ -396,10 +396,10 @@ CREATE TABLE IF NOT EXISTS mfg_boms (
     updated_by TEXT,
     updated_at TEXT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_mfg_boms_company_material_version
-    ON mfg_boms(company_id, material_code, version) WHERE is_deleted = 0;
-CREATE INDEX IF NOT EXISTS ix_mfg_boms_company_material
-    ON mfg_boms(company_id, material_code, is_active, is_default) WHERE is_deleted = 0;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_mfg_boms_company_item_version
+    ON mfg_boms(company_id, item_code, version) WHERE is_deleted = 0;
+CREATE INDEX IF NOT EXISTS ix_mfg_boms_company_item
+    ON mfg_boms(company_id, item_code, is_active, is_default) WHERE is_deleted = 0;
 
 CREATE TABLE IF NOT EXISTS mfg_bom_lines (
     id TEXT PRIMARY KEY,
@@ -548,8 +548,8 @@ CREATE TABLE IF NOT EXISTS mfg_planned_orders (
     id TEXT PRIMARY KEY,
     run_id TEXT NOT NULL REFERENCES mfg_planning_runs(id),
     company_id TEXT NOT NULL,
-    material_code TEXT NOT NULL,
-    material_name TEXT,
+    item_code TEXT NOT NULL,
+    item_name TEXT,
     qty REAL NOT NULL CHECK (qty > 0),
     unit_code TEXT NOT NULL DEFAULT 'PCS',
     bom_id TEXT,
@@ -568,8 +568,8 @@ CREATE TABLE IF NOT EXISTS mfg_purchase_suggestions (
     id TEXT PRIMARY KEY,
     run_id TEXT NOT NULL REFERENCES mfg_planning_runs(id),
     company_id TEXT NOT NULL,
-    material_code TEXT NOT NULL,
-    material_name TEXT,
+    item_code TEXT NOT NULL,
+    item_name TEXT,
     qty REAL NOT NULL CHECK (qty > 0),
     unit_code TEXT,
     source TEXT,
@@ -716,10 +716,10 @@ DROP TABLE mfg_production_events;
 ALTER TABLE mfg_production_events_new RENAME TO mfg_production_events;
 CREATE INDEX IF NOT EXISTS ix_mfg_production_events_order
     ON mfg_production_events(company_id, order_id, seq);
--- @shoutech-migration 151_mfg_material_return.sql 4809E8515D3A626CA9D1157468FCE7B0004C502C6D4D43CA6A543D30CEF93F8A BA6F921020247CF0ADE094B05D5351BBB7F86406FADD0C10C377BDBDFF5C1D34 BA6F921020247CF0ADE094B05D5351BBB7F86406FADD0C10C377BDBDFF5C1D34 BA6F921020247CF0ADE094B05D5351BBB7F86406FADD0C10C377BDBDFF5C1D34
--- 151 - Manufacturing material return (stage 6, SQLite): widen the
+-- @shoutech-migration 151_mfg_item_return.sql C24FD21913F89DC5CE98C0A422A15CD038FD31A7875E7E29D1D05CD51B408B71 FD9F27FF2EEADD8339133A8BF26AE0EBCEAD52BB493687D7AB72E8273E5C55EC FD9F27FF2EEADD8339133A8BF26AE0EBCEAD52BB493687D7AB72E8273E5C55EC FD9F27FF2EEADD8339133A8BF26AE0EBCEAD52BB493687D7AB72E8273E5C55EC
+-- 151 - Manufacturing item return (stage 6, SQLite): widen the
 -- production-event type CHECK for 'Return' events (de-issue of
--- issued-but-unused raw material back to stock). SQLite cannot alter
+-- issued-but-unused raw item back to stock). SQLite cannot alter
 -- a CHECK in place, so the table is rebuilt exactly as migration 147
 -- did for 'Operation'; existing rows are copied unchanged.
 CREATE TABLE mfg_production_events_new (

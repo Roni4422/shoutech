@@ -25,7 +25,7 @@ Update the status only with source and test evidence. Do not infer completion fr
 | Purchasing | Requisitions, supplier quotes, orders, receipts, bills and returns | Inventory, AP, tax, GL, approvals | Ordered/received/billed matching, partial receipts, landed costs and returns |
 | Inventory and warehouses | Item master, units, barcodes, locations, transfers, counts and valuation | Sales, buying, POS, manufacturing, GL | Quantity/value reconciliation, deterministic costing, reservation and traceability |
 | POS | Checkout, tenders, shifts, cash drawer, returns and offline recovery | Sales, inventory, AR, tax, GL, payment providers | Idempotent sale/refund, session close, tender and stock/GL reconciliation |
-| Manufacturing | BOM, routing, planning, work orders, WIP and costing | Inventory, purchasing, quality, maintenance, GL | Material/output/WIP/cost/variance reconciliation |
+| Manufacturing | BOM, routing, planning, work orders, WIP and costing | Inventory, purchasing, quality, maintenance, GL | Item/output/WIP/cost/variance reconciliation |
 | CRM | Leads, opportunities, activities, customer interactions and pipeline | Sales, support, projects, communications | Conversion without duplicate data; company-scoped activity history |
 | Projects and service | Tasks, time, expenses, service cases, billing and SLA | CRM, HR, inventory, AR, GL | Project profitability and service SLA drill-through |
 | Fixed assets | Acquisition, depreciation, transfer, disposal and impairment | AP, GL, maintenance, tax | Asset register and depreciation schedules reconcile to GL |

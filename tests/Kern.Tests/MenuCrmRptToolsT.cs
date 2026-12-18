@@ -65,15 +65,15 @@ public sealed class MenuCrmRptToolsT
         Assert.Contains("_close.Click += (_, _) => Close();", rptBase);
         Assert.Contains("toolbar.Children.Add(_close);", rptBase);
         Assert.Contains("_close.Content = T(\"Common.Close\");", rptBase);
-        // Enter in a filter searches; material Enter opens the picker
-        // and the chosen material's row is selected/highlighted.
+        // Enter in a filter searches; item Enter opens the picker
+        // and the chosen item's row is selected/highlighted.
         // Single central filter-Enter wiring (deduplicated merge
-        // 2026-12-16): AttachFilterEnter opens the material picker
+        // 2026-12-16): AttachFilterEnter opens the item picker
         // for typed text, refreshes, and SelectFirstRow highlights
-        // the picked material's row via _highlightValue.
-        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Material)", rptBase);
+        // the picked item's row via _highlightValue.
+        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Item)", rptBase);
         Assert.Contains("PickAndShow()", rptBase);
-        Assert.Contains("_highlightValue = material.Code;", rptBase);
+        Assert.Contains("_highlightValue = item.Code;", rptBase);
         Assert.Contains("RefreshAndSelectFirstAsync()", rptBase);
         Assert.Contains("_grid.SelectedItem = match;", rptBase);
         Assert.Contains("_grid.ScrollIntoView(match);", rptBase);

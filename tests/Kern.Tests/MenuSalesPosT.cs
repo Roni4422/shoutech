@@ -60,7 +60,7 @@ public sealed class MenuSalesPosT
     [InlineData("RmaWin.cs", "AttachEnterAction(_sourceDocNo, LoadSource)")]
     [InlineData("WarrantyWin.cs", "FindWarrantyRow")]
     [InlineData("BarWin.cs", "\"Common.Close\"")]
-    [InlineData("BarWin.cs", "AttachEnterAction(_txtItemCode, PickMaterial)")]
+    [InlineData("BarWin.cs", "AttachEnterAction(_txtItemCode, PickItem)")]
     // POS tab
     [InlineData("PosWin.cs", "_closeButton")]
     [InlineData("PosWin.cs", "SelectGridRow(_grid, existing)")]
@@ -71,7 +71,7 @@ public sealed class MenuSalesPosT
     [InlineData("PosSyncWin.cs", "SelectFirstGridRow(_grid)")]
     [InlineData("DefMgW.cs", "AttachEnterAction(keyBox")]
     [InlineData("PosWin.cs", "Grid.SetColumn(_closeButton, 4)")]
-    [InlineData("WhsWin.xaml.cs", "materialFilter.PreviewKeyDown")]
+    [InlineData("WhsWin.xaml.cs", "itemFilter.PreviewKeyDown")]
     // Sales representative tab
     [InlineData("RepCard.cs", "\"Common.Close\"")]
     [InlineData("RepCard.cs", "AttachEnterAction(_txtCode")]
@@ -91,7 +91,7 @@ public sealed class MenuSalesPosT
     }
 
     [Fact]
-    public void MaterialDirectoryHasBottomBarAndEnterSearch()
+    public void ItemDirectoryHasBottomBarAndEnterSearch()
     {
         var xaml = View("MtDrW.xaml");
         Assert.Contains("BtnClose", xaml);
@@ -108,7 +108,7 @@ public sealed class MenuSalesPosT
         // StyleButton stores the key in Tag; passing T(key) froze the
         // buttons in the first-open language.
         Assert.DoesNotContain("StyleButton(_btnPick, T(", bar);
-        Assert.Contains("StyleButton(_btnPick, \"Invoice.FindMaterial\")", bar);
+        Assert.Contains("StyleButton(_btnPick, \"Invoice.FindItem\")", bar);
     }
 
     [Fact]

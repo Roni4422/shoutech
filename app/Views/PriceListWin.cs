@@ -10,13 +10,13 @@ using ShouTech.App.Services;
 namespace ShouTech.App.Views.Reports;
 
 // ---- merged from cod/app/src/Views/Reports/MfgCostsWin.cs ----
-/// <summary>Manufactured material costs per production order: actual vs standard cost and variance (mfg_orders, migration 034).</summary>
+/// <summary>Manufactured item costs per production order: actual vs standard cost and variance (mfg_orders, migration 034).</summary>
 public sealed class MfgCostsWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Manufacturing.ManufacturedMaterialCosts",
-        TitleTextKey = "Reports.ManufacturedMaterialCosts",
+        ReportKey = "Manufacturing.ManufacturedItemCosts",
+        TitleTextKey = "Reports.ManufacturedItemCosts",
         Columns = new RptCol[]
         {
             new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 120 },
@@ -63,7 +63,7 @@ public sealed class MfgFeasibilityWin : RptBase
         {
             new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 120 },
             new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 140 },
-            new() { Key = "LineItemCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 140 },
+            new() { Key = "LineItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 140 },
             new() { Key = "Required", HeaderTextKey = "Reports.Col.Required", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
             new() { Key = "OnHand", HeaderTextKey = "Reports.Col.OnHand", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
             new() { Key = "Shortage", HeaderTextKey = "Reports.Col.Shortage", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
@@ -131,16 +131,16 @@ public sealed class MfgVarianceWin : RptBase, IWindowMode
     {
         ReportKey = _mode switch
         {
-            "Raw" => "Manufacturing.RawMaterialCostVariance",
+            "Raw" => "Manufacturing.RawItemCostVariance",
             "Overhead" => "Manufacturing.AdditionalCostVariance",
-            "Finished" => "Manufacturing.ManufacturedMaterialCostVariance",
+            "Finished" => "Manufacturing.ManufacturedItemCostVariance",
             _ => "Manufacturing.ManufacturingCostVariance"
         },
         TitleTextKey = _mode switch
         {
-            "Raw" => "Reports.RawMaterialCostVariance",
+            "Raw" => "Reports.RawItemCostVariance",
             "Overhead" => "Reports.AdditionalCostVariance",
-            "Finished" => "Reports.ManufacturedMaterialCostVariance",
+            "Finished" => "Reports.ManufacturedItemCostVariance",
             _ => "Reports.ManufacturingCostVariance"
         },
         Columns = new RptCol[]
@@ -372,13 +372,13 @@ public sealed class PosZReportWin : RptBase
 
 /// <summary>
 /// Phase 7B - "Price list" (Inventory > Movements).
-/// Lists every material with its full price ladder (retail, wholesale,
+/// Lists every item with its full price ladder (retail, wholesale,
 /// special, minimum) and price currency, so the sales price catalogue
-/// can be reviewed and printed per group or material.
+/// can be reviewed and printed per group or item.
 /// </summary>
 public sealed class PriceListWin : RptBase
 {
-    // Summing unit prices across materials is meaningless.
+    // Summing unit prices across items is meaningless.
     protected override bool AllowComputedTotals => false;
     protected override RptDef BuildDefinition() => new()
     {
@@ -401,24 +401,24 @@ public sealed class PriceListWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
         }
     };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var search = (filters.GetString("Material") ?? string.Empty).Trim();
+        var search = (filters.GetString("Item") ?? string.Empty).Trim();
 
-        IEnumerable<MatRepo.MatRec> materials = await Task.Run(() => MatRepo.LoadAll(), ct);
+        IEnumerable<MatRepo.MatRec> items = await Task.Run(() => MatRepo.LoadAll(), ct);
 
         if (search.Length > 0)
         {
-            materials = materials.Where(m => LookupSearch.MatchScore(
+            items = items.Where(m => LookupSearch.MatchScore(
                 $"{m.Code} {m.Name} {m.ShortName} {m.SearchName} {m.AltCode} {m.Gtin} {m.Unit1Barcode}",
                 search, m.Code) > 0);
         }
 
-        var rows = materials
+        var rows = items
             .OrderBy(m => m.Code)
             .Select(m => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
             {
@@ -456,7 +456,7 @@ public sealed class PriceListWin : RptBase
 // ---- merged from cod/app/src/Views/Reports/QcSummaryWin.cs ----
 /// <summary>
 /// Quality inspection summary (Phase B 056, design section 5's
-/// reports): completed inspections per material — or per supplier,
+/// reports): completed inspections per item — or per supplier,
 /// the supplier reject-rate report — with accepted / rejected
 /// quantities and the reject rate. Data comes from
 /// QualityRepository.GetSummaryAsync (the same rows QcInspectWin
@@ -485,10 +485,10 @@ public sealed class QcSummaryWin : RptBase
                 Key = "GroupBy", LabelTextKey = "Quality.GroupBy", Kind = RptFltKind.Choice,
                 Choices = new[]
                 {
-                    new KeyValuePair<string, string>("Material", "Quality.GroupByMaterial"),
+                    new KeyValuePair<string, string>("Item", "Quality.GroupByItem"),
                     new KeyValuePair<string, string>("Supplier", "Quality.GroupBySupplier")
                 },
-                DefaultValue = "Material"
+                DefaultValue = "Item"
             }
         }
     };

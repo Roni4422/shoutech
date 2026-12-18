@@ -1,7 +1,7 @@
 # ShouTech ERP — local development database.
 #
 # Supported providers are SQLite (no service needed) and PostgreSQL only;
-# SQL Server is legacy/archive material and is not a runtime provider.
+# SQL Server is legacy/archive item and is not a runtime provider.
 # This service mirrors the PostgreSQL 16 instance used by CI
 # (.github/workflows/db-migrations-smoke.yml).
 #

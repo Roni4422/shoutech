@@ -22,7 +22,7 @@ console project (with disclosed shims: DPAPI `ProtectedData` pass-through —
 Windows-only — and a settable `DatabaseRuntime` mirroring the production
 SQLite semantics incl. `Foreign Keys=True`). It seeded a migrated company
 database (fiscal year/period, COA, ledger accounts with Arabic names and
-decimals, materials, sales documents, a **posted** journal entry created
+decimals, items, sales documents, a **posted** journal entry created
 the draft→lines→post way, projects, allocations, assets, stock, outbound
 messages with Arabic body text), exported with `SteiSvc.ExportAsync`,
 imported into a fresh migrated database with `SteiSvc.ImportAsync`, and
@@ -42,7 +42,7 @@ IMPORT-A-ERR: fiscal_periods: FOREIGN KEY constraint failed
 IMPORT-A-ERR: journal_entries: 'Journal entries must be inserted as drafts
               and posted after lines are added'
 IMPORT-A-ERR: journal_entry_lines: FOREIGN KEY constraint failed (x2)
-IMPORT-A-ERR: material_group_items: FOREIGN KEY constraint failed
+IMPORT-A-ERR: item_group_items: FOREIGN KEY constraint failed
 IMPORT-A-ERR: products: FOREIGN KEY constraint failed
 IMPORT-A-ERR: project_tasks: FOREIGN KEY constraint failed
 IMPORT-A-ERR: sales_document_lines: FOREIGN KEY constraint failed
@@ -57,8 +57,8 @@ DIFF-A: every seeded table missing in the target (total rollback)
    the app); applied to restore it makes every real company's package
    unimportable.
 2. **Alphabetical insertion order** (the payload's table order) violates
-   foreign keys: `fiscal_periods`→`fiscal_years`, `material_group_items`→
-   `material_groups`/`materials`, `products`→`units_of_measure`, and the
+   foreign keys: `fiscal_periods`→`fiscal_years`, `item_group_items`→
+   `item_groups`/`items`, `products`→`units_of_measure`, and the
    underscore sort puts `sales_document_lines`/`project_tasks` before
    their parents. Any single failure rolled back the **entire** import.
 3. **Export company-filter fallback**: when the company filter matched

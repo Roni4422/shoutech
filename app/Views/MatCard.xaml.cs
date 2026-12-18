@@ -110,7 +110,7 @@ public sealed class MatUnitRow : INotifyPropertyChanged
 
     // Migration 188 price kinds (invoice dropdown): real per-unit
     // fields, persisted in units_json; unit 1 also mirrors to the
-    // materials.price_* columns. Empty/zero = not set, the resolver
+    // items.price_* columns. Empty/zero = not set, the resolver
     // falls back (cost->avg/standard, work->standard,
     // supplier->supplier list/last purchase, approved->valid list).
     // Negatives clamp to empty: the columns CHECK >= 0.
@@ -284,7 +284,7 @@ public sealed class MatClassOption
 }
 
 // ====================================================================
-//  MatCard - Material Card window
+//  MatCard - Item Card window
 // ====================================================================
 public partial class MatCard : BaseWin, IInfoContextProvider
 {
@@ -303,7 +303,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private bool _isNew;
     private bool _isEditing;
     // >0 while code (not the user) sets the class combo: binding a
-    // saved material or presetting a new one's class must never fire
+    // saved item or presetting a new one's class must never fire
     // the renumber-per-class question.
     private int _classPromptSuppress;
     private long _currentId;
@@ -311,9 +311,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private string? _editSnapshot;
 
     // Global Information Window provider (INFO_WINDOW_STUDY): the
-    // card's loaded material.
+    // card's loaded item.
     public InfoRef? CurrentInfoRef
-        => _currentId != 0 ? new InfoRef(InfoKind.Material, Id: _currentId) : null;
+        => _currentId != 0 ? new InfoRef(InfoKind.Item, Id: _currentId) : null;
 
     public InfoContext? CurrentInfoContext => null;
 
@@ -422,7 +422,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         VisuId.ApplyWindow(this);
         AttachSerialSearch(
             TxtItemNo,
-            typed => Task.FromResult(FetchTypedMaterialNumber(typed)),
+            typed => Task.FromResult(FetchTypedItemNumber(typed)),
             CurrentSerialNumber);
         ApplyDirection();
 
@@ -476,10 +476,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.MatCard");
             MessageBox.Show(
-                "Failed to load material data:\n" +
+                "Failed to load item data:\n" +
                 ex.GetType().Name + ": " + ex.Message +
                 (ex.InnerException != null ? "\n" + ex.InnerException.Message : ""),
-                "Material Card",
+                "Item Card",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
 
@@ -499,50 +499,50 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     /// <summary>
-    /// Opens the card at a specific material (used by MatDirWin's
+    /// Opens the card at a specific item (used by MatDirWin's
     /// Open/double-click — previously the selection was discarded and the
-    /// card always showed the first material in the cache).
+    /// card always showed the first item in the cache).
     /// </summary>
-    public void OpenMaterial(long materialId)
+    public void OpenItem(long itemId)
     {
-        var idx = _cache.FindIndex(x => x.Id == materialId);
+        var idx = _cache.FindIndex(x => x.Id == itemId);
         if (idx < 0)
         {
             ReloadCache();
-            idx = _cache.FindIndex(x => x.Id == materialId);
+            idx = _cache.FindIndex(x => x.Id == itemId);
         }
         if (idx >= 0)
             NavigateToIndex(idx);
     }
 
-    /// <summary>Directory edit-material: open the card already in
+    /// <summary>Directory edit-item: open the card already in
     /// edit mode (owner 2026-12-18: edit only through MatCard).</summary>
-    public void OpenMaterialForEdit(long materialId)
+    public void OpenItemForEdit(long itemId)
     {
-        OpenMaterial(materialId);
-        if (_currentId == materialId && _currentId != 0)
+        OpenItem(itemId);
+        if (_currentId == itemId && _currentId != 0)
             SetEditMode(true);
     }
 
-    /// <summary>Directory delete-material: open the card with its
+    /// <summary>Directory delete-item: open the card with its
     /// Delete button focused - deletion itself happens only here,
     /// never in the directory (owner 2026-12-18).</summary>
-    public void OpenMaterialForDelete(long materialId)
+    public void OpenItemForDelete(long itemId)
     {
-        OpenMaterial(materialId);
-        if (_currentId == materialId && _currentId != 0)
+        OpenItem(itemId);
+        if (_currentId == itemId && _currentId != 0)
             Dispatcher.BeginInvoke(new Action(() => BtnDelete.Focus()),
                 System.Windows.Threading.DispatcherPriority.Background);
     }
 
     /// <summary>Directory duplicate: a new unsaved card carrying this
-    /// material's data (units, prices, class, items group) with a
+    /// item's data (units, prices, class, items group) with a
     /// fresh class number and blank barcodes/GTIN, ready to rename
     /// and save. Stock quantity never copies.</summary>
-    public void OpenAsCopy(long materialId)
+    public void OpenAsCopy(long itemId)
     {
-        OpenMaterial(materialId);
-        if (_currentId != materialId || _loaded is null)
+        OpenItem(itemId);
+        if (_currentId != itemId || _loaded is null)
             return;
         var copy = CloneSparse(_loaded);
         copy.Id = 0;
@@ -578,7 +578,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtName.SelectAll();
     }
 
-    /// <summary>New material started from the directory under a
+    /// <summary>New item started from the directory under a
     /// parent CLASS: preset that class (never the items group - the
     /// two entities are separate, owner 2026-12-17) and preview the
     /// next number under it, so no renumber question is needed.</summary>
@@ -588,10 +588,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             return;
 
         SetClass(classCode.Trim());
-        RefreshNewMaterialCodePreview();
+        RefreshNewItemCodePreview();
     }
 
-    private void RefreshNewMaterialCodePreview()
+    private void RefreshNewItemCodePreview()
     {
         if (!_isNew || !_isEditing)
             return;
@@ -608,10 +608,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.RefreshNewMaterialCodePreview");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.RefreshNewItemCodePreview");
             TxtCode.Clear();
             MessageBox.Show(this,
-                L("MatCard.ErrNumberGeneration", "A new material number could not be generated. Check the company database and numbering configuration, then try again."),
+                L("MatCard.ErrNumberGeneration", "A new item number could not be generated. Check the company database and numbering configuration, then try again."),
                 Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -647,7 +647,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         // Window title (already localized through LocProps, kept here for
         // title bar refresh on live language switch).
-        Title = L("Inventory.MaterialCard", "Material Card");
+        Title = L("Inventory.ItemCard", "Item Card");
 
         // Localization pass over the visual tree (loc:LocProps.Key / ToolTipKey).
         try { UiLoczr.ApplyToWindow(this); } catch (Exception exL372) {
@@ -670,7 +670,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private void RefreshLocalizedTexts()
     {
-        Title = L("Inventory.MaterialCard", "Material Card");
+        Title = L("Inventory.ItemCard", "Item Card");
 
         if (DgUnits != null && DgUnits.Columns.Count >= 16)
         {
@@ -790,7 +790,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // ----------------------------------------------------------------
     //  Units grid autocomplete (owner directive 2026-11-17): the unit
     //  cell is a contextual-search text cell fed from the saved units
-    //  (units master + names already saved on materials). Typing filters
+    //  (units master + names already saved on items). Typing filters
     //  by CONTAINS and opens the suggestion list.
     //
     //  Enter semantics (owner, refined 2026-11-17): the list opening is
@@ -948,14 +948,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
 		// Owner semantics (2026-11-17): the Class combo lists the
 		// classes managed through the Class Card window (ClsWin). The
-		// trace showed ClsWin's cards live in material_groups — the
-		// material_classes table behind the old source is orphaned (its
+		// trace showed ClsWin's cards live in item_groups — the
+		// item_classes table behind the old source is orphaned (its
 		// repository has no callers and no window populates it), so the combo
 		// now reads the SAME MatRepo.LoadClasses() source ClsWin manages,
 		// presented in ClsWin's tree order (parents before their children).
-		// The selection still persists to materials.class_code, and the
+		// The selection still persists to items.class_code, and the
 		// stored-value fallback below keeps a legacy value (e.g. an old
-		// material_classes id) displayed instead of silently cleared.
+		// item_classes id) displayed instead of silently cleared.
 		List<MatRepo.MatGroupRec> cards = new();
 		try
 		{
@@ -1054,7 +1054,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     // ----------------------------------------------------------------
-    //  Color palette - user-selectable, persisted in materials.color
+    //  Color palette - user-selectable, persisted in items.color
     // ----------------------------------------------------------------
     private static readonly string[] ColorKeys =
     {
@@ -1165,7 +1165,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     // itemsGroup (مجموعات المواد) is distinct from class (الصنف): this
     // field searches items groups live by any part of the name or code.
-    // Inactive groups are not offered, except the material's existing
+    // Inactive groups are not offered, except the item's existing
     // assignment, which stays visible and preserved until changed.
     private void InitGroupSearch()
     {
@@ -1216,7 +1216,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var options = _groupOptions.Where(item => _activeGroupCodes.Contains(item.Key)).ToList();
             var dialog = new Window
             {
-                Title = L("MatCard.SelectMaterialGroup", "Select items group"),
+                Title = L("MatCard.SelectItemGroup", "Select items group"),
                 Owner = this,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Width = 460,
@@ -1326,7 +1326,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 SetSelectedGroup(choice.Key);
 
             if (_isNew && _isEditing)
-                RefreshNewMaterialCodePreview();
+                RefreshNewItemCodePreview();
         }
         catch (Exception ex)
         {
@@ -1398,7 +1398,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             _units.Add(new MatUnitRow { LineNo = _units.Count + 1 });
         // Units are UNLIMITED (owner 2026-12-18): always keep a
         // blank row after the last filled one, however many units
-        // the material already has (20, 200, more).
+        // the item already has (20, 200, more).
         while (_units.Count > 0 && _units[^1].HasContent)
             _units.Add(new MatUnitRow { LineNo = _units.Count + 1 });
     }
@@ -1455,7 +1455,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.LoadCurrent");
             MessageBox.Show(this,
-                "Unable to load material:\n" + ex.Message,
+                "Unable to load item:\n" + ex.Message,
                 Title, MessageBoxButton.OK, MessageBoxImage.Error);
             ClearForm();
             SetEditMode(false);
@@ -1468,7 +1468,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             return _cache[_index].Id.ToString(CultureInfo.InvariantCulture);
         try
         {
-            return MatRepo.GetNextMaterialIdPreview()
+            return MatRepo.GetNextItemIdPreview()
                 .ToString(CultureInfo.InvariantCulture);
         }
         catch (Exception ex)
@@ -1486,7 +1486,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             // Opening/New shows last saved serial + 1. The preview is
             // search/display only; Collect always uses _currentId, so
-            // typing here can never modify a stored material number.
+            // typing here can never modify a stored item number.
             TxtItemNo.Text = CurrentSerialNumber();
         }
         catch (Exception exL769)
@@ -1498,15 +1498,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     /// <summary>
-    /// Typing another serial/auto number fetches the material carrying
+    /// Typing another serial/auto number fetches the item carrying
     /// that number. Enter and leaving the field both fetch it through
-    /// the central serial-search contract; an exact material code is
+    /// the central serial-search contract; an exact item code is
     /// accepted when no serial number matches. A number with no
     /// matching record leaves the current record in place, restores
     /// its number (or last + 1 on a new card), and surfaces a
     /// catalog-coded warning (no silent failure).
     /// </summary>
-    private bool FetchTypedMaterialNumber(string typed)
+    private bool FetchTypedItemNumber(string typed)
     {
         try
         {
@@ -1524,8 +1524,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             if (idx < 0)
             {
                 AppHost.Errors.Report(ErrorCodes.NavigationFailed,
-                    new InvalidOperationException($"No material record carries number {text}."),
-                    "MatCard.FetchTypedMaterialNumber");
+                    new InvalidOperationException($"No item record carries number {text}."),
+                    "MatCard.FetchTypedItemNumber");
                 ShowWarn("MatCard.RecordNumberNotFound");
                 return false;
             }
@@ -1534,7 +1534,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
         catch (Exception exNav)
         {
-            AppHost.Errors.Report(ErrorCodes.NavigationFailed, exNav, "MatCard.FetchTypedMaterialNumber");
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, exNav, "MatCard.FetchTypedItemNumber");
             return false;
         }
     }
@@ -1865,14 +1865,14 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     // ----------------------------------------------------------------
-    //  Service-material consistency (owner rule, 2026-11-17): the item
+    //  Service-item consistency (owner rule, 2026-11-17): the item
     //  type, the Service flag and the Stocked flag are three views of
-    //  one fact — a service material is NON-STOCK. Each control's own
+    //  one fact — a service item is NON-STOCK. Each control's own
     //  gesture wins and brings the other two into agreement, so the
     //  card can never present (or save) a "service but stock-tracked"
-    //  material. Collect applies the same normalization to the record
+    //  item. Collect applies the same normalization to the record
     //  itself, and the posting layer refuses stock effects for service
-    //  materials regardless of which view a legacy row carries.
+    //  items regardless of which view a legacy row carries.
     // ----------------------------------------------------------------
     private bool _syncingServiceState;
 
@@ -1920,7 +1920,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         _syncingServiceState = true;
         try
         {
-            // Explicitly marking the material as stocked ends service state.
+            // Explicitly marking the item as stocked ends service state.
             ChkIsService.IsChecked = false;
             if (string.Equals(GetComboKey(CmbItemType), "Service", StringComparison.OrdinalIgnoreCase))
                 SetCombo(CmbItemType, "Stock");
@@ -1932,7 +1932,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     /// Brings the three service controls into agreement for a record being
     /// displayed: a legacy row whose type says Service but whose flags
     /// disagree (or vice versa) is shown — and will re-save — as a service
-    /// material: type Service, Service on, Stocked off.
+    /// item: type Service, Service on, Stocked off.
     /// </summary>
     private void NormalizeServiceControls()
     {
@@ -1980,8 +1980,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.IsProduced = ChkIsProduced.IsChecked == true;
         m.IsService = ChkIsService.IsChecked == true;
 
-        // Service-material rule (owner, 2026-11-17): any service indication
-        // normalizes all three stored views — a service material is
+        // Service-item rule (owner, 2026-11-17): any service indication
+        // normalizes all three stored views — a service item is
         // non-stock and must never reach the posting layer as tracked.
         if (string.Equals(m.ItemType, "Service", StringComparison.OrdinalIgnoreCase) || m.IsService)
         {
@@ -2070,7 +2070,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.UnitsJson = JsonSerializer.Serialize(active);
 
         // The section's Cost field (TxtCost, already collected above) is
-        // authoritative for materials.cost. Unit 1's purchase price keeps
+        // authoritative for items.cost. Unit 1's purchase price keeps
         // its own store (units_json) — it previously overwrote the Cost
         // field's value on every save, so the field never round-tripped
         // whenever the grid's purchase cell was filled.
@@ -2159,7 +2159,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             LabelText = src.LabelText, UnitsJson = src.UnitsJson,
             // QtyOnHand is stock-maintained and read-only in this window, but
             // MatRepo.Save binds it — omitting it here made every card save
-            // overwrite materials.qty_on_hand with 0 (data loss).
+            // overwrite items.qty_on_hand with 0 (data loss).
             QtyOnHand = src.QtyOnHand,
             PricesJson = src.PricesJson, AttributesJson = src.AttributesJson,
             ExtraBarcodes = src.ExtraBarcodes?.ToList() ?? new(),
@@ -2373,7 +2373,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             SetEditMode(false);
             UpdateNav();
             MessageBox.Show(this,
-                L("MatCard.ErrNumberGeneration", "A new material number could not be generated. Check the company database and numbering configuration, then try again."),
+                L("MatCard.ErrNumberGeneration", "A new item number could not be generated. Check the company database and numbering configuration, then try again."),
                 Title, MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
@@ -2386,13 +2386,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtName.Focus();
     }
 
-    // Owner 2026-12-18: adding a material to a parent class when its
+    // Owner 2026-12-18: adding a item to a parent class when its
     // number is random relative to that class asks, in a small
-    // OK/Cancel dialog, whether to renumber the material according
+    // OK/Cancel dialog, whether to renumber the item according
     // to the parent class. OK renumbers to the next number under
     // the parent class; Cancel keeps the current number (the class
     // assignment itself stands either way). Applies to a new card
-    // and to editing a saved material alike; programmatic class
+    // and to editing a saved item alike; programmatic class
     // sets never ask.
     private void Class_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -2430,7 +2430,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             {
                 if (explainWhenNotNeeded)
                     MessageBox.Show(this,
-                        L("MatCard.RenumberNotNeeded", "The material number already follows its parent class."),
+                        L("MatCard.RenumberNotNeeded", "The item number already follows its parent class."),
                         Title, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
@@ -2448,13 +2448,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var next = MatRepo.PreviewRenumberForClass(
                 classCode, _isNew ? null : _currentId);
             var question = L("MatCard.RenumberPerClassPrompt",
-                    "Do you want to renumber the material according to the parent class?")
+                    "Do you want to renumber the item according to the parent class?")
                 + "\n" + current + " \u2192 " + next;
             if (!DlgSvc.ConfirmOkCancel(this, question, Title))
                 return; // Cancel keeps the current number.
             TxtCode.Text = ToWesternDigits(next);
             // The approved renumber is editable in this session even
-            // for a saved material (its code is otherwise read-only);
+            // for a saved item (its code is otherwise read-only);
             // Save persists it with the class assignment.
             TxtCode.IsReadOnly = false;
         }
@@ -2463,7 +2463,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
                 "MatCard.xaml.OfferRenumberPerClass");
             MessageBox.Show(this,
-                L("MatCard.ErrNumberGeneration", "A new material number could not be generated. Check the company database and numbering configuration, then try again."),
+                L("MatCard.ErrNumberGeneration", "A new item number could not be generated. Check the company database and numbering configuration, then try again."),
                 Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -2623,15 +2623,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var record = Collect();
             var dialog = new SaveFileDialog
             {
-                Title = "Export Material Card",
+                Title = "Export Item Card",
                 Filter = "Excel Workbook (.xlsx)|*.xlsx",
                 DefaultExt = ".xlsx",
                 AddExtension = true,
-                FileName = string.IsNullOrWhiteSpace(record.Code) ? "Material.xlsx" : record.Code + ".xlsx"
+                FileName = string.IsNullOrWhiteSpace(record.Code) ? "Item.xlsx" : record.Code + ".xlsx"
             };
 
             if (dialog.ShowDialog(this) != true) return;
-            MaterialExcelExchange.Export(dialog.FileName, record);
+            ItemExcelExchange.Export(dialog.FileName, record);
         }
         catch (Exception ex) {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.ExcelExport_Click"); MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error); }
@@ -2643,17 +2643,17 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             var dialog = new OpenFileDialog
             {
-                Title = "Import Material Card",
+                Title = "Import Item Card",
                 Filter = "Excel Workbook (.xlsx)|*.xlsx",
                 Multiselect = false
             };
 
             if (dialog.ShowDialog(this) != true) return;
 
-            var imported = MaterialExcelExchange.Import(dialog.FileName);
+            var imported = ItemExcelExchange.Import(dialog.FileName);
             if (imported == null)
             {
-                MessageBox.Show(this, "The workbook does not contain a valid ShouTech Material Card map.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(this, "The workbook does not contain a valid ShouTech Item Card map.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -2678,8 +2678,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
             MessageBox.Show(this,
                 _isNew
-                    ? "Material imported into the form. Review it and click Save to create the material."
-                    : "Material imported into the form. Review the changes and click Save to update the material.",
+                    ? "Item imported into the form. Review it and click Save to create the item."
+                    : "Item imported into the form. Review the changes and click Save to update the item.",
                 Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) {
@@ -2690,7 +2690,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         if (_currentId == 0) return;
 
-        if (!DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDelete", "Delete or disable this material?"), Title))
+        if (!DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDelete", "Delete or disable this item?"), Title))
             return;
 
         try
@@ -2718,7 +2718,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (_editSnapshot != null
             && string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal))
             return true;
-        return DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDiscard", "Discard the unsaved changes to this material?"), Title, "Common.Discard", "Discard");
+        return DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDiscard", "Discard the unsaved changes to this item?"), Title, "Common.Discard", "Discard");
     }
 
     /// <summary>Numeric barcode + 1 preserving leading-zero width;
@@ -2850,7 +2850,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
 		var picked = SerWin.Pick(
 			owner: this,
-			title: L("Inventory.SearchMaterial", "Search Material"),
+			title: L("Inventory.SearchItem", "Search Item"),
 			items: items,
 			columns: cols,
 			initialQuery: q);
@@ -2871,7 +2871,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // ================================================================
     private void Color_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        // The selected color is persisted with the material record on save
+        // The selected color is persisted with the item record on save
         // (see Collect); no live UI side effects are required here.
     }
 
@@ -3041,17 +3041,17 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 }
 // ====================================================================
-//  MaterialExcelExchange
-//  Real .xlsx round-trip for one material card: a minimal OpenXML
+//  ItemExcelExchange
+//  Real .xlsx round-trip for one item card: a minimal OpenXML
 //  workbook (zip + worksheet XML, inline strings) holding one
 //  "Field | Value" row per scalar MatRec property. No external
 //  spreadsheet library is needed; Excel/LibreOffice open the file
 //  natively, and Import reads the same map back (inline strings,
 //  shared strings, or plain values).
 // ====================================================================
-internal static class MaterialExcelExchange
+internal static class ItemExcelExchange
 {
-    private const string SheetName = "Material";
+    private const string SheetName = "Item";
 
     public static void Export(string path, MatRepo.MatRec record)
     {
@@ -3062,7 +3062,7 @@ internal static class MaterialExcelExchange
             rows.Append(CultureInfo.InvariantCulture, $"<row r=\"{row}\"><c r=\"A{row}\" t=\"inlineStr\"><is><t>{Escape(field)}</t></is></c><c r=\"B{row}\" t=\"inlineStr\"><is><t>{Escape(value)}</t></is></c></row>");
             row++;
         }
-        AddRow("ShouTechMaterialCard", "1");
+        AddRow("ShouTechItemCard", "1");
         foreach (var prop in typeof(MatRepo.MatRec).GetProperties())
         {
             if (!prop.CanRead || !prop.CanWrite) continue;
@@ -3142,7 +3142,7 @@ internal static class MaterialExcelExchange
                     map[CellText(cells[0])] = CellText(cells[1]);
             }
         }
-        if (!map.ContainsKey("ShouTechMaterialCard"))
+        if (!map.ContainsKey("ShouTechItemCard"))
             return null;
         var record = new MatRepo.MatRec();
         foreach (var prop in typeof(MatRepo.MatRec).GetProperties())

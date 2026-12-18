@@ -285,7 +285,7 @@ namespace Kern.Tests
 
         [Theory]
         [InlineData("Code", new[] { "Code" }, new[] { false })]
-        [InlineData("[MaterialCode]", new[] { "MaterialCode" }, new[] { true })]
+        [InlineData("[ItemCode]", new[] { "ItemCode" }, new[] { true })]
         [InlineData("Values[Name]", new[] { "Values", "Name" }, new[] { false, true })]
         [InlineData("Customer.Name", new[] { "Customer", "Name" }, new[] { false, false })]
         [InlineData("Lines[0].Qty", new[] { "Lines", "0", "Qty" }, new[] { false, true, false })]

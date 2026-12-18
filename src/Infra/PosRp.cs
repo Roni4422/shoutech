@@ -687,22 +687,22 @@ public sealed class PosRepository : IPosRepository
             : $"CASE WHEN ({exactPredicates}) THEN 0 ELSE 1 END, code";
 
         var sql = $"""
-            SELECT material_id, code,
+            SELECT item_id, code,
                    COALESCE(NULLIF(pos_name,''), NULLIF(name,''), code),
                    COALESCE(price_retail, price_list, 0),
                    {priorityUnit},
                    COALESCE(tax_rate, 0), image_path,
                    COALESCE(has_batch, 0), COALESCE(has_serial, 0),
-                   COALESCE((SELECT SUM(sb.available_qty) FROM material_stock_balances sb
-                       WHERE sb.company_id = materials.company_id AND sb.material_id = materials.material_id
+                   COALESCE((SELECT SUM(sb.available_qty) FROM item_stock_balances sb
+                       WHERE sb.company_id = items.company_id AND sb.item_id = items.item_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
                          AND {activeStockBalance}), 0),
-                   COALESCE((SELECT SUM(sb.reserved_qty) FROM material_stock_balances sb
-                       WHERE sb.company_id = materials.company_id AND sb.material_id = materials.material_id
+                   COALESCE((SELECT SUM(sb.reserved_qty) FROM item_stock_balances sb
+                       WHERE sb.company_id = items.company_id AND sb.item_id = items.item_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
                          AND {activeStockBalance}), 0),
                    COALESCE(is_service, 0), group_code
-            FROM materials
+            FROM items
             WHERE company_id = @company AND {deleted}
             """ + (text.Length == 0 ? string.Empty : $" AND ({predicates})") + $"""
             ORDER BY {orderBy}
@@ -721,7 +721,7 @@ public sealed class PosRepository : IPosRepository
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             result.Add(new PosProduct
             {
-                MaterialId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                ItemId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                 Code = ReadString(reader, 1) ?? string.Empty,
                 Name = ReadString(reader, 2) ?? string.Empty,
                 Price = ReadDecimal(reader, 3),
@@ -895,13 +895,13 @@ public sealed class PosRepository : IPosRepository
                 line.LineNo = ++lineNo;
                 await ExecAsync(connection, transaction, """
                     INSERT INTO pos_held_bill_lines
-                        (id, held_id, line_no, material_id, material_code, description, unit,
+                        (id, held_id, line_no, item_id, item_code, description, unit,
                          qty, unit_price, discount_pct, tax_rate, warehouse_id)
                     VALUES (@id, @held, @no, @mid, @mcode, @desc, @unit, @qty, @price, @disc, @tax, @wh)
                     """,
                     ("@id", (object)Guid.NewGuid().ToString("D")), ("@held", FormatGuid(bill.Id)),
-                    ("@no", line.LineNo), ("@mid", (object?)line.MaterialId ?? DBNull.Value),
-                    ("@mcode", (object?)NullIfBlank(line.MaterialCode) ?? DBNull.Value),
+                    ("@no", line.LineNo), ("@mid", (object?)line.ItemId ?? DBNull.Value),
+                    ("@mcode", (object?)NullIfBlank(line.ItemCode) ?? DBNull.Value),
                     ("@desc", line.Description ?? string.Empty), ("@unit", (object?)NullIfBlank(line.Unit) ?? DBNull.Value),
                     ("@qty", line.Qty), ("@price", line.UnitPrice), ("@disc", line.DiscountPct),
                     ("@tax", line.TaxRate), ("@wh", (object?)line.WarehouseId ?? DBNull.Value)).ConfigureAwait(false);
@@ -963,7 +963,7 @@ public sealed class PosRepository : IPosRepository
             };
         }
         await using (var command = CreateCommand(connection, null, """
-            SELECT line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id
+            SELECT line_no, item_id, item_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id
             FROM pos_held_bill_lines WHERE held_id = @held ORDER BY line_no
             """))
         {
@@ -973,8 +973,8 @@ public sealed class PosRepository : IPosRepository
                 bill.Lines.Add(new PosHeldLine
                 {
                     LineNo = Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture),
-                    MaterialId = reader.IsDBNull(1) ? null : Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
-                    MaterialCode = ReadString(reader, 2), Description = ReadString(reader, 3) ?? string.Empty,
+                    ItemId = reader.IsDBNull(1) ? null : Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                    ItemCode = ReadString(reader, 2), Description = ReadString(reader, 3) ?? string.Empty,
                     Unit = ReadString(reader, 4), Qty = ReadDecimal(reader, 5), UnitPrice = ReadDecimal(reader, 6),
                     DiscountPct = ReadDecimal(reader, 7), TaxRate = ReadDecimal(reader, 8),
                     WarehouseId = reader.IsDBNull(9) ? null : Convert.ToInt32(reader.GetValue(9), CultureInfo.InvariantCulture)
@@ -1090,7 +1090,7 @@ public sealed class PosRepository : IPosRepository
                 returned[Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture)] = ReadDecimal(reader, 1);
         }
         await using (var command = CreateCommand(connection, null, """
-            SELECT line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id, tax_calculation_mode, COALESCE(tax_code, '')
+            SELECT line_no, item_id, item_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id, tax_calculation_mode, COALESCE(tax_code, '')
             FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no
             """))
         {
@@ -1341,7 +1341,7 @@ public sealed class PosRepository : IPosRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
             SELECT product_button_width, product_button_height, show_product_images, show_product_stock,
-                   touch_enabled, show_material_groups, show_customer_field, show_rep_field, show_discount_field
+                   touch_enabled, show_item_groups, show_customer_field, show_rep_field, show_discount_field
             FROM pos_terminal_touch WHERE company_id = @company AND terminal_code = @terminal AND {NotDeleted}
             """);
         Add(command, "@company", companyId.Trim());
@@ -1353,7 +1353,7 @@ public sealed class PosRepository : IPosRepository
         touch.ShowProductImages = reader.IsDBNull(2) || ReadBool(reader, 2);
         touch.ShowProductStock = reader.IsDBNull(3) || ReadBool(reader, 3);
         touch.TouchEnabled = reader.IsDBNull(4) || ReadBool(reader, 4);
-        touch.ShowMaterialGroups = !reader.IsDBNull(5) && ReadBool(reader, 5);
+        touch.ShowItemGroups = !reader.IsDBNull(5) && ReadBool(reader, 5);
         touch.ShowCustomerField = reader.IsDBNull(6) || ReadBool(reader, 6);
         touch.ShowRepField = reader.IsDBNull(7) || ReadBool(reader, 7);
         touch.ShowDiscountField = reader.IsDBNull(8) || ReadBool(reader, 8);
@@ -1374,7 +1374,7 @@ public sealed class PosRepository : IPosRepository
             await ExecAsync(connection, null, $"""
                 UPDATE pos_terminal_touch SET product_button_width = @w, product_button_height = @h,
                     show_product_images = @images, show_product_stock = @stock,
-                    touch_enabled = @touchEnabled, show_material_groups = @groups,
+                    touch_enabled = @touchEnabled, show_item_groups = @groups,
                     show_customer_field = @showCustomer, show_rep_field = @showRep,
                     show_discount_field = @showDiscount,
                     updated_by = @user, updated_at = {NowExpr}
@@ -1382,7 +1382,7 @@ public sealed class PosRepository : IPosRepository
                 """,
                 ("@w", touch.ProductButtonWidth), ("@h", touch.ProductButtonHeight),
                 ("@images", Bool(touch.ShowProductImages)), ("@stock", Bool(touch.ShowProductStock)),
-                ("@touchEnabled", Bool(touch.TouchEnabled)), ("@groups", Bool(touch.ShowMaterialGroups)),
+                ("@touchEnabled", Bool(touch.TouchEnabled)), ("@groups", Bool(touch.ShowItemGroups)),
                 ("@showCustomer", Bool(touch.ShowCustomerField)), ("@showRep", Bool(touch.ShowRepField)),
                 ("@showDiscount", Bool(touch.ShowDiscountField)),
                 ("@user", userId), ("@company", companyId.Trim()), ("@terminal", touch.TerminalCode.Trim())).ConfigureAwait(false);
@@ -1390,7 +1390,7 @@ public sealed class PosRepository : IPosRepository
             await ExecAsync(connection, null, $"""
                 INSERT INTO pos_terminal_touch
                     (id, company_id, terminal_code, product_button_width, product_button_height,
-                     show_product_images, show_product_stock, touch_enabled, show_material_groups,
+                     show_product_images, show_product_stock, touch_enabled, show_item_groups,
                      show_customer_field, show_rep_field, show_discount_field,
                      created_by, updated_by, updated_at)
                 VALUES (@id, @company, @terminal, @w, @h, @images, @stock, @touchEnabled, @groups,
@@ -1400,7 +1400,7 @@ public sealed class PosRepository : IPosRepository
                 ("@terminal", touch.TerminalCode.Trim()), ("@w", touch.ProductButtonWidth),
                 ("@h", touch.ProductButtonHeight), ("@images", Bool(touch.ShowProductImages)),
                 ("@stock", Bool(touch.ShowProductStock)),
-                ("@touchEnabled", Bool(touch.TouchEnabled)), ("@groups", Bool(touch.ShowMaterialGroups)),
+                ("@touchEnabled", Bool(touch.TouchEnabled)), ("@groups", Bool(touch.ShowItemGroups)),
                 ("@showCustomer", Bool(touch.ShowCustomerField)), ("@showRep", Bool(touch.ShowRepField)),
                 ("@showDiscount", Bool(touch.ShowDiscountField)),
                 ("@user", userId)).ConfigureAwait(false);

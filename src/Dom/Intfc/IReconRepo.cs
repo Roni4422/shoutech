@@ -103,7 +103,7 @@ public interface IJournalRepository
 /// Persistence contract for the Cheque module (ribbon completion pass).
 /// Implemented provider-neutrally (SQLite + PostgreSQL) in Infrastructure.
 /// Company id here is the company code stored in cheques.company_id (the same
-/// convention as projects / material stock); journal company/account
+/// convention as projects / item stock); journal company/account
 /// resolution to GUIDs is exposed separately for the journal engine.
 /// </summary>
 public interface IChequeRepository

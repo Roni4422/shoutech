@@ -98,7 +98,7 @@ struct key_record
     std::uint16_t version{ 1 };
     char scope[32]{ "local" };
     key_status status{ key_status::active };
-    std::uint8_t key_material[32]{};
+    std::uint8_t key_item[32]{};
     std::uint32_t key_len{ 32 };
 };
 

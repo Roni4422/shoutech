@@ -75,7 +75,7 @@ public abstract class BaseWin : Window
     protected virtual bool ButtonMinimumExempt => false;
 
     /// <summary>Close-only action bar (owner directive 2026-12-18,
-    /// materials directory): the window's bottom bar carries ONLY
+    /// items directory): the window's bottom bar carries ONLY
     /// Close because every operation happens in the card window the
     /// directory opens (right-mouse menu), so the central six-main-
     /// buttons pass must not re-add New/Edit/Delete/Preview/Save or
@@ -119,7 +119,7 @@ public abstract class BaseWin : Window
     internal static string? MainVerbForSegment(string? segment) => segment switch
     {
         "New" or "Add" or "Create" => "New",
-        // EditMaterial / EditCard etc. are the Edit verb
+        // EditItem / EditCard etc. are the Edit verb
         // (owner 2026-12-18: MatCard Edit looked dead because the
         // central pass injected a second, unwired Edit).
         "Edit" or "Open" or "Modify" => "Edit",
@@ -129,7 +129,7 @@ public abstract class BaseWin : Window
         "Preview" or "PrintPreview" => "Preview",
         "Save" or "Post" or "Apply" => "Save",
         // SaveDesign / SaveCard etc. are the Save verb (same
-        // duplicate-injection defect as EditMaterial above).
+        // duplicate-injection defect as EditItem above).
         _ when segment is not null && segment.StartsWith("Save", StringComparison.Ordinal) => "Save",
         // StockCountPost etc. fulfil Save (owner 2026-12-18: the
         // count window grew a duplicate injected Save bar).
@@ -143,7 +143,7 @@ public abstract class BaseWin : Window
     /// <summary>Exempts the window from the 50% work-area first-open
     /// cap. Reserved for wide/tall working surfaces the owner asked
     /// to open large (chart of accounts, 2026-12-16: "COA small";
-    /// materials directory tall, 2026-12-18). The window is still
+    /// items directory tall, 2026-12-18). The window is still
     /// trimmed to the work area and pulled inside it at first open;
     /// free resize/maximize afterwards, saved geometry still wins.</summary>
     protected virtual bool WorkAreaCapExempt => false;
@@ -175,7 +175,7 @@ public abstract class BaseWin : Window
     protected virtual bool OnF6TotalKey() => false;
     /// <summary>Confinement is inherited through the owner chain
     /// (POS layout, 2026-12-17): a modal child opened from the
-    /// standalone till (material card, barcode printing, movement
+    /// standalone till (item card, barcode printing, movement
     /// report, customer card) is still inside the till session, so
     /// its shell-escape chords and Options context item stay
     /// swallowed exactly as on the till itself. Owner is assigned
@@ -292,7 +292,7 @@ public abstract class BaseWin : Window
     /// last published selection, and with no selection anywhere it
     /// opens on its localized empty state. InfoWin and HelpWin are
     /// excluded (InfoWin is the surface itself; HelpWin is modal
-    /// reading material, not a data window).
+    /// reading item, not a data window).
     /// </summary>
     private void OnInfoPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -307,7 +307,7 @@ public abstract class BaseWin : Window
         }
         // Otherwise F9 is NOT swallowed here: the tunnel continues
         // to the focused field/cell, whose own F9 handler (barcode
-        // material pick, report material filter, grid editor) must
+        // item pick, report item filter, grid editor) must
         // run first. Only when nobody handled it does the bubble
         // handler below open the Information window.
     }
@@ -335,7 +335,7 @@ public abstract class BaseWin : Window
     /// <summary>
     /// Program shortcuts (Options -> Shortcuts map): Shift+F3
     /// Options, F11 journal voucher, Ctrl+F11 account chart, F5
-    /// customer card, F7 material card, Shift+F7 warehouse card,
+    /// customer card, F7 item card, Shift+F7 warehouse card,
     /// Shift+F5 items group card, Alt+X exit (honors
     /// ConfirmOnExit at the shell). F1 help, F3 quick search and
     /// F9 information keep their established meanings.
@@ -486,16 +486,16 @@ public abstract class BaseWin : Window
             }
             var hasInfo = (this is IInfoContextProvider provider && provider.CurrentInfoRef != null)
                 || InfoContextHub.LastRef != null;
-            // Material Movement (owner 2026-12-18): right-mouse
-            // anywhere a material is the current selection opens
-            // حركة مادة preset to that material, centrally.
+            // Item Movement (owner 2026-12-18): right-mouse
+            // anywhere a item is the current selection opens
+            // حركة مادة preset to that item, centrally.
             var moveRef = this is IInfoContextProvider moveProvider
                 ? moveProvider.CurrentInfoRef
                 : InfoContextHub.LastRef;
             var moveCode = Reports.MatMoveEntry.ResolveCode(moveRef);
             if (moveCode != null)
             {
-                Add("Inventory.MaterialMovement",
+                Add("Inventory.ItemMovement",
                     () => Reports.MatMoveEntry.Open(this, moveCode));
                 AddSeparator();
             }
@@ -1981,7 +1981,7 @@ public abstract class BaseWin : Window
         ApplyLocalizedText();
         ApplyAutomationNames(this);
         // Contextual search in EVERY window: designated lookup
-        // fields (customer/material/account/...) that the window
+        // fields (customer/item/account/...) that the window
         // did not wire itself get the central F9/Enter behaviour.
         ContextualSearchAutoWire.AttachWindow(this);
         ApplyPrimaryButtonConvention();
@@ -2134,7 +2134,7 @@ public abstract class BaseWin : Window
             VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
             ScrollViewer.SetCanContentScroll(grid, true);
             AttachInitialRowSelection(grid);
-            // Designated schedule cells (account/material/party/
+            // Designated schedule cells (account/item/party/
             // warehouse columns) get contextual search centrally;
             // a window's own cell wiring registers first and wins.
             grid.PreparingCellForEdit -= OnGridPreparingCellForEdit;
@@ -2220,7 +2220,7 @@ public abstract class BaseWin : Window
     // Windows 11 backdrop layering: the shell window keeps the full
     // Mica backdrop (the central WindowBackdropKind token); secondary
     // windows — everything the shell owns — use Mica Alt, the flatter
-    // transient-window material Windows 11 itself uses for dialogs,
+    // transient-window item Windows 11 itself uses for dialogs,
     // so the shell reads as the surface behind its tools. Best effort:
     // Win11Chrome no-ops where the DWM backdrop is unsupported.
     private void ApplyBackdropKind()
@@ -2468,7 +2468,7 @@ public abstract class BaseWin : Window
     // menu windows "almost all do not work, no close/basic buttons,
     // chaos"). Button-minimum only capped bars that already existed;
     // a window that shipped without a Close/Cancel button (every
-    // RptBase report, material directory, barcode create/design, ...)
+    // RptBase report, item directory, barcode create/design, ...)
     // stayed without one. Centrally: if no visible Close/Cancel/OK
     // action exists anywhere in the window, wrap the content and add
     // a bottom command bar carrying Close (Esc = IsCancel). Windows
@@ -3343,7 +3343,7 @@ public abstract class BaseWin : Window
 
             var area = SystemParameters.WorkArea;
             // WorkAreaCapExempt windows (owner asked them to open
-            // large/tall, e.g. materials directory 2026-12-18) skip
+            // large/tall, e.g. items directory 2026-12-18) skip
             // the 50% cap but are still trimmed to the work area
             // itself and pulled inside it, so a tall opening size
             // can never push the bottom Close bar off a small screen.

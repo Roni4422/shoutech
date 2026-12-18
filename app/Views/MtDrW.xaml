@@ -3,8 +3,8 @@
      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
      xmlns:local="clr-namespace:ShouTech.App.Views"
      xmlns:loc="clr-namespace:ShouTech.App.Localization"
-     loc:LocProps.WindowKey="Inventory.MaterialTree"
-     Title="Material Directory"
+     loc:LocProps.WindowKey="Inventory.ItemTree"
+     Title="Item Directory"
      Width="620" Height="860"
      MinWidth="420" MinHeight="360"
      WindowStartupLocation="CenterOwner"
@@ -13,7 +13,7 @@
      FontFamily="{DynamicResource ApplicationFontFamily}"
      FontSize="{DynamicResource ApplicationFontSize}"
      ResizeMode="CanResizeWithGrip">
-    <!-- Owner 2026-12-18: opens tall so most materials show
+    <!-- Owner 2026-12-18: opens tall so most items show
          (WorkAreaCapExempt in code; still trimmed to the work
          area on small screens, free resize after). Minimum stays
          inside the 684x384 screen-fit cap. -->
@@ -34,7 +34,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Search: material/class choice plus the directory search. -->
+        <!-- Search: item/class choice plus the directory search. -->
         <Border Grid.Row="0"
                 Padding="8,7"
                 Background="{DynamicResource SurfaceBrush}"
@@ -48,10 +48,10 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
-                    <RadioButton x:Name="RbSearchMaterial"
+                    <RadioButton x:Name="RbSearchItem"
                                  GroupName="MatDirSearchKind"
-                                 Content="Material"
-                                 loc:LocProps.Key="Inventory.MaterialTreeTexts.SearchMaterial"
+                                 Content="Item"
+                                 loc:LocProps.Key="Inventory.ItemTreeTexts.SearchItem"
                                  IsChecked="True"
                                  VerticalAlignment="Center"
                                  Margin="0,0,8,0"
@@ -59,7 +59,7 @@
                     <RadioButton x:Name="RbSearchClass"
                                  GroupName="MatDirSearchKind"
                                  Content="Class"
-                                 loc:LocProps.Key="Inventory.MaterialTreeTexts.SearchClass"
+                                 loc:LocProps.Key="Inventory.ItemTreeTexts.SearchClass"
                                  VerticalAlignment="Center"
                                  Checked="SearchKind_Checked"/>
                 </StackPanel>
@@ -75,8 +75,8 @@
             </Grid>
         </Border>
 
-        <!-- Materials directory: search and tree only. Class and
-             material cards are separate windows opened from a node. -->
+        <!-- Items directory: search and tree only. Class and
+             item cards are separate windows opened from a node. -->
         <Grid Grid.Row="1" Margin="8">
 
             <Border Grid.Column="0"
@@ -96,19 +96,19 @@
                                         local:FlowAlign.AlignEnd="True">
                                 <Button x:Name="BtnExpandAll"
                                         Content="Expand all"
-                                        loc:LocProps.Key="Inventory.MaterialTreeTexts.ExpandAll"
-                                        loc:LocProps.ToolTipKey="Inventory.MaterialTreeTexts.TipExpandAll"
+                                        loc:LocProps.Key="Inventory.ItemTreeTexts.ExpandAll"
+                                        loc:LocProps.ToolTipKey="Inventory.ItemTreeTexts.TipExpandAll"
                                         Margin="1,0" Padding="8,3"
                                         Click="ExpandAll_Click"/>
                                 <Button x:Name="BtnCollapseAll"
                                         Content="Collapse all"
-                                        loc:LocProps.Key="Inventory.MaterialTreeTexts.CollapseAll"
-                                        loc:LocProps.ToolTipKey="Inventory.MaterialTreeTexts.TipCollapseAll"
+                                        loc:LocProps.Key="Inventory.ItemTreeTexts.CollapseAll"
+                                        loc:LocProps.ToolTipKey="Inventory.ItemTreeTexts.TipCollapseAll"
                                         Margin="1,0" Padding="8,3"
                                         Click="CollapseAll_Click"/>
                             </StackPanel>
-                            <TextBlock Text="Materials tree"
-                                       loc:LocProps.Key="Inventory.MaterialTreeTexts.TreeHeader"
+                            <TextBlock Text="Items tree"
+                                       loc:LocProps.Key="Inventory.ItemTreeTexts.TreeHeader"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center"/>
                         </DockPanel>
@@ -154,7 +154,7 @@
                                         <Setter TargetName="NodeGlyph" Property="Text" Value="&#xE8A5;"/>
                                         <Setter TargetName="NodeGlyph" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
                                     </DataTrigger>
-                                    <!-- Service materials are marked in
+                                    <!-- Service items are marked in
                                          the tree (glyph + status label):
                                          sellable/purchasable, never stock. -->
                                     <DataTrigger Binding="{Binding Item.IsService}" Value="True">
@@ -166,86 +166,86 @@
                         </TreeView.Resources>
 
                         <!-- All work is right-mouse (owner 2026-12-18):
-                             material card / edit / delete all open
+                             item card / edit / delete all open
                              MatCard; class equivalents open ClsWin. -->
                         <TreeView.ContextMenu>
                             <ContextMenu x:Name="ItemsContextMenu" Opened="Ctx_Opened">
                                 <MenuItem x:Name="CtxOpen"
-                                          Header="Material Card"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.MaterialCard"
+                                          Header="Item Card"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.ItemCard"
                                           Click="Open_Click"
                                           InputGestureText="Enter"/>
                                 <MenuItem x:Name="CtxEdit"
-                                          Header="Edit Material"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.EditMaterial"
+                                          Header="Edit Item"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.EditItem"
                                           Click="Edit_Click"/>
-                                <MenuItem x:Name="CtxDeleteMaterial"
-                                          Header="Delete Material"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteMaterial"
-                                          Click="DeleteMaterial_Click"
+                                <MenuItem x:Name="CtxDeleteItem"
+                                          Header="Delete Item"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.DeleteItem"
+                                          Click="DeleteItem_Click"
                                           InputGestureText="Del"/>
                                 <Separator/>
-                                <MenuItem x:Name="CtxNewMaterial"
-                                          Header="New Material"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewMaterial"
-                                          Click="NewMaterial_Click"
+                                <MenuItem x:Name="CtxNewItem"
+                                          Header="New Item"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.NewItem"
+                                          Click="NewItem_Click"
                                           InputGestureText="Ins"/>
                                 <MenuItem x:Name="CtxDuplicate"
-                                          Header="Duplicate Material"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DuplicateMaterial"
+                                          Header="Duplicate Item"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.DuplicateItem"
                                           Click="Duplicate_Click"/>
                                 <MenuItem x:Name="CtxRenumber"
                                           Header="Renumber per Class"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.RenumberPerClass"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.RenumberPerClass"
                                           Click="Renumber_Click"/>
                                 <Separator/>
                                 <MenuItem x:Name="CtxMovement"
-                                          Header="Material Movement"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.Movement"
+                                          Header="Item Movement"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.Movement"
                                           Click="Movement_Click"/>
                                 <MenuItem x:Name="CtxStockByWarehouse"
                                           Header="Stock by Warehouse"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.StockByWarehouse"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.StockByWarehouse"
                                           Click="StockByWarehouse_Click"/>
                                 <MenuItem x:Name="CtxPrintBarcode"
                                           Header="Print Barcode / Label"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.PrintBarcode"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.PrintBarcode"
                                           Click="PrintBarcode_Click"/>
                                 <MenuItem x:Name="CtxInformation"
                                           Header="Information"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.Information"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.Information"
                                           Click="Information_Click"
                                           InputGestureText="F9"/>
                                 <Separator/>
                                 <MenuItem x:Name="CtxNewClass"
                                           Header="New Class"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewClass"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.NewClass"
                                           Click="NewClass_Click"/>
                                 <MenuItem x:Name="CtxDeleteClass"
                                           Header="Delete Class"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteClass"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.DeleteClass"
                                           Click="DeleteClass_Click"/>
                                 <Separator/>
                                 <MenuItem x:Name="CtxCopyCode"
                                           Header="Copy Code"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.CopyCode"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.CopyCode"
                                           Click="CopyCode_Click"/>
                                 <MenuItem x:Name="CtxCopyName"
                                           Header="Copy Name"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.CopyName"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.CopyName"
                                           Click="CopyName_Click"/>
                                 <MenuItem x:Name="CtxCopyBarcode"
                                           Header="Copy Barcode"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.CopyBarcode"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.CopyBarcode"
                                           Click="CopyBarcode_Click"/>
                                 <Separator/>
                                 <MenuItem x:Name="CtxExpandAll"
                                           Header="Expand All"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.ExpandAll"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.ExpandAll"
                                           Click="ExpandAll_Click"/>
                                 <MenuItem x:Name="CtxCollapseAll"
                                           Header="Collapse All"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.CollapseAll"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.CollapseAll"
                                           Click="CollapseAll_Click"/>
                                 <MenuItem x:Name="CtxRefresh"
                                           Header="Refresh"
@@ -258,7 +258,7 @@
                                           Click="Print_Click"/>
                                 <MenuItem x:Name="CtxExport"
                                           Header="Export Directory"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.ExportDirectory"
+                                          loc:LocProps.Key="Inventory.ItemTreeTexts.ExportDirectory"
                                           Click="Export_Click"/>
                             </ContextMenu>
                         </TreeView.ContextMenu>
@@ -269,7 +269,7 @@
         </Grid>
 
         <!-- Bottom bar: ONLY Close (owner 2026-12-18). Every
-             operation on a material happens through MatCard from
+             operation on a item happens through MatCard from
              the right-mouse menu; bottom operation buttons here
              are meaningless and did not fit. CloseOnlyActionBar in
              code stops the central six-button pass re-adding any. -->

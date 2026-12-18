@@ -5,7 +5,7 @@
 -- warehouse with warehouses.bin_mandatory; a warehouse without bins
 -- keeps working exactly as before. Bin balances/movements are the
 -- bin-level ledger under the warehouse stock ledger - they never
--- change warehouse totals. Putaway rules route a material (most
+-- change warehouse totals. Putaway rules route a item (most
 -- specific), its class, or its group into a bin by priority with
 -- an optional capacity. Goods in transit are a shipped-not-received
 -- state between two warehouses: still owned, never sellable from
@@ -43,20 +43,20 @@ CREATE TABLE IF NOT EXISTS bin_stock_balances (
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     qty NUMERIC NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(company_id, bin_id, material_id)
+    UNIQUE(company_id, bin_id, item_id)
 );
 CREATE INDEX IF NOT EXISTS ix_bin_stock_balances_mat
-    ON bin_stock_balances(company_id, material_id, warehouse_id);
+    ON bin_stock_balances(company_id, item_id, warehouse_id);
 
 CREATE TABLE IF NOT EXISTS bin_stock_movements (
     bin_movement_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     movement_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     movement_type TEXT NOT NULL,
     document_no TEXT NOT NULL DEFAULT '',
@@ -66,14 +66,14 @@ CREATE TABLE IF NOT EXISTS bin_stock_movements (
     created_by TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_bin_stock_movements_bin_mat
-    ON bin_stock_movements(company_id, bin_id, material_id, movement_date);
+    ON bin_stock_movements(company_id, bin_id, item_id, movement_date);
 
 CREATE TABLE IF NOT EXISTS putaway_rules (
     rule_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
-    material_id INTEGER,
+    item_id INTEGER,
     class_code TEXT,
     group_code TEXT,
     priority INTEGER NOT NULL DEFAULT 100,
@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS putaway_rules (
     is_active INTEGER NOT NULL DEFAULT 1,
     created_by TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CHECK (material_id IS NOT NULL OR class_code IS NOT NULL OR group_code IS NOT NULL)
+    CHECK (item_id IS NOT NULL OR class_code IS NOT NULL OR group_code IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS ix_putaway_rules_wh
     ON putaway_rules(company_id, warehouse_id, is_active, priority);
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS stock_in_transit (
     to_warehouse_id INTEGER NOT NULL,
     from_bin_id INTEGER,
     to_bin_id INTEGER,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     qty NUMERIC NOT NULL CHECK (qty > 0),
     received_qty NUMERIC NOT NULL DEFAULT 0 CHECK (received_qty >= 0),
     unit_cost NUMERIC NOT NULL DEFAULT 0,

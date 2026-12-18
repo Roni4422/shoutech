@@ -137,7 +137,7 @@ document, and the review date together, with the official source.
 ## Honest limits
 
 - Product/supply classification (zero-rated, exempt, excise
-  class, sugar tier) remains a per-material/per-supply legal
+  class, sugar tier) remains a per-item/per-supply legal
   classification; starter rules do not classify.
 - Filing portals (Fatoora, EmaraTax/ASP, NBR, Dhareeba, Fawtara,
   Qayd) are not auto-submitted except the existing Saudi

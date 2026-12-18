@@ -151,7 +151,7 @@ public class AssetBackupEInvoiceP1Tests : IDisposable
                 // E-invoice config carrying a secure-store reference.
                 Exec(src, $"INSERT INTO einvoice_config (company_id, company_code, country_code, vat_number, environment, enabled, csid_status, cert_ref) VALUES ('{companyGuid:D}','C1','SA','300000000000003','production',1,'production','source-machine-ref'),('{otherGuid:D}','C2','SA','310000000000003','production',1,'production','other-machine-ref')");
                 // POS terminal entry-password hash.
-                Exec(src, $"INSERT INTO pos_terminals (id, company_id, code, name_en, entry_password_hash, entry_password_salt) VALUES ('T1','{companyGuid:D}','POS1','Till 1','hash-material','salt-material')");
+                Exec(src, $"INSERT INTO pos_terminals (id, company_id, code, name_en, entry_password_hash, entry_password_salt) VALUES ('T1','{companyGuid:D}','POS1','Till 1','hash-item','salt-item')");
                 Exec(src, $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_default, is_active, is_deleted) VALUES (1,'C1',100,'Main','Main',1,1,0)");
             }
             using (var dst = Open(dstPath))
@@ -192,7 +192,7 @@ public class AssetBackupEInvoiceP1Tests : IDisposable
             // Only C1 e-invoice config, cert reference redacted.
             Assert.Equal("1", Text(check, "SELECT CAST(COUNT(*) AS TEXT) FROM einvoice_config"));
             Assert.Equal("", Text(check, "SELECT cert_ref FROM einvoice_config"));
-            // Entry-password material redacted.
+            // Entry-password item redacted.
             Assert.Equal("", Text(check, "SELECT entry_password_hash FROM pos_terminals WHERE id='T1'"));
             Assert.Equal("", Text(check, "SELECT entry_password_salt FROM pos_terminals WHERE id='T1'"));
         }

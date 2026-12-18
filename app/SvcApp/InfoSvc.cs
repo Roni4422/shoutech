@@ -13,7 +13,7 @@ namespace ShouTech.App.Services;
 /// <summary>Entity kinds the global Information Window can describe.</summary>
 public enum InfoKind
 {
-    Material,
+    Item,
     Account,
     Customer,
     Supplier,
@@ -40,7 +40,7 @@ public enum InfoFormat
 
 /// <summary>
 /// A reference to the entity the user has selected. Id is the numeric
-/// key where the store has one (materials, parties' ledger id,
+/// key where the store has one (items, parties' ledger id,
 /// warehouses, documents); GuidId serves the Guid-keyed stores
 /// (accounts, sales reps); Code is the human code, always carried for
 /// display and for code-keyed resolution; DocKind qualifies Document
@@ -55,15 +55,15 @@ public sealed record InfoRef(
 
 /// <summary>
 /// The host window's focus around the selection: the party in focus
-/// (for last-price-to-this-customer), the material in focus (for a
+/// (for last-price-to-this-customer), the item in focus (for a
 /// party's last price for it), the warehouse in focus, and a pending
 /// stock-out quantity (for the projected balance — e.g. the quantity
-/// of the material already on the POS cart being edited).
+/// of the item already on the POS cart being edited).
 /// </summary>
 public sealed record InfoContext(
     long? PartyLedgerId = null,
     string? PartyKind = null,
-    long? MaterialId = null,
+    long? ItemId = null,
     long? WarehouseId = null,
     decimal? PendingOutQty = null);
 
@@ -128,7 +128,7 @@ public static class InfoContextHub
 /// The Information Window's resolver (INFO_WINDOW_STUDY): turns an
 /// entity reference into an ordered fact sheet. Every value comes
 /// from the system's own stores — the engine-maintained
-/// material_stock_balances snapshot, party_ledger BASE amounts (the
+/// item_stock_balances snapshot, party_ledger BASE amounts (the
 /// Rpt convention), posted journal lines (the Accounting convention),
 /// the document tables, and the entities' own card records. No
 /// parallel computation paths and no cached copies.
@@ -147,14 +147,14 @@ public static class InfoSvc
         "CreditLimit", "CreditUsedPct", "CreditDays",
         "OpenAmount", "OldestOpenDate",
         "LastTransactionDate", "LastTransactionDoc", "LastTransactionAmount",
-        "LastPriceForMaterial", "PriceTier", "TaxNo",
+        "LastPriceForItem", "PriceTier", "TaxNo",
         "Phone", "Mobile", "Email", "Active"
     ];
 
     private static readonly Dictionary<InfoKind, string[]> Registry =
         new Dictionary<InfoKind, string[]>
         {
-            [InfoKind.Material] =
+            [InfoKind.Item] =
             [
                 // No items-group property (owner 2026-12-18: not
                 // essential outside MatCard / the group window /
@@ -195,7 +195,7 @@ public static class InfoSvc
             [InfoKind.Warehouse] =
             [
                 "Code", "Name", "DefaultFlag", "Active",
-                "MaterialsCount", "TotalQty", "StockValue",
+                "ItemsCount", "TotalQty", "StockValue",
                 "Address", "City", "Phone", "ParentWarehouse", "Notes"
             ],
             [InfoKind.Document] =
@@ -213,7 +213,7 @@ public static class InfoSvc
             // The Phenix checked set (§7 of the evidence): balances,
             // sale price, weighted-average purchase, last purchase,
             // last sale to this customer.
-            [InfoKind.Material] =
+            [InfoKind.Item] =
             [
                 "TotalBalance", "ProjectedBalance", "WarehouseBalances",
                 "SalePrice", "AvgCost", "LastPurchasePrice", "LastPurchaseDate",
@@ -228,7 +228,7 @@ public static class InfoSvc
             [InfoKind.SalesRep] =
                 ["MonthSales", "Target", "AchievementPct", "MonthCommission", "PendingCommission", "CommissionPct"],
             [InfoKind.Warehouse] =
-                ["MaterialsCount", "TotalQty", "StockValue"],
+                ["ItemsCount", "TotalQty", "StockValue"],
             [InfoKind.Document] =
                 ["DocDate", "Party", "Status", "GrandTotal", "PaidAmount", "OpenAmount", "LinesCount"]
         };
@@ -284,7 +284,7 @@ public static class InfoSvc
         {
             return reference.Kind switch
             {
-                InfoKind.Material => ResolveMaterial(reference, context),
+                InfoKind.Item => ResolveItem(reference, context),
                 InfoKind.Account => ResolveAccount(reference),
                 InfoKind.Customer => ResolveParty(reference, "C", context),
                 InfoKind.Supplier => ResolveParty(reference, "S", context),
@@ -307,15 +307,15 @@ public static class InfoSvc
     }
 
     // ------------------------------------------------------------------
-    // Material
+    // Item
     // ------------------------------------------------------------------
 
-    private static InfoSheet ResolveMaterial(InfoRef reference, InfoContext? context)
+    private static InfoSheet ResolveItem(InfoRef reference, InfoContext? context)
     {
-        if (reference.Id is not long materialId)
-            throw NotFound("material");
-        var rec = MatRepo.LoadById(materialId, includeChildren: true)
-            ?? throw NotFound("material");
+        if (reference.Id is not long itemId)
+            throw NotFound("item");
+        var rec = MatRepo.LoadById(itemId, includeChildren: true)
+            ?? throw NotFound("item");
 
         var props = new List<InfoProperty>
         {
@@ -340,13 +340,13 @@ public static class InfoSvc
             $"""
             SELECT b.warehouse_id, b.available_qty, b.reserved_qty, b.average_cost,
                    COALESCE(w.warehouse_name_ar, ''), COALESCE(w.warehouse_name_en, '')
-            FROM material_stock_balances b
+            FROM item_stock_balances b
             LEFT JOIN warehouses w
               ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
-            WHERE b.company_id = @company AND b.material_id = @material AND b.is_deleted = {NotDeleted}
+            WHERE b.company_id = @company AND b.item_id = @item AND b.is_deleted = {NotDeleted}
             ORDER BY b.warehouse_id;
             """,
-            ("@company", company), ("@material", materialId));
+            ("@company", company), ("@item", itemId));
 
         decimal total = 0m, reserved = 0m, value = 0m;
         var warehouseProps = new List<InfoProperty>();
@@ -377,7 +377,7 @@ public static class InfoSvc
         props.Add(new InfoProperty("AvgCost", InfoFormat.Money,
             total != 0m ? value / total : rec.AvgCost));
 
-        // Card prices (the material's own price levels).
+        // Card prices (the item's own price levels).
         AddMoney(props, "SalePrice", rec.PriceRetail);
         AddMoney(props, "WholesalePrice", rec.PriceWholesale);
         AddMoney(props, "CostPrice", rec.PriceCost);
@@ -397,10 +397,10 @@ public static class InfoSvc
             FROM purchase_document_lines l
             JOIN purchase_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND l.material_id = @material
+              AND d.status = 'Posted' AND l.item_id = @item
             ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
             """,
-            ("@company", company), ("@material", materialId));
+            ("@company", company), ("@item", itemId));
         if (lastPurchase.Count > 0)
         {
             props.Add(new InfoProperty("LastPurchasePrice", InfoFormat.Money, Dec(lastPurchase[0][0])));
@@ -416,10 +416,10 @@ public static class InfoSvc
             FROM sales_document_lines l
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.material_id = @material
+              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.item_id = @item
             ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
             """,
-            ("@company", company), ("@material", materialId));
+            ("@company", company), ("@item", itemId));
         if (lastSale.Count > 0)
         {
             props.Add(new InfoProperty("LastSalePrice", InfoFormat.Money, Dec(lastSale[0][0])));
@@ -435,10 +435,10 @@ public static class InfoSvc
                 JOIN sales_documents d ON d.doc_id = l.doc_id
                 WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
                   AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
-                  AND l.material_id = @material AND d.party_id = @party
+                  AND l.item_id = @item AND d.party_id = @party
                 ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
                 """,
-                ("@company", company), ("@material", materialId), ("@party", partyLedgerId));
+                ("@company", company), ("@item", itemId), ("@party", partyLedgerId));
             if (toCustomer.Count > 0)
                 props.Add(new InfoProperty("LastSalePriceToCustomer", InfoFormat.Money, Dec(toCustomer[0][0])));
         }
@@ -449,9 +449,9 @@ public static class InfoSvc
             FROM sales_document_lines l
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.material_id = @material;
+              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.item_id = @item;
             """,
-            ("@company", company), ("@material", materialId));
+            ("@company", company), ("@item", itemId));
         if (saleStats.Count > 0 && saleStats[0][0] is not null)
         {
             props.Add(new InfoProperty("MinSalePrice", InfoFormat.Money, Dec(saleStats[0][0])));
@@ -465,9 +465,9 @@ public static class InfoSvc
             FROM purchase_document_lines l
             JOIN purchase_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND l.material_id = @material;
+              AND d.status = 'Posted' AND l.item_id = @item;
             """,
-            ("@company", company), ("@material", materialId));
+            ("@company", company), ("@item", itemId));
         if (purchaseStats.Count > 0 && purchaseStats[0][0] is not null)
         {
             props.Add(new InfoProperty("MinPurchasePrice", InfoFormat.Money, Dec(purchaseStats[0][0])));
@@ -487,7 +487,7 @@ public static class InfoSvc
         props.Add(new InfoProperty("ServiceFlag", InfoFormat.YesNo, (rec.IsService || !rec.IsStocked) ? 1m : 0m));
         // Effective reorder level (max of min / reorder point /
         // safety stock), the level shortage and planning trigger on.
-        var effectiveLevel = new MaterialLevels(rec.MinQty, rec.MaxQty, rec.ReorderQty, rec.SafetyStock).EffectiveLevel;
+        var effectiveLevel = new ItemLevels(rec.MinQty, rec.MaxQty, rec.ReorderQty, rec.SafetyStock).EffectiveLevel;
         if (effectiveLevel != 0m) props.Add(new InfoProperty("ReorderPoint", InfoFormat.Qty, effectiveLevel));
         if (!string.IsNullOrWhiteSpace(rec.Notes)) props.Add(Text("Notes", rec.Notes));
 
@@ -499,9 +499,9 @@ public static class InfoSvc
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
               AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
-              AND l.material_id = @material AND d.doc_date >= @from;
+              AND l.item_id = @item AND d.doc_date >= @from;
             """,
-            ("@company", company), ("@material", materialId),
+            ("@company", company), ("@item", itemId),
             ("@from", monthStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
         if (monthSales.Count > 0)
         {
@@ -509,7 +509,7 @@ public static class InfoSvc
             props.Add(new InfoProperty("SalesThisMonthAmount", InfoFormat.Money, Dec(monthSales[0][1])));
         }
 
-        return Sheet(InfoKind.Material, props, rec.Code, rec.Name);
+        return Sheet(InfoKind.Item, props, rec.Code, rec.Name);
     }
 
     // ------------------------------------------------------------------
@@ -675,10 +675,10 @@ public static class InfoSvc
             props.Add(new InfoProperty("LastTransactionAmount", InfoFormat.MoneySide, kind == "C" ? amount : -amount));
         }
 
-        // The mirror of the material sheet's last-price-to-customer:
-        // when the host window has a material in focus, this party's
-        // last transacted price for THAT material.
-        if (context?.MaterialId is long contextMaterialId)
+        // The mirror of the item sheet's last-price-to-customer:
+        // when the host window has a item in focus, this party's
+        // last transacted price for THAT item.
+        if (context?.ItemId is long contextItemId)
         {
             var docTable = kind == "C" ? "sales_documents" : "purchase_documents";
             var lineTable = kind == "C" ? "sales_document_lines" : "purchase_document_lines";
@@ -688,12 +688,12 @@ public static class InfoSvc
                 FROM {lineTable} l
                 JOIN {docTable} d ON d.doc_id = l.doc_id
                 WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-                  AND d.status = 'Posted' AND d.party_id = @party AND l.material_id = @material
+                  AND d.status = 'Posted' AND d.party_id = @party AND l.item_id = @item
                 ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
                 """,
-                ("@company", company), ("@party", ledgerId), ("@material", contextMaterialId));
+                ("@company", company), ("@party", ledgerId), ("@item", contextItemId));
             if (priceRows.Count > 0)
-                props.Add(new InfoProperty("LastPriceForMaterial", InfoFormat.Money, Dec(priceRows[0][0])));
+                props.Add(new InfoProperty("LastPriceForItem", InfoFormat.Money, Dec(priceRows[0][0])));
         }
 
         if (!string.IsNullOrWhiteSpace(Str(row[6]))) props.Add(Text("PriceTier", Str(row[6])));
@@ -842,11 +842,11 @@ public static class InfoSvc
             $"""
             SELECT COUNT(*), COALESCE(SUM(available_qty), 0),
                    COALESCE(SUM(available_qty * average_cost), 0)
-            FROM material_stock_balances
+            FROM item_stock_balances
             WHERE company_id = @company AND warehouse_id = @id AND is_deleted = {NotDeleted};
             """,
             ("@company", company), ("@id", warehouseId));
-        props.Add(new InfoProperty("MaterialsCount", InfoFormat.Count, Dec(aggregates[0][0])));
+        props.Add(new InfoProperty("ItemsCount", InfoFormat.Count, Dec(aggregates[0][0])));
         props.Add(new InfoProperty("TotalQty", InfoFormat.Qty, Dec(aggregates[0][1])));
         props.Add(new InfoProperty("StockValue", InfoFormat.Money, Dec(aggregates[0][2])));
 

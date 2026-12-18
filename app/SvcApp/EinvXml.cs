@@ -226,7 +226,7 @@ public static class EinvXml
         var lineExt = Round2(line.LineSubtotal);
         var lineTax = Round2(line.LineTax);
         var item = new XElement(Cac + "Item",
-            new XElement(Cbc + "Name", Or(line.Description, line.MaterialCode)),
+            new XElement(Cbc + "Name", Or(line.Description, line.ItemCode)),
             TaxCategoryElement(line.TaxRate));
         return new XElement(Cac + "InvoiceLine",
             new XElement(Cbc + "ID", lineNo.ToString(CultureInfo.InvariantCulture)),
@@ -385,7 +385,7 @@ public static class EinvXml
             new XElement(Cac + "TaxTotal",
                 Amount(Cbc + "TaxAmount", lineTax, "AED")),
             new XElement(Cac + "Item",
-                new XElement(Cbc + "Name", Or(line.Description, line.MaterialCode)),
+                new XElement(Cbc + "Name", Or(line.Description, line.ItemCode)),
                 TaxCategoryElement(line.TaxRate)),
             new XElement(Cac + "Price",
                 Amount(Cbc + "PriceAmount", Round2(line.UnitPrice), "AED")));

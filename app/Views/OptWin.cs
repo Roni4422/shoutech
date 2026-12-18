@@ -205,7 +205,7 @@ public sealed class OptWin : BaseWin
     private readonly CheckBox _chkWarnOrderLimit = new();
     private readonly CheckBox _chkWarnWarehouseEmpty = new();
     private readonly CheckBox _chkWarnNegativeStock = new();
-    private readonly CheckBox _chkWarnDupMaterial = new();
+    private readonly CheckBox _chkWarnDupItem = new();
     private readonly CheckBox _chkWarnDupAccount = new();
     private readonly CheckBox _chkWarnCostCenter = new();
     private readonly CheckBox _chkWarnEquivRate = new();
@@ -424,7 +424,7 @@ public sealed class OptWin : BaseWin
         AddCheck(warnings, _chkWarnOrderLimit, "Options.WarnOrderLimit");
         AddCheck(warnings, _chkWarnWarehouseEmpty, "Options.WarnWarehouseEmpty");
         AddCheck(warnings, _chkWarnNegativeStock, "Options.WarnNegativeStock");
-        AddCheck(warnings, _chkWarnDupMaterial, "Options.WarnDuplicateMaterial");
+        AddCheck(warnings, _chkWarnDupItem, "Options.WarnDuplicateItem");
         AddCheck(warnings, _chkWarnDupAccount, "Options.WarnDuplicateAccount");
         AddCheck(warnings, _chkWarnCostCenter, "Options.WarnCostCenterImbalance");
         AddCheck(warnings, _chkWarnEquivRate, "Options.WarnEquivRateChange");
@@ -447,7 +447,7 @@ public sealed class OptWin : BaseWin
         AddCheck(company, _chkReqExpiry, "Options.RequireExpiryLine");
         AddCheck(company, _chkReqClass, "Options.RequireClassLine");
         AddCheck(company, _chkReqCostCenter, "Options.RequireCostCenterLine");
-        AddCheck(company, _chkAllowDupMatName, "Options.AllowDuplicateMaterialName");
+        AddCheck(company, _chkAllowDupMatName, "Options.AllowDuplicateItemName");
         AddCheck(company, _chkExpiryFifo, "Options.ExpiryFifo");
         AddCheck(company, _chkGroupInvoices, "Options.GroupInvoicesByType");
         AddCheck(company, _chkRestorePriceUnit, "Options.RestorePriceOnUnitChange");
@@ -786,7 +786,7 @@ public sealed class OptWin : BaseWin
         _chkReqExpiry.IsChecked = options.RequireExpiryPerLine;
         _chkReqClass.IsChecked = options.RequireClassPerLine;
         _chkReqCostCenter.IsChecked = options.RequireCostCenterPerLine;
-        _chkAllowDupMatName.IsChecked = options.AllowDuplicateMaterialName;
+        _chkAllowDupMatName.IsChecked = options.AllowDuplicateItemName;
         _chkExpiryFifo.IsChecked = options.ExpiryFifo;
         _chkGroupInvoices.IsChecked = options.GroupInvoicesByType;
         _chkRestorePriceUnit.IsChecked = options.RestorePriceOnUnitChange;
@@ -1433,7 +1433,7 @@ public sealed class OptWin : BaseWin
             doc.Lines.Add(new InvLine
             {
                 LineNo = 1,
-                MaterialCode = "TEST",
+                ItemCode = "TEST",
                 Description = T("Options.PrintTestItem"),
                 Unit = "pcs",
                 Qty = 2m,
@@ -1680,7 +1680,7 @@ public sealed class OptWin : BaseWin
         _chkWarnOrderLimit.IsChecked = _pref.WarnStockBelowReorder;
         _chkWarnWarehouseEmpty.IsChecked = _pref.WarnWarehouseEmpty;
         _chkWarnNegativeStock.IsChecked = _pref.WarnNegativeStock;
-        _chkWarnDupMaterial.IsChecked = _pref.WarnDuplicateMaterial;
+        _chkWarnDupItem.IsChecked = _pref.WarnDuplicateItem;
         _chkWarnDupAccount.IsChecked = _pref.WarnDuplicateAccount;
         _chkWarnCostCenter.IsChecked = _pref.WarnCostCenterImbalance;
         _chkWarnEquivRate.IsChecked = _pref.WarnEquivRateOnDateChange;
@@ -1910,7 +1910,7 @@ public sealed class OptWin : BaseWin
         _pref.WarnStockBelowReorder = _chkWarnOrderLimit.IsChecked == true;
         _pref.WarnWarehouseEmpty = _chkWarnWarehouseEmpty.IsChecked == true;
         _pref.WarnNegativeStock = _chkWarnNegativeStock.IsChecked == true;
-        _pref.WarnDuplicateMaterial = _chkWarnDupMaterial.IsChecked == true;
+        _pref.WarnDuplicateItem = _chkWarnDupItem.IsChecked == true;
         _pref.WarnDuplicateAccount = _chkWarnDupAccount.IsChecked == true;
         _pref.WarnCostCenterImbalance = _chkWarnCostCenter.IsChecked == true;
         _pref.WarnEquivRateOnDateChange = _chkWarnEquivRate.IsChecked == true;

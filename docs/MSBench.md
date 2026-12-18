@@ -59,7 +59,7 @@ This baseline is intentionally conservative. Some repository documents are histo
 - Database parity run [47477063187](https://github.com/Roni4422/shoutech/actions/runs/47477063187) completed successfully for both SQLite and PostgreSQL on the earlier reviewed code commit. New parity validation is running on the corrected branch head.
 - Engineering index run [47477063186](https://github.com/Roni4422/shoutech/actions/runs/47477063186) completed successfully on the earlier reviewed commit. A refreshed index is running on the corrected branch head.
 - The earlier SQL migrator staging mismatch was corrected so test fixtures can locate the built migrator. The full solution build passed in the Windows run; the remaining observed gate was the three test failures listed above.
-- Kern.Tests intentionally disables parallel execution because AppState, AppHost permissions and connection settings are shared. Several fixtures launch the SQL migrator with bounded 120-second waits, so the full suite is materially slower than the compile and static-audit stages.
+- Kern.Tests intentionally disables parallel execution because AppState, AppHost permissions and connection settings are shared. Several fixtures launch the SQL migrator with bounded 120-second waits, so the full suite is itemly slower than the compile and static-audit stages.
 - The password-policy validator honors configured bounds and enabled composition rules. Its regression tests are part of the Windows suite; no new claim of full security-policy compliance is made.
 
 
@@ -118,10 +118,10 @@ complete until each entry has an acceptance result.
 - For data safety: restore result, integrity checks, transaction rollback and provider-specific parity evidence.
 - For security: threat model, test vectors, negative tests, signed artifact verification and documented residual risks.
 
-## Official Microsoft reference material
+## Official Microsoft reference item
 
 - [Windows app development best practices](https://learn.microsoft.com/en-us/windows/apps/get-started/best-practices) — UX, performance, accessibility, security, window behavior and input methods.
-- [Windows design guidelines](https://learn.microsoft.com/en-us/windows/apps/design/) — Fluent layout, typography, navigation, commanding, motion and materials.
+- [Windows design guidelines](https://learn.microsoft.com/en-us/windows/apps/design/) — Fluent layout, typography, navigation, commanding, motion and items.
 - [Windows accessibility checklist](https://learn.microsoft.com/en-us/windows/apps/design/accessibility/accessibility-checklist) — keyboard access, contrast, readable text and automated regression checks.
 - [Visual Studio profiling overview](https://learn.microsoft.com/visualstudio/profiling/profiling-overview) — CPU, memory, .NET counters and event-based diagnostics.
 - [Secure your SQL Server](https://learn.microsoft.com/en-us/sql/relational-databases/security/secure-sql-server) — least privilege, auditing, encryption, monitoring, backup and restore.
@@ -160,12 +160,12 @@ complete until each entry has an acceptance result.
 - **Remaining repository gate:** the broader Windows CI is still blocked before compilation by the pre-existing screen-fit audit for CoaWin (declared minimum 1080x600 exceeds the audit cap 684x384). This file was not changed by the scaling work.
 - **POS workspace and scanner input:** both standalone and shell-launched POS windows now open maximized. POS geometry persistence is disabled so an old saved child-window size cannot override the cashier workspace. The barcode/name input uses 2-DIP horizontal padding, zero vertical padding and single-line text to prevent the visible value from being clipped. The screen-fit audit now asserts these POS rules. The focused Windows build on the POS code commit succeeded with 0 warnings, 0 errors and 40/40 tests; the full Windows workflow remains blocked earlier by the unrelated CoaWin 1080x600 screen-fit declaration.
 
-## Material directory hierarchy and group-prefixed numbering — 2026-12-05
+## Item directory hierarchy and group-prefixed numbering — 2026-12-05
 
-- The material directory now uses the material's `GroupCode` as its authoritative parent link. Group cards nest through `ParentCode`; material cards render as leaves under their assigned group. The older `Class` field remains a separate classification and is only a compatibility fallback when no group code is stored.
-- Creating a material from a selected group defaults the new card to that parent. Creating from a selected material uses that material's group parent.
-- New grouped material codes use the group code as the leading segment and a numeric suffix. Preview and transactional allocation use the same prefix for SQLite and PostgreSQL; save validates that the parent group belongs to the active company and that manually entered codes preserve the parent prefix.
-- Existing material codes are not rewritten when an existing material is moved between groups. This preserves references in posted documents, stock movements, barcodes and integrations; a dedicated controlled renumbering/migration operation would be required before changing established codes.
+- The item directory now uses the item's `GroupCode` as its authoritative parent link. Group cards nest through `ParentCode`; item cards render as leaves under their assigned group. The older `Class` field remains a separate classification and is only a compatibility fallback when no group code is stored.
+- Creating a item from a selected group defaults the new card to that parent. Creating from a selected item uses that item's group parent.
+- New grouped item codes use the group code as the leading segment and a numeric suffix. Preview and transactional allocation use the same prefix for SQLite and PostgreSQL; save validates that the parent group belongs to the active company and that manually entered codes preserve the parent prefix.
+- Existing item codes are not rewritten when an existing item is moved between groups. This preserves references in posted documents, stock movements, barcodes and integrations; a dedicated controlled renumbering/migration operation would be required before changing established codes.
 - **Microsoft comparison:** the hierarchy follows the familiar parent/child tree model used in Microsoft management consoles and the predictable code-plus-description navigation pattern used in Microsoft Dynamics. Search keeps the matching group context visible rather than flattening the hierarchy.
 - **ERP comparison:** the parent group and child item model is aligned with the class/item browsing pattern found in Al Ameen v10, Phenix v10, ERPNext and Odoo. The implementation preserves separate product classification fields instead of overloading one field for both hierarchy and reporting.
-- **Validation:** source checks confirm GroupCode drives the tree, the selected parent flows into new material cards, and preview/save share the same group prefix. SQLite and PostgreSQL parity and the Windows build/test workflows are running for this revision. The broader Windows UI workflow remains subject to the existing CoaWin screen-fit gate.
+- **Validation:** source checks confirm GroupCode drives the tree, the selected parent flows into new item cards, and preview/save share the same group prefix. SQLite and PostgreSQL parity and the Windows build/test workflows are running for this revision. The broader Windows UI workflow remains subject to the existing CoaWin screen-fit gate.

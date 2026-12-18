@@ -100,7 +100,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     private readonly TextBlock _lblStatus = new();
 
     private readonly DataGrid _grid = new();
-    private LookupSuggest<MatRepo.MatLookupRec>? _materialSuggest;
+    private LookupSuggest<MatRepo.MatLookupRec>? _itemSuggest;
     private readonly ObservableCollection<OrderLineVm> _lines = new();
 
     private long? _docId;
@@ -468,7 +468,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.BilledText), 80, readOnly: true, numeric: true));
         _grid.Columns.Add(TextCol(nameof(OrderLineVm.ReservedText), 80, readOnly: true, numeric: true));
 
-        _grid.PreparingCellForEdit += AttachMaterialSuggestions;
+        _grid.PreparingCellForEdit += AttachItemSuggestions;
         _grid.CellEditEnding += (_, e) =>
         {
             if (e.Row.Item is OrderLineVm line
@@ -476,9 +476,9 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 && textColumn.Binding is Binding binding)
             {
                 if (binding.Path?.Path == nameof(OrderLineVm.ItemCode))
-                    ResolveMaterial(line);
+                    ResolveItem(line);
                 else if (binding.Path?.Path == nameof(OrderLineVm.Description))
-                    ResolveMaterialByDescription(line);
+                    ResolveItemByDescription(line);
             }
             Dispatcher.BeginInvoke(RefreshTotals);
         };
@@ -490,9 +490,9 @@ public sealed class OrdWin : BaseWin, IWindowMode
         Content = root;
     }
 
-    private void AttachMaterialSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
+    private void AttachItemSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
     {
-        // Code AND description cells are material name-search
+        // Code AND description cells are item name-search
         // cells: typing a partial name in either fills the row
         // (unit / price / tax from the database). The description
         // cell previously had no search of its own.
@@ -505,11 +505,11 @@ public sealed class OrdWin : BaseWin, IWindowMode
             return;
         var byDescription = binding.Path.Path == nameof(OrderLineVm.Description);
 
-        _materialSuggest?.Detach();
-        _materialSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
+        _itemSuggest?.Detach();
+        _itemSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
             editor,
             query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(() => MatRepo.SearchLookup(query, 8)),
-            material => $"{material.Name}  |  {material.Code}  |  {material.Gtin}",
+            item => $"{item.Name}  |  {item.Code}  |  {item.Gtin}",
             selected =>
             {
                 line.ItemCode = selected.Code;
@@ -517,36 +517,36 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 // Canonical value in the editor, so the commit
                 // cannot push the typed partial back over the pick.
                 editor.Text = byDescription ? selected.Name : selected.Code;
-                ResolveMaterial(line);
+                ResolveItem(line);
                 RefreshTotals();
             },
-            query => ContextSearch.Material(this, query, picked =>
+            query => ContextSearch.Item(this, query, picked =>
             {
                 line.ItemCode = picked[0].Code;
                 line.Description = picked[0].Name;
                 editor.Text = byDescription ? picked[0].Name : picked[0].Code;
-                ResolveMaterial(line);
+                ResolveItem(line);
                 RefreshTotals();
             }));
     }
 
     /// <summary>Typed description committed without a pick (Tab
-    /// away): an exact/unique partial name resolves the material
+    /// away): an exact/unique partial name resolves the item
     /// and fills the row. Several/no matches leave the text as a
-    /// custom description snapshot; the material link is not
+    /// custom description snapshot; the item link is not
     /// cleared for edited description text.</summary>
-    private void ResolveMaterialByDescription(OrderLineVm line)
+    private void ResolveItemByDescription(OrderLineVm line)
     {
         var typed = line.Description.Trim();
         if (typed.Length == 0)
             return;
-        var match = TaxSvc.MatchMaterial(
+        var match = TaxSvc.MatchItem(
             typed, _taxProgramCode, _dtDate.SelectedDate ?? DateTime.Today);
-        if (match is { Kind: TaxSvc.MaterialMatchKind.Exact
-                or TaxSvc.MaterialMatchKind.UniquePartial })
+        if (match is { Kind: TaxSvc.ItemMatchKind.Exact
+                or TaxSvc.ItemMatchKind.UniquePartial })
         {
             line.ItemCode = match.Code;
-            ResolveMaterial(line);
+            ResolveItem(line);
         }
     }
 
@@ -611,51 +611,51 @@ public sealed class OrdWin : BaseWin, IWindowMode
         }
     }
 
-    private void ResolveMaterial(OrderLineVm line)
+    private void ResolveItem(OrderLineVm line)
     {
         var docDate = _dtDate.SelectedDate ?? DateTime.Today;
-        var match = TaxSvc.MatchMaterial(line.ItemCode.Trim(), _taxProgramCode, docDate);
+        var match = TaxSvc.MatchItem(line.ItemCode.Trim(), _taxProgramCode, docDate);
         (long? Id, string Name, decimal Price, string Unit, decimal TaxRate)? found =
-            match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
+            match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (match.Id, match.Name, match.Price, match.Unit, match.TaxRate)
-                : TaxSvc.ResolveMaterial(line.ItemCode.Trim(), _taxProgramCode, docDate);
+                : TaxSvc.ResolveItem(line.ItemCode.Trim(), _taxProgramCode, docDate);
         // A code that no longer resolves clears the stored id, so the
-        // order cannot post against a material the user no longer sees.
+        // order cannot post against a item the user no longer sees.
         if (found is null && !string.IsNullOrWhiteSpace(line.ItemCode))
-            line.MaterialId = null;
-        if (found is { } material)
+            line.ItemId = null;
+        if (found is { } item)
         {
-            // Changing the material refills the row from DB; the old
+            // Changing the item refills the row from DB; the old
             // description/unit/price must not stay stale.
-            var changed = line.MaterialId != material.Id;
-            line.MaterialId = material.Id;
-            if (changed || string.IsNullOrWhiteSpace(line.Description)) line.Description = material.Name;
-            if (changed || line.UnitPrice <= 0m) line.UnitPrice = material.Price;
-            if (changed || string.IsNullOrWhiteSpace(line.Unit) || line.Unit == "PCS") line.Unit = string.IsNullOrWhiteSpace(material.Unit) ? line.Unit : material.Unit;
+            var changed = line.ItemId != item.Id;
+            line.ItemId = item.Id;
+            if (changed || string.IsNullOrWhiteSpace(line.Description)) line.Description = item.Name;
+            if (changed || line.UnitPrice <= 0m) line.UnitPrice = item.Price;
+            if (changed || string.IsNullOrWhiteSpace(line.Unit) || line.Unit == "PCS") line.Unit = string.IsNullOrWhiteSpace(item.Unit) ? line.Unit : item.Unit;
             // Tax resolves inside the document's tax system: the
-            // material's code/rate in that system, never a foreign rate.
-            if (match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial })
+            // item's code/rate in that system, never a foreign rate.
+            if (match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial })
             {
                 line.TaxCode = match.TaxCode;
                 line.TaxRate = match.TaxRate;
             }
             else if (line.TaxRate <= 0m)
             {
-                line.TaxRate = material.TaxRate;
-                line.TaxCode = TaxSvc.GetCodeForRate(material.TaxRate, _taxProgramCode, docDate);
+                line.TaxRate = item.TaxRate;
+                line.TaxCode = TaxSvc.GetCodeForRate(item.TaxRate, _taxProgramCode, docDate);
             }
 
             // W7a: sales lines consult the ONE price resolver (contract
             // hook -> customer price -> price list by party tier -> tier
-            // column -> material card); the provenance is shown in the
+            // column -> item card); the provenance is shown in the
             // status line so the user can see where the price came from.
             if (_kind == OrdKind.Sales)
             {
                 var resolution = TaxSvc.ResolveSalesPrice(
-                    _txtPartyCode.Text.Trim(), material.Id, line.ItemCode.Trim(),
+                    _txtPartyCode.Text.Trim(), item.Id, line.ItemCode.Trim(),
                     line.Qty <= 0m ? 1m : line.Qty, line.Unit,
-                    documentLines: _lines.Where(x => x.MaterialId is > 0)
-                        .Select(x => (x.MaterialId!.Value, x.Qty <= 0m ? 1m : x.Qty)).ToList());
+                    documentLines: _lines.Where(x => x.ItemId is > 0)
+                        .Select(x => (x.ItemId!.Value, x.Qty <= 0m ? 1m : x.Qty)).ToList());
                 if (resolution is not null)
                 {
                     if (resolution.Price > 0m) line.UnitPrice = resolution.Price;
@@ -846,8 +846,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 _lines.Add(new OrderLineVm
                 {
                     LineNo = line.LineNo,
-                    MaterialId = line.MaterialId,
-                    ItemCode = line.MaterialCode ?? string.Empty,
+                    ItemId = line.ItemId,
+                    ItemCode = line.ItemCode ?? string.Empty,
                     Description = line.Description,
                     Unit = line.Unit ?? "PCS",
                     Qty = line.Qty,
@@ -878,12 +878,12 @@ public sealed class OrdWin : BaseWin, IWindowMode
             var progress = await AppHost.Orders.GetProgressAsync(Side, docId);
             foreach (var line in _lines)
             {
-                // Progress is keyed by source line; the material match is
+                // Progress is keyed by source line; the item match is
                 // only a fallback for rows loaded before line identity.
                 var match = progress.Lines.FirstOrDefault(p => p.LineNo == line.LineNo)
                     ?? progress.Lines.FirstOrDefault(p =>
-                        (p.MaterialId is not null && p.MaterialId == line.MaterialId) ||
-                        (p.MaterialId is null && p.MaterialCode == line.ItemCode));
+                        (p.ItemId is not null && p.ItemId == line.ItemId) ||
+                        (p.ItemId is null && p.ItemCode == line.ItemCode));
                 if (match is not null)
                 {
                     line.FulfilledQty = match.FulfilledQty;
@@ -1015,11 +1015,11 @@ public sealed class OrdWin : BaseWin, IWindowMode
         // this, conversion stock (Step 9) would have had to guess.
         var warehouseId = CardStore.ResolveWarehouseId(_txtWhs.Text.Trim());
         foreach (var line in _lines)
-            ResolveMaterial(line);
+            ResolveItem(line);
         var lines = _lines
             .Where(l => !string.IsNullOrWhiteSpace(l.ItemCode) || !string.IsNullOrWhiteSpace(l.Description))
             .Select(l => new CommercialLineDraft(
-                l.MaterialId,
+                l.ItemId,
                 string.IsNullOrWhiteSpace(l.ItemCode) ? null : l.ItemCode.Trim(),
                 string.IsNullOrWhiteSpace(l.Description) ? l.ItemCode.Trim() : l.Description.Trim(),
                 string.IsNullOrWhiteSpace(l.Unit) ? "PCS" : l.Unit.Trim(),
@@ -1357,7 +1357,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 .Select(line => new ReceiptLineVm
                 {
                     SourceLineNo = line.LineNo,
-                    MaterialId = line.MaterialId,
+                    ItemId = line.ItemId,
                     ItemCode = line.ItemCode,
                     Description = line.Description,
                     Unit = line.Unit,
@@ -1372,9 +1372,9 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 ShowWarningMessage(T("OrderDoc.NoRemainingReceipt"));
                 return;
             }
-            if (rows.Any(line => line.MaterialId is null))
+            if (rows.Any(line => line.ItemId is null))
             {
-                ShowWarningMessage(T("OrderDoc.MaterialRequiredForReceipt"));
+                ShowWarningMessage(T("OrderDoc.ItemRequiredForReceipt"));
                 return;
             }
     
@@ -1500,7 +1500,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             var receiptLines = rows
                 .Where(line => line.Quantity > 0m)
                 .Select(line => new CommercialLineDraft(
-                    line.MaterialId, line.ItemCode, line.Description, line.Unit,
+                    line.ItemId, line.ItemCode, line.Description, line.Unit,
                     line.Quantity, line.UnitPrice, line.DiscountPct, 0m, line.WarehouseId, line.SourceLineNo,
                     RejectedQty: line.RejectedQty,
                     RejectReason: string.IsNullOrWhiteSpace(line.RejectReason) ? null : line.RejectReason.Trim()))
@@ -1523,8 +1523,8 @@ public sealed class OrdWin : BaseWin, IWindowMode
                 Lines = receiptLines.Select((line, index) => new InvLine
                 {
                     LineNo = line.SourceLineNo ?? index + 1,
-                    MaterialId = line.MaterialId,
-                    MaterialCode = line.MaterialCode ?? string.Empty,
+                    ItemId = line.ItemId,
+                    ItemCode = line.ItemCode ?? string.Empty,
                     Description = line.Description,
                     Unit = line.Unit ?? string.Empty,
                     Qty = line.Qty,
@@ -1579,7 +1579,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
             .Where(line => line.FulfilledQty - line.BilledQty > 0m)
             .Select(line => new SupplierInvoiceLineVm
             {
-                MaterialId = line.MaterialId,
+                ItemId = line.ItemId,
                 LineNo = line.LineNo,
                 ItemCode = line.ItemCode,
                 Description = line.Description,
@@ -1596,9 +1596,9 @@ public sealed class OrdWin : BaseWin, IWindowMode
             ShowWarningMessage(T("OrderDoc.NoReceivedToInvoice"));
             return null;
         }
-        if (rows.Any(line => line.MaterialId is null))
+        if (rows.Any(line => line.ItemId is null))
         {
-            ShowWarningMessage(T("OrderDoc.MaterialRequiredForReceipt"));
+            ShowWarningMessage(T("OrderDoc.ItemRequiredForReceipt"));
             return null;
         }
 
@@ -1752,7 +1752,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         var result = rows
             .Where(line => line.Quantity > 0m)
             .Select(line => new CommercialLineDraft(
-                line.MaterialId, line.ItemCode, line.Description, line.Unit,
+                line.ItemId, line.ItemCode, line.Description, line.Unit,
                 line.Quantity, line.UnitPrice, line.DiscountPct, line.TaxRate, warehouseId, line.LineNo,
                 TaxCode: TaxSvc.GetCodeForRate(line.TaxRate, _taxProgramCode, DateTime.Today) is { Length: > 0 } resolved
                     ? resolved
@@ -2223,7 +2223,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
 
     private sealed class SupplierInvoiceLineVm
     {
-        public long? MaterialId { get; init; }
+        public long? ItemId { get; init; }
         public int LineNo { get; init; }
         public string ItemCode { get; init; } = "";
         public string Description { get; init; } = "";
@@ -2238,7 +2238,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
     private sealed class ReceiptLineVm
     {
         public int SourceLineNo { get; init; }
-        public long? MaterialId { get; init; }
+        public long? ItemId { get; init; }
         public string ItemCode { get; init; } = "";
         public string Description { get; init; } = "";
         public string Unit { get; init; } = "";
@@ -2258,7 +2258,7 @@ public sealed class OrdWin : BaseWin, IWindowMode
         private decimal _qty = 1, _price, _disc, _tax;
         private decimal _fulfilled, _billed, _reserved;
 
-        public long? MaterialId { get; set; }
+        public long? ItemId { get; set; }
         public int LineNo { get => _lineNo; set { _lineNo = value; OnChanged(); } }
         public string ItemCode { get => _itemCode; set { _itemCode = value; OnChanged(); } }
         public string Description { get => _desc; set { _desc = value; OnChanged(); } }

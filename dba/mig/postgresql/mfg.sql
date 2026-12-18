@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS mfg_order_lines (
 
 CREATE INDEX IF NOT EXISTS ix_mfg_order_lines_order
     ON mfg_order_lines(order_id);
--- @shoutech-migration 056_quality.sql F073762E7C670C63089644362ED09544ECDBD7E5ED6D10687061547F4D09A119 939F949899A2565CCE2B9CA905ACEC6B4AF08FF5889C88F56C36CF24718716B5 939F949899A2565CCE2B9CA905ACEC6B4AF08FF5889C88F56C36CF24718716B5 939F949899A2565CCE2B9CA905ACEC6B4AF08FF5889C88F56C36CF24718716B5
+-- @shoutech-migration 056_quality.sql A4ACF56B5CDC21DC8C7EF26A92098D846A93F30E76D897FE0E52C8089CDDEA23 96CF84785599B37DABFB17320F26CAF3D0CF0F37A51C4C082ED0360A58CEDF60 96CF84785599B37DABFB17320F26CAF3D0CF0F37A51C4C082ED0360A58CEDF60 96CF84785599B37DABFB17320F26CAF3D0CF0F37A51C4C082ED0360A58CEDF60
 -- ============================================================================
 -- 056 - Quality management (PostgreSQL)
 -- PostgreSQL counterpart of sqlite/056_quality.sql (Phase B design
@@ -54,7 +54,7 @@ CREATE INDEX IF NOT EXISTS ix_mfg_order_lines_order
 -- / due_date on inspections, surrogate line keys, alert_type/message,
 -- the dedicated quality_settings table) and the numbering note (056
 -- applies cleanly after 059-064). Ids are uuid on this provider (the
--- budgets 055 pattern); stock-world references (material / warehouse /
+-- budgets 055 pattern); stock-world references (item / warehouse /
 -- batch) are BIGINT, matching the BIGSERIAL masters.
 -- ============================================================================
 
@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS quality_inspections (
     ref_doc_kind TEXT NOT NULL DEFAULT '',
     ref_doc_id TEXT NOT NULL DEFAULT '',
     ref_doc_no TEXT NOT NULL DEFAULT '',
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     batch_id BIGINT,
     warehouse_id BIGINT NOT NULL DEFAULT 0,
     quarantine_warehouse_id BIGINT,
@@ -163,10 +163,10 @@ CREATE TABLE IF NOT EXISTS quality_inspections (
 CREATE INDEX IF NOT EXISTS ix_quality_inspections_pending
     ON quality_inspections(company_id, status, due_date) WHERE is_deleted = FALSE;
 CREATE INDEX IF NOT EXISTS ix_quality_inspections_doc
-    ON quality_inspections(company_id, ref_doc_kind, ref_doc_no, material_id)
+    ON quality_inspections(company_id, ref_doc_kind, ref_doc_no, item_id)
     WHERE is_deleted = FALSE;
-CREATE INDEX IF NOT EXISTS ix_quality_inspections_material
-    ON quality_inspections(company_id, material_id, status) WHERE is_deleted = FALSE;
+CREATE INDEX IF NOT EXISTS ix_quality_inspections_item
+    ON quality_inspections(company_id, item_id, status) WHERE is_deleted = FALSE;
 
 CREATE TABLE IF NOT EXISTS quality_inspection_lines (
     line_id uuid NOT NULL PRIMARY KEY,
@@ -203,7 +203,7 @@ CREATE TABLE IF NOT EXISTS quality_alerts (
     alert_type TEXT NOT NULL DEFAULT 'FailedInspection'
         CHECK (alert_type IN ('FailedInspection','OverdueInspection','GateWarning')),
     inspection_id uuid,
-    material_id BIGINT,
+    item_id BIGINT,
     batch_id BIGINT,
     party_id BIGINT,
     message TEXT,
@@ -225,17 +225,17 @@ CREATE INDEX IF NOT EXISTS ix_quality_alerts_company_status
 CREATE INDEX IF NOT EXISTS ix_quality_alerts_inspection
     ON quality_alerts(inspection_id) WHERE is_deleted = FALSE;
 
--- ---- Material / warehouse QC columns ----------------------------------------------
-ALTER TABLE materials ADD COLUMN IF NOT EXISTS qc_template_in_id TEXT;
-ALTER TABLE materials ADD COLUMN IF NOT EXISTS qc_template_out_id TEXT;
-ALTER TABLE materials ADD COLUMN IF NOT EXISTS qc_outgoing_required INTEGER NOT NULL DEFAULT 0;
+-- ---- Item / warehouse QC columns ----------------------------------------------
+ALTER TABLE items ADD COLUMN IF NOT EXISTS qc_template_in_id TEXT;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS qc_template_out_id TEXT;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS qc_outgoing_required INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE warehouses ADD COLUMN IF NOT EXISTS is_quarantine INTEGER NOT NULL DEFAULT 0;
 
 -- ---- Permissions (028/038/053/054/055 pattern) --------------------------------------
 INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.PARAM.VIEW','Quality Parameter - View','QUALITY','PARAM','VIEW','Quality Parameter - View','Quality Parameter - View','View quality inspection parameters (Phase B 056)',349,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.PARAM.EDIT','Quality Parameter - Edit','QUALITY','PARAM','EDIT','Quality Parameter - Edit','Quality Parameter - Edit','Create and edit quality inspection parameters (Phase B 056)',350,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.VIEW','Quality Template - View','QUALITY','TEMPLATE','VIEW','Quality Template - View','Quality Template - View','View quality inspection templates (Phase B 056)',351,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.EDIT','Quality Template - Edit','QUALITY','TEMPLATE','EDIT','Quality Template - Edit','Quality Template - Edit','Create and edit quality inspection templates and material assignments (Phase B 056)',352,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.TEMPLATE.EDIT','Quality Template - Edit','QUALITY','TEMPLATE','EDIT','Quality Template - Edit','Quality Template - Edit','Create and edit quality inspection templates and item assignments (Phase B 056)',352,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.VIEW','Quality Inspection - View','QUALITY','INSPECT','VIEW','Quality Inspection - View','Quality Inspection - View','View quality inspections and the pending-inspection worklist (Phase B 056)',353,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.EDIT','Quality Inspection - Record Results','QUALITY','INSPECT','EDIT','Quality Inspection - Record Results','Quality Inspection - Record Results','Record inspection readings and results (Phase B 056)',354,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('QUALITY.INSPECT.COMPLETE','Quality Inspection - Complete and Release','QUALITY','INSPECT','COMPLETE','Quality Inspection - Complete and Release','Quality Inspection - Complete and Release','Complete an inspection: release accepted stock from quarantine and disposition rejected stock (Phase B 056)',355,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
@@ -251,7 +251,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = true AND p.is_active = true AN
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('QUALITY.PARAM.VIEW','QUALITY.TEMPLATE.VIEW','QUALITY.INSPECT.VIEW','QUALITY.ALERT.VIEW') ON CONFLICT DO NOTHING;
--- @shoutech-migration 058_manufacturing_bom_planning.sql D41538A3E7865F85F2A58C0703383FF941B260FB9D878E2526FB5BDE6D42C1A8 A66DA776B33D525BF2B37DE5231C573DBC2524A88523A3C4E1CAB7895E05F7D4 A66DA776B33D525BF2B37DE5231C573DBC2524A88523A3C4E1CAB7895E05F7D4 A66DA776B33D525BF2B37DE5231C573DBC2524A88523A3C4E1CAB7895E05F7D4
+-- @shoutech-migration 058_manufacturing_bom_planning.sql 50B269604D16ED6C8D2FDC555EB0AB45BFC25B1E94F46A8D7E3A5D4BDA5E011A B28C49E984093BB9FAAE973D75DA49ACB62D76C08E49527C62D5A4BC67B1D825 B28C49E984093BB9FAAE973D75DA49ACB62D76C08E49527C62D5A4BC67B1D825 B28C49E984093BB9FAAE973D75DA49ACB62D76C08E49527C62D5A4BC67B1D825
 -- ============================================================================
 -- 058 - Manufacturing build-out: BOM master, staged workflow, WIP/variance
 --       GL support and MRP-lite planning (PostgreSQL)
@@ -268,8 +268,8 @@ WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = true AND p.is_active = true 
 CREATE TABLE IF NOT EXISTS mfg_boms (
     id uuid PRIMARY KEY,
     company_id TEXT NOT NULL,
-    material_code TEXT NOT NULL,
-    material_name TEXT,
+    item_code TEXT NOT NULL,
+    item_name TEXT,
     version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_default BOOLEAN NOT NULL DEFAULT FALSE,
@@ -282,10 +282,10 @@ CREATE TABLE IF NOT EXISTS mfg_boms (
     updated_by TEXT,
     updated_at TIMESTAMPTZ
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_mfg_boms_company_material_version
-    ON mfg_boms(company_id, material_code, version) WHERE is_deleted = FALSE;
-CREATE INDEX IF NOT EXISTS ix_mfg_boms_company_material
-    ON mfg_boms(company_id, material_code, is_active, is_default) WHERE is_deleted = FALSE;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_mfg_boms_company_item_version
+    ON mfg_boms(company_id, item_code, version) WHERE is_deleted = FALSE;
+CREATE INDEX IF NOT EXISTS ix_mfg_boms_company_item
+    ON mfg_boms(company_id, item_code, is_active, is_default) WHERE is_deleted = FALSE;
 
 CREATE TABLE IF NOT EXISTS mfg_bom_lines (
     id uuid PRIMARY KEY,
@@ -383,8 +383,8 @@ CREATE TABLE IF NOT EXISTS mfg_planned_orders (
     id uuid PRIMARY KEY,
     run_id uuid NOT NULL REFERENCES mfg_planning_runs(id),
     company_id TEXT NOT NULL,
-    material_code TEXT NOT NULL,
-    material_name TEXT,
+    item_code TEXT NOT NULL,
+    item_name TEXT,
     qty NUMERIC NOT NULL CHECK (qty > 0),
     unit_code TEXT NOT NULL DEFAULT 'PCS',
     bom_id uuid,
@@ -403,8 +403,8 @@ CREATE TABLE IF NOT EXISTS mfg_purchase_suggestions (
     id uuid PRIMARY KEY,
     run_id uuid NOT NULL REFERENCES mfg_planning_runs(id),
     company_id TEXT NOT NULL,
-    material_code TEXT NOT NULL,
-    material_name TEXT,
+    item_code TEXT NOT NULL,
+    item_name TEXT,
     qty NUMERIC NOT NULL CHECK (qty > 0),
     unit_code TEXT,
     source TEXT,
@@ -535,10 +535,10 @@ BEGIN
     ALTER TABLE mfg_production_events ADD CONSTRAINT ck_mfg_production_events_event_type
         CHECK (event_type IN ('Confirm','Issue','Finish','Close','Cancel','Operation'));
 END $$;
--- @shoutech-migration 151_mfg_material_return.sql AB7F4F1F8A0781D4037813415A3A8B2C24AB42CDC82D696E0DDABC9A66FE4506 4918D2E17EFEE9BD85B9C4EB062B31B36B94CB4634990C3886EBB0B0E3811C51 4918D2E17EFEE9BD85B9C4EB062B31B36B94CB4634990C3886EBB0B0E3811C51 4918D2E17EFEE9BD85B9C4EB062B31B36B94CB4634990C3886EBB0B0E3811C51
--- 151 - Manufacturing material return (stage 6, PostgreSQL): widen
+-- @shoutech-migration 151_mfg_item_return.sql 4D8ECF2764F1349C613AF10A9B5AFE7D2FEE547E33414B0B13F7BEF739287944 AEE47EE5297E4446BD0DE83AD137D7C9B70A9B5BF341D9A90901128EB7F1EB6A AEE47EE5297E4446BD0DE83AD137D7C9B70A9B5BF341D9A90901128EB7F1EB6A AEE47EE5297E4446BD0DE83AD137D7C9B70A9B5BF341D9A90901128EB7F1EB6A
+-- 151 - Manufacturing item return (stage 6, PostgreSQL): widen
 -- the production-event type CHECK for 'Return' events (de-issue of
--- issued-but-unused raw material back to stock), mirroring the
+-- issued-but-unused raw item back to stock), mirroring the
 -- SQLite rebuild and migration 147's constraint swap.
 DO $$
 DECLARE cname TEXT;

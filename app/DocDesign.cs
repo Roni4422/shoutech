@@ -126,7 +126,7 @@ public sealed class DocDesign
     public static List<DocDesignColumn> DefaultColumns() => new()
     {
         new() { FieldKey = "LineNo", Caption = "#", Width = 0.5 },
-        new() { FieldKey = "MaterialCode", Caption = "Code", Width = 1 },
+        new() { FieldKey = "ItemCode", Caption = "Code", Width = 1 },
         new() { FieldKey = "Description", Caption = "Description", Width = 2.5 },
         new() { FieldKey = "Qty", Caption = "Qty", Width = 0.8 },
         new() { FieldKey = "UnitPrice", Caption = "Price", Width = 1 },
@@ -157,7 +157,7 @@ public sealed class DocDesign
     public static IReadOnlyList<LineField> LineFields { get; } = new[]
     {
         new LineField("LineNo", "#", true),
-        new LineField("MaterialCode", "Code", false),
+        new LineField("ItemCode", "Code", false),
         new LineField("Description", "Description", false),
         new LineField("Unit", "Unit", false),
         new LineField("Qty", "Qty", true),
@@ -191,7 +191,7 @@ public sealed class DocDesign
         return fieldKey switch
         {
             "LineNo" => line.LineNo.ToString(inv),
-            "MaterialCode" => line.MaterialCode,
+            "ItemCode" => line.ItemCode,
             "Description" => line.Description,
             "Unit" => line.Unit,
             "Qty" => NumFmt.FormatQty(line.Qty),

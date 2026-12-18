@@ -9,15 +9,15 @@ public static class PriceSources
     public const string CustomerPrice = "CustomerPrice";
     public const string PriceListTier = "PriceListTier";
     public const string TierColumn = "TierColumn";
-    public const string MaterialCard = "MaterialCard";
+    public const string ItemCard = "ItemCard";
     public const string None = "None";
 }
 
 /// <summary>
-/// The resolved selling price for one (party, material, qty) request:
+/// The resolved selling price for one (party, item, qty) request:
 /// the unit price, which level produced it, the automatic discount %
 /// from discount_rules, and the BXGY free quantity earned by the paid
-/// quantity (of <see cref="BonusMaterialCode"/>, the material itself
+/// quantity (of <see cref="BonusItemCode"/>, the item itself
 /// when empty).
 /// </summary>
 public sealed record PriceResolution(
@@ -25,7 +25,7 @@ public sealed record PriceResolution(
     string Source,
     decimal DiscountPct,
     decimal BonusFreeQty,
-    string? BonusMaterialCode,
+    string? BonusItemCode,
     string? PriceTier,
     string? PromotionId = null,
     string? PromotionTitle = null,
@@ -58,8 +58,8 @@ public static class GroupPromotionMath
 /// <summary>One document line as the price guard sees it.</summary>
 public sealed record PriceGuardLine(
     int LineNo,
-    long? MaterialId,
-    string? MaterialCode,
+    long? ItemId,
+    string? ItemCode,
     decimal Qty,
     decimal UnitPrice,
     decimal DiscountPct,

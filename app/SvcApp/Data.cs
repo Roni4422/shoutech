@@ -1432,7 +1432,7 @@ internal static class SqliteSchemaBootstrapper
                 SELECT COUNT(*)
                 FROM sqlite_master
                 WHERE type = 'table'
-                  AND name IN ('companies', 'users', 'fiscal_years', 'roles', 'permissions', 'user_roles', 'role_permissions', 'units_of_measure', 'material_classes', 'brands', 'products', 'journal_entries', 'journal_entry_lines', 'journal_audit_events', 'stock_balances', 'stock_movements')
+                  AND name IN ('companies', 'users', 'fiscal_years', 'roles', 'permissions', 'user_roles', 'role_permissions', 'units_of_measure', 'item_classes', 'brands', 'products', 'journal_entries', 'journal_entry_lines', 'journal_audit_events', 'stock_balances', 'stock_movements')
                 """;
             if (Convert.ToInt32(schemaCheck.ExecuteScalar() ?? 0, System.Globalization.CultureInfo.InvariantCulture) != 16)
                 throw new InvalidOperationException(

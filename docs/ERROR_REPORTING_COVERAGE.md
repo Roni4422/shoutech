@@ -111,7 +111,7 @@ kind). Counts before: 33 REPORTS-CENTRALLY, 29 SILENT-CATCH,
 | Services/Online.cs | REPORTS-CENTRALLY | 17 | 2 | 17 | ALL REPORT |
 | Services/PdfWrt.cs | NO-HANDLING | 0 | 0 | 0 | ALL REPORT |
 | Services/Permissions.cs | NO-HANDLING | 0 | 0 | 0 | ALL REPORT |
-| Services/MaterialClassRepo.cs | SILENT-CATCH | 4 | 2 | 4 | ALL REPORT |
+| Services/ItemClassRepo.cs | SILENT-CATCH | 4 | 2 | 4 | ALL REPORT |
 | Services/RecycleBinSvc.cs | REPORTS-CENTRALLY | 3 | 3 | 3 | ALL REPORT |
 | Services/RibbonReportRouter.cs | NO-HANDLING | 0 | 0 | 0 | ALL REPORT |
 | Services/RptNav.cs | SILENT-CATCH | 1 | 1 | 1 | ALL REPORT |
@@ -308,4 +308,4 @@ Noted during the sweep (behavior preserved; reporting added):
   swallowed failures — the class of failure behind "ComWin didn't let me
   in" left no trace. Now reports CO-3006.
 - `Services/Backup.cs` backup-key recovery (filtered catch) silently
-  regenerated key material on corruption. Now reports SYS-0005 first.
+  regenerated key item on corruption. Now reports SYS-0005 first.

@@ -271,7 +271,7 @@ public static class DataGridTableBehavior
     // ------------------------------------------------------------------
     // Trailing blank row (owner defect 2026-12-01): an entry schedule
     // always offers the next line. When the last row stops being blank
-    // (a committed cell edit, a picked material, a paste), one fresh
+    // (a committed cell edit, a picked item, a paste), one fresh
     // blank row is appended, so Enter wraps into it and the schedule
     // grows as the user types — no "new line" button press per row.
     // The window owns what a blank row is (its defaults) and what
@@ -366,7 +366,7 @@ public static class DataGridTableBehavior
         if (sender is not DataGrid grid || e.EditAction != DataGridEditAction.Commit)
             return;
 
-        // Background: the window's own commit handling (material
+        // Background: the window's own commit handling (item
         // resolution, price fill) is queued ahead of this and must
         // settle before blankness is judged.
         grid.Dispatcher.BeginInvoke(
@@ -1153,8 +1153,8 @@ public static class DataGridTableBehavior
             // Enter in a read-only grid belongs to the window
             // (accept the picker row, open/drill the record): the
             // horizontal-Enter contract is for entry grids. Swallowing
-            // it here made material-search Enter jump the selection
-            // instead of opening the chosen material.
+            // it here made item-search Enter jump the selection
+            // instead of opening the chosen item.
             if (!navigationKey || effectiveKey == Key.Enter)
                 return;
 
@@ -1681,7 +1681,7 @@ public static class DataGridTableBehavior
                 }
 
                 var column = columns[targetIndex];
-                // Read-only/unwritable columns (material code, totals)
+                // Read-only/unwritable columns (item code, totals)
                 // are skipped so a block copied from Excel still lands
                 // in the editable columns; conversion failures in an
                 // editable column still abort the whole paste.
@@ -1917,9 +1917,9 @@ public static class DataGridTableBehavior
         menu.Items.Clear();
 
         var ownerWindow = Window.GetWindow(grid);
-        // Material Movement (owner 2026-12-18): right-mouse on a
-        // grid row carrying a material opens حركة مادة preset to
-        // it; falls back to the window's material selection.
+        // Item Movement (owner 2026-12-18): right-mouse on a
+        // grid row carrying a item opens حركة مادة preset to
+        // it; falls back to the window's item selection.
         var moveRef = ownerWindow is ShouTech.App.Services.IInfoContextProvider moveProvider
             ? moveProvider.CurrentInfoRef
             : ShouTech.App.Services.InfoContextHub.LastRef;
@@ -1927,7 +1927,7 @@ public static class DataGridTableBehavior
             moveRef, grid.SelectedItem);
         if (moveCode != null)
         {
-            Add(menu, "Inventory.MaterialMovement", "Material Movement", (_, _) =>
+            Add(menu, "Inventory.ItemMovement", "Item Movement", (_, _) =>
                 ShouTech.App.Views.Reports.MatMoveEntry.Open(ownerWindow, moveCode), true);
         }
         var hasInfo = (ownerWindow is ShouTech.App.Services.IInfoContextProvider provider

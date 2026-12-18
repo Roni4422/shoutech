@@ -3,7 +3,7 @@
 -- stock and expensed (migration 182 engine) but the part lines
 -- themselves were never stored, and the warranty window never sent
 -- any. swa_warranty_claim_parts now persists every issued part
--- (material snapshot, warehouse, qty in base unit, serial, valuation
+-- (item snapshot, warehouse, qty in base unit, serial, valuation
 -- unit/total cost) inside the claim-decision transaction, so the
 -- claim register can show exactly what left stock.
 -- Legal hold: the doc_archive_state/doc_archive_events registry
@@ -21,9 +21,9 @@ CREATE TABLE IF NOT EXISTS swa_warranty_claim_parts (
     part_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL,
     claim_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
-    material_code TEXT NOT NULL DEFAULT '',
-    material_name TEXT NOT NULL DEFAULT '',
+    item_id INTEGER NOT NULL,
+    item_code TEXT NOT NULL DEFAULT '',
+    item_name TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     qty NUMERIC NOT NULL CHECK (qty > 0),
     serial_no TEXT,

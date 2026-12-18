@@ -303,7 +303,7 @@ public sealed class UsrPref
 
  public bool WarnNegativeStock { get; set; } = true;
 
- public bool WarnDuplicateMaterial { get; set; }
+ public bool WarnDuplicateItem { get; set; }
 
  public bool WarnDuplicateAccount { get; set; }
 
@@ -339,7 +339,7 @@ public sealed class UsrPref
  /// next entry starts blank (default off, photo-observed).</summary>
  public bool ClearStatementAfterSave { get; set; }
 
- /// <summary>MatCard: pre-fill the next material code on a new
+ /// <summary>MatCard: pre-fill the next item code on a new
  /// card (default on, photo-observed).</summary>
  public bool CardCodeIncrement { get; set; } = true;
 
@@ -430,7 +430,7 @@ public sealed class UsrPref
 
  public List<string> RecentCompanies { get; set; } = new();
 
- public List<string> RecentMaterials { get; set; } = new();
+ public List<string> RecentItems { get; set; } = new();
 
  public List<string> RecentDocuments { get; set; } = new();
 	
@@ -818,11 +818,11 @@ public sealed class UsrPref
 
  // Recent lists — max 10
  RecentCompanies ??= new List<string>();
- RecentMaterials ??= new List<string>();
+ RecentItems ??= new List<string>();
  RecentDocuments ??= new List<string>();
 
  TrimRecent(RecentCompanies);
- TrimRecent(RecentMaterials);
+ TrimRecent(RecentItems);
  TrimRecent(RecentDocuments);
  }
 
@@ -937,7 +937,7 @@ public sealed class UsrPref
  WarnStockBelowReorder,
  WarnWarehouseEmpty,
  WarnNegativeStock,
- WarnDuplicateMaterial,
+ WarnDuplicateItem,
  WarnDuplicateAccount,
  WarnAccountNoNarration,
  WarnCostCenterImbalance,

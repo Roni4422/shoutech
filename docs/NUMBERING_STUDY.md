@@ -2,7 +2,7 @@
 
 Owner directive (Man, 2026-11-24 17:28): AUTOMATIC SEQUENTIAL NUMBERING
 for ALL entry windows — invoices, vouchers, journals, orders, cards
-(material/customer/account/etc.), and every window that has entry fields
+(item/customer/account/etc.), and every window that has entry fields
 or entry grids. No number the system can assign may be left to manual
 typing. This study is committed before the first build commit of the
 phase, per the owner's phase-gate rule.
@@ -42,7 +42,7 @@ second mechanism.
   `next = MAX(stored + 1, existing-documents MAX + 1)` — atomic,
   monotonic, self-seeding from history. Format `PREFIX-YEAR-D4`
   (SAL-2026-0001). CRM quotations share the QUO series the same way.
-- **Items group card_no**: `material_group_sequences`, same pattern.
+- **Items group card_no**: `item_group_sequences`, same pattern.
 
 ### Broken or missing
 | Family | Today | Defect |
@@ -52,7 +52,7 @@ second mechanism.
 | POS sessions | `COUNT(*) + 1` over `SES-YEAR-%` | Count-based: purging old sessions lowers the count → numbers REISSUED |
 | Manufacturing orders | `MAX(doc_no) + 1`, no transaction | Race; reissue after purge |
 | Warehouse codes | `MAX(warehouse_code) + 1` with `is_deleted = 0` | Binned warehouses' codes REISSUED (breaks the bin rule) |
-| Material codes | `Inventory.NextCode`: lexicographic string MAX, `is_deleted = 0`, no transaction | Same reissue defect; lexicographic ordering mis-seeds mixed-width codes |
+| Item codes | `Inventory.NextCode`: lexicographic string MAX, `is_deleted = 0`, no transaction | Same reissue defect; lexicographic ordering mis-seeds mixed-width codes |
 | Parties (customer/supplier codes) | Typed manually in the card windows | System-assignable number left to typing |
 | Employee codes | Typed manually; duplicate-checked | Same |
 | Company codes | `MAX(numeric) + 1` in the master/setup store | Out of scope — see exclusions |
@@ -94,7 +94,7 @@ AllocateValue(conn, tx, provider, companyKey, seriesKey, segmentYear, seedMax, s
   **including soft-deleted rows** (see §3.3), so a fresh sequence row
   starts above all history; `startFloor` comes from configuration (§3.4).
 - Formatting stays with each family (documents `PREFIX-YEAR-D4`, chain
-  unified to the same, journals `PREFIX-YEAR-D4`, materials
+  unified to the same, journals `PREFIX-YEAR-D4`, items
   prefix + padded value, integer families consume the raw value).
   An app-layer `SeqSvc` wraps the allocator for windows/services that
   hold no transaction of their own.
@@ -114,7 +114,7 @@ their own, uniqueness-enforced; the sequence only ever moves forward.
 - A soft-deleted item **keeps its number reserved**: its row still
   exists, and every family's seed MAX counts soft-deleted rows, so the
   number cannot be reissued while the item is in the bin. (This fixes
-  the warehouse/material seed filters, which today exclude deleted
+  the warehouse/item seed filters, which today exclude deleted
   rows.)
 - **On permanent purge the number is NEVER reused — for posted
   documents and for drafts alike.** The sequence row outlives the
@@ -145,10 +145,10 @@ counter read from `document_number_sequences`. Rules:
 ### 3.5 Series inventory (what gets numbered by the mechanism)
 Documents: SAL SRT POS PUR PRT ENT EXT TRN OPN CNT QUO (existing) +
 chain SO PO RFQ SQ DLV RCV RCR (SAL/PUR unified). Journals: JV RCV PAY.
-POS sessions: SES. Manufacturing: MFG (integer). Materials: MAT per
+POS sessions: SES. Manufacturing: MFG (integer). Items: MAT per
 group prefix. Warehouses: WH (integer code). Parties: CUS / SUP
 (pre-fill). Employees: EMP (pre-fill). Items groups: existing
-`material_group_sequences` (already compliant; left as-is).
+`item_group_sequences` (already compliant; left as-is).
 
 ### 3.6 Errors
 NUM-8301 sequence limit reached · NUM-8302 invalid series
@@ -165,8 +165,8 @@ soft-delete → purge → the next allocation is strictly greater (never
 reused); (4) chain NextDocNoAsync returns the unified format and shares
 the SAL counter with InvRepo; (5) journal number allocation is
 sequential (no timestamps); (6) POS session allocation does not reuse
-a purged session's number; (7) material NextCode seeds above a binned
-material's code. Existing gates stay green throughout (build 0/0,
+a purged session's number; (7) item NextCode seeds above a binned
+item's code. Existing gates stay green throughout (build 0/0,
 migrator through 123 idempotent, 4 audit scripts, errors/lang parity,
 P2pHarness 39/39, W1Harness 36/36, BinHarness 22/22).
 
@@ -181,7 +181,7 @@ PostgreSQL run of migration 123 + the allocation paths.
   counter, so a printed RCV number is unique across both families
   (their records live in different tables; the shared counter is the
   conservative choice).
-- **MAT (per material-group prefix) and WH (warehouse code) are not
+- **MAT (per item-group prefix) and WH (warehouse code) are not
   rows in the OptWin grid**: MAT series are created on demand per
   group prefix (an open set, not a fixed catalog) and WH codes are
   bare integers with no printed format to configure. Both still
@@ -193,7 +193,7 @@ PostgreSQL run of migration 123 + the allocation paths.
   known nuance, not a divergence in counters.
 - Allocation points as built: documents at window open (existing),
   chain documents in NextDocNoAsync, journals/vouchers at window
-  reset, POS sessions at open, MFG at GetNextDocNoAsync, materials
+  reset, POS sessions at open, MFG at GetNextDocNoAsync, items
   at NextCode, warehouses at save, party/employee codes pre-filled
   at card reset and consumed at allocation (editable before save).
 

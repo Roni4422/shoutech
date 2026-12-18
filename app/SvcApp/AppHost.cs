@@ -393,7 +393,7 @@ namespace ShouTech.App.Services
             MasterCards = CreatePhase3Service((provider, connection) => new MasterCardService(new MasterCardRepository(provider, connection)), "Master Cards");
             Cheques = CreatePhase3Service((provider, connection) => new ChequeService(new ChequeRepository(provider, connection), JournalStore), "Cheques");
             Manufacturing = CreatePhase3Service((provider, connection) => new MfgOrderService(new MfgOrderRepository(provider, connection), Permissions.Has), "Manufacturing Orders");
-            Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection), Permissions.Has), "Bills of Materials");
+            Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection), Permissions.Has), "Bills of Items");
             MfgOps = CreatePhase3Service((provider, connection) => new MfgOpsService(new MfgOpsRepository(provider, connection), Permissions.Has), "Manufacturing Operations");
             Planning = CreatePhase3Service((provider, connection) => new PlanningService(new PlanningRepository(provider, connection)), "Manufacturing Planning");
             Orders = CreatePhase3Service((provider, connection) => CreateOrderService(provider, connection), "Orders");
@@ -526,7 +526,7 @@ namespace ShouTech.App.Services
                 Assets = CreatePhase3Service((provider, connection) => new AssetService(new AssetRepository(provider, connection), Permissions.Has), "Fixed Assets");
                 Reconciliation = CreatePhase3Service((provider, connection) => new ReconciliationService(new ReconciliationRepository(provider, connection)), "Payment Reconciliation");
                 Manufacturing = CreatePhase3Service((provider, connection) => new MfgOrderService(new MfgOrderRepository(provider, connection), Permissions.Has), "Manufacturing Orders");
-                Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection), Permissions.Has), "Bills of Materials");
+                Boms = CreatePhase3Service((provider, connection) => new BomService(new BomRepository(provider, connection), Permissions.Has), "Bills of Items");
                 MfgOps = CreatePhase3Service((provider, connection) => new MfgOpsService(new MfgOpsRepository(provider, connection), Permissions.Has), "Manufacturing Operations");
                 Planning = CreatePhase3Service((provider, connection) => new PlanningService(new PlanningRepository(provider, connection)), "Manufacturing Planning");
                 Orders = CreatePhase3Service((provider, connection) => CreateOrderService(provider, connection), "Orders");

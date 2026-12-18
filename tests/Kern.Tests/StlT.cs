@@ -19,7 +19,7 @@ namespace Kern.Tests
     /// entry invoice; mixed issues both; zero issues none. Save is
     /// atomic (both invoices + settlement record, rollback all),
     /// stock entry/exit carry NO journal voucher, reversal is a
-    /// compensating settlement, service materials never enter, and
+    /// compensating settlement, service items never enter, and
     /// the counting unit converts by its equivalent.
     /// </summary>
     public class InventorySettlementTests
@@ -27,10 +27,10 @@ namespace Kern.Tests
         private const string Company = "TEST-SETTLE";
 
         private static StlSvc.Line LineA(decimal program, decimal actual)
-            => new(1, "MAT-A", "Material A", "kg", 1m, program, actual, 8m);
+            => new(1, "MAT-A", "Item A", "kg", 1m, program, actual, 8m);
 
         private static StlSvc.Line LineB(decimal program, decimal actual)
-            => new(2, "MAT-B", "Material B", "kg", 1m, program, actual, 4m);
+            => new(2, "MAT-B", "Item B", "kg", 1m, program, actual, 4m);
 
         private static StlSvc.Request Request(params StlSvc.Line[] lines)
             => new(1, "Main warehouse", new DateTime(2026, 1, 5),
@@ -66,7 +66,7 @@ namespace Kern.Tests
             Assert.Equal(0m, ctx.Scalar(
                 "SELECT COUNT(*) FROM purchase_documents WHERE doc_kind='ENT'"));
             Assert.Equal(3m, ctx.Scalar(
-                "SELECT qty_out FROM material_stock_movements WHERE document_no='" +
+                "SELECT qty_out FROM item_stock_movements WHERE document_no='" +
                 result.ExitDocNo + "'"));
             AssertNoJournal(ctx, result.ExitDocId!.Value);
         }
@@ -85,7 +85,7 @@ namespace Kern.Tests
             Assert.Equal(0m, ctx.Scalar(
                 "SELECT COUNT(*) FROM purchase_documents WHERE doc_kind='EXT'"));
             Assert.Equal(4m, ctx.Scalar(
-                "SELECT qty_in FROM material_stock_movements WHERE document_no='" +
+                "SELECT qty_in FROM item_stock_movements WHERE document_no='" +
                 result.EntryDocNo + "'"));
             AssertNoJournal(ctx, result.EntryDocId!.Value);
         }
@@ -123,7 +123,7 @@ namespace Kern.Tests
             Assert.Equal(5m, ctx.Balance(2));
             Assert.Equal(0m, ctx.Scalar("SELECT COUNT(*) FROM purchase_documents"));
             Assert.Equal(1m, ctx.Scalar("SELECT COUNT(*) FROM inventory_settlements"));
-            Assert.Equal(0m, ctx.Scalar("SELECT COUNT(*) FROM material_stock_movements"));
+            Assert.Equal(0m, ctx.Scalar("SELECT COUNT(*) FROM item_stock_movements"));
         }
 
         [Fact]
@@ -141,7 +141,7 @@ namespace Kern.Tests
             Assert.Equal(0m, ctx.Scalar("SELECT COUNT(*) FROM purchase_documents"));
             Assert.Equal(0m, ctx.Scalar("SELECT COUNT(*) FROM inventory_settlements"));
             Assert.Equal(0m, ctx.Scalar("SELECT COUNT(*) FROM inventory_settlement_lines"));
-            Assert.Equal(0m, ctx.Scalar("SELECT COUNT(*) FROM material_stock_movements"));
+            Assert.Equal(0m, ctx.Scalar("SELECT COUNT(*) FROM item_stock_movements"));
         }
 
         [Fact]
@@ -175,7 +175,7 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void Save_ServiceMaterial_NeverEntersSettlementLines()
+        public void Save_ServiceItem_NeverEntersSettlementLines()
         {
             using var ctx = CreateContext();
             var service = new StlSvc.Line(3, "SVC-1", "Service", "kg", 1m, 0m, 5m, 1m);
@@ -191,14 +191,14 @@ namespace Kern.Tests
             // Counted in g250 (equivalent 0.25 of 1 kg): program
             // 40 x g250 = 10 kg, actual 32 x g250 = 8 kg, difference
             // +8 x g250 exits exactly 2 kg of base stock.
-            var line = new StlSvc.Line(1, "MAT-A", "Material A", "g250",
+            var line = new StlSvc.Line(1, "MAT-A", "Item A", "g250",
                 0.25m, 40m, 32m, 8m);
             var result = StlSvc.Save(Request(line));
 
             Assert.NotNull(result.ExitDocId);
             Assert.Equal(8m, ctx.Balance(1));
             Assert.Equal(2m, ctx.Scalar(
-                "SELECT qty_out FROM material_stock_movements WHERE document_no='" +
+                "SELECT qty_out FROM item_stock_movements WHERE document_no='" +
                 result.ExitDocNo + "'"));
         }
 
@@ -248,9 +248,9 @@ namespace Kern.Tests
                     System.Globalization.CultureInfo.InvariantCulture);
             }
 
-            public decimal Balance(long materialId) => Scalar(
-                "SELECT available_qty FROM material_stock_balances " +
-                $"WHERE warehouse_id=1 AND material_id={materialId}");
+            public decimal Balance(long itemId) => Scalar(
+                "SELECT available_qty FROM item_stock_balances " +
+                $"WHERE warehouse_id=1 AND item_id={itemId}");
 
             public void Dispose()
             {
@@ -297,16 +297,16 @@ namespace Kern.Tests
                     INSERT INTO warehouses
                       (warehouse_id, company_id, warehouse_code, warehouse_name_ar, is_active, is_deleted)
                     VALUES (1, 'TEST-SETTLE', 1, 'Main warehouse', 1, 0);
-                    INSERT INTO materials
-                      (material_id, company_id, code, name, is_stocked, is_service, allow_negative,
+                    INSERT INTO items
+                      (item_id, company_id, code, name, is_stocked, is_service, allow_negative,
                        unit1, unit1_factor, unit2, unit2_factor, units_json)
                     VALUES
-                      (1, 'TEST-SETTLE', 'MAT-A', 'Material A', 1, 0, 0, 'kg', 1, 'g250', 0.25,
+                      (1, 'TEST-SETTLE', 'MAT-A', 'Item A', 1, 0, 0, 'kg', 1, 'g250', 0.25,
                        '[{"UnitName":"kg","Factor":1},{"UnitName":"g250","Factor":0.25}]'),
-                      (2, 'TEST-SETTLE', 'MAT-B', 'Material B', 1, 0, 0, 'kg', 1, NULL, 0, '[]'),
+                      (2, 'TEST-SETTLE', 'MAT-B', 'Item B', 1, 0, 0, 'kg', 1, NULL, 0, '[]'),
                       (3, 'TEST-SETTLE', 'SVC-1', 'Service', 0, 1, 0, 'kg', 1, NULL, 0, '[]');
-                    INSERT INTO material_stock_balances
-                      (company_id, warehouse_id, material_id, available_qty, reserved_qty,
+                    INSERT INTO item_stock_balances
+                      (company_id, warehouse_id, item_id, available_qty, reserved_qty,
                        average_cost, last_cost, is_deleted)
                     VALUES
                       ('TEST-SETTLE', 1, 1, 10, 0, 8, 8, 0),

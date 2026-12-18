@@ -8,28 +8,28 @@ CREATE TABLE IF NOT EXISTS bin_stock_lots (
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id BIGINT NOT NULL,
     bin_id BIGINT NOT NULL,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     batch_no TEXT NOT NULL DEFAULT '',
     expiry_date TEXT,
     qty NUMERIC(18,4) NOT NULL DEFAULT 0 CHECK (qty >= 0),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(company_id, bin_id, material_id, batch_no)
+    UNIQUE(company_id, bin_id, item_id, batch_no)
 );
 CREATE INDEX IF NOT EXISTS ix_bin_stock_lots_fefo
-    ON bin_stock_lots(company_id, warehouse_id, material_id, expiry_date, bin_id);
+    ON bin_stock_lots(company_id, warehouse_id, item_id, expiry_date, bin_id);
 
 INSERT INTO bin_stock_lots
-    (company_id, warehouse_id, bin_id, material_id, batch_no, expiry_date, qty)
-SELECT company_id, warehouse_id, bin_id, material_id, '', NULL, qty
+    (company_id, warehouse_id, bin_id, item_id, batch_no, expiry_date, qty)
+SELECT company_id, warehouse_id, bin_id, item_id, '', NULL, qty
 FROM bin_stock_balances WHERE qty > 0
-ON CONFLICT (company_id, bin_id, material_id, batch_no) DO NOTHING;
+ON CONFLICT (company_id, bin_id, item_id, batch_no) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS bin_reservations (
     bin_reservation_id TEXT NOT NULL PRIMARY KEY,
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id BIGINT NOT NULL,
     bin_id BIGINT NOT NULL,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     batch_no TEXT NOT NULL DEFAULT '',
     expiry_date TEXT,
     owner_kind TEXT NOT NULL,
@@ -50,6 +50,6 @@ CREATE TABLE IF NOT EXISTS bin_reservations (
 CREATE INDEX IF NOT EXISTS ix_bin_reservations_owner
     ON bin_reservations(company_id, owner_kind, owner_id, owner_line_no, status);
 CREATE INDEX IF NOT EXISTS ix_bin_reservations_bin_mat
-    ON bin_reservations(company_id, bin_id, material_id, status);
+    ON bin_reservations(company_id, bin_id, item_id, status);
 CREATE INDEX IF NOT EXISTS ix_bin_reservations_wh_mat
-    ON bin_reservations(company_id, warehouse_id, material_id, status);
+    ON bin_reservations(company_id, warehouse_id, item_id, status);

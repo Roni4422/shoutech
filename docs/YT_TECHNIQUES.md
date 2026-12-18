@@ -61,7 +61,7 @@ Already present (verified in code, not re-built):
   unit chooser, `*number` set quantity, `+number` set price,
   Delete removes the line, Esc clears the sale, hold/recall,
   split tenders, auto-focus back to the scan box after each add,
-  merge-by-material+unit on re-scan, live totals + amount in words.
+  merge-by-item+unit on re-scan, live totals + amount in words.
 - Invoice grid: type code/barcode/partial name, unique match fills
   in place and moves to quantity; composite scale-label barcodes
   fill the embedded weight (`TaxSvc.ParseScan`).

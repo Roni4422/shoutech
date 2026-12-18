@@ -260,7 +260,7 @@ CREATE TABLE IF NOT EXISTS fixed_assets (
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_fixed_assets_company_code
     ON fixed_assets(company_id, asset_code) WHERE is_deleted = 0;
--- @shoutech-migration 030_english_only_seed_cleanup.sql 64940E5C9C0B28BC53EA496346E4FAA9C4D30C1A54040DF35D8EB58C6452A9B4 7FA8906F1C1BFBC73178B28363A627A0A96A127B97EB967F24B89891D81DA6BF 7FA8906F1C1BFBC73178B28363A627A0A96A127B97EB967F24B89891D81DA6BF 7FA8906F1C1BFBC73178B28363A627A0A96A127B97EB967F24B89891D81DA6BF
+-- @shoutech-migration 030_english_only_seed_cleanup.sql 7C3741CD7770F26BCCDC7C072BE21483FDD0564D72A5E72C17C9447165535479 A9DA39F29621EAFC6610D17109A51BE198A2D45A8991DB51CCBD742487968FBB A9DA39F29621EAFC6610D17109A51BE198A2D45A8991DB51CCBD742487968FBB A9DA39F29621EAFC6610D17109A51BE198A2D45A8991DB51CCBD742487968FBB
 -- ============================================================================
 -- 030 - English-only seed cleanup (SQLite)
 --
@@ -362,7 +362,7 @@ CREATE INDEX IF NOT EXISTS ix_accounts_code ON accounts(company_id, account_code
 UPDATE stock_movements SET movement_type = 'Opening Stock'
 WHERE movement_type LIKE '%' || char(1575,1601,1578,1578,1575,1581) || '%' OR movement_type LIKE '%' || char(1571,1608,1604) || '%';
 
-UPDATE material_stock_movements SET movement_type = 'Opening Stock'
+UPDATE item_stock_movements SET movement_type = 'Opening Stock'
 WHERE movement_type LIKE '%' || char(1575,1601,1578,1578,1575,1581) || '%' OR movement_type LIKE '%' || char(1571,1608,1604) || '%';
 -- @shoutech-migration 052_posting_completeness.sql 7BC27FF068FB62EA20F0B31126B94B36F45EA467649F02A884512EA173CB2E02 A92462145DE93868D11BFE45A6053201E2AB92F3657A6D60575EE9BC5FB19001 A92462145DE93868D11BFE45A6053201E2AB92F3657A6D60575EE9BC5FB19001 A92462145DE93868D11BFE45A6053201E2AB92F3657A6D60575EE9BC5FB19001
 -- Posting completeness (Phase A2):
@@ -1316,7 +1316,7 @@ WHEN (OLD.status='LOCKED' AND NEW.status<>'LOCKED')
 BEGIN
     SELECT RAISE(ABORT, 'Closed or locked fiscal periods cannot be reopened through direct database updates');
 END;
--- @shoutech-migration 149_coa_arabic_names.sql F42DDCB0558134AD48F77B6F13349B2206D4D9B025651CD27F188FA0A94BA5FE D5BD0A8302BDD1FD1D2BE5E5F46A91D564109ABA6E4F43CFBE973B3FEC79B7B8 D5BD0A8302BDD1FD1D2BE5E5F46A91D564109ABA6E4F43CFBE973B3FEC79B7B8 D5BD0A8302BDD1FD1D2BE5E5F46A91D564109ABA6E4F43CFBE973B3FEC79B7B8
+-- @shoutech-migration 149_coa_arabic_names.sql 2C8E89AFF1988D4C4186A9D0F29C0D8465E313E4ADB2C37CB86FB8674E520043 20CCC751AFCEA1D5DBF2AD257662A37AB6C945556FC8D283CFAAFEF0D4BEDB07 20CCC751AFCEA1D5DBF2AD257662A37AB6C945556FC8D283CFAAFEF0D4BEDB07 20CCC751AFCEA1D5DBF2AD257662A37AB6C945556FC8D283CFAAFEF0D4BEDB07
 -- 149 - Arabic names for the seeded chart of accounts.
 -- The .shc templates stored the English name in the Arabic name
 -- slot, so seeded companies showed English account names in the
@@ -1352,7 +1352,7 @@ UPDATE chart_of_accounts SET name_ar = 'ذمم مدينة أخرى' WHERE accoun
 UPDATE chart_of_accounts SET name_ar = 'الاستثمارات قصيرة الأجل' WHERE account_code = '1208' AND account_name = 'Short-term Investments' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'مخصص الخسائر الائتمانية المتوقعة' WHERE account_code = '1209' AND account_name = 'Allowance for Expected Credit Losses' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'مخزون البضاعة بالطريق' WHERE account_code = '1210' AND account_name = 'Goods in Transit Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
-UPDATE chart_of_accounts SET name_ar = 'مخزون المواد الخام' WHERE account_code = '1210' AND account_name = 'Raw Materials Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'مخزون المواد الخام' WHERE account_code = '1210' AND account_name = 'Raw Items Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'المخزون لدى الغير' WHERE account_code = '1211' AND account_name = 'Inventory Held by Third Parties' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'مخزون الإنتاج تحت التشغيل' WHERE account_code = '1211' AND account_name = 'Work in Progress Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'مخزون المنتجات التامة' WHERE account_code = '1212' AND account_name = 'Finished Goods Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
@@ -1421,12 +1421,12 @@ UPDATE chart_of_accounts SET name_ar = 'مردودات المشتريات' WHERE
 UPDATE chart_of_accounts SET name_ar = 'مصروفات الشحن الداخلي' WHERE account_code = '404' AND account_name = 'Freight-in' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'خصومات المشتريات' WHERE account_code = '405' AND account_name = 'Purchase Discounts' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'فروق وتسويات المخزون' WHERE account_code = '406' AND account_name = 'Inventory Variances and Adjustments' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
-UPDATE chart_of_accounts SET name_ar = 'المواد المباشرة المستهلكة' WHERE account_code = '407' AND account_name = 'Direct Materials Consumed' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المواد المباشرة المستهلكة' WHERE account_code = '407' AND account_name = 'Direct Items Consumed' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'تسويات تكلفة المخزون' WHERE account_code = '407' AND account_name = 'Inventory Cost Adjustments' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'العمالة الصناعية المباشرة' WHERE account_code = '408' AND account_name = 'Direct Manufacturing Labor' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'التكاليف الصناعية غير المباشرة المحملة' WHERE account_code = '409' AND account_name = 'Applied Manufacturing Overhead' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'تكلفة الإنتاج التام المحول إلى المخزون' WHERE account_code = '410' AND account_name = 'Cost of Completed Production Transferred to Inventory' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
-UPDATE chart_of_accounts SET name_ar = 'المواد المباشرة لأوامر الشغل' WHERE account_code = '411' AND account_name = 'Direct Materials by Job Order' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
+UPDATE chart_of_accounts SET name_ar = 'المواد المباشرة لأوامر الشغل' WHERE account_code = '411' AND account_name = 'Direct Items by Job Order' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'العمالة المباشرة لأوامر الشغل' WHERE account_code = '412' AND account_name = 'Direct Labor by Job Order' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'التكاليف غير المباشرة المحملة لأوامر الشغل' WHERE account_code = '413' AND account_name = 'Applied Overhead by Job Order' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);
 UPDATE chart_of_accounts SET name_ar = 'فروق التكاليف الصناعية غير المباشرة' WHERE account_code = '414' AND account_name = 'Manufacturing Overhead Variances' AND (name_ar IS NULL OR name_ar = '' OR name_ar = account_name);

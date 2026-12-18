@@ -29,7 +29,7 @@ the missing pieces.
   warehouse combo (real warehouses), cash/bank account combos
   (chart codes), drawer, printer, default customer (double-click
   opens PartySearchWin), price level (editable combo fed by the
-  distinct material price levels), permitted users, active flag.
+  distinct item price levels), permitted users, active flag.
   Every field persists via the new PosTermRepo.
 - Chosen vs rejected (owner's find-the-best rule): a dedicated
   window was chosen over completing the generic definition set
@@ -83,7 +83,7 @@ sales, distinguished by kind.
 
 | Dimension | ERPNext | Odoo POS | Al-Ameen (classic help) | Phenix v10 | ShouTech after P1 |
 |---|---|---|---|---|---|
-| Terminal definition | POS Profile (warehouse, accounts, payment methods, user) | POS config (shop, pricelist, journal, users) | POS station options + restaurant-system options (help text) | POS station definition (vendor material) | PosTermWin: warehouse, cash+bank accounts, drawer, printer, default customer, price level, permitted users |
+| Terminal definition | POS Profile (warehouse, accounts, payment methods, user) | POS config (shop, pricelist, journal, users) | POS station options + restaurant-system options (help text) | POS station definition (vendor item) | PosTermWin: warehouse, cash+bank accounts, drawer, printer, default customer, price level, permitted users |
 | Session | POS opening entry with float | session open with starting cash | shift open | session open | PosSessionWin float open, one open session per terminal (unique index) |
 | Sales bound to session | invoice linked to opening entry | order linked to session | POS invoices per station | per session | PosWin gated on the open session; docs carry pos_session_id |
 | Session sales list | POS invoice list per profile | orders per session | station sales review | session sales | PosSalesWin with reprint + return/exchange (P3) |

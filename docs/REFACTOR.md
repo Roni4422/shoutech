@@ -125,7 +125,7 @@ Each business module should have explicit domain concepts, application use cases
 - Sales: quotations, orders, delivery, invoices, returns, customer balances and pricing.
 - Purchasing: requisitions, purchase orders, receipts, supplier invoices, returns and supplier balances.
 - Treasury: cash/bank accounts, receipts, payments, cheques and reconciliation.
-- Manufacturing: BOM, routes, work orders, material issue/return, WIP, costing and quality gates.
+- Manufacturing: BOM, routes, work orders, item issue/return, WIP, costing and quality gates.
 - HR: employee records, attendance, leave, payroll and benefits.
 - Fixed Assets: acquisition, depreciation, transfer, impairment and disposal.
 - CRM/Projects/Quality/POS/Reporting: each with clear ownership and integration contracts.
@@ -271,7 +271,7 @@ Large, established source files are valuable project assets and are not refactor
 
 - Do not split a large file into many smaller files for stylistic reasons or to meet an arbitrary line-count target.
 - Prefer improving the existing file in place: clarify method flow, remove proven duplication, strengthen validation and transactions, improve naming, document non-obvious invariants, and add focused tests.
-- Add a new source file only when it represents a genuinely distinct responsibility, has a clear owner, and materially improves maintainability without multiplying navigation overhead.
+- Add a new source file only when it represents a genuinely distinct responsibility, has a clear owner, and itemly improves maintainability without multiplying navigation overhead.
 - Preserve public types, established call paths and compatibility behavior unless a tested migration is included.
 - Before any structural change, inspect the complete file, its callers, project inclusion rules, XAML/resource references and tests. Make one bounded change at a time.
 - File size alone is never evidence that code is dead, poorly designed or should be deleted.
@@ -296,7 +296,7 @@ The source-level inventory is maintained in [RIBBON_COMPLETION_INVENTORY.md](RIB
 ### 13.2 Migration waves
 
 1. Platform shell, company, users, roles, permissions, settings, backup and restore.
-2. Inventory cards and operations: materials/items, classes, warehouses, barcode, transfers, counts, adjustments, batches and serials.
+2. Inventory cards and operations: items/items, classes, warehouses, barcode, transfers, counts, adjustments, batches and serials.
 3. Sales and purchasing documents: quotations, orders, invoices, returns and delivery/receipt flows.
 4. Accounting and treasury: chart of accounts, journals, vouchers, receipts, payments, cash, banks and reconciliation.
 5. Manufacturing, HR, CRM, projects and quality.

@@ -259,8 +259,8 @@
   "INV-6002": {
     "code": "INV-6002",
     "name": "StockValuationFailed",
-    "message": "'{0}' malzemesi için stok değerlemesi başarısız oldu.",
-    "hint": "Malzeme maliyet yöntemini ve stok bakiyesini kontrol edip tekrar işleyin."
+    "message": "'{0}' ürünsi için stok değerlemesi başarısız oldu.",
+    "hint": "Ürün maliyet yöntemini ve stok bakiyesini kontrol edip tekrar işleyin."
   },
   "INV-6003": {
     "code": "INV-6003",
@@ -277,37 +277,37 @@
   "INV-6005": {
     "code": "INV-6005",
     "name": "BatchSerialRequired",
-    "message": "'{0}' malzemesini kaydetmek için parti veya seri verisi gereklidir.",
+    "message": "'{0}' ürünsini kaydetmek için parti veya seri verisi gereklidir.",
     "hint": "Satır için partiyi (son kullanma tarihiyle) veya seri numaralarını girin ve yeniden kaydedin."
   },
   "INV-6006": {
     "code": "INV-6006",
     "name": "BatchStockInsufficient",
-    "message": "'{0}' partisinde '{1}' malzemesi için yeterli stok yok.",
+    "message": "'{0}' partisinde '{1}' ürünsi için yeterli stok yok.",
     "hint": "Başka bir parti seçin veya miktarı azaltın, sonra yeniden kaydedin."
   },
   "INV-6007": {
     "code": "INV-6007",
     "name": "SerialUnavailable",
-    "message": "'{0}' seri numarası '{1}' malzemesi için stokta mevcut değil.",
+    "message": "'{0}' seri numarası '{1}' ürünsi için stokta mevcut değil.",
     "hint": "Yalnızca belge deposunda stokta olan seri numaraları çıkarılabilir; seri durumunu ve depoyu kontrol edin."
   },
   "INV-6008": {
     "code": "INV-6008",
     "name": "SerialDuplicate",
-    "message": "'{0}' seri numarası '{1}' malzemesi için zaten mevcut.",
-    "hint": "Seri numaraları malzeme başına benzersizdir; numarayı düzeltip yeniden kaydedin."
+    "message": "'{0}' seri numarası '{1}' ürünsi için zaten mevcut.",
+    "hint": "Seri numaraları ürün başına benzersizdir; numarayı düzeltip yeniden kaydedin."
   },
   "INV-6009": {
     "code": "INV-6009",
     "name": "BatchAllocationMismatch",
-    "message": "Parti/seri tahsisleri '{0}' malzemesinin hareket miktarıyla eşleşmiyor.",
+    "message": "Parti/seri tahsisleri '{0}' ürünsinin hareket miktarıyla eşleşmiyor.",
     "hint": "Satır miktarını partiler arasında tam olarak tahsis edin veya birim başına tam bir seri numarası belirtin."
   },
   "INV-6010": {
     "code": "INV-6010",
     "name": "BatchExpired",
-    "message": "'{1}' malzemesinin '{0}' partisinin süresi {2} tarihinde doldu ve çıkarılamaz.",
+    "message": "'{1}' ürünsinin '{0}' partisinin süresi {2} tarihinde doldu ve çıkarılamaz.",
     "hint": "Süresi dolmamış bir parti seçin veya süresi dolmuş parti geçersiz kılma izniyle kaydedin (geçersiz kılma kaydedilir)."
   },
   "LIC-8001": {
@@ -431,19 +431,19 @@
   "INV-6011": {
     "code": "INV-6011",
     "name": "QualityGateBlocked",
-    "message": "Reddedilmiş bir kalite denetimi, '{0}' malzemesi için '{1}' belgesini engelliyor.",
+    "message": "Reddedilmiş bir kalite denetimi, '{0}' ürünsi için '{1}' belgesini engelliyor.",
     "hint": "Başarısız denetimin uyarısını giderin (kök neden ve düzeltici faaliyet) veya kayıttan önce yeni bir denetimi tamamlayın."
   },
   "INV-6012": {
     "code": "INV-6012",
     "name": "QualityQuarantinedSale",
-    "message": "'{0}' malzemesi kalite denetimi bekleyerek karantinada ve Stop kapı modunda satılamaz (belge '{1}').",
+    "message": "'{0}' ürünsi kalite denetimi bekleyerek karantinada ve Stop kapı modunda satılamaz (belge '{1}').",
     "hint": "Stoğu serbest bırakmak için bekleyen kalite denetimini tamamlayın veya şirket KK kapı modunu Warn olarak değiştirin."
   },
   "INV-6013": {
     "code": "INV-6013",
     "name": "QualityOutgoingInspectionRequired",
-    "message": "'{0}' malzemesi, '{1}' belgesi teslim edilmeden önce kabul edilmiş bir giden kalite denetimi gerektirir (Stop modu).",
+    "message": "'{0}' ürünsi, '{1}' belgesi teslim edilmeden önce kabul edilmiş bir giden kalite denetimi gerektirir (Stop modu).",
     "hint": "Belge için bir giden denetim oluşturup tamamlayın veya şirket KK kapı modunu Warn olarak değiştirin."
   },
   "INV-6014": {
@@ -575,7 +575,7 @@
   "MFG-1011": {
     "code": "MFG-1011",
     "name": "MfgReturnExceedsIssued",
-    "message": "'{0}' malzemesinden {1} iade etmek, bu emre çıkışı yapılan miktarı aşar.",
+    "message": "'{0}' ürünsinden {1} iade etmek, bu emre çıkışı yapılan miktarı aşar.",
     "hint": "Satırda gösterilen tüketilen miktardan fazlasını iade etmeyin."
   },
   "MFG-1012": {
@@ -948,15 +948,15 @@
   },
   "SAL-7018": {
     "name": "Price below minimum",
-    "message": "Satış fiyatı malzemenin minimum fiyatının altında ve yetkili bir aşım sağlanmadı."
+    "message": "Satış fiyatı ürünnin minimum fiyatının altında ve yetkili bir aşım sağlanmadı."
   },
   "SAL-7019": {
     "name": "Margin below minimum",
-    "message": "Satış fiyatı, malzemenin hedef marjının altında bir marj veriyor ve yetkili bir aşım sağlanmadı."
+    "message": "Satış fiyatı, ürünnin hedef marjının altında bir marj veriyor ve yetkili bir aşım sağlanmadı."
   },
   "SAL-7020": {
     "name": "Discount exceeds limit",
-    "message": "İndirim, malzemenin maksimum indirim yüzdesini aşıyor ve yetkili bir aşım sağlanmadı."
+    "message": "İndirim, ürünnin maksimum indirim yüzdesini aşıyor ve yetkili bir aşım sağlanmadı."
   },
   "SAL-7021": {
     "name": "Return quantity exceeded",
@@ -1440,15 +1440,15 @@
   },
   "INV-6019": {
     "code": "INV-6019",
-    "name": "DuplicateMaterialName",
-    "message": "Bu ada sahip bir malzeme zaten var.",
-    "hint": "Farklı bir malzeme adı kullanın veya mevcut malzemeyi açın."
+    "name": "DuplicateItemName",
+    "message": "Bu ada sahip bir ürün zaten var.",
+    "hint": "Farklı bir ürün adı kullanın veya mevcut ürünyi açın."
   },
   "INV-6020": {
     "code": "INV-6020",
-    "name": "ServiceMaterialNotStockable",
-    "message": "Hizmet / stok dışı malzeme stok hareketi yapamaz.",
-    "hint": "Malzemeyi stok belgesinden çıkarın veya kartını stoklu malzeme yapın."
+    "name": "ServiceItemNotStockable",
+    "message": "Hizmet / stok dışı ürün stok hareketi yapamaz.",
+    "hint": "Ürünyi stok belgesinden çıkarın veya kartını stoklu ürün yapın."
   },
   "INV-6021": {
     "code": "INV-6021",
@@ -1567,7 +1567,7 @@
   "INV-6024": {
     "code": "INV-6024",
     "name": "BinStockInsufficient",
-    "message": "'{0}' hucresinde bu malzemeden yeterli yok.",
+    "message": "'{0}' hucresinde bu üründen yeterli yok.",
     "hint": "Hucre bakiyesini kontrol edin veya baska hucre secin."
   },
   "INV-6025": {
@@ -1580,7 +1580,7 @@
     "code": "INV-6026",
     "name": "PutawayRuleInvalid",
     "message": "Yerlestirme kurali gecersiz: {0}",
-    "hint": "Malzeme, sınıf veya grup ve aktif bir hucre belirtin."
+    "hint": "Ürün, sınıf veya grup ve aktif bir hucre belirtin."
   },
   "INV-6027": {
     "code": "INV-6027",
@@ -1640,12 +1640,12 @@
     "code": "INV-6030",
     "name": "BinReservationInvalid",
     "message": "Hucre rezervasyonu gecersiz: {0}",
-    "hint": "Bir sahip, stoklanabilir bir malzeme ve pozitif miktar belirtin."
+    "hint": "Bir sahip, stoklanabilir bir ürün ve pozitif miktar belirtin."
   },
   "INV-6031": {
     "code": "INV-6031",
-    "name": "MaterialLevelsInvalid",
-    "message": "Malzeme stok seviyeleri geçersiz: {0}",
+    "name": "ItemLevelsInvalid",
+    "message": "Ürün stok seviyeleri geçersiz: {0}",
     "hint": "Seviyeler negatif olamaz ve maksimum; minimum, sipariş noktası veya güvenlik stoğundan düşük olamaz."
   },
   "INV-6032": {
@@ -1741,7 +1741,7 @@
   "MFG-1013": {
     "code": "MFG-1013",
     "name": "BomVersionInUse",
-    "message": "'{0}' malzeme listesi üretim siparişlerinde kullanılıyor ve silinemez.",
+    "message": "'{0}' ürün listesi üretim siparişlerinde kullanılıyor ve silinemez.",
     "hint": "Bu sürümü devre dışı bırakıp yeni bir sürüm oluşturun."
   },
   "HR-1019": {

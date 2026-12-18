@@ -18,10 +18,10 @@ using ShouTech.Domain.Entities;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// Bill of Materials master (migration 058): the reusable, versioned
+/// Bill of Items master (migration 058): the reusable, versioned
 /// recipe the ribbon's "Manufacturing templates" entry opens (sweep
 /// MFG-6 — it previously opened a blank production order). List +
-/// editor at the app standard: the header carries material (picker),
+/// editor at the app standard: the header carries item (picker),
 /// version, active/default flags and the output batch quantity + unit;
 /// the lines carry component (picker-filled code), quantity in the
 /// line's unit, scrap %, per-line warehouse and the standard cost
@@ -47,8 +47,8 @@ public sealed class BomWin : BaseWin
     private readonly DataGrid _opsGrid = new();
     private readonly DataGrid _explosionGrid = new();
     private readonly TextBlock _statusBar = new();
-    private readonly ComboBox _material = new() { IsEditable = true };
-    private readonly TextBox _materialName = new() { IsReadOnly = true };
+    private readonly ComboBox _item = new() { IsEditable = true };
+    private readonly TextBox _itemName = new() { IsReadOnly = true };
     private readonly TextBox _version = new() { Text = "1" };
     private readonly TextBox _outputQty = new() { Text = "1" };
     private readonly ComboBox _outputUnit = new() { IsEditable = true };
@@ -70,7 +70,7 @@ public sealed class BomWin : BaseWin
     private readonly ObservableCollection<BomLineVm> _lines = new();
     private readonly ObservableCollection<BomOpVm> _ops = new();
     private Guid? _selectedId;
-    private List<MfgMaterialOption> _materialOptions = new();
+    private List<MfgItemOption> _itemOptions = new();
 
     public BomWin()
     {
@@ -148,7 +148,7 @@ public sealed class BomWin : BaseWin
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star), MinWidth = 340 });
 
         ConfigureGrid(_grid, readOnly: true);
-        _grid.Columns.Add(TextCol(_headers, "Bom.Col.Material", nameof(Bom.MaterialCode), 110));
+        _grid.Columns.Add(TextCol(_headers, "Bom.Col.Item", nameof(Bom.ItemCode), 110));
         _grid.Columns.Add(TextCol(_headers, "Bom.Col.Version", nameof(Bom.Version), 60));
         _grid.Columns.Add(TextCol(_headers, "Bom.Col.OutputQty", nameof(Bom.OutputQty), 80));
         _grid.Columns.Add(TextCol(_headers, "Bom.Col.Active", nameof(Bom.IsActive), 60));
@@ -167,22 +167,22 @@ public sealed class BomWin : BaseWin
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star) });
 
         var form = CreateFormGrid(2);
-        AddFormField(_labels, form, 0, 0, "Bom.Col.Material", _material);
-        AddFormField(_labels, form, 0, 1, "Invoice.Col.Description", _materialName);
+        AddFormField(_labels, form, 0, 0, "Bom.Col.Item", _item);
+        AddFormField(_labels, form, 0, 1, "Invoice.Col.Description", _itemName);
         AddFormField(_labels, form, 1, 0, "Bom.Col.Version", _version);
         AddFormField(_labels, form, 1, 1, "Bom.Col.OutputQty", _outputQty);
         AddFormField(_labels, form, 2, 0, "MfgOrder.Unit", _outputUnit);
         AddFormField(_labels, form, 2, 1, "Vouchers.Memo", _notes);
         AddFormElement(form, 3, 0, _isActive);
         AddFormElement(form, 3, 1, _isDefault);
-        _material.SelectionChanged += (_, _) => SyncMaterialName();
-        // Enter in the material field selects the matching BOM row in
+        _item.SelectionChanged += (_, _) => SyncItemName();
+        // Enter in the item field selects the matching BOM row in
         // the schedule (row color shows it) and loads it.
-        F2Ui.OnEnter(_material, () =>
+        F2Ui.OnEnter(_item, () =>
         {
-            SyncMaterialName();
-            F2Ui.JumpToMatch(_grid, _boms, _material.Text,
-                b => $"{b.MaterialCode} {b.MaterialName}");
+            SyncItemName();
+            F2Ui.JumpToMatch(_grid, _boms, _item.Text,
+                b => $"{b.ItemCode} {b.ItemName}");
         });
         F2Ui.OnEnter(_explodeQty, () => _ = ExplodeAsync());
         _outputUnit.ItemsSource = new[] { "PCS", "KG", "G", "L", "M", "BOX" };
@@ -229,7 +229,7 @@ public sealed class BomWin : BaseWin
         DockPanel.SetDock(explodeRow, Dock.Top);
         explosionPanel.Children.Add(explodeRow);
         ConfigureGrid(_explosionGrid, readOnly: true);
-        _explosionGrid.Columns.Add(TextCol(_explosionHeaders, "Invoice.Col.Code", nameof(BomRequirement.MaterialCode), 110));
+        _explosionGrid.Columns.Add(TextCol(_explosionHeaders, "Invoice.Col.Code", nameof(BomRequirement.ItemCode), 110));
         _explosionGrid.Columns.Add(TextCol(_explosionHeaders, "MfgOrder.Quantity", nameof(BomRequirement.Qty), 90));
         _explosionGrid.Columns.Add(TextCol(_explosionHeaders, "Bom.Col.BaseQty", nameof(BomRequirement.BaseQty), 90));
         _explosionGrid.Columns.Add(TextCol(_explosionHeaders, "Bom.Col.StandardUnitCost", nameof(BomRequirement.StandardUnitCost), 100));
@@ -278,8 +278,8 @@ public sealed class BomWin : BaseWin
                 _statusBar.Text = T("Bom.ServiceUnavailable");
                 return;
             }
-            _materialOptions = (await _service.GetMaterialOptionsAsync(CurrentCompanyCode)).ToList();
-            _material.ItemsSource = _materialOptions.Select(m => m.Code).ToList();
+            _itemOptions = (await _service.GetItemOptionsAsync(CurrentCompanyCode)).ToList();
+            _item.ItemsSource = _itemOptions.Select(m => m.Code).ToList();
             var rows = await _service.GetAllAsync(CurrentCompanyCode, includeInactive: true);
             _boms.Clear();
             _boms.AddRange(rows);
@@ -298,9 +298,9 @@ public sealed class BomWin : BaseWin
         if (_grid.SelectedItem is not Bom bom)
             return;
         _selectedId = bom.Id;
-        _headerMaterialCode = bom.MaterialCode;
-        _material.Text = bom.MaterialCode;
-        _materialName.Text = bom.MaterialName ?? string.Empty;
+        _headerItemCode = bom.ItemCode;
+        _item.Text = bom.ItemCode;
+        _itemName.Text = bom.ItemName ?? string.Empty;
         _version.Text = bom.Version.ToString(CultureInfo.InvariantCulture);
         _outputQty.Text = bom.OutputQty.ToString("0.###", CultureInfo.InvariantCulture);
         _outputUnit.Text = bom.OutputUnit;
@@ -320,9 +320,9 @@ public sealed class BomWin : BaseWin
     {
         _selectedId = null;
         _grid.SelectedItem = null;
-        _headerMaterialCode = string.Empty;
-        _material.Text = string.Empty;
-        _materialName.Text = string.Empty;
+        _headerItemCode = string.Empty;
+        _item.Text = string.Empty;
+        _itemName.Text = string.Empty;
         _version.Text = "1";
         _outputQty.Text = "1";
         _outputUnit.Text = "PCS";
@@ -335,22 +335,22 @@ public sealed class BomWin : BaseWin
         _explosionGrid.ItemsSource = null;
     }
 
-    private string _headerMaterialCode = string.Empty;
+    private string _headerItemCode = string.Empty;
 
-    /// <summary>Header row-fill: choosing the finished material
-    /// fills its name and the output unit from the material card;
-    /// a changed material refills the unit, re-selecting the same
+    /// <summary>Header row-fill: choosing the finished item
+    /// fills its name and the output unit from the item card;
+    /// a changed item refills the unit, re-selecting the same
     /// one preserves a manual unit.</summary>
-    private void SyncMaterialName()
+    private void SyncItemName()
     {
-        var code = _material.Text.Trim();
-        var option = _materialOptions.FirstOrDefault(m => string.Equals(m.Code, code, StringComparison.OrdinalIgnoreCase));
+        var code = _item.Text.Trim();
+        var option = _itemOptions.FirstOrDefault(m => string.Equals(m.Code, code, StringComparison.OrdinalIgnoreCase));
         if (option is null)
             return;
         var changed = !string.Equals(
-            _headerMaterialCode, option.Code, StringComparison.OrdinalIgnoreCase);
-        _headerMaterialCode = option.Code;
-        _materialName.Text = option.Name ?? string.Empty;
+            _headerItemCode, option.Code, StringComparison.OrdinalIgnoreCase);
+        _headerItemCode = option.Code;
+        _itemName.Text = option.Name ?? string.Empty;
         if ((changed || string.IsNullOrWhiteSpace(_outputUnit.Text)
                 || _outputUnit.Text.Trim() == "PCS")
             && !string.IsNullOrWhiteSpace(option.BaseUnit))
@@ -411,11 +411,11 @@ public sealed class BomWin : BaseWin
             _linesGrid.CommitEdit(DataGridEditingUnit.Row, true);
             _opsGrid.CommitEdit(DataGridEditingUnit.Cell, true);
             _opsGrid.CommitEdit(DataGridEditingUnit.Row, true);
-            SyncMaterialName();
+            SyncItemName();
             var existing = _selectedId is Guid id ? _boms.FirstOrDefault(b => b.Id == id) : null;
             var bom = existing ?? new Bom();
-            bom.MaterialCode = _material.Text.Trim();
-            bom.MaterialName = NullIfBlank(_materialName.Text);
+            bom.ItemCode = _item.Text.Trim();
+            bom.ItemName = NullIfBlank(_itemName.Text);
             bom.Version = int.TryParse(_version.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var version) ? version : 1;
             bom.OutputQty = ParseDecimal(_outputQty);
             bom.OutputUnit = string.IsNullOrWhiteSpace(_outputUnit.Text) ? "PCS" : _outputUnit.Text.Trim();

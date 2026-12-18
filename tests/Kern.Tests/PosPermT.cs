@@ -251,7 +251,7 @@ public class PosInvoicePermissionTests
         DocDate = DateTime.Today,
         WarehouseId = 1,
         CurrencyCode = "SAR",
-        Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Description = "Item", Unit = "pcs", Qty = qty, UnitPrice = price, TaxRate = 0m, WarehouseId = 1 } }
+        Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Description = "Item", Unit = "pcs", Qty = qty, UnitPrice = price, TaxRate = 0m, WarehouseId = 1 } }
     };
 
     private static void Exec(TestDb db, string sql)
@@ -347,9 +347,9 @@ public class PosInvoicePermissionTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            ExecSql($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            ExecSql($"INSERT INTO items (item_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             ExecSql($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            ExecSql($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            ExecSql($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };
     }

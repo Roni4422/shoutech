@@ -52,7 +52,7 @@ public sealed class DefSet
     public IReadOnlyList<string> ExtraManagePermissions { get; init; } = Array.Empty<string>();
     public bool HasSoftDelete { get; init; } = true;
     public bool HasActive { get; init; } = true;
-    /// <summary>False for legacy tables (units_of_measure, material_attributes) that carry no created_by/updated_at columns.</summary>
+    /// <summary>False for legacy tables (units_of_measure, item_attributes) that carry no created_by/updated_at columns.</summary>
     public bool HasAuditColumns { get; init; } = true;
     /// <summary>Also list shared global rows stored with company_id '' (payment-method seeds).</summary>
     public bool IncludeGlobalRows { get; init; }
@@ -86,7 +86,7 @@ public static class DefSets
     public const string Areas = "Areas";
     public const string PartyTargets = "PartyTargets";
     public const string RepTargets = "RepTargets";
-    public const string MaterialDiscounts = "MaterialDiscounts";
+    public const string ItemDiscounts = "ItemDiscounts";
     public const string CustomerDiscounts = "CustomerDiscounts";
     public const string PosDiscounts = "PosDiscounts";
     public const string CustomerPrices = "CustomerPrices";
@@ -96,7 +96,7 @@ public static class DefSets
     public const string DeliveryPrices = "DeliveryPrices";
     public const string CustomFields = "CustomFields";
     public const string UnitsOfMeasure = "UnitsOfMeasure";
-    public const string MaterialSpecs = "MaterialSpecs";
+    public const string ItemSpecs = "ItemSpecs";
 
     private static DefColumn T(string name, bool required = false, bool lookup = false, IReadOnlyList<string>? allowed = null)
         => new(name, DefColumnType.Text, required, lookup, allowed);
@@ -199,15 +199,15 @@ public static class DefSets
         },
         [PartyTargets] = Targets(PartyTargets, "PARTY", "CRM.CUSTOMER_TARGET.VIEW", "CRM.CUSTOMER_TARGET.MANAGE"),
         [RepTargets] = Targets(RepTargets, "REP", "REP.TARGET.VIEW", "REP.TARGET.MANAGE"),
-        [MaterialDiscounts] = Discounts(MaterialDiscounts, "MATERIAL", "INV.DISCOUNT.VIEW", "INV.DISCOUNT.MANAGE"),
+        [ItemDiscounts] = Discounts(ItemDiscounts, "ITEM", "INV.DISCOUNT.VIEW", "INV.DISCOUNT.MANAGE"),
         [CustomerDiscounts] = Discounts(CustomerDiscounts, "CUSTOMER", "CRM.CUSTOMER_DISCOUNT.VIEW", "CRM.CUSTOMER_DISCOUNT.MANAGE"),
         [PosDiscounts] = Discounts(PosDiscounts, "POS", "POS.DISCOUNT.MANAGE", "POS.DISCOUNT.MANAGE"),
         [CustomerPrices] = new DefSet
         {
             Key = CustomerPrices,
             Table = "customer_prices",
-            Columns = new[] { T("party_code", required: true, lookup: true), T("material_code", required: true, lookup: true), N("price", required: true) },
-            UniqueKeys = new[] { "party_code", "material_code" },
+            Columns = new[] { T("party_code", required: true, lookup: true), T("item_code", required: true, lookup: true), N("price", required: true) },
+            UniqueKeys = new[] { "party_code", "item_code" },
             PermissionView = "CRM.CUSTOMER_PRICING.VIEW",
             PermissionManage = "CRM.CUSTOMER_PRICING.MANAGE",
             ExtraManagePermissions = new[] { "INV.PRICELIST.CREATE", "INV.PRICELIST.UPDATE" },
@@ -292,27 +292,27 @@ public static class DefSets
             OrderByColumn = "uom_code"
         },
         // Existing table (migration 013/015): attr_id INTEGER PK, company_id,
-        // material_id, attr_key, attr_value, attr_group, sort_order — the table
+        // item_id, attr_key, attr_value, attr_group, sort_order — the table
         // has NO is_active / is_deleted columns, so this set hard-deletes and
         // has no activate toggle (documented deviation from the generic shape).
-        [MaterialSpecs] = new DefSet
+        [ItemSpecs] = new DefSet
         {
-            Key = MaterialSpecs,
-            Table = "material_attributes",
+            Key = ItemSpecs,
+            Table = "item_attributes",
             IdColumn = "attr_id",
             IdIsText = false,
             Columns = new[]
             {
-                new DefColumn("material_id", DefColumnType.Integer, Required: true, IsLookup: true),
+                new DefColumn("item_id", DefColumnType.Integer, Required: true, IsLookup: true),
                 T("attr_key", required: true), T("attr_value") with { HasDefault = true }, T("attr_group") with { HasDefault = true }, I("sort_order") with { HasDefault = true }
             },
-            UniqueKeys = new[] { "material_id", "attr_key" },
+            UniqueKeys = new[] { "item_id", "attr_key" },
             PermissionView = "SYS.SETTINGS.VIEW",
             PermissionManage = "SYS.SETTINGS.UPDATE",
             HasActive = false,
             HasSoftDelete = false,
             HasAuditColumns = false,
-            OrderByColumn = "material_id"
+            OrderByColumn = "item_id"
         }
     };
 

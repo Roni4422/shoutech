@@ -115,15 +115,15 @@ public sealed class QualityService
         return _repository.SoftDeleteTemplateAsync(RequireCompany(companyId), templateId, RequireUser(userId), cancellationToken);
     }
 
-    public Task<IReadOnlyList<QualityMaterialOption>> GetMaterialOptionsAsync(string companyId, CancellationToken cancellationToken = default)
-        => _repository.GetMaterialOptionsAsync(RequireCompany(companyId), cancellationToken);
+    public Task<IReadOnlyList<QualityItemOption>> GetItemOptionsAsync(string companyId, CancellationToken cancellationToken = default)
+        => _repository.GetItemOptionsAsync(RequireCompany(companyId), cancellationToken);
 
-    public Task SetMaterialQualityAsync(string companyId, long materialId, bool qualityCheckRequired,
+    public Task SetItemQualityAsync(string companyId, long itemId, bool qualityCheckRequired,
         bool outgoingRequired, Guid? templateInId, Guid? templateOutId, string userId,
         CancellationToken cancellationToken = default)
     {
-        if (materialId <= 0) throw new ArgumentException("Material is required.", nameof(materialId));
-        return _repository.SetMaterialQualityAsync(RequireCompany(companyId), materialId,
+        if (itemId <= 0) throw new ArgumentException("Item is required.", nameof(itemId));
+        return _repository.SetItemQualityAsync(RequireCompany(companyId), itemId,
             qualityCheckRequired, outgoingRequired, templateInId, templateOutId, RequireUser(userId), cancellationToken);
     }
 
@@ -142,8 +142,8 @@ public sealed class QualityService
         ArgumentNullException.ThrowIfNull(inspection);
         if (!QualityInspectionTypes.All.Contains(inspection.InspectionType))
             throw new InvalidOperationException($"Unknown inspection type '{inspection.InspectionType}'.");
-        if (inspection.MaterialId <= 0)
-            throw new InvalidOperationException("An inspection requires a material.");
+        if (inspection.ItemId <= 0)
+            throw new InvalidOperationException("An inspection requires a item.");
         if (string.IsNullOrWhiteSpace(inspection.RefDocNo))
             throw new InvalidOperationException("An inspection requires a reference document number.");
         return _repository.CreateInspectionAsync(RequireCompany(companyId), inspection, RequireUser(userId), cancellationToken);

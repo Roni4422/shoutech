@@ -4,12 +4,12 @@ Target: `reduce-latest-2026-12-04`. Method: fetch all remote heads; compare ance
 
 ## Merged / ported (better than target)
 - `feature/sales-settlement-coa`: chart-based sales settlement account flow, credit-customer enforcement, legacy cash/bank label resolution, Arabic fallback matching, cheque bank resolution, cash voucher chart defaults, plus tests. Ported by cherry-pick (unrelated snapshot history; blind merge would regress newer target files). Conflict fixes kept target account tuple shape (`Name`/`NameAr`).
-- Per-unit sales price resolution (`2e030747`) + test (`71dd2bc6`) from sales branches: sales prices resolve from each material unit row.
+- Per-unit sales price resolution (`2e030747`) + test (`71dd2bc6`) from sales branches: sales prices resolve from each item unit row.
 - Native Windows title-bar buttons adopted per Man: `UseAeroCaptionButtons=True` centrally and on MWin; custom-drawn caption buttons hidden; title bar follows `AppFlowDirection` so the window name sits opposite the native buttons (title left/buttons right in LTR; title right/buttons left in Arabic RTL). Alignment audit passes.
 
 ## Already contained in target
-- `archive/reduce-latest-before-integration-2026-12-06`, `feature/grid-header-sorting`, `feature/main-dashboard`, `feature/window-chrome-controls`, `fix/ci-material-card-test-fixtures-2026-12-07`, `fix/compact-invoice-voucher-layout-2026-12-07`, `integration/draggable-recycle-bin`, `integration/resolve-wpf-clock-conflicts-2026-12-07`, `integration/window-chrome-controls`.
-- Grid sorting, dashboard, draggable recycle bin, compact invoice/voucher layout, material-card fixtures, WPF flip-clock fixes are already in target history/content.
+- `archive/reduce-latest-before-integration-2026-12-06`, `feature/grid-header-sorting`, `feature/main-dashboard`, `feature/window-chrome-controls`, `fix/ci-item-card-test-fixtures-2026-12-07`, `fix/compact-invoice-voucher-layout-2026-12-07`, `integration/draggable-recycle-bin`, `integration/resolve-wpf-clock-conflicts-2026-12-07`, `integration/window-chrome-controls`.
+- Grid sorting, dashboard, draggable recycle bin, compact invoice/voucher layout, item-card fixtures, WPF flip-clock fixes are already in target history/content.
 
 ## Partially useful but superseded / not merged
 - `ci/verify-reduce-latest-baseline-2026-12-07`: only HelpWin change removes `INativeWindowChrome`; target already has CA1859 fix with native chrome preserved, so merging would regress.

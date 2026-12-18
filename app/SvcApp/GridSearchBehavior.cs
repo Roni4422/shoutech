@@ -404,7 +404,7 @@ internal sealed class GridSearchBehavior
                  string.Equals(path, selectedPath, StringComparison.Ordinal)))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
-        // A visible column with no binding path (template material /
+        // A visible column with no binding path (template item /
         // account cells in warehouse windows) must not make its data
         // unsearchable just because sibling columns are bound.
         var hasUnboundColumn = string.IsNullOrEmpty(selectedPath) &&

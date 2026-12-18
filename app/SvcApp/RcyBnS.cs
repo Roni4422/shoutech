@@ -113,10 +113,10 @@ public static class RecycleBinSvc
         new("products", "Products",
             ["product_name", "name", "code", "barcode"],
             ["product_id", "id"]),
-        new("materials", "Products",
+        new("items", "Products",
             ["name", "code", "barcode"],
-            ["material_id", "id"], CompanyIdIsCode: true),
-        new("material_groups", "Items groups",
+            ["item_id", "id"], CompanyIdIsCode: true),
+        new("item_groups", "Items groups",
             ["group_name", "group_name_en", "group_code", "card_no"],
             ["group_id"], CompanyIdIsCode: true),
         new("parties", "Parties",
@@ -134,7 +134,7 @@ public static class RecycleBinSvc
         new("brands", "Brands",
             ["brand_name_ar", "name", "code"],
             ["brand_id", "id"], CompanyIdIsCode: true),
-        new("material_classes", "ProductClasses",
+        new("item_classes", "ProductClasses",
             ["name", "code"],
             ["class_id", "id"], CompanyIdIsCode: true),
         new("units_of_measure", "Units",
@@ -1150,7 +1150,7 @@ public static class RecycleBinSvc
     private static string BuildSqliteSnapshot(IReadOnlyList<string> columns, string rowAlias)
     {
         // Keep each json_object call below SQLite's function-argument limit even for
-        // wide inventory/material tables, then merge chunks into one JSON snapshot.
+        // wide inventory/item tables, then merge chunks into one JSON snapshot.
         var objects = columns.Chunk(20).Select(chunk =>
         {
             var pairs = chunk.SelectMany(column => new[]

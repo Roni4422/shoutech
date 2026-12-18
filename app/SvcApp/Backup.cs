@@ -195,7 +195,7 @@ internal sealed class SteiManifest
     // Secret-bearing columns whose values were redacted from the
     // payload (migration-178 backup hardening): cert_ref names a
     // DPAPI secure-store entry on the source machine and password
-    // hashes/salts are credential material — neither travels, even
+    // hashes/salts are credential item — neither travels, even
     // inside the encrypted package. Restore leaves them blank; the
     // company re-onboards / re-sets them on the target.
     public List<string> RedactedColumns { get; set; } = new();
@@ -1061,7 +1061,7 @@ internal static class SteiSvc
         // Defense in depth for packages written before the
         // company_code scoping / secret redaction fixes: a full
         // company package must never land another company's rows or
-        // credential material, even if the source export leaked them.
+        // credential item, even if the source export leaked them.
         // Foreign rows are dropped and counted (named in the result
         // and audit), secret columns are blanked.
         var droppedForeignRows = 0L;
@@ -1119,7 +1119,7 @@ internal static class SteiSvc
             foreach (var pair in tables)
             {
                 // Engine-owned balance columns on a master table (a
-                // material's qty_on_hand/avg_cost, a party's opening-
+                // item's qty_on_hand/avg_cost, a party's opening-
                 // balance marker, ...) are stripped, never written:
                 // they change only through posting, and a single-table
                 // package carries no journal/stock facts to justify
@@ -1150,7 +1150,7 @@ internal static class SteiSvc
         // now verified before anything is written: a posted
         // invoice must carry its lines, its linked balanced
         // journal entry, its party-ledger row, and stock movements
-        // for stocked materials — a handcrafted package of posted
+        // for stocked items — a handcrafted package of posted
         // invoices alone (no GL, no stock, no ledger) is refused
         // whole instead of landing unposted-in-effect documents.
         // Simulation reports the problems as errors instead of
@@ -2081,7 +2081,7 @@ internal static class SteiSvc
     ///     PUR/PRT) has lines, a linked posted balanced journal
     ///     entry, a party-ledger row on the correct side when it
     ///     names a party, and stock movements for stocked
-    ///     materials on its lines (service/non-stock lines need
+    ///     items on its lines (service/non-stock lines need
     ///     none);
     ///   * posted stock documents (ENT/EXT/OPN, which have no GL
     ///     by design) have lines and stock movements.
@@ -2181,16 +2181,16 @@ internal static class SteiSvc
             _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase) { kind }
         };
 
-        // ---- materials / stock movements ------------------------
-        var materials = new Dictionary<string, Dictionary<string, JsonElement>>(
+        // ---- items / stock movements ------------------------
+        var items = new Dictionary<string, Dictionary<string, JsonElement>>(
             StringComparer.OrdinalIgnoreCase);
-        foreach (var material in Rows("materials"))
+        foreach (var item in Rows("items"))
         {
-            var id = Text(material, "material_id") ?? Text(material, "id");
-            if (!string.IsNullOrWhiteSpace(id)) materials[id] = material;
+            var id = Text(item, "item_id") ?? Text(item, "id");
+            if (!string.IsNullOrWhiteSpace(id)) items[id] = item;
         }
         var movementDocs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var table in new[] { "material_stock_movements", "stock_movements" })
+        foreach (var table in new[] { "item_stock_movements", "stock_movements" })
             foreach (var movement in Rows(table))
             {
                 if (Deleted(movement)) continue;
@@ -2200,16 +2200,16 @@ internal static class SteiSvc
 
         bool LineNeedsStock(Dictionary<string, JsonElement> line, string docLabel)
         {
-            var materialId = Text(line, "material_id");
-            if (string.IsNullOrWhiteSpace(materialId) || materialId == "0")
+            var itemId = Text(line, "item_id");
+            if (string.IsNullOrWhiteSpace(itemId) || itemId == "0")
                 return false;
-            if (!materials.TryGetValue(materialId, out var material))
+            if (!items.TryGetValue(itemId, out var item))
             {
-                problems.Add($"{docLabel} references material '{materialId}', which is not in the package.");
+                problems.Add($"{docLabel} references item '{itemId}', which is not in the package.");
                 return false;
             }
-            var isService = Text(material, "is_service") is "1" or "True" or "true";
-            var isStocked = Text(material, "is_stocked");
+            var isService = Text(item, "is_service") is "1" or "True" or "true";
+            var isStocked = Text(item, "is_stocked");
             return !isService && isStocked is not ("0" or "False" or "false");
         }
 
@@ -2282,7 +2282,7 @@ internal static class SteiSvc
                 if (lines.Any(line => LineNeedsStock(line, label))
                     && !movementDocs.Contains(docNo)
                     && !HasLinkedStockMovements(docId, kind, lines))
-                    problems.Add($"{label} has stocked material lines but no stock movements in the package.");
+                    problems.Add($"{label} has stocked item lines but no stock movements in the package.");
                 if (stockOnly) continue;
 
                 // Legacy zero-total history (preserved by backup
@@ -2764,11 +2764,11 @@ internal static class SteiSvc
                         var protectedBlob = Convert.FromBase64String(File.ReadAllText(readPath).Trim());
                         rawKey = ProtectedData.Unprotect(protectedBlob, null, DataProtectionScope.CurrentUser);
                         if (rawKey.Length != 32)
-                            throw new InvalidDataException("Corrupted backup key material.");
+                            throw new InvalidDataException("Corrupted backup key item.");
                     }
                     catch (Exception ex) when (ex is CryptographicException or FormatException or InvalidDataException)
                     {
-                        // Stored key material is unreadable/corrupt: report
+                        // Stored key item is unreadable/corrupt: report
                         // it, then recover by generating a fresh key.
                         AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "Backup.GetPackagePassword");
                         rawKey = GenerateAndStore(path);

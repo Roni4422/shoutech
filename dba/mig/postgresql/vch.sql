@@ -1,4 +1,4 @@
--- @shoutech-migration 012_commercial_documents.sql 9895AA6F027D155B429C89F6D54E194BA554668C3B04FB61DB01CBA61F03348C DDB1BE57B700F6BA11EAF55734ACD645E0E0D02950772292F71E9F6C70450E84 DDB1BE57B700F6BA11EAF55734ACD645E0E0D02950772292F71E9F6C70450E84 DDB1BE57B700F6BA11EAF55734ACD645E0E0D02950772292F71E9F6C70450E84
+-- @shoutech-migration 012_commercial_documents.sql 9169240E61EB2E5DB8C5A638CF14792F351B8884E32CFEDD7C7AB2942D69B326 95A9F484D231CC409A4C406F370A24CED69FA7FEB4E269999EB951960196B1D2 95A9F484D231CC409A4C406F370A24CED69FA7FEB4E269999EB951960196B1D2 95A9F484D231CC409A4C406F370A24CED69FA7FEB4E269999EB951960196B1D2
 -- Owns commercial document and reversal schema. Runtime services must not create tables.
         CREATE TABLE IF NOT EXISTS sales_documents (
             doc_id BIGSERIAL PRIMARY KEY,
@@ -31,8 +31,8 @@
             line_id BIGSERIAL PRIMARY KEY,
             doc_id BIGINT NOT NULL REFERENCES sales_documents(doc_id) ON DELETE CASCADE,
             line_no INT NOT NULL,
-            material_id BIGINT,
-            material_code TEXT,
+            item_id BIGINT,
+            item_code TEXT,
             description TEXT NOT NULL,
             unit TEXT,
             qty NUMERIC NOT NULL DEFAULT 0,
@@ -76,8 +76,8 @@
             line_id BIGSERIAL PRIMARY KEY,
             doc_id BIGINT NOT NULL REFERENCES purchase_documents(doc_id) ON DELETE CASCADE,
             line_no INT NOT NULL,
-            material_id BIGINT,
-            material_code TEXT,
+            item_id BIGINT,
+            item_code TEXT,
             description TEXT NOT NULL,
             unit TEXT,
             qty NUMERIC NOT NULL DEFAULT 0,

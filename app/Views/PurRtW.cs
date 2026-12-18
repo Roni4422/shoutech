@@ -135,7 +135,7 @@ public sealed class PurchaseReturnWin : BaseWin
                 _rows.Add(new ReturnRow
                 {
                     LineNo = line.LineNo,
-                    Code = line.MaterialCode,
+                    Code = line.ItemCode,
                     Description = line.Description,
                     Unit = line.Unit ?? string.Empty,
                     Invoiced = line.Qty,
@@ -260,8 +260,8 @@ public sealed class PurchaseReturnWin : BaseWin
                 Lines = selected.Select(line => new InvLine
                 {
                     LineNo = line.LineNo,
-                    MaterialId = line.MaterialId,
-                    MaterialCode = line.MaterialCode,
+                    ItemId = line.ItemId,
+                    ItemCode = line.ItemCode,
                     Description = line.Description,
                     Unit = line.Unit,
                     Qty = quantities[line.LineNo],

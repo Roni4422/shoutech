@@ -20,7 +20,7 @@ Use mature open-source ERP implementations as functional and technical reference
 - Reports: `erpnext/buying/report/`
 - License: GPL-3.0. Direct copying or derivative distribution needs a copyleft compatibility review.
 
-Use it to benchmark the full Material Request -> RFQ -> Supplier Quotation -> Purchase Order -> Purchase Receipt -> Purchase Invoice -> Payment Entry flow, partial receipts/invoices, document status/progress, buying controls, and reporting.
+Use it to benchmark the full Item Request -> RFQ -> Supplier Quotation -> Purchase Order -> Purchase Receipt -> Purchase Invoice -> Payment Entry flow, partial receipts/invoices, document status/progress, buying controls, and reporting.
 
 ### 2. Apache OFBiz — complex purchase-to-pay accounting patterns
 

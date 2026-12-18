@@ -1,9 +1,9 @@
-# Material Inventory Count (جرد المواد) — Research & Comparison
+# Item Inventory Count (جرد المواد) — Research & Comparison
 
 Date: 2026-12-18. Owner directive: research the count window well
 (web / GitHub / Microsoft Dynamics, plus ERPNext / Odoo / Al-Ameen /
 Phenix standing method), comparison table before building, clicking a
-material opens its movement window, right-mouse menu with the best
+item opens its movement window, right-mouse menu with the best
 original set. Functional reference only — ShouTech keeps its own
 identity, no copied text or screens.
 
@@ -11,7 +11,7 @@ identity, no copied text or screens.
 
 - Al-Ameen ERP 10 docs: «جرد المخزون ومقارنته مع الدفاتر» and
   «جرد المواد» (docs.alameensoft.com). Count comparison window:
-  warehouse (blank = all, settlement needs one), material or group,
+  warehouse (blank = all, settlement needs one), item or group,
   current count vs count-until-date, unit usage (first/second/third/
   default), price display for variance value, manual count entry with
   book qty proposed as counted, row coloring (red shortage, blue
@@ -19,7 +19,7 @@ identity, no copied text or screens.
   import count from file/device, preview, shortage settlement /
   surplus settlement / combined settlement generating real stock
   in/out invoices with journal. The جرد المواد report conditions:
-  material, group, warehouse, cost center (restricts to that
+  item, group, warehouse, cost center (restricts to that
   center's invoices), category, from/to period, price type/policy,
   unit usage, currency, show options.
 - Microsoft Dynamics 365 SCM: counting journals (on-hand snapshot,
@@ -52,8 +52,8 @@ identity, no copied text or screens.
 | Capability | Al-Ameen | Dynamics 365 | ERPNext | Odoo | ShouTech count window |
 |---|---|---|---|---|---|
 | Scope: warehouse | yes, blank=all | dimensions | default warehouse | location | warehouse picker (one) |
-| Scope: material / class-group | material or group | item query/group | item filter | product | material search + class search (incl. sub-classes) |
-| Scope: cost center | restricts to center invoices | dimension | — | — | cost-center field; recorded on posting/print (no material↔center link in schema yet — gap) |
+| Scope: item / class-group | item or group | item query/group | item filter | product | item search + class search (incl. sub-classes) |
+| Scope: cost center | restricts to center invoices | dimension | — | — | cost-center field; recorded on posting/print (no item↔center link in schema yet — gap) |
 | Dates | current / until date | journal date | posting date/time | accounting/scheduled date | from/to; book qty as of To |
 | Counting unit | 1st/2nd/3rd/default | UoM dimension | stock UoM | UoM column | unit position picker, unlimited units, equivalent conversion |
 | Book vs counted vs difference | yes, colored | yes | qty + amount difference | yes | yes, qty + value |
@@ -65,8 +65,8 @@ identity, no copied text or screens.
 | Save/resume count | count file | journal persists | draft document | lines persist | gap (future) |
 | Import count | file/device | data entities | spreadsheet | barcode app | gap (future) |
 | Preview/print | preview report | journal print | print | — | Preview/Print bottom buttons |
-| Columns chooser | show options | dimensions | — | settings columns | Columns chooser, many material columns |
-| Click material → movement | — | on-hand inquiries | stock ledger | forecasted/moves | click code/name opens material movement |
+| Columns chooser | show options | dimensions | — | settings columns | Columns chooser, many item columns |
+| Click item → movement | — | on-hand inquiries | stock ledger | forecasted/moves | click code/name opens item movement |
 | Right-mouse menu | — | — | — | — | original set below |
 
 ## Decisions for ShouTech (original set)
@@ -74,8 +74,8 @@ identity, no copied text or screens.
 Implemented now: owner field layout (dates mirrored side, search
 fields other side), counting-unit position with equivalent
 conversion, big table + column chooser, click code/name opens
-material movement for that material, right-mouse menu: material
-movement, material card, enter count, mark verified, recount
+item movement for that item, right-mouse menu: item
+movement, item card, enter count, mark verified, recount
 (clear verified + focus count), counted = book, counted = zero,
 show only differences, export Excel, export PDF, columns, preview,
 print. Barcode label printing stays with the barcode agent's
@@ -84,7 +84,7 @@ windows (not duplicated here).
 Named future gaps: blind count mode, freeze/lock during count,
 variance approval thresholds, save/resume count session, import
 count from file/scanner, cost-center row scoping (needs a
-material/document link decision), lot/serial/batch count lines.
+item/document link decision), lot/serial/batch count lines.
 
 ## Inventory settlement — تسوية جردية (owner definition, 2026-12-18)
 
@@ -120,17 +120,17 @@ Owner spec, implemented exactly: comparison columns جرد البرنامج
 - Integration: counted quantities feed settlement from the جرد
   المواد window (its action button now opens تسوية جردية); count
   entry is not duplicated in the settlement window. Right-mouse
-  menu and click-material-opens-حركة-مادة mirror the count window.
-- Columns (owner, same day): basic columns first — material name,
-  unit, code (الرمز), barcode — then addable basic material columns
+  menu and click-item-opens-حركة-مادة mirror the count window.
+- Columns (owner, same day): basic columns first — item name,
+  unit, code (الرمز), barcode — then addable basic item columns
   through the Columns chooser, then program/actual/difference.
   PRICE is not a field of the count/settlement table: no price or
   cost column in either window or chooser (internal valuation cost
   still feeds stock value, never displayed as a column). The count
   window table was aligned to the same order and sign.
-- Service/non-stock materials never appear in settlement stock
+- Service/non-stock items never appear in settlement stock
   lines (excluded by the count load, rejected again in StlSvc).
-  Counting unit is any of the material's unlimited units; the
+  Counting unit is any of the item's unlimited units; the
   invoice line carries that unit and StkPost converts by its
   equivalent (المعادل) into base-unit stock.
 
@@ -144,7 +144,7 @@ atomic rollback, no GL voucher, reversal, service rejection,
 unit equivalent, permission).
 
 Named gaps: batch/serial capture on settlement surplus lines
-(tracked materials fail posting through the valuation engine
+(tracked items fail posting through the valuation engine
 rather than silently skipping — capture UI is future work);
 cost-center row scoping (same schema gap as the count window);
 blind count / freeze / approval thresholds remain future gaps

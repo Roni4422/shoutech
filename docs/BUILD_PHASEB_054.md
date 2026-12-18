@@ -17,12 +17,12 @@ PostgreSQL execution are still owed** (see §8). Not pushed, not merged.
 | `stock_batch_balances` per (company, warehouse, batch) | ✅ | same |
 | `stock_serials` (one row per physical unit, status lifecycle, current warehouse, party, warranty) | ✅ | same |
 | `stock_movement_allocations` (movement ↔ batch/serial, signed qty, expiry snapshot) | ✅ | same |
-| `materials.removal_strategy` (FIFO/FEFO) | ✅ column, default FIFO; FEFO auto-selected when the material tracks expiry | same + engine |
+| `items.removal_strategy` (FIFO/FEFO) | ✅ column, default FIFO; FEFO auto-selected when the item tracks expiry | same + engine |
 | FEFO allocation (expiry ASC nulls-last, then receipt order) | ✅ proven (harness a) | `BatchSerialAllocator` in `src/ShouTech.Infrastructure/BatchSerial.cs` |
 | Serial issues require named serials; double-issue refused | ✅ INV-6007 (harness b) | allocator |
 | Returns re-enter the original batch/serial | ✅ via the original document's allocations (harness c) | allocator |
 | Transfers carry allocations to the destination warehouse | ✅ via `SourceMovementId` copy (harness) | allocator + `StkPost.PostTransfer` |
-| ExpiredWin rebuilt on real batch expiry | ✅ (§5) | `RptQuery.ExpiredMaterialsAsync`, `Views/Reports/ExpiredWin.cs` |
+| ExpiredWin rebuilt on real batch expiry | ✅ (§5) | `RptQuery.ExpiredItemsAsync`, `Views/Reports/ExpiredWin.cs` |
 | Traceability both directions + recall list | ✅ service-level (harness) | `BatchSerialService` |
 | Batch directory / trace windows (BatchDirWin, BatchTraceWin, SerialTraceWin) | ❌ **GAP** — not built; traceability ships as the service + Batch Balances report (§7) | — |
 | Capture at posting (picker dialog) | ✅ for InvoiceWin documents + POS checkout | `BatchSerialPickerWin`, `BatchSerialCaptureSvc` |
@@ -38,25 +38,25 @@ PostgreSQL execution are still owed** (see §8). Not pushed, not merged.
   (barcode-first entry in the picker; engine refuses without them).
 - **B3 — existing stock: NO fabricated batches.** Migration 054 adds
   schema only. Pre-054 balances keep posting untracked until the
-  material's flags are used through opening/count documents.
+  item's flags are used through opening/count documents.
 - **B4 — both batch numbers kept**: internal `batch_no` (the tracked
   identity) and `supplier_batch_no` (informational, captured at receipt).
 
 ## 2. Schema (migration 054, both providers, idempotent)
 
-- `stock_batches(batch_id PK, company_id, material_id, batch_no,
+- `stock_batches(batch_id PK, company_id, item_id, batch_no,
   supplier_batch_no, mfg_date, expiry_date, source_doc_kind,
   source_doc_no, supplier_party_id, status, notes, created_by/at,
-  updated_at)` — `UNIQUE(company_id, material_id, batch_no)`.
+  updated_at)` — `UNIQUE(company_id, item_id, batch_no)`.
 - `stock_batch_balances(company_id, warehouse_id, batch_id PK,
   qty_on_hand, reserved_qty, updated_at)`.
-- `stock_serials(serial_id PK, company_id, material_id, serial_no,
+- `stock_serials(serial_id PK, company_id, item_id, serial_no,
   batch_id NULL, status InStock/Delivered/Returned/Consumed/Scrapped,
   current_warehouse_id, party_id, warranty_expiry, source_doc_kind,
-  source_doc_no, created/updated)` — `UNIQUE(company_id, material_id, serial_no)`.
+  source_doc_no, created/updated)` — `UNIQUE(company_id, item_id, serial_no)`.
 - `stock_movement_allocations(allocation_id PK, stock_movement_id FK,
   batch_id, serial_id, qty signed, expiry_date snapshot, created_at)`.
-- `materials.removal_strategy TEXT NOT NULL DEFAULT 'FIFO'`
+- `items.removal_strategy TEXT NOT NULL DEFAULT 'FIFO'`
   (guarded add-column on both providers).
 - Permissions seeded (ids 342–345): `INV.BATCH.VIEW`,
   `INV.BATCH.MANAGE`, `INV.SERIAL.VIEW`, `INV.BATCH.EXPIREDOVERRIDE`
@@ -72,7 +72,7 @@ PostgreSQL execution are still owed** (see §8). Not pushed, not merged.
 
 All allocation runs **inside the posting transaction** of
 `StockValuationEngine.Apply` (the only writer of
-`material_stock_movements`), after the movement + cost layers are
+`item_stock_movements`), after the movement + cost layers are
 written, so a batch/serial failure rolls the whole posting back —
 nothing partial persists (harness f).
 
@@ -84,17 +84,17 @@ callers compile and behave identically): `BatchAllocations`,
 
 Rules (`BatchSerialAllocator`):
 
-- **Untracked / service / non-stocked materials never allocate** —
+- **Untracked / service / non-stocked items never allocate** —
   byte-identical behavior to the pre-054 baseline (harness d).
 - **Receipts** (qty_in > 0): batch-tracked lines must supply batch
   rows summing exactly to the quantity (INV-6005 missing, INV-6009
   mismatch); a missing expiry defaults to movement date +
-  `shelf_life_days`; batches are upserted by (company, material,
+  `shelf_life_days`; batches are upserted by (company, item,
   batch_no) and balances credited. Serial-tracked receipts require
   exactly one serial per whole unit; duplicates fail INV-6008.
 - **Issues** (qty_out > 0): batch lines take explicit slices or
   auto-allocate — **FEFO** (expiry ASC, nulls last, then batch_id)
-  when the material tracks expiry or its strategy is FEFO, else FIFO
+  when the item tracks expiry or its strategy is FEFO, else FIFO
   (batch_id). Expired batches are skipped; if only expired stock can
   cover, INV-6010 unless the override is asserted. Batch-balance
   shortfall fails INV-6006 (distinct from the warehouse-level
@@ -109,15 +109,15 @@ Rules (`BatchSerialAllocator`):
 - **Transfers**: the in-leg copies the out-leg's allocations via
   `SourceMovementId` and moves serials' current warehouse.
 - **Counts**: surplus is a receipt (batch/serial data required),
-  shortage an issue; adjustments on tracked materials without data
+  shortage an issue; adjustments on tracked items without data
   fail INV-6005 rather than silently skipping.
 
 Writers wired through: `StkPost` (documents, counts, transfers),
 `InvRepo.Post` (optional per-line capture map), the DLV chain
 (auto-FEFO; serial auto-pick), `MfgOrderRepository` and
-`CardStore.PostOrder` (raw-material allocations = genealogy; the
+`CardStore.PostOrder` (raw-item allocations = genealogy; the
 finished batch is named after the order document, serials generated
-`{OrderNo}-{i}` when the finished material is serial-tracked).
+`{OrderNo}-{i}` when the finished item is serial-tracked).
 
 ## 4. Capture UI
 
@@ -143,43 +143,43 @@ engine's base-unit movements.
 
 ## 5. ExpiredWin + Batch Balances
 
-`ExpiredWin` is rebuilt on real data: `RptQuery.ExpiredMaterialsAsync`
-joins `stock_batch_balances ⋈ stock_batches ⋈ materials` with
+`ExpiredWin` is rebuilt on real data: `RptQuery.ExpiredItemsAsync`
+joins `stock_batch_balances ⋈ stock_batches ⋈ items` with
 `qty_on_hand > 0` and a non-null expiry, keeping batches that are
-expired or within the material's `alert_before_expiry_days` — the
+expired or within the item's `alert_before_expiry_days` — the
 same rule as `BatchSerialService.GetExpiredBatches` (harness e).
-Columns: material, unit, batch, warehouse, expiry, days remaining,
+Columns: item, unit, batch, warehouse, expiry, days remaining,
 on-hand, note (Expired / Near expiry). The old flag-only derivation
 is deleted; no fabricated rows.
 
 New `BatchBalWin` report (`Reports.BatchBalances`, ribbon key
 `Inventory.BatchBalances` routed in `RibbonNav`): per-batch balances
-with material, warehouse, expiry and status from
+with item, warehouse, expiry and status from
 `RptQuery.BatchBalancesAsync` / `BatchSerialService.GetBatchBalances`.
 
 ## 6. Comparison tables (owner gate)
 
 Modeled on phase-b-design §2.1 and the sweep compare files
-(`compare-materials.md`, `compare-stock-reports.md`).
+(`compare-items.md`, `compare-stock-reports.md`).
 
 ### Batch/serial capture (BatchSerialPickerWin + engine)
 
 | Capability | Al-Ameen V10 | Phenix v10 | ERPNext | Odoo | ShouTech 054 |
 |---|---|---|---|---|---|
 | Batch with expiry on receipt | ✅ | ✅ | ✅ | ✅ | ✅ picker rows, expiry defaults from shelf life |
-| FEFO issue allocation | ✅ | ✅ | ✅ | ✅ (removal strategy) | ✅ FEFO/FIFO per material |
+| FEFO issue allocation | ✅ | ✅ | ✅ | ✅ (removal strategy) | ✅ FEFO/FIFO per item |
 | Serial per unit, named at issue | ✅ | ✅ | ✅ | ✅ | ✅ named; auto-pick only on system paths |
 | Expired batch blocked at issue | ✅ | ✅ | ✅ | ⚠️ warning | ✅ hard block + permission override (B1) |
 | Return to original batch/serial | ✅ | ✅ | ✅ | ✅ | ✅ via original document allocations |
 | Full movement traceability / recall | ✅ | ✅ | ✅ | ✅ | ✅ service both directions + recall list; ⚠️ no trace window yet (GAP) |
 | Batch balances report | ✅ | ✅ | ✅ | ✅ | ✅ BatchBalWin |
 
-### Expired materials (ExpiredWin)
+### Expired items (ExpiredWin)
 
 | Capability | Al-Ameen V10 | Phenix v10 | ERPNext | Odoo | ShouTech 054 |
 |---|---|---|---|---|---|
 | Source | real batch expiry | real batch expiry | Batch expiry report | lot expiry alerts | ✅ real `stock_batches.expiry_date` |
-| Near-expiry window | ✅ | ✅ | ✅ | ✅ | ✅ per-material `alert_before_expiry_days` |
+| Near-expiry window | ✅ | ✅ | ✅ | ✅ | ✅ per-item `alert_before_expiry_days` |
 | Quantities per batch/warehouse | ✅ | ✅ | ✅ | ✅ | ✅ from `stock_batch_balances` |
 | Days remaining | ✅ | ✅ | ✅ | ✅ | ✅ |
 
@@ -202,7 +202,7 @@ Modeled on phase-b-design §2.1 and the sweep compare files
 ### ExpiredWin (rebuilt)
 - UI ✅ RptBase schedule (sortable/resizable, bottom totals, print/export).
 - DB ✅ real batch tables; zero fabricated rows.
-- Linking ✅ same ribbon entry as before (`Reports.ExpiredMaterials`).
+- Linking ✅ same ribbon entry as before (`Reports.ExpiredItems`).
 - Posting n/a (report). Persistence n/a (report).
 - Downstream ✅ identical rule in `BatchSerialService.GetExpiredBatches`.
 
@@ -234,10 +234,10 @@ full output in `~/workspace/research/fix-step54/harness-output.txt` —
 - (b) Serials: receipt SN-1..3; issue named SN-2 → Delivered, others
   InStock; double-issue refused INV-6007; duplicate receipt INV-6008.
 - (c) Sales return re-enters original batch B-EARLY (+2, balance 2).
-- (d) Untracked material: qty 6 / value 60 after 10@10 in, 4 out —
+- (d) Untracked item: qty 6 / value 60 after 10@10 in, 4 out —
   identical to the pre-054 baseline; zero allocation rows.
 - (e) Expired service: exactly B-OLD (expired, qty 5, −17d) and
-  B-NEAR (+9d, alert 30) for the fixture material; far and drained
+  B-NEAR (+9d, alert 30) for the fixture item; far and drained
   batches excluded; company-wide scope verified.
 - (f) Tracked receipt without batch data → INV-6005, transaction
   rolled back, nothing written; quantity mismatch → INV-6009.
@@ -270,7 +270,7 @@ this Linux VM).
    picker pillars). Persisting per-line selections on the draft would
    need draft-line columns — a design decision for Man.
 3. **WhsWin stock-count dialog has no batch capture UI** — counts of
-   tracked materials through that dialog fail honestly with INV-6005;
+   tracked items through that dialog fail honestly with INV-6005;
    InvoiceWin count documents capture fully.
 4. **Chain/MFG serial issues auto-pick** the oldest InStock serials
    (no capture UI on those paths); batch auto-allocation is FEFO.
@@ -550,7 +550,7 @@ proof, the gates, and the owner flags.
 
 | Layer | Artifact |
 |---|---|
-| Migration | `dba/mig/sqlite/056_quality.sql`, `dba/mig/postgresql/056_quality.sql` — quality schema + per-company gate mode + material/warehouse columns + `QUALITY.*` permissions (349–357) |
+| Migration | `dba/mig/sqlite/056_quality.sql`, `dba/mig/postgresql/056_quality.sql` — quality schema + per-company gate mode + item/warehouse columns + `QUALITY.*` permissions (349–357) |
 | Domain | `Entities/Quality.cs` (parameters, templates, inspections, readings, alerts, constants), `Interfaces/IQualityRepository.cs`, error codes `INV-6011..6016` (`ErrorCodes.cs`) |
 | Gate | `Infrastructure/QualityGate.cs` — in-transaction gate used by the posting paths (BudgetGuard pattern): receipt diversion, completion release/disposition, sale draw, outgoing check, reading evaluation |
 | Data/service | `Infrastructure/QualityRepository.cs`, `Application/Services/QualityService.cs` |
@@ -565,20 +565,20 @@ proof, the gates, and the owner flags.
 |---|---|---|
 | `quality_parameters` (code, names, type, unit) | ✅ as designed | Types: `Numeric` / `Value` / `PassFail` |
 | `quality_templates` + `quality_template_lines` (criteria, mandatory flag, sample size) | ✅ as designed | Line criteria: `min_value`/`max_value` (Numeric), `accepted_value` (Value); sample size on the template |
-| `quality_inspections` (type, ref document, material, batch, warehouse pair, quantities, status, disposition, inspector, due date) | ✅ as designed + `template_id`, `total_qty`, `party_id` | Status set is the design's `Draft/Accepted/PartiallyAccepted/Rejected`; `party_id` powers the supplier reject-rate summary |
+| `quality_inspections` (type, ref document, item, batch, warehouse pair, quantities, status, disposition, inspector, due date) | ✅ as designed + `template_id`, `total_qty`, `party_id` | Status set is the design's `Draft/Accepted/PartiallyAccepted/Rejected`; `party_id` powers the supplier reject-rate summary |
 | `quality_inspection_lines` + readings (up to 3 readings per characteristic) | ✅ as designed | Lines **snapshot** the template criteria (`min_value`/`max_value`/`accepted_value` copied at creation) so later template edits never rewrite inspection history; result per line `Pass/Fail` with an explicit override flag |
 | `quality_alerts` (root cause, corrective/preventive action, owner, status) | ✅ as designed + `alert_type` + `message` | Alert types: `FailedInspection`, `GateWarning`; closing requires root cause + corrective action (Odoo rule) |
 | **Q1 — gate default: Warn** | ✅ **Taken: Warn**, per-company | Stored in a dedicated `quality_settings` table (the schema has no generic per-company settings table — recorded adaptation). Settable from QcInspectWin (`QUALITY.TEMPLATE.EDIT`) |
 | **Q2 — rejected stock home: dedicated quarantine warehouse** | ✅ **Taken** | `warehouses.is_quarantine`; one quarantine warehouse per company, auto-created by the gate on first use ("Quarantine"); never hand-picked as a document warehouse by the gate logic |
 | **Q3 — formula criteria: DEFER** | ✅ **Taken: deferred** | Numeric / Value / PassFail only; no formula engine |
 | **Q4 — outgoing inspection: INCLUDE** | ✅ **Taken: included** | Same Stop/Warn semantics on sales documents (`StkPost`) and chain deliveries (DLV): Stop refuses without an accepted outgoing inspection for the document (`INV-6013`); Warn posts and auto-creates the pending outgoing inspection + GateWarning alert; a REJECTED outgoing inspection blocks in **both** modes (`INV-6011`) |
-| Quarantine warehouse concept | ✅ | Receipts of QC materials post into it through the valuation engine, so balances/batches/serials/cost are first-class 054 state |
-| Receipt diversion (purchase / stock-in / MFG completion) | ✅ | `StkPost` inbound kinds + `MfgOrderRepository` completion (InProcess type). A Draft inspection is auto-created in the same transaction (idempotent per document+material+batch) |
+| Quarantine warehouse concept | ✅ | Receipts of QC items post into it through the valuation engine, so balances/batches/serials/cost are first-class 054 state |
+| Receipt diversion (purchase / stock-in / MFG completion) | ✅ | `StkPost` inbound kinds + `MfgOrderRepository` completion (InProcess type). A Draft inspection is auto-created in the same transaction (idempotent per document+item+batch) |
 | PASS release through the valuation engine | ✅ | Value-exact transfer pair (TRANSFER_OUT at the engine's computed cost + TRANSFER_IN with `ReceiptCostAmount` + `SourceMovementId`), so batch balances move and serials return to `InStock` at the destination under their original identities |
 | Partial pass | ✅ | Accepted/rejected split per inspection; batch slice released under the same `batch_id`; status `PartiallyAccepted` |
 | FAIL dispositions | ✅ | `ReturnToSupplier` (engine issue `QCR` out of quarantine), `Scrap` (engine issue `QCS`; serials marked `Scrapped`), `UseAsIs` (release), `Rework` / `Quarantine` (stay in quarantine). Disposition + quantities recorded on the inspection; a failure alert is raised for any rejected quantity |
 | Alerts: failed + near/overdue | ✅ | Failed inspections and gate warnings are alert rows; the pending worklist carries a due date (receipt date + 3 days) and QcInspectWin shows the overdue count; `GetOverdueInspectionsAsync` feeds it (ExpiredWin pattern) |
-| Quality summary / reject rate | ✅ | `QcSummaryWin` (RptBase): inspections, total/accepted/rejected qty and reject-rate % grouped by material or by supplier |
+| Quality summary / reject rate | ✅ | `QcSummaryWin` (RptBase): inspections, total/accepted/rejected qty and reject-rate % grouped by item or by supplier |
 | CRM entitlement gating (design §5.6) | N/A | Quality is core (not the CRM module); no entitlement gate applies |
 
 ### Gate semantics — how the design's Stop/Warn meets the mandate
@@ -592,7 +592,7 @@ which is also where the design puts the mode's teeth:
 - **Both modes:** QC receipts divert to quarantine + Draft inspection.
   Quarantined stock is never part of the sellable balance.
 - **Stop:** a sale whose quantity is only available in quarantine is
-  refused (`INV-6012`); a delivery of an outgoing-QC material without
+  refused (`INV-6012`); a delivery of an outgoing-QC item without
   an accepted outgoing inspection is refused (`INV-6013`); a rejected
   outgoing inspection refuses in both modes (`INV-6011`).
 - **Warn:** the sale proceeds, drawing the shortfall from quarantine
@@ -603,7 +603,7 @@ which is also where the design puts the mode's teeth:
 ## 3. Gate state machine
 
 ```
-Receipt (QC material) ──► stock @ quarantine warehouse (engine)
+Receipt (QC item) ──► stock @ quarantine warehouse (engine)
                       └─► Inspection [Draft] (due = receipt + 3d)
 Draft ──SaveResults──► Draft (readings stored; auto result per line)
 Draft ──Complete(accepted = total)──► Accepted ──► release pair ──► stock @ destination
@@ -638,8 +638,8 @@ New tables: `quality_settings` (company PK, `gate_mode`),
 `quality_parameters`, `quality_templates`, `quality_template_lines`,
 `quality_inspections`, `quality_inspection_lines`,
 `quality_inspection_readings`, `quality_alerts`.
-Column adds: `materials.qc_template_in_id`, `materials.qc_template_out_id`,
-`materials.qc_outgoing_required`, `warehouses.is_quarantine`.
+Column adds: `items.qc_template_in_id`, `items.qc_template_out_id`,
+`items.qc_outgoing_required`, `warehouses.is_quarantine`.
 Permissions: `QUALITY.PARAM.VIEW/EDIT`, `QUALITY.TEMPLATE.VIEW/EDIT`,
 `QUALITY.INSPECT.VIEW/EDIT/COMPLETE`, `QUALITY.ALERT.VIEW/EDIT`
 (Admin: all; User: views + edits + complete; Viewer: views).
@@ -660,12 +660,12 @@ column guards; PG `ON CONFLICT` + `ADD COLUMN IF NOT EXISTS`).
 | Gate | Receipt blocked options | Optional | Stock blocked until inspection (rejected warehouse) | Control point can block the operation | Quarantine warehouse + Stop/Warn per company |
 | Alerts | — | — | Review/action workflow | Quality Alerts with root cause | Quality alerts: close requires root cause + corrective action |
 
-### QcTemplateWin — parameters, templates, material assignment
+### QcTemplateWin — parameters, templates, item assignment
 
 | Aspect | Al-Ameen V10 | Phenix v10 | ERPNext (Quality Goal / template) | Odoo (Control Points) | ShouTech 056 |
 |---|---|---|---|---|---|
 | Characteristics library | Test definitions | Test definitions | Item Quality Inspection Template parameters | Control point instructions | Quality parameters (Numeric/Value/PassFail, unit) |
-| Template per item | Per item card | Per item | Template linked to item | Control point per product/operation | Templates by inspection type; materials assigned incoming/outgoing templates + QC flags in one grid (MatCard keeps its QC-required flag) |
+| Template per item | Per item card | Per item | Template linked to item | Control point per product/operation | Templates by inspection type; items assigned incoming/outgoing templates + QC flags in one grid (MatCard keeps its QC-required flag) |
 | Tolerances | Min/max | Min/max | Min/max per reading row | Tolerance on measure checks | Min/max band or accepted value per line; mandatory flag; sample size |
 | Formula criteria | — | — | Formula-based criteria exist | — | Deferred per Q3 |
 
@@ -680,26 +680,26 @@ column guards; PG `ON CONFLICT` + `ADD COLUMN IF NOT EXISTS`).
 
 | Aspect | Al-Ameen V10 | Phenix v10 | ERPNext | Odoo | ShouTech 056 |
 |---|---|---|---|---|---|
-| View | QC reports | QC reports | Quality Inspection summary reports | Quality check/alert analysis | Inspections, total/accepted/rejected qty, reject-rate % by material or supplier, RptBase totals/print |
+| View | QC reports | QC reports | Quality Inspection summary reports | Quality check/alert analysis | Inspections, total/accepted/rejected qty, reject-rate % by item or supplier, RptBase totals/print |
 
 ## 6. Pillars checklists
 
 ### QcInspectWin
 - UI ✅ BaseWin, Jade schedule tint, bottom command bar, shell context via AppHost (audit row present), RTL via central LangDirSv.
 - DB ✅ reads/writes `quality_inspections/lines/readings`, `quality_settings` — all persisted; no UI-only fields.
-- Linking ✅ ribbon route `Inventory.QualityInspections`; inspections link to source documents (kind/id/no), materials, batches; Alerts button cross-opens QcAlertWin.
+- Linking ✅ ribbon route `Inventory.QualityInspections`; inspections link to source documents (kind/id/no), items, batches; Alerts button cross-opens QcAlertWin.
 - Posting ✅ completion posts the real engine movements (release pair / QCR / QCS) in one transaction with the inspection update.
 - Persistence ✅ readings (≤3/line), results + override flag, completion quantities/disposition/inspector all saved via QualityService.
 - Downstream ✅ balances, batch/serial state, alerts and the summary report all consume the same rows (harness-proven).
 
 ### QcTemplateWin
-- UI ✅ BaseWin, Peridot tint, bottom bar. DB ✅ parameters/templates/lines/material flags fully persisted. Linking ✅ ribbon route; templates referenced by materials and snapshotted by inspections. Posting — N/A (definitions window; its effect flows through the gate). Persistence ✅ incl. soft-delete of lines on template save. Downstream ✅ gate + inspection creation consume definitions (harness-proven).
+- UI ✅ BaseWin, Peridot tint, bottom bar. DB ✅ parameters/templates/lines/item flags fully persisted. Linking ✅ ribbon route; templates referenced by items and snapshotted by inspections. Posting — N/A (definitions window; its effect flows through the gate). Persistence ✅ incl. soft-delete of lines on template save. Downstream ✅ gate + inspection creation consume definitions (harness-proven).
 
 ### QcAlertWin
 - UI ✅ BaseWin, Garnet tint, bottom bar. DB ✅ alert workflow fields persisted. Linking ✅ ribbon route + open-from QcInspectWin; alerts link inspection + document. Posting — N/A. Persistence ✅ close rule enforced in the service. Downstream ✅ alert counts surface in QcInspectWin's status line (overdue) and the worklist.
 
 ### QcSummaryWin
-- UI ✅ RptBase standard (filters, totals, print). DB ✅ aggregate over `quality_inspections` (+ parties for supplier names). Linking ✅ ribbon route `Inventory.QualitySummary`. Posting — N/A. Persistence — N/A (read model). Downstream ✅ reject-rate by material/supplier proven in the harness (20/50 = 40%).
+- UI ✅ RptBase standard (filters, totals, print). DB ✅ aggregate over `quality_inspections` (+ parties for supplier names). Linking ✅ ribbon route `Inventory.QualitySummary`. Posting — N/A. Persistence — N/A (read model). Downstream ✅ reject-rate by item/supplier proven in the harness (20/50 = 40%).
 
 ### Touched windows/paths
 - `StkPost` (all document windows using it): diversion + gates — PROVEN at the gate-sequence level by the harness/tests (the harness performs the exact calls `ApplyDocument` makes, in the same order, against the real engine).
@@ -759,9 +759,9 @@ harness scenarios (execution owed on Windows, see flags).
    sale line carries explicit batch/serial selections they are honored
    exactly (no quarantine draw split for that line); the draw applies
    to auto-allocated lines, which is the standard invoice/POS path.
-6. **MatCard template pickers** — the material card keeps its existing
+6. **MatCard template pickers** — the item card keeps its existing
    `quality_check_required` checkbox (same flag the gate reads);
-   template assignment lives in QcTemplateWin's material grid.
+   template assignment lives in QcTemplateWin's item grid.
    Extending the MatCard XAML with template combos is a possible
    follow-up, not a functional gap.
 7. **Decisions taken** (flagged per the brief): Q1 = Warn default
@@ -984,7 +984,7 @@ with the real `tools/SqlMigrator`, then runs the real
   Done with its result notes.
 - **(d) Quotation chain:** quotation Draft `QUO-…` total 50 for the
   opportunity's party; **zero** `party_ledger` / `journal_entries` /
-  `material_stock_movements` rows after creation **and** after chain
+  `item_stock_movements` rows after creation **and** after chain
   posting; chain converts to a sales-order Draft (total carried,
   `document_links` QUO→SO written); CRM links order + invoice;
   converted invoice posts GL and deducts stock 100 → 98 — effects begin

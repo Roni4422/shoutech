@@ -12,7 +12,7 @@ namespace ShouTech.App.Services;
 public static class TreeHierarchy
 {
     /// <summary>
-    /// Ascending code order for class/material trees: numeric
+    /// Ascending code order for class/item trees: numeric
     /// runs compare by value (2 before 10), Arabic-Indic digits in
     /// stored codes sort as their Western equivalents, and text
     /// runs compare case-insensitively.

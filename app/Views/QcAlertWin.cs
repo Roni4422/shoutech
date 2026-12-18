@@ -122,7 +122,7 @@ public sealed class QcAlertWin : BaseWin
         listPanel.Children.Add(listHeader);
         ConfigureGrid(_grid);
         _grid.Columns.Add(TextCol("Quality.Col.AlertType", nameof(QualityAlert.AlertType), 110));
-        _grid.Columns.Add(TextCol("Quality.Col.Material", nameof(QualityAlert.MaterialCode), 90));
+        _grid.Columns.Add(TextCol("Quality.Col.Item", nameof(QualityAlert.ItemCode), 90));
         _grid.Columns.Add(TextCol("Quality.Col.Message", nameof(QualityAlert.Message), 260));
         _grid.Columns.Add(TextCol("Quality.Col.DueDate", nameof(QualityAlert.DueDate), 90));
         _grid.Columns.Add(TextCol("Quality.Col.Status", nameof(QualityAlert.Status), 90));

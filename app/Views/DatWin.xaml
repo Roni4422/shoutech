@@ -117,13 +117,13 @@
                         </Grid>
                         <TextBlock x:Name="ImportHintText" Margin="0,6,0,0" TextWrapping="Wrap" Opacity="0.78" Text="Editable Excel data can be imported only with its original encrypted type marker and unchanged column headers."/>
                         <StackPanel x:Name="ImportModePanel" Margin="0,8,0,0">
-                            <TextBlock x:Name="ImportModeLabel" FontWeight="SemiBold" Text="Import mode for master data (e.g. material cards)"/>
+                            <TextBlock x:Name="ImportModeLabel" FontWeight="SemiBold" Text="Import mode for master data (e.g. item cards)"/>
                             <RadioButton x:Name="ImportUpsertRadio" GroupName="ImportMode" IsChecked="True" Margin="0,6,0,0"
                                          Content="Update / insert only — rows deleted from Excel stay in the database"/>
                             <RadioButton x:Name="ImportReplaceRadio" GroupName="ImportMode" Margin="0,4,0,0"
                                          Content="Wipe missing rows to recycle bin (soft-delete) — can restore from Bin on main window"/>
                             <TextBlock x:Name="ImportReplaceHintText" Margin="0,4,0,0" TextWrapping="Wrap" Opacity="0.72"
-                                       Text="Example: export materials, delete some cards in Excel, then import. Upsert keeps them in DB; wipe-to-bin moves missing cards to the recycle bin so you can restore them later."/>
+                                       Text="Example: export items, delete some cards in Excel, then import. Upsert keeps them in DB; wipe-to-bin moves missing cards to the recycle bin so you can restore them later."/>
                         </StackPanel>
                         <Grid x:Name="ImportPasswordGrid" Margin="0,8,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

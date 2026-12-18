@@ -137,13 +137,13 @@ public partial class DatWin : BaseWin, IWindowMode
         ImportDatasetLabel.Text = L("DatasetType", "Dataset type");
         ImportHintText.Text = L("ImportDatasetHint", "Choose a .stei package or an Excel file. A ShouTech export is recognized automatically. Any other workbook is imported when the header row matches the selected dataset; extra columns are ignored, and a title row above the headers is skipped.");
         if (ImportModeLabel != null)
-            ImportModeLabel.Text = L("ImportModeLabel", "Import mode for master data (e.g. material cards)");
+            ImportModeLabel.Text = L("ImportModeLabel", "Import mode for master data (e.g. item cards)");
         if (ImportUpsertRadio != null)
             ImportUpsertRadio.Content = L("ImportUpsertMode", "Update / insert only — rows deleted from Excel stay in the database");
         if (ImportReplaceRadio != null)
             ImportReplaceRadio.Content = L("ImportReplaceMode", "Wipe missing rows to recycle bin (soft-delete) — can restore from Bin on main window");
         if (ImportReplaceHintText != null)
-            ImportReplaceHintText.Text = L("ImportReplaceHint", "Example: export materials, delete some cards in Excel, then import. Upsert keeps them in DB; wipe-to-bin moves missing cards to the recycle bin so you can restore them later.");
+            ImportReplaceHintText.Text = L("ImportReplaceHint", "Example: export items, delete some cards in Excel, then import. Upsert keeps them in DB; wipe-to-bin moves missing cards to the recycle bin so you can restore them later.");
         StructuredExportHintText.Text = L("ChooseDataset", "Select a data type to export as Excel, PDF or an encrypted STEI package. Excel files include a hidden encrypted type marker; edit data cells, not column headers.");
     }
 

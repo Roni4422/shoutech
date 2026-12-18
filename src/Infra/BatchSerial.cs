@@ -8,7 +8,7 @@ namespace ShouTech.Infrastructure;
 
 /// <summary>One batch slice of a movement, as captured on a document line
 /// or proposed by the FEFO/FIFO auto-allocator. Quantities are always in
-/// the material's BASE unit (the unit stock is kept in).</summary>
+/// the item's BASE unit (the unit stock is kept in).</summary>
 public sealed record BatchAllocationRequest(
     string BatchNo,
     decimal Qty,
@@ -37,14 +37,14 @@ public sealed record StockAllocationRecord(
 
 /// <summary>One company-scoped serial master row for the serial register.</summary>
 public sealed record SerialMasterRow(
-    long SerialId, long MaterialId, string MaterialCode, string MaterialName,
+    long SerialId, long ItemId, string ItemCode, string ItemName,
     string SerialNo, string Status, long? WarehouseId, long? PartyId,
     string? BatchNo, string? WarrantyExpiry, string SourceDocNo);
 
-/// <summary>The tracking profile of one material, read from the card
+/// <summary>The tracking profile of one item, read from the card
 /// flags (migration 013 + removal_strategy from 054). has_batch and
 /// has_lot are one concept (batch).</summary>
-public sealed record MaterialTracking(
+public sealed record ItemTracking(
     bool HasBatch,
     bool HasSerial,
     bool HasExpiry,
@@ -54,7 +54,7 @@ public sealed record MaterialTracking(
     bool CompanyExpiryFifo = false)
 {
     public bool IsTracked => HasBatch || HasSerial;
-    // Explicit FEFO always wins; otherwise expiry materials issue
+    // Explicit FEFO always wins; otherwise expiry items issue
     // FEFO unless the company file option ExpiryFifo asks for
     // receipt order.
     public bool UseFefo => string.Equals(RemovalStrategy, "FEFO", StringComparison.OrdinalIgnoreCase)
@@ -71,7 +71,7 @@ public sealed record BatchBalanceRow(
 /// rebuilt ExpiredWin (real batch expiry from stock_batches, never an
 /// inference from movement dates).</summary>
 public sealed record ExpiredBatchRow(
-    long MaterialId, string MaterialCode, string MaterialName, string Unit,
+    long ItemId, string ItemCode, string ItemName, string Unit,
     long BatchId, string BatchNo, long WarehouseId,
     string ExpiryDate, int DaysRemaining, decimal QtyOnHand,
     int AlertDays, bool IsExpired);
@@ -95,13 +95,13 @@ public sealed record TraceMovementRow(
 /// rolls the whole posting back — nothing is written.
 ///
 /// Rules (design section 2 + owner decisions B1-B4):
-///   * service / non-stocked materials never allocate (the engine does
+///   * service / non-stocked items never allocate (the engine does
 ///     not call the allocator for them);
 ///   * a tracked RECEIPT requires explicit batch data (batch number,
 ///     expiry defaulting to receipt date + shelf_life_days) and exactly
 ///     one serial per unit — INV-6005 when missing;
 ///   * a tracked batch ISSUE allocates FEFO (expiry order, then receipt
-///     order) for has_expiry / FEFO-strategy materials, FIFO otherwise,
+///     order) for has_expiry / FEFO-strategy items, FIFO otherwise,
 ///     unless the caller supplied explicit batch slices, which are
 ///     honored exactly (the picker override);
 ///   * a tracked serial ISSUE requires the named serials (POS included,
@@ -117,7 +117,7 @@ internal static class BatchSerialAllocator
 {
     public static List<StockAllocationRecord> Apply(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking tracking, string materialCode,
+        StockMovementRequest request, ItemTracking tracking, string itemCode,
         long movementId)
     {
         var results = new List<StockAllocationRecord>();
@@ -133,7 +133,7 @@ internal static class BatchSerialAllocator
         if (isReceipt && request.SourceMovementId is long sourceMovementId)
         {
             CopySourceAllocations(connection, transaction, isPg, request, tracking,
-                materialCode, movementId, sourceMovementId, results);
+                itemCode, movementId, sourceMovementId, results);
             return results;
         }
 
@@ -142,7 +142,7 @@ internal static class BatchSerialAllocator
         if (!string.IsNullOrWhiteSpace(request.OriginalDocumentNo))
         {
             if (TryApplyFromOriginal(connection, transaction, isPg, request, tracking,
-                    materialCode, movementId, qty, isReceipt, results))
+                    itemCode, movementId, qty, isReceipt, results))
                 return results;
             // The original document carries no allocations (it predates
             // 054): fall through to the normal rules, which demand explicit
@@ -153,20 +153,20 @@ internal static class BatchSerialAllocator
         {
             if (isReceipt)
                 ApplyBatchReceipt(connection, transaction, isPg, request, tracking,
-                    materialCode, movementId, qty, results);
+                    itemCode, movementId, qty, results);
             else
                 ApplyBatchIssue(connection, transaction, isPg, request, tracking,
-                    materialCode, movementId, qty, results);
+                    itemCode, movementId, qty, results);
         }
 
         if (tracking.HasSerial)
         {
             if (isReceipt)
                 ApplySerialReceipt(connection, transaction, isPg, request, tracking,
-                    materialCode, movementId, qty, results);
+                    itemCode, movementId, qty, results);
             else
                 ApplySerialIssue(connection, transaction, isPg, request, tracking,
-                    materialCode, movementId, qty, results);
+                    itemCode, movementId, qty, results);
         }
 
         return results;
@@ -177,20 +177,20 @@ internal static class BatchSerialAllocator
     // ------------------------------------------------------------------
     private static void ApplyBatchReceipt(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking tracking, string materialCode,
+        StockMovementRequest request, ItemTracking tracking, string itemCode,
         long movementId, decimal qty, List<StockAllocationRecord> results)
     {
         var allocations = request.BatchAllocations;
         if (allocations is null || allocations.Count == 0)
             throw new AppError(ErrorCodes.BatchSerialRequired,
-                $"Material '{materialCode}' is batch-tracked: a batch number is required on every receipt.",
-                materialCode);
+                $"Item '{itemCode}' is batch-tracked: a batch number is required on every receipt.",
+                itemCode);
         var total = allocations.Sum(a => a.Qty);
         if (total != qty || allocations.Any(a => a.Qty <= 0)
             || allocations.Any(a => string.IsNullOrWhiteSpace(a.BatchNo)))
             throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                $"Batch allocations for material '{materialCode}' must be positive and sum to the receipt quantity {qty}.",
-                materialCode);
+                $"Batch allocations for item '{itemCode}' must be positive and sum to the receipt quantity {qty}.",
+                itemCode);
 
         foreach (var alloc in allocations)
         {
@@ -208,7 +208,7 @@ internal static class BatchSerialAllocator
     // ------------------------------------------------------------------
     private static void ApplyBatchIssue(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking tracking, string materialCode,
+        StockMovementRequest request, ItemTracking tracking, string itemCode,
         long movementId, decimal qty, List<StockAllocationRecord> results)
     {
         List<(long BatchId, string BatchNo, string? ExpiryDate, decimal Qty)> plan;
@@ -216,28 +216,28 @@ internal static class BatchSerialAllocator
         {
             if (explicitAllocs.Sum(a => a.Qty) != qty || explicitAllocs.Any(a => a.Qty <= 0))
                 throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                    $"Batch allocations for material '{materialCode}' must be positive and sum to the issue quantity {qty}.",
-                    materialCode);
+                    $"Batch allocations for item '{itemCode}' must be positive and sum to the issue quantity {qty}.",
+                    itemCode);
             plan = new List<(long, string, string?, decimal)>();
             foreach (var alloc in explicitAllocs)
             {
                 var batch = FindBatch(connection, transaction, isPg, request, alloc.BatchNo)
                     ?? throw new AppError(ErrorCodes.BatchStockInsufficient,
-                        $"Batch '{alloc.BatchNo}' does not exist for material '{materialCode}'.",
-                        alloc.BatchNo, materialCode);
-                EnsureNotExpired(request, tracking, materialCode, batch, request.AllowExpiredBatchIssue);
+                        $"Batch '{alloc.BatchNo}' does not exist for item '{itemCode}'.",
+                        alloc.BatchNo, itemCode);
+                EnsureNotExpired(request, tracking, itemCode, batch, request.AllowExpiredBatchIssue);
                 var onHand = BatchOnHand(connection, transaction, isPg, request, batch.BatchId);
                 if (onHand < alloc.Qty)
                     throw new AppError(ErrorCodes.BatchStockInsufficient,
-                        $"Batch '{batch.BatchNo}' holds {onHand} of material '{materialCode}' at this warehouse; {alloc.Qty} were allocated.",
-                        batch.BatchNo, materialCode);
+                        $"Batch '{batch.BatchNo}' holds {onHand} of item '{itemCode}' at this warehouse; {alloc.Qty} were allocated.",
+                        batch.BatchNo, itemCode);
                 plan.Add((batch.BatchId, batch.BatchNo, batch.ExpiryDate, alloc.Qty));
             }
         }
         else
         {
             plan = PlanAutoAllocation(connection, transaction, isPg, request, tracking,
-                materialCode, qty);
+                itemCode, qty);
         }
 
         foreach (var (batchId, batchNo, expiry, take) in plan)
@@ -257,7 +257,7 @@ internal static class BatchSerialAllocator
     /// ones could, the failure is INV-6010, else INV-6006.</summary>
     internal static List<(long BatchId, string BatchNo, string? ExpiryDate, decimal Qty)> PlanAutoAllocation(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking tracking, string materialCode, decimal qty)
+        StockMovementRequest request, ItemTracking tracking, string itemCode, decimal qty)
     {
         var candidates = LoadBatchBalances(connection, transaction, isPg, request, tracking);
         var plan = new List<(long, string, string?, decimal)>();
@@ -294,18 +294,18 @@ internal static class BatchSerialAllocator
             if (firstExpired.BatchNo is not null
                 && candidates.Where(IsExpired).Sum(c => c.OnHand) >= remaining)
                 throw new AppError(ErrorCodes.BatchExpired,
-                    $"Batch '{firstExpired.BatchNo}' of material '{materialCode}' expired on {firstExpired.ExpiryDate}; expired batches cannot be issued without the override.",
-                    firstExpired.BatchNo, materialCode, firstExpired.ExpiryDate ?? string.Empty);
+                    $"Batch '{firstExpired.BatchNo}' of item '{itemCode}' expired on {firstExpired.ExpiryDate}; expired batches cannot be issued without the override.",
+                    firstExpired.BatchNo, itemCode, firstExpired.ExpiryDate ?? string.Empty);
             throw new AppError(ErrorCodes.BatchStockInsufficient,
-                $"Batch balances at this warehouse cover {qty - remaining} of the {qty} required for material '{materialCode}'.",
-                candidates.FirstOrDefault().BatchNo ?? "-", materialCode);
+                $"Batch balances at this warehouse cover {qty - remaining} of the {qty} required for item '{itemCode}'.",
+                candidates.FirstOrDefault().BatchNo ?? "-", itemCode);
         }
         return plan;
     }
 
     internal static List<(long BatchId, string BatchNo, string? ExpiryDate, decimal OnHand)> LoadBatchBalances(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking? tracking = null)
+        StockMovementRequest request, ItemTracking? tracking = null)
     {
         // FEFO ordering needs the tracking profile; the engine path
         // passes it, the service's suggestion path passes it too.
@@ -318,14 +318,14 @@ internal static class BatchSerialAllocator
             SELECT b.batch_id, b.batch_no, b.expiry_date, bb.qty_on_hand
             FROM stock_batch_balances bb
             JOIN stock_batches b ON b.batch_id = bb.batch_id
-            WHERE bb.company_id = @c AND bb.warehouse_id = @w AND b.material_id = @m
+            WHERE bb.company_id = @c AND bb.warehouse_id = @w AND b.item_id = @m
               AND bb.qty_on_hand > 0 AND b.status = 'Active'
               AND b.is_deleted = {(isPg ? "FALSE" : "0")}
             ORDER BY {order}
             """);
         Add(cmd, "@c", request.CompanyId.Trim());
         Add(cmd, "@w", request.WarehouseId);
-        Add(cmd, "@m", request.MaterialId);
+        Add(cmd, "@m", request.ItemId);
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
@@ -342,17 +342,17 @@ internal static class BatchSerialAllocator
     // ------------------------------------------------------------------
     private static void ApplySerialReceipt(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking tracking, string materialCode,
+        StockMovementRequest request, ItemTracking tracking, string itemCode,
         long movementId, decimal qty, List<StockAllocationRecord> results)
     {
-        var serials = RequireSerials(request, materialCode, qty);
+        var serials = RequireSerials(request, itemCode, qty);
         foreach (var sel in serials)
         {
             var existing = FindSerial(connection, transaction, isPg, request, sel.SerialNo);
             if (existing is not null)
                 throw new AppError(ErrorCodes.SerialDuplicate,
-                    $"Serial '{sel.SerialNo}' already exists for material '{materialCode}' (status {existing.Status}).",
-                    sel.SerialNo, materialCode);
+                    $"Serial '{sel.SerialNo}' already exists for item '{itemCode}' (status {existing.Status}).",
+                    sel.SerialNo, itemCode);
             long? batchId = null;
             string? batchExpiry = null;
             if (!string.IsNullOrWhiteSpace(sel.BatchNo))
@@ -371,23 +371,23 @@ internal static class BatchSerialAllocator
 
     private static void ApplySerialIssue(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking tracking, string materialCode,
+        StockMovementRequest request, ItemTracking tracking, string itemCode,
         long movementId, decimal qty, List<StockAllocationRecord> results)
     {
         IReadOnlyList<SerialSelection> serials;
         if (request.Serials is { Count: > 0 })
         {
-            serials = RequireSerials(request, materialCode, qty);
+            serials = RequireSerials(request, itemCode, qty);
         }
         else if (request.AutoAllocateSerials)
         {
-            serials = PickSerials(connection, transaction, isPg, request, materialCode, qty);
+            serials = PickSerials(connection, transaction, isPg, request, itemCode, qty);
         }
         else
         {
             throw new AppError(ErrorCodes.BatchSerialRequired,
-                $"Material '{materialCode}' is serial-tracked: the serial numbers are required on every issue.",
-                materialCode);
+                $"Item '{itemCode}' is serial-tracked: the serial numbers are required on every issue.",
+                itemCode);
         }
 
         var newStatus = request.MovementType.StartsWith("MFG", StringComparison.OrdinalIgnoreCase)
@@ -396,13 +396,13 @@ internal static class BatchSerialAllocator
         {
             var serial = FindSerial(connection, transaction, isPg, request, sel.SerialNo)
                 ?? throw new AppError(ErrorCodes.SerialUnavailable,
-                    $"Serial '{sel.SerialNo}' does not exist for material '{materialCode}'.",
-                    sel.SerialNo, materialCode);
+                    $"Serial '{sel.SerialNo}' does not exist for item '{itemCode}'.",
+                    sel.SerialNo, itemCode);
             if (!string.Equals(serial.Status, "InStock", StringComparison.OrdinalIgnoreCase)
                 || serial.WarehouseId != request.WarehouseId)
                 throw new AppError(ErrorCodes.SerialUnavailable,
-                    $"Serial '{sel.SerialNo}' of material '{materialCode}' is {serial.Status} and cannot be issued from warehouse {request.WarehouseId}.",
-                    sel.SerialNo, materialCode);
+                    $"Serial '{sel.SerialNo}' of item '{itemCode}' is {serial.Status} and cannot be issued from warehouse {request.WarehouseId}.",
+                    sel.SerialNo, itemCode);
             UpdateSerialState(connection, transaction, isPg, serial.SerialId,
                 newStatus, null, request.PartyId);
             string? expiry = null;
@@ -416,47 +416,47 @@ internal static class BatchSerialAllocator
     }
 
     private static IReadOnlyList<SerialSelection> RequireSerials(
-        StockMovementRequest request, string materialCode, decimal qty)
+        StockMovementRequest request, string itemCode, decimal qty)
     {
         var serials = request.Serials;
         if (serials is null || serials.Count == 0)
             throw new AppError(ErrorCodes.BatchSerialRequired,
-                $"Material '{materialCode}' is serial-tracked: one serial number per unit is required.",
-                materialCode);
+                $"Item '{itemCode}' is serial-tracked: one serial number per unit is required.",
+                itemCode);
         if (qty != decimal.Truncate(qty) || serials.Count != (int)qty
             || serials.Any(s => string.IsNullOrWhiteSpace(s.SerialNo))
             || serials.Select(s => s.SerialNo.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != serials.Count)
             throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                $"Material '{materialCode}' needs exactly {(int)qty} distinct serial numbers for this movement.",
-                materialCode);
+                $"Item '{itemCode}' needs exactly {(int)qty} distinct serial numbers for this movement.",
+                itemCode);
         return serials;
     }
 
     private static IReadOnlyList<SerialSelection> PickSerials(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, string materialCode, decimal qty)
+        StockMovementRequest request, string itemCode, decimal qty)
     {
         if (qty != decimal.Truncate(qty))
             throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                $"Material '{materialCode}' is serial-tracked: the quantity must be a whole number of units.",
-                materialCode);
+                $"Item '{itemCode}' is serial-tracked: the quantity must be a whole number of units.",
+                itemCode);
         var picked = new List<SerialSelection>();
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT serial_no FROM stock_serials
-            WHERE company_id = @c AND material_id = @m AND status = 'InStock'
+            WHERE company_id = @c AND item_id = @m AND status = 'InStock'
               AND current_warehouse_id = @w AND is_deleted = {(isPg ? "FALSE" : "0")}
             ORDER BY serial_id
             """);
         Add(cmd, "@c", request.CompanyId.Trim());
-        Add(cmd, "@m", request.MaterialId);
+        Add(cmd, "@m", request.ItemId);
         Add(cmd, "@w", request.WarehouseId);
         using var reader = cmd.ExecuteReader();
         while (reader.Read() && picked.Count < (int)qty)
             picked.Add(new SerialSelection(ValuationText.ToText(reader.GetValue(0)) ?? string.Empty));
         if (picked.Count < (int)qty)
             throw new AppError(ErrorCodes.SerialUnavailable,
-                $"Only {picked.Count} serials of material '{materialCode}' are in stock at this warehouse; {qty} were required.",
-                picked.FirstOrDefault()?.SerialNo ?? "-", materialCode);
+                $"Only {picked.Count} serials of item '{itemCode}' are in stock at this warehouse; {qty} were required.",
+                picked.FirstOrDefault()?.SerialNo ?? "-", itemCode);
         return picked;
     }
 
@@ -465,23 +465,23 @@ internal static class BatchSerialAllocator
     // ------------------------------------------------------------------
     private static bool TryApplyFromOriginal(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking tracking, string materialCode,
+        StockMovementRequest request, ItemTracking tracking, string itemCode,
         long movementId, decimal qty, bool isReceipt, List<StockAllocationRecord> results)
     {
-        // Original allocations for this material: receipts carry +, issues
+        // Original allocations for this item: receipts carry +, issues
         // carry -. A sales return mirrors the original ISSUE; a purchase
         // return mirrors the original RECEIPT. The optional source line
-        // prevents two identical materials on one receipt from sharing lots.
+        // prevents two identical items on one receipt from sharing lots.
         var wantSign = isReceipt ? -1m : 1m;
         var originals = new List<(long? BatchId, string? BatchNo, string? Expiry, long? SerialId, string? SerialNo, decimal Qty)>();
         using (var cmd = CreateCommand(connection, transaction, """
             SELECT a.batch_id, b.batch_no, a.expiry_date, a.serial_id, s.serial_no, a.qty
             FROM stock_movement_allocations a
-            JOIN material_stock_movements m
+            JOIN item_stock_movements m
               ON m.stock_movement_id = a.stock_movement_id
             LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
             LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
-            WHERE m.company_id = @c AND m.document_no = @doc AND m.material_id = @mat
+            WHERE m.company_id = @c AND m.document_no = @doc AND m.item_id = @mat
               AND (@sourceLine IS NULL OR m.source_document_line_id = @sourceLine)
               AND (@origMovement IS NULL OR m.stock_movement_id = @origMovement)
               AND (@origType IS NULL OR m.movement_type = @origType)
@@ -490,7 +490,7 @@ internal static class BatchSerialAllocator
         {
             Add(cmd, "@c", request.CompanyId.Trim());
             Add(cmd, "@doc", request.OriginalDocumentNo!);
-            Add(cmd, "@mat", request.MaterialId);
+            Add(cmd, "@mat", request.ItemId);
             Add(cmd, "@sourceLine", (object?)request.OriginalSourceDocumentLineId ?? DBNull.Value);
             Add(cmd, "@origMovement", (object?)request.OriginalMovementId ?? DBNull.Value);
             Add(cmd, "@origType", (object?)request.OriginalDocumentType ?? DBNull.Value);
@@ -515,17 +515,17 @@ internal static class BatchSerialAllocator
         var serialOriginals = originals.Where(o => o.SerialId is not null).ToList();
         if (tracking.HasBatch && batchOriginals.Sum(o => o.Qty) < qty)
             throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                $"The original receipt does not contain complete batch allocation history for material '{materialCode}'.",
-                materialCode);
+                $"The original receipt does not contain complete batch allocation history for item '{itemCode}'.",
+                itemCode);
         if (tracking.HasSerial && serialOriginals.Count < qty)
             throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                $"The original receipt does not contain enough serial allocation history for material '{materialCode}'.",
-                materialCode);
+                $"The original receipt does not contain enough serial allocation history for item '{itemCode}'.",
+                itemCode);
         if (tracking.HasBatch && tracking.HasSerial &&
             ((request.BatchAllocations is { Count: > 0 }) != (request.Serials is { Count: > 0 })))
             throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                $"Material '{materialCode}' is both batch- and serial-tracked; select both dimensions on a linked return.",
-                materialCode);
+                $"Item '{itemCode}' is both batch- and serial-tracked; select both dimensions on a linked return.",
+                itemCode);
 
         var signedQty = isReceipt ? qty : -qty;
         var batchPlan = new List<(long BatchId, string BatchNo, string? Expiry, decimal Qty)>();
@@ -536,8 +536,8 @@ internal static class BatchSerialAllocator
                 if (explicitBatches.Any(x => x.Qty <= 0m || string.IsNullOrWhiteSpace(x.BatchNo))
                     || explicitBatches.Sum(x => x.Qty) != qty)
                     throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                        $"Batch selections for material '{materialCode}' must be positive and sum to {qty}.",
-                        materialCode);
+                        $"Batch selections for item '{itemCode}' must be positive and sum to {qty}.",
+                        itemCode);
                 foreach (var requested in explicitBatches)
                 {
                     var left = requested.Qty;
@@ -556,7 +556,7 @@ internal static class BatchSerialAllocator
                     if (left > 0m)
                         throw new AppError(ErrorCodes.BatchAllocationMismatch,
                             $"Batch '{requested.BatchNo}' was not received on the selected source line in the requested quantity.",
-                            requested.BatchNo, materialCode);
+                            requested.BatchNo, itemCode);
                 }
             }
             else
@@ -574,8 +574,8 @@ internal static class BatchSerialAllocator
                 }
                 if (left > 0m)
                     throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                        $"The original receipt batch allocations do not cover the return quantity for material '{materialCode}'.",
-                        materialCode);
+                        $"The original receipt batch allocations do not cover the return quantity for item '{itemCode}'.",
+                        itemCode);
             }
         }
 
@@ -584,7 +584,7 @@ internal static class BatchSerialAllocator
         {
             if (request.Serials is { Count: > 0 })
             {
-                var validated = RequireSerials(request, materialCode, qty);
+                var validated = RequireSerials(request, itemCode, qty);
                 foreach (var selected in validated)
                 {
                     var source = serialOriginals.FirstOrDefault(o =>
@@ -592,7 +592,7 @@ internal static class BatchSerialAllocator
                     if (source.SerialId is null)
                         throw new AppError(ErrorCodes.SerialUnavailable,
                             $"Serial '{selected.SerialNo}' was not part of the selected source receipt line.",
-                            selected.SerialNo, materialCode);
+                            selected.SerialNo, itemCode);
                     serialPlan.Add((source.BatchId, source.SerialId.Value,
                         source.SerialNo ?? selected.SerialNo.Trim(), source.Expiry));
                 }
@@ -616,8 +616,8 @@ internal static class BatchSerialAllocator
                         var required = batch.Sum(x => x.Qty);
                         if (required != decimal.Truncate(required))
                             throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                                $"Serial-tracked batch quantities for material '{materialCode}' must be whole units.",
-                                materialCode);
+                                $"Serial-tracked batch quantities for item '{itemCode}' must be whole units.",
+                                itemCode);
                         var already = serialPlan.Count(x => x.BatchId == batch.Key);
                         foreach (var source in serialOriginals.Where(x => x.BatchId == batch.Key).Skip(already).Take((int)required))
                             serialPlan.Add((source.BatchId, source.SerialId!.Value,
@@ -633,8 +633,8 @@ internal static class BatchSerialAllocator
             }
             if (serialPlan.Count != (int)qty)
                 throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                    $"The original receipt serial allocations do not cover the return quantity for material '{materialCode}'.",
-                    materialCode);
+                    $"The original receipt serial allocations do not cover the return quantity for item '{itemCode}'.",
+                    itemCode);
         }
 
         if (tracking.HasBatch && tracking.HasSerial
@@ -649,8 +649,8 @@ internal static class BatchSerialAllocator
             if (batchTotals.Any(x => serialTotals.GetValueOrDefault(x.Key) != x.Value)
                 || serialTotals.Any(x => batchTotals.GetValueOrDefault(x.Key) != x.Value))
                 throw new AppError(ErrorCodes.BatchAllocationMismatch,
-                    $"Selected batches and serials for material '{materialCode}' do not describe the same units.",
-                    materialCode);
+                    $"Selected batches and serials for item '{itemCode}' do not describe the same units.",
+                    itemCode);
         }
 
         foreach (var (batchId, batchNo, expiry, take) in batchPlan)
@@ -660,8 +660,8 @@ internal static class BatchSerialAllocator
                 var onHand = BatchOnHand(connection, transaction, isPg, request, batchId);
                 if (onHand < take)
                     throw new AppError(ErrorCodes.BatchStockInsufficient,
-                        $"Batch '{batchNo}' holds {onHand} of material '{materialCode}'; the return needs {take}.",
-                        batchNo, materialCode);
+                        $"Batch '{batchNo}' holds {onHand} of item '{itemCode}'; the return needs {take}.",
+                        batchNo, itemCode);
             }
             AddBatchBalance(connection, transaction, isPg, request, batchId, signedQty > 0 ? take : -take);
             var id = InsertAllocation(connection, transaction, isPg, movementId,
@@ -683,8 +683,8 @@ internal static class BatchSerialAllocator
                 if (serial is null || !string.Equals(serial.Status, "InStock", StringComparison.OrdinalIgnoreCase)
                     || serial.WarehouseId != request.WarehouseId)
                     throw new AppError(ErrorCodes.SerialUnavailable,
-                        $"Serial '{selected.SerialNo}' of material '{materialCode}' is not in stock for the return.",
-                        selected.SerialNo, materialCode);
+                        $"Serial '{selected.SerialNo}' of item '{itemCode}' is not in stock for the return.",
+                        selected.SerialNo, itemCode);
                 UpdateSerialState(connection, transaction, isPg, selected.SerialId,
                     "Delivered", null, request.PartyId);
             }
@@ -703,7 +703,7 @@ internal static class BatchSerialAllocator
     // ------------------------------------------------------------------
     private static void CopySourceAllocations(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking tracking, string materialCode,
+        StockMovementRequest request, ItemTracking tracking, string itemCode,
         long movementId, long sourceMovementId, List<StockAllocationRecord> results)
     {
         var source = new List<(long? BatchId, string? BatchNo, string? Expiry, long? SerialId, string? SerialNo, decimal Qty)>();
@@ -731,8 +731,8 @@ internal static class BatchSerialAllocator
         }
         if (source.Count == 0)
             throw new AppError(ErrorCodes.BatchSerialRequired,
-                $"Material '{materialCode}' is tracked but its transfer source movement carries no allocations.",
-                materialCode);
+                $"Item '{itemCode}' is tracked but its transfer source movement carries no allocations.",
+                itemCode);
 
         foreach (var s in source)
         {
@@ -756,7 +756,7 @@ internal static class BatchSerialAllocator
 
     private static BatchRow GetOrCreateBatch(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        StockMovementRequest request, MaterialTracking tracking, BatchAllocationRequest alloc)
+        StockMovementRequest request, ItemTracking tracking, BatchAllocationRequest alloc)
     {
         var existing = FindBatch(connection, transaction, isPg, request, alloc.BatchNo);
         if (existing is not null) return existing;
@@ -771,21 +771,21 @@ internal static class BatchSerialAllocator
         var sql = isPg
             ? """
               INSERT INTO stock_batches
-                  (company_id, material_id, batch_no, supplier_batch_no, mfg_date, expiry_date,
+                  (company_id, item_id, batch_no, supplier_batch_no, mfg_date, expiry_date,
                    source_doc_kind, source_doc_no, supplier_party_id, status, created_by)
               VALUES (@c, @m, @no, @sup, @mfg, @exp, @kind, @doc, @party, 'Active', @actor)
               RETURNING batch_id
               """
             : """
               INSERT INTO stock_batches
-                  (company_id, material_id, batch_no, supplier_batch_no, mfg_date, expiry_date,
+                  (company_id, item_id, batch_no, supplier_batch_no, mfg_date, expiry_date,
                    source_doc_kind, source_doc_no, supplier_party_id, status, created_by)
               VALUES (@c, @m, @no, @sup, @mfg, @exp, @kind, @doc, @party, 'Active', @actor);
               SELECT last_insert_rowid();
               """;
         using var cmd = CreateCommand(connection, transaction, sql);
         Add(cmd, "@c", request.CompanyId.Trim());
-        Add(cmd, "@m", request.MaterialId);
+        Add(cmd, "@m", request.ItemId);
         Add(cmd, "@no", alloc.BatchNo.Trim());
         Add(cmd, "@sup", (object?)alloc.SupplierBatchNo ?? DBNull.Value);
         Add(cmd, "@mfg", (object?)alloc.MfgDate ?? DBNull.Value);
@@ -804,11 +804,11 @@ internal static class BatchSerialAllocator
     {
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT batch_id, batch_no, expiry_date FROM stock_batches
-            WHERE company_id = @c AND material_id = @m AND batch_no = @no
+            WHERE company_id = @c AND item_id = @m AND batch_no = @no
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """);
         Add(cmd, "@c", request.CompanyId.Trim());
-        Add(cmd, "@m", request.MaterialId);
+        Add(cmd, "@m", request.ItemId);
         Add(cmd, "@no", batchNo.Trim());
         using var reader = cmd.ExecuteReader();
         if (!reader.Read()) return null;
@@ -835,15 +835,15 @@ internal static class BatchSerialAllocator
     }
 
     private static void EnsureNotExpired(
-        StockMovementRequest request, MaterialTracking tracking, string materialCode,
+        StockMovementRequest request, ItemTracking tracking, string itemCode,
         BatchRow batch, bool allowOverride)
     {
         if (allowOverride) return;
         if (!string.IsNullOrWhiteSpace(batch.ExpiryDate)
             && string.CompareOrdinal(batch.ExpiryDate, request.MovementDate) < 0)
             throw new AppError(ErrorCodes.BatchExpired,
-                $"Batch '{batch.BatchNo}' of material '{materialCode}' expired on {batch.ExpiryDate}; expired batches cannot be issued without the override.",
-                batch.BatchNo, materialCode, batch.ExpiryDate);
+                $"Batch '{batch.BatchNo}' of item '{itemCode}' expired on {batch.ExpiryDate}; expired batches cannot be issued without the override.",
+                batch.BatchNo, itemCode, batch.ExpiryDate);
     }
 
     private static decimal BatchOnHand(
@@ -887,11 +887,11 @@ internal static class BatchSerialAllocator
     {
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT serial_id, status, current_warehouse_id, batch_id FROM stock_serials
-            WHERE company_id = @c AND material_id = @m AND serial_no = @no
+            WHERE company_id = @c AND item_id = @m AND serial_no = @no
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """);
         Add(cmd, "@c", request.CompanyId.Trim());
-        Add(cmd, "@m", request.MaterialId);
+        Add(cmd, "@m", request.ItemId);
         Add(cmd, "@no", serialNo.Trim());
         using var reader = cmd.ExecuteReader();
         if (!reader.Read()) return null;
@@ -926,21 +926,21 @@ internal static class BatchSerialAllocator
         var sql = isPg
             ? """
               INSERT INTO stock_serials
-                  (company_id, material_id, serial_no, batch_id, status, current_warehouse_id,
+                  (company_id, item_id, serial_no, batch_id, status, current_warehouse_id,
                    warranty_expiry, source_doc_kind, source_doc_no, created_by)
               VALUES (@c, @m, @no, @b, 'InStock', @w, @warranty, @kind, @doc, @actor)
               RETURNING serial_id
               """
             : """
               INSERT INTO stock_serials
-                  (company_id, material_id, serial_no, batch_id, status, current_warehouse_id,
+                  (company_id, item_id, serial_no, batch_id, status, current_warehouse_id,
                    warranty_expiry, source_doc_kind, source_doc_no, created_by)
               VALUES (@c, @m, @no, @b, 'InStock', @w, @warranty, @kind, @doc, @actor);
               SELECT last_insert_rowid();
               """;
         using var cmd = CreateCommand(connection, transaction, sql);
         Add(cmd, "@c", request.CompanyId.Trim());
-        Add(cmd, "@m", request.MaterialId);
+        Add(cmd, "@m", request.ItemId);
         Add(cmd, "@no", sel.SerialNo.Trim());
         Add(cmd, "@b", (object?)batchId ?? DBNull.Value);
         Add(cmd, "@w", request.WarehouseId);
@@ -1013,12 +1013,12 @@ internal static class BatchSerialAllocator
 /// <summary>In-transaction tracking lookup for posting paths that must
 /// shape a <see cref="StockMovementRequest"/> before calling the engine
 /// (manufacturing finished goods, card-store orders): reads the
-/// material's card flags on the caller's own connection/transaction.</summary>
+/// item's card flags on the caller's own connection/transaction.</summary>
 public static class BatchSerialCapture
 {
-    public static MaterialTracking LoadTracking(
+    public static ItemTracking LoadTracking(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long materialId)
+        string companyId, long itemId)
     {
         var isPg = provider.Trim().Equals("PostgreSQL", StringComparison.OrdinalIgnoreCase)
             || provider.Trim().Equals("npgsql", StringComparison.OrdinalIgnoreCase);
@@ -1028,17 +1028,17 @@ public static class BatchSerialCapture
             SELECT COALESCE(has_batch, 0), COALESCE(has_lot, 0), COALESCE(has_serial, 0),
                    COALESCE(has_expiry, 0), COALESCE(removal_strategy, 'FIFO'),
                    COALESCE(shelf_life_days, 0), COALESCE(alert_before_expiry_days, 0)
-            FROM materials WHERE company_id = @c AND material_id = @m
+            FROM items WHERE company_id = @c AND item_id = @m
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """;
         var p1 = cmd.CreateParameter(); p1.ParameterName = "@c"; p1.Value = companyId.Trim(); cmd.Parameters.Add(p1);
-        var p2 = cmd.CreateParameter(); p2.ParameterName = "@m"; p2.Value = materialId; cmd.Parameters.Add(p2);
+        var p2 = cmd.CreateParameter(); p2.ParameterName = "@m"; p2.Value = itemId; cmd.Parameters.Add(p2);
         bool hasBatch, hasSerial, hasExpiry;
         string strategy;
         int shelfLife, alertDays;
         using (var reader = cmd.ExecuteReader())
         {
-            if (!reader.Read()) return new MaterialTracking(false, false, false, "FIFO", 0, 0);
+            if (!reader.Read()) return new ItemTracking(false, false, false, "FIFO", 0, 0);
             bool Flag(int i) => !reader.IsDBNull(i)
                 && Convert.ToBoolean(reader.GetValue(i), CultureInfo.InvariantCulture);
             hasBatch = Flag(0) || Flag(1);
@@ -1048,11 +1048,11 @@ public static class BatchSerialCapture
             shelfLife = reader.IsDBNull(5) ? 0 : Convert.ToInt32(reader.GetValue(5), CultureInfo.InvariantCulture);
             alertDays = reader.IsDBNull(6) ? 0 : Convert.ToInt32(reader.GetValue(6), CultureInfo.InvariantCulture);
         }
-        // Company file option ExpiryFifo: expiry-tracked materials
+        // Company file option ExpiryFifo: expiry-tracked items
         // without an explicit FEFO strategy issue in receipt order.
         var companyFifo = hasExpiry
             && CompanyExpiryFifo(connection, transaction, isPg, companyId);
-        return new MaterialTracking(hasBatch, hasSerial, hasExpiry, strategy, shelfLife, alertDays, companyFifo);
+        return new ItemTracking(hasBatch, hasSerial, hasExpiry, strategy, shelfLife, alertDays, companyFifo);
     }
 
     private static bool CompanyExpiryFifo(
@@ -1072,7 +1072,7 @@ public static class BatchSerialCapture
         catch
         {
             // Pre-144 databases have no company_options table: the
-            // material's own strategy stands.
+            // item's own strategy stands.
             return false;
         }
     }
@@ -1112,8 +1112,8 @@ public sealed class BatchSerialService
         return connection;
     }
 
-    /// <summary>The material's tracking profile, or an untracked profile
-    /// when the material does not exist.</summary>
+    /// <summary>The item's tracking profile, or an untracked profile
+    /// when the item does not exist.</summary>
     /// <summary>
     /// Returns the current company's serial register. Search is parameterized,
     /// soft-deleted rows are excluded, and the result is capped to protect the UI.
@@ -1129,12 +1129,12 @@ public sealed class BatchSerialService
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT s.serial_id, s.material_id, m.code, m.name, s.serial_no,
+            SELECT s.serial_id, s.item_id, m.code, m.name, s.serial_no,
                    s.status, s.current_warehouse_id, s.party_id, b.batch_no,
                    s.warranty_expiry, s.source_doc_no
             FROM stock_serials s
-            JOIN materials m
-              ON m.company_id = s.company_id AND m.material_id = s.material_id
+            JOIN items m
+              ON m.company_id = s.company_id AND m.item_id = s.item_id
             LEFT JOIN stock_batches b
               ON b.company_id = s.company_id AND b.batch_id = s.batch_id
             WHERE s.company_id = @c
@@ -1194,7 +1194,7 @@ public sealed class BatchSerialService
         using var read = connection.CreateCommand();
         read.Transaction = tx;
         read.CommandText = $"""
-            SELECT material_id, serial_no
+            SELECT item_id, serial_no
             FROM stock_serials
             WHERE company_id = @c AND serial_id = @id
               AND is_deleted = {(IsPg ? "FALSE" : "0")}
@@ -1203,13 +1203,13 @@ public sealed class BatchSerialService
             """;
         Add(read, "@c", companyId.Trim());
         Add(read, "@id", serialId);
-        long materialId;
+        long itemId;
         string current;
         using (var reader = read.ExecuteReader())
         {
             if (!reader.Read())
                 throw new InvalidOperationException("The selected serial number no longer exists.");
-            materialId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+            itemId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
             current = ValuationText.ToText(reader.GetValue(1)) ?? string.Empty;
         }
 
@@ -1224,17 +1224,17 @@ public sealed class BatchSerialService
             duplicate.Transaction = tx;
             duplicate.CommandText = $"""
                 SELECT COUNT(*) FROM stock_serials
-                WHERE company_id = @c AND material_id = @m AND serial_no = @new
+                WHERE company_id = @c AND item_id = @m AND serial_no = @new
                   AND serial_id <> @id
                   AND is_deleted = {(IsPg ? "FALSE" : "0")}
                 """;
             Add(duplicate, "@c", companyId.Trim());
-            Add(duplicate, "@m", materialId);
+            Add(duplicate, "@m", itemId);
             Add(duplicate, "@new", replacement);
             Add(duplicate, "@id", serialId);
             if (Convert.ToInt64(duplicate.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
                 throw new AppError(ErrorCodes.SerialDuplicate,
-                    $"Serial number '{replacement}' is already registered for this material.", replacement);
+                    $"Serial number '{replacement}' is already registered for this item.", replacement);
         }
 
         using (var update = connection.CreateCommand())
@@ -1260,7 +1260,7 @@ public sealed class BatchSerialService
         return current;
     }
 
-    public MaterialTracking GetTracking(string companyId, long materialId)
+    public ItemTracking GetTracking(string companyId, long itemId)
     {
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
@@ -1268,16 +1268,16 @@ public sealed class BatchSerialService
             SELECT COALESCE(has_batch, 0), COALESCE(has_lot, 0), COALESCE(has_serial, 0),
                    COALESCE(has_expiry, 0), COALESCE(removal_strategy, 'FIFO'),
                    COALESCE(shelf_life_days, 0), COALESCE(alert_before_expiry_days, 0)
-            FROM materials WHERE company_id = @c AND material_id = @m AND {NotDeleted} LIMIT 1
+            FROM items WHERE company_id = @c AND item_id = @m AND {NotDeleted} LIMIT 1
             """;
         Add(cmd, "@c", companyId.Trim());
-        Add(cmd, "@m", materialId);
+        Add(cmd, "@m", itemId);
         bool hasBatch, hasSerial, hasExpiry;
         string strategy;
         int shelfLife, alertDays;
         using (var reader = cmd.ExecuteReader())
         {
-            if (!reader.Read()) return new MaterialTracking(false, false, false, "FIFO", 0, 0);
+            if (!reader.Read()) return new ItemTracking(false, false, false, "FIFO", 0, 0);
             hasBatch = Truthy(reader.GetValue(0)) || Truthy(reader.GetValue(1));
             hasSerial = Truthy(reader.GetValue(2));
             hasExpiry = Truthy(reader.GetValue(3));
@@ -1300,32 +1300,32 @@ public sealed class BatchSerialService
             }
             catch
             {
-                // Pre-144 databases: the material strategy stands.
+                // Pre-144 databases: the item strategy stands.
             }
         }
-        return new MaterialTracking(hasBatch, hasSerial, hasExpiry, strategy, shelfLife, alertDays, companyFifo);
+        return new ItemTracking(hasBatch, hasSerial, hasExpiry, strategy, shelfLife, alertDays, companyFifo);
     }
 
     /// <summary>FEFO/FIFO suggestion for an issue: the slices the
     /// auto-allocator would take, without writing anything.</summary>
     public IReadOnlyList<BatchAllocationRequest> SuggestAllocations(
-        string companyId, long warehouseId, long materialId, decimal qty, string movementDate)
+        string companyId, long warehouseId, long itemId, decimal qty, string movementDate)
     {
-        var tracking = GetTracking(companyId, materialId);
+        var tracking = GetTracking(companyId, itemId);
         using var connection = OpenConnection();
         using var tx = connection.BeginTransaction();
-        var request = new StockMovementRequest(companyId.Trim(), warehouseId, materialId,
+        var request = new StockMovementRequest(companyId.Trim(), warehouseId, itemId,
             movementDate, "SAL", string.Empty, 0m, qty);
         var plan = BatchSerialAllocator.PlanAutoAllocation(connection, tx, IsPg, request,
-            tracking, materialId.ToString(CultureInfo.InvariantCulture), qty);
+            tracking, itemId.ToString(CultureInfo.InvariantCulture), qty);
         tx.Rollback();
         return plan.Select(p => new BatchAllocationRequest(p.BatchNo, p.Qty, p.ExpiryDate)).ToList();
     }
 
-    /// <summary>Batch balances for one material (optionally one
+    /// <summary>Batch balances for one item (optionally one
     /// warehouse), positive and zero rows alike.</summary>
     public IReadOnlyList<BatchBalanceRow> GetBatchBalances(
-        string companyId, long materialId, long? warehouseId = null)
+        string companyId, long itemId, long? warehouseId = null)
     {
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
@@ -1336,7 +1336,7 @@ public sealed class BatchSerialService
                        b.status, bb.warehouse_id, bb.qty_on_hand
                 FROM stock_batch_balances bb
                 JOIN stock_batches b ON b.batch_id = bb.batch_id
-                WHERE bb.company_id = @c AND b.material_id = @m AND bb.warehouse_id = @w
+                WHERE bb.company_id = @c AND b.item_id = @m AND bb.warehouse_id = @w
                   AND b.is_deleted = {(IsPg ? "FALSE" : "0")}
                 ORDER BY b.batch_id, bb.warehouse_id
                 """;
@@ -1349,13 +1349,13 @@ public sealed class BatchSerialService
                        b.status, bb.warehouse_id, bb.qty_on_hand
                 FROM stock_batch_balances bb
                 JOIN stock_batches b ON b.batch_id = bb.batch_id
-                WHERE bb.company_id = @c AND b.material_id = @m
+                WHERE bb.company_id = @c AND b.item_id = @m
                   AND b.is_deleted = {(IsPg ? "FALSE" : "0")}
                 ORDER BY b.batch_id, bb.warehouse_id
                 """;
         }
         Add(cmd, "@c", companyId.Trim());
-        Add(cmd, "@m", materialId);
+        Add(cmd, "@m", itemId);
         var rows = new List<BatchBalanceRow>();
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -1375,19 +1375,19 @@ public sealed class BatchSerialService
 
     /// <summary>Expired and near-expiry batches with stock on hand:
     /// expiry_date before the as-of date (expired), or within the
-    /// material's alert_before_expiry_days window (near expiry). This
+    /// item's alert_before_expiry_days window (near expiry). This
     /// is the exact data source of the rebuilt ExpiredWin.</summary>
     public IReadOnlyList<ExpiredBatchRow> GetExpiredBatches(string companyId, DateOnly asOf)
     {
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT m.material_id, m.code, m.name, COALESCE(m.default_unit, ''),
+            SELECT m.item_id, m.code, m.name, COALESCE(m.default_unit, ''),
                    b.batch_id, b.batch_no, bb.warehouse_id, b.expiry_date,
                    bb.qty_on_hand, COALESCE(m.alert_before_expiry_days, 0)
             FROM stock_batch_balances bb
             JOIN stock_batches b ON b.batch_id = bb.batch_id
-            JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            JOIN items m ON m.company_id = b.company_id AND m.item_id = b.item_id
             WHERE bb.company_id = @c AND bb.qty_on_hand > 0
               AND b.is_deleted = {(IsPg ? "FALSE" : "0")} AND m.is_deleted = {(IsPg ? "FALSE" : "0")}
               AND b.expiry_date IS NOT NULL AND b.expiry_date <> ''
@@ -1440,7 +1440,7 @@ public sealed class BatchSerialService
                    m.warehouse_id, m.qty_in, m.qty_out,
                    a.batch_id, b.batch_no, a.serial_id, s.serial_no, a.expiry_date
             FROM stock_movement_allocations a
-            JOIN material_stock_movements m ON m.stock_movement_id = a.stock_movement_id
+            JOIN item_stock_movements m ON m.stock_movement_id = a.stock_movement_id
             LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
             LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
             WHERE m.company_id = @c AND {filter}
@@ -1504,17 +1504,17 @@ public sealed class BatchSerialService
     /// <summary>The serial's current state: status and location (the
     /// "current location" half of trace direction 1 for serials).</summary>
     public (string Status, long? WarehouseId, long? PartyId)? GetSerialState(
-        string companyId, long materialId, string serialNo)
+        string companyId, long itemId, string serialNo)
     {
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
             SELECT status, current_warehouse_id, party_id FROM stock_serials
-            WHERE company_id = @c AND material_id = @m AND serial_no = @no
+            WHERE company_id = @c AND item_id = @m AND serial_no = @no
               AND is_deleted = {(IsPg ? "FALSE" : "0")} LIMIT 1
             """;
         Add(cmd, "@c", companyId.Trim());
-        Add(cmd, "@m", materialId);
+        Add(cmd, "@m", itemId);
         Add(cmd, "@no", serialNo.Trim());
         using var reader = cmd.ExecuteReader();
         if (!reader.Read()) return null;

@@ -75,6 +75,6 @@ checksums regenerated, tests ported with the code.
 
 Rules preserved throughout: class (صنف) ≠ itemsGroup (مجموعات المواد),
 password 4 characters any mix, Western digits, central RTL, service
-material never stock, stock entry/exit documents have no GL entry,
+item never stock, stock entry/exit documents have no GL entry,
 cash/credit invoice total must be > 0. Windows visual proof and live
 PostgreSQL remain owed and are never claimed from a Linux build.

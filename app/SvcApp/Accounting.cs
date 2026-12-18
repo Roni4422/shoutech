@@ -572,7 +572,7 @@ internal static class AccRepo
 
     /// <summary>
     /// The voucher-grid account matcher (owner grid spec item 5,
-    /// mirroring the material matcher of item 3): an exact code or
+    /// mirroring the item matcher of item 3): an exact code or
     /// exact name resolves immediately; a partial name with exactly
     /// one POSTABLE match resolves; anything else reports Ambiguous
     /// (with the candidate count) or None so the caller can open the

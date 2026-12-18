@@ -54,7 +54,7 @@ public static class DlgSvc
                 ("Common.Cancel", "Cancel", Choice.Cancel, true)
             }) == Choice.Yes;
 
-    /// <summary>Small OK/Cancel question (owner 2026-12-18, material
+    /// <summary>Small OK/Cancel question (owner 2026-12-18, item
     /// renumbering per parent class: «هل تريد إعادة ترقيم المادة وفق
     /// الصنف الأب» with OK/Cancel only). OK is the Enter default;
     /// Cancel/Esc keeps the current state unchanged.</summary>

@@ -51,12 +51,12 @@ public static class RptNav
             case "Inventory.WarehouseInventory":
             case "Inventory.StockBalances":
             case "Reports.StockBalances":
-            case "Reports.MaterialOverview":
+            case "Reports.ItemOverview":
                 OpenStockBalances(owner); return true;
-            case "Inventory.MaterialMovement":
-            case "Reports.MaterialMoves":
-            case "Accounts.CostCenterMaterialMovement":
-                OpenMaterialMoves(owner); return true;
+            case "Inventory.ItemMovement":
+            case "Reports.ItemMoves":
+            case "Accounts.CostCenterItemMovement":
+                OpenItemMoves(owner); return true;
             case "Inventory.StockAdjustmentReport":
             case "Reports.StockAdjustment":
                 OpenStockAdjustment(owner); return true;
@@ -110,10 +110,10 @@ public static class RptNav
             case "Invoices.OpeningStock":
             case "Inventory.OpeningStock":
                 OpenOpeningStock(owner); return true;
-            case "Invoices.MaterialEntry":
+            case "Invoices.ItemEntry":
             case "Inventory.StockIn":
                 OpenStockIn(owner); return true;
-            case "Invoices.MaterialExit":
+            case "Invoices.ItemExit":
             case "Inventory.StockOut":
                 OpenStockOut(owner); return true;
             case "Invoices.InventoryCount":
@@ -189,8 +189,8 @@ public static class RptNav
             case "Purchasing.RequestForQuotation":
                 OpenRequestForQuotation(owner); return true;
             // Phase 7B - three DISTINCT barcode windows:
-            //   Print    = single material, N copies      (BarWin)
-            //   Generate = auto-assign barcodes for ALL materials (BcdGenWin)
+            //   Print    = single item, N copies      (BarWin)
+            //   Generate = auto-assign barcodes for ALL items (BcdGenWin)
             //   Design  = label designer with style toolbar (BcdDesWin)
             case "Inventory.PrintBarcode":
             case "Inventory.CreateBarcode": // legacy saved-favorite key
@@ -201,9 +201,9 @@ public static class RptNav
                 OpenBarcodeGenerator(owner); return true;
             case "Inventory.DesignBarcode":
                 OpenBarcodeDesigner(owner); return true;
-            case "Inventory.MaterialList":
-            case "Inventory.SearchMaterial":
-                OpenMaterialList(owner); return true;
+            case "Inventory.ItemList":
+            case "Inventory.SearchItem":
+                OpenItemList(owner); return true;
             case "Inventory.PriceList":
                 OpenPriceList(owner); return true;
             case "Inventory.ShortageList":
@@ -234,8 +234,8 @@ public static class RptNav
                 Show(new NewCustWin(), owner); return true;
             case "Reports.PurchasesBySupplier":
                 OpenPurchasesBySupplier(owner); return true;
-            case "Reports.PurchasesByMaterial":
-                OpenPurchasesByMaterial(owner); return true;
+            case "Reports.PurchasesByItem":
+                OpenPurchasesByItem(owner); return true;
             case "Reports.PurchasesByPeriod":
                 OpenPurchasesByPeriod(owner); return true;
             case "Reports.PurchasesByWarehouse":
@@ -252,8 +252,8 @@ public static class RptNav
                 OpenPurchaseOrdersOpen(owner); return true;
             case "Reports.SupplierPayments":
                 OpenSupplierPayments(owner); return true;
-            case "Reports.SalesByMaterial":
-                OpenSalesByMaterial(owner); return true;
+            case "Reports.SalesByItem":
+                OpenSalesByItem(owner); return true;
             case "Reports.CurrencyBalances":
                 Show(new CurrencyBalWin(), owner); return true;
             case "Reports.Statistics":
@@ -277,7 +277,7 @@ public static class RptNav
     public static void OpenAccountStatement(Window? owner = null) => Show(new AccStmtWin(), owner);
     public static void OpenJournalList(Window? owner = null) => Show(new JrnListWin(), owner);
     public static void OpenStockBalances(Window? owner = null) => Show(new StkBalWin(), owner);
-    public static void OpenMaterialMoves(Window? owner = null) => Show(new MatMoveWin(), owner);
+    public static void OpenItemMoves(Window? owner = null) => Show(new MatMoveWin(), owner);
     public static void OpenGroupMoves(Window? owner = null) => Show(new GroupMoveWin(), owner);
     public static void OpenCustomerBalances(Window? owner = null) => Show(new CustBalWin(), owner);
     public static void OpenSupplierBalances(Window? owner = null) => Show(new SupBalWin(), owner);
@@ -334,7 +334,7 @@ public static class RptNav
     public static void OpenBarcodeTool(Window? owner = null) => Show(new BarWin(), owner);
     public static void OpenBarcodeGenerator(Window? owner = null) => Show(new BcdGenWin(), owner);
     public static void OpenBarcodeDesigner(Window? owner = null) => Show(new BcdDesWin(), owner);
-    public static void OpenMaterialList(Window? owner = null) => Show(new MatListWin(), owner);
+    public static void OpenItemList(Window? owner = null) => Show(new MatListWin(), owner);
     public static void OpenPriceList(Window? owner = null) => Show(new PriceListWin(), owner);
     public static void OpenShortageList(Window? owner = null) => Show(new ShortListWin(), owner);
     public static void OpenCustomerAging(Window? owner = null) => Show(new CustAgingWin(), owner);
@@ -407,7 +407,7 @@ public static class RptNav
 
     public static void OpenPurchasesBySupplier(Window? owner = null)
     { if (PurchaseReportAllowed(owner)) Show(new PurBySupWin(), owner); }
-    public static void OpenPurchasesByMaterial(Window? owner = null)
+    public static void OpenPurchasesByItem(Window? owner = null)
     { if (PurchaseReportAllowed(owner)) Show(new PurByMatWin(), owner); }
     public static void OpenPurchasesByPeriod(Window? owner = null)
     { if (PurchaseReportAllowed(owner)) Show(new PurPeriodWin(), owner); }
@@ -420,7 +420,7 @@ public static class RptNav
     public static void OpenGrniClosings(Window? owner = null)
     { if (PurchaseReportAllowed(owner)) Show(new GrniCloseWin(), owner); }
 
-    public static void OpenSalesByMaterial(Window? owner = null)
+    public static void OpenSalesByItem(Window? owner = null)
         => OpenSalesReport(owner, () => new SalByMatWin());
 
     public static void OpenPurchasePricing(Window? owner = null)

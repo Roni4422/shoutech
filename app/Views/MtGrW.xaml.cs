@@ -18,7 +18,7 @@ public partial class MatGroupWin : BaseWin
 {
     protected override string? ScheduleTintName => "Honey";
     protected override string[] EssentialActionKeys => new[] { "MatGroupWin.New", "MatGroupWin.Save", "MatGroupWin.Refresh", "MatGroupWin.Close" };
-    private readonly ObservableCollection<GroupMaterialRow> _rows = new();
+    private readonly ObservableCollection<GroupItemRow> _rows = new();
     private readonly ObservableCollection<GroupOption> _groups = new();
     private bool _isNewGroup;
     private ICollectionView? _view;
@@ -32,7 +32,7 @@ public partial class MatGroupWin : BaseWin
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
-        GridMaterials.ItemsSource = _rows;
+        GridItems.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
         _view = CollectionViewSource.GetDefaultView(_rows);
         _view.Filter = FilterRow;
@@ -43,7 +43,7 @@ public partial class MatGroupWin : BaseWin
     {
         Title = L("Title", "Items groups");
         GrpGroups.Header = L("SectionGroups", "Items groups");
-        GrpMaterials.Header = L("SectionMaterials", "Materials linked to this group");
+        GrpItems.Header = L("SectionItems", "Items linked to this group");
         LblCode.Text = L("Code", "Code");
         LblGroup.Text = L("GroupName", "Group name");
         LblNameEn.Text = L("EnglishName", "English name");
@@ -62,11 +62,11 @@ public partial class MatGroupWin : BaseWin
         BtnClose.Content = L("Close", "Close");
         GridGroups.Columns[0].Header = L("Code", "Code");
         GridGroups.Columns[1].Header = L("Group", "Items group");
-        GridGroups.Columns[2].Header = L("Materials", "Materials");
-        GridMaterials.Columns[0].Header = L("Assigned", "Assigned");
-        GridMaterials.Columns[1].Header = L("Code", "Code");
-        GridMaterials.Columns[2].Header = L("Material", "Material");
-        GridMaterials.Columns[3].Header = L("Status", "Status");
+        GridGroups.Columns[2].Header = L("Items", "Items");
+        GridItems.Columns[0].Header = L("Assigned", "Assigned");
+        GridItems.Columns[1].Header = L("Code", "Code");
+        GridItems.Columns[2].Header = L("Item", "Item");
+        GridItems.Columns[3].Header = L("Status", "Status");
         UpdateSelectionCount();
     }
 
@@ -129,7 +129,7 @@ public partial class MatGroupWin : BaseWin
                 _rows.Clear();
                 _loadedGroupId = null;
                 _isDirty = false;
-                TxtStatus.Text = L("NoGroups", "No items groups yet. Choose New, enter a name such as Today offer, select materials, then Save.");
+                TxtStatus.Text = L("NoGroups", "No items groups yet. Choose New, enter a name such as Today offer, select items, then Save.");
                 UpdateSelectionCount();
             }
         }
@@ -145,7 +145,7 @@ public partial class MatGroupWin : BaseWin
         }
 
         if (GridGroups.SelectedItem is GroupOption option)
-            LoadGroupMaterials(option.Id);
+            LoadGroupItems(option.Id);
     }
 
     private static string ResolveGroupName(MatRepo.MatGroupRec group)
@@ -159,7 +159,7 @@ public partial class MatGroupWin : BaseWin
         return string.IsNullOrWhiteSpace(name) ? group.Code : name;
     }
 
-    private void LoadGroupMaterials(long groupId)
+    private void LoadGroupItems(long groupId)
     {
         if (_loading)
             return;
@@ -168,24 +168,24 @@ public partial class MatGroupWin : BaseWin
         try
         {
             var assigned = groupId > 0 ? MatGroupRepo.LoadMemberIds(groupId) : new System.Collections.Generic.HashSet<long>();
-            var materials = MatRepo.LoadAll();
+            var items = MatRepo.LoadAll();
             _rows.Clear();
 
-            foreach (var material in materials.OrderBy(item => item.Code, StringComparer.Ordinal))
+            foreach (var item in items.OrderBy(item => item.Code, StringComparer.Ordinal))
             {
-                var displayName = material.Name;
+                var displayName = item.Name;
 
-                var row = new GroupMaterialRow
+                var row = new GroupItemRow
                 {
-                    Id = material.Id,
-                    Code = material.Code,
+                    Id = item.Id,
+                    Code = item.Code,
                     DisplayName = displayName,
-                    Status = material.Status,
-                    IsAssigned = assigned.Contains(material.Id)
+                    Status = item.Status,
+                    IsAssigned = assigned.Contains(item.Id)
                 };
                 row.PropertyChanged += (_, args) =>
                 {
-                    if (args.PropertyName == nameof(GroupMaterialRow.IsAssigned) && !_loading)
+                    if (args.PropertyName == nameof(GroupItemRow.IsAssigned) && !_loading)
                     {
                         _isDirty = true;
                         TxtStatus.Text = L("Unsaved", "You have unsaved membership changes.");
@@ -198,12 +198,12 @@ public partial class MatGroupWin : BaseWin
             _view?.Refresh();
             _loadedGroupId = groupId;
             _isDirty = false;
-            TxtStatus.Text = L("Loaded", "Material list loaded. Changes are not saved until you select Save membership.");
+            TxtStatus.Text = L("Loaded", "Item list loaded. Changes are not saved until you select Save membership.");
             UpdateSelectionCount();
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.LoadGroupMaterials");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.LoadGroupItems");
             ReportError("MGR-002", "Loading group membership failed.", ex);
             ShowError(L("LoadFailed", "Items group membership could not be loaded."));
         }
@@ -215,7 +215,7 @@ public partial class MatGroupWin : BaseWin
 
     private bool FilterRow(object value)
     {
-        if (value is not GroupMaterialRow row)
+        if (value is not GroupItemRow row)
             return false;
 
         var query = TxtSearch?.Text?.Trim();
@@ -240,7 +240,7 @@ public partial class MatGroupWin : BaseWin
         }
         _isNewGroup = false;
         LoadGroupFields(group);
-        LoadGroupMaterials(group.Id);
+        LoadGroupItems(group.Id);
     }
 
     private void BtnNew_Click(object sender, RoutedEventArgs e)
@@ -255,8 +255,8 @@ public partial class MatGroupWin : BaseWin
         LoadGroupFields(null);
         TxtGroupName.Clear();
         TxtSearch.Clear();
-        LoadGroupMaterials(0);
-        TxtStatus.Text = L("NewHint", "Enter the group name, select its materials, then Save.");
+        LoadGroupItems(0);
+        TxtStatus.Text = L("NewHint", "Enter the group name, select its items, then Save.");
         TxtGroupName.Focus();
     }
 
@@ -266,7 +266,7 @@ public partial class MatGroupWin : BaseWin
         UpdateSelectionCount();
     }
 
-    // Enter in material search searches and selects/highlights
+    // Enter in item search searches and selects/highlights
     // the first matching row (owner directive 2026-12-16).
     private void TxtSearch_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -277,9 +277,9 @@ public partial class MatGroupWin : BaseWin
         var first = _rows.FirstOrDefault(FilterRow);
         if (first is null)
             return;
-        GridMaterials.SelectedItem = first;
-        GridMaterials.ScrollIntoView(first);
-        GridMaterials.Focus();
+        GridItems.SelectedItem = first;
+        GridItems.ScrollIntoView(first);
+        GridItems.Focus();
     }
 
     private void BtnSelectVisible_Click(object sender, RoutedEventArgs e)
@@ -302,7 +302,7 @@ public partial class MatGroupWin : BaseWin
     // window, and no path deleted an items group at all (the
     // centrally injected Delete only reported "unavailable").
     // SoftDeleteGroup's kind-scoped guard refuses while children,
-    // materials or membership rows still point at the group.
+    // items or membership rows still point at the group.
     private void BtnDelete_Click(object sender, RoutedEventArgs e)
     {
         if (GridGroups.SelectedItem is not GroupOption group || _isNewGroup)
@@ -354,8 +354,8 @@ public partial class MatGroupWin : BaseWin
             return;
         }
 
-        GridMaterials.CommitEdit(DataGridEditingUnit.Cell, true);
-        GridMaterials.CommitEdit(DataGridEditingUnit.Row, true);
+        GridItems.CommitEdit(DataGridEditingUnit.Cell, true);
+        GridItems.CommitEdit(DataGridEditingUnit.Row, true);
 
         _saving = true;
         BtnSave.IsEnabled = false;
@@ -422,7 +422,7 @@ public partial class MatGroupWin : BaseWin
 
 
     // ---- Fields column (reading-start column) ------------------------
-    // Every field here persists to material_groups and has a real
+    // Every field here persists to item_groups and has a real
     // consumer: code/name identify the group everywhere; parent nests
     // it in the directory tree; default warehouse feeds invoice line
     // defaults (MatGroupRepo.DefaultWarehouseCodeFor); Active gates
@@ -591,7 +591,7 @@ public partial class MatGroupWin : BaseWin
 
         var total = _rows.Count;
         var assigned = _rows.Count(row => row.IsAssigned);
-        var format = CompositeFormat.Parse(L("Count", "{0} assigned / {1} materials"));
+        var format = CompositeFormat.Parse(L("Count", "{0} assigned / {1} items"));
         TxtSelectionCount.Text = string.Format(
             System.Globalization.CultureInfo.CurrentCulture,
             format,
@@ -614,7 +614,7 @@ public partial class MatGroupWin : BaseWin
     }
 
     private static void ReportError(string code, string message, Exception exception)
-        => AppHost.Logging?.LogError("MaterialGroups", $"[{code}] {message}", exception);
+        => AppHost.Logging?.LogError("ItemGroups", $"[{code}] {message}", exception);
 
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
 
@@ -632,7 +632,7 @@ public partial class MatGroupWin : BaseWin
         public int MemberCount { get; init; }
     }
 
-    private sealed class GroupMaterialRow : INotifyPropertyChanged
+    private sealed class GroupItemRow : INotifyPropertyChanged
     {
         private bool _isAssigned;
 

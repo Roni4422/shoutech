@@ -108,7 +108,7 @@ public sealed class FamT
 
     // Owner rule (2026-12-11): every card carries the serial
     // navigator/search-only number bar with a last+1 preview on a
-    // new card, like the material/account/class/warehouse cards.
+    // new card, like the item/account/class/warehouse cards.
     // The code-built cards must wire the central BaseWin navigator
     // (which builds the shared CreateRecordNumberBar strip) rather
     // than copying arrows locally, refresh it on New/Load/Save, and
@@ -242,9 +242,9 @@ public sealed class FamT
         {
             Assert.Contains(column, pricing);
             Assert.Contains(column, File.ReadAllText(Path.Combine(root,
-                "dba", "mig", "source", "188_material_price_fields.sqlite.sql")));
+                "dba", "mig", "source", "188_item_price_fields.sqlite.sql")));
             Assert.Contains(column, File.ReadAllText(Path.Combine(root,
-                "dba", "mig", "source", "188_material_price_fields.postgresql.sql")));
+                "dba", "mig", "source", "188_item_price_fields.postgresql.sql")));
             Assert.Contains(column, File.ReadAllText(Path.Combine(root,
                 "app", "SvcApp", "Inventory.cs")));
         }

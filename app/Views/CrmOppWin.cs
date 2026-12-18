@@ -232,7 +232,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         _itemsGrid.IsReadOnly = false;
         _itemsGrid.CanUserAddRows = false;
         _itemsGrid.CanUserDeleteRows = false;
-        _itemsGrid.Columns.Add(EditCol("Crm.Col.MaterialCode", nameof(CrmOpportunityItem.MaterialCode), 80));
+        _itemsGrid.Columns.Add(EditCol("Crm.Col.ItemCode", nameof(CrmOpportunityItem.ItemCode), 80));
         _itemsGrid.Columns.Add(EditCol("Crm.Col.Description", nameof(CrmOpportunityItem.Description), 170));
         _itemsGrid.Columns.Add(EditCol("Crm.Col.Qty", nameof(CrmOpportunityItem.Qty), 60));
         _itemsGrid.Columns.Add(EditCol("Crm.Col.Unit", nameof(CrmOpportunityItem.Unit), 60));
@@ -536,7 +536,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
             // stored items, then to the title line, when empty).
             var items = CollectItems();
             var lines = items.Count > 0
-                ? items.Select(i => new CrmQuotationLine(i.MaterialId, i.MaterialCode, i.Description,
+                ? items.Select(i => new CrmQuotationLine(i.ItemId, i.ItemCode, i.Description,
                     i.Unit, i.Qty, i.UnitPrice, i.DiscountPct, i.TaxRate)).ToList()
                 : null;
             var validTill = _validTill.SelectedDate is DateTime till ? DateOnly.FromDateTime(till) : (DateOnly?)null;

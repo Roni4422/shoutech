@@ -116,7 +116,7 @@ public static class PosSyncEngine
             paidAmount = doc.PaidAmount,
             lines = doc.Lines.ConvertAll(l => new
             {
-                lineNo = l.LineNo, materialCode = l.MaterialCode,
+                lineNo = l.LineNo, itemCode = l.ItemCode,
                 qty = l.Qty, unitPrice = l.UnitPrice, taxRate = l.TaxRate
             })
         });

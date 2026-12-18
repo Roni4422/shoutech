@@ -120,7 +120,7 @@ public sealed class SupplierQuotationCompareWin : BaseWin
         };
         _linesGrid.AutoGeneratingColumn += (_, args) =>
         {
-            if (args.PropertyName == nameof(SupplierQuotationLineOffer.MaterialId))
+            if (args.PropertyName == nameof(SupplierQuotationLineOffer.ItemId))
             {
                 args.Cancel = true;
                 return;

@@ -19,7 +19,7 @@ namespace Kern.Tests
     /// SAL-7031 when configured but not postable) across chain post,
     /// direct order conversion and allocation discount legs, and the
     /// RBAC predicate seam on OrderService chain post/convert entries.
-    /// Fixture: ChainTests (company CHAIN-GL, material 42, standard
+    /// Fixture: ChainTests (company CHAIN-GL, item 42, standard
     /// draft 10 x 25 = 250, party ledger id 7).
     /// </summary>
     public class SalesStage2Tests

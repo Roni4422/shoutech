@@ -22,8 +22,8 @@ no WIP accounting, no planning.
 ## 1. BOM master
 
 **Schema (migration 058, both providers, idempotent):** `mfg_boms`
-(company, material code, version, is_active, is_default, output qty + unit,
-notes; unique (company, material, version) among live rows) and
+(company, item code, version, is_active, is_default, output qty + unit,
+notes; unique (company, item, version) among live rows) and
 `mfg_bom_lines` (component code, qty in the line's unit, scrap %, per-line
 warehouse, standard unit cost snapshot). Permissions `MFG.PLANNING.*` are
 also seeded here (BOM permissions `MFG.BOM.VIEW/MANAGE` already existed from
@@ -37,13 +37,13 @@ migration 004).
   transitive guard and an explosion path guard both refuse with catalog
   code **MFG-1001** (`ErrorCodes.BomCycleDetected`). Requirement per line =
   qty × (requested ÷ BOM output qty) × (1 + scrap/100), in the line's unit;
-  `BaseQty` is the same quantity in the material's base unit via
-  UnitEquivalents. Leaves aggregate per (material, warehouse, snapshot
+  `BaseQty` is the same quantity in the item's base unit via
+  UnitEquivalents. Leaves aggregate per (item, warehouse, snapshot
   rate, unit) so amounts stay exact.
 - Rolled standard cost = Σ round(line qty × snapshot, 2) ÷ output qty
   (scrap is a quantity allowance, not a costed input — ERPNext pattern).
-- **BomWin** (new, Fern tint): list + editor, material pickers from the
-  material master, version activation (active/default flags), explosion
+- **BomWin** (new, Fern tint): list + editor, item pickers from the
+  item master, version activation (active/default flags), explosion
   preview grid, bottom command bar, `MFG.BOM.VIEW/MANAGE` gating, all
   failures through `AppHost.Errors` with catalog codes. The ribbon entry
   `Manufacturing.ManufacturingModels` now opens BomWin (**MFG-6 fixed**).
@@ -54,7 +54,7 @@ migration 004).
 from the explosion at BOM snapshot costs (**MFG-3**: line costs are never a
 silent zero again), planned start/end dates, sales-order link (doc id + no),
 cost center, and split warehouses — source / WIP / target / scrap, each
-defaulting from the header warehouse. The finished item is a material
+defaulting from the header warehouse. The finished item is a item
 picker, not free text.
 
 **Lines gain:** kind (RAW / COST / BYPRODUCT / SCRAP — COST and service
@@ -78,14 +78,14 @@ on both providers). `GetAllAsync`'s `LIMIT 1000` is removed (MFG-9).
 
 **Costing model (one engine, one poster):** issues are costed by the
 valuation engine at actual cost (the line's entered cost is ignored for
-stockable materials); service/COST lines enter WIP at entered cost.
+stockable items); service/COST lines enter WIP at entered cost.
 Overhead (header + COST lines) is absorbed pro-rata per finish; the
 completing finish takes the exact remainder. A finish's pool = WIP balance
 + absorbed overhead share; a partial finish takes pool × qty ÷ remaining
 planned; by-products carve out their cost-share % (last by-product line
 takes the rounding remainder); the finished good is received through the
 engine at the exact remaining pool value, so FG unit cost =
-(materials + overhead − by-product share) ÷ qty holds to the cent.
+(items + overhead − by-product share) ÷ qty holds to the cent.
 
 **DEVIATION (owner flag):** the task asked the one-step Post to be
 re-implemented as Confirm+Issue+Finish composition. Post is instead left
@@ -106,7 +106,7 @@ posting with step-3-style optional-leg fallbacks:
 | Leg | Primary | Fallback chain |
 |---|---|---|
 | Work in progress | **1211** | → Inventory 1203 |
-| Finished goods | material `acc_inventory` → **1212** | → Inventory 1203 |
+| Finished goods | item `acc_inventory` → **1212** | → Inventory 1203 |
 | Manufacturing variance | **406** | → COGS 401 |
 | Applied overhead | **409** | → COGS 401 |
 
@@ -127,7 +127,7 @@ individually reversible and duplicate-guarded by GlPosting.
 - **Demand:** posted sales-order lines (full ordered qty, base units) +
   reorder points (on-hand < min_qty → demand = max(reorder_qty,
   min_qty − on-hand)).
-- **Netting:** delta processing per material — a material with an active
+- **Netting:** delta processing per item — a item with an active
   BOM becomes a planned production order net of on-hand (stock netted
   once); requirements explode through the BOM and recurse; leaf shortages
   become purchase suggestions net of on-hand **and** incoming posted POs.
@@ -153,7 +153,7 @@ continuing across partial finishes; by-product/scrap receipts capture
 tracking the same way; QC-required finished goods land in quarantine with
 an In-Process inspection (056 pattern, preserved from the legacy path);
 cancel consumes the produced batch/serials back and re-enters raw
-materials into their original batches/serials. **Note:** MFG uses
+items into their original batches/serials. **Note:** MFG uses
 auto-allocation throughout — there is no interactive batch picker inside
 MfgWin (the app-wide `BatchSerialPickerWin` serves document flows);
 flagged as a conscious scope choice for the owner.
@@ -230,7 +230,7 @@ subcontracting — both are module-sized builds of their own.
 
 **BomWin** — UI ✅ (list+editor+explosion preview, bottom bar, Fern tint,
 RTL/shell context via BaseWin, audit exit 0) · DB ✅ (058 tables, both
-providers) · Linking ✅ (ribbon MFG-6 fix, material pickers, default-BOM
+providers) · Linking ✅ (ribbon MFG-6 fix, item pickers, default-BOM
 resolution used by orders + planning) · Posting n/a (master data; its
 snapshots feed order/planning costing ✅) · Persistence ✅ (full save/
 delete round-trip via repository; soft delete) · Downstream ✅ (MfgWin

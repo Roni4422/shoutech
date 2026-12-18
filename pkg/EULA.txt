@@ -96,7 +96,7 @@ circumvent activation, entitlement, trial, audit, security or
 integrity mechanisms; remove or alter ownership notices; separate
 components for use outside the Software; use the Software unlawfully
 or to infringe another person's rights; or disclose activation
-material. Licensee may configure the Software and create its own
+item. Licensee may configure the Software and create its own
 reports, forms, designs, formulas and data exports through the
 facilities provided for that purpose.
 
@@ -264,7 +264,7 @@ systems requires Licensee authorization and is governed by
 This Agreement starts on acceptance/installation and continues for
 the license term in the Certificate; a perpetual license continues
 until terminated under this section. Either party may terminate for
-material breach if the breach is not cured within
+item breach if the breach is not cured within
 [CURE PERIOD - OWNER/LAWYER DECISION] after notice. Licensor may
 suspend online services or place the Software in view-only mode
 immediately for confirmed circumvention, unlawful use, security risk
@@ -275,7 +275,7 @@ Prepaid-fee consequences depend on the reason for termination:
 
 21. Effects of termination and Licensee Data access
 On termination or expiry, Licensee must stop production use beyond
-the licensed scope, deactivate or return dongles/activation material
+the licensed scope, deactivate or return dongles/activation item
 as instructed, and delete or archive Software copies as required by
 [POST-TERMINATION COPY RULE - LAWYER TO CONFIRM]. Termination does
 not transfer Licensee Data to Licensor. Licensee will have read-only

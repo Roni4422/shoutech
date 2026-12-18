@@ -233,7 +233,7 @@ namespace Kern.Tests
                 notes TEXT, created_by TEXT, is_deleted INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE sales_document_lines (
                 line_id INTEGER PRIMARY KEY, doc_id INTEGER NOT NULL, line_no INTEGER NOT NULL,
-                material_code TEXT, description TEXT NOT NULL);
+                item_code TEXT, description TEXT NOT NULL);
             CREATE TABLE purchase_documents (
                 doc_id INTEGER PRIMARY KEY, company_id TEXT NOT NULL, doc_kind TEXT NOT NULL,
                 doc_no TEXT NOT NULL, doc_date TEXT NOT NULL, party_code TEXT, party_name TEXT,
@@ -241,7 +241,7 @@ namespace Kern.Tests
                 notes TEXT, created_by TEXT, is_deleted INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE purchase_document_lines (
                 line_id INTEGER PRIMARY KEY, doc_id INTEGER NOT NULL, line_no INTEGER NOT NULL,
-                material_code TEXT, description TEXT NOT NULL);
+                item_code TEXT, description TEXT NOT NULL);
             CREATE TABLE journal_entries (
                 journal_entry_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, entry_date TEXT NOT NULL,
                 description TEXT NOT NULL, status INTEGER NOT NULL DEFAULT 0,

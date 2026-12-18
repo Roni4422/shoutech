@@ -34,9 +34,9 @@ reference photo, per element:
 |---|---|
 | Record navigator + record no. | EXISTS (CreateRecordNumberBar + NavigateDocuments) |
 | Header: type, date, customer code+name, warehouse, cost center, registration account, notes, confidentiality | EXISTS (V2 Phenix modelling; confidentiality = header classification field) |
-| Quick search (F3) above the grid | **BUILT in INV1**: F3 focuses the quick-search box at the grid strip's start side; Enter runs the same material-entry pipeline as grid typing (unique/partial match fills a new line at once; no match opens the material directory) |
+| Quick search (F3) above the grid | **BUILT in INV1**: F3 focuses the quick-search box at the grid strip's start side; Enter runs the same item-entry pipeline as grid typing (unique/partial match fills a new line at once; no match opens the item directory) |
 | Grid: numbered rows, zebra | EXISTS (central ShowRowNumbers + per-window tint — InvoiceWin Mint; NOT flattened to the reference's single blue, per the owner's tint rule) |
-| Grid columns: material, qty, unit, price, total, expiry, line notes, serial, discount | First five in the owner's mandated order (R2a). **Line notes BUILT in INV1** (migration 120, both line tables; optional-column machinery). Expiry/serial are NOT inline columns: batch/serial capture happens at posting through the dedicated picker, persisted as stock_movement_allocations — functionally deeper than inline fields (per-batch expiry, per-unit serials, expired-batch override permission); kept, recorded as a deliberate presentation difference |
+| Grid columns: item, qty, unit, price, total, expiry, line notes, serial, discount | First five in the owner's mandated order (R2a). **Line notes BUILT in INV1** (migration 120, both line tables; optional-column machinery). Expiry/serial are NOT inline columns: batch/serial capture happens at posting through the dedicated picker, persisted as stock_movement_allocations — functionally deeper than inline fields (per-batch expiry, per-unit serials, expired-batch override permission); kept, recorded as a deliberate presentation difference |
 | Totals block: column totals, cash discount, net, tax, paid, remaining | EXISTS (V2) |
 | Collect (تحصيل) action | **BUILT in INV1**: Collect button (posted sales invoices only) opens PayRecWin — the canonical receipt + allocation path — in context |
 | Audit line "recorded by <user> at <datetime>" | **BUILT in INV1**: InvDoc.PostedBy/PostedAt loaded from the header; the footer shows "Posted by {0} at {1}" for posted documents |
@@ -47,7 +47,7 @@ reference photo, per element:
 - Row numbers sit on the START side and mirror with FlowDirection
   (central DataGrid row headers: left in LTR, right in RTL) —
   conformed centrally, no per-window work.
-- DEFAULT VISIBLE COLUMNS ARE SIX: material, quantity, unit, unit
+- DEFAULT VISIBLE COLUMNS ARE SIX: item, quantity, unit, unit
   price, line total, line notes. All other optional columns
   (code, discount, tax code, tax rate, margin, warehouse) now start
   hidden; previously saved per-user layouts still win on open.
@@ -98,7 +98,7 @@ PosReturnWin Celadon, InvDesWin Zephyr, BcdDesWin Dapple.
   a gap in capability.
 - Verdict: MORE POWERFUL — posting correctness is enforced
   centrally per kind, not per screen; EASIER — F3 quick search +
-  type-ahead entry add a material in one step from anywhere in
+  type-ahead entry add a item in one step from anywhere in
   the window.
 
 ## Gates

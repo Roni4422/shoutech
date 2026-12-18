@@ -35,9 +35,9 @@ public enum RptFltKind
     Text,
     Choice,
     Warehouse,
-    MaterialGroup,
-    MaterialClass,
-    Material,
+    ItemGroup,
+    ItemClass,
+    Item,
     // Sales report filters (S2-R1): choice combos over the company
     // masters; the collected value is the master code (customer /
     // rep / cost center / currency), empty means all.
@@ -46,14 +46,14 @@ public enum RptFltKind
     Rep,
     CostCenter,
     Currency,
-    // Owner 2026-12-18 (Material Movement): a check filter whose
+    // Owner 2026-12-18 (Item Movement): a check filter whose
     // collected value is "1"/"0"; DefaultValue bool true starts it
     // checked (operation families default to ALL).
     Check,
     // Warehouse Inventory rich top filters (owner 2026-12-18):
     // Number = compact numeric range field (quantity/price from-to,
     // Western digits, empty = unbounded); Unit = searchable choice
-    // over the units actually used by stocked materials.
+    // over the units actually used by stocked items.
     Number,
     Unit
 }

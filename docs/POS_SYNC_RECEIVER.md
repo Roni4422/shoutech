@@ -41,7 +41,7 @@ Body (schema version 1; unknown fields must be ignored by receivers):
   "grandTotal": 125000.00,
   "paidAmount": 125000.00,
   "lines": [
-    { "lineNo": 1, "materialCode": "M-1", "qty": 2, "unitPrice": 62500, "taxRate": 0 }
+    { "lineNo": 1, "itemCode": "M-1", "qty": 2, "unitPrice": 62500, "taxRate": 0 }
   ]
 }
 ```
@@ -122,7 +122,7 @@ store it and reconcile, do not reject it as unknown.
   token, IP allowlist, or a reverse proxy requiring client
   certificates / basic auth) and treat signing as not yet enabled
   for that company, not as a solved control.
-- Payloads contain sales totals and material codes; keep receiver
+- Payloads contain sales totals and item codes; keep receiver
   logs free of full bodies where policy requires.
 
 ## What is proven / not proven

@@ -10,6 +10,7 @@ using Microsoft.Data.Sqlite;
 using ShouTech.App;
 using ShouTech.App.Configuration;
 using ShouTech.App.Services;
+using ShouTech.App.Reporting;
 #endif
 using Xunit;
 
@@ -17,7 +18,7 @@ namespace Kern.Tests;
 
 /// <summary>Warehouse/inventory window guards (owner defect
 /// 2026-12-16: warehouse menu windows almost all did not work, no
-/// close/basic buttons; material search Enter must search/open;
+/// close/basic buttons; item search Enter must search/open;
 /// selection must change the table row color). Source-level guards
 /// in the FamT style: the WPF windows cannot run on this host, so
 /// the central wiring that guarantees the behaviour is pinned.</summary>
@@ -48,21 +49,21 @@ public sealed class WhWinT
         var rpt = Read("app", "Views", "RptBase.cs");
         Assert.Contains("_close.Click += (_, _) => Close();", rpt);
         Assert.Contains("_refresh.IsDefault = true;", rpt);
-        // Enter is wired centrally for every filter; material
-        // filters additionally open the material search window.
-        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Material);", rpt);
+        // Enter is wired centrally for every filter; item
+        // filters additionally open the item search window.
+        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Item);", rpt);
         Assert.Contains("input.PreviewKeyDown", rpt);
-        Assert.Contains("SerWin.PickMaterial(this, materialBox.Text)", rpt);
+        Assert.Contains("SerWin.PickItem(this, itemBox.Text)", rpt);
         // Search fields search themselves (owner 2026-12-17/18):
-        // no magnifier/lookup button beside a material filter.
+        // no magnifier/lookup button beside a item filter.
         Assert.DoesNotContain("Content = \"...\"", rpt);
         Assert.Contains("SelectionUnit = DataGridSelectionUnit.FullRow", rpt);
     }
 
 [Fact]
-    public void MaterialSearchWindowOpensEmptyThreeFieldsNoGroup()
+    public void ItemSearchWindowOpensEmptyThreeFieldsNoGroup()
     {
-        // Owner 2026-12-18: material / class / warehouse search
+        // Owner 2026-12-18: item / class / warehouse search
         // fields only (no items-group field), fields and table
         // empty on open, no freeze from loading everything.
         var win = Read("app", "Views", "MatMoveWin.cs");
@@ -72,13 +73,13 @@ public sealed class WhWinT
         var mat = win[start..end];
         Assert.Contains("LoadOnOpen => false", mat);
         Assert.Contains("HideAnalysisTab => true", mat);
-        Assert.Contains("MaterialFilterPicker => false", mat);
-        Assert.Contains("Key = \"Material\"", mat);
+        Assert.Contains("ItemFilterPicker => false", mat);
+        Assert.Contains("Key = \"Item\"", mat);
         Assert.Contains("Key = \"Class\"", mat);
         Assert.Contains("Key = \"Warehouse\"", mat);
-        Assert.DoesNotContain("MaterialGroup", mat);
+        Assert.DoesNotContain("ItemGroup", mat);
         Assert.DoesNotContain("LoadAll", mat);
-        Assert.Contains("RptQuery.MaterialSearchAsync", mat);
+        Assert.Contains("RptQuery.ItemSearchAsync", mat);
         // Columns: code/name/class/unit/barcode; no items-group
         // field or column (owner 2026-12-18: not essential).
         Assert.Contains("Reports.Col.Class", mat);
@@ -102,7 +103,7 @@ public sealed class WhWinT
         Assert.Contains("HasTopRefresh => true", rpt);
 
         var q = Read("app", "SvcApp", "Rpt.cs");
-        Assert.Contains("MaterialSearchAsync", q);
+        Assert.Contains("ItemSearchAsync", q);
         Assert.Contains("kind = 'class'", q);
         // Sync-over-async choice loaders must not deadlock the UI.
         Assert.Contains("ConfigureAwait(false)", q);
@@ -126,7 +127,7 @@ public sealed class WhWinT
     }
 
     [Fact]
-    public void MaterialSearchEnterSearchesEverywhere()
+    public void ItemSearchEnterSearchesEverywhere()
     {
         Assert.Contains("CommitSearchOnlyAsync", Read("app", "Views", "LookupSuggest.cs"));
         Assert.Contains("TxtSearch_PreviewKeyDown", Read("app", "Views", "MtDrW.xaml.cs"));
@@ -134,8 +135,8 @@ public sealed class WhWinT
         Assert.Contains("_txtSearch.PreviewKeyDown", Read("app", "Views", "BcdGenWin.cs"));
         Assert.Contains("TxtSearch_PreviewKeyDown", Read("app", "Views", "MtGrW.xaml.cs"));
         var whs = Read("app", "Views", "WhsWin.xaml.cs");
-        Assert.Contains("materialFilter.PreviewKeyDown", whs);
-        Assert.Contains("_sourceMaterial.PreviewKeyDown", whs);
+        Assert.Contains("itemFilter.PreviewKeyDown", whs);
+        Assert.Contains("_sourceItem.PreviewKeyDown", whs);
         // Posting must not be the Enter default in search windows.
         Assert.DoesNotContain("_post.IsDefault = true;", whs);
     }
@@ -172,9 +173,9 @@ public sealed class WhWinT
         // Named-button cards are dispatched by button reference.
         var named = new[]
         {
-            "Inventory.MaterialCard", "Inventory.ClassCard",
-            "Inventory.WarehouseCard", "Inventory.MaterialGroups",
-            "Inventory.MaterialTree"
+            "Inventory.ItemCard", "Inventory.ClassCard",
+            "Inventory.WarehouseCard", "Inventory.ItemGroups",
+            "Inventory.ItemTree"
         };
         foreach (System.Text.RegularExpressions.Match match in
                  System.Text.RegularExpressions.Regex.Matches(
@@ -193,7 +194,7 @@ public sealed class WhWinT
     {
         // Owner spec 2026-12-17: name (search by name/barcode),
         // unit, count, color, size, barcode last; single click or
-        // Enter on unit/color/size/barcode shows that material's
+        // Enter on unit/color/size/barcode shows that item's
         // values; every cell auto-filled and editable.
         var bar = Read("app", "Views", "BarWin.cs");
         var name = bar.IndexOf("MatCard.Name", StringComparison.Ordinal);
@@ -205,7 +206,7 @@ public sealed class WhWinT
         Assert.True(0 <= name && name < unit && unit < count
             && count < color && color < size && size < barcode,
             "Print Barcode columns must be name, unit, count, color, size, barcode");
-        Assert.Contains("SearchRowMaterial(row, query)", bar);
+        Assert.Contains("SearchRowItem(row, query)", bar);
         Assert.Contains("ScheduleGrid_PreviewMouseLeftButtonDown", bar);
         Assert.Contains("combo.IsDropDownOpen = true", bar);
         Assert.Contains("ComboBox.IsEditableProperty", bar);
@@ -222,14 +223,14 @@ public sealed class WhWinT
         // The nav-arrow bar must not bind alignment/direction to
         // the Window ancestor (that fought central RTL mirroring
         // and flipped the arrows). The one legitimate Window-
-        // ancestor use left in the file is the material-picker
-        // ItemsSource reaching MaterialSuggestions from inside a
+        // ancestor use left in the file is the item-picker
+        // ItemsSource reaching ItemSuggestions from inside a
         // cell DataTemplate, whose DataContext is the row.
         var navStart = cat.IndexOf("RecordNavigationBar", StringComparison.Ordinal);
         var navEnd = cat.IndexOf("BtnNavLast", navStart, StringComparison.Ordinal);
         Assert.True(navStart >= 0 && navEnd > navStart, "ClsWin nav bar not found");
         Assert.DoesNotContain("AncestorType", cat.Substring(navStart, navEnd - navStart));
-        Assert.DoesNotContain("DgMaterials", cat);
+        Assert.DoesNotContain("DgItems", cat);
         Assert.Contains("TreeClasses", cat);
         Assert.Contains("ClipToBounds=\"True\"", cat);
         // 2 MatGroup: tables tight to the window edge.
@@ -240,7 +241,7 @@ public sealed class WhWinT
         // 3 Barcode generation: narrow read-back-verified write,
         // per-row truthful status (never all Saved on one success).
         var repo = Read("app", "SvcApp", "Inventory.cs");
-        Assert.Contains("public static bool SaveBarcode(long materialId, string? barcode, decimal? priceRetail = null)", repo);
+        Assert.Contains("public static bool SaveBarcode(long itemId, string? barcode, decimal? priceRetail = null)", repo);
         var gen = Read("app", "Views", "BcdGenWin.cs");
         Assert.Contains("results[id] = MatRepo.SaveBarcode(id, barcode);", gen);
         Assert.Contains("BarcodeGen.SaveFailed", gen);
@@ -251,7 +252,7 @@ public sealed class WhWinT
         foreach (var key in new[]
                  {
                      "COMPANY_NAME", "COMPANY_PHONE", "COMPANY_ADDRESS",
-                     "MATERIAL_CODE", "UNIT", "WHOLESALE_PRICE", "CLASS",
+                     "ITEM_CODE", "UNIT", "WHOLESALE_PRICE", "CLASS",
                      "ITEMS_GROUP", "BRAND", "EXPIRY_DATE",
                      "PRODUCTION_DATE", "PRINT_DATE"
                  })
@@ -269,7 +270,7 @@ public sealed class WhWinT
         Assert.Contains("public static bool PrintSchedule(",
             Read("app", "Code128.cs"));
 
-        // 7/13 Year-end + planning start from materials, so
+        // 7/13 Year-end + planning start from items, so
         // no-movement / no-minimum items are not missing/empty.
         var rpt = Read("app", "SvcApp", "Rpt.cs");
         Assert.Contains("agg.Balance, m.qty_on_hand", rpt);
@@ -296,7 +297,7 @@ public sealed class WhWinT
     // of the Warehouse menu, follow all the notes"): the windows
     // beyond the 2026-12-17 night batch.
     [Fact]
-    public void StockReportsExcludeServiceAndDeletedMaterials()
+    public void StockReportsExcludeServiceAndDeletedItems()
     {
         var rpt = Read("app", "SvcApp", "Rpt.cs");
         // One central predicate, appended by every stock query.
@@ -310,7 +311,7 @@ public sealed class WhWinT
         var uses = System.Text.RegularExpressions.Regex.Matches(
             rpt, "\\{StockedOnly\\(\\)\\}").Count;
         Assert.True(uses >= 13, $"StockedOnly used {uses} times, expected >= 13 stock queries");
-        // Service-materials report also honors the Service TYPE.
+        // Service-items report also honors the Service TYPE.
         Assert.Contains("OR LOWER(COALESCE(m.item_type, '')) = 'service'", rpt);
         // Movement reports use end-exclusive dates (last day kept).
         Assert.Contains("sm.movement_date < $toEx", rpt);
@@ -322,7 +323,7 @@ public sealed class WhWinT
     public void GroupFilterMatchesMembershipNotOnlyGroupCode()
     {
         var rpt = Read("app", "SvcApp", "Rpt.cs");
-        Assert.Contains("FROM material_group_items gi", rpt);
+        Assert.Contains("FROM item_group_items gi", rpt);
         Assert.Contains("g.kind = 'itemsGroup'", rpt);
         var repo = Read("app", "SvcApp", "MatGroupRepo.cs");
         Assert.Contains("LoadMemberIdsByCode()", repo);
@@ -342,12 +343,12 @@ public sealed class WhWinT
         Assert.Contains("kind = 'itemsGroup' AND CAST(parent_code AS TEXT) = $old", repo);
         Assert.Contains("kind = 'class' AND CAST(parent_code AS TEXT) = $old", repo);
         Assert.DoesNotContain(
-            "UPDATE materials SET group_code = $new WHERE company_id = $co AND group_code = $old;\n\t\t\t\t\t\tUPDATE materials SET class_code",
+            "UPDATE items SET group_code = $new WHERE company_id = $co AND group_code = $old;\n\t\t\t\t\t\tUPDATE items SET class_code",
             repo);
         // Update never converts kind.
         Assert.Contains("rec.Kind = storedKind;", repo);
         // Delete guard kind-scoped + membership rows block.
-        Assert.Contains("FROM material_group_items WHERE company_id = $co AND group_id = $id", repo);
+        Assert.Contains("FROM item_group_items WHERE company_id = $co AND group_id = $id", repo);
         // Items-groups window deletes its own entity; it must not
         // open the class card.
         var mtgr = Read("app", "Views", "MtGrW.xaml.cs");
@@ -365,7 +366,7 @@ public sealed class WhWinT
         Assert.Contains("CmbParent.IsEnabled = enabled", cls);
         Assert.Contains("Kind = \"class\"", cls);
         Assert.DoesNotContain("IcoSearch", Read("app", "Views", "ClsWin.xaml"));
-        // Material directory: search field searches itself, no
+        // Item directory: search field searches itself, no
         // separate Search button beside it.
         Assert.DoesNotContain("BtnSearch", Read("app", "Views", "MtDrW.xaml"));
         Assert.Contains("TxtSearch_PreviewKeyDown", Read("app", "Views", "MtDrW.xaml.cs"));
@@ -388,12 +389,12 @@ public sealed class WhWinT
     }
 
     [Fact]
-    public void DefinitionMaterialKeyEnterSearchesMaterials()
+    public void DefinitionItemKeyEnterSearchesItems()
     {
         var def = Read("app", "Views", "DefMgW.cs");
-        Assert.Contains("IsMaterialKeyColumn(column.Name)", def);
-        Assert.Contains("SerWin.PickMaterial(this, q)", def);
-        Assert.Contains("DefSets.MaterialDiscounts", def);
+        Assert.Contains("IsItemKeyColumn(column.Name)", def);
+        Assert.Contains("SerWin.PickItem(this, q)", def);
+        Assert.Contains("DefSets.ItemDiscounts", def);
     }
 
     [Fact]
@@ -411,7 +412,7 @@ public sealed class WhWinT
         Assert.Contains("MatRepo.LoadClasses()", whs);
         Assert.Contains("costCenterFilter.PreviewKeyDown", whs);
         Assert.Contains("CardStore.LoadCostCenters()", whs);
-        Assert.DoesNotContain("materialLookup", whs);
+        Assert.DoesNotContain("itemLookup", whs);
         Assert.Contains("LoadStockRows(selectedId, dateTo.SelectedDate)", whs);
         // Counted quantities feed the settlement window; Save there
         // issues entry/exit invoices (owner 2026-12-18).
@@ -444,7 +445,7 @@ public sealed class WhWinT
         Assert.Contains("ContextMenuOpening", whs);
         Assert.Contains("StockCountMarkVerified", whs);
         Assert.Contains("StockCountOnlyDifferences", whs);
-        Assert.Contains("Material Inventory Count",
+        Assert.Contains("Item Inventory Count",
             Read("docs", "STOCK_COUNT_RESEARCH_2026-12-18.md"));
         foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
             Assert.Contains("\"StockCountDateRangeInvalid\"",
@@ -459,10 +460,10 @@ public sealed class WhWinT
         var pos = Read("app", "Views", "PosWin.cs");
         var card = Read("app", "Views", "MatCard.xaml.cs");
         Assert.Contains("public static List<MatUnitRow> UnitsOf", inv);
-        Assert.Contains("MatRepo.UnitsOf(material)", pos);
-        Assert.DoesNotContain("(material.Unit5, material.Unit5Factor)", pos);
-        Assert.Contains("ExpandMaterialUnitColumns", dtex);
-        Assert.Contains("ApplyImportedMaterialUnits", dtex);
+        Assert.Contains("MatRepo.UnitsOf(item)", pos);
+        Assert.DoesNotContain("(item.Unit5, item.Unit5Factor)", pos);
+        Assert.Contains("ExpandItemUnitColumns", dtex);
+        Assert.Contains("ApplyImportedItemUnits", dtex);
         Assert.Contains("IsDynamicUnitField", dtex);
         Assert.Contains("_units[^1].HasContent", card);
     }
@@ -479,7 +480,7 @@ public sealed class WhWinT
             values[$"unit{n}_barcode"] = $"BC{n}";
             values[$"unit{n}_usage"] = n == 20 ? "Sale" : string.Empty;
         }
-        DataExportSvc.ApplyImportedMaterialUnits(values);
+        DataExportSvc.ApplyImportedItemUnits(values);
         var json = Assert.IsType<string>(values["units_json"]);
         Assert.Contains("\"UnitName\":\"U20\"", json);
         Assert.Contains("\"Barcode\":\"BC20\"", json);
@@ -488,14 +489,98 @@ public sealed class WhWinT
         Assert.True(DataExportSvc.IsDynamicUnitField("unit20_factor"));
         Assert.True(DataExportSvc.IsDynamicUnitField("unit20_usage"));
     }
+
+    [Fact]
+    public void ExportUnitColumnsAreDynamicNeverFixedFive()
+    {
+        // Owner 2026-12-18: exported file still showed unit1..unit5
+        // for a one-unit item. Columns must be unit1..unitN with
+        // N = max units among exported items.
+        var expand = typeof(DataExportSvc).GetMethod(
+            "ExpandItemUnitColumns",
+            System.Reflection.BindingFlags.Static |
+            System.Reflection.BindingFlags.NonPublic)!;
+        (string[] Fields, List<IReadOnlyDictionary<string, object?>> Rows) Run(int units)
+        {
+            var json = "[" + string.Join(",", Enumerable.Range(1, units)
+                .Select(n => $"{{\"UnitName\":\"U{n}\",\"Factor\":{n}}}")) + "]";
+            var columns = new[]
+            {
+                new RptCol { Key = "Column1", HeaderTextKey = "item_id" },
+                new RptCol { Key = "Column2", HeaderTextKey = "name" },
+                new RptCol { Key = "Column3", HeaderTextKey = "units_json" },
+                new RptCol { Key = "Column4", HeaderTextKey = "unit5_factor" }
+            };
+            var rows = new List<IReadOnlyDictionary<string, object?>>
+            {
+                new Dictionary<string, object?>
+                {
+                    ["Column1"] = 1L, ["Column2"] = "Laptop",
+                    ["Column3"] = json, ["Column4"] = 0m
+                }
+            };
+            var result = expand.Invoke(null, new object[] { columns, rows })!;
+            var tuple = ((RptCol[] Columns, List<IReadOnlyDictionary<string, object?>> Rows))result;
+            return (tuple.Columns.Select(c => c.HeaderTextKey).ToArray(), tuple.Rows);
+        }
+
+        var twenty = Run(20);
+        Assert.Contains("unit20", twenty.Fields);
+        Assert.Contains("unit20_factor", twenty.Fields);
+        Assert.DoesNotContain("unit21", twenty.Fields);
+        Assert.DoesNotContain("units_json", twenty.Fields);
+
+        var one = Run(1);
+        Assert.Contains("unit1", one.Fields);
+        Assert.DoesNotContain("unit2", one.Fields);
+        Assert.DoesNotContain("unit5_factor", one.Fields);
+    }
+
+    [Fact]
+    public void ImportMapsTrimmedReorderedAndLegacyHeaders()
+    {
+        // Owner 2026-12-18: import accepts a file without the
+        // empty columns, in any order, mapping by header name;
+        // pre-rename material_id still lands in item_id.
+        var headers = new[] { "name", "item_id", "unit20" };
+        var fields = new[] { "name", "item_id", "unit20" };
+        Assert.Equal("item_id",
+            DataExportSvc.ResolveImportField("material_id", headers, fields, "items"));
+        Assert.Equal("unit20",
+            DataExportSvc.ResolveImportField("Unit20", headers, fields, "items"));
+        Assert.Equal("name",
+            DataExportSvc.ResolveImportField("name", headers, fields, "items"));
+    }
+
+    [Fact]
+    public void NoMaterialNamingInExportOrEnglishUi()
+    {
+        // Owner 2026-12-18: items in the whole project, not
+        // materials; class for صنف. Legacy import aliases and
+        // "materialize" are the only justified residuals.
+        foreach (var text in new[]
+                 {
+                     Read("app", "SvcApp", "DtExS.cs"),
+                     Read("app", "Resources", "Lang", "En.json")
+                 })
+        {
+            var cleaned = text
+                .Replace("materialize", string.Empty, StringComparison.OrdinalIgnoreCase)
+                .Replace("materialized", string.Empty, StringComparison.OrdinalIgnoreCase)
+                .Replace("materialid", string.Empty, StringComparison.OrdinalIgnoreCase)
+                .Replace("material_", string.Empty, StringComparison.OrdinalIgnoreCase)
+                .Replace("Products", string.Empty, StringComparison.Ordinal);
+            Assert.DoesNotContain("material", cleaned, StringComparison.OrdinalIgnoreCase);
+        }
+    }
 [Fact]
-    public async Task MaterialSearchEmptyUntilRequested()
+    public async Task ItemSearchEmptyUntilRequested()
     {
         // Owner 2026-12-18 freeze: opening/refreshing with no
         // request must load nothing even over a large catalogue;
-        // a material, class, or warehouse request loads exactly
-        // its materials (class = صنف, never items group; service
-        // material is never warehouse stock).
+        // a item, class, or warehouse request loads exactly
+        // its items (class = صنف, never items group; service
+        // item is never warehouse stock).
         var root = Path.Combine(Path.GetTempPath(), "matsrch-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var dbPath = Path.Combine(root, "matsrch.db");
@@ -521,9 +606,9 @@ public sealed class WhWinT
         }
 
         Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{co}', 'WH-01', 'Main', 'Main Store', 1, 0), (2, '{co}', 'WH-02', 'Branch', 'Branch Store', 1, 0);");
-        Exec($"INSERT INTO material_groups (group_id, company_id, group_code, group_name, group_name_en, kind, is_deleted) VALUES (11, '{co}', 'CLS-JUICE', 'Juices', 'Juices', 'class', 0), (12, '{co}', 'CLS-DAIRY', 'Dairy', 'Dairy', 'class', 0), (13, '{co}', 'GRP-OFFER', 'Today Offer', 'Today Offer', 'itemsGroup', 0), (14, '{co}', 'CLS-FILL', 'Filler Class', 'Filler Class', 'class', 0);");
+        Exec($"INSERT INTO item_groups (group_id, company_id, group_code, group_name, group_name_en, kind, is_deleted) VALUES (11, '{co}', 'CLS-JUICE', 'Juices', 'Juices', 'class', 0), (12, '{co}', 'CLS-DAIRY', 'Dairy', 'Dairy', 'class', 0), (13, '{co}', 'GRP-OFFER', 'Today Offer', 'Today Offer', 'itemsGroup', 0), (14, '{co}', 'CLS-FILL', 'Filler Class', 'Filler Class', 'class', 0);");
         Exec($"""
-            INSERT INTO materials (material_id, company_id, code, name, class_code, group_code, default_unit, unit1, unit1_barcode, price_retail, default_warehouse, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES
+            INSERT INTO items (item_id, company_id, code, name, class_code, group_code, default_unit, unit1, unit1_barcode, price_retail, default_warehouse, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES
             (1, '{co}', 'M-001', 'Orange Juice', 'CLS-JUICE', 'GRP-OFFER', 'bottle', 'bottle', '111', 5, 'WH-01', 1, 0, 'WeightedAvg', 0, 0),
             (2, '{co}', 'M-002', 'Apple Juice', 'CLS-JUICE', 'CLS-DAIRY', 'bottle', 'bottle', '987654', 6, NULL, 1, 0, 'WeightedAvg', 0, 0),
             (3, '{co}', 'M-003', 'Cheese', 'CLS-DAIRY', NULL, 'kg', 'kg', '333', 20, NULL, 1, 0, 'WeightedAvg', 0, 0),
@@ -532,53 +617,53 @@ public sealed class WhWinT
             (6, '{co}', 'M-006', 'Orange Deleted', 'CLS-JUICE', NULL, 'bottle', 'bottle', '666', 5, 'WH-01', 1, 0, 'WeightedAvg', 0, 1),
             (7, 'OTHER-CO', 'M-007', 'Orange Other', 'CLS-JUICE', NULL, 'bottle', 'bottle', '777', 5, 'WH-01', 1, 0, 'WeightedAvg', 0, 0);
             """);
-        Exec($"INSERT INTO material_group_items (company_id, group_id, material_id) VALUES ('{co}', 13, 3);");
-        Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, is_deleted) VALUES ('{co}', 1, 2, 9, 0), ('{co}', 2, 3, 4, 0);");
-        // Large catalogue: 20,000 filler materials in their own class.
+        Exec($"INSERT INTO item_group_items (company_id, group_id, item_id) VALUES ('{co}', 13, 3);");
+        Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, is_deleted) VALUES ('{co}', 1, 2, 9, 0), ('{co}', 2, 3, 4, 0);");
+        // Large catalogue: 20,000 filler items in their own class.
         Exec($"""
             WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 20000)
-            INSERT INTO materials (material_id, company_id, code, name, class_code, default_unit, unit1, is_stocked, is_service, cost_method, allow_negative, is_deleted)
+            INSERT INTO items (item_id, company_id, code, name, class_code, default_unit, unit1, is_stocked, is_service, cost_method, allow_negative, is_deleted)
             SELECT 100000 + n, '{co}', 'FILL-' || n, 'Filler ' || n, 'CLS-FILL', 'pcs', 'pcs', 1, 0, 'WeightedAvg', 0, 0 FROM seq;
             """);
 
         string[] Codes(IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
             => rows.Select(r => Convert.ToString(r["Code"]) ?? "").ToArray();
 
-        // No request: empty, despite 20k materials in the company.
+        // No request: empty, despite 20k items in the company.
         var sw = Stopwatch.StartNew();
-        Assert.Empty(await RptQuery.MaterialSearchAsync(null, null, null, CancellationToken.None));
-        Assert.Empty(await RptQuery.MaterialSearchAsync("", " ", "", CancellationToken.None));
+        Assert.Empty(await RptQuery.ItemSearchAsync(null, null, null, CancellationToken.None));
+        Assert.Empty(await RptQuery.ItemSearchAsync("", " ", "", CancellationToken.None));
         sw.Stop();
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5),
             $"empty request took {sw.Elapsed}; it must not scan the catalogue");
 
-        // One material by name fragment / barcode.
-        var orange = await RptQuery.MaterialSearchAsync("orange", null, null, CancellationToken.None);
+        // One item by name fragment / barcode.
+        var orange = await RptQuery.ItemSearchAsync("orange", null, null, CancellationToken.None);
         Assert.Equal(new[] { "M-001" }, Codes(orange));
         Assert.Equal("Juices", Convert.ToString(orange[0]["ClassName"]));
         Assert.False(orange[0].ContainsKey("ItemsGroup"));
-        var byBarcode = await RptQuery.MaterialSearchAsync("987654", null, null, CancellationToken.None);
+        var byBarcode = await RptQuery.ItemSearchAsync("987654", null, null, CancellationToken.None);
         Assert.Equal(new[] { "M-002" }, Codes(byBarcode));
 
-        // A class loads its materials; an items-group name is
+        // A class loads its items; an items-group name is
         // not a class and loads nothing through the class field.
-        var juices = await RptQuery.MaterialSearchAsync(null, "Juices", null, CancellationToken.None);
+        var juices = await RptQuery.ItemSearchAsync(null, "Juices", null, CancellationToken.None);
         Assert.Equal(new[] { "M-001", "M-002" }, Codes(juices));
-        Assert.Empty(await RptQuery.MaterialSearchAsync(null, "Today Offer", null, CancellationToken.None));
-        var cheese = await RptQuery.MaterialSearchAsync("Cheese", null, null, CancellationToken.None);
+        Assert.Empty(await RptQuery.ItemSearchAsync(null, "Today Offer", null, CancellationToken.None));
+        var cheese = await RptQuery.ItemSearchAsync("Cheese", null, null, CancellationToken.None);
         Assert.Equal("Dairy", Convert.ToString(cheese[0]["ClassName"]));
 
-        // A warehouse loads all its materials: default-warehouse
-        // stocked materials plus balance holders; the service
-        // material with that default warehouse is not stock.
-        var main = await RptQuery.MaterialSearchAsync(null, null, "Main", CancellationToken.None);
+        // A warehouse loads all its items: default-warehouse
+        // stocked items plus balance holders; the service
+        // item with that default warehouse is not stock.
+        var main = await RptQuery.ItemSearchAsync(null, null, "Main", CancellationToken.None);
         Assert.Equal(new[] { "M-001", "M-002" }, Codes(main));
-        var branch = await RptQuery.MaterialSearchAsync(null, null, "WH-02", CancellationToken.None);
+        var branch = await RptQuery.ItemSearchAsync(null, null, "WH-02", CancellationToken.None);
         Assert.Equal(new[] { "M-003", "M-005" }, Codes(branch));
 
         // Large class request completes and returns its class only.
         sw.Restart();
-        var filler = await RptQuery.MaterialSearchAsync(null, "CLS-FILL", null, CancellationToken.None);
+        var filler = await RptQuery.ItemSearchAsync(null, "CLS-FILL", null, CancellationToken.None);
         sw.Stop();
         Assert.Equal(20000, filler.Count);
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(30),
@@ -587,25 +672,25 @@ public sealed class WhWinT
 #endif
 
 
-    // ---- Material Movement (owner 2026-12-18) ----
+    // ---- Item Movement (owner 2026-12-18) ----
 
     [Fact]
-    public void MaterialMovementFilterTabsAndNoItemsGroup()
+    public void ItemMovementFilterTabsAndNoItemsGroup()
     {
         var win = Read("app", "Views", "MatMoveWin.cs");
         // Small Phenix filter tabs above the fields, each tab with
         // filters/search fields and its own date from-to.
         Assert.Contains("TabOperation", win);
         Assert.Contains("TabDocument", win);
-        Assert.Contains("TabMaterial", win);
+        Assert.Contains("TabItem", win);
         Assert.Contains("Key = \"DocFrom\"", win);
         Assert.Contains("Key = \"MatFrom\"", win);
-        // Class/material/date/type filters only: NO Items-group
+        // Class/item/date/type filters only: NO Items-group
         // filter field (owner 2026-12-18 10:14).
-        Assert.Contains("RptFltKind.MaterialClass", win);
+        Assert.Contains("RptFltKind.ItemClass", win);
         var matMove = win[win.IndexOf("public sealed class MatMoveWin", StringComparison.Ordinal)..];
-        matMove = matMove[..matMove.IndexOf("Inventory.MaterialGroupMovement", StringComparison.Ordinal)];
-        Assert.DoesNotContain("MaterialGroup", matMove);
+        matMove = matMove[..matMove.IndexOf("Inventory.ItemGroupMovement", StringComparison.Ordinal)];
+        Assert.DoesNotContain("ItemGroup", matMove);
         // Full window size opening (owner 2026-12-18 10:15).
         Assert.Contains("WorkAreaCapExempt => true", matMove);
         Assert.Contains("SystemParameters.WorkArea", matMove);
@@ -616,26 +701,26 @@ public sealed class WhWinT
     }
 
     [Fact]
-    public void MaterialMovementRightMouseEntryIsCentral()
+    public void ItemMovementRightMouseEntryIsCentral()
     {
         var baseWin = Read("app", "Views", "BaseWin.cs");
         Assert.Contains("Reports.MatMoveEntry.ResolveCode(moveRef)", baseWin);
-        Assert.Contains("Inventory.MaterialMovement", baseWin);
+        Assert.Contains("Inventory.ItemMovement", baseWin);
         var grid = Read("app", "GrdTbB.cs");
         Assert.Contains("MatMoveEntry.ResolveCode(", grid);
         Assert.Contains("grid.SelectedItem", grid);
         var win = Read("app", "Views", "MatMoveWin.cs");
         Assert.Contains("public static class MatMoveEntry", win);
-        Assert.Contains("InfoKind.Material", win);
-        Assert.Contains("\"MaterialCode\"", win);
+        Assert.Contains("InfoKind.Item", win);
+        Assert.Contains("\"ItemCode\"", win);
     }
 
     [Fact]
-    public void MaterialMovementQueryCoversServiceAndAllTypes()
+    public void ItemMovementQueryCoversServiceAndAllTypes()
     {
         var q = Read("app", "SvcApp", "Rpt.cs");
         var start = q.IndexOf("public sealed record MatMoveQuery", StringComparison.Ordinal);
-        var end = q.IndexOf("Material GROUP movement", StringComparison.Ordinal);
+        var end = q.IndexOf("Item GROUP movement", StringComparison.Ordinal);
         var body = q[start..end];
         // Service/non-stock rows from posted documents, balance NULL.
         Assert.Contains("sales_document_lines", body);
@@ -654,7 +739,7 @@ public sealed class WhWinT
 
 #if WINDOWS
     [Fact]
-    public void MaterialMovementDefaultsToEverything()
+    public void ItemMovementDefaultsToEverything()
     {
         // Every operation family checked (or unrendered) = ALL:
         // the query receives null types, its default-everything.
@@ -666,7 +751,7 @@ public sealed class WhWinT
     }
 
     [Fact]
-    public void MaterialMovementTypeFiltersNarrow()
+    public void ItemMovementTypeFiltersNarrow()
     {
         var salesOnly = ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(
             family => family == "Sales");
@@ -687,7 +772,7 @@ public sealed class WhWinT
     }
 
     [Fact]
-    public void MaterialMovementTabDatesIntersect()
+    public void ItemMovementTabDatesIntersect()
     {
         var (from, to) = ShouTech.App.Views.Reports.MatMoveFlt.IntersectDates(
             new (DateTime?, DateTime?)[]
@@ -708,17 +793,17 @@ public sealed class WhWinT
     }
 
     [Fact]
-    public void MaterialMovementEntryRegistryResolvesRows()
+    public void ItemMovementEntryRegistryResolvesRows()
     {
-        var dict = new Dictionary<string, object?> { ["MaterialCode"] = "M-100" };
+        var dict = new Dictionary<string, object?> { ["ItemCode"] = "M-100" };
         Assert.Equal("M-100",
-            ShouTech.App.Views.Reports.MatMoveEntry.RowMaterialCode(dict));
-        Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.RowMaterialCode(
+            ShouTech.App.Views.Reports.MatMoveEntry.RowItemCode(dict));
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.RowItemCode(
             new Dictionary<string, object?> { ["AccountCode"] = "1010" }));
         Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(null));
         Assert.Equal("M-200", ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(
             new ShouTech.App.Services.InfoRef(
-                ShouTech.App.Services.InfoKind.Material, Code: "M-200")));
+                ShouTech.App.Services.InfoKind.Item, Code: "M-200")));
         Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(
             new ShouTech.App.Services.InfoRef(
                 ShouTech.App.Services.InfoKind.Account, Code: "1010")));

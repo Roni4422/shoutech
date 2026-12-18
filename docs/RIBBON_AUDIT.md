@@ -92,11 +92,11 @@ indexed / total windows) is reported there.
 
 ## The (b) list
 
-- ~~`Inventory.MaterialProfits` → ItemProfitWin~~ **R3 DONE — formally ADOPTED**: material profits ARE the item profitability report (same concept, same data); router comment now records the adoption.
-- ~~`Inventory.MaterialGroupMovementReport` → MatMoveWin~~ **R3 DONE — dedicated window BUILT**: GroupMoveWin (RptBase, ReportKey Inv.GroupMoves) over RptQuery.GroupMovesAsync — movement aggregated per items group + Ungrouped bucket; router now routes here.
+- ~~`Inventory.ItemProfits` → ItemProfitWin~~ **R3 DONE — formally ADOPTED**: item profits ARE the item profitability report (same concept, same data); router comment now records the adoption.
+- ~~`Inventory.ItemGroupMovementReport` → MatMoveWin~~ **R3 DONE — dedicated window BUILT**: GroupMoveWin (RptBase, ReportKey Inv.GroupMoves) over RptQuery.GroupMovesAsync — movement aggregated per items group + Ungrouped bucket; router now routes here.
 - ~~`Inventory.SalesReport` → SalListWin~~ **R3 DONE — formally ADOPTED**: the posted sales document register is the inventory sales report; deeper analytics live in the profitability reports.
-- `Inventory.EditMaterialSpecs` → DefManagerWin: generic definition editor (set: MaterialSpecs) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
-- `Inventory.MaterialDiscounts` → DefManagerWin: generic definition editor (set: MaterialDiscounts) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
+- `Inventory.EditItemSpecs` → DefManagerWin: generic definition editor (set: ItemSpecs) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
+- `Inventory.ItemDiscounts` → DefManagerWin: generic definition editor (set: ItemDiscounts) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
 - ~~`Accounts.DailyReport` → JrnListWin~~ **R3 DONE — formally ADOPTED**: the daily report is the journal register scoped by its date filters (same ledger, same rows).
 - ~~`Accounts.AgingReceivables` → CustAgingWin~~ **R3 DONE — formally ADOPTED**: receivables aging IS customer aging.
 - `Bonds.DefineVoucherTypes` → DefManagerWin: generic definition editor (set: VoucherTypes) — window is real and persists; per-set field completeness not yet audited
@@ -123,7 +123,7 @@ indexed / total windows) is reported there.
 - `OtherTools.CustomFields` → DefManagerWin: generic definition editor (set: CustomFields) — window is real and persists; per-set field completeness not yet audited
 - `OtherTools.UnitsOfMeasure` → DefManagerWin: generic definition editor (set: UnitsOfMeasure) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
 - `OtherTools.PaymentMethods` → DefManagerWin: generic definition editor (set: PaymentMethods) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
-- `OtherTools.MaterialSpecs` → DefManagerWin: generic definition editor (set: MaterialSpecs) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
+- `OtherTools.ItemSpecs` → DefManagerWin: generic definition editor (set: ItemSpecs) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
 - `OtherTools.DriverCard` → DefManagerWin: generic definition editor (set: Drivers) — window is real and persists; per-set field completeness not yet audited **R4: field-complete per docs/R4_STUDY.md → (a).**
 - `OtherTools.DeliveryPrices` → DefManagerWin: generic definition editor (set: DeliveryPrices) — window is real and persists; per-set field completeness not yet audited
 - `View.PaymentMethods` → DefManagerWin: generic definition editor (set: PaymentMethods) — window is real and persists; per-set field completeness not yet audited
@@ -172,10 +172,10 @@ indexed / total windows) is reported there.
   workstream (owner, 15:31 — terminal definition, session
   opening, session sales, close/Z integration), then R3–R5.
 - **R3 — router approximations (5)**: DONE (2026-11-24) — 4
-  formally adopted (MaterialProfits, SalesReport, DailyReport,
+  formally adopted (ItemProfits, SalesReport, DailyReport,
   AgingReceivables — the mapped report is the requested report
   in substance), 1 dedicated window built (GroupMoveWin for
-  MaterialGroupMovementReport). (b) count 34 → 29.
+  ItemGroupMovementReport). (b) count 34 → 29.
 - **R4 — definition sets (23 entries)**: DONE (2026-11-24) per
   docs/R4_STUDY.md — registry matches schemas throughout; the
   money-driving sets are complete and consumed (12 entries →
@@ -207,42 +207,42 @@ indexed / total windows) is reported there.
 | 5 | Tools.Backup | BkpWin | MWin button special | a | App handler ✓ | — | pending |  |
 | 6 | RestoreCompany.Restore | BkpWin | MWin button special | a | App handler ✓ | — | pending |  |
 | 7 | Menu.Exit | — | MainShVM system action | cmd | central ✓ | n/a | pending | shell command, works by design (not a window) |
-| 8 | Inventory.MaterialCard | MatCard | MWin button special | a | central ✓ | ✓ | pending |  |
+| 8 | Inventory.ItemCard | MatCard | MWin button special | a | central ✓ | ✓ | pending |  |
 | 9 | Inventory.ClassCard | ClsWin | MWin button special | a | central ✓ | ✓ | pending |  |
 | 10 | Inventory.WarehouseCard | WhsWin | MWin button special | a | central ✓ | ✓ | pending |  |
-| 11 | Inventory.MaterialGroups | MatGroupWin | MWin button special | a | central ✓ | — | pending |  |
+| 11 | Inventory.ItemGroups | MatGroupWin | MWin button special | a | central ✓ | — | pending |  |
 | 12 | Inventory.GenerateBarcode | BcdGenWin | RptNav | a | central ✓ | — | pending |  |
 | 13 | Inventory.DesignBarcode | BcdDesWin | RptNav | a | central ✓ | — | done (services B2–B4) |  |
 | 14 | Inventory.CreateBarcode | BarWin | RptNav | a | central ✓ | — | pending |  |
 | 15 | Inventory.PriceList | PriceListWin | RptNav | a | App handler ✓ | ✓ | pending |  |
 | 16 | Inventory.EndOfPeriod | EndOfPeriodWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 17 | Inventory.ShortageList | ShortListWin | RptNav | a | App handler ✓ | ✓ | pending |  |
-| 18 | Inventory.TransferMaterial | MatMergeWin | MWin key special | a | central ✓ | ✓ | pending |  |
+| 18 | Inventory.TransferItem | MatMergeWin | MWin key special | a | central ✓ | ✓ | pending |  |
 | 19 | Inventory.InventoryAdjustment | WhsWin | MWin key special — stock-count/adjustment mode | a | central ✓ | ✓ | pending |  |
-| 20 | Inventory.MaterialTree | MatDirWin | MWin button special | a | central ✓ | — | in grid/directory program |  |
-| 21 | Inventory.SearchMaterial | MatListWin | RptNav | a | App handler ✓ | ✓ | pending |  |
+| 20 | Inventory.ItemTree | MatDirWin | MWin button special | a | central ✓ | — | in grid/directory program |  |
+| 21 | Inventory.SearchItem | MatListWin | RptNav | a | App handler ✓ | ✓ | pending |  |
 | 22 | Inventory.WarehouseInventory | StkBalWin | RptNav | a | App handler ✓ | ✓ | pending |  |
-| 23 | Inventory.MaterialMovement | MatMoveWin | RptNav | a | App handler ✓ | ✓ | pending |  |
-| 24 | Inventory.MaterialMovementChart | MatMoveChartWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 25 | Inventory.ExpiredMaterials | ExpiredWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 23 | Inventory.ItemMovement | MatMoveWin | RptNav | a | App handler ✓ | ✓ | pending |  |
+| 24 | Inventory.ItemMovementChart | MatMoveChartWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 25 | Inventory.ExpiredItems | ExpiredWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 26 | Inventory.InvoiceAge | InvoiceAgeWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 27 | Inventory.MaterialProfits | ItemProfitWin | RibbonReportRouter (approximated) | a | App handler ✓ | ✓ | pending | R3: formally adopted (see the (b) list outcome) |
-| 28 | Inventory.MaterialPriceHistory | PriceHistoryWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 29 | Inventory.ServiceMaterials | ServiceMatWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 30 | Inventory.MaterialStatistics | MatStatsWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 31 | Inventory.StagnantMaterials | StagnantWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 32 | Inventory.MostActiveMaterials | MostActiveWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 33 | Inventory.MaterialComparison | MatCompareWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 34 | Inventory.MaterialList | MatListWin | RptNav | a | App handler ✓ | ✓ | pending |  |
-| 35 | Inventory.MaterialGroupMovementReport | GroupMoveWin | RibbonReportRouter (approximated) | a | App handler ✓ | ✓ | pending | R3: dedicated GroupMoveWin built (see the (b) list outcome) |
+| 27 | Inventory.ItemProfits | ItemProfitWin | RibbonReportRouter (approximated) | a | App handler ✓ | ✓ | pending | R3: formally adopted (see the (b) list outcome) |
+| 28 | Inventory.ItemPriceHistory | PriceHistoryWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 29 | Inventory.ServiceItems | ServiceMatWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 30 | Inventory.ItemStatistics | MatStatsWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 31 | Inventory.StagnantItems | StagnantWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 32 | Inventory.MostActiveItems | MostActiveWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 33 | Inventory.ItemComparison | MatCompareWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 34 | Inventory.ItemList | MatListWin | RptNav | a | App handler ✓ | ✓ | pending |  |
+| 35 | Inventory.ItemGroupMovementReport | GroupMoveWin | RibbonReportRouter (approximated) | a | App handler ✓ | ✓ | pending | R3: dedicated GroupMoveWin built (see the (b) list outcome) |
 | 36 | Inventory.NegativeOutput | NegativeStockWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 37 | Inventory.Customers | InvCustomersWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 38 | Inventory.SerialNumbersReport | SerWin | RibbonNav | a | central ✓ | — | pending |  |
 | 39 | Inventory.EditSerialNumber | SerWin | RibbonNav | a | central ✓ | — | pending |  |
-| 40 | Inventory.BranchMaterials | BranchMatWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 40 | Inventory.BranchItems | BranchMatWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 41 | Inventory.SalesReport | SalListWin | RibbonReportRouter (approximated) | a | App handler ✓ | ✓ | pending | R3: formally adopted (see the (b) list outcome) |
-| 42 | Inventory.EditMaterialSpecs | DefManagerWin | RibbonNav | a | central ✓ | ✓ | pending | generic definition editor (set: MaterialSpecs) — window is real and persists; per-set field completeness not yet audited |
-| 43 | Inventory.MaterialDiscounts | DefManagerWin | RibbonNav | a | central ✓ | ✓ | pending | generic definition editor (set: MaterialDiscounts) — window is real and persists; per-set field completeness not yet audited |
+| 42 | Inventory.EditItemSpecs | DefManagerWin | RibbonNav | a | central ✓ | ✓ | pending | generic definition editor (set: ItemSpecs) — window is real and persists; per-set field completeness not yet audited |
+| 43 | Inventory.ItemDiscounts | DefManagerWin | RibbonNav | a | central ✓ | ✓ | pending | generic definition editor (set: ItemDiscounts) — window is real and persists; per-set field completeness not yet audited |
 | 44 | Accounts.ChartOfAccounts | CoaWin | MWin button special | a | central ✓ | — | in grid/directory program |  |
 | 45 | AccountCard | AccCard | MWin button special | a | central ✓ | — | in grid/directory program |  |
 | 46 | Accounts.CostCenter | CcListWin | RibbonNav | a | central ✓ | ✓ | pending |  |
@@ -250,7 +250,7 @@ indexed / total windows) is reported there.
 | 48 | Accounts.LinkWithAccounts | CcListWin | RibbonNav | a | central ✓ | ✓ | pending |  |
 | 49 | Assets.Assets | AssetWin | RptNav | a | central ✓ | ✓ | pending |  |
 | 50 | Accounts.CostCenterReport | CostCenterRptWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 51 | Accounts.CostCenterMaterialMovement | MatMoveWin | RptNav | a | App handler ✓ | ✓ | pending |  |
+| 51 | Accounts.CostCenterItemMovement | MatMoveWin | RptNav | a | App handler ✓ | ✓ | pending |  |
 | 52 | Accounts.CostCenterBalance | CostCenterTrialWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 53 | Accounts.TaxConfiguration | TaxSetupWin | RibbonNav | a | central ✓ | — | pending |  |
 | 54 | Accounts.TaxReport | TaxReportWin | RibbonNav | a | central ✓ | — | pending |  |
@@ -296,8 +296,8 @@ indexed / total windows) is reported there.
 | 94 | Bonds.MonitorVouchers | JrnListWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 95 | Invoices.Transfer | InvoiceWin | RptNav | a | central ✓ | — | in grid/directory program |  |
 | 96 | Invoices.OpeningStock | InvoiceWin | RptNav | a | central ✓ | — | in grid/directory program |  |
-| 97 | Invoices.MaterialEntry | InvoiceWin | RptNav | a | central ✓ | — | in grid/directory program |  |
-| 98 | Invoices.MaterialExit | InvoiceWin | RptNav | a | central ✓ | — | in grid/directory program |  |
+| 97 | Invoices.ItemEntry | InvoiceWin | RptNav | a | central ✓ | — | in grid/directory program |  |
+| 98 | Invoices.ItemExit | InvoiceWin | RptNav | a | central ✓ | — | in grid/directory program |  |
 | 99 | Invoices.PurchaseInvoice | InvoiceWin | RptNav | a | central ✓ | — | in grid/directory program |  |
 | 100 | Invoices.PurchaseReturn | PurchaseReturnWin | RptNav | a | central ✓ | ✓ | pending |  |
 | 101 | Purchasing.ReturnGoodsReceipt | PurchaseReceiptReturnWin | RptNav | a | central ✓ | — | pending |  |
@@ -330,7 +330,7 @@ indexed / total windows) is reported there.
 | 128 | POS.SyncPOS | PosSyncWin | RibbonNav | a | central ✓ | ✓ | pending | R5: status filter, numbered rows, cataloged error reporting |
 | 129 | POS.AdjustPrice | PriceListWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 130 | POS.AdjustQuantity | WhsWin | RibbonNav — stock-count/adjustment mode | a | central ✓ | ✓ | pending |  |
-| 131 | POS.DeleteMaterial | MatDirWin | RibbonNav | a | central ✓ | — | in grid/directory program |  |
+| 131 | POS.DeleteItem | MatDirWin | RibbonNav | a | central ✓ | — | in grid/directory program |  |
 | 132 | Orders.PurchaseOrder | OrdWin | RptNav | a | central ✓ | — | pending |  |
 | 133 | Orders.PurchaseRequisitions | PurchaseRequisitionWin | RibbonNav | a | central ✓ | — | pending |  |
 | 134 | Orders.LandedCosts | PurchaseLandedCostWin | RibbonNav | a | central ✓ | — | pending |  |
@@ -381,10 +381,10 @@ indexed / total windows) is reported there.
 | 179 | Manufacturing.ManufacturingFeasibility | MfgFeasibilityWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 180 | Manufacturing.SearchManufacturing | MfgListWin | RibbonNav | a | central ✓ | ✓ | pending |  |
 | 181 | Manufacturing.ManufacturingCostVariance | MfgVarianceWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 182 | Manufacturing.RawMaterialCostVariance | MfgVarianceWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 182 | Manufacturing.RawItemCostVariance | MfgVarianceWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 183 | Manufacturing.AdditionalCostVariance | MfgVarianceWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 184 | Manufacturing.ManufacturedMaterialCostVariance | MfgVarianceWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
-| 185 | Manufacturing.ManufacturedMaterialCosts | MfgCostsWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 184 | Manufacturing.ManufacturedItemCostVariance | MfgVarianceWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
+| 185 | Manufacturing.ManufacturedItemCosts | MfgCostsWin | RibbonNav | a | App handler ✓ | ✓ | pending |  |
 | 186 | Manufacturing.RepostManufacturing | RepostWin | RibbonNav | a | central ✓ | ✓ | pending |  |
 | 187 | HR.Employees | HrEmployeeWin | RibbonNav | a | central ✓ | ✓ | pending |  |
 | 188 | HR.Departments | HrDeptWin | RibbonNav | a | central ✓ | ✓ | pending |  |
@@ -407,7 +407,7 @@ indexed / total windows) is reported there.
 | 205 | Reports.CustomerAging | CustAgingWin | RptNav | a | App handler ✓ | ✓ | pending |  |
 | 206 | Reports.SupplierAging | SupAgingWin | RptNav | a | App handler ✓ | ✓ | pending |  |
 | 207 | Reports.StockBalances | StkBalWin | RptNav | a | App handler ✓ | ✓ | pending |  |
-| 208 | Reports.MaterialMoves | MatMoveWin | RptNav | a | App handler ✓ | ✓ | pending |  |
+| 208 | Reports.ItemMoves | MatMoveWin | RptNav | a | App handler ✓ | ✓ | pending |  |
 | 209 | Reports.StockAdjustment | StkAdjRptWin | RptNav | a | App handler ✓ | ✓ | pending |  |
 | 210 | Reports.ItemProfitability | ItemProfitWin | RptNav | a | App handler ✓ | ✓ | pending |  |
 | 211 | Customers.CustomerBalance | CustBalWin | RptNav | a | App handler ✓ | ✓ | pending |  |
@@ -440,14 +440,14 @@ indexed / total windows) is reported there.
 | 238 | RestoreCompany.Restore | BkpWin | MWin button special | a | App handler ✓ | — | pending |  |
 | 239 | OtherTools.UnitsOfMeasure | DefManagerWin | RibbonNav | a | central ✓ | ✓ | pending | generic definition editor (set: UnitsOfMeasure) — window is real and persists; per-set field completeness not yet audited |
 | 240 | OtherTools.PaymentMethods | DefManagerWin | RibbonNav | a | central ✓ | ✓ | pending | generic definition editor (set: PaymentMethods) — window is real and persists; per-set field completeness not yet audited |
-| 241 | OtherTools.MaterialSpecs | DefManagerWin | RibbonNav | a | central ✓ | ✓ | pending | generic definition editor (set: MaterialSpecs) — window is real and persists; per-set field completeness not yet audited |
+| 241 | OtherTools.ItemSpecs | DefManagerWin | RibbonNav | a | central ✓ | ✓ | pending | generic definition editor (set: ItemSpecs) — window is real and persists; per-set field completeness not yet audited |
 | 242 | OtherTools.DriverCard | DefManagerWin | RibbonNav | a | central ✓ | ✓ | pending | generic definition editor (set: Drivers) — window is real and persists; per-set field completeness not yet audited |
 | 243 | OtherTools.DeliveryPrices | DefManagerWin | RibbonNav | b | central ✓ | ✓ | pending | generic definition editor (set: DeliveryPrices) — window is real and persists; per-set field completeness not yet audited |
 | 244 | OtherTools.PickupRequests | DeliveryDeskWin | RibbonNav | a | central ✓ | ✓ | pending |  |
 | 245 | OtherTools.SearchDelivery | DeliveryDeskWin | RibbonNav | a | central ✓ | ✓ | pending |  |
 | 246 | OtherTools.CloseDriverCash | DeliveryDeskWin | RibbonNav | a | central ✓ | ✓ | pending |  |
 | 247 | View.ChartOfAccounts | CoaWin | RibbonNav | a | central ✓ | — | in grid/directory program |  |
-| 248 | View.MaterialTree | MatDirWin | RibbonNav | a | central ✓ | — | in grid/directory program |  |
+| 248 | View.ItemTree | MatDirWin | RibbonNav | a | central ✓ | — | in grid/directory program |  |
 | 249 | View.ManufacturingTree | MfgListWin | RibbonNav | a | central ✓ | ✓ | pending |  |
 | 250 | View.CostCenterTree | CcListWin | RibbonNav | a | central ✓ | ✓ | pending |  |
 | 251 | View.InfoWindow | — | command — about dialog | cmd | central ✓ | n/a | pending | shell command, works by design (not a window) |

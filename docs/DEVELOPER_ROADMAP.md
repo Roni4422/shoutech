@@ -77,7 +77,7 @@ The product benchmark is workflow correctness and operational completeness—not
 **Priority:** P1
 
 - Versioned multi-level BOMs, routings, work centres and capacity.
-- MRP, work orders, material issue/return, partial output, WIP, scrap/by-products and subcontracting.
+- MRP, work orders, item issue/return, partial output, WIP, scrap/by-products and subcontracting.
 - Actual versus standard costing, overhead/labour allocation and explainable variances.
 - Quality inspections, non-conformance, corrective action, maintenance and equipment history.
 - Fixed assets, depreciation, disposal, transfer and GL reconciliation.

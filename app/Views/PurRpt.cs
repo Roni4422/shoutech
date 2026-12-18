@@ -13,7 +13,7 @@ namespace ShouTech.App.Views.Reports;
 // Purchase report catalog (P1): the purchase mirror of SalRpt.cs.
 // Every window reads posted documents through RptQuery (PUR net of
 // PRT, base currency) and the totals reconcile across the set
-// (period net == by-supplier == by-warehouse == by-material total).
+// (period net == by-supplier == by-warehouse == by-item total).
 // Double-click drills to the supplier statement where a supplier is
 // on the row (the RptBase drill hook).
 
@@ -27,13 +27,13 @@ internal static class PurRptUtil
     // Purchase filters (P1): supplier / cost center / currency choice
     // combos over the company masters; empty = all.
     // Full catalog filter matrix (purchase mirror): supplier /
-    // warehouse / material / cost center / currency. No items-group
+    // warehouse / item / cost center / currency. No items-group
     // filter (owner 2026-12-18: not essential in most windows).
     public static RptFlt[] PurchaseFilters() => new RptFlt[]
     {
         new() { Key = "Supplier", LabelTextKey = "Reports.Filter.Supplier", Kind = RptFltKind.Supplier },
         new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
-        new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
+        new() { Key = "Item", LabelTextKey = "Reports.Filter.Item", Kind = RptFltKind.Item },
         new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
         new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
     };
@@ -46,7 +46,7 @@ internal static class PurRptUtil
         filters.GetString("CostCenter"),
         filters.GetString("Currency"),
         filters.GetString("Warehouse"),
-        filters.GetString("Material"),
+        filters.GetString("Item"),
         // No items-group filter in any purchase report window
         // (owner 2026-12-18); null = all groups.
         null);
@@ -107,17 +107,17 @@ public sealed class PurBySupWin : RptBase
         => PurRptUtil.DrillToSupplierStatement(this, row);
 }
 
-/// <summary>Net posted purchases grouped by material.</summary>
+/// <summary>Net posted purchases grouped by item.</summary>
 public sealed class PurByMatWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Purchases.ByMaterial",
-        TitleTextKey = "Reports.PurchasesByMaterial",
+        ReportKey = "Purchases.ByItem",
+        TitleTextKey = "Reports.PurchasesByItem",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 115 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 115 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
             new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 90 },
             new() { Key = "SupplierCount", HeaderTextKey = "Reports.Col.SupplierCount", Type = RptColType.WholeNumber, Width = 95 },
@@ -134,10 +134,10 @@ public sealed class PurByMatWin : RptBase
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var (from, to) = PurRptUtil.Dates(filters);
-        var raw = await RptQuery.PurchasesByMaterialAsync(from, to, PurRptUtil.PurFltFrom(filters), ct);
+        var raw = await RptQuery.PurchasesByItemAsync(from, to, PurRptUtil.PurFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
-        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName", "AvgPrice") };
+        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName", "AvgPrice") };
     }
 }
 
@@ -172,7 +172,7 @@ public sealed class PurPeriodWin : RptBase
             },
             new() { Key = "Supplier", LabelTextKey = "Reports.Filter.Supplier", Kind = RptFltKind.Supplier },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
-            new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
+            new() { Key = "Item", LabelTextKey = "Reports.Filter.Item", Kind = RptFltKind.Item },
                 new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
         }
@@ -282,7 +282,7 @@ public sealed class PurReturnsWin : RptBase
         => PurRptUtil.DrillToSupplierStatement(this, row);
 }
 
-/// <summary>Price and discount analysis by material (purchase mirror).</summary>
+/// <summary>Price and discount analysis by item (purchase mirror).</summary>
 public sealed class PurPricingWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
@@ -291,8 +291,8 @@ public sealed class PurPricingWin : RptBase
         TitleTextKey = "Reports.PurchasePricing",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 115 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 115 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
             new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 90 },
             new() { Key = "Qty", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
@@ -313,7 +313,7 @@ public sealed class PurPricingWin : RptBase
         var raw = await RptQuery.PurchasePricingAsync(from, to, PurRptUtil.PurFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
-        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName", "DiscountPct", "AvgPrice", "MinPrice", "MaxPrice") };
+        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName", "DiscountPct", "AvgPrice", "MinPrice", "MaxPrice") };
     }
 }
 

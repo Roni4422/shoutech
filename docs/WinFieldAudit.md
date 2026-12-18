@@ -26,7 +26,7 @@
 
 - **Windows audited: 59** (38 window families + 19 report windows + dialogs), **~700 fields / grid columns traced** to a DB column or a named settings store.
 - The 2026-10-16 audit's P0 list is fully resolved on this branch for the windows owned here: CstCard, BnkCard, CurCard, RepCard, MfgWin were fake-save message boxes — all five now persist through the new `CardStore` service against migration **050** tables, with RBAC, transactions and soft delete (§4). JrnWin, listed as P0 in October, was found **already fully wired** (JournalService) — the old audit was stale for it; its real gaps (draft re-edit, hardcoded strings, hardcoded currency) are recorded in §5.
-- New gaps found by this deeper audit and fixed here (§7): MatCard qty_on_hand **data loss on every save**, CoaWin chart import **fake save**, WhsWin Is Active broken in both directions, MatDirWin open/print fakes, PosCheckoutWin payment method **never persisted** (every POS sale posted as Cash), InvoiceWin lines persisted without material/warehouse ids, BarWin with **no save path at all**, PayRecWin allocation note and ProjWin task notes dropped, ClsWin parent not settable, StpWiz fabricated sample company.
+- New gaps found by this deeper audit and fixed here (§7): MatCard qty_on_hand **data loss on every save**, CoaWin chart import **fake save**, WhsWin Is Active broken in both directions, MatDirWin open/print fakes, PosCheckoutWin payment method **never persisted** (every POS sale posted as Cash), InvoiceWin lines persisted without item/warehouse ids, BarWin with **no save path at all**, PayRecWin allocation note and ProjWin task notes dropped, ClsWin parent not settable, StpWiz fabricated sample company.
 - Remaining gaps are listed in priority order in §9 — the largest is the StpWiz/ComWin dual-store illusion (companies.json round-trips ~30 fields; the DB `companies` table receives only 9–11), which needs its own migration + write-path pass (spec in §9.1).
 
 ## 3. Shell-context compliance (owner directive, 2026-11-17)
@@ -46,7 +46,7 @@ Marks: **FOLLOWS** / **HARDCODED** / **STALE-CAPTURED** / **PARTIAL**, with evid
 | InvoiceWin | FOLLOWS — `Tf(key, fallback)` pattern | FOLLOWS — InvRepo scoped per call | FOLLOWS | FOLLOWS — currency fallback was `"SAR"` (×3 sites), now `UsrPref.CurrencyCode` |
 | PosWin | FOLLOWS | FOLLOWS | FOLLOWS | FOLLOWS — already read `UsrPref.Load().CurrencyCode` |
 | PosCheckoutWin | FOLLOWS | FOLLOWS | FOLLOWS | FOLLOWS — currency was HARDCODED `"SAR"`, now `UsrPref.CurrencyCode` |
-| BarWin | FOLLOWS — `T(...)` keys; material name pick branches on `App.CurrentLanguageCode` (data choice, not UI language) | FOLLOWS — MatRepo scoped per call | FOLLOWS | FOLLOWS |
+| BarWin | FOLLOWS — `T(...)` keys; item name pick branches on `App.CurrentLanguageCode` (data choice, not UI language) | FOLLOWS — MatRepo scoped per call | FOLLOWS | FOLLOWS |
 | BcdGenWin | FOLLOWS | FOLLOWS | FOLLOWS | FOLLOWS |
 | BcdDesWin | PARTIAL — designer strings via Loc with fallbacks | FOLLOWS (no company data; design is a user-level file setting) | FOLLOWS | FOLLOWS |
 | CashDrawerOptionsWin | HARDCODED — mostly literal English strings (remaining, §9) | FOLLOWS (device settings file) | FOLLOWS | FOLLOWS |
@@ -141,18 +141,18 @@ Save = `CardStore.SaveRep` (header upsert + per-period target upserts via ON CON
 | Targets grid: Actual sales / Commission earned / Status | .actual_sales / .commission_earned / .status (round-trip through the grid rows) | VERIFIED ◆ |
 
 ### MfgWin.cs — `manufacturing_orders` + `manufacturing_order_lines` (was FAKE_SAVE; Post only flipped buttons)
-Save = `CardStore.SaveOrder` (header + lines replace, one transaction; refuses to edit Posted orders). Post = `CardStore.PostOrder` — one transaction: `material_stock_movements` MFG-OUT per raw-material line + MFG-IN for the finished good at computed unit cost, `material_stock_balances` updated with the StkPost weighted-average rule, status → Posted, then the UI locks read-only. Print = real A4 paginator (JrnWin pattern; was an unavailable stub). Permissions: `MFG.ORDER.CREATE/UPDATE`, `MFG.PRODUCTION.POST`.
+Save = `CardStore.SaveOrder` (header + lines replace, one transaction; refuses to edit Posted orders). Post = `CardStore.PostOrder` — one transaction: `item_stock_movements` MFG-OUT per raw-item line + MFG-IN for the finished good at computed unit cost, `item_stock_balances` updated with the StkPost weighted-average rule, status → Posted, then the UI locks read-only. Print = real A4 paginator (JrnWin pattern; was an unavailable stub). Permissions: `MFG.ORDER.CREATE/UPDATE`, `MFG.PRODUCTION.POST`.
 
 | Field (UI) | DB table.column | Status |
 |---|---|---|
 | Order no. / Order date | manufacturing_orders.order_no / .order_date | VERIFIED ◆ |
-| Finished material code → id + name | .finished_material_id / .finished_material_code / .finished_material_name (id resolved via materials.code) | VERIFIED ◆ |
+| Finished item code → id + name | .finished_item_id / .finished_item_code / .finished_item_name (id resolved via items.code) | VERIFIED ◆ |
 | Quantity / Unit | .quantity / .unit_code | VERIFIED ◆ |
 | Warehouse → id + code | .warehouse_id / .warehouse_code (resolved from warehouses code/name) | VERIFIED ◆ |
 | Overhead cost | .overhead_cost | VERIFIED ◆ |
 | Total cost / Unit cost | .total_cost / .unit_cost (computed at save: Σ lines + overheads, ÷ quantity) | VERIFIED ◆ |
 | Status | .status (Draft/Posted/Cancelled, CHECK) | VERIFIED ◆ |
-| Lines grid: Material code → id + name | manufacturing_order_lines.material_id / .material_code / .material_name | VERIFIED ◆ |
+| Lines grid: Item code → id + name | manufacturing_order_lines.item_id / .item_code / .item_name | VERIFIED ◆ |
 | Lines grid: Unit / Qty / Unit cost | .unit_code / .quantity / .unit_cost | VERIFIED ◆ |
 
 
@@ -191,71 +191,71 @@ Save path for all rows: `Save_Click` → `AccRepo.Save(_current, value, renumber
 
 ---
 
-## 2. MatCard.xaml.cs — `materials` (+ child tables)
+## 2. MatCard.xaml.cs — `items` (+ child tables)
 
-Window notes: Derives from `BaseWin` — **Yes**. Bottom action bar — **Yes** (footer `Border Grid.Row=1`: New/Save/Cancel/Edit/Delete/Excel Export/Import/Close + company/user status). Lang keys — **Yes**, extensively: `L(key,fallback)=Loc.Get(...)` in code, `loc:LocProps.Key` in XAML, `UiLoczr.ApplyToWindow`; exceptions: hardcoded Excel dialog titles and the `MaterialExcelExchange` stub messages.
+Window notes: Derives from `BaseWin` — **Yes**. Bottom action bar — **Yes** (footer `Border Grid.Row=1`: New/Save/Cancel/Edit/Delete/Excel Export/Import/Close + company/user status). Lang keys — **Yes**, extensively: `L(key,fallback)=Loc.Get(...)` in code, `loc:LocProps.Key` in XAML, `UiLoczr.ApplyToWindow`; exceptions: hardcoded Excel dialog titles and the `ItemExcelExchange` stub messages.
 
-Save path for all rows unless noted: `Save_Click` → `TryCommitGridEdits()` → `Collect()` (MatCard.xaml.cs) → `MatRepo.Save(record, _isNew)` in `Services/Inventory.cs` (INSERT/UPDATE `materials`; `SaveChildren()` for child tables). Load path: `LoadCurrent()` → `MatRepo.LoadById(id, true)` (fallback `MatRepo.LoadAll()`) in `Services/Inventory.cs` → `BindToUi()` (MatCard.xaml.cs). `Save_Click` commits both grids (`CommitEdit(Cell)` + `CommitEdit(Row)` for `DgUnits` and `DgAttributes`) before `Collect()` — no GRID_EDIT_LOST for the grids below.
+Save path for all rows unless noted: `Save_Click` → `TryCommitGridEdits()` → `Collect()` (MatCard.xaml.cs) → `MatRepo.Save(record, _isNew)` in `Services/Inventory.cs` (INSERT/UPDATE `items`; `SaveChildren()` for child tables). Load path: `LoadCurrent()` → `MatRepo.LoadById(id, true)` (fallback `MatRepo.LoadAll()`) in `Services/Inventory.cs` → `BindToUi()` (MatCard.xaml.cs). `Save_Click` commits both grids (`CommitEdit(Cell)` + `CommitEdit(Row)` for `DgUnits` and `DgAttributes`) before `Collect()` — no GRID_EDIT_LOST for the grids below.
 
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
-| MatCard | Code | `TxtCode.Text` → `MatRec.Code` | `materials.code` | `Collect()` → `MatRepo.Save`, Inventory.cs (UPDATE does not change `code`; insert only) | `BindToUi()` ← `LoadById`, Inventory.cs | VERIFIED |
-| MatCard | Item # (display) | `TxtItemNo` (read-only) ← `MatRec.Id` | `materials.material_id` (PK) | n/a — identity from `_currentId` in `Collect()` | `BindToUi()` | VERIFIED |
-| MatCard | Name | `TxtName.Text` → `MatRec.Name` | `materials.name_ar` | as above | as above | VERIFIED |
-| MatCard | Latin Name | `TxtNameEn.Text` → `MatRec.NameEn` | `materials.name_en` | as above | as above | VERIFIED |
-| MatCard | Group | `CmbGroup` → `GetComboKey()` → `MatRec.GroupCode` | `materials.group_code` | as above; combo populated by `InitGroups()` ← `MatRepo.LoadGroups()` | `BindToUi()` → `SetCombo(CmbGroup, m.GroupCode)` | VERIFIED |
-| MatCard | Type | `CmbItemType` → `MatRec.ItemType` | `materials.item_type` | as above | as above | VERIFIED |
-| MatCard | Status / Inactive | `CmbStatus` ⇄ `ChkInactive` (synced in `Status_SelectionChanged`/`Inactive_Changed`) → `MatRec.Status` | `materials.status` | as above | as above | VERIFIED |
-| MatCard | Class | `CmbClass` (`MatClassOption.Key` = class Id) → `MatRec.Class` | `materials.class_code` (stores `material_classes.class_id`) | as above; combo from `InitClasses()` ← `MatRepo.LoadMaterialClasses()`, Inventory.cs | `BindToUi()` → `SetClass(m.Class)` (matches Id/Code/Name/NameEn) | VERIFIED |
-| MatCard | Brand | `TxtBrand.Text` → `MatRec.Brand` | `materials.brand` | as above | as above | VERIFIED |
-| MatCard | Model | `TxtModel.Text` → `MatRec.Model` | `materials.model` | as above | as above | VERIFIED |
-| MatCard | Color | `CmbColor` → `MatRec.Color` | `materials.color` | as above | as above | VERIFIED |
-| MatCard | Size / Spec | `TxtSizeSpec.Text` → `MatRec.SizeSpec` | `materials.size_spec` | as above | as above | VERIFIED |
-| MatCard | Manufacturer | `TxtManufacturer.Text` → `MatRec.Manufacturer` | `materials.manufacturer` | as above | as above | VERIFIED |
-| MatCard | Origin | `TxtOriginCountry.Text` → `MatRec.OriginCountry` | `materials.origin_country` | as above | as above | VERIFIED |
-| MatCard | Source | `TxtSource.Text` → `MatRec.Source` | `materials.source` | as above | as above | VERIFIED |
-| MatCard | Alternate Code | `TxtAltCode.Text` → `MatRec.AltCode` | `materials.alt_code` | as above | as above | VERIFIED |
-| MatCard | GTIN | `TxtGtin.Text` → `MatRec.Gtin` | `materials.gtin` | as above | as above | VERIFIED |
-| MatCard | Supplier Code | `TxtSupplierCode.Text` → `MatRec.SupplierCode` | `materials.supplier_code` | as above | as above | VERIFIED |
-| MatCard | ABC Class | `CmbAbcClass` → `MatRec.AbcClass` | `materials.abc_class` | as above | as above | VERIFIED |
-| MatCard | Notes | `TxtNotes.Text` → `MatRec.Notes` | `materials.notes` | as above | as above | VERIFIED |
-| MatCard | Stocked / Purchased / Sold / Produced / Service | `ChkIsStocked/IsPurchased/IsSold/IsProduced/IsService` → `MatRec.IsStocked/IsPurchased/IsSold/IsProduced/IsService` | `materials.is_stocked / is_purchased / is_sold / is_produced / is_service` | as above | as above | VERIFIED |
-| MatCard | Min Qty / Max Qty | `TxtMinQty/TxtMaxQty.Text` → `MatRec.MinQty/MaxQty` | `materials.min_qty / max_qty` | as above | as above | VERIFIED |
-| MatCard | Price Currency | `CmbPriceCurrency` → `MatRec.PriceCurrency` | `materials.price_currency` | as above | as above | VERIFIED |
-| MatCard | Cost | `TxtCost.Text` → `MatRec.Cost` | `materials.cost` | as above — **but overwritten** in `Collect()` by Unit-1 `PricePurchase` when that cell is non-null | as above | VERIFIED (with override note) |
-| MatCard | Cost Method | `CmbCostMethod` → `MatRec.CostMethod` | `materials.cost_method` | as above | as above | VERIFIED |
-| MatCard | Tax % | `TxtTaxRate.Text` → `MatRec.TaxRate` | `materials.tax_rate` | as above | as above | VERIFIED |
-| MatCard | Taxable / Price Includes Tax | `ChkIsTaxable/ChkPriceIncludesTax` → `MatRec.IsTaxable/PriceIncludesTax` | `materials.is_taxable / price_includes_tax` | as above | as above | VERIFIED |
-| MatCard | Has Serial / Has Expiry / Has Batch | `ChkHasSerial/HasExpiry/HasBatch` → `MatRec.HasSerial/HasExpiry/HasBatch` | `materials.has_serial / has_expiry / has_batch` | as above | as above | VERIFIED |
-| MatCard | Shelf Life Days | `TxtShelfLifeDays.Text` → `MatRec.ShelfLifeDays` | `materials.shelf_life_days` | as above | as above | VERIFIED |
-| MatCard | Units grid: # (LineNo) | `MatUnitRow.LineNo` (read-only col, renumbered) | `materials.units_json` only (element of serialized list) | `Collect()` → `JsonSerializer.Serialize(active)` → `MatRec.UnitsJson` → `MatRepo.Save` | `BindToUi()` deserializes `UnitsJson` | VERIFIED |
-| MatCard | Units grid: Unit | `MatUnitRow.UnitName` (`LostFocus`) | rows 1–5: `materials.unit1…unit5` **and** `units_json`; rows 6+: `units_json` only | `Collect()` maps first 5 to `Unit1…Unit5`, all to `UnitsJson` | `BindToUi()`: `UnitsJson` first; legacy fallback rebuilds from `unit1…unit5` only | VERIFIED |
-| MatCard | Units grid: Factor | `MatUnitRow.Factor` | rows 1–5: `materials.unit1_factor…unit5_factor` + `units_json`; rows 6+: `units_json` only | as above | as above | VERIFIED |
-| MatCard | Units grid: Barcode | `MatUnitRow.Barcode` | rows 1–5: `materials.unit1_barcode…unit5_barcode` + `units_json`; rows 6+: `units_json` only | as above | as above | VERIFIED |
-| MatCard | Units grid: Sale | `MatUnitRow.PriceSale` | row 1: `materials.price_list` + `units_json`; rows 2+: `units_json` only (no per-unit column) | `Collect()`: `m.PriceList = Z(u1?.PriceSale)` | `BindToUi()`: from `UnitsJson`; legacy fallback maps `price_list` onto unit 1 only | VERIFIED |
-| MatCard | Units grid: Purchase | `MatUnitRow.PricePurchase` | **No dedicated column** (`NO_COLUMN` for a `price_purchase` column); row 1 → `materials.cost`, all rows → `units_json` | `Collect()`: `if (u1?.PricePurchase is not null) m.Cost = u1.PricePurchase.Value` | From `UnitsJson` only; legacy fallback does **not** restore it (cost shown separately in `TxtCost`) | VERIFIED (via `units_json`; no dedicated column) |
-| MatCard | Units grid: Wholesale | `MatUnitRow.PriceWholesale` | row 1: `materials.price_wholesale` + `units_json`; rows 2+: `units_json` only | `Collect()`: `m.PriceWholesale = Z(u1?.PriceWholesale)` | as Sale row | VERIFIED |
-| MatCard | Units grid: Retail | `MatUnitRow.PriceRetail` | row 1: `materials.price_retail` + `units_json`; rows 2+: `units_json` only | as above | as above | VERIFIED |
-| MatCard | Units grid: Special | `MatUnitRow.PriceSpecial` | row 1: `materials.price_special` + `units_json`; rows 2+: `units_json` only | as above | as above | VERIFIED |
-| MatCard | Units grid: Export | `MatUnitRow.PriceExport` | row 1: `materials.price_export` + `units_json`; rows 2+: `units_json` only | as above | as above | VERIFIED |
-| MatCard | Units grid: Distributor | `MatUnitRow.PriceDistributor` | row 1: `materials.price_distributor` + `units_json`; rows 2+: `units_json` only | as above | as above | VERIFIED |
-| MatCard | Qty On Hand | `TxtQtyOnHand.Text` (forced read-only in `SetEditMode`) | `materials.qty_on_hand` | **Not assigned in `Collect()`; `CloneSparse(_loaded)` does not copy `QtyOnHand`, so `MatRepo.Save` binds `$qty_on_hand = 0` on every save** (MatCard.xaml.cs `Collect`/`CloneSparse`; Inventory.cs `Bind`) | `BindToUi()`: `TxtQtyOnHand.Text = m.QtyOnHand` ← `LoadById` | **FIXED** on this branch: `CloneSparse` now carries `QtyOnHand`, so an edit-save preserves the stock-maintained value instead of zeroing it |
-| MatCard | Reorder Qty / Safety Stock | `TxtReorderQty/TxtSafetyStock.Text` → `MatRec.ReorderQty/SafetyStock` | `materials.reorder_qty / safety_stock` | `Collect()` → `MatRepo.Save` | `BindToUi()` ← `LoadById` | VERIFIED |
-| MatCard | Default Warehouse | `CmbDefaultWarehouse` → `MatRec.DefaultWarehouse` (warehouse **code** as string) | `materials.default_warehouse` | as above; combo from `InitWarehouses()` ← `MatRepo.LoadWarehouses()` | as above | VERIFIED |
-| MatCard | Shelf / Bin | `TxtShelfBin.Text` → `MatRec.ShelfBin` | `materials.shelf_bin` | as above | as above | VERIFIED |
-| MatCard | Lead Time Days | `TxtLeadTimeDays.Text` → `MatRec.LeadTimeDays` | `materials.lead_time_days` | as above | as above | VERIFIED |
-| MatCard | Weight Net / Gross | `TxtWeightNet/TxtWeightGross.Text` → `MatRec.WeightNet/WeightGross` | `materials.weight_net / weight_gross` | as above | as above | VERIFIED |
-| MatCard | Allow Negative / Track Location / Quality Check | `ChkAllowNegative/ChkTrackLocation/ChkQualityCheck` → `MatRec.AllowNegative/TrackLocation/QualityCheckRequired` | `materials.allow_negative / track_location / quality_check_required` | as above | as above | VERIFIED |
-| MatCard | Acc. Inventory / Sales / Sales Return / COGS / Purchase / Purchase Return / Expense / WIP | `TxtAccInventory/TxtAccSales/TxtAccSalesReturn/TxtAccCogs/TxtAccPurchase/TxtAccPurchaseReturn/TxtAccExpense/TxtAccWip` → `MatRec.Acc*` | `materials.acc_inventory / acc_sales / acc_sales_return / acc_cogs / acc_purchase / acc_purchase_return / acc_expense / acc_wip` | as above | as above | VERIFIED |
-| MatCard | Allow Sale / Allow Purchase / Allow Return / Sales Blocked | `ChkAllowSale/ChkAllowPurchase/ChkAllowReturn/ChkSalesBlocked` → `MatRec.AllowSale/AllowPurchase/AllowReturn/SalesBlocked` | `materials.allow_sale / allow_purchase / allow_return / sales_blocked` | as above | as above | VERIFIED |
-| MatCard | Image Path | `TxtImagePath.Text` (via `BrowseImage_Click`) → `MatRec.ImagePath` | `materials.image_path` | as above | `BindToUi()` → `LoadImage(m.ImagePath)` preview | VERIFIED |
-| MatCard | Attributes grid: Group | `MatAttrRow.Group` (`PropertyChanged`) | `material_attributes.attr_group` | `Collect()`: `m.Attributes = _attrs.Where(Key≠"")` → `MatRepo.Save` → `SaveChildren()` INSERT, Inventory.cs (UPDATE path deletes existing rows first) | `LoadById(includeChildren:true)` → `LoadChildren()` SELECT from `material_attributes` → `BindToUi()` fills `_attrs` | VERIFIED |
-| MatCard | Attributes grid: Key | `MatAttrRow.Key` | `material_attributes.attr_key` | as above (rows with empty Key are dropped in `Collect()`) | as above | VERIFIED |
-| MatCard | Attributes grid: Value | `MatAttrRow.Value` | `material_attributes.attr_value` | as above | as above | VERIFIED |
-| MatCard | Attributes grid: (no UI column) SortOrder | `MatAttrRow.SortOrder` — no grid column binds it | `material_attributes.sort_order` | `SaveChildren()` writes it, but new grid rows always carry `0`; loaded rows keep theirs via the bound object | `LoadChildren()` reads it | **GAP — PARTIAL** (persisted column exists and round-trips for loaded rows, but is not editable in the UI) |
+| MatCard | Code | `TxtCode.Text` → `MatRec.Code` | `items.code` | `Collect()` → `MatRepo.Save`, Inventory.cs (UPDATE does not change `code`; insert only) | `BindToUi()` ← `LoadById`, Inventory.cs | VERIFIED |
+| MatCard | Item # (display) | `TxtItemNo` (read-only) ← `MatRec.Id` | `items.item_id` (PK) | n/a — identity from `_currentId` in `Collect()` | `BindToUi()` | VERIFIED |
+| MatCard | Name | `TxtName.Text` → `MatRec.Name` | `items.name_ar` | as above | as above | VERIFIED |
+| MatCard | Latin Name | `TxtNameEn.Text` → `MatRec.NameEn` | `items.name_en` | as above | as above | VERIFIED |
+| MatCard | Group | `CmbGroup` → `GetComboKey()` → `MatRec.GroupCode` | `items.group_code` | as above; combo populated by `InitGroups()` ← `MatRepo.LoadGroups()` | `BindToUi()` → `SetCombo(CmbGroup, m.GroupCode)` | VERIFIED |
+| MatCard | Type | `CmbItemType` → `MatRec.ItemType` | `items.item_type` | as above | as above | VERIFIED |
+| MatCard | Status / Inactive | `CmbStatus` ⇄ `ChkInactive` (synced in `Status_SelectionChanged`/`Inactive_Changed`) → `MatRec.Status` | `items.status` | as above | as above | VERIFIED |
+| MatCard | Class | `CmbClass` (`MatClassOption.Key` = class Id) → `MatRec.Class` | `items.class_code` (stores `item_classes.class_id`) | as above; combo from `InitClasses()` ← `MatRepo.LoadItemClasses()`, Inventory.cs | `BindToUi()` → `SetClass(m.Class)` (matches Id/Code/Name/NameEn) | VERIFIED |
+| MatCard | Brand | `TxtBrand.Text` → `MatRec.Brand` | `items.brand` | as above | as above | VERIFIED |
+| MatCard | Model | `TxtModel.Text` → `MatRec.Model` | `items.model` | as above | as above | VERIFIED |
+| MatCard | Color | `CmbColor` → `MatRec.Color` | `items.color` | as above | as above | VERIFIED |
+| MatCard | Size / Spec | `TxtSizeSpec.Text` → `MatRec.SizeSpec` | `items.size_spec` | as above | as above | VERIFIED |
+| MatCard | Manufacturer | `TxtManufacturer.Text` → `MatRec.Manufacturer` | `items.manufacturer` | as above | as above | VERIFIED |
+| MatCard | Origin | `TxtOriginCountry.Text` → `MatRec.OriginCountry` | `items.origin_country` | as above | as above | VERIFIED |
+| MatCard | Source | `TxtSource.Text` → `MatRec.Source` | `items.source` | as above | as above | VERIFIED |
+| MatCard | Alternate Code | `TxtAltCode.Text` → `MatRec.AltCode` | `items.alt_code` | as above | as above | VERIFIED |
+| MatCard | GTIN | `TxtGtin.Text` → `MatRec.Gtin` | `items.gtin` | as above | as above | VERIFIED |
+| MatCard | Supplier Code | `TxtSupplierCode.Text` → `MatRec.SupplierCode` | `items.supplier_code` | as above | as above | VERIFIED |
+| MatCard | ABC Class | `CmbAbcClass` → `MatRec.AbcClass` | `items.abc_class` | as above | as above | VERIFIED |
+| MatCard | Notes | `TxtNotes.Text` → `MatRec.Notes` | `items.notes` | as above | as above | VERIFIED |
+| MatCard | Stocked / Purchased / Sold / Produced / Service | `ChkIsStocked/IsPurchased/IsSold/IsProduced/IsService` → `MatRec.IsStocked/IsPurchased/IsSold/IsProduced/IsService` | `items.is_stocked / is_purchased / is_sold / is_produced / is_service` | as above | as above | VERIFIED |
+| MatCard | Min Qty / Max Qty | `TxtMinQty/TxtMaxQty.Text` → `MatRec.MinQty/MaxQty` | `items.min_qty / max_qty` | as above | as above | VERIFIED |
+| MatCard | Price Currency | `CmbPriceCurrency` → `MatRec.PriceCurrency` | `items.price_currency` | as above | as above | VERIFIED |
+| MatCard | Cost | `TxtCost.Text` → `MatRec.Cost` | `items.cost` | as above — **but overwritten** in `Collect()` by Unit-1 `PricePurchase` when that cell is non-null | as above | VERIFIED (with override note) |
+| MatCard | Cost Method | `CmbCostMethod` → `MatRec.CostMethod` | `items.cost_method` | as above | as above | VERIFIED |
+| MatCard | Tax % | `TxtTaxRate.Text` → `MatRec.TaxRate` | `items.tax_rate` | as above | as above | VERIFIED |
+| MatCard | Taxable / Price Includes Tax | `ChkIsTaxable/ChkPriceIncludesTax` → `MatRec.IsTaxable/PriceIncludesTax` | `items.is_taxable / price_includes_tax` | as above | as above | VERIFIED |
+| MatCard | Has Serial / Has Expiry / Has Batch | `ChkHasSerial/HasExpiry/HasBatch` → `MatRec.HasSerial/HasExpiry/HasBatch` | `items.has_serial / has_expiry / has_batch` | as above | as above | VERIFIED |
+| MatCard | Shelf Life Days | `TxtShelfLifeDays.Text` → `MatRec.ShelfLifeDays` | `items.shelf_life_days` | as above | as above | VERIFIED |
+| MatCard | Units grid: # (LineNo) | `MatUnitRow.LineNo` (read-only col, renumbered) | `items.units_json` only (element of serialized list) | `Collect()` → `JsonSerializer.Serialize(active)` → `MatRec.UnitsJson` → `MatRepo.Save` | `BindToUi()` deserializes `UnitsJson` | VERIFIED |
+| MatCard | Units grid: Unit | `MatUnitRow.UnitName` (`LostFocus`) | rows 1–5: `items.unit1…unit5` **and** `units_json`; rows 6+: `units_json` only | `Collect()` maps first 5 to `Unit1…Unit5`, all to `UnitsJson` | `BindToUi()`: `UnitsJson` first; legacy fallback rebuilds from `unit1…unit5` only | VERIFIED |
+| MatCard | Units grid: Factor | `MatUnitRow.Factor` | rows 1–5: `items.unit1_factor…unit5_factor` + `units_json`; rows 6+: `units_json` only | as above | as above | VERIFIED |
+| MatCard | Units grid: Barcode | `MatUnitRow.Barcode` | rows 1–5: `items.unit1_barcode…unit5_barcode` + `units_json`; rows 6+: `units_json` only | as above | as above | VERIFIED |
+| MatCard | Units grid: Sale | `MatUnitRow.PriceSale` | row 1: `items.price_list` + `units_json`; rows 2+: `units_json` only (no per-unit column) | `Collect()`: `m.PriceList = Z(u1?.PriceSale)` | `BindToUi()`: from `UnitsJson`; legacy fallback maps `price_list` onto unit 1 only | VERIFIED |
+| MatCard | Units grid: Purchase | `MatUnitRow.PricePurchase` | **No dedicated column** (`NO_COLUMN` for a `price_purchase` column); row 1 → `items.cost`, all rows → `units_json` | `Collect()`: `if (u1?.PricePurchase is not null) m.Cost = u1.PricePurchase.Value` | From `UnitsJson` only; legacy fallback does **not** restore it (cost shown separately in `TxtCost`) | VERIFIED (via `units_json`; no dedicated column) |
+| MatCard | Units grid: Wholesale | `MatUnitRow.PriceWholesale` | row 1: `items.price_wholesale` + `units_json`; rows 2+: `units_json` only | `Collect()`: `m.PriceWholesale = Z(u1?.PriceWholesale)` | as Sale row | VERIFIED |
+| MatCard | Units grid: Retail | `MatUnitRow.PriceRetail` | row 1: `items.price_retail` + `units_json`; rows 2+: `units_json` only | as above | as above | VERIFIED |
+| MatCard | Units grid: Special | `MatUnitRow.PriceSpecial` | row 1: `items.price_special` + `units_json`; rows 2+: `units_json` only | as above | as above | VERIFIED |
+| MatCard | Units grid: Export | `MatUnitRow.PriceExport` | row 1: `items.price_export` + `units_json`; rows 2+: `units_json` only | as above | as above | VERIFIED |
+| MatCard | Units grid: Distributor | `MatUnitRow.PriceDistributor` | row 1: `items.price_distributor` + `units_json`; rows 2+: `units_json` only | as above | as above | VERIFIED |
+| MatCard | Qty On Hand | `TxtQtyOnHand.Text` (forced read-only in `SetEditMode`) | `items.qty_on_hand` | **Not assigned in `Collect()`; `CloneSparse(_loaded)` does not copy `QtyOnHand`, so `MatRepo.Save` binds `$qty_on_hand = 0` on every save** (MatCard.xaml.cs `Collect`/`CloneSparse`; Inventory.cs `Bind`) | `BindToUi()`: `TxtQtyOnHand.Text = m.QtyOnHand` ← `LoadById` | **FIXED** on this branch: `CloneSparse` now carries `QtyOnHand`, so an edit-save preserves the stock-maintained value instead of zeroing it |
+| MatCard | Reorder Qty / Safety Stock | `TxtReorderQty/TxtSafetyStock.Text` → `MatRec.ReorderQty/SafetyStock` | `items.reorder_qty / safety_stock` | `Collect()` → `MatRepo.Save` | `BindToUi()` ← `LoadById` | VERIFIED |
+| MatCard | Default Warehouse | `CmbDefaultWarehouse` → `MatRec.DefaultWarehouse` (warehouse **code** as string) | `items.default_warehouse` | as above; combo from `InitWarehouses()` ← `MatRepo.LoadWarehouses()` | as above | VERIFIED |
+| MatCard | Shelf / Bin | `TxtShelfBin.Text` → `MatRec.ShelfBin` | `items.shelf_bin` | as above | as above | VERIFIED |
+| MatCard | Lead Time Days | `TxtLeadTimeDays.Text` → `MatRec.LeadTimeDays` | `items.lead_time_days` | as above | as above | VERIFIED |
+| MatCard | Weight Net / Gross | `TxtWeightNet/TxtWeightGross.Text` → `MatRec.WeightNet/WeightGross` | `items.weight_net / weight_gross` | as above | as above | VERIFIED |
+| MatCard | Allow Negative / Track Location / Quality Check | `ChkAllowNegative/ChkTrackLocation/ChkQualityCheck` → `MatRec.AllowNegative/TrackLocation/QualityCheckRequired` | `items.allow_negative / track_location / quality_check_required` | as above | as above | VERIFIED |
+| MatCard | Acc. Inventory / Sales / Sales Return / COGS / Purchase / Purchase Return / Expense / WIP | `TxtAccInventory/TxtAccSales/TxtAccSalesReturn/TxtAccCogs/TxtAccPurchase/TxtAccPurchaseReturn/TxtAccExpense/TxtAccWip` → `MatRec.Acc*` | `items.acc_inventory / acc_sales / acc_sales_return / acc_cogs / acc_purchase / acc_purchase_return / acc_expense / acc_wip` | as above | as above | VERIFIED |
+| MatCard | Allow Sale / Allow Purchase / Allow Return / Sales Blocked | `ChkAllowSale/ChkAllowPurchase/ChkAllowReturn/ChkSalesBlocked` → `MatRec.AllowSale/AllowPurchase/AllowReturn/SalesBlocked` | `items.allow_sale / allow_purchase / allow_return / sales_blocked` | as above | as above | VERIFIED |
+| MatCard | Image Path | `TxtImagePath.Text` (via `BrowseImage_Click`) → `MatRec.ImagePath` | `items.image_path` | as above | `BindToUi()` → `LoadImage(m.ImagePath)` preview | VERIFIED |
+| MatCard | Attributes grid: Group | `MatAttrRow.Group` (`PropertyChanged`) | `item_attributes.attr_group` | `Collect()`: `m.Attributes = _attrs.Where(Key≠"")` → `MatRepo.Save` → `SaveChildren()` INSERT, Inventory.cs (UPDATE path deletes existing rows first) | `LoadById(includeChildren:true)` → `LoadChildren()` SELECT from `item_attributes` → `BindToUi()` fills `_attrs` | VERIFIED |
+| MatCard | Attributes grid: Key | `MatAttrRow.Key` | `item_attributes.attr_key` | as above (rows with empty Key are dropped in `Collect()`) | as above | VERIFIED |
+| MatCard | Attributes grid: Value | `MatAttrRow.Value` | `item_attributes.attr_value` | as above | as above | VERIFIED |
+| MatCard | Attributes grid: (no UI column) SortOrder | `MatAttrRow.SortOrder` — no grid column binds it | `item_attributes.sort_order` | `SaveChildren()` writes it, but new grid rows always carry `0`; loaded rows keep theirs via the bound object | `LoadChildren()` reads it | **GAP — PARTIAL** (persisted column exists and round-trips for loaded rows, but is not editable in the UI) |
 | MatCard | Quick-search box | `TxtGoto.Text` | — (navigation only) | n/a | n/a — `NavigateToQuery()` searches in-memory `_cache` | VERIFIED (not a persisted field, by design) |
 
-**Gap summary — MatCard:** 1 real data-loss gap: **QtyOnHand** (above). 1 minor gap: attribute `SortOrder` not UI-editable. Non-field gaps: `MaterialExcelExchange.Export/Import` (bottom of MatCard.xaml.cs) is a **stub — FAKE**: both only show "Excel export/import is temporarily unavailable" (Import always returns `null`), so the footer's Excel buttons do nothing. Preservation note: fields with no UI (e.g. `StandardCost`, `HasLot`, `PriceOnline`) survive edit-saves only because `Collect()` starts from `CloneSparse(_loaded)`; `QtyOnHand` is the notable field `CloneSparse` omits. Legacy-load caveat: if `units_json` is empty/corrupt, `BindToUi` rebuilds units from `unit1…unit5` + unit-1 price columns only, so legacy per-unit prices for units 2–5 would not reappear (current saves always write `units_json`).
+**Gap summary — MatCard:** 1 real data-loss gap: **QtyOnHand** (above). 1 minor gap: attribute `SortOrder` not UI-editable. Non-field gaps: `ItemExcelExchange.Export/Import` (bottom of MatCard.xaml.cs) is a **stub — FAKE**: both only show "Excel export/import is temporarily unavailable" (Import always returns `null`), so the footer's Excel buttons do nothing. Preservation note: fields with no UI (e.g. `StandardCost`, `HasLot`, `PriceOnline`) survive edit-saves only because `Collect()` starts from `CloneSparse(_loaded)`; `QtyOnHand` is the notable field `CloneSparse` omits. Legacy-load caveat: if `units_json` is empty/corrupt, `BindToUi` rebuilds units from `unit1…unit5` + unit-1 price columns only, so legacy per-unit prices for units 2–5 would not reappear (current saves always write `units_json`).
 
 ---
 
@@ -263,41 +263,41 @@ Save path for all rows unless noted: `Save_Click` → `TryCommitGridEdits()` →
 
 Window notes: Derives from `BaseWin` — **Yes**. Bottom action bar — **Yes** (XAML comment "Action bar (bottom, layout rule)", `Grid.Row=3`: New/Delete/Refresh/Print; mode + search are at top). Lang keys — **Yes**: `Loc.Get(...)` for every caption in `ApplyDirection()` + `loc:LocProps.Key` in XAML.
 
-This window has no editable form fields; its only DB write is delete. Save path (delete only): `Remove_Click` → `MatRepo.SoftDelete(item.Id)` in `Services/Inventory.cs` (`UPDATE materials SET is_deleted=…`). Load path: `Reload()` → `MatRepo.LoadAll()` (Material mode) or reflection `MatGroupRepo.LoadAll()` (Group mode), MatDirWin.xaml.cs.
+This window has no editable form fields; its only DB write is delete. Save path (delete only): `Remove_Click` → `MatRepo.SoftDelete(item.Id)` in `Services/Inventory.cs` (`UPDATE items SET is_deleted=…`). Load path: `Reload()` → `MatRepo.LoadAll()` (Item mode) or reflection `MatGroupRepo.LoadAll()` (Group mode), MatDirWin.xaml.cs.
 
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
-| MatDirWin | List: Code (Material mode) | `MatDirListItem.Code` ← `MatRec.Code` (`{Binding Code}`) | `materials.code` | n/a in this window (read-only list; edited in MatCard) | `Reload()` ← `MatRepo.LoadAll()`, Inventory.cs | VERIFIED (load-only by design) |
-| MatDirWin | List: Name (Material mode) | `MatDirListItem.DisplayName` ← `MatRec.Name` | `materials.name` | n/a in this window | as above | VERIFIED (load-only) |
-| MatDirWin | List: Status (Material mode) | `MatDirListItem.StatusLabel` ← `MatRec.Status` | `materials.status` | n/a in this window | as above | VERIFIED (load-only) |
-| MatDirWin | List: Code (Group mode) | `MatDirListItem.Code` ← reflection `Code` property | `material_groups.group_code` | n/a in this window (groups deleted only via Groups window — `Remove_Click` shows hint + opens it) | `LoadGroups()` → reflection `MatGroupRepo.LoadAll()`, MatDirWin.xaml.cs | VERIFIED (load-only) |
-| MatDirWin | List: Name (Group mode) | `MatDirListItem.DisplayName` ← reflection `Name/NameEn` | `material_groups.group_name / group_name_en` | n/a in this window | as above | VERIFIED (load-only) |
-| MatDirWin | List: Status (Group mode) | `MatDirListItem.StatusLabel` ← reflection `Status` | `material_groups.status` | n/a in this window | as above | VERIFIED (load-only) |
+| MatDirWin | List: Code (Item mode) | `MatDirListItem.Code` ← `MatRec.Code` (`{Binding Code}`) | `items.code` | n/a in this window (read-only list; edited in MatCard) | `Reload()` ← `MatRepo.LoadAll()`, Inventory.cs | VERIFIED (load-only by design) |
+| MatDirWin | List: Name (Item mode) | `MatDirListItem.DisplayName` ← `MatRec.Name` | `items.name` | n/a in this window | as above | VERIFIED (load-only) |
+| MatDirWin | List: Status (Item mode) | `MatDirListItem.StatusLabel` ← `MatRec.Status` | `items.status` | n/a in this window | as above | VERIFIED (load-only) |
+| MatDirWin | List: Code (Group mode) | `MatDirListItem.Code` ← reflection `Code` property | `item_groups.group_code` | n/a in this window (groups deleted only via Groups window — `Remove_Click` shows hint + opens it) | `LoadGroups()` → reflection `MatGroupRepo.LoadAll()`, MatDirWin.xaml.cs | VERIFIED (load-only) |
+| MatDirWin | List: Name (Group mode) | `MatDirListItem.DisplayName` ← reflection `Name/NameEn` | `item_groups.group_name / group_name_en` | n/a in this window | as above | VERIFIED (load-only) |
+| MatDirWin | List: Status (Group mode) | `MatDirListItem.StatusLabel` ← reflection `Status` | `item_groups.status` | n/a in this window | as above | VERIFIED (load-only) |
 | MatDirWin | Search box | `TxtSearch.Text` → `ApplyFilter()` on in-memory `_all` | — (filter only) | n/a | n/a | VERIFIED (not a persisted field, by design) |
-| MatDirWin | Mode toggle Material/Group | `RbItem/RbClass.IsChecked` → `_modeItem` | — (view state only) | n/a | n/a | VERIFIED (not a persisted field, by design) |
-| MatDirWin | **Open Card / double-click on a selected row** | `LvItems.SelectedItem` (`MatDirListItem.Id/Code`) | intended: selected `materials.material_id` / `material_groups.group_id` | — | `OpenSelected()` creates `new MatCard()` / `OpenGroupsWindow()` with **no record argument**; `MatCard()` parameterless ctor loads `_cache[0]` (first material), MatGroupWin loads its first group | **FIXED** on this branch: `MatCard.OpenMaterial(id)` / `MatGroupWin.SelectGroup(id)` now honor the selection |
+| MatDirWin | Mode toggle Item/Group | `RbItem/RbClass.IsChecked` → `_modeItem` | — (view state only) | n/a | n/a | VERIFIED (not a persisted field, by design) |
+| MatDirWin | **Open Card / double-click on a selected row** | `LvItems.SelectedItem` (`MatDirListItem.Id/Code`) | intended: selected `items.item_id` / `item_groups.group_id` | — | `OpenSelected()` creates `new MatCard()` / `OpenGroupsWindow()` with **no record argument**; `MatCard()` parameterless ctor loads `_cache[0]` (first item), MatGroupWin loads its first group | **FIXED** on this branch: `MatCard.OpenItem(id)` / `MatGroupWin.SelectGroup(id)` now honor the selection |
 | MatDirWin | Print button | `BtnPrint` → `Print_Click` | — | `Print_Click`, MatDirWin.xaml.cs — only `MessageBox.Show("Print list: " + _view.Count)` | — | **FIXED** on this branch: real FlowDocument list print (same pattern as CoaWin) |
 
-**Gap summary — MatDirWin:** List columns themselves load correctly for both modes and Delete works for materials (`MatRepo.SoftDelete`). Two gaps: (1) **Open-selected is broken** — selection is discarded, opened card always shows the first record; (2) **Print is fake**. Group-mode delete is intentionally delegated to the Groups window (hint message, not a silent fake).
+**Gap summary — MatDirWin:** List columns themselves load correctly for both modes and Delete works for items (`MatRepo.SoftDelete`). Two gaps: (1) **Open-selected is broken** — selection is discarded, opened card always shows the first record; (2) **Print is fake**. Group-mode delete is intentionally delegated to the Groups window (hint message, not a silent fake).
 
 ---
 
-## 4. ClsWin.xaml.cs — `material_groups` (class/group card)
+## 4. ClsWin.xaml.cs — `item_groups` (class/group card)
 
 Window notes: Derives from `BaseWin` — **Yes**. Bottom action bar — **Yes** (footer `Grid.Row=2`: New/Edit/Delete/Save/Refresh/Close + status bar). Lang keys — **Yes**: `L(key,fallback)=Loc.Get("ClsWin."+key, …)` in code + `loc:LocProps.Key` throughout XAML.
 
-Save path for all rows: `Save_Click` → `SaveCurrent(false)` (ClsWin.xaml.cs) → `MatRepo.SaveGroup(record, isNew)` in `Services/Inventory.cs` (INSERT/UPDATE `material_groups`). Load path: `LoadCards()` ← `MatRepo.LoadGroups()` (Inventory.cs) → `ShowCard(index)` (ClsWin.xaml.cs); tree built from `ParentCode` in `BuildTree()`.
+Save path for all rows: `Save_Click` → `SaveCurrent(false)` (ClsWin.xaml.cs) → `MatRepo.SaveGroup(record, isNew)` in `Services/Inventory.cs` (INSERT/UPDATE `item_groups`). Load path: `LoadCards()` ← `MatRepo.LoadGroups()` (Inventory.cs) → `ShowCard(index)` (ClsWin.xaml.cs); tree built from `ParentCode` in `BuildTree()`.
 
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
-| ClsWin | Card No. (display badge) | `TxtCardNo` (TextBlock) ← `MatGroupRec.CardNo` | `material_groups.card_no` | System-generated in `SaveGroup` via `NextGroupCardNo()` (sequence table `material_group_sequences`), Inventory.cs; preview via `MatRepo.GetNextGroupCardNoPreview()` | `ShowCard()` ← `LoadGroups()` | VERIFIED (system-generated, not user-editable) |
-| ClsWin | Item Code | `TxtCode.Text` → `MatGroupRec.Code` | `material_groups.group_code` | `SaveCurrent()` → `MatRepo.SaveGroup`, Inventory.cs | `ShowCard()` ← `LoadGroups()` | VERIFIED |
-| ClsWin | Item Name | `TxtName.Text` → `MatGroupRec.Name` | `material_groups.group_name` | as above | as above | VERIFIED |
-| ClsWin | Latin Name | `TxtNameEn.Text` → `MatGroupRec.NameEn` | `material_groups.group_name_en` | as above | as above | VERIFIED |
-| ClsWin | Warehouse | `CmbWarehouse.SelectedItem` (`WarehouseRec`) → `GetSelectedWarehouseValue()` → `MatGroupRec.Warehouse` | `material_groups.warehouse` (free-text) | as above — **stores the warehouse Name (`w.Name`, fallback `NameEn`, fallback Code string), not its code** | `ShowCard()` → `SelectWarehouse(_current.Warehouse)` matches by Code/CardNo/Name/NameEn against `MatRepo.LoadWarehouses()` | VERIFIED (round-trips via name matching; fragile if two warehouses share a name) |
-| ClsWin | General Specifications | `TxtSpecs.Text` → `MatGroupRec.GeneralSpecs` | `material_groups.general_specs` | as above | as above | VERIFIED |
-| ClsWin | Item Image | `_pendingImagePath` (via `PickImage_Click`/`ClearImage_Click`) → `MatGroupRec.ImagePath` | `material_groups.image_path` (full local path stored as-is) | as above | `ShowCard()` → `LoadImagePreview(_current.ImagePath)` | VERIFIED |
-| ClsWin | (no UI field) Parent | — no parent control exists in ClsWin | `material_groups.parent_code` | New records: `SaveCurrent()` hardcodes `ParentCode = null`; updates: preserved implicitly because `SaveCurrent` mutates the loaded `_current` object | `LoadGroups()` reads it; used only to build the tree in `BuildTree()` | **FIXED** on this branch: Parent Class selector added (self + descendants excluded, cycle-proof), wired into create + update save paths |
+| ClsWin | Card No. (display badge) | `TxtCardNo` (TextBlock) ← `MatGroupRec.CardNo` | `item_groups.card_no` | System-generated in `SaveGroup` via `NextGroupCardNo()` (sequence table `item_group_sequences`), Inventory.cs; preview via `MatRepo.GetNextGroupCardNoPreview()` | `ShowCard()` ← `LoadGroups()` | VERIFIED (system-generated, not user-editable) |
+| ClsWin | Item Code | `TxtCode.Text` → `MatGroupRec.Code` | `item_groups.group_code` | `SaveCurrent()` → `MatRepo.SaveGroup`, Inventory.cs | `ShowCard()` ← `LoadGroups()` | VERIFIED |
+| ClsWin | Item Name | `TxtName.Text` → `MatGroupRec.Name` | `item_groups.group_name` | as above | as above | VERIFIED |
+| ClsWin | Latin Name | `TxtNameEn.Text` → `MatGroupRec.NameEn` | `item_groups.group_name_en` | as above | as above | VERIFIED |
+| ClsWin | Warehouse | `CmbWarehouse.SelectedItem` (`WarehouseRec`) → `GetSelectedWarehouseValue()` → `MatGroupRec.Warehouse` | `item_groups.warehouse` (free-text) | as above — **stores the warehouse Name (`w.Name`, fallback `NameEn`, fallback Code string), not its code** | `ShowCard()` → `SelectWarehouse(_current.Warehouse)` matches by Code/CardNo/Name/NameEn against `MatRepo.LoadWarehouses()` | VERIFIED (round-trips via name matching; fragile if two warehouses share a name) |
+| ClsWin | General Specifications | `TxtSpecs.Text` → `MatGroupRec.GeneralSpecs` | `item_groups.general_specs` | as above | as above | VERIFIED |
+| ClsWin | Item Image | `_pendingImagePath` (via `PickImage_Click`/`ClearImage_Click`) → `MatGroupRec.ImagePath` | `item_groups.image_path` (full local path stored as-is) | as above | `ShowCard()` → `LoadImagePreview(_current.ImagePath)` | VERIFIED |
+| ClsWin | (no UI field) Parent | — no parent control exists in ClsWin | `item_groups.parent_code` | New records: `SaveCurrent()` hardcodes `ParentCode = null`; updates: preserved implicitly because `SaveCurrent` mutates the loaded `_current` object | `LoadGroups()` reads it; used only to build the tree in `BuildTree()` | **FIXED** on this branch: Parent Class selector added (self + descendants excluded, cycle-proof), wired into create + update save paths |
 | ClsWin | Search box | `TxtSearch.Text` → `RunSearch()` over in-memory `_items` | — (search only) | n/a | n/a | VERIFIED (not a persisted field, by design) |
 
 **Gap summary — ClsWin:** All 6 actual form fields (Code, Name, NameEn, Warehouse, Specs, Image) plus system CardNo are VERIFIED. Only structural gap: **ParentCode has no UI** (PARTIAL) — hierarchy is display-only in this window. Also note `MatGroupRec` fields `Notes`, `Status`, `IsSalesClass` are written by `SaveGroup` but have no ClsWin UI: on insert `Status` is hardcoded `"Active"` and `Notes`/`IsSalesClass` keep record defaults; on update they are preserved from the loaded record.
@@ -334,23 +334,23 @@ Save path for all rows: `Save_Click` → `SaveNewWarehouse()`/`SaveExistingWareh
 
 ---
 
-## 6. MatGroupWin.xaml.cs — `material_group_items` (group membership)
+## 6. MatGroupWin.xaml.cs — `item_group_items` (group membership)
 
 Window notes: Derives from `BaseWin` — **Yes** (XAML root `views:BaseWin`). Bottom action bar — **Yes** (`Grid.Row=3`: Manage Groups/Refresh/Save Membership/Close + selection count/status). Lang keys — **Yes**: `L(key,fallback)=Loc.Get("MatGroupWin."+key, …)` in `ApplyLocalizedText()` for title, labels, buttons and all grid headers.
 
-Save path: `BtnSave_Click` → `GridMaterials.CommitEdit(Cell)` + `CommitEdit(Row)` → `MatGroupRepo.SaveMembers(group.Id, _rows.Where(IsAssigned).Select(Id))` in `Services/MatGroupRepo.cs` (transaction: verify group in `material_groups`, `DELETE FROM material_group_items WHERE group_id=…`, INSERT one row per assigned material). Load path: `LoadGroupMaterials(groupId)` ← `MatGroupRepo.LoadMemberIds(groupId)` (SELECT `material_id` FROM `material_group_items`) + `MatRepo.LoadAll()` (Inventory.cs); group combo ← `ReloadGroups()` ← `MatRepo.LoadGroups()`.
+Save path: `BtnSave_Click` → `GridItems.CommitEdit(Cell)` + `CommitEdit(Row)` → `MatGroupRepo.SaveMembers(group.Id, _rows.Where(IsAssigned).Select(Id))` in `Services/MatGroupRepo.cs` (transaction: verify group in `item_groups`, `DELETE FROM item_group_items WHERE group_id=…`, INSERT one row per assigned item). Load path: `LoadGroupItems(groupId)` ← `MatGroupRepo.LoadMemberIds(groupId)` (SELECT `item_id` FROM `item_group_items`) + `MatRepo.LoadAll()` (Inventory.cs); group combo ← `ReloadGroups()` ← `MatRepo.LoadGroups()`.
 
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
-| MatGroupWin | Items group selector | `CmbGroup.SelectedItem` (`GroupOption.Id/Code/DisplayName`) ← `MatGroupRec.Id/Code/Name/NameEn` | selector key: `material_groups.group_id` (display: `group_code`, `group_name`/`group_name_en`) | n/a — selection only; it is the `groupId` argument to `SaveMembers` | `ReloadGroups()` ← `MatRepo.LoadGroups()`, Inventory.cs | VERIFIED (load-only selector, by design) |
-| MatGroupWin | Grid: Assigned (checkbox, editable) | `GroupMaterialRow.IsAssigned` (`TwoWay, PropertyChanged`; dirty-tracked via `PropertyChanged`) | `material_group_items.group_id + material_id` (row existence = assigned) | `BtnSave_Click` → `MatGroupRepo.SaveMembers`, MatGroupRepo.cs | `LoadGroupMaterials()` ← `MatGroupRepo.LoadMemberIds`, MatGroupRepo.cs | VERIFIED |
-| MatGroupWin | Grid: Code (read-only) | `GroupMaterialRow.Code` ← `MatRec.Code` | `materials.code` | n/a in this window (read-only display) | `LoadGroupMaterials()` ← `MatRepo.LoadAll()`, Inventory.cs | VERIFIED (load-only) |
-| MatGroupWin | Grid: Material (read-only) | `GroupMaterialRow.DisplayName` ← `MatRec.Name` (ar) / `NameEn` (other), language-resolved in `LoadGroupMaterials()` | `materials.name_ar / name_en` | n/a in this window | as above | VERIFIED (load-only) |
-| MatGroupWin | Grid: English Name (read-only) | `GroupMaterialRow.NameEn` ← `MatRec.NameEn` | `materials.name_en` | n/a in this window | as above | VERIFIED (load-only) |
-| MatGroupWin | Grid: Status (read-only) | `GroupMaterialRow.Status` ← `MatRec.Status` | `materials.status` | n/a in this window | as above | VERIFIED (load-only) |
+| MatGroupWin | Items group selector | `CmbGroup.SelectedItem` (`GroupOption.Id/Code/DisplayName`) ← `MatGroupRec.Id/Code/Name/NameEn` | selector key: `item_groups.group_id` (display: `group_code`, `group_name`/`group_name_en`) | n/a — selection only; it is the `groupId` argument to `SaveMembers` | `ReloadGroups()` ← `MatRepo.LoadGroups()`, Inventory.cs | VERIFIED (load-only selector, by design) |
+| MatGroupWin | Grid: Assigned (checkbox, editable) | `GroupItemRow.IsAssigned` (`TwoWay, PropertyChanged`; dirty-tracked via `PropertyChanged`) | `item_group_items.group_id + item_id` (row existence = assigned) | `BtnSave_Click` → `MatGroupRepo.SaveMembers`, MatGroupRepo.cs | `LoadGroupItems()` ← `MatGroupRepo.LoadMemberIds`, MatGroupRepo.cs | VERIFIED |
+| MatGroupWin | Grid: Code (read-only) | `GroupItemRow.Code` ← `MatRec.Code` | `items.code` | n/a in this window (read-only display) | `LoadGroupItems()` ← `MatRepo.LoadAll()`, Inventory.cs | VERIFIED (load-only) |
+| MatGroupWin | Grid: Item (read-only) | `GroupItemRow.DisplayName` ← `MatRec.Name` (ar) / `NameEn` (other), language-resolved in `LoadGroupItems()` | `items.name_ar / name_en` | n/a in this window | as above | VERIFIED (load-only) |
+| MatGroupWin | Grid: English Name (read-only) | `GroupItemRow.NameEn` ← `MatRec.NameEn` | `items.name_en` | n/a in this window | as above | VERIFIED (load-only) |
+| MatGroupWin | Grid: Status (read-only) | `GroupItemRow.Status` ← `MatRec.Status` | `items.status` | n/a in this window | as above | VERIFIED (load-only) |
 | MatGroupWin | Search box | `TxtSearch.Text` → `FilterRow()` on the `ICollectionView` | — (filter only; also scopes Select Visible/Clear Visible) | n/a | n/a | VERIFIED (not a persisted field, by design) |
 
-**Gap summary — MatGroupWin:** No persistence gaps found. The single editable field (Assigned) is committed from the grid before save, saved transactionally (delete-all + re-insert, with per-material existence check), and loaded back via `LoadMemberIds`. Unsaved-change protection (`_isDirty` + `ConfirmDiscard()` on group switch/refresh/close) is present. Note: membership is keyed to the group selected in `CmbGroup`; group cards themselves are managed via the embedded `ClsWin` (Manage Groups button), audited separately above.
+**Gap summary — MatGroupWin:** No persistence gaps found. The single editable field (Assigned) is committed from the grid before save, saved transactionally (delete-all + re-insert, with per-item existence check), and loaded back via `LoadMemberIds`. Unsaved-change protection (`_isDirty` + `ConfirmDiscard()` on group switch/refresh/close) is present. Note: membership is keyed to the group selected in `CmbGroup`; group cards themselves are managed via the embedded `ClsWin` (Manage Groups button), audited separately above.
 
 ---
 
@@ -374,14 +374,14 @@ Every visible header text field was verified to round-trip in October-scope fiel
 | Item | Status |
 |---|---|
 | Header fields round-trip | VERIFIED |
-| Line grid: MaterialId / WarehouseId — `LineVm.ToLine/FromLine` dropped both; lines persisted as free text and posting silently skipped stock for them | FIXED — LineVm carries both ids; `CaptureDoc` resolves typed material codes and warehouse names to ids (visible text stays the source of truth, loaded id is the fallback) |
+| Line grid: ItemId / WarehouseId — `LineVm.ToLine/FromLine` dropped both; lines persisted as free text and posting silently skipped stock for them | FIXED — LineVm carries both ids; `CaptureDoc` resolves typed item codes and warehouse names to ids (visible text stays the source of truth, loaded id is the fallback) |
 | Header WarehouseId never resolved from the typed name | FIXED — same resolution in `CaptureDoc` |
 | `exchange_rate` / `tax_code` columns + repo support exist but have no UI | GAP — PARTIAL (backend-ready, no UI field) |
 | `InvDoc.PartyAccountId` / `GoodsAccountId` — dead model fields (never bound or persisted) | GAP — PARTIAL (model only) |
 | Currency fallback `"SAR"` (3 sites) | FIXED — `UsrPref.CurrencyCode` |
 
 #### PosWin.cs — POS cart
-Cart lines flow correctly into checkout (MaterialId, Qty, UnitPrice, TaxRate, WarehouseId all carried). 
+Cart lines flow correctly into checkout (ItemId, Qty, UnitPrice, TaxRate, WarehouseId all carried). 
 
 | Item | Status |
 |---|---|
@@ -400,7 +400,7 @@ Cart lines flow correctly into checkout (MaterialId, Qty, UnitPrice, TaxRate, Wa
 #### BarWin.cs — create barcode (was: NO save path at all)
 | Item | Status |
 |---|---|
-| Barcode / price for a picked material never written anywhere (print-only) | FIXED — "Save to Material" persists `materials.unit1_barcode` + `price_retail` via `MatRepo.LoadById(includeChildren) → Save` (the BcdGenWin pattern, so no other material field is lost); RBAC `INV.ITEM.UPDATE`; picker now loads the material's real barcode/price |
+| Barcode / price for a picked item never written anywhere (print-only) | FIXED — "Save to Item" persists `items.unit1_barcode` + `price_retail` via `MatRepo.LoadById(includeChildren) → Save` (the BcdGenWin pattern, so no other item field is lost); RBAC `INV.ITEM.UPDATE`; picker now loads the item's real barcode/price |
 | Fake sample defaults (`ITEM-001`, `Sample Product`, `6281001234567`, `25.00`) | FIXED — fields start empty |
 | Picker failures silently swallowed (`catch {}`) | FIXED — logged via AppHost.Logging |
 | Copies / Include name / Include price / Type | Session-only print options — VERIFIED (not persisted fields, by design) |
@@ -612,7 +612,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column (or store) | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
 | SerWin | Search text | `TxtSearch` | — filter only | n/a | n/a | Transient, never saved (by design) |
-| SerWin | Results grid columns (dynamic, caller-defined) | `DgResults` columns `Binding=Values[{Key}]`, `IsReadOnly=true`; rows `SerWinItem.Values/Payload` | Caller's tables (e.g. materials via `MatRepo.LoadAll()` in `PickMaterial`) | SerWin saves nothing — `Accept()` returns `SelectedItem` to caller, caller persists | `Configure(items, columns)` / `Pick(...)` — caller loads | VERIFIED (display/selection; persistence is caller's) |
+| SerWin | Results grid columns (dynamic, caller-defined) | `DgResults` columns `Binding=Values[{Key}]`, `IsReadOnly=true`; rows `SerWinItem.Values/Payload` | Caller's tables (e.g. items via `MatRepo.LoadAll()` in `PickItem`) | SerWin saves nothing — `Accept()` returns `SelectedItem` to caller, caller persists | `Configure(items, columns)` / `Pick(...)` — caller loads | VERIFIED (display/selection; persistence is caller's) |
 | SerWin | Window size/position | `SerWinPrefs.Width/Height/Left/Top` | serwin.json store | `OnClosing → SaveWindowState → SerWinPrefs.Save()` (atomic tmp+move) | `OnLoaded → RestoreWindowState → SerWinPrefs.Load()` | VERIFIED — but PARTIAL redundancy: BaseWin also restores/saves WinPref geometry for the same window; SerWin's restore runs after and wins |
 | SerWin | (dead code) UsrPref access | `GetPrefs()/_cachedPrefs` | UsrPref store | — defined, never called anywhere in the file | — | GAP (dead code, no effect) |
 
@@ -690,7 +690,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 |---|---|---|
 | 44ced5e | schema | Migration **050** (sqlite + postgresql): creates customers, suppliers, bank_accounts, currencies + currency_rates, sales_reps + sales_rep_targets, manufacturing_orders + manufacturing_order_lines |
 | b5ce2b4 | CstCard, BnkCard, CurCard, RepCard, MfgWin | All five were fake-save MessageBox windows → full CardStore persistence, RBAC, bottom bars, Load buttons, real metrics; MfgWin Post writes real stock movements; new `Cards.*` Lang section in all 4 catalogs |
-| 0ed53b1 | PosCheckoutWin, InvoiceWin, JrnWin, BnkCard, BarWin | POS payment method persisted (new `Card` enum value); POS/Invoice/JrnWin currency hardcodes → UsrPref; InvoiceWin line material/warehouse ids resolved + carried; JrnWin messages localized (8 new keys × 4 catalogs); BarWin gained a real save-to-material path and lost its fake sample data |
+| 0ed53b1 | PosCheckoutWin, InvoiceWin, JrnWin, BnkCard, BarWin | POS payment method persisted (new `Card` enum value); POS/Invoice/JrnWin currency hardcodes → UsrPref; InvoiceWin line item/warehouse ids resolved + carried; JrnWin messages localized (8 new keys × 4 catalogs); BarWin gained a real save-to-item path and lost its fake sample data |
 | b98e6a3 | MatCard, WhsWin, CoaWin, MatDirWin, AccCard, PayRecWin, ProjWin | QtyOnHand data loss; warehouse Is Active both directions; CoaWin import fake save + DisplayCode binding; MatDirWin selection + print; AccCard/CoaWin Statement/Ledger wired to the real report; allocation note; task notes |
 | e5cb2ad | ClsWin, StpWiz | Parent-class selector (cycle-proof); fabricated FirstRun sample company removed |
 | (error-reporting sweep) | CardStore, PosCheckoutWin, InvoiceWin, PayRecWin, ProjWin, CoaWin, MatDirWin, BarWin, ClsWin, MatRepo, JrnWin | Owner rule 2026-11-17: every rebuilt/changed load/save path now reports via AppHost.Logging.LogError (see §8.1); silent resolver/rollback catches log; JrnWin dead ShowOperationUnavailable helper removed (zero call sites in owned scope) |
@@ -702,7 +702,7 @@ All runs on this branch (feat/legacy-windows-rebuild), 2026-11-17:
 - **Full solution build**: `dotnet build ShouTech.sln -p:EnableWindowsTargeting=true` → **0 Error(s)**, 16 warnings (pre-existing classes: CS1998 in SalesChain tests, DatWin nullability, Backup/BkpWin/UsrWin/RptBase warnings; plus CA1305/CA1863 string.Format notes in JrnWin).
 - **SqlMigrator (SQLite, fresh file)**: 31 migrations APPLY (001–030 + 050); second run 31 SKIP (idempotent); **57 tables**; all 9 migration-050 tables present.
 - **Runtime smoke harness** (real save→reload round trips against a fresh migrated SQLite DB, exercising CardStore / MatRepo / AccRepo / InvRepo — the exact services the windows call): **16/16 PASS**:
-  CstCard customer save→load (all 16 fields) · CstCard Both-kind writes customers+suppliers · CstCard soft delete · BnkCard save→load + soft delete · CurCard save→load (header + 2-row rate history, matched by date) · RepCard save→load (header + targets) + soft delete · WhsWin inactive warehouse (visible to master loader, hidden from consumer loader) · CardStore.ResolveMaterial · MfgWin order save→load (incl. TotalCost 90 / UnitCost 9 computed by the window's CaptureOrder formula) · MfgWin Post (status Posted, 1 MFG-OUT + 1 MFG-IN movement, finished balance 10) · CoaWin import upsert insert + update · POS Card payment method (enum + `sales_documents.payment_method='Card'`) · POS currency KWD + paid_amount persisted.
+  CstCard customer save→load (all 16 fields) · CstCard Both-kind writes customers+suppliers · CstCard soft delete · BnkCard save→load + soft delete · CurCard save→load (header + 2-row rate history, matched by date) · RepCard save→load (header + targets) + soft delete · WhsWin inactive warehouse (visible to master loader, hidden from consumer loader) · CardStore.ResolveItem · MfgWin order save→load (incl. TotalCost 90 / UnitCost 9 computed by the window's CaptureOrder formula) · MfgWin Post (status Posted, 1 MFG-OUT + 1 MFG-IN movement, finished balance 10) · CoaWin import upsert insert + update · POS Card payment method (enum + `sales_documents.payment_method='Card'`) · POS currency KWD + paid_amount persisted.
 - **Stub sweep**: zero `ShowOperationUnavailable` call sites remain in owned-scope Views (the only remaining call sites are in ribbon-owned CshWin/ChqWin/OrdWin, replaced on that branch; JrnWin's now-dead helper was removed). Fake sample data removed from BarWin (ITEM-001 / "Sample Product" / 6281001234567 no longer present).
 - **Not run here** (needs Windows / live PG): Kern.Tests execution, PostgreSQL migration run, WPF visual/RTL confirmation.
 
@@ -720,7 +720,7 @@ Every window rebuilt or whose load/save paths were changed on this branch report
 | PayRecWin, ProjWin | YES — all catches log (added this branch) |
 | CoaWin | YES — LoadChart + all export/import catches log (added this branch) |
 | MatDirWin | YES — Reload/Remove/OpenGroups/Print + LoadGroups now log |
-| BarWin | YES — SaveToMaterial/picker/localization fallback log |
+| BarWin | YES — SaveToItem/picker/localization fallback log |
 | ClsWin | Save path logs (SaveCurrent); remaining focus/image guard catches inventoried for the sweep |
 | MatRepo (Inventory.cs) | Warehouse save rollback failures now log via the file's LogWarehouseError |
 
@@ -740,7 +740,7 @@ Persistence is fully VERIFIED for both, but AccCard has **no Lang keys at all** 
 `JournalService` has no `UpdateDraft`: a loaded draft in JrnWin is read-only. Add `UpdateDraftAsync` (transactional line replace, balanced check, audit) in src/ShouTech.Application + repository support, then enable editing for Draft status in JrnWin.
 
 ### 9.4 P2 — Smaller recorded gaps
-- MatCard: `MaterialExcelExchange` Export/Import is a stub (FAKE) — implement real XLSX/CSV exchange or remove the buttons; attribute `SortOrder` has no grid column (PARTIAL).
+- MatCard: `ItemExcelExchange` Export/Import is a stub (FAKE) — implement real XLSX/CSV exchange or remove the buttons; attribute `SortOrder` has no grid column (PARTIAL).
 - InvoiceWin: exchange-rate/tax-code UI for the existing columns; POS: held-cart persistence + line-discount UI + tendered/change UI at checkout.
 - PrmWin: full localization (hardcoded English); tab filter drops permissions whose code prefix doesn't match the group mapping (PARTIAL — invisible permissions can't be edited).
 - CashDrawerOptionsWin: bottom bar + Lang keys. BcdGenWin: warn on close with unsaved generated barcodes. SerWin: remove dead `GetPrefs()` and the duplicate geometry store. MWin: persist current tab (`UsrPref.LastTab` exists), honor saved WinState instead of forcing Maximized.
@@ -869,10 +869,10 @@ Rule: a control bound in memory is **not** counted as persisted unless the save 
 | `ChqWin.cs` | Cheque batch + cheque rows | No cheque repository call in window | **Blocked**; save reports unavailable | Not passed; batch and every cheque row pending |
 | `OrdWin.cs` | Sales/purchase order + item rows | No order repository call in window | **Blocked**; save is rejected and conversion now explicitly reports unavailable instead of opening an empty invoice (commit `ace64e2`) | Not passed |
 | `MfgWin.cs` | Manufacturing order + item rows | No manufacturing repository call in window | **Blocked**; save/post report unavailable | Not passed |
-| `InvoiceWin.cs` | Sales/purchase invoices and returns | `InvRepo.SaveDraft`, `InvRepo.Load`, `InvRepo.Post`, reversal path; material lookup via `MatRepo` | Real persistence path exists | Not proven for every header field and line field; round-trip pending |
+| `InvoiceWin.cs` | Sales/purchase invoices and returns | `InvRepo.SaveDraft`, `InvRepo.Load`, `InvRepo.Post`, reversal path; item lookup via `MatRepo` | Real persistence path exists | Not proven for every header field and line field; round-trip pending |
 | `PosCheckoutWin.cs` | POS sale | `InvRepo.SaveDraft`, `InvRepo.Post` | Real invoice persistence path exists | Tender/payment metadata and all invoice rows need verification |
 | `AccCard.xaml.cs` | Chart-of-accounts card | `AccRepo.LoadAll`, `AccRepo.Save`, `AccRepo.Delete` | Real repository path exists | Every account field and parent/child behavior need round-trip tests |
-| `MatCard.xaml.cs` | Material card, units/prices | `MatRepo.LoadAll`, `LoadById`, `Save`, `SoftDelete`; lookup helpers | Real repository path exists | Every material field plus all units/prices/barcodes need round-trip tests |
+| `MatCard.xaml.cs` | Item card, units/prices | `MatRepo.LoadAll`, `LoadById`, `Save`, `SoftDelete`; lookup helpers | Real repository path exists | Every item field plus all units/prices/barcodes need round-trip tests |
 | `ClsWin.xaml.cs` | Items groups/classes | `MatRepo.LoadGroups`, `SaveGroup`, `SoftDeleteGroup` | Real repository path exists | Every group field and parent relationship need round-trip tests |
 | `WhsWin.xaml.cs` | Warehouses | `MatRepo.LoadWarehouses`, `SaveWarehouse`, `SoftDeleteWarehouse` | Real repository path exists | Every warehouse field and parent relationship need round-trip tests |
 
@@ -902,8 +902,8 @@ Rule: a control bound in memory is **not** counted as persisted unless the save 
 | `CoaWin.xaml.cs` | `AccRepo.EnsureSchema`, `AccRepo.LoadAll`, `AccRepo.Save`, account import/export | Real account repository path; inspect every account property and import mapping | Not passed |
 | `PosWin.cs` | `MatRepo.LoadById` and inventory/unit lookups; final checkout delegated to invoice workflow | Sales workspace itself is not the final persistence boundary; checkout and payment metadata need tracing | Not passed |
 | `MatDirWin.xaml.cs` | `MatRepo.LoadAll`, `LoadGroups`, `SoftDelete` | Directory/search and delete use repository reads; verify delete confirmation/audit and all entry points | Not passed |
-| `BcdGenWin.cs` | `MatRepo.LoadAll`, `LoadById(includeChildren: true)`, `MatRepo.Save` | Real material repository path. Commit `85d9e69` removes the unconditional success dialog: it now displays the saved/failed summary with an outcome-appropriate icon and logs per-material exceptions. | Not passed; generated barcode still needs reload verification |
-| `SerWin.xaml.cs` | `MatRepo.LoadAll`; saves search-window preferences separately | Search dialog payload is a selected material, not a business-record save form | Not applicable to material persistence; preference round-trip not tested |
+| `BcdGenWin.cs` | `MatRepo.LoadAll`, `LoadById(includeChildren: true)`, `MatRepo.Save` | Real item repository path. Commit `85d9e69` removes the unconditional success dialog: it now displays the saved/failed summary with an outcome-appropriate icon and logs per-item exceptions. | Not passed; generated barcode still needs reload verification |
+| `SerWin.xaml.cs` | `MatRepo.LoadAll`; saves search-window preferences separately | Search dialog payload is a selected item, not a business-record save form | Not applicable to item persistence; preference round-trip not tested |
 | `BkpWin.xaml.cs` / `RestoreCoWin.xaml.cs` | Backup/restore service workflow | These operate on backup packages/companies rather than ordinary form-row CRUD; require separate restore integrity tests | Not passed |
 | `BarWin.cs` / `BcdDesWin.cs` | Barcode printing/design; design is documented as local configuration | Printing is not DB persistence; template/config persistence must be distinguished from business data | Not passed |
 
@@ -925,8 +925,8 @@ Rule: a control bound in memory is **not** counted as persisted unless the save 
 
 ## Third-pass correction (2026-10-16)
 
-- `BcdGenWin.SaveGenerated()` previously showed `Messages.SaveSuccess` even when `saved == 0` and all selected writes failed. Fixed on `main` in commit `85d9e69d47c74cede31e8075e2225cda73699983`: the dialog now shows the actual saved/failed summary and uses warning/error icons for partial/total failure; individual persistence exceptions are sent to `AppHost.Logging.LogError` with the material ID.
-- This is a source-level correction only. It has **not** been runtime-tested here; barcode persistence must still be proven by reloading each changed material from the database. This audit remains partial and does not certify all windows or fields.
+- `BcdGenWin.SaveGenerated()` previously showed `Messages.SaveSuccess` even when `saved == 0` and all selected writes failed. Fixed on `main` in commit `85d9e69d47c74cede31e8075e2225cda73699983`: the dialog now shows the actual saved/failed summary and uses warning/error icons for partial/total failure; individual persistence exceptions are sent to `AppHost.Logging.LogError` with the item ID.
+- This is a source-level correction only. It has **not** been runtime-tested here; barcode persistence must still be proven by reloading each changed item from the database. This audit remains partial and does not certify all windows or fields.
 
 - `OrdWin.ConvertToInvoice()` was also corrected in commit `ace64e241bc38a65ff4cf26b883b7e7df20b1015`: the previous handler opened a blank invoice without transferring or persisting the order. It now reports the operation as unavailable, avoiding a misleading conversion workflow. Actual order persistence and conversion remain unimplemented.
 
@@ -943,7 +943,7 @@ Rule: a control bound in memory is **not** counted as persisted unless the save 
 | Window | Persistence/data path observed | Current assessment | Required verification |
 |---|---|---|---|
 | `CurCard.cs` | Save button calls `ShowPersistenceUnavailable()` | **Blocked**: currencies/rates cannot be saved from this form | Add provider-neutral currency/rate repository and test currency fields plus rate history |
-| `MfgWin.cs` | Save and post call `ShowPersistenceUnavailable()` | **Blocked**: manufacturing orders are not persisted | Define header/material-consumption/output rows and atomic posting effects |
+| `MfgWin.cs` | Save and post call `ShowPersistenceUnavailable()` | **Blocked**: manufacturing orders are not persisted | Define header/item-consumption/output rows and atomic posting effects |
 | `CshWin.cs` | Save/post handlers ultimately call `ShowPersistenceUnavailable()` | **Blocked**: voucher header and allocations are not persisted | Implement receipt/payment repository; test header, allocations, posting and balancing |
 | `JrnWin.cs` | Save/post call `JournalService` backed by `JournalRepository` | Database save/post path now exists; no false-success fallback | Verify CI and add database-backed load/reopen before claiming full form round-trip |
 | `ChqWin.cs` | Save button calls `ShowPersistenceUnavailable()` | **Blocked**: cheque batch and cheque rows are not persisted | Implement batch/row persistence and audit lifecycle |

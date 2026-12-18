@@ -22,11 +22,11 @@ namespace ShouTech.App.Views;
 /// start/end dates, a sales order, a cost center and split warehouses
 /// (source / WIP / target / scrap, defaulting from the header
 /// warehouse); the finished item and line items are picked from the
-/// material master, not free-typed. Lines carry required vs consumed /
+/// item master, not free-typed. Lines carry required vs consumed /
 /// produced quantities, a per-line source warehouse, a BOUND standard
 /// unit cost column (sweep MFG-4) and by-product lines with a cost
 /// share. Workflow: Save (Draft) → Confirm → Issue (partial, repeated)
-/// → Return unused material to stock (stage 6 de-issue)
+/// → Return unused item to stock (stage 6 de-issue)
 /// → Finish (partial receipts, by-products, scrap) → Close (variance
 /// settled), or Cancel (full symmetric reversal). The legacy one-step
 /// Post remains for simple Draft orders and shares the same valuation
@@ -78,7 +78,7 @@ public sealed class MfgWin : BaseWin
     private readonly Button _btnCloseWindow = new();
 
     private readonly List<Bom> _bomOptions = new();
-    private readonly List<MfgMaterialOption> _materialOptions = new();
+    private readonly List<MfgItemOption> _itemOptions = new();
     private Guid? _bomId;
     private int? _bomVersion;
 
@@ -123,7 +123,7 @@ public sealed class MfgWin : BaseWin
             await RefreshNextDocNoAsync();
     }
 
-    /// <summary>Loads the material + BOM pickers from the shell's live
+    /// <summary>Loads the item + BOM pickers from the shell's live
     /// company context (BomService reads the current company's data).</summary>
     private async Task RefreshShellOptionsAsync()
     {
@@ -131,14 +131,14 @@ public sealed class MfgWin : BaseWin
         {
             if (AppHost.Boms is not { } boms || string.IsNullOrWhiteSpace(CurrentCompanyCode))
                 return;
-            var materials = await boms.GetMaterialOptionsAsync(CurrentCompanyCode);
-            _materialOptions.Clear();
-            _materialOptions.AddRange(materials);
-            _txtItem.ItemsSource = _materialOptions.Select(m => m.Code).ToList();
+            var items = await boms.GetItemOptionsAsync(CurrentCompanyCode);
+            _itemOptions.Clear();
+            _itemOptions.AddRange(items);
+            _txtItem.ItemsSource = _itemOptions.Select(m => m.Code).ToList();
             var bomList = await boms.GetAllAsync(CurrentCompanyCode);
             _bomOptions.Clear();
             _bomOptions.AddRange(bomList);
-            _cmbBom.ItemsSource = _bomOptions.Select(b => $"{b.MaterialCode} v{b.Version}").ToList();
+            _cmbBom.ItemsSource = _bomOptions.Select(b => $"{b.ItemCode} v{b.Version}").ToList();
         }
         catch (Exception ex)
         {
@@ -321,7 +321,7 @@ public sealed class MfgWin : BaseWin
         StyleButton(_btnFetchBom, "MfgOrder.FetchBom");
         StyleButton(_btnConfirm, "MfgOrder.Confirm");
         StyleButton(_btnIssue, "MfgOrder.Issue");
-        StyleButton(_btnReturn, "MfgOrder.ReturnMaterials");
+        StyleButton(_btnReturn, "MfgOrder.ReturnItems");
         StyleButton(_btnFinish, "MfgOrder.Finish");
         StyleButton(_btnCloseWindowOrder, "MfgOrder.CloseOrder");
         StyleButton(_btnCloseWindow, "Common.Close");
@@ -343,7 +343,7 @@ public sealed class MfgWin : BaseWin
         _btnFinish.Click += async (_, _) => await FinishOrderAsync();
         _btnCloseWindowOrder.Click += async (_, _) => await CloseOrderAsync();
         _btnCloseWindow.Click += (_, _) => { if (ConfirmDiscardEdits()) Close(); };
-        // Enter in the material field selects the matching schedule
+        // Enter in the item field selects the matching schedule
         // row (row color shows it); no match just syncs the name.
         F2Ui.OnEnter(_txtItem, () =>
         {
@@ -413,7 +413,7 @@ public sealed class MfgWin : BaseWin
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 3);
-        AddFormField(headerForm, 0, 0, "MfgOrder.TargetMaterial", _txtItem);
+        AddFormField(headerForm, 0, 0, "MfgOrder.TargetItem", _txtItem);
         AddFormField(headerForm, 0, 1, "MfgOrder.Date", _dtDate);
         // Serial group at reading-direction end (central FlowAlign.End).
         AddFormField(headerForm, 0, 2, "MfgOrder.OrderNo",
@@ -722,14 +722,14 @@ public sealed class MfgWin : BaseWin
 
     private string _finishedItemCode = string.Empty;
 
-    /// <summary>Header row-fill: choosing the finished material
-    /// fills name, unit and standard cost from the material card;
-    /// a changed material refills them, re-selecting the same one
+    /// <summary>Header row-fill: choosing the finished item
+    /// fills name, unit and standard cost from the item card;
+    /// a changed item refills them, re-selecting the same one
     /// preserves manual edits.</summary>
     private void SyncFinishedItemName()
     {
         var code = _txtItem.Text.Trim();
-        var option = _materialOptions.FirstOrDefault(m => string.Equals(m.Code, code, StringComparison.OrdinalIgnoreCase));
+        var option = _itemOptions.FirstOrDefault(m => string.Equals(m.Code, code, StringComparison.OrdinalIgnoreCase));
         if (option is null)
             return;
         var changed = !string.Equals(
@@ -772,8 +772,8 @@ public sealed class MfgWin : BaseWin
                 {
                     LineNo = ++lineNo,
                     LineKind = MfgLineKinds.Raw,
-                    ItemCode = req.MaterialCode,
-                    ItemName = req.MaterialName ?? string.Empty,
+                    ItemCode = req.ItemCode,
+                    ItemName = req.ItemName ?? string.Empty,
                     Unit = req.UnitCode ?? string.Empty,
                     Qty = req.Qty,
                     UnitCost = req.StandardUnitCost,
@@ -782,7 +782,7 @@ public sealed class MfgWin : BaseWin
                 });
             if (bom is not null)
             {
-                _txtItem.Text = bom.MaterialCode;
+                _txtItem.Text = bom.ItemCode;
                 _txtStdCost.Text = bom.StandardUnitCost.ToString("0.00", CultureInfo.InvariantCulture);
             }
             CalculateCost();
@@ -979,7 +979,7 @@ public sealed class MfgWin : BaseWin
         }
         Meta("MfgOrder.OrderNo", CurrentSerialNumber());
         Meta("MfgOrder.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        Meta("MfgOrder.TargetMaterial", $"{_txtItem.Text.Trim()} — {_txtItemName.Text.Trim()} x {_txtQty.Text.Trim()} {_txtUnit.Text.Trim()}");
+        Meta("MfgOrder.TargetItem", $"{_txtItem.Text.Trim()} — {_txtItemName.Text.Trim()} x {_txtQty.Text.Trim()} {_txtUnit.Text.Trim()}");
         Meta("Invoice.Warehouse", _txtWhs.Text.Trim());
         var table = new Grid { Margin = new Thickness(0, 14, 0, 0) };
         foreach (var width in new[] { 110, 200, 70, 90, 100, 110 })

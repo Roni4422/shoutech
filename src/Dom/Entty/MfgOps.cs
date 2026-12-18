@@ -17,7 +17,7 @@ public sealed class WorkCenter
 
 /// <summary>
 /// One routing step on a BOM (migration 147): the operation sequence
-/// that turns components into the finished material. Planned minutes
+/// that turns components into the finished item. Planned minutes
 /// for an order = SetupMinutes + RunMinutesPerUnit x order quantity
 /// (ERPNext/Odoo operation-time model, in ShouTech's own form).
 /// </summary>

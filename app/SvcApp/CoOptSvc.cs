@@ -39,7 +39,7 @@ public static class CoOptSvc
                 SELECT ops_lock_date, ops_lock_grace_days, ops_lock_enforce_manager,
                        require_warehouse_per_line, require_expiry_per_line,
                        require_class_per_line, require_cost_center_per_line,
-                       allow_duplicate_material_name, expiry_fifo, group_invoices_by_type,
+                       allow_duplicate_item_name, expiry_fifo, group_invoices_by_type,
                        restore_price_on_unit_change, scale_price_by_factor_on_unit_change,
                        scrap_policy_mode, scrap_normal_allowance_pct,
                        scrap_expense_account_code, scrap_warehouse_code,
@@ -105,7 +105,7 @@ public static class CoOptSvc
                 (company_id, ops_lock_date, ops_lock_grace_days, ops_lock_enforce_manager,
                  require_warehouse_per_line, require_expiry_per_line,
                  require_class_per_line, require_cost_center_per_line,
-                 allow_duplicate_material_name, expiry_fifo, group_invoices_by_type,
+                 allow_duplicate_item_name, expiry_fifo, group_invoices_by_type,
                  restore_price_on_unit_change, scale_price_by_factor_on_unit_change,
                  scrap_policy_mode, scrap_normal_allowance_pct,
                  scrap_expense_account_code, scrap_warehouse_code,
@@ -128,7 +128,7 @@ public static class CoOptSvc
                 require_expiry_per_line = excluded.require_expiry_per_line,
                 require_class_per_line = excluded.require_class_per_line,
                 require_cost_center_per_line = excluded.require_cost_center_per_line,
-                allow_duplicate_material_name = excluded.allow_duplicate_material_name,
+                allow_duplicate_item_name = excluded.allow_duplicate_item_name,
                 expiry_fifo = excluded.expiry_fifo,
                 group_invoices_by_type = excluded.group_invoices_by_type,
                 restore_price_on_unit_change = excluded.restore_price_on_unit_change,
@@ -157,7 +157,7 @@ public static class CoOptSvc
         AddBool(command, "@reqexp", rec.RequireExpiryPerLine);
         AddBool(command, "@reqcat", rec.RequireClassPerLine);
         AddBool(command, "@reqcc", rec.RequireCostCenterPerLine);
-        AddBool(command, "@dupname", rec.AllowDuplicateMaterialName);
+        AddBool(command, "@dupname", rec.AllowDuplicateItemName);
         AddBool(command, "@fifo", rec.ExpiryFifo);
         AddBool(command, "@group", rec.GroupInvoicesByType);
         AddBool(command, "@restore", rec.RestorePriceOnUnitChange);

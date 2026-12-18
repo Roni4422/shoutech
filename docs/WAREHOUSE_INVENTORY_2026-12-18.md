@@ -3,7 +3,7 @@
 Man's direction (2026-12-18 10:07): this is a very important window; Phenix
 filters from many top fields — by units, most-sold, clicking table headers,
 many filters. The window must open filling the full bounds of the main
-window, never freeze, and clicking a material opens Material Movement
+window, never freeze, and clicking a item opens Item Movement
 (حركة مادة). Functional reference only; ShouTech keeps its own identity,
 no copied text/layout.
 
@@ -25,13 +25,13 @@ no copied text/layout.
   warehouse, date range, include-UOM conversion; columns balance qty,
   valuation rate, balance value, batch/serial.
   https://gitlab.nixpend.com/awad/erpnext/-/blob/707bb2052c4aed8a18e2e0151fe04577a613fbd0/erpnext/stock/report/stock_ledger/stock_ledger.py
-- Al-Ameen ERP 10: stagnant materials report (group, warehouse, customer,
+- Al-Ameen ERP 10: stagnant items report (group, warehouse, customer,
   account, cost center, date range, currency, price type, movement-count
   threshold, empty/zero-balance options) and most-sold panel (rank by net
-  sales / quantity / profit, period, share of sales, click material opens
+  sales / quantity / profit, period, share of sales, click item opens
   its card, row menu).
-  https://docs.alameensoft.com/amn10/materials/reports/inactive-materials/
-  https://docs.alameensoft.com/amn10/tiles/sales/best-selling-materials/
+  https://docs.alameensoft.com/amn10/items/reports/inactive-items/
+  https://docs.alameensoft.com/amn10/tiles/sales/best-selling-items/
 - Phenix (public pages + Man's description): warehouse balances across
   branches, serial/expiry/batch tracking, low-stock alerts, most-moving and
   stagnant reports, many top-field filters incl. units and most-sold,
@@ -50,7 +50,7 @@ no copied text/layout.
 
 | Capability | Dynamics | Odoo | ERPNext | Al-Ameen | Phenix (per Man) | ShouTech before | ShouTech now |
 |---|---|---|---|---|---|---|---|
-| Top filters: material/warehouse | yes | yes | yes | yes | yes | material, warehouse | yes, fields search themselves |
+| Top filters: item/warehouse | yes | yes | yes | yes | yes | item, warehouse | yes, fields search themselves |
 | Class (صنف) filter | dimensions | category | item group | group | yes | items group only | class filter; NO items-group top field (Man 2026-12-18 10:14: not essential in most windows, research does not prove it essential here — class is the stock classification; items group stays only as an optional hidden column) |
 | Filter/convert by unit | UOM dimension | UOM | include UOM | unit | yes | no | choose any unit; qty/price converted by equivalent; unlimited units |
 | Most-sold / stagnant ranking | no | filters | no | yes | yes | separate windows | ranking filter + Top N in-window |
@@ -59,7 +59,7 @@ no copied text/layout.
 | Header click sort | yes | yes | yes | — | yes | sort only | sort + header filter popup (search, values, clear) |
 | Addable columns, saved per user | Dimensions (saved) | configurable | columns | options | yes | chooser, 10 columns | chooser, 27 columns, saved layout |
 | Right-click row commands | transactions jump | locations/adjustment | drill | row menu | rich | generic grid menu | movement, card, filter by warehouse/class, columns, clear filters + generic |
-| Click material → movement | warehouse transactions | moves | ledger | card | yes | double-click nothing | click code/name (or double-click/Enter) opens حركة مادة for the period |
+| Click item → movement | warehouse transactions | moves | ledger | card | yes | double-click nothing | click code/name (or double-click/Enter) opens حركة مادة for the period |
 | On hand / reserved / available | yes | yes | balance | balance | yes | yes | yes + min/reorder/max, shortage state |
 | Valuation: avg cost, value, sale price/value | cost | yes | valuation rate | price type | yes | avg cost, value | + sale price/value, sold value |
 | ABC, days cover, last sale/movement | no | partial | no | stagnant | most-moving | separate windows | optional columns |
@@ -76,7 +76,7 @@ no copied text/layout.
 - Net sold = SAL/POS out − SRT in, base (first) unit, from the movement
   ledger; sold value = net sold × current sale price (labelled as such in
   code); ABC by sold cost share (80/95) over the filtered set.
-- Unit choice: only materials that have that unit (any of their unlimited
+- Unit choice: only items that have that unit (any of their unlimited
   units, units_json authoritative) appear; quantities divide by the unit's
   equivalent (المعادل), unit prices multiply by it, value unchanged.
 - Page size default 1000 rows with a status note when truncated and a

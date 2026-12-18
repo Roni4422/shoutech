@@ -6,7 +6,7 @@ using Xunit;
 namespace Kern.Tests;
 
 /// <summary>Contextual-search (F9) guards: the central classifier
-/// designates customer/supplier/party/material/account/warehouse/
+/// designates customer/supplier/party/item/account/warehouse/
 /// sales-rep/cost-center/currency/employee fields and schedule
 /// cells in every window, BaseWin auto-wires them on load and on
 /// cell edit, and F9 is never swallowed before the focused field's
@@ -21,8 +21,8 @@ public sealed class CtxSrchT
     [InlineData("Invoice.SupplierName", "Supplier", "Name")]
     [InlineData("Delivery.PartyCode", "Party", "Code")]
     [InlineData("Comm.PartyId", "Party", "Id")]
-    [InlineData("Comm.MaterialId", "Material", "Id")]
-    [InlineData("GroupPromotions.GiftMaterial", "Material", "Code")]
+    [InlineData("Comm.ItemId", "Item", "Id")]
+    [InlineData("GroupPromotions.GiftItem", "Item", "Code")]
     [InlineData("MfgOrder.SourceWarehouse", "Warehouse", "Code")]
     [InlineData("Invoice.CostCenter", "CostCenter", "Code")]
     [InlineData("Vouchers.Currency", "Currency", "Code")]
@@ -34,7 +34,7 @@ public sealed class CtxSrchT
     [InlineData("Comm.Col.Rep", "SalesRep", "Code")]
     // Schedule-cell binding paths and XAML names designate too.
     [InlineData("AccountCode", "Account", "Code")]
-    [InlineData("MaterialCode", "Material", "Code")]
+    [InlineData("ItemCode", "Item", "Code")]
     [InlineData("WarehouseName", "Warehouse", "Name")]
     [InlineData("TxtSupplierCode", "Supplier", "Code")]
     [InlineData("CmbDefaultWarehouse", "Warehouse", "Code")]

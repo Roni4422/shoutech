@@ -311,10 +311,10 @@ public class ChequeMfgServiceTests
     public async Task Mfg_Post_ConsumesRaw_ProducesFinished_AndComputesCosts()
     {
         using var db = new TempDb(withCheques: false, withStock: true);
-        db.SeedMaterial(1, "RM-1");
-        db.SeedMaterial(2, "FG-1");
+        db.SeedItem(1, "RM-1");
+        db.SeedItem(2, "FG-1");
         db.SeedWarehouse(1);
-        db.SeedOpeningStock(materialId: 1, warehouseId: 1, qty: 100m, cost: 2m);
+        db.SeedOpeningStock(itemId: 1, warehouseId: 1, qty: 100m, cost: 2m);
         var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
         var service = new MfgOrderService(repo);
         var order = NewOrder(qty: 10m, rawQty: 25m, rawCost: 2m, overhead: 0m);
@@ -327,11 +327,11 @@ public class ChequeMfgServiceTests
         Assert.Equal(50m, posted.TotalCost);   // engine value of 25 KG at 2 — stock, totals and GL agree
         Assert.Equal(5m, posted.UnitCost);
 
-        Assert.Equal(25m, db.ScalarDecimal("SELECT qty_out FROM material_stock_movements WHERE movement_type='MFG_CONSUME' AND material_id=1"));
-        Assert.Equal(10m, db.ScalarDecimal("SELECT qty_in FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2"));
-        Assert.Equal(5m, db.ScalarDecimal("SELECT unit_cost FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2"));
-        Assert.Equal(75m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1"));
-        Assert.Equal(10m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=2 AND warehouse_id=1"));
+        Assert.Equal(25m, db.ScalarDecimal("SELECT qty_out FROM item_stock_movements WHERE movement_type='MFG_CONSUME' AND item_id=1"));
+        Assert.Equal(10m, db.ScalarDecimal("SELECT qty_in FROM item_stock_movements WHERE movement_type='MFG_PRODUCE' AND item_id=2"));
+        Assert.Equal(5m, db.ScalarDecimal("SELECT unit_cost FROM item_stock_movements WHERE movement_type='MFG_PRODUCE' AND item_id=2"));
+        Assert.Equal(75m, db.ScalarDecimal("SELECT available_qty FROM item_stock_balances WHERE item_id=1 AND warehouse_id=1"));
+        Assert.Equal(10m, db.ScalarDecimal("SELECT available_qty FROM item_stock_balances WHERE item_id=2 AND warehouse_id=1"));
 
         // Double-post is refused by the repository status guard.
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.PostAsync(Company, order.Id, "tester"));
@@ -341,10 +341,10 @@ public class ChequeMfgServiceTests
     public async Task Mfg_Post_InsufficientStock_RollsBackEverything()
     {
         using var db = new TempDb(withCheques: false, withStock: true);
-        db.SeedMaterial(1, "RM-1");
-        db.SeedMaterial(2, "FG-1");
+        db.SeedItem(1, "RM-1");
+        db.SeedItem(2, "FG-1");
         db.SeedWarehouse(1);
-        db.SeedOpeningStock(materialId: 1, warehouseId: 1, qty: 10m, cost: 2m);
+        db.SeedOpeningStock(itemId: 1, warehouseId: 1, qty: 10m, cost: 2m);
         var service = new MfgOrderService(new MfgOrderRepository("SQLite", db.ConnectionString));
         var order = NewOrder(qty: 10m, rawQty: 25m, rawCost: 2m, overhead: 0m);
         await service.SaveDraftAsync(Company, order, "tester");
@@ -353,18 +353,18 @@ public class ChequeMfgServiceTests
 
         var still = await service.GetByDocNoAsync(Company, order.DocNo);
         Assert.Equal(MfgOrderStatuses.Draft, still!.Status);
-        Assert.Equal(0m, db.ScalarDecimal("SELECT COUNT(*) FROM material_stock_movements WHERE movement_type LIKE 'MFG%'"));
-        Assert.Equal(10m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1"));
+        Assert.Equal(0m, db.ScalarDecimal("SELECT COUNT(*) FROM item_stock_movements WHERE movement_type LIKE 'MFG%'"));
+        Assert.Equal(10m, db.ScalarDecimal("SELECT available_qty FROM item_stock_balances WHERE item_id=1 AND warehouse_id=1"));
     }
 
     [Fact]
     public async Task Mfg_CancelPosted_ReversesMovements_AndRestoresBalances()
     {
         using var db = new TempDb(withCheques: false, withStock: true);
-        db.SeedMaterial(1, "RM-1");
-        db.SeedMaterial(2, "FG-1");
+        db.SeedItem(1, "RM-1");
+        db.SeedItem(2, "FG-1");
         db.SeedWarehouse(1);
-        db.SeedOpeningStock(materialId: 1, warehouseId: 1, qty: 100m, cost: 2m);
+        db.SeedOpeningStock(itemId: 1, warehouseId: 1, qty: 100m, cost: 2m);
         var service = new MfgOrderService(new MfgOrderRepository("SQLite", db.ConnectionString));
         var order = NewOrder(qty: 10m, rawQty: 25m, rawCost: 2m, overhead: 0m);
         await service.SaveDraftAsync(Company, order, "tester");
@@ -373,10 +373,10 @@ public class ChequeMfgServiceTests
         await service.CancelAsync(Company, order.Id, "tester");
 
         Assert.Equal(MfgOrderStatuses.Cancelled, (await service.GetByDocNoAsync(Company, order.DocNo))!.Status);
-        Assert.Equal(100m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1"));
-        Assert.Equal(0m, db.ScalarDecimal("SELECT available_qty FROM material_stock_balances WHERE material_id=2 AND warehouse_id=1"));
-        Assert.Equal(25m, db.ScalarDecimal("SELECT qty_in FROM material_stock_movements WHERE movement_type='MFG_CONSUME_REV' AND material_id=1"));
-        Assert.Equal(10m, db.ScalarDecimal("SELECT qty_out FROM material_stock_movements WHERE movement_type='MFG_PRODUCE_REV' AND material_id=2"));
+        Assert.Equal(100m, db.ScalarDecimal("SELECT available_qty FROM item_stock_balances WHERE item_id=1 AND warehouse_id=1"));
+        Assert.Equal(0m, db.ScalarDecimal("SELECT available_qty FROM item_stock_balances WHERE item_id=2 AND warehouse_id=1"));
+        Assert.Equal(25m, db.ScalarDecimal("SELECT qty_in FROM item_stock_movements WHERE movement_type='MFG_CONSUME_REV' AND item_id=1"));
+        Assert.Equal(10m, db.ScalarDecimal("SELECT qty_out FROM item_stock_movements WHERE movement_type='MFG_PRODUCE_REV' AND item_id=2"));
     }
 
     // ------------------------------------------------------------------
@@ -424,7 +424,7 @@ public class ChequeMfgServiceTests
         StandardUnitCost = 5m,
         Lines = new List<MfgOrderLine>
         {
-            new() { LineKind = MfgLineKinds.Raw, ItemCode = "RM-1", ItemName = "Raw Material", Qty = rawQty, UnitCode = "KG", UnitCost = rawCost, StandardUnitCost = rawCost }
+            new() { LineKind = MfgLineKinds.Raw, ItemCode = "RM-1", ItemName = "Raw Item", Qty = rawQty, UnitCode = "KG", UnitCost = rawCost, StandardUnitCost = rawCost }
         }
     };
 
@@ -592,7 +592,7 @@ public class ChequeMfgServiceTests
                 ExecMigration(connection, "013_inventory_schema.sql");
                 ExecMigration(connection, "089_smdl.sql");
                 ExecMigration(connection, "090_osml.sql");
-                ExecMigration(connection, "016_material_groups_warehouses.sql");
+                ExecMigration(connection, "016_item_groups_warehouses.sql");
                 ExecMigration(connection, "053_valuation_engine.sql");
                 ExecMigration(connection, "054_batch_serial.sql");
                 ExecMigration(connection, "034_manufacturing.sql");
@@ -610,12 +610,12 @@ public class ChequeMfgServiceTests
             return Guid.Parse($"00000000-0000-0000-0000-{(Array.IndexOf(new[] { "1101", "1102", "4101", "4102", "2101" }, code) + 1):D12}");
         }
 
-        public void SeedMaterial(long id, string code)
+        public void SeedItem(long id, string code)
         {
             using var connection = new SqliteConnection(ConnectionString);
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO materials (material_id, company_id, code, name_ar, name_en) VALUES ($id, $company, $code, $code, $code);";
+            cmd.CommandText = "INSERT INTO items (item_id, company_id, code, name_ar, name_en) VALUES ($id, $company, $code, $code, $code);";
             cmd.Parameters.AddWithValue("$id", id);
             cmd.Parameters.AddWithValue("$company", Company);
             cmd.Parameters.AddWithValue("$code", code);
@@ -633,20 +633,20 @@ public class ChequeMfgServiceTests
             cmd.ExecuteNonQuery();
         }
 
-        public void SeedOpeningStock(long materialId, long warehouseId, decimal qty, decimal cost)
+        public void SeedOpeningStock(long itemId, long warehouseId, decimal qty, decimal cost)
         {
             using var connection = new SqliteConnection(ConnectionString);
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
-                INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note)
+                INSERT INTO item_stock_movements (company_id, warehouse_id, item_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note)
                 VALUES ($company, $wh, $mat, '2026-11-01', 'OPN', 'OPEN-1', $qty, 0, $cost, 'Opening stock');
-                INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost)
+                INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost)
                 VALUES ($company, $wh, $mat, $qty, $cost, $cost);
                 """;
             cmd.Parameters.AddWithValue("$company", Company);
             cmd.Parameters.AddWithValue("$wh", warehouseId);
-            cmd.Parameters.AddWithValue("$mat", materialId);
+            cmd.Parameters.AddWithValue("$mat", itemId);
             cmd.Parameters.AddWithValue("$qty", qty);
             cmd.Parameters.AddWithValue("$cost", cost);
             cmd.ExecuteNonQuery();

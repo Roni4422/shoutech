@@ -734,7 +734,7 @@ namespace Kern.Tests
                 Assert.Equal(1, line.SourceLineNo);
                 Assert.Equal(10m, line.OrderedQty);
                 Assert.Equal(10m, line.PickedQty); // pre-filled with remaining-to-deliver
-                Assert.Equal(42, line.MaterialId);
+                Assert.Equal(42, line.ItemId);
 
                 await service.ConfirmPickingAsync(pickingId,
                     new Dictionary<int, decimal> { [1] = 7m }, "picker-2");
@@ -873,7 +873,7 @@ namespace Kern.Tests
 
         /// <summary>Step 9: order conversion now moves stock through the
         /// valuation engine (company-CODE keyed, like StkPost), so the
-        /// fixture carries the order tests' material (42) as a stocked
+        /// fixture carries the order tests' item (42) as a stocked
         /// card, one active warehouse, and an opening balance of
         /// 1,000 @ 10.00 in that warehouse.</summary>
         private static void SeedStock(string connectionString, string companyCode)
@@ -889,9 +889,9 @@ namespace Kern.Tests
             }
             Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, $code, 'WH-01', 'Main', 'Main', 1, 0);",
                 ("$code", companyCode));
-            Exec("INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, $code, 'MAT-42', 'Order test item', 1, 0, 'WeightedAvg', 0, 0);",
+            Exec("INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, $code, 'MAT-42', 'Order test item', 1, 0, 'WeightedAvg', 0, 0);",
                 ("$code", companyCode));
-            Exec("INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ($code, 1, 42, 1000, 0, 10, 10, 10000, 0);",
+            Exec("INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ($code, 1, 42, 1000, 0, 10, 10, 10000, 0);",
                 ("$code", companyCode));
         }
 

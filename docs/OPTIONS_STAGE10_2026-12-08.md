@@ -27,7 +27,7 @@ closing accounts, distinguish customers, clear statement, card
 code/barcode increment, price basis in their windows); company
 options persist in `company_options` (migration 144, both
 dialects) and are consumed at the ops-lock choke, invoice
-per-line requirements, duplicate-material-name rule, expiry
+per-line requirements, duplicate-item-name rule, expiry
 FIFO strategy, invoice grouping, and unit-change price behavior;
 POS/printing/barcode option sets persist through their services
 and drive POS, print headers/copies/printer, and scale-barcode

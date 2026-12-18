@@ -31,15 +31,15 @@ public sealed class PlanningRun
     public List<PurchaseSuggestion> Suggestions { get; set; } = new();
 }
 
-/// <summary>A planned production order: build Qty of a material that has
+/// <summary>A planned production order: build Qty of a item that has
 /// an active BOM. Converts into a real Draft manufacturing order whose
 /// lines are the BOM explosion.</summary>
 public sealed class PlannedOrder
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid RunId { get; set; }
-    public string MaterialCode { get; set; } = string.Empty;
-    public string? MaterialName { get; set; }
+    public string ItemCode { get; set; } = string.Empty;
+    public string? ItemName { get; set; }
     public decimal Qty { get; set; }
     public string UnitCode { get; set; } = "PCS";
     public Guid? BomId { get; set; }
@@ -60,8 +60,8 @@ public sealed class PurchaseSuggestion
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid RunId { get; set; }
-    public string MaterialCode { get; set; } = string.Empty;
-    public string? MaterialName { get; set; }
+    public string ItemCode { get; set; } = string.Empty;
+    public string? ItemName { get; set; }
     public decimal Qty { get; set; }
     public string? UnitCode { get; set; }
     public string? Source { get; set; }
@@ -74,8 +74,8 @@ public sealed class PurchaseSuggestion
 /// requirement against availability. Feasibility reads the SAME
 /// explosion planning uses, so the two can never disagree.</summary>
 public sealed record FeasibilityRow(
-    string MaterialCode,
-    string? MaterialName,
+    string ItemCode,
+    string? ItemName,
     decimal RequiredBaseQty,
     decimal OnHandBaseQty,
     decimal IncomingBaseQty,
@@ -85,9 +85,9 @@ public sealed record FeasibilityRow(
     public bool IsAvailable => ShortageBaseQty <= 0m;
 }
 
-/// <summary>The feasibility answer for one finished material + quantity.</summary>
+/// <summary>The feasibility answer for one finished item + quantity.</summary>
 public sealed record FeasibilityResult(
-    string MaterialCode, decimal Qty, IReadOnlyList<FeasibilityRow> Rows)
+    string ItemCode, decimal Qty, IReadOnlyList<FeasibilityRow> Rows)
 {
     public bool CanBuild => Rows.All(r => r.IsAvailable);
 }

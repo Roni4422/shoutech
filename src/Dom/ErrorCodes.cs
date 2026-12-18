@@ -160,14 +160,14 @@ public static class ErrorCodes
     // end, which would make a bounded recalculation incoherent.
     public const string RecalculationChangedSincePreview = "INV-6017";
     public const string RecalculationMovementsAfterRange = "INV-6018";
-    // Company file options: duplicate material names refused when
-    // AllowDuplicateMaterialName is off.
-    public const string DuplicateMaterialName = "INV-6019";
+    // Company file options: duplicate item names refused when
+    // AllowDuplicateItemName is off.
+    public const string DuplicateItemName = "INV-6019";
     // Stage 4 inventory: the valuation engine (the one stock choke
-    // point) refuses any movement for a service / non-stock material,
+    // point) refuses any movement for a service / non-stock item,
     // including a legacy row whose item_type is Service while its
-    // flags disagree (owner service-material rule, 2026-11-17).
-    public const string ServiceMaterialNotStockable = "INV-6020";
+    // flags disagree (owner service-item rule, 2026-11-17).
+    public const string ServiceItemNotStockable = "INV-6020";
     // Stock document reversal (ENT/EXT/OPN, docs/REVERSAL_MATRIX.md
     // gap 1): 6021 = the document itself is not reversible (kind,
     // status, already reversed, incomplete movement history); 6022 =
@@ -191,9 +191,9 @@ public static class ErrorCodes
     // (no owner, non-positive quantity, storage unavailable).
     public const string BinReserved = "INV-6029";
     public const string BinReservationInvalid = "INV-6030";
-    // Material replenishment levels invalid (negative level, or
+    // Item replenishment levels invalid (negative level, or
     // maximum below the effective reorder level).
-    public const string MaterialLevelsInvalid = "INV-6031";
+    public const string ItemLevelsInvalid = "INV-6031";
     // Invoice payment-method allocations (migration 189) do not settle
     // the invoice total exactly, or apply to a kind with no payment leg.
     public const string InvoicePaymentAllocationInvalid = "INV-6032";
@@ -279,11 +279,11 @@ public static class ErrorCodes
     public const string JobCardSequenceViolation = "MFG-1008";
     public const string JobCardQtyExceedsPlanned = "MFG-1009";
     public const string JobCardStateInvalid = "MFG-1010";
-    // Stage 6 material return (de-issue of unused issued material).
+    // Stage 6 item return (de-issue of unused issued item).
     public const string MfgReturnExceedsIssued = "MFG-1011";
     // Audit fix: the legacy one-step Post is retired for orders whose
     // costs it cannot value consistently (non-RAW lines, overhead,
-    // service materials) — those must use the staged workflow.
+    // service items) — those must use the staged workflow.
     public const string MfgOneStepPostNotAllowed = "MFG-1012";
     // P1: a BOM version referenced by manufacturing orders is history;
     // it cannot be deleted (edits fork a new version instead).

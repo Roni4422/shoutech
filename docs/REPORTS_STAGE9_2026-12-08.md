@@ -53,7 +53,7 @@ Gaps found and fixed in this stage:
 3. **F1 topic map covered ~30 windows** — expanded
    `TopicSectionAliases` to 114 windows (sales, POS, manufacturing,
    HR, CRM, assets/projects/budgets, designers, options/tools,
-   financial/party/material reports, company/sign-in/main), each
+   financial/party/item reports, company/sign-in/main), each
    landing on its detailed section. `InvDesWin` now lands on print
    design instead of inventory.
 
@@ -89,7 +89,7 @@ opposite native buttons, no clipping on small screens/scaling.
 | Actions/buttons | Preview, print, export to Excel/PDF | Preview, print, export | Preview, print, email, export | Print, PDF | Design, preview, print | Bottom essential buttons; preview/dialog/PDF/Excel/encrypted export; design export/import per window |
 | Workflow | Design layout → assign → print | Layout → assign to document | Customize template → use | Print format + paper format → print | Activate advanced printing → design invoice | Basic options first → detailed surface per target → saved design drives every print path |
 | Options | Printer selection, copies, paper | Print preferences | Print settings | Paper formats, letterhead, thermal raw print | Deep print options per document point | PageSetup record per target/company; A4/A5/A3/Letter/Legal/custom/thermal58/80/label roll |
-| Posting/reports | Reports read posted entries | Financial/aging reports | P&L, balance sheet, aging | Financial statements, custom reports | Arabic reports, flexible outputs | Financial/party/material/POS/HR/CRM reports on posted basis, reversal-netted, agreeing TB/BS/tax |
+| Posting/reports | Reports read posted entries | Financial/aging reports | P&L, balance sheet, aging | Financial statements, custom reports | Arabic reports, flexible outputs | Financial/party/item/POS/HR/CRM reports on posted basis, reversal-netted, agreeing TB/BS/tax |
 | Help | Context help, search | Online help | In-product help/search | Docs per DocType | Full manual, F1 per window | **F1 lands on the window's topic (114 windows), section list + full-text search, original comprehensive guide** |
 
 Adopted pattern: Phenix's explicit advanced-printing entry with

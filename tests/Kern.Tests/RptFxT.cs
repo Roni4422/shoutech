@@ -210,8 +210,8 @@ public class ReportAuditFixTests
         using var db = await NewDbAsync();
         SeedAccounts(db, "1203", "1215");
         Exec(db, $"""
-            INSERT INTO material_stock_movements
-                (company_id, warehouse_id, material_id, movement_date, movement_type,
+            INSERT INTO item_stock_movements
+                (company_id, warehouse_id, item_id, movement_date, movement_type,
                  document_no, qty_in, qty_out, unit_cost, cost_amount, is_deleted)
             VALUES
                 ('{Company}', 1, 1, '2026-06-01', 'PUR', 'PUR-1', 10, 0, 10, 120, 0),

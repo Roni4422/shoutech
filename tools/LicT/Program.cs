@@ -402,7 +402,7 @@ await checkIn.RunPostLoginCycleAsync(force: true);
     Check("leg6 exactly one report reached the server", mock.ReportCount == 1, $"count={mock.ReportCount}");
     var body = mock.LastReportBody ?? "";
     var forbidden = new[] { "password", "license.local", "user.dat", "userprefs" };
-    Check("leg6 report carries no forbidden material",
+    Check("leg6 report carries no forbidden item",
         forbidden.All(f => !body.Contains(f, StringComparison.OrdinalIgnoreCase)));
 
     using var doc = JsonDocument.Parse(body);

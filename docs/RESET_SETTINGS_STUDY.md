@@ -54,7 +54,7 @@ On confirm, exactly these stores are deleted:
 1. `userprefs.json` — the whole `UsrPref` store (language and
    first-run flag, theme/accent/font, formats, behavior and
    warning preferences, startup preferences, shell geometry,
-   recent companies/materials/documents, remembered username).
+   recent companies/items/documents, remembered username).
 2. The current company/current user `WinPref` bag — window
    geometry, report column layouts, grid sort states, and named
    per-window values for that user only.

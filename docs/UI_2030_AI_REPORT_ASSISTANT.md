@@ -13,7 +13,7 @@ Target: a friendly, modern desktop experience that feels current in 2030 and bey
 **Interaction**
 - Command palette (Ctrl+K): fuzzy search across windows, documents, customers, and actions.
 - Zero-step navigation: Ribbon retained for accountants (Al-Ameen familiarity) but a modern left NavView with collapsible icon rail is primary.
-- Smart forms: inline validation, auto-complete from history, keyboard-first entry with Enter-to-next, and quick-add popovers for customers/materials mid-entry.
+- Smart forms: inline validation, auto-complete from history, keyboard-first entry with Enter-to-next, and quick-add popovers for customers/items mid-entry.
 - Live dashboards: KPI cards, sparklines, and drill-down lists on the home screen (sales today, receivables, low stock, cash position).
 - Skeleton loaders (never blocking spinners), optimistic saves, undo toasts with 8s action window.
 - Full offline operation by default; server sync status as an ambient badge, never a dialog.

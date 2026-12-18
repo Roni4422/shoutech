@@ -44,7 +44,7 @@ public static class WarrantyClaimActions
 /// serial, expiry computed at registration from the sale date plus the
 /// term in months and stored — never recomputed later.</summary>
 public sealed record WarrantyRecord(
-    long Id, long SerialId, string SerialNo, long MaterialId, string MaterialCode,
+    long Id, long SerialId, string SerialNo, long ItemId, string ItemCode,
     long? PartyId, string PartyName, string SourceDocKind, long? SourceDocId, string SourceDocNo,
     string SaleDate, int WarrantyMonths, string ExpiryDate, string StoredStatus, string? Terms)
 {
@@ -72,19 +72,19 @@ public sealed record WarrantyClaimRecord(
 /// <summary>One spare part consumed by an approved Repair claim:
 /// issued from stock at valuation cost and expensed with the claim
 /// (Dynamics 365 / ERPNext service-order parts pattern). Qty is in
-/// the material's base unit, like every stock movement here.</summary>
-public sealed record WarrantyRepairPart(long MaterialId, long WarehouseId, decimal Qty, string? SerialNo = null);
+/// the item's base unit, like every stock movement here.</summary>
+public sealed record WarrantyRepairPart(long ItemId, long WarehouseId, decimal Qty, string? SerialNo = null);
 
 /// <summary>One persisted repair part (swa_warranty_claim_parts,
 /// migration 186): the snapshot of what actually left stock for an
 /// approved Repair claim, at its valuation cost.</summary>
 public sealed record WarrantyClaimPartRecord(
-    long PartId, long ClaimId, long MaterialId, string MaterialCode, string MaterialName,
+    long PartId, long ClaimId, long ItemId, string ItemCode, string ItemName,
     long WarehouseId, decimal Qty, string? SerialNo, decimal UnitCost, decimal TotalCost);
 
-/// <summary>A stock material the warranty window may pick as a repair
-/// part (service / non-stock materials are excluded by the query).</summary>
-public sealed record WarrantyPartMaterial(long MaterialId, string Code, string Name, bool HasSerial)
+/// <summary>A stock item the warranty window may pick as a repair
+/// part (service / non-stock items are excluded by the query).</summary>
+public sealed record WarrantyPartItem(long ItemId, string Code, string Name, bool HasSerial)
 {
     public override string ToString() => string.IsNullOrWhiteSpace(Name) ? Code : $"{Code} — {Name}";
 }
@@ -150,7 +150,7 @@ public sealed class WarrantyService
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         var sql = $"""
-            SELECT warranty_id, serial_id, serial_no, material_id, material_code, party_id, party_name,
+            SELECT warranty_id, serial_id, serial_no, item_id, item_code, party_id, party_name,
                    source_doc_kind, source_doc_id, source_doc_no, sale_date, warranty_months, expiry_date, status, terms
             FROM swa_warranties
             WHERE company_id = @c AND {NotDeleted}
@@ -172,7 +172,7 @@ public sealed class WarrantyService
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT warranty_id, serial_id, serial_no, material_id, material_code, party_id, party_name,
+            SELECT warranty_id, serial_id, serial_no, item_id, item_code, party_id, party_name,
                    source_doc_kind, source_doc_id, source_doc_no, sale_date, warranty_months, expiry_date, status, terms
             FROM swa_warranties
             WHERE company_id = @c AND warranty_id = @id AND {NotDeleted}
@@ -217,7 +217,7 @@ public sealed class WarrantyService
             return Array.Empty<WarrantyClaimPartRecord>();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT part_id, claim_id, material_id, material_code, material_name,
+            SELECT part_id, claim_id, item_id, item_code, item_name,
                    warehouse_id, qty, serial_no, unit_cost, total_cost
             FROM swa_warranty_claim_parts
             WHERE company_id = @c AND claim_id = @claim AND {NotDeleted}
@@ -242,18 +242,18 @@ public sealed class WarrantyService
         return result;
     }
 
-    /// <summary>Stock materials eligible as repair parts: stocked,
-    /// not service (the SERVICE MATERIAL RULE), company-scoped.</summary>
-    public IReadOnlyList<WarrantyPartMaterial> ListPartMaterials(string companyId)
+    /// <summary>Stock items eligible as repair parts: stocked,
+    /// not service (the SERVICE ITEM RULE), company-scoped.</summary>
+    public IReadOnlyList<WarrantyPartItem> ListPartItems(string companyId)
     {
         RequireCompany(companyId);
         using var connection = OpenConnection();
-        var hasSerial = PartyLedger.ColumnExists(connection, null, _provider, "materials", "has_serial");
+        var hasSerial = PartyLedger.ColumnExists(connection, null, _provider, "items", "has_serial");
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT material_id, COALESCE(code, ''), COALESCE(name, '')
+            SELECT item_id, COALESCE(code, ''), COALESCE(name, '')
                    {(hasSerial ? ", has_serial" : ", 0")}
-            FROM materials
+            FROM items
             WHERE company_id = @c AND {NotDeleted}
               AND is_stocked = {(IsPg ? "TRUE" : "1")}
               AND is_service = {(IsPg ? "FALSE" : "0")}
@@ -261,10 +261,10 @@ public sealed class WarrantyService
             ORDER BY code
             """;
         Add(cmd, "@c", companyId.Trim());
-        var result = new List<WarrantyPartMaterial>();
+        var result = new List<WarrantyPartItem>();
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
-            result.Add(new WarrantyPartMaterial(
+            result.Add(new WarrantyPartItem(
                 Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                 Text(reader, 1) ?? string.Empty,
                 Text(reader, 2) ?? string.Empty,
@@ -302,7 +302,7 @@ public sealed class WarrantyService
     // ------------------------------------------------------------------
     /// <summary>Scans one POSTED sales invoice / POS sale (by document
     /// number) for sold serials and registers a warranty for each one
-    /// that lacks one. The term is the material card's warranty_months
+    /// that lacks one. The term is the item card's warranty_months
     /// (migration 013) when set, else <paramref name="defaultMonths"/>;
     /// a serial with no term from either source is skipped, never
     /// registered with a fabricated term. Idempotent by construction.</summary>
@@ -359,17 +359,17 @@ public sealed class WarrantyService
 
             // 2) The serials that left on this document: outbound
             // allocations (qty < 0) on the document's stock movements.
-            var sold = new List<(long SerialId, string SerialNo, long MaterialId, string MaterialCode, int CardMonths)>();
+            var sold = new List<(long SerialId, string SerialNo, long ItemId, string ItemCode, int CardMonths)>();
             using (var cmd = connection.CreateCommand())
             {
                 cmd.Transaction = tx;
                 cmd.CommandText = $"""
-                    SELECT DISTINCT s.serial_id, s.serial_no, s.material_id,
+                    SELECT DISTINCT s.serial_id, s.serial_no, s.item_id,
                            COALESCE(m.code, ''), COALESCE(m.warranty_months, 0)
-                    FROM material_stock_movements mv
+                    FROM item_stock_movements mv
                     INNER JOIN stock_movement_allocations a ON a.stock_movement_id = mv.stock_movement_id
                     INNER JOIN stock_serials s ON s.serial_id = a.serial_id
-                    LEFT JOIN materials m ON m.company_id = s.company_id AND m.material_id = s.material_id
+                    LEFT JOIN items m ON m.company_id = s.company_id AND m.item_id = s.item_id
                     WHERE mv.document_no = @no AND a.serial_id IS NOT NULL AND a.qty < 0
                       AND (mv.company_id = @c OR mv.company_id = @guid)
                       AND (s.company_id = @c OR s.company_id = @guid)
@@ -400,18 +400,18 @@ public sealed class WarrantyService
                 using var insert = connection.CreateCommand();
                 insert.Transaction = tx;
                 insert.CommandText = $"""
-                    INSERT INTO swa_warranties (company_id, serial_id, serial_no, material_id, material_code,
+                    INSERT INTO swa_warranties (company_id, serial_id, serial_no, item_id, item_code,
                         party_id, party_name, source_doc_kind, source_doc_id, source_doc_no,
                         sale_date, warranty_months, expiry_date, status, terms, created_by)
-                    VALUES (@c, @serial, @serialNo, @material, @code, @party, @partyName,
+                    VALUES (@c, @serial, @serialNo, @item, @code, @party, @partyName,
                         @kind, @docId, @docNo, @sale, @months, @expiry, 'Active', @terms, @user)
                     ON CONFLICT (company_id, serial_id) DO NOTHING
                     """;
                 Add(insert, "@c", companyId.Trim());
                 Add(insert, "@serial", serial.SerialId);
                 Add(insert, "@serialNo", serial.SerialNo);
-                Add(insert, "@material", serial.MaterialId);
-                Add(insert, "@code", serial.MaterialCode);
+                Add(insert, "@item", serial.ItemId);
+                Add(insert, "@code", serial.ItemCode);
                 Add(insert, "@party", (object?)partyId ?? DBNull.Value);
                 Add(insert, "@partyName", partyName);
                 Add(insert, "@kind", docKind);
@@ -454,17 +454,17 @@ public sealed class WarrantyService
         using var tx = connection.BeginTransaction();
         try
         {
-            long serialId, materialId;
-            string materialCode, partyName = string.Empty;
+            long serialId, itemId;
+            string itemCode, partyName = string.Empty;
             long? partyId;
             int cardMonths;
             using (var cmd = connection.CreateCommand())
             {
                 cmd.Transaction = tx;
                 cmd.CommandText = $"""
-                    SELECT s.serial_id, s.material_id, COALESCE(m.code, ''), s.party_id, COALESCE(m.warranty_months, 0)
+                    SELECT s.serial_id, s.item_id, COALESCE(m.code, ''), s.party_id, COALESCE(m.warranty_months, 0)
                     FROM stock_serials s
-                    LEFT JOIN materials m ON m.company_id = s.company_id AND m.material_id = s.material_id
+                    LEFT JOIN items m ON m.company_id = s.company_id AND m.item_id = s.item_id
                     WHERE s.company_id = @c AND s.serial_no = @serial AND {NotDeleted.Replace("is_deleted", "s.is_deleted")}
                     ORDER BY s.serial_id LIMIT 1
                     """;
@@ -474,8 +474,8 @@ public sealed class WarrantyService
                 if (!reader.Read())
                     throw new InvalidOperationException($"Serial '{serialNo.Trim()}' was not found for this company.");
                 serialId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
-                materialId = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
-                materialCode = Text(reader, 2) ?? string.Empty;
+                itemId = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
+                itemCode = Text(reader, 2) ?? string.Empty;
                 partyId = reader.IsDBNull(3) ? null : Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture);
                 cardMonths = Convert.ToInt32(reader.GetValue(4), CultureInfo.InvariantCulture);
             }
@@ -490,7 +490,7 @@ public sealed class WarrantyService
             var term = months > 0 ? months : cardMonths;
             if (term <= 0)
                 throw new InvalidOperationException(
-                    "No warranty term: pass the term in months or set warranty months on the material card.");
+                    "No warranty term: pass the term in months or set warranty months on the item card.");
 
             // Sale facts from the serial's last outbound movement.
             var sourceDocNo = string.Empty;
@@ -501,7 +501,7 @@ public sealed class WarrantyService
                 cmd.CommandText = """
                     SELECT mv.document_no, mv.movement_date
                     FROM stock_movement_allocations a
-                    INNER JOIN material_stock_movements mv ON mv.stock_movement_id = a.stock_movement_id
+                    INNER JOIN item_stock_movements mv ON mv.stock_movement_id = a.stock_movement_id
                     WHERE a.serial_id = @serial AND a.qty < 0
                     ORDER BY mv.stock_movement_id DESC LIMIT 1
                     """;
@@ -532,26 +532,26 @@ public sealed class WarrantyService
                 insert.Transaction = tx;
                 insert.CommandText = IsPg
                     ? """
-                      INSERT INTO swa_warranties (company_id, serial_id, serial_no, material_id, material_code,
+                      INSERT INTO swa_warranties (company_id, serial_id, serial_no, item_id, item_code,
                           party_id, party_name, source_doc_kind, source_doc_id, source_doc_no,
                           sale_date, warranty_months, expiry_date, status, terms, created_by)
-                      VALUES (@c, @serial, @serialNo, @material, @code, @party, @partyName,
+                      VALUES (@c, @serial, @serialNo, @item, @code, @party, @partyName,
                           '', NULL, @docNo, @sale, @months, @expiry, 'Active', @terms, @user)
                       RETURNING warranty_id
                       """
                     : """
-                      INSERT INTO swa_warranties (company_id, serial_id, serial_no, material_id, material_code,
+                      INSERT INTO swa_warranties (company_id, serial_id, serial_no, item_id, item_code,
                           party_id, party_name, source_doc_kind, source_doc_id, source_doc_no,
                           sale_date, warranty_months, expiry_date, status, terms, created_by)
-                      VALUES (@c, @serial, @serialNo, @material, @code, @party, @partyName,
+                      VALUES (@c, @serial, @serialNo, @item, @code, @party, @partyName,
                           '', NULL, @docNo, @sale, @months, @expiry, 'Active', @terms, @user);
                       SELECT last_insert_rowid();
                       """;
                 Add(insert, "@c", companyId.Trim());
                 Add(insert, "@serial", serialId);
                 Add(insert, "@serialNo", serialNo.Trim());
-                Add(insert, "@material", materialId);
-                Add(insert, "@code", materialCode);
+                Add(insert, "@item", itemId);
+                Add(insert, "@code", itemCode);
                 Add(insert, "@party", (object?)partyId ?? DBNull.Value);
                 Add(insert, "@partyName", partyName);
                 Add(insert, "@docNo", sourceDocNo);
@@ -657,11 +657,11 @@ public sealed class WarrantyService
     /// <summary>Decides a Pending claim and EXECUTES an approval in
     /// the same transaction (P1, migration 182):
     /// - Replace requires the replacement serial and its warehouse;
-    ///   the serial must be the claimed material, in stock at that
+    ///   the serial must be the claimed item, in stock at that
     ///   warehouse, and not the claimed unit. It leaves stock through
-    ///   StockValuationEngine and its cost is expensed Dr material
+    ///   StockValuationEngine and its cost is expensed Dr item
     ///   acc_cogs (fallback COGS 401 — no dedicated warranty-expense
-    ///   account exists in the seeded charts) / Cr material
+    ///   account exists in the seeded charts) / Cr item
     ///   acc_inventory (fallback Inventory 1203). Cover transfers to
     ///   the replacement for the ORIGINAL remaining term (same expiry).
     /// - Repair with a positive external cost posts Dr acc_cogs/401 /
@@ -693,8 +693,8 @@ public sealed class WarrantyService
         var creditAccount = NullIfBlank(repairCreditAccountCode);
         var parts = repairParts ?? Array.Empty<WarrantyRepairPart>();
         foreach (var part in parts)
-            if (part.MaterialId <= 0 || part.WarehouseId <= 0 || part.Qty <= 0m)
-                throw InvalidClaim(claimId, "Every repair part requires a material, a warehouse and a positive quantity.");
+            if (part.ItemId <= 0 || part.WarehouseId <= 0 || part.Qty <= 0m)
+                throw InvalidClaim(claimId, "Every repair part requires a item, a warehouse and a positive quantity.");
         if (approve)
         {
             if (action is not (WarrantyClaimActions.Repair or WarrantyClaimActions.Replace or WarrantyClaimActions.Return))
@@ -737,7 +737,7 @@ public sealed class WarrantyService
             var company = companyId.Trim();
             // Load + lock the claim and its warranty inside the decision
             // transaction; every execution fact comes from these rows,
-            // never from caller-supplied material/party data.
+            // never from caller-supplied item/party data.
             long warrantyId;
             string claimDateText, decision;
             using (var cmd = Command(connection, tx, $"""
@@ -856,23 +856,23 @@ public sealed class WarrantyService
                 throw InvalidClaim(claimId, $"Warehouse {warehouseId} is not an active warehouse of this company.");
         }
 
-        // Replacement identity: same company + material, in stock at
+        // Replacement identity: same company + item, in stock at
         // the chosen warehouse. The stock engine re-checks status and
         // warehouse when it issues, inside this same transaction.
         long replacementSerialId;
         using (var cmd = Command(connection, tx, $"""
             SELECT serial_id, status, current_warehouse_id FROM stock_serials
-            WHERE company_id = @c AND material_id = @m AND serial_no = @serial AND {NotDeleted}
+            WHERE company_id = @c AND item_id = @m AND serial_no = @serial AND {NotDeleted}
             {(IsPg ? "FOR UPDATE" : string.Empty)}
             """))
         {
             Add(cmd, "@c", company);
-            Add(cmd, "@m", warranty.MaterialId);
+            Add(cmd, "@m", warranty.ItemId);
             Add(cmd, "@serial", replacementSerialNo);
             using var reader = cmd.ExecuteReader();
             if (!reader.Read())
                 throw InvalidClaim(claimId,
-                    $"Replacement serial '{replacementSerialNo}' was not found for material '{warranty.MaterialCode}' in this company.");
+                    $"Replacement serial '{replacementSerialNo}' was not found for item '{warranty.ItemCode}' in this company.");
             replacementSerialId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
             var status = Text(reader, 1) ?? string.Empty;
             var currentWarehouse = reader.IsDBNull(2) ? (long?)null
@@ -886,13 +886,13 @@ public sealed class WarrantyService
             throw InvalidClaim(claimId, "The replacement cannot be the claimed serial itself.");
 
         var (companyGuid, currency) = ResolveCompanyForGl(connection, tx, company, claimId);
-        var (inventoryAccount, expenseAccount) = MaterialAccounts(
-            connection, tx, company, companyGuid, warranty.MaterialId);
+        var (inventoryAccount, expenseAccount) = ItemAccounts(
+            connection, tx, company, companyGuid, warranty.ItemId);
 
         var docNo = $"WARR-{claimId}";
         var movement = StockValuationEngine.Apply(connection, tx, _provider,
             new StockMovementRequest(
-                company, warehouseId, warranty.MaterialId,
+                company, warehouseId, warranty.ItemId,
                 decisionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 "WARR", docNo, QtyIn: 0m, QtyOut: 1m,
                 Note: $"Warranty claim {claimId} replacement for serial {warranty.SerialNo}",
@@ -901,11 +901,11 @@ public sealed class WarrantyService
         var cost = decimal.Round(Math.Abs(movement.CostAmount), 2, MidpointRounding.AwayFromZero);
         if (cost <= 0m)
             throw InvalidClaim(claimId,
-                "The replacement unit carries no stock cost; value the material before approving a replacement.");
+                "The replacement unit carries no stock cost; value the item before approving a replacement.");
         // Bins move with stock on every other issue path; the
         // replacement is no exception (same transaction).
         WarehouseBins.ApplyPostingLineAsync(connection, tx, _provider,
-            company, warehouseId, warranty.MaterialId, 1m, inbound: false,
+            company, warehouseId, warranty.ItemId, 1m, inbound: false,
             docNo, actor).GetAwaiter().GetResult();
 
         var journal = GlPosting.PostInTransaction(connection, tx, _provider,
@@ -926,10 +926,10 @@ public sealed class WarrantyService
         // the claimed unit, never a fresh full term. An existing live
         // warranty row for that serial is left untouched (unique key).
         using (var cmd = Command(connection, tx, """
-            INSERT INTO swa_warranties (company_id, serial_id, serial_no, material_id, material_code,
+            INSERT INTO swa_warranties (company_id, serial_id, serial_no, item_id, item_code,
                 party_id, party_name, source_doc_kind, source_doc_id, source_doc_no,
                 sale_date, warranty_months, expiry_date, status, terms, created_by)
-            VALUES (@c, @serial, @serialNo, @material, @code, @party, @partyName,
+            VALUES (@c, @serial, @serialNo, @item, @code, @party, @partyName,
                 'WARR', @claim, @docNo, @sale, @months, @expiry, 'Active', @terms, @user)
             ON CONFLICT (company_id, serial_id) DO NOTHING
             """))
@@ -937,8 +937,8 @@ public sealed class WarrantyService
             Add(cmd, "@c", company);
             Add(cmd, "@serial", replacementSerialId);
             Add(cmd, "@serialNo", replacementSerialNo);
-            Add(cmd, "@material", warranty.MaterialId);
-            Add(cmd, "@code", warranty.MaterialCode);
+            Add(cmd, "@item", warranty.ItemId);
+            Add(cmd, "@code", warranty.ItemCode);
             Add(cmd, "@party", (object?)warranty.PartyId ?? DBNull.Value);
             Add(cmd, "@partyName", warranty.PartyName);
             Add(cmd, "@claim", claimId);
@@ -959,8 +959,8 @@ public sealed class WarrantyService
         IReadOnlyList<WarrantyRepairPart> parts, DateOnly decisionDate, string actor)
     {
         var (companyGuid, currency) = ResolveCompanyForGl(connection, tx, company, claimId);
-        var (_, expenseAccount) = MaterialAccounts(
-            connection, tx, company, companyGuid, warranty.MaterialId);
+        var (_, expenseAccount) = ItemAccounts(
+            connection, tx, company, companyGuid, warranty.ItemId);
         if (externalCost > 0m)
         {
             if (GlPosting.TryResolveAccount(connection, tx, _provider, companyGuid, creditAccount!) is null)
@@ -978,15 +978,15 @@ public sealed class WarrantyService
         decimal partsCost = 0m;
         foreach (var part in parts)
         {
-            string? itemType = null, materialCode = null, materialName = null;
+            string? itemType = null, itemCode = null, itemName = null;
             bool isStocked = false, isService = false, found = false;
             using (var cmd = Command(connection, tx, $"""
-                SELECT is_stocked, is_service, item_type, COALESCE(code, ''), COALESCE(name, '') FROM materials
-                WHERE company_id = @c AND material_id = @m AND {NotDeleted}
+                SELECT is_stocked, is_service, item_type, COALESCE(code, ''), COALESCE(name, '') FROM items
+                WHERE company_id = @c AND item_id = @m AND {NotDeleted}
                 """))
             {
                 Add(cmd, "@c", company);
-                Add(cmd, "@m", part.MaterialId);
+                Add(cmd, "@m", part.ItemId);
                 using var reader = cmd.ExecuteReader();
                 if (reader.Read())
                 {
@@ -994,16 +994,16 @@ public sealed class WarrantyService
                     isStocked = !reader.IsDBNull(0) && Convert.ToBoolean(reader.GetValue(0), CultureInfo.InvariantCulture);
                     isService = !reader.IsDBNull(1) && Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
                     itemType = reader.IsDBNull(2) ? null : reader.GetValue(2)?.ToString();
-                    materialCode = Text(reader, 3);
-                    materialName = Text(reader, 4);
+                    itemCode = Text(reader, 3);
+                    itemName = Text(reader, 4);
                 }
             }
             if (!found)
-                throw InvalidClaim(claimId, $"Repair part material {part.MaterialId} does not exist for this company.");
+                throw InvalidClaim(claimId, $"Repair part item {part.ItemId} does not exist for this company.");
             if (!isStocked || isService
                 || string.Equals(itemType, "Service", StringComparison.OrdinalIgnoreCase))
                 throw InvalidClaim(claimId,
-                    $"Repair part material {part.MaterialId} is a service / non-stock material and cannot be issued from stock; book it as external repair cost.");
+                    $"Repair part item {part.ItemId} is a service / non-stock item and cannot be issued from stock; book it as external repair cost.");
             using (var cmd = Command(connection, tx, $"""
                 SELECT COUNT(*) FROM warehouses
                 WHERE company_id = @c AND warehouse_id = @w
@@ -1017,7 +1017,7 @@ public sealed class WarrantyService
             }
             var movement = StockValuationEngine.Apply(connection, tx, _provider,
                 new StockMovementRequest(
-                    company, part.WarehouseId, part.MaterialId,
+                    company, part.WarehouseId, part.ItemId,
                     decisionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     "WARR", docNo, QtyIn: 0m, QtyOut: part.Qty,
                     Note: $"Warranty claim {claimId} repair part for serial {warranty.SerialNo}",
@@ -1027,11 +1027,11 @@ public sealed class WarrantyService
             var partCost = decimal.Round(Math.Abs(movement.CostAmount), 2, MidpointRounding.AwayFromZero);
             if (partCost <= 0m)
                 throw InvalidClaim(claimId,
-                    $"Repair part material {part.MaterialId} carries no stock cost; value the material before approving the repair.");
+                    $"Repair part item {part.ItemId} carries no stock cost; value the item before approving the repair.");
             WarehouseBins.ApplyPostingLineAsync(connection, tx, _provider,
-                company, part.WarehouseId, part.MaterialId, part.Qty, inbound: false,
+                company, part.WarehouseId, part.ItemId, part.Qty, inbound: false,
                 docNo, actor).GetAwaiter().GetResult();
-            var (partInventory, _) = MaterialAccounts(connection, tx, company, companyGuid, part.MaterialId);
+            var (partInventory, _) = ItemAccounts(connection, tx, company, companyGuid, part.ItemId);
             inventoryCredits[partInventory] = inventoryCredits.GetValueOrDefault(partInventory) + partCost;
             partsCost += partCost;
             // Persist the issued part line (migration 186) in the same
@@ -1042,17 +1042,17 @@ public sealed class WarrantyService
                     "Warranty repair parts require migration 186; the claim was not decided.");
             using (var cmd = Command(connection, tx, """
                 INSERT INTO swa_warranty_claim_parts
-                    (company_id, claim_id, material_id, material_code, material_name,
+                    (company_id, claim_id, item_id, item_code, item_name,
                      warehouse_id, qty, serial_no, unit_cost, total_cost, created_by)
-                VALUES (@c, @claim, @material, @code, @name, @warehouse, @qty,
+                VALUES (@c, @claim, @item, @code, @name, @warehouse, @qty,
                         @serial, @unitCost, @totalCost, @actor)
                 """))
             {
                 Add(cmd, "@c", company);
                 Add(cmd, "@claim", claimId);
-                Add(cmd, "@material", part.MaterialId);
-                Add(cmd, "@code", materialCode ?? string.Empty);
-                Add(cmd, "@name", materialName ?? string.Empty);
+                Add(cmd, "@item", part.ItemId);
+                Add(cmd, "@code", itemCode ?? string.Empty);
+                Add(cmd, "@name", itemName ?? string.Empty);
                 Add(cmd, "@warehouse", part.WarehouseId);
                 Add(cmd, "@qty", part.Qty);
                 Add(cmd, "@serial", (object?)NullIfBlank(part.SerialNo) ?? DBNull.Value);
@@ -1106,23 +1106,23 @@ public sealed class WarrantyService
         return (guid, currency);
     }
 
-    /// <summary>The material's inventory / COGS accounts (acc_inventory
+    /// <summary>The item's inventory / COGS accounts (acc_inventory
     /// / acc_cogs) when they resolve to postable chart accounts, else
     /// the canonical Inventory 1203 / COGS 401 fallbacks every stock
     /// posting uses. A configured-but-unpostable code falls back rather
     /// than stranding the claim, matching the manufacturing pattern.</summary>
-    private (string Inventory, string Expense) MaterialAccounts(
-        DbConnection connection, DbTransaction tx, string company, Guid companyGuid, long materialId)
+    private (string Inventory, string Expense) ItemAccounts(
+        DbConnection connection, DbTransaction tx, string company, Guid companyGuid, long itemId)
     {
         string? accInventory = null, accCogs = null;
         using (var cmd = Command(connection, tx, $"""
-            SELECT acc_inventory, acc_cogs FROM materials
-            WHERE company_id = @c AND material_id = @m AND {NotDeleted}
+            SELECT acc_inventory, acc_cogs FROM items
+            WHERE company_id = @c AND item_id = @m AND {NotDeleted}
             LIMIT 1
             """))
         {
             Add(cmd, "@c", company);
-            Add(cmd, "@m", materialId);
+            Add(cmd, "@m", itemId);
             using var reader = cmd.ExecuteReader();
             if (reader.Read())
             {
@@ -1158,7 +1158,7 @@ public sealed class WarrantyService
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = $"""
-            SELECT warranty_id, serial_id, serial_no, material_id, material_code, party_id, party_name,
+            SELECT warranty_id, serial_id, serial_no, item_id, item_code, party_id, party_name,
                    source_doc_kind, source_doc_id, source_doc_no, sale_date, warranty_months, expiry_date, status, terms
             FROM swa_warranties WHERE company_id = @c AND serial_id = @serial AND {NotDeleted}
             """;
@@ -1173,7 +1173,7 @@ public sealed class WarrantyService
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = $"""
-            SELECT warranty_id, serial_id, serial_no, material_id, material_code, party_id, party_name,
+            SELECT warranty_id, serial_id, serial_no, item_id, item_code, party_id, party_name,
                    source_doc_kind, source_doc_id, source_doc_no, sale_date, warranty_months, expiry_date, status, terms
             FROM swa_warranties WHERE company_id = @c AND warranty_id = @id AND {NotDeleted}
             {(IsPg ? "FOR UPDATE" : string.Empty)}

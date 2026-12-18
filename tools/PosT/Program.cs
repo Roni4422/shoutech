@@ -118,9 +118,9 @@ foreach (var (code, name, type) in new[]
 })
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
 
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 1000, 0, 40, 40, 40000, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 1000, 0, 40, 40, 40000, 0);");
 
 var master = new MasterCardRepository("SQLite", cs);
 var customer = new Party { Kind = "C", Code = "CUS-POS", NameEn = "Harness Customer", CreditLimit = 1000000m };
@@ -201,7 +201,7 @@ PosHeldBill Held() => new()
     SessionId = session.Id,
     Cashier = "cashier1",
     CurrencyCode = "SAR",
-    Lines = { new PosHeldLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Description = "Item 42", Qty = 1m, UnitPrice = 50m, WarehouseId = 1 } }
+    Lines = { new PosHeldLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Description = "Item 42", Qty = 1m, UnitPrice = 50m, WarehouseId = 1 } }
 };
 await pos.HoldBillAsync(CompanyCode, Held(), Actor);
 await pos.HoldBillAsync(CompanyCode, Held(), Actor);
@@ -220,7 +220,7 @@ InvDoc Sale(decimal price) => new()
     WarehouseId = 1,
     CurrencyCode = "SAR",
     ExchangeRate = 1m,
-    Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 1m, UnitPrice = price, WarehouseId = 1 } }
+    Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = price, WarehouseId = 1 } }
 };
 
 var sale1 = PosPosting.CompleteSale(Sale(200m), session.Id, new List<PosTender>
@@ -417,14 +417,14 @@ InvDoc SaleKey(decimal price, string key)
 }
 var idemKey = PosPosting.NewIdempotencyKey();
 var cash100 = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m, PaymentMethodCode = "CASH" } };
-var stockBefore = Scalar("SELECT available_qty FROM material_stock_balances WHERE company_id='POSH' AND material_id=42 AND warehouse_id=1");
+var stockBefore = Scalar("SELECT available_qty FROM item_stock_balances WHERE company_id='POSH' AND item_id=42 AND warehouse_id=1");
 var idemSale = PosPosting.CompleteSale(SaleKey(100m, idemKey), session2.Id, cash100, Actor,
     _ => new Dictionary<int, LineBatchSerialCapture>());
 var idemRetry = PosPosting.CompleteSale(SaleKey(100m, idemKey), session2.Id, cash100, Actor,
     _ => new Dictionary<int, LineBatchSerialCapture>());
 Check("N2 retry with same key returns original sale, stock/tenders/GL once",
     idemSale.Status == InvDocStatus.Posted && idemRetry.DocId == idemSale.DocId && idemRetry.DocNo == idemSale.DocNo
-    && Scalar("SELECT available_qty FROM material_stock_balances WHERE company_id='POSH' AND material_id=42 AND warehouse_id=1") == stockBefore - 1
+    && Scalar("SELECT available_qty FROM item_stock_balances WHERE company_id='POSH' AND item_id=42 AND warehouse_id=1") == stockBefore - 1
     && Scalar($"SELECT COUNT(*) FROM pos_sale_tenders WHERE doc_id={idemSale.DocId}") == 1
     && Scalar($"SELECT COUNT(*) FROM sales_documents WHERE pos_idempotency_key='{idemKey}' AND is_deleted=0") == 1,
     $"sale={idemSale.DocNo} retry={idemRetry.DocNo}");

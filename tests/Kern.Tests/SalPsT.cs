@@ -38,9 +38,9 @@ namespace Kern.Tests
                 await connection.OpenAsync();
 
                 Assert.Equal(10m, Scalar(connection,
-                    "SELECT qty_out FROM material_stock_movements WHERE document_no = 'DLV-7001' AND material_id = 42"));
+                    "SELECT qty_out FROM item_stock_movements WHERE document_no = 'DLV-7001' AND item_id = 42"));
                 Assert.Equal(990m, Scalar(connection,
-                    "SELECT available_qty FROM material_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM item_stock_balances WHERE item_id = 42 AND warehouse_id = 1"));
                 Assert.Equal(0, (int)Scalar(connection,
                     "SELECT COUNT(*) FROM party_ledger"));
             }
@@ -56,18 +56,18 @@ namespace Kern.Tests
             var (service, _, companyId, connectionString, cleanup) = await ChainTests.CreateAsync();
             try
             {
-                // Material 42 is stocked in BOX (base unit); the draft line's
+                // Item 42 is stocked in BOX (base unit); the draft line's
                 // unit PCS is its second unit with equivalent 0.25.
                 await using (var seed = new SqliteConnection(connectionString))
                 {
                     await seed.OpenAsync();
                     await using var update = seed.CreateCommand();
                     update.CommandText = """
-                        UPDATE materials
+                        UPDATE items
                         SET unit1 = 'BOX', unit1_factor = 1, unit2 = 'PCS',
                             unit2_factor = 0.25,
                             units_json = '[{"UnitName":"BOX","Factor":1},{"UnitName":"PCS","Factor":0.25}]'
-                        WHERE company_id = $company AND material_id = 42;
+                        WHERE company_id = $company AND item_id = 42;
                         """;
                     update.Parameters.AddWithValue("$company", companyId.ToString("D"));
                     Assert.Equal(1, await update.ExecuteNonQueryAsync());
@@ -84,9 +84,9 @@ namespace Kern.Tests
                 await connection.OpenAsync();
 
                 Assert.Equal(2.5m, Scalar(connection,
-                    "SELECT qty_out FROM material_stock_movements WHERE document_no = 'DLV-7004' AND material_id = 42"));
+                    "SELECT qty_out FROM item_stock_movements WHERE document_no = 'DLV-7004' AND item_id = 42"));
                 Assert.Equal(997.5m, Scalar(connection,
-                    "SELECT available_qty FROM material_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM item_stock_balances WHERE item_id = 42 AND warehouse_id = 1"));
             }
             finally
             {
@@ -95,20 +95,20 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public async Task PostingDeliveryNote_ForServiceMaterial_CreatesNoMovementOrBalance()
+        public async Task PostingDeliveryNote_ForServiceItem_CreatesNoMovementOrBalance()
         {
             var (service, _, companyId, connectionString, cleanup) = await ChainTests.CreateAsync();
             try
             {
-                // A service material must not create stock movements.
+                // A service item must not create stock movements.
                 await using (var seed = new SqliteConnection(connectionString))
                 {
                     await seed.OpenAsync();
                     await using var update = seed.CreateCommand();
                     update.CommandText = """
-                        UPDATE materials
+                        UPDATE items
                         SET is_stocked = 0, is_service = 1, item_type = 'Service'
-                        WHERE company_id = $company AND material_id = 42;
+                        WHERE company_id = $company AND item_id = 42;
                         """;
                     update.Parameters.AddWithValue("$company", companyId.ToString("D"));
                     Assert.Equal(1, await update.ExecuteNonQueryAsync());
@@ -125,9 +125,9 @@ namespace Kern.Tests
                 await connection.OpenAsync();
 
                 Assert.Equal(0, (int)Scalar(connection,
-                    "SELECT COUNT(*) FROM material_stock_movements WHERE material_id = 42"));
+                    "SELECT COUNT(*) FROM item_stock_movements WHERE item_id = 42"));
                 Assert.Equal(1000m, Scalar(connection,
-                    "SELECT available_qty FROM material_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM item_stock_balances WHERE item_id = 42 AND warehouse_id = 1"));
             }
             finally
             {
@@ -167,9 +167,9 @@ namespace Kern.Tests
                 await using var verify = new SqliteConnection(connectionString);
                 await verify.OpenAsync();
                 Assert.Equal(1, (int)Scalar(verify,
-                    "SELECT COUNT(*) FROM material_stock_movements WHERE document_no IN ('DLV-OVER-1', 'DLV-OVER-2')"));
+                    "SELECT COUNT(*) FROM item_stock_movements WHERE document_no IN ('DLV-OVER-1', 'DLV-OVER-2')"));
                 Assert.Equal(993m, Scalar(verify,
-                    "SELECT available_qty FROM material_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM item_stock_balances WHERE item_id = 42 AND warehouse_id = 1"));
             }
             finally
             {
@@ -199,7 +199,7 @@ namespace Kern.Tests
                     "SELECT debit FROM party_ledger WHERE doc_no = 'SAL-7002' AND party_kind = 'C' AND party_id = 7"));
                 // Stock moved once, on the delivery note; the invoice must not move it again.
                 Assert.Equal(1, (int)Scalar(connection,
-                    "SELECT COUNT(*) FROM material_stock_movements"));
+                    "SELECT COUNT(*) FROM item_stock_movements"));
             }
             finally
             {
@@ -219,7 +219,7 @@ namespace Kern.Tests
 
                 await using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
-                Assert.Equal(0, (int)Scalar(connection, "SELECT COUNT(*) FROM material_stock_movements"));
+                Assert.Equal(0, (int)Scalar(connection, "SELECT COUNT(*) FROM item_stock_movements"));
                 Assert.Equal(0, (int)Scalar(connection, "SELECT COUNT(*) FROM party_ledger"));
             }
             finally
@@ -246,7 +246,7 @@ namespace Kern.Tests
                 await using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
                 Assert.Equal(1, (int)Scalar(connection,
-                    "SELECT COUNT(*) FROM material_stock_movements WHERE document_no = 'DLV-7004'"));
+                    "SELECT COUNT(*) FROM item_stock_movements WHERE document_no = 'DLV-7004'"));
             }
             finally
             {
@@ -285,7 +285,7 @@ namespace Kern.Tests
     /// delivery-cost allocation (final invoice takes the rounding plug),
     /// and chain reversal of posted DLV / SAL documents with the
     /// SAL-7005 / SAL-7006 dependency guards.
-    /// Fixture: material 42, 1000 units on hand at average cost 40
+    /// Fixture: item 42, 1000 units on hand at average cost 40
     /// (seeded by ChainTests); the standard chain draft is 10 units.
     /// </summary>
     public class SalesChainDeliveryGlTests
@@ -328,7 +328,7 @@ namespace Kern.Tests
                 {
                     await seed.OpenAsync();
                     await using var update = seed.CreateCommand();
-                    update.CommandText = "UPDATE material_stock_balances SET average_cost = 33.33, last_cost = 33.33 WHERE material_id = 42 AND warehouse_id = 1";
+                    update.CommandText = "UPDATE item_stock_balances SET average_cost = 33.33, last_cost = 33.33 WHERE item_id = 42 AND warehouse_id = 1";
                     Assert.Equal(1, await update.ExecuteNonQueryAsync());
                 }
 
@@ -378,12 +378,12 @@ namespace Kern.Tests
                 await connection.OpenAsync();
 
                 Assert.Equal(1000m, Scalar(connection,
-                    "SELECT available_qty FROM material_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM item_stock_balances WHERE item_id = 42 AND warehouse_id = 1"));
                 // Issue and reversal receipt net to zero quantity and cost.
                 Assert.Equal(0m, Scalar(connection,
-                    "SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM material_stock_movements WHERE document_no IN ('DLV-B4-REV', 'DLV-B4-REV-REV')"));
+                    "SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM item_stock_movements WHERE document_no IN ('DLV-B4-REV', 'DLV-B4-REV-REV')"));
                 Assert.Equal(0m, Scalar(connection,
-                    "SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE document_no IN ('DLV-B4-REV', 'DLV-B4-REV-REV')"));
+                    "SELECT COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE document_no IN ('DLV-B4-REV', 'DLV-B4-REV-REV')"));
                 Assert.Equal(0m, AccountNetDebit(connection, companyId, "1215"));
                 Assert.Equal(0m, AccountNetDebit(connection, companyId, "1203"));
                 Assert.Equal("Cancelled", Text(connection,
@@ -680,12 +680,12 @@ namespace Kern.Tests
                     (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)
                 VALUES (1, 'CHAIN-GL', 1, 'Main', 'Main', 1, 0);
 
-                INSERT INTO materials
-                    (material_id, company_id, code, name, is_stocked, is_deleted, allow_negative, unit1, unit1_factor)
+                INSERT INTO items
+                    (item_id, company_id, code, name, is_stocked, is_deleted, allow_negative, unit1, unit1_factor)
                 VALUES (42, $companyId, 'MAT-42', 'Posting test item', 1, 0, 0, 'PCS', 1);
 
-                INSERT INTO material_stock_balances
-                    (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost)
+                INSERT INTO item_stock_balances
+                    (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost)
                 VALUES ('CHAIN-GL', 1, 42, 1000, 40, 40);
                 """;
             command.Parameters.AddWithValue("$companyId", companyId.ToString("D"));
@@ -741,7 +741,7 @@ namespace Kern.Tests
     /// <summary>
     /// Phase 09 commissions (migration 097, CommService / CommRepository)
     /// folded into this file because it already owns the migrated chain
-    /// fixture (ChainTests: GL company 'CHAIN-GL', material 42, stock).
+    /// fixture (ChainTests: GL company 'CHAIN-GL', item 42, stock).
     /// Pins: policy resolution specificity + tier slab selection (pure
     /// resolver); a sales-basis entry generated from a REAL posted chain
     /// invoice; a proportional NEGATIVE return adjustment; a collection
@@ -786,11 +786,11 @@ namespace Kern.Tests
             var fallback = new CommPolicy { Name = "default", Basis = CommBases.Sales, RatePct = 2m };
             var repOnly = new CommPolicy { Name = "rep", Basis = CommBases.Sales, RatePct = 3m, RepScope = CommRepScopes.SpecificRep, RepCode = "REP-1" };
             var repParty = new CommPolicy { Name = "rep+party", Basis = CommBases.Sales, RatePct = 4m, RepScope = CommRepScopes.SpecificRep, RepCode = "REP-1", CustomerScope = CommCustomerScopes.SpecificParty, PartyId = 7 };
-            var repGroup = new CommPolicy { Name = "rep+group", Basis = CommBases.Sales, RatePct = 5m, RepScope = CommRepScopes.SpecificRep, RepCode = "REP-1", ProductScope = CommProductScopes.Group, MaterialGroupCode = "GRP-1" };
-            var repMaterial = new CommPolicy { Name = "rep+material", Basis = CommBases.Sales, RatePct = 6m, RepScope = CommRepScopes.SpecificRep, RepCode = "REP-1", ProductScope = CommProductScopes.Material, MaterialId = 42 };
-            var policies = new List<CommPolicy> { fallback, repOnly, repParty, repGroup, repMaterial };
+            var repGroup = new CommPolicy { Name = "rep+group", Basis = CommBases.Sales, RatePct = 5m, RepScope = CommRepScopes.SpecificRep, RepCode = "REP-1", ProductScope = CommProductScopes.Group, ItemGroupCode = "GRP-1" };
+            var repItem = new CommPolicy { Name = "rep+item", Basis = CommBases.Sales, RatePct = 6m, RepScope = CommRepScopes.SpecificRep, RepCode = "REP-1", ProductScope = CommProductScopes.Item, ItemId = 42 };
+            var policies = new List<CommPolicy> { fallback, repOnly, repParty, repGroup, repItem };
 
-            Assert.Same(repMaterial, CommPolicyResolver.Resolve(policies, CommBases.Sales, "REP-1", 42, "GRP-1", 7, null, "2026-10-22"));
+            Assert.Same(repItem, CommPolicyResolver.Resolve(policies, CommBases.Sales, "REP-1", 42, "GRP-1", 7, null, "2026-10-22"));
             Assert.Same(repGroup, CommPolicyResolver.Resolve(policies, CommBases.Sales, "REP-1", 99, "GRP-1", 7, null, "2026-10-22"));
             Assert.Same(repParty, CommPolicyResolver.Resolve(policies, CommBases.Sales, "REP-1", 99, "OTHER", 7, null, "2026-10-22"));
             Assert.Same(repOnly, CommPolicyResolver.Resolve(policies, CommBases.Sales, "REP-1", 99, "OTHER", 8, null, "2026-10-22"));
@@ -990,7 +990,7 @@ namespace Kern.Tests
     /// <summary>
     /// Sales contracts (migration 101, W7c) folded into this file
     /// because it owns the migrated chain fixture (ChainTests: GL
-    /// company 'CHAIN-GL', material 42, party 7). Pins: the contract
+    /// company 'CHAIN-GL', item 42, party 7). Pins: the contract
     /// price source as pricing resolution level (a); order draw-down
     /// validation SAL-7023 (inactive) and SAL-7015 (cumulative quantity
     /// exceeded) at save; scheduled generation idempotent per period;
@@ -1014,8 +1014,8 @@ namespace Kern.Tests
             {
                 new()
                 {
-                    MaterialId = 42,
-                    MaterialCode = "MAT-42",
+                    ItemId = 42,
+                    ItemCode = "MAT-42",
                     ContractedQty = qty,
                     UnitPrice = price,
                     NextDeliveryDate = withSchedule ? "2026-10-20" : null,
@@ -1074,11 +1074,11 @@ namespace Kern.Tests
                 await using (var update = connection.CreateCommand())
                 {
                     update.CommandText = """
-                        UPDATE materials
+                        UPDATE items
                         SET unit1 = 'BOX', unit1_factor = 1,
                             unit2 = 'PCS', unit2_factor = 0.25,
                             units_json = '[{"UnitName":"BOX","Factor":1,"PriceSale":50},{"UnitName":"PCS","Factor":0.25,"PriceSale":12.5}]'
-                        WHERE company_id = $company AND material_id = 42;
+                        WHERE company_id = $company AND item_id = 42;
                         """;
                     update.Parameters.AddWithValue("$company", companyId.ToString("D"));
                     Assert.Equal(1, await update.ExecuteNonQueryAsync());
@@ -1094,8 +1094,8 @@ namespace Kern.Tests
 
                 Assert.Equal(12.5m, pcs.Price);
                 Assert.Equal(50m, box.Price);
-                Assert.Equal(PriceSources.MaterialCard, pcs.Source);
-                Assert.Equal(PriceSources.MaterialCard, box.Source);
+                Assert.Equal(PriceSources.ItemCard, pcs.Source);
+                Assert.Equal(PriceSources.ItemCard, box.Source);
             }
             finally { cleanup(); }
         }
@@ -1119,16 +1119,16 @@ namespace Kern.Tests
                 // second unit's own values in units_json; legacy
                 // sources deliberately differ so precedence is visible.
                 await Exec("""
-                    UPDATE materials
+                    UPDATE items
                     SET unit1 = 'BOX', unit1_factor = 1, default_unit = 'BOX',
                         unit2 = 'PCS', unit2_factor = 0.25,
                         avg_cost = 40, standard_cost = 35, last_purchase_cost = 33,
                         price_cost = 31, price_work = 32,
                         price_supplier = 34, price_approved = 36,
                         units_json = '[{"UnitName":"BOX","Factor":1,"PriceCost":31,"PriceWork":32,"PriceSupplier":34,"PriceApproved":36},{"UnitName":"PCS","Factor":0.25,"PriceCost":8,"PriceWork":9,"PriceSupplier":10,"PriceApproved":11}]'
-                    WHERE company_id = $company AND material_id = 42;
-                    INSERT INTO material_price_list
-                        (company_id, material_id, price_level, price, currency, valid_from)
+                    WHERE company_id = $company AND item_id = 42;
+                    INSERT INTO item_price_list
+                        (company_id, item_id, price_level, price, currency, valid_from)
                     VALUES ($company, 42, 'SUPPLIER', 99, 'EUR', '2026-01-01'),
                            ($company, 42, 'RETAIL', 98, '', '2026-01-01');
                     """);
@@ -1154,11 +1154,11 @@ namespace Kern.Tests
 
                 // Empty stored fields: the pre-188 mapping is the fallback.
                 await Exec("""
-                    UPDATE materials
+                    UPDATE items
                     SET price_cost = 0, price_work = 0,
                         price_supplier = 0, price_approved = 0,
                         units_json = '[{"UnitName":"BOX","Factor":1},{"UnitName":"PCS","Factor":0.25}]'
-                    WHERE company_id = $company AND material_id = 42;
+                    WHERE company_id = $company AND item_id = 42;
                     """);
                 Assert.Equal(40m, Explicit("Cost", "BOX"));       // avg cost
                 Assert.Equal(35m, Explicit("Work", "BOX"));       // standard cost
@@ -1172,7 +1172,7 @@ namespace Kern.Tests
                 Assert.Null(Explicit("Cost", "PCS"));
                 Assert.Null(Explicit("Work", "PCS"));
 
-                await Exec("DELETE FROM material_price_list WHERE company_id = $company AND material_id = 42;");
+                await Exec("DELETE FROM item_price_list WHERE company_id = $company AND item_id = 42;");
                 Assert.Equal(33m, Explicit("Supplier", "BOX", "EUR")); // last purchase
                 Assert.Null(Explicit("Approved", "BOX"));
             }
@@ -1190,11 +1190,11 @@ namespace Kern.Tests
                 await using (var setup = connection.CreateCommand())
                 {
                     setup.CommandText = """
-                        INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted)
+                        INSERT INTO items (item_id, company_id, code, name, is_stocked, avg_cost, is_deleted)
                         VALUES (43, $company, 'MAT-43', 'Second item', 1, 10, 0);
-                        INSERT INTO material_groups (group_id, company_id, group_code, group_name, kind)
+                        INSERT INTO item_groups (group_id, company_id, group_code, group_name, kind)
                         VALUES (9001, $company, 'GRP-POL', 'Policy group', 'itemsGroup');
-                        INSERT INTO material_group_items (company_id, group_id, material_id)
+                        INSERT INTO item_group_items (company_id, group_id, item_id)
                         VALUES ($company, 9001, 42), ($company, 9001, 43);
                         INSERT INTO group_promotion_rules
                             (id, company_id, group_id, title, offer_type, discount_pct, min_qty,
@@ -1202,7 +1202,7 @@ namespace Kern.Tests
                         VALUES ('pol1', $company, 9001, 'Mixed POS', 'DISCOUNT', 15, 6,
                                 10, 1, 0, 'POS', 'GROUP', 'EXCLUSIVE');
                         INSERT INTO discount_rules (id, company_id, scope, target_code, discount_pct, min_qty, is_active, is_deleted)
-                        VALUES ('dr1', $company, 'MATERIAL', 'MAT-42', 20, 0, 1, 0);
+                        VALUES ('dr1', $company, 'ITEM', 'MAT-42', 20, 0, 1, 0);
                         """;
                     setup.Parameters.AddWithValue("$company", companyId.ToString("D"));
                     await setup.ExecuteNonQueryAsync();
@@ -1339,7 +1339,7 @@ namespace Kern.Tests
     /// <summary>
     /// W5 consolidated invoices + export fields (migration 102): ONE
     /// sales invoice drawing lines from MULTIPLE posted deliveries.
-    /// Fixture (ChainTests): material 42, 1000 units on hand at average
+    /// Fixture (ChainTests): item 42, 1000 units on hand at average
     /// cost 40, customer party 7; the standard line is priced 25.
     /// Pins: per-line source attribution on the created invoice; the
     /// two deliveries' 1215 positions relieved by the single invoice

@@ -451,7 +451,7 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
         var grniByOrder = new Dictionary<(long OrderId, decimal ReceiptFactor), decimal>();
         await using (var matches = CreateCommand(connection, transaction, """
             SELECT m.match_id, m.purchase_order_id, m.receipt_doc_id, m.receipt_line_id,
-                   m.invoice_line_id, m.material_id, m.matched_qty, m.receipt_unit_cost,
+                   m.invoice_line_id, m.item_id, m.matched_qty, m.receipt_unit_cost,
                    m.receipt_exchange_rate, m.invoice_unit_cost, m.invoice_exchange_rate,
                    m.receipt_base_amount, m.invoice_base_amount, m.variance_base_amount,
                    COALESCE(r.subtotal, 0), COALESCE(r.discount_amount, 0), COALESCE(r.extra_amount, 0)
@@ -484,7 +484,7 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
                     receiptDocId = Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture),
                     receiptLineId = Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
                     invoiceLineId = Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture),
-                    materialId = Convert.ToInt64(reader.GetValue(5), CultureInfo.InvariantCulture),
+                    itemId = Convert.ToInt64(reader.GetValue(5), CultureInfo.InvariantCulture),
                     matchedQty = Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture),
                     receiptUnitCost = Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture),
                     receiptExchangeRate = Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture),
@@ -497,7 +497,7 @@ public sealed class PurchaseMatchPolicyRepository : IPurchaseMatchPolicyReposito
                 lineVariance.Add(new
                 {
                     invoiceLineId = Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture),
-                    materialId = Convert.ToInt64(reader.GetValue(5), CultureInfo.InvariantCulture),
+                    itemId = Convert.ToInt64(reader.GetValue(5), CultureInfo.InvariantCulture),
                     matchedQty = Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture),
                     receiptRate = Convert.ToDecimal(reader.GetValue(7), CultureInfo.InvariantCulture),
                     invoiceRate = Convert.ToDecimal(reader.GetValue(9), CultureInfo.InvariantCulture),

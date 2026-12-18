@@ -148,7 +148,7 @@ Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_i
 Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit) VALUES ('{marEntry:D}', 2, '{acctSales:D}', 0, 40);");
 Exec($"UPDATE journal_entries SET status = 1 WHERE journal_entry_id = '{marEntry:D}';");
 // Stock seeds for the stock-engine guard proofs (keyed by company code).
-Exec("INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, 'PERA', 'MAT-42', 'Item', 1, 0, 10, 10, 20, 18, 0);");
+Exec("INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, 'PERA', 'MAT-42', 'Item', 1, 0, 10, 10, 20, 18, 0);");
 Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, 'PERA', 1, 'Main', 'Main', 1, 0);");
 Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (2, 'PERA', 2, 'Second', 'Second', 1, 0);");
 
@@ -219,7 +219,7 @@ var stockIn = new InvDoc
     DocNo = "ENT-HARNESS-1",
     DocDate = new DateTime(2026, 1, 12),
     WarehouseId = 1,
-    Lines = new List<InvLine> { new() { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 5, UnitPrice = 10 } }
+    Lines = new List<InvLine> { new() { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 5, UnitPrice = 10 } }
 };
 AppError? stockRefusal;
 using (var connection = new SqliteConnection(cs))

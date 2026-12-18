@@ -336,8 +336,8 @@ public sealed class SalesDeliveryWin : BaseWin
                 _lines.Add(new DeliveryLineVm
                 {
                     SourceLineNo = source.LineNo,
-                    MaterialId = source.MaterialId,
-                    ItemCode = source.MaterialCode ?? string.Empty,
+                    ItemId = source.ItemId,
+                    ItemCode = source.ItemCode ?? string.Empty,
                     Description = source.Description,
                     Unit = source.Unit ?? string.Empty,
                     OrderedQty = source.Qty,
@@ -408,8 +408,8 @@ public sealed class SalesDeliveryWin : BaseWin
             var selected = _lines.Where(line => line.QtyToDeliver > 0m).ToArray();
             if (selected.Length == 0)
                 throw new InvalidOperationException(T("SalesDelivery.QuantityRequired"));
-            if (selected.Any(line => line.MaterialId is null))
-                throw new InvalidOperationException(T("SalesDelivery.MaterialRequired"));
+            if (selected.Any(line => line.ItemId is null))
+                throw new InvalidOperationException(T("SalesDelivery.ItemRequired"));
 
             foreach (var line in selected)
             {
@@ -417,9 +417,9 @@ public sealed class SalesDeliveryWin : BaseWin
                     throw new InvalidOperationException(T("SalesDelivery.ExceedsRemaining"));
             }
 
-            // Per-source-line quantities: duplicate-material order lines
+            // Per-source-line quantities: duplicate-item order lines
             // deliver independently, so the grid rows key by source line
-            // number, never collapsed by material.
+            // number, never collapsed by item.
             var quantities = selected
                 .ToDictionary(line => line.SourceLineNo, line => line.QtyToDeliver);
 
@@ -941,7 +941,7 @@ public sealed class SalesDeliveryWin : BaseWin
         private decimal _qtyToDeliver;
         public event PropertyChangedEventHandler? PropertyChanged;
         public int SourceLineNo { get; init; }
-        public long? MaterialId { get; init; }
+        public long? ItemId { get; init; }
         public string ItemCode { get; init; } = string.Empty;
         public string Description { get; init; } = string.Empty;
         public string Unit { get; init; } = string.Empty;

@@ -8,8 +8,8 @@ namespace ShouTech.Application.Services;
 /// 101). All invariants are validated here before the repository is
 /// touched (the repository re-checks state inside its transactions):
 /// a contract needs a party, a title, a coherent validity window and
-/// at least one line; lines carry a material, a positive contracted
-/// quantity and a non-negative price, never repeat a material, and a
+/// at least one line; lines carry a item, a positive contracted
+/// quantity and a non-negative price, never repeat a item, and a
 /// cadence is (next date + positive interval + positive scheduled
 /// quantity) or nothing. Status moves follow ContractTransitions;
 /// renewal, expiry sweep, scheduled generation and fulfillment are
@@ -95,21 +95,21 @@ public sealed class ContractService
         var seen = new HashSet<long>();
         foreach (var line in contract.Lines)
         {
-            if (line.MaterialId <= 0)
-                throw new InvalidOperationException("Every contract line requires a material.");
-            if (!seen.Add(line.MaterialId))
-                throw new InvalidOperationException($"Material {line.MaterialId} appears on more than one contract line; merge the lines.");
+            if (line.ItemId <= 0)
+                throw new InvalidOperationException("Every contract line requires a item.");
+            if (!seen.Add(line.ItemId))
+                throw new InvalidOperationException($"Item {line.ItemId} appears on more than one contract line; merge the lines.");
             if (line.ContractedQty <= 0m)
-                throw new InvalidOperationException($"Line for material {line.MaterialId}: contracted quantity must be positive.");
+                throw new InvalidOperationException($"Line for item {line.ItemId}: contracted quantity must be positive.");
             if (line.UnitPrice < 0m)
-                throw new InvalidOperationException($"Line for material {line.MaterialId}: unit price cannot be negative.");
+                throw new InvalidOperationException($"Line for item {line.ItemId}: unit price cannot be negative.");
             var hasCadence = line.NextDeliveryDate is not null || line.IntervalDays is not null || line.ScheduledQty > 0m;
             if (hasCadence && (line.NextDeliveryDate is null || line.IntervalDays is not > 0 || line.ScheduledQty <= 0m))
                 throw new InvalidOperationException(
-                    $"Line for material {line.MaterialId}: a delivery cadence needs a next delivery date, a positive interval in days and a positive scheduled quantity.");
+                    $"Line for item {line.ItemId}: a delivery cadence needs a next delivery date, a positive interval in days and a positive scheduled quantity.");
             if (line.NextDeliveryDate is not null
                 && !DateOnly.TryParse(line.NextDeliveryDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-                throw new InvalidOperationException($"Line for material {line.MaterialId}: the next delivery date is invalid.");
+                throw new InvalidOperationException($"Line for item {line.ItemId}: the next delivery date is invalid.");
         }
     }
 

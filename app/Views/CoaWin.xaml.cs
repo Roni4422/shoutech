@@ -58,7 +58,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
 
     // Picker mode (owner grid spec item 5): the chart IS the account
     // search window for voucher grids — the same directory-as-search
-    // pattern as MatDirWin for materials. Editing actions hide;
+    // pattern as MatDirWin for items. Editing actions hide;
     // double-click / Enter on a postable (leaf) account accepts it.
     private bool _pickerMode;
     public AccountNode? PickedAccount { get; private set; }

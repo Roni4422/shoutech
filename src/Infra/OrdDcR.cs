@@ -182,7 +182,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         var lineList = new List<CommercialLineSnapshot>();
         await using (var lineCommand = CreateCommand(connection, transaction, $"""
-            SELECT line_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+            SELECT line_id, line_no, item_id, item_code, description, unit, qty, unit_price,
                    discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id,
                    uom_factor, line_required_by, rejected_qty, reject_reason, tax_code
             FROM {lines}
@@ -506,7 +506,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         SalesPriceGuard.Validate(connection, transaction, _provider,
             draft.CompanyId.ToString("D"), draft.DocKind, draft.DocNo, null,
             draft.Lines.Select((l, i) => new PriceGuardLine(
-                i + 1, l.MaterialId, l.MaterialCode, l.Qty, l.UnitPrice, l.DiscountPct)).ToList(),
+                i + 1, l.ItemId, l.ItemCode, l.Qty, l.UnitPrice, l.DiscountPct)).ToList(),
             priceOverride is null ? null : priceOverride with { DocKind = draft.DocKind, DocNo = draft.DocNo });
         // W7c contract draw-down at SAVE (SAL-7023 / SAL-7015): an
         // order linked to a contract validates against it here and
@@ -514,8 +514,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         ContractGuard.ValidateOrder(connection, transaction, _provider,
             draft.CompanyId.ToString("D"), draft.ContractId, excludeDocId,
             draft.DocDate, draft.PartyId,
-            draft.Lines.Where(l => l.MaterialId is > 0)
-                .Select(l => (l.MaterialId!.Value, l.Qty)).ToList());
+            draft.Lines.Where(l => l.ItemId is > 0)
+                .Select(l => (l.ItemId!.Value, l.Qty)).ToList());
         return draft;
     }
 
@@ -680,7 +680,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 // override is audited in spr_price_overrides.
                 var priceLines = new List<PriceGuardLine>();
                 await using (var lineCmd = CreateCommand(connection, transaction,
-                    "SELECT line_no, material_id, material_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
+                    "SELECT line_no, item_id, item_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
                 {
                     Add(lineCmd, "@doc", docId);
                     await using var lineReader = await lineCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -724,8 +724,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     }
                     ContractGuard.ValidateOrder(connection, transaction, _provider, companyId,
                         contractId, docId, contractDocDate, orderParty,
-                        priceLines.Where(l => l.MaterialId is > 0)
-                            .Select(l => (l.MaterialId!.Value, l.Qty)).ToList());
+                        priceLines.Where(l => l.ItemId is > 0)
+                            .Select(l => (l.ItemId!.Value, l.Qty)).ToList());
                 }
             }
 
@@ -1092,7 +1092,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     /// The single progress computation behind both <see cref="GetProgressAsync"/>
     /// and the stored per_delivered / per_billed columns: fulfilment and billing
     /// are aggregated BY SOURCE LINE for both sides (chain-created target lines
-    /// persist line_no = source line number), with the material-keyed legacy
+    /// persist line_no = source line number), with the item-keyed legacy
     /// fallback inside LinkedQuantitiesBySourceLineAsync for target lines that
     /// predate line identity.
     /// </summary>
@@ -1123,15 +1123,15 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             // the line's own unit, so restate through the same
             // equivalent posting uses.
             var reservedQty = 0m;
-            if (line.MaterialId is long reservedMaterialId
+            if (line.ItemId is long reservedItemId
                 && reservedBaseByLine.GetValueOrDefault(line.LineNo) is decimal reservedBase and > 0m)
             {
                 var equivalent = line.UomFactor is decimal factor && factor > 0m
                     ? factor
-                    : await UnitEquivalents.ResolveAsync(connection, transaction, null, reservedMaterialId, line.Unit, cancellationToken).ConfigureAwait(false);
+                    : await UnitEquivalents.ResolveAsync(connection, transaction, null, reservedItemId, line.Unit, cancellationToken).ConfigureAwait(false);
                 reservedQty = equivalent > 0m ? reservedBase / equivalent : reservedBase;
             }
-            lines.Add(new OrderProgressLine(line.MaterialId, line.MaterialCode, line.Description, line.Qty, lineFulfilled, lineBilled, line.LineNo, reservedQty));
+            lines.Add(new OrderProgressLine(line.ItemId, line.ItemCode, line.Description, line.Qty, lineFulfilled, lineBilled, line.LineNo, reservedQty));
             totalOrdered += line.Qty;
             totalFulfilled += lineFulfilled;
             totalBilled += lineBilled;
@@ -1233,7 +1233,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     {
         var (docs, lines) = Tables(side);
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT l.material_id, l.line_no,
+            SELECT l.item_id, l.line_no,
                    SUM(l.qty) - CASE WHEN @targetKind = @receiptKind THEN COALESCE((
                        SELECT SUM(a.returned_qty)
                        FROM purchase_receipt_return_line_allocations a
@@ -1259,7 +1259,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.material_id, l.line_no, l.line_id, d.doc_id, dl.company_id
+            GROUP BY l.item_id, l.line_no, l.line_id, d.doc_id, dl.company_id
             """);
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1272,7 +1272,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            // Lines without a material id are matched by line number, mirroring SalesChainService.
+            // Lines without a item id are matched by line number, mirroring SalesChainService.
             var key = reader.IsDBNull(0)
                 ? -Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture)
                 : Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
@@ -1310,7 +1310,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
               """
             : ", NULL, NULL, 1";
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT l.line_no, l.material_id,
+            SELECT l.line_no, l.item_id,
                    SUM(l.qty) - CASE WHEN @targetKind = @receiptKind THEN COALESCE((
                        SELECT SUM(a.returned_qty)
                        FROM purchase_receipt_return_line_allocations a
@@ -1354,7 +1354,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.line_no, l.material_id, l.line_id, d.doc_id, dl.company_id
+            GROUP BY l.line_no, l.item_id, l.line_id, d.doc_id, dl.company_id
             """);
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1368,12 +1368,12 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         Add(command, "@prtKind", CommercialDocKinds.PurchaseReturn);
 
         var quantities = new Dictionary<int, decimal>();
-        var legacyByMaterial = new Dictionary<long, decimal>();
+        var legacyByItem = new Dictionary<long, decimal>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             var lineNo = Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture);
-            var materialId = reader.IsDBNull(1)
+            var itemId = reader.IsDBNull(1)
                 ? (long?)null
                 : Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
             var qty = Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture);
@@ -1386,22 +1386,22 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     continue;
                 lineNo = lineSourceLineNo ?? lineNo;
             }
-            var sourceLineExists = sourceLines.Any(line => line.LineNo == lineNo && line.MaterialId == materialId);
+            var sourceLineExists = sourceLines.Any(line => line.LineNo == lineNo && line.ItemId == itemId);
             if (sourceLineExists)
             {
                 quantities[lineNo] = quantities.GetValueOrDefault(lineNo) + qty;
             }
-            else if (materialId is long legacyMaterialId)
+            else if (itemId is long legacyItemId)
             {
-                legacyByMaterial[legacyMaterialId] = legacyByMaterial.GetValueOrDefault(legacyMaterialId) + qty;
+                legacyByItem[legacyItemId] = legacyByItem.GetValueOrDefault(legacyItemId) + qty;
             }
         }
 
-        foreach (var (materialId, legacyQty) in legacyByMaterial)
+        foreach (var (itemId, legacyQty) in legacyByItem)
         {
             var remaining = legacyQty;
             foreach (var sourceLine in sourceLines
-                .Where(line => line.MaterialId == materialId)
+                .Where(line => line.ItemId == itemId)
                 .OrderBy(line => line.LineNo))
             {
                 var available = Math.Max(0m, sourceLine.Qty - quantities.GetValueOrDefault(sourceLine.LineNo));
@@ -1479,8 +1479,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             var requestedBySourceLine = new Dictionary<int, CommercialLineDraft>();
             foreach (var line in receivedLines)
             {
-                if (line.MaterialId is not long materialId || materialId <= 0)
-                    throw new InvalidOperationException("Every receipt line must identify a material from the purchase order.");
+                if (line.ItemId is not long itemId || itemId <= 0)
+                    throw new InvalidOperationException("Every receipt line must identify a item from the purchase order.");
                 if (line.Qty <= 0m)
                     throw new InvalidOperationException("Received quantities must be greater than zero.");
                 // Q2: rejected qty is recorded on the receipt line; it
@@ -1492,13 +1492,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     throw new InvalidOperationException("Rejected quantities cannot be negative.");
                 if (line.RejectedQty > 0m && string.IsNullOrWhiteSpace(line.RejectReason))
                     throw new InvalidOperationException("A rejected quantity at receipt requires a reason.");
-                requested[materialId] = requested.GetValueOrDefault(materialId) + line.Qty;
+                requested[itemId] = requested.GetValueOrDefault(itemId) + line.Qty;
                 if (line.WarehouseId is not null)
-                    requestedWarehouse[materialId] = line.WarehouseId;
+                    requestedWarehouse[itemId] = line.WarehouseId;
                 if (line.SourceLineNo is int sourceLineNo)
                 {
                     var sourceLine = order.Lines.SingleOrDefault(candidate => candidate.LineNo == sourceLineNo);
-                    if (sourceLine is null || sourceLine.MaterialId != materialId)
+                    if (sourceLine is null || sourceLine.ItemId != itemId)
                         throw new InvalidOperationException("A receipt source line must identify a matching purchase-order line.");
                     if (!requestedBySourceLine.TryAdd(sourceLineNo, line))
                         throw new InvalidOperationException("A purchase-order line can appear only once in a goods receipt.");
@@ -1510,25 +1510,25 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             var receivedBySourceLine = await LinkedQuantitiesBySourceLineAsync(
                 connection, transaction, CommercialDocSide.Purchase, order.CompanyId,
                 purchaseOrderId, CommercialDocKinds.PurchaseReceipt, order.Lines, cancellationToken).ConfigureAwait(false);
-            var orderedByMaterial = new Dictionary<long, decimal>();
+            var orderedByItem = new Dictionary<long, decimal>();
             foreach (var line in order.Lines)
             {
-                if (line.MaterialId is not long materialId)
-                    throw new InvalidOperationException("Every purchase-order line must identify a material before a goods receipt can be posted.");
-                orderedByMaterial[materialId] = orderedByMaterial.GetValueOrDefault(materialId) + line.Qty;
+                if (line.ItemId is not long itemId)
+                    throw new InvalidOperationException("Every purchase-order line must identify a item before a goods receipt can be posted.");
+                orderedByItem[itemId] = orderedByItem.GetValueOrDefault(itemId) + line.Qty;
             }
 
-            foreach (var (materialId, qty) in requested)
+            foreach (var (itemId, qty) in requested)
             {
-                if (!orderedByMaterial.TryGetValue(materialId, out var orderedQty))
-                    throw new InvalidOperationException($"Material '{materialId}' is not part of purchase order '{order.DocNo}'.");
-                var alreadyReceived = received.GetValueOrDefault(materialId);
+                if (!orderedByItem.TryGetValue(itemId, out var orderedQty))
+                    throw new InvalidOperationException($"Item '{itemId}' is not part of purchase order '{order.DocNo}'.");
+                var alreadyReceived = received.GetValueOrDefault(itemId);
                 var remaining = orderedQty - alreadyReceived;
                 // Q4: the hard block applies beyond ordered x (1 + tolerance).
                 var allowed = decimal.Round(orderedQty * toleranceFactor, 6, MidpointRounding.AwayFromZero) - alreadyReceived;
                 if (qty > allowed)
                     throw new InvalidOperationException(
-                        $"Receipt quantity for material '{materialId}' exceeds the remaining purchase-order quantity ({remaining}) beyond the {tolerancePct}% over-receipt tolerance.");
+                        $"Receipt quantity for item '{itemId}' exceeds the remaining purchase-order quantity ({remaining}) beyond the {tolerancePct}% over-receipt tolerance.");
             }
 
             var requestedToAllocate = new Dictionary<long, decimal>(requested);
@@ -1537,7 +1537,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             // P1 identity: batch/serial capture on receipt lines that do
             // not name a PO source line must survive the allocation of
             // received quantities onto PO lines below. The captured
-            // identity is queued per material and consumed in receipt
+            // identity is queued per item and consumed in receipt
             // order as quantities are allocated (splitting a batch
             // allocation when an allocation boundary falls inside it),
             // instead of being silently dropped — which made every
@@ -1547,9 +1547,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             {
                 if (line.SourceLineNo is not null) continue;
                 if ((line.BatchAllocations?.Count ?? 0) == 0 && (line.Serials?.Count ?? 0) == 0) continue;
-                var materialId = line.MaterialId!.Value;
-                if (!trackingQueue.TryGetValue(materialId, out var queue))
-                    trackingQueue[materialId] = queue = new();
+                var itemId = line.ItemId!.Value;
+                if (!trackingQueue.TryGetValue(itemId, out var queue))
+                    trackingQueue[itemId] = queue = new();
                 queue.Add((
                     line.BatchAllocations?.ToList() ?? new List<CommercialBatchAllocationDraft>(),
                     line.Serials?.ToList() ?? new List<CommercialSerialSelectionDraft>(),
@@ -1557,9 +1557,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     line.AllowExpiredBatchIssue));
             }
             (List<CommercialBatchAllocationDraft>? Batches, List<CommercialSerialSelectionDraft>? Serials, bool AllowExpired)
-                TakeTracking(long materialId, decimal qty)
+                TakeTracking(long itemId, decimal qty)
             {
-                if (!trackingQueue.TryGetValue(materialId, out var queue) || queue.Count == 0)
+                if (!trackingQueue.TryGetValue(itemId, out var queue) || queue.Count == 0)
                     return (null, null, false);
                 var batches = new List<CommercialBatchAllocationDraft>();
                 var serials = new List<CommercialSerialSelectionDraft>();
@@ -1597,7 +1597,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             {
                 if (!requestedBySourceLine.TryGetValue(line.LineNo, out var explicitRequest))
                     continue;
-                var materialId = line.MaterialId!.Value;
+                var itemId = line.ItemId!.Value;
                 var prior = Math.Min(line.Qty, receivedBySourceLine.GetValueOrDefault(line.LineNo));
                 var remaining = line.Qty - prior;
                 var allowedLine = decimal.Round(line.Qty * toleranceFactor, 6, MidpointRounding.AwayFromZero) - prior;
@@ -1605,9 +1605,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     throw new InvalidOperationException(
                         $"Receipt quantity for purchase-order line {line.LineNo} exceeds its remaining quantity ({Math.Max(0m, remaining)}) beyond the {tolerancePct}% over-receipt tolerance.");
                 explicitlyReceivedBySourceLine[line.LineNo] = explicitRequest.Qty;
-                requestedToAllocate[materialId] -= explicitRequest.Qty;
+                requestedToAllocate[itemId] -= explicitRequest.Qty;
                 receiptDraftLines.Add(new CommercialLineDraft(
-                    line.MaterialId, line.MaterialCode, line.Description, line.Unit,
+                    line.ItemId, line.ItemCode, line.Description, line.Unit,
                     explicitRequest.Qty, line.UnitPrice, line.DiscountPct, 0m,
                     explicitRequest.WarehouseId ?? line.WarehouseId,
                     line.LineNo,
@@ -1620,18 +1620,18 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
             foreach (var line in order.Lines)
             {
-                var materialId = line.MaterialId!.Value;
+                var itemId = line.ItemId!.Value;
                 var prior = Math.Min(line.Qty, receivedBySourceLine.GetValueOrDefault(line.LineNo));
                 var explicitQty = explicitlyReceivedBySourceLine.GetValueOrDefault(line.LineNo);
                 var lineRemaining = decimal.Round(line.Qty * toleranceFactor, 6, MidpointRounding.AwayFromZero) - prior - explicitQty;
-                var take = Math.Min(lineRemaining, requestedToAllocate.GetValueOrDefault(materialId));
+                var take = Math.Min(lineRemaining, requestedToAllocate.GetValueOrDefault(itemId));
                 if (take <= 0m) continue;
-                requestedToAllocate[materialId] -= take;
-                var tracking = TakeTracking(materialId, take);
+                requestedToAllocate[itemId] -= take;
+                var tracking = TakeTracking(itemId, take);
                 receiptDraftLines.Add(new CommercialLineDraft(
-                    line.MaterialId, line.MaterialCode, line.Description, line.Unit,
+                    line.ItemId, line.ItemCode, line.Description, line.Unit,
                     take, line.UnitPrice, line.DiscountPct, 0m,
-                    requestedWarehouse.TryGetValue(materialId, out var chosenWarehouse)
+                    requestedWarehouse.TryGetValue(itemId, out var chosenWarehouse)
                         ? chosenWarehouse : line.WarehouseId,
                     line.LineNo,
                     tracking.Batches,
@@ -1694,8 +1694,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             foreach (var line in receiptDraftLines)
             {
                 ComputeTotals(new[] { line }, out var lineSubtotal, out _, out _);
-                if (line.MaterialId is long materialId
-                    && await IsStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false))
+                if (line.ItemId is long itemId
+                    && await IsStockableAsync(connection, transaction, itemId, cancellationToken).ConfigureAwait(false))
                     inventorySubtotal += lineSubtotal;
                 else
                     nonStockSubtotal += lineSubtotal;
@@ -1821,7 +1821,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             var invoicedQty = invoiced.GetValueOrDefault(line.LineId);
             var returnedQty = returned.GetValueOrDefault(line.LineId);
             return new PurchaseReceiptReturnableLine(
-                line.LineId, line.LineNo, line.MaterialId, line.MaterialCode, line.Description,
+                line.LineId, line.LineNo, line.ItemId, line.ItemCode, line.Description,
                 line.Unit, line.Qty, invoicedQty, returnedQty,
                 Math.Max(0m, line.Qty - invoicedQty - returnedQty),
                 line.UnitPrice, line.DiscountPct, line.WarehouseId);
@@ -1964,8 +1964,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     throw new InvalidOperationException("Every return line must identify an original goods receipt line.");
                 if (!requestedLines.TryAdd(sourceLineNo, requested))
                     throw new InvalidOperationException("A goods receipt line can appear only once in a return document.");
-                if (requested.Qty <= 0m || requested.MaterialId != sourceLine.MaterialId)
-                    throw new InvalidOperationException("Return quantities must be positive and material identities must match the source receipt.");
+                if (requested.Qty <= 0m || requested.ItemId != sourceLine.ItemId)
+                    throw new InvalidOperationException("Return quantities must be positive and item identities must match the source receipt.");
                 var invoiced = matchedByLine.GetValueOrDefault(sourceLine.LineId);
                 var alreadyReturned = returnedByLine.GetValueOrDefault(sourceLine.LineId);
                 var remaining = sourceLine.Qty - invoiced - alreadyReturned;
@@ -1984,7 +1984,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 var sourceLine = receiptLines[sourceLineNo];
                 returnSourceLineNumbers.Add(sourceLineNo);
                 returnDraftLines.Add(new CommercialLineDraft(
-                    sourceLine.MaterialId, sourceLine.MaterialCode, sourceLine.Description,
+                    sourceLine.ItemId, sourceLine.ItemCode, sourceLine.Description,
                     sourceLine.Unit, requested.Qty, sourceLine.UnitPrice, sourceLine.DiscountPct,
                     0m, sourceLine.WarehouseId, null,
                     requested.BatchAllocations, requested.Serials, requested.AllowExpiredBatchIssue));
@@ -2039,9 +2039,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 await using var allocation = CreateCommand(connection, transaction, """
                     INSERT INTO purchase_receipt_return_line_allocations
                         (allocation_id, company_id, return_doc_id, return_line_id, original_doc_id,
-                         original_line_id, material_id, returned_qty, created_by)
+                         original_line_id, item_id, returned_qty, created_by)
                     VALUES (@id, @company, @returnDoc, @returnLine, @sourceDoc,
-                            @sourceLine, @material, @qty, @actor)
+                            @sourceLine, @item, @qty, @actor)
                     """);
                 Add(allocation, "@id", _provider == "PostgreSQL" ? (object)allocationId : allocationId.ToString("D"));
                 Add(allocation, "@company", companyId.ToString("D"));
@@ -2049,7 +2049,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 Add(allocation, "@returnLine", returnLineIds[returnLineNo]);
                 Add(allocation, "@sourceDoc", receiptId);
                 Add(allocation, "@sourceLine", sourceLine.LineId);
-                Add(allocation, "@material", sourceLine.MaterialId!.Value);
+                Add(allocation, "@item", sourceLine.ItemId!.Value);
                 Add(allocation, "@qty", line.Qty);
                 Add(allocation, "@actor", userId.Trim());
                 await allocation.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -2068,8 +2068,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 var discountedUnitCost = sourceLine.UnitPrice * (1m - sourceLine.DiscountPct / 100m) * receiptNetFactor;
                 var baseAmount = decimal.Round(line.Qty * discountedUnitCost * receiptFx.Rate, 6, MidpointRounding.AwayFromZero);
                 grniBase += baseAmount;
-                if (line.MaterialId is not long materialId ||
-                    !await IsStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false))
+                if (line.ItemId is not long itemId ||
+                    !await IsStockableAsync(connection, transaction, itemId, cancellationToken).ConfigureAwait(false))
                 {
                     nonStockBase += baseAmount;
                     continue;
@@ -2078,9 +2078,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 var warehouseId = line.WarehouseId ?? receipt.WarehouseId
                     ?? await ResolveDefaultWarehouseAsync(connection, transaction, companyCode, cancellationToken).ConfigureAwait(false);
                 await EnsureWarehouseIsActiveAsync(connection, transaction, companyCode, warehouseId, cancellationToken).ConfigureAwait(false);
-                var equivalent = await ResolveUnitEquivalentAsync(connection, transaction, materialId, line.Unit, cancellationToken).ConfigureAwait(false);
+                var equivalent = await ResolveUnitEquivalentAsync(connection, transaction, itemId, line.Unit, cancellationToken).ConfigureAwait(false);
                 var movement = StockValuationEngine.Apply(connection, transaction, _provider,
-                    new StockMovementRequest(companyCode, warehouseId, materialId,
+                    new StockMovementRequest(companyCode, warehouseId, itemId,
                         returnDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         CommercialDocKinds.PurchaseReceiptReturn, returnDocNo.Trim(),
                         QtyIn: 0m, QtyOut: line.Qty * equivalent,
@@ -2099,7 +2099,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         PartyId: receipt.PartyId));
                 inventoryCostBase += -movement.CostAmount;
                 await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
-                    companyCode, warehouseId, materialId, line.Qty * equivalent, inbound: false,
+                    companyCode, warehouseId, itemId, line.Qty * equivalent, inbound: false,
                     returnDocNo.Trim(), userId, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
@@ -2441,12 +2441,12 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 ?? throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
                     $"Document '{docNo}' could not be loaded for reversal.", docNo);
 
-            var movements = new List<(long MovementId, long MaterialId, long WarehouseId, decimal Qty, decimal Cost, long? SourceLineId)>();
+            var movements = new List<(long MovementId, long ItemId, long WarehouseId, decimal Qty, decimal Cost, long? SourceLineId)>();
             await using (var movementCmd = CreateCommand(connection, transaction, $"""
-                SELECT stock_movement_id, material_id, warehouse_id,
+                SELECT stock_movement_id, item_id, warehouse_id,
                        {(isReceipt ? "qty_in" : "qty_out")}, COALESCE(cost_amount, 0),
                        source_document_line_id
-                FROM material_stock_movements
+                FROM item_stock_movements
                 WHERE company_id = @code AND document_no = @docNo AND movement_type = @kind
                   AND {(isReceipt ? "qty_in" : "qty_out")} > 0
                   AND CAST(is_deleted AS TEXT) IN ('0', 'false')
@@ -2472,28 +2472,28 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             // The movement history must cover every stockable line
             // exactly; a legacy receipt without movements would strand
             // stock in the warehouse while its GL unwinds.
-            var expectedByMaterial = new Dictionary<long, decimal>();
+            var expectedByItem = new Dictionary<long, decimal>();
             foreach (var line in snapshot.Lines)
             {
-                if (line.MaterialId is not long materialId || line.Qty <= 0m)
+                if (line.ItemId is not long itemId || line.Qty <= 0m)
                     continue;
-                if (!await IsStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false))
+                if (!await IsStockableAsync(connection, transaction, itemId, cancellationToken).ConfigureAwait(false))
                     continue;
                 var equivalent = line.UomFactor is decimal factor && factor > 0m
                     ? factor
-                    : await ResolveUnitEquivalentAsync(connection, transaction, materialId, line.Unit, cancellationToken).ConfigureAwait(false);
-                expectedByMaterial[materialId] =
-                    expectedByMaterial.GetValueOrDefault(materialId) + line.Qty * equivalent;
+                    : await ResolveUnitEquivalentAsync(connection, transaction, itemId, line.Unit, cancellationToken).ConfigureAwait(false);
+                expectedByItem[itemId] =
+                    expectedByItem.GetValueOrDefault(itemId) + line.Qty * equivalent;
             }
-            foreach (var (materialId, expected) in expectedByMaterial)
+            foreach (var (itemId, expected) in expectedByItem)
             {
-                var moved = movements.Where(m => m.MaterialId == materialId).Sum(m => m.Qty);
+                var moved = movements.Where(m => m.ItemId == itemId).Sum(m => m.Qty);
                 if (Math.Abs(moved - expected) > 0.000001m)
                     throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
                         $"Document '{docNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
                         docNo);
             }
-            if (movements.Any(m => !expectedByMaterial.ContainsKey(m.MaterialId)))
+            if (movements.Any(m => !expectedByItem.ContainsKey(m.ItemId)))
                 throw new AppError(ErrorCodes.PurchaseReceiptNotReversible,
                     $"Document '{docNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
                     docNo);
@@ -2532,7 +2532,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             foreach (var movement in movements)
             {
                 var result = StockValuationEngine.Apply(connection, transaction, _provider,
-                    new StockMovementRequest(companyCode, movement.WarehouseId, movement.MaterialId,
+                    new StockMovementRequest(companyCode, movement.WarehouseId, movement.ItemId,
                         effectiveReversalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         docKind, docNo + "-REV",
                         QtyIn: isReceipt ? 0m : movement.Qty,
@@ -2550,7 +2550,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 // Bin mirror of the reversed movement: a receipt
                 // reversal picks back out, a return reversal puts back.
                 await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
-                    companyCode, movement.WarehouseId, movement.MaterialId, movement.Qty,
+                    companyCode, movement.WarehouseId, movement.ItemId, movement.Qty,
                     inbound: !isReceipt, docNo + "-REV", actor,
                     cancellationToken: cancellationToken).ConfigureAwait(false);
             }
@@ -2822,7 +2822,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     if (remaining <= 0m)
                         continue;
                     invoiceLines.Add(new CommercialLineDraft(
-                        line.MaterialId, line.MaterialCode, line.Description, line.Unit,
+                        line.ItemId, line.ItemCode, line.Description, line.Unit,
                         remaining, line.UnitPrice, line.DiscountPct, line.TaxRate, line.WarehouseId,
                         line.LineNo,
                         UomFactor: line.UomFactor, TaxCode: line.TaxCode));
@@ -2831,14 +2831,14 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             else
             {
                 var sourceByLineNumber = order.Lines.ToDictionary(line => line.LineNo);
-                var sourceByMaterial = order.Lines
-                    .Where(line => line.MaterialId is not null)
-                    .GroupBy(line => line.MaterialId!.Value)
+                var sourceByItem = order.Lines
+                    .Where(line => line.ItemId is not null)
+                    .GroupBy(line => line.ItemId!.Value)
                     .ToDictionary(group => group.Key, group => group.ToArray());
                 foreach (var supplied in invoiceLineOverrides)
                 {
-                    if (supplied.MaterialId is not long materialId || materialId <= 0)
-                        throw new InvalidOperationException("Every supplier invoice line must identify a material from the purchase order.");
+                    if (supplied.ItemId is not long itemId || itemId <= 0)
+                        throw new InvalidOperationException("Every supplier invoice line must identify a item from the purchase order.");
                     if (supplied.Qty <= 0m)
                         throw new InvalidOperationException("Supplier invoice quantities must be greater than zero.");
                     if (supplied.UnitPrice < 0m || supplied.DiscountPct < 0m || supplied.DiscountPct > 100m
@@ -2849,15 +2849,15 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     if (supplied.SourceLineNo is int sourceLineNo)
                     {
                         if (!sourceByLineNumber.TryGetValue(sourceLineNo, out var matchedSource)
-                            || matchedSource.MaterialId != materialId)
-                            throw new InvalidOperationException($"Purchase-order line '{sourceLineNo}' does not belong to material '{materialId}'.");
+                            || matchedSource.ItemId != itemId)
+                            throw new InvalidOperationException($"Purchase-order line '{sourceLineNo}' does not belong to item '{itemId}'.");
                         candidateSources = new[] { matchedSource };
                     }
                     else
                     {
-                        if (!sourceByMaterial.TryGetValue(materialId, out var matchingSources))
-                            throw new InvalidOperationException($"Material '{materialId}' is not part of purchase order '{order.DocNo}'.");
-                        // When a purchase order contains the same material on
+                        if (!sourceByItem.TryGetValue(itemId, out var matchingSources))
+                            throw new InvalidOperationException($"Item '{itemId}' is not part of purchase order '{order.DocNo}'.");
+                        // When a purchase order contains the same item on
                         // multiple lines, an invoice line without an explicit
                         // source line is distributed deterministically across
                         // those source lines in line-number order. This preserves
@@ -2877,7 +2877,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         var allocatedQty = Math.Min(quantityToAllocate, remaining);
                         remainingBySourceLine[source.LineNo] = remaining - allocatedQty;
                         invoiceLines.Add(new CommercialLineDraft(
-                            source.MaterialId, source.MaterialCode, source.Description, source.Unit,
+                            source.ItemId, source.ItemCode, source.Description, source.Unit,
                             allocatedQty, supplied.UnitPrice, supplied.DiscountPct, supplied.TaxRate,
                             supplied.WarehouseId ?? source.WarehouseId, source.LineNo,
                             UomFactor: source.UomFactor,
@@ -2888,7 +2888,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     if (quantityToAllocate > 0m)
                     {
                         var sourceLabel = supplied.SourceLineNo?.ToString(CultureInfo.InvariantCulture)
-                            ?? materialId.ToString(CultureInfo.InvariantCulture);
+                            ?? itemId.ToString(CultureInfo.InvariantCulture);
                         throw new InvalidOperationException(
                             $"Supplier invoice quantity for source '{sourceLabel}' exceeds its received, unbilled quantity by {quantityToAllocate}.");
                     }
@@ -3010,7 +3010,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             decimal grniBaseAmount = 0m;
             decimal expectedBaseAmount = 0m;
             decimal termsNonStockBaseAmount = 0m;
-            IReadOnlyList<(long MaterialId, long? WarehouseId, decimal BaseAdjustment, decimal MatchedBaseQty)>
+            IReadOnlyList<(long ItemId, long? WarehouseId, decimal BaseAdjustment, decimal MatchedBaseQty)>
                 termsStockGroups = Array.Empty<(long, long?, decimal, decimal)>();
             IReadOnlyList<long> matchedReceiptIds = Array.Empty<long>();
             if (side == CommercialDocSide.Purchase)
@@ -3225,16 +3225,16 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         decimal availableQty = 0m, stockValue = 0m;
                         await using (var balance = CreateCommand(connection, transaction, $"""
                             SELECT stock_balance_id, available_qty, COALESCE(stock_value, 0)
-                            FROM material_stock_balances
+                            FROM item_stock_balances
                             WHERE company_id = @company AND warehouse_id = @warehouse
-                              AND material_id = @material
+                              AND item_id = @item
                               AND is_deleted = {(_provider == "PostgreSQL" ? "FALSE" : "0")}
                             LIMIT 1
                             """))
                         {
                             Add(balance, "@company", stockCompanyCode);
                             Add(balance, "@warehouse", warehouseId);
-                            Add(balance, "@material", group.MaterialId);
+                            Add(balance, "@item", group.ItemId);
                             await using var reader = await balance.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                             if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                             {
@@ -3257,7 +3257,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                                 newStockValue = 0m;
                             }
                             await using var update = CreateCommand(connection, transaction, """
-                                UPDATE material_stock_balances
+                                UPDATE item_stock_balances
                                 SET stock_value = @value,
                                     average_cost = CASE WHEN available_qty > 0
                                         THEN @value / available_qty ELSE average_cost END,
@@ -3657,7 +3657,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             if (original.Status != CommercialDocumentStatus.Cancelled)
                 throw new InvalidOperationException("Only a cancelled purchase order can be amended.");
             var lines = original.Lines.Select(line => new CommercialLineDraft(
-                line.MaterialId, line.MaterialCode, line.Description, line.Unit, line.Qty,
+                line.ItemId, line.ItemCode, line.Description, line.Unit, line.Qty,
                 line.UnitPrice, line.DiscountPct, line.TaxRate, line.WarehouseId, line.LineNo,
                 UomFactor: line.UomFactor,
                 LineRequiredBy: line.LineRequiredBy ?? original.RequiredByDate,
@@ -3864,7 +3864,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
     }
 
-    private async Task<(decimal GrniBaseAmount, decimal ExpectedBaseAmount, IReadOnlyList<long> ReceiptIds, decimal TermsNonStockBaseAmount, IReadOnlyList<(long MaterialId, long? WarehouseId, decimal BaseAdjustment, decimal MatchedBaseQty)> TermsStockGroups)> MatchPurchaseInvoiceToReceiptsAsync(
+    private async Task<(decimal GrniBaseAmount, decimal ExpectedBaseAmount, IReadOnlyList<long> ReceiptIds, decimal TermsNonStockBaseAmount, IReadOnlyList<(long ItemId, long? WarehouseId, decimal BaseAdjustment, decimal MatchedBaseQty)> TermsStockGroups)> MatchPurchaseInvoiceToReceiptsAsync(
         DbConnection connection, DbTransaction transaction, CommercialDocumentSnapshot order,
         long purchaseOrderId, long invoiceId, IReadOnlyList<CommercialLineDraft> invoiceLines,
         decimal invoiceExchangeRate, string userId, CancellationToken cancellationToken)
@@ -3961,9 +3961,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             receiptSnapshots.Add((receipt, receiptFx.Rate));
         }
 
-        var persistedInvoiceLines = new List<(long LineId, int LineNo, long MaterialId, decimal Qty, decimal UnitPrice, decimal DiscountPct)>();
+        var persistedInvoiceLines = new List<(long LineId, int LineNo, long ItemId, decimal Qty, decimal UnitPrice, decimal DiscountPct)>();
         await using (var invoiceReaderCommand = CreateCommand(connection, transaction, """
-            SELECT line_id, line_no, material_id, qty, unit_price, discount_pct
+            SELECT line_id, line_no, item_id, qty, unit_price, discount_pct
             FROM purchase_document_lines
             WHERE doc_id = @invoice
             ORDER BY line_no
@@ -3974,7 +3974,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
                 if (reader.IsDBNull(2))
-                    throw new InvalidOperationException("Supplier invoice lines must reference a material card to be matched to receipts.");
+                    throw new InvalidOperationException("Supplier invoice lines must reference a item card to be matched to receipts.");
                 persistedInvoiceLines.Add((
                     Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                     Convert.ToInt32(reader.GetValue(1), CultureInfo.InvariantCulture),
@@ -3998,10 +3998,10 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         // inventory (stock lines) / purchases (non-stock lines), NOT
         // to purchase-price variance at invoice time.
         decimal termsNonStockBase = 0m;
-        var termsStockGroups = new Dictionary<(long MaterialId, long? WarehouseId),
+        var termsStockGroups = new Dictionary<(long ItemId, long? WarehouseId),
             (decimal BaseAdjustment, decimal MatchedBaseQty)>();
         var stockableCache = new Dictionary<long, bool>();
-        var equivalentCache = new Dictionary<(long MaterialId, string? Unit), decimal>();
+        var equivalentCache = new Dictionary<(long ItemId, string? Unit), decimal>();
         // Expected net at the PO's agreed header terms, per matched
         // quantity. Receipts booked after the header-allocation fix
         // already carry those terms in their GRNI (receipt factor ==
@@ -4019,7 +4019,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
             foreach (var (receipt, receiptExchangeRate) in receiptSnapshots)
             {
-                foreach (var receiptLine in receipt.Lines.Where(line => line.MaterialId == invoiceLine.MaterialId && line.LineNo == invoiceLine.LineNo))
+                foreach (var receiptLine in receipt.Lines.Where(line => line.ItemId == invoiceLine.ItemId && line.LineNo == invoiceLine.LineNo))
                 {
                     var alreadyMatched = matchedByReceiptLine.GetValueOrDefault(receiptLine.LineId);
                     var receiptRemaining = receiptLine.Qty - alreadyMatched - returnedByReceiptLine.GetValueOrDefault(receiptLine.LineId);
@@ -4037,11 +4037,11 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     var termsLineBase = expectedLineBase - receiptBaseAmount;
                     if (termsLineBase != 0m)
                     {
-                        if (!stockableCache.TryGetValue(invoiceLine.MaterialId, out var stockable))
+                        if (!stockableCache.TryGetValue(invoiceLine.ItemId, out var stockable))
                         {
                             stockable = await IsStockableAsync(connection, transaction,
-                                invoiceLine.MaterialId, cancellationToken).ConfigureAwait(false);
-                            stockableCache[invoiceLine.MaterialId] = stockable;
+                                invoiceLine.ItemId, cancellationToken).ConfigureAwait(false);
+                            stockableCache[invoiceLine.ItemId] = stockable;
                         }
                         if (!stockable)
                         {
@@ -4049,14 +4049,14 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         }
                         else
                         {
-                            var equivalentKey = (invoiceLine.MaterialId, receiptLine.Unit);
+                            var equivalentKey = (invoiceLine.ItemId, receiptLine.Unit);
                             if (!equivalentCache.TryGetValue(equivalentKey, out var equivalent))
                             {
                                 equivalent = await ResolveUnitEquivalentAsync(connection, transaction,
-                                    invoiceLine.MaterialId, receiptLine.Unit, cancellationToken).ConfigureAwait(false);
+                                    invoiceLine.ItemId, receiptLine.Unit, cancellationToken).ConfigureAwait(false);
                                 equivalentCache[equivalentKey] = equivalent;
                             }
-                            var groupKey = (invoiceLine.MaterialId,
+                            var groupKey = (invoiceLine.ItemId,
                                 receiptLine.WarehouseId ?? receipt.WarehouseId ?? order.WarehouseId);
                             var group = termsStockGroups.GetValueOrDefault(groupKey);
                             termsStockGroups[groupKey] = (
@@ -4071,12 +4071,12 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     await using var insert = CreateCommand(connection, transaction, """
                         INSERT INTO purchase_receipt_invoice_matches
                             (match_id, company_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                             invoice_doc_id, invoice_line_id, material_id, matched_qty,
+                             invoice_doc_id, invoice_line_id, item_id, matched_qty,
                              receipt_unit_cost, receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                              receipt_base_amount, invoice_base_amount, variance_base_amount, created_by)
                         VALUES
                             (@id, @company, @order, @receipt, @receiptLine,
-                             @invoice, @invoiceLine, @material, @qty,
+                             @invoice, @invoiceLine, @item, @qty,
                              @receiptCost, @receiptRate, @invoiceCost, @invoiceRate,
                              @receiptBase, @invoiceBase, @varianceBase, @actor)
                         """);
@@ -4087,7 +4087,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     Add(insert, "@receiptLine", receiptLine.LineId);
                     Add(insert, "@invoice", invoiceId);
                     Add(insert, "@invoiceLine", invoiceLine.LineId);
-                    Add(insert, "@material", invoiceLine.MaterialId);
+                    Add(insert, "@item", invoiceLine.ItemId);
                     Add(insert, "@qty", take);
                     Add(insert, "@receiptCost", receiptUnitCost);
                     Add(insert, "@receiptRate", receiptExchangeRate);
@@ -4115,7 +4115,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         return (totalGrniBase, totalExpectedBase, usedReceiptIds.OrderBy(id => id).ToArray(),
             termsNonStockBase,
-            termsStockGroups.Select(g => (g.Key.MaterialId, g.Key.WarehouseId,
+            termsStockGroups.Select(g => (g.Key.ItemId, g.Key.WarehouseId,
                 g.Value.BaseAdjustment, g.Value.MatchedBaseQty)).ToArray());
     }
 
@@ -4155,10 +4155,10 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     /// transaction. Keyed by the company CODE — the stock world's key,
     /// the same one StkPost uses for invoice documents — so a converted
     /// invoice's stock is indistinguishable from an InvoiceWin-posted
-    /// invoice's: sales issue at the material's cost method (never the
+    /// invoice's: sales issue at the item's cost method (never the
     /// selling price), purchases receive at the line's actual cost
     /// restated per base unit, unit equivalents applied, service
-    /// materials skipped, lines without a material id carry no stock
+    /// items skipped, lines without a item id carry no stock
     /// identity (the chain delivery-note rule), and insufficient stock
     /// aborts the whole conversion (engine guard). Returns the company
     /// code (reused for the party-ledger write) and the total COGS the
@@ -4194,19 +4194,19 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         {
             var line = invoiceLines[lineIndex];
             var sourceLineId = sourceLineIds is null ? (long?)null : sourceLineIds[lineIndex];
-            if (line.MaterialId is not long materialId)
+            if (line.ItemId is not long itemId)
                 continue; // no stock identity — same rule as chain delivery notes
-            if (!await IsStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false))
+            if (!await IsStockableAsync(connection, transaction, itemId, cancellationToken).ConfigureAwait(false))
                 continue;
             var warehouseId = line.WarehouseId ?? order.WarehouseId
                 ?? await ResolveDefaultWarehouseAsync(connection, transaction, companyCode, cancellationToken).ConfigureAwait(false);
             await EnsureWarehouseIsActiveAsync(connection, transaction, companyCode, warehouseId, cancellationToken).ConfigureAwait(false);
-            // P4: the STORED line factor (snapshot from the material
+            // P4: the STORED line factor (snapshot from the item
             // card at entry) wins; only legacy lines without one
             // re-derive from the card.
             var equivalent = line.UomFactor is decimal storedFactor && storedFactor > 0m
                 ? storedFactor
-                : await ResolveUnitEquivalentAsync(connection, transaction, materialId, line.Unit, cancellationToken).ConfigureAwait(false);
+                : await ResolveUnitEquivalentAsync(connection, transaction, itemId, line.Unit, cancellationToken).ConfigureAwait(false);
             var baseQty = line.Qty * equivalent;
             if (side == CommercialDocSide.Sales)
             {
@@ -4215,21 +4215,21 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 // any part that would enter another order's hold.
                 var plan = line.SourceLineNo is int sourceLineNo
                     ? await StockReservations.PlanConsumptionAsync(connection, transaction, _provider,
-                        order.CompanyId, order.DocId, sourceLineNo, warehouseId, materialId, baseQty,
+                        order.CompanyId, order.DocId, sourceLineNo, warehouseId, itemId, baseQty,
                         actor ?? string.Empty, cancellationToken).ConfigureAwait(false)
                     : null;
                 // Bin pick (FEFO, own order hold consumed) in the same
                 // transaction, before the reservation consumption
                 // record reconciles the bin hold to what remains.
                 await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
-                    companyCode, warehouseId, materialId, baseQty, inbound: false,
+                    companyCode, warehouseId, itemId, baseQty, inbound: false,
                     invoiceDocNo, actor,
                     CommercialDocKinds.SalesOrder,
                     order.DocId.ToString(CultureInfo.InvariantCulture),
                     line.SourceLineNo ?? 0,
                     cancellationToken: cancellationToken).ConfigureAwait(false);
                 var issued = StockValuationEngine.Apply(connection, transaction, _provider,
-                    new StockMovementRequest(companyCode, warehouseId, materialId,
+                    new StockMovementRequest(companyCode, warehouseId, itemId,
                         movementDate, CommercialDocKinds.SalesInvoice, invoiceDocNo,
                         QtyIn: 0m, QtyOut: baseQty,
                         Note: line.Description,
@@ -4273,7 +4273,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 var diverted = false;
                 if (purchaseMovementKind == CommercialDocKinds.PurchaseReceipt)
                 {
-                    var qcProfile = QualityGate.LoadProfile(connection, transaction, _provider, companyCode, materialId);
+                    var qcProfile = QualityGate.LoadProfile(connection, transaction, _provider, companyCode, itemId);
                     if (qcProfile.QualityCheckRequired)
                     {
                         var quarantineId = QualityGate.EnsureQuarantineWarehouse(connection, transaction, _provider, companyCode);
@@ -4286,7 +4286,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 }
 
                 var movement = StockValuationEngine.Apply(connection, transaction, _provider,
-                    new StockMovementRequest(companyCode, effectiveWarehouseId, materialId,
+                    new StockMovementRequest(companyCode, effectiveWarehouseId, itemId,
                         movementDate, purchaseMovementKind ?? CommercialDocKinds.PurchaseInvoice, invoiceDocNo,
                         QtyIn: baseQty, QtyOut: 0m,
                         ReceiptUnitCost: unitCost * FxRates.Resolve(connection, transaction, _provider,
@@ -4302,7 +4302,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 // Bin putaway where the stock actually landed (the
                 // quarantine warehouse for a QC-diverted receipt).
                 await WarehouseBins.ApplyPostingLineAsync(connection, transaction, _provider,
-                    companyCode, effectiveWarehouseId, materialId, baseQty, inbound: true,
+                    companyCode, effectiveWarehouseId, itemId, baseQty, inbound: true,
                     invoiceDocNo, actor,
                     batchAllocations: line.BatchAllocations?
                         .Select(a => ((string?)a.BatchNo, a.ExpiryDate,
@@ -4316,7 +4316,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     QualityGate.EnsureInspection(connection, transaction, _provider, companyCode,
                         QualityInspectionTypes.Incoming, purchaseMovementKind!,
                         sourceDocumentId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty, invoiceDocNo,
-                        materialId, batchId, warehouseId, effectiveWarehouseId,
+                        itemId, batchId, warehouseId, effectiveWarehouseId,
                         order.PartyId, baseQty, movementDate, actor ?? string.Empty);
                 }
             }
@@ -4338,21 +4338,21 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         return value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Whether the material is stock-tracked, mirroring the
+    /// <summary>Whether the item is stock-tracked, mirroring the
     /// guard StkPost and the chain repository apply: not stocked, flagged
-    /// as a service, or typed as a Service means non-stock. A material
+    /// as a service, or typed as a Service means non-stock. A item
     /// with no card row keeps the historical behavior and is treated as
     /// stockable (the valuation engine then fails honestly if the card
     /// truly does not exist).</summary>
     private async Task<bool> IsStockableAsync(
-        DbConnection connection, DbTransaction transaction, long materialId, CancellationToken cancellationToken)
+        DbConnection connection, DbTransaction transaction, long itemId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, """
             SELECT is_stocked, is_service, item_type
-            FROM materials
-            WHERE material_id = @material
+            FROM items
+            WHERE item_id = @item
             """);
-        Add(command, "@material", materialId);
+        Add(command, "@item", itemId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) return true;
 
@@ -4365,17 +4365,17 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     }
 
     /// <summary>The equivalence of a line's chosen unit relative to the
-    /// material's first (base) unit — the same rule StkPost and the
+    /// item's first (base) unit — the same rule StkPost and the
     /// chain repository apply (units_json first, unit column pairs as
     /// fallback; base unit, unknown unit, or a non-positive stored
     /// equivalent all resolve to 1).</summary>
     private Task<decimal> ResolveUnitEquivalentAsync(
-        DbConnection connection, DbTransaction transaction, long materialId, string? unitName,
+        DbConnection connection, DbTransaction transaction, long itemId, string? unitName,
         CancellationToken cancellationToken)
         // Step 11: the rule lives ONCE in UnitEquivalents (shared with
         // MfgOrderRepository and CommercialDocumentRepository); this
-        // wrapper keeps the order repository's material_id-only scoping.
-        => UnitEquivalents.ResolveAsync(connection, transaction, null, materialId, unitName, cancellationToken);
+        // wrapper keeps the order repository's item_id-only scoping.
+        => UnitEquivalents.ResolveAsync(connection, transaction, null, itemId, unitName, cancellationToken);
 
     /// <summary>The company's default stock warehouse for a conversion
     /// line that carries none: the lowest warehouse id under the company
@@ -4575,7 +4575,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var matchDetails = new List<object>();
         await using (var matchCommand = CreateCommand(connection, transaction, """
             SELECT match_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                   invoice_line_id, material_id, matched_qty, receipt_unit_cost,
+                   invoice_line_id, item_id, matched_qty, receipt_unit_cost,
                    receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                    receipt_base_amount, invoice_base_amount, variance_base_amount
             FROM purchase_receipt_invoice_matches
@@ -4595,7 +4595,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     receiptDocId = Convert.ToInt64(matchReader.GetValue(2), CultureInfo.InvariantCulture),
                     receiptLineId = Convert.ToInt64(matchReader.GetValue(3), CultureInfo.InvariantCulture),
                     invoiceLineId = Convert.ToInt64(matchReader.GetValue(4), CultureInfo.InvariantCulture),
-                    materialId = Convert.ToInt64(matchReader.GetValue(5), CultureInfo.InvariantCulture),
+                    itemId = Convert.ToInt64(matchReader.GetValue(5), CultureInfo.InvariantCulture),
                     matchedQty = Convert.ToDecimal(matchReader.GetValue(6), CultureInfo.InvariantCulture),
                     receiptUnitCost = Convert.ToDecimal(matchReader.GetValue(7), CultureInfo.InvariantCulture),
                     receiptExchangeRate = Convert.ToDecimal(matchReader.GetValue(8), CultureInfo.InvariantCulture),
@@ -4622,7 +4622,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             return new
             {
                 sourceLineNo = invoiceLine.SourceLineNo,
-                materialId = invoiceLine.MaterialId,
+                itemId = invoiceLine.ItemId,
                 orderedQty = sourceLine?.Qty ?? 0m,
                 invoicedQty = invoiceLine.Qty,
                 qtyVariance,
@@ -4967,13 +4967,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         {
             var line = lines[index];
             var totals = computed[index];
-            // P4: snapshot the UOM factor at entry from the material
+            // P4: snapshot the UOM factor at entry from the item
             // card when the caller did not supply one, so later card
             // changes can never restate a saved document.
-            if (line.UomFactor is null && line.MaterialId is long factorMaterialId)
+            if (line.UomFactor is null && line.ItemId is long factorItemId)
             {
                 var factor = await UnitEquivalents.ResolveAsync(
-                    connection, transaction, null, factorMaterialId, line.Unit, cancellationToken).ConfigureAwait(false);
+                    connection, transaction, null, factorItemId, line.Unit, cancellationToken).ConfigureAwait(false);
                 line = line with { UomFactor = factor };
             }
             lineNumber++;
@@ -4981,13 +4981,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             if (persistedLineNumber <= 0 || !usedLineNumbers.Add(persistedLineNumber))
                 throw new InvalidOperationException("Document line numbers must be positive and unique within a document.");
             await using var insertLine = CreateCommand(connection, transaction,
-                $"INSERT INTO {lineTable} (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, uom_factor, line_required_by, rejected_qty, reject_reason, tax_code) " +
-                "VALUES (@doc, @line, @material, @materialCode, @description, @unit, @qty, @price, @discount, @taxRate, @subtotal, @tax, @total, @warehouse, @uomFactor, @lineRequiredBy, @rejectedQty, @rejectReason, @taxCode)");
+                $"INSERT INTO {lineTable} (doc_id, line_no, item_id, item_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, uom_factor, line_required_by, rejected_qty, reject_reason, tax_code) " +
+                "VALUES (@doc, @line, @item, @itemCode, @description, @unit, @qty, @price, @discount, @taxRate, @subtotal, @tax, @total, @warehouse, @uomFactor, @lineRequiredBy, @rejectedQty, @rejectReason, @taxCode)");
             Add(insertLine, "@doc", docId);
             Add(insertLine, "@line", persistedLineNumber);
-            Add(insertLine, "@material", (object?)line.MaterialId ?? DBNull.Value);
-            Add(insertLine, "@materialCode", (object?)line.MaterialCode ?? DBNull.Value);
-            Add(insertLine, "@description", string.IsNullOrWhiteSpace(line.Description) ? line.MaterialCode ?? "Item" : line.Description.Trim());
+            Add(insertLine, "@item", (object?)line.ItemId ?? DBNull.Value);
+            Add(insertLine, "@itemCode", (object?)line.ItemCode ?? DBNull.Value);
+            Add(insertLine, "@description", string.IsNullOrWhiteSpace(line.Description) ? line.ItemCode ?? "Item" : line.Description.Trim());
             Add(insertLine, "@unit", (object?)line.Unit ?? DBNull.Value);
             Add(insertLine, "@qty", line.Qty);
             Add(insertLine, "@price", line.UnitPrice);
@@ -5058,13 +5058,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     continue;
                 await using var insertLine = CreateCommand(connection, transaction, """
                     INSERT INTO sales_picking_lines
-                        (picking_id, source_line_no, material_id, material_code, description, unit, ordered_qty, picked_qty, warehouse_id)
-                    VALUES (@picking, @lineNo, @material, @materialCode, @description, @unit, @ordered, @picked, @warehouse)
+                        (picking_id, source_line_no, item_id, item_code, description, unit, ordered_qty, picked_qty, warehouse_id)
+                    VALUES (@picking, @lineNo, @item, @itemCode, @description, @unit, @ordered, @picked, @warehouse)
                     """);
                 Add(insertLine, "@picking", pickingId);
                 Add(insertLine, "@lineNo", line.LineNo);
-                Add(insertLine, "@material", (object?)line.MaterialId ?? DBNull.Value);
-                Add(insertLine, "@materialCode", (object?)line.MaterialCode ?? DBNull.Value);
+                Add(insertLine, "@item", (object?)line.ItemId ?? DBNull.Value);
+                Add(insertLine, "@itemCode", (object?)line.ItemCode ?? DBNull.Value);
                 Add(insertLine, "@description", line.Description);
                 Add(insertLine, "@unit", (object?)line.Unit ?? DBNull.Value);
                 Add(insertLine, "@ordered", line.Qty);
@@ -5237,7 +5237,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         var lines = new List<SalesPickingLineSnapshot>();
         await using (var lineCommand = CreateCommand(connection, transaction, """
-            SELECT picking_line_id, source_line_no, material_id, material_code, description, unit,
+            SELECT picking_line_id, source_line_no, item_id, item_code, description, unit,
                    ordered_qty, picked_qty, warehouse_id
             FROM sales_picking_lines
             WHERE picking_id = @id
