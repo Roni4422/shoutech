@@ -827,7 +827,7 @@ public static class DocBinSvc
         var movements = new List<(long Id, long WarehouseId, long MaterialId, string Date,
             string Type, decimal QtyIn, decimal QtyOut, decimal? UnitCost, decimal? ValuationRate)>();
         using (var cmd = Cmd(c, tx, $"""
-            SELECT stock_movement_id, warehouse_id, cls_id, movement_date, movement_type,
+            SELECT stock_movement_id, warehouse_id, material_id, movement_date, movement_type,
                    qty_in, qty_out, unit_cost, valuation_rate
             FROM cls_stock_movements
             WHERE company_id=$company AND document_no=$docno AND is_deleted=0

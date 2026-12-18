@@ -389,7 +389,7 @@ public sealed class StockRecalculationService
         {
             await using var cmd = CreateCommand(connection, transaction, """
                 INSERT INTO stock_revaluation_job_lines
-                    (job_id, company_id, warehouse_id, cls_id, qty_on_hand,
+                    (job_id, company_id, warehouse_id, material_id, qty_on_hand,
                      old_avg_cost, new_avg_cost, old_value, new_value, value_delta, journal_entry_id)
                 VALUES (@id, @c, @w, @m, @qty, @oldAvg, @newAvg, @oldVal, @newVal, @delta, @entry)
                 """);
@@ -442,7 +442,7 @@ public sealed class StockRecalculationService
         await using var cmd = CreateCommand(connection, transaction, $"""
             SELECT MAX(movement_date) FROM cls_stock_movements
             WHERE company_id = @c AND {NotDeleted}
-              AND (@w IS NULL OR warehouse_id = @w) AND (@m IS NULL OR cls_id = @m)
+              AND (@w IS NULL OR warehouse_id = @w) AND (@m IS NULL OR material_id = @m)
             """);
         Add(cmd, "@c", company);
         Add(cmd, "@w", (object?)warehouseFilter ?? DBNull.Value);
@@ -510,7 +510,7 @@ public sealed class StockRecalculationService
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var cmd = CreateCommand(connection, null, """
             INSERT INTO stock_revaluation_jobs
-                (job_id, company_id, warehouse_id, cls_id, from_date, reason, status, created_by, movements_replayed, value_delta)
+                (job_id, company_id, warehouse_id, material_id, from_date, reason, status, created_by, movements_replayed, value_delta)
             VALUES (@id, @c, @w, @m, @from, @reason, @status, @user, @replayed, @delta)
             ON CONFLICT (job_id) DO UPDATE SET status = EXCLUDED.status,
                 movements_replayed = EXCLUDED.movements_replayed, value_delta = EXCLUDED.value_delta
@@ -593,10 +593,10 @@ public sealed class StockRecalculationService
 
             var keys = new List<(long WarehouseId, long MaterialId)>();
             await using (var cmd = CreateCommand(connection, transaction, $"""
-                SELECT DISTINCT warehouse_id, cls_id FROM cls_stock_movements
+                SELECT DISTINCT warehouse_id, material_id FROM cls_stock_movements
                 WHERE company_id = @c AND {NotDeleted}
-                  AND (@w IS NULL OR warehouse_id = @w) AND (@m IS NULL OR cls_id = @m)
-                ORDER BY warehouse_id, cls_id
+                  AND (@w IS NULL OR warehouse_id = @w) AND (@m IS NULL OR material_id = @m)
+                ORDER BY warehouse_id, material_id
                 """))
             {
                 Add(cmd, "@c", company);
@@ -647,7 +647,7 @@ public sealed class StockRecalculationService
         await using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT cost_method, standard_cost, last_purchase_cost, avg_cost,
                    code, name, acc_inventory, acc_cogs, is_service, is_stocked FROM cls
-            WHERE cls_id = @m AND {NotDeleted} LIMIT 1
+            WHERE material_id = @m AND {NotDeleted} LIMIT 1
             """))
         {
             Add(cmd, "@m", materialId);
@@ -677,7 +677,7 @@ public sealed class StockRecalculationService
         await using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT stock_movement_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost
             FROM cls_stock_movements
-            WHERE company_id = @c AND warehouse_id = @w AND cls_id = @m AND {NotDeleted}
+            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m AND {NotDeleted}
             ORDER BY movement_date, stock_movement_id
             """))
         {
@@ -703,7 +703,7 @@ public sealed class StockRecalculationService
         decimal qtyBefore = 0m;
         await using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(stock_value, 0), COALESCE(available_qty, 0) FROM cls_stock_balances
-            WHERE company_id = @c AND warehouse_id = @w AND cls_id = @m AND {NotDeleted} LIMIT 1
+            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m AND {NotDeleted} LIMIT 1
             """))
         {
             Add(cmd, "@c", company);
@@ -786,9 +786,9 @@ public sealed class StockRecalculationService
         var displayRate = state.Quantity > 0 ? ValuationMath.RoundRate(state.Value / state.Quantity) : 0m;
         await using (var cmd = CreateCommand(connection, transaction, $"""
             INSERT INTO cls_stock_balances
-                (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated)
+                (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated)
             VALUES (@c, @w, @m, @qty, 0, @avg, @avg, @val, {NowExpr})
-            ON CONFLICT (company_id, warehouse_id, cls_id)
+            ON CONFLICT (company_id, warehouse_id, material_id)
             DO UPDATE SET available_qty = @qty, average_cost = @avg, stock_value = @val, last_updated = {NowExpr}
             """))
         {
@@ -804,7 +804,7 @@ public sealed class StockRecalculationService
         if (ValuationMath.UsesLayers(method))
         {
             await using (var del = CreateCommand(connection, transaction,
-                "DELETE FROM stock_cost_layers WHERE company_id = @c AND warehouse_id = @w AND cls_id = @m"))
+                "DELETE FROM stock_cost_layers WHERE company_id = @c AND warehouse_id = @w AND material_id = @m"))
             {
                 Add(del, "@c", company);
                 Add(del, "@w", warehouseId);
@@ -814,8 +814,8 @@ public sealed class StockRecalculationService
             foreach (var layer in state.Layers.Where(l => l.QtyRemaining != 0))
             {
                 await using var ins = CreateCommand(connection, transaction, IsPg
-                    ? "INSERT INTO stock_cost_layers (company_id, warehouse_id, cls_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, NULL, @date, @qin, @rem, @cost, TRUE)"
-                    : "INSERT INTO stock_cost_layers (company_id, warehouse_id, cls_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, NULL, @date, @qin, @rem, @cost, 1)");
+                    ? "INSERT INTO stock_cost_layers (company_id, warehouse_id, material_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, NULL, @date, @qin, @rem, @cost, TRUE)"
+                    : "INSERT INTO stock_cost_layers (company_id, warehouse_id, material_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, NULL, @date, @qin, @rem, @cost, 1)");
                 Add(ins, "@c", company);
                 Add(ins, "@w", warehouseId);
                 Add(ins, "@m", materialId);
@@ -883,11 +883,11 @@ public sealed class StockRecalculationService
     private async Task<Dictionary<(string DocNo, long MaterialId), decimal>> LoadTransferOutRatesAsync(
         DbConnection connection, DbTransaction transaction, string company, CancellationToken ct)
     {
-        // Keyed by (document_no, cls_id); stored in a flat map the
+        // Keyed by (document_no, material_id); stored in a flat map the
         // caller probes with the movement's own material.
         var map = new Dictionary<(string, long), decimal>();
         await using var cmd = CreateCommand(connection, transaction, $"""
-            SELECT document_no, cls_id, COALESCE(valuation_rate, unit_cost)
+            SELECT document_no, material_id, COALESCE(valuation_rate, unit_cost)
             FROM cls_stock_movements
             WHERE company_id = @c AND movement_type = 'TRANSFER_OUT' AND {NotDeleted}
             """);
@@ -966,7 +966,7 @@ public sealed class StockRecalculationService
         await using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0)
             FROM cls_stock_balances
-            WHERE company_id = @c AND cls_id = @m AND {NotDeleted}
+            WHERE company_id = @c AND material_id = @m AND {NotDeleted}
             """))
         {
             Add(cmd, "@c", company);
@@ -980,7 +980,7 @@ public sealed class StockRecalculationService
         }
         if (qty <= 0) return;
         await using var upd = CreateCommand(connection, transaction,
-            "UPDATE cls SET avg_cost = @avg WHERE company_id = @c AND cls_id = @m");
+            "UPDATE cls SET avg_cost = @avg WHERE company_id = @c AND material_id = @m");
         Add(upd, "@avg", ValuationMath.RoundRate(value / qty));
         Add(upd, "@c", company);
         Add(upd, "@m", materialId);
