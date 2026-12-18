@@ -40,6 +40,7 @@ public partial class MatGroupWin : BaseWin
         GridEngine.ApplyStandard(GridGroups, showRowNumbers: false);
         GridEngine.ApplyStandard(GridMaterials, showRowNumbers: false);
         GridMaterials.ItemsSource = _rows;
+        CmbMaterialNameLookup.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
         _promotionMaterials.AddRange(MatRepo.LoadCategoryMaterials());
         CmbGiftMaterial.ItemsSource = _promotionMaterials;
@@ -65,6 +66,7 @@ public partial class MatGroupWin : BaseWin
         Title = L("Title", "Material Groups");
         LblGroup.Text = L("GroupName", "Group name");
         LblSearch.Text = L("Search", "Search");
+        CmbMaterialNameLookup.ToolTip = L("MaterialLookup", "Find material by name");
         BtnSelectVisible.Content = L("SelectVisible", "Select visible");
         BtnClearVisible.Content = L("ClearVisible", "Clear visible");
         BtnNew.Content = L("New", "New");
@@ -92,9 +94,9 @@ public partial class MatGroupWin : BaseWin
         GridGroups.Columns[0].Header = L("Code", "Code");
         GridGroups.Columns[1].Header = L("Group", "Material group");
         GridGroups.Columns[2].Header = L("Materials", "Materials");
-        GridMaterials.Columns[0].Header = L("Assigned", "Assigned");
+        GridMaterials.Columns[0].Header = L("Material", "Material");
         GridMaterials.Columns[1].Header = L("Code", "Code");
-        GridMaterials.Columns[2].Header = L("Material", "Material");
+        GridMaterials.Columns[2].Header = L("Assigned", "Assigned");
         GridMaterials.Columns[3].Header = L("Status", "Status");
         UpdateSelectionCount();
     }
@@ -261,7 +263,7 @@ public partial class MatGroupWin : BaseWin
 
         return row.Code.Contains(query, StringComparison.OrdinalIgnoreCase)
             || row.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)
-;
+            || row.Status.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
     private void GridGroups_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -293,6 +295,8 @@ public partial class MatGroupWin : BaseWin
         _loadedGroupId = null;
         TxtGroupName.Clear();
         TxtSearch.Clear();
+        CmbMaterialNameLookup.SelectedItem = null;
+        CmbMaterialNameLookup.Text = string.Empty;
         LoadGroupMaterials(0);
         TxtStatus.Text = L("NewHint", "Enter the group name, select its materials, then Save.");
         TxtGroupName.Focus();
@@ -302,6 +306,18 @@ public partial class MatGroupWin : BaseWin
     {
         _view?.Refresh();
         UpdateSelectionCount();
+    }
+
+    private void CmbMaterialNameLookup_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CmbMaterialNameLookup.SelectedItem is not GroupMaterialRow row)
+            return;
+
+        TxtSearch.Text = row.DisplayName;
+        GridMaterials.SelectedItem = row;
+        GridMaterials.ScrollIntoView(row);
+        CmbMaterialNameLookup.SelectedItem = null;
+        CmbMaterialNameLookup.Text = string.Empty;
     }
 
     private void BtnSelectVisible_Click(object sender, RoutedEventArgs e)
@@ -324,6 +340,8 @@ public partial class MatGroupWin : BaseWin
             return;
 
         TxtSearch.Clear();
+        CmbMaterialNameLookup.SelectedItem = null;
+        CmbMaterialNameLookup.Text = string.Empty;
         ReloadGroups((GridGroups.SelectedItem as GroupOption)?.Id);
     }
 
