@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -1345,16 +1346,15 @@ namespace ShouTech.App.Views
                 Grid.SetRow(reasonRow, 4);
                 layout.Children.Add(reasonRow);
 
-                var buttons = new StackPanel
+                var buttons = new UniformGrid
                 {
-                    Orientation = Orientation.Horizontal,
+                    Columns = 2,
+                    HorizontalAlignment = HorizontalAlignment.Right,
                     Margin = new Thickness(0, 6, 0, 0)
                 };
-                FlowAlign.End(buttons);
                 var post = new Button
                 {
                     Content = T("Inventory.StockCountPost"),
-                    MinWidth = ShouTech.App.Services.VisuId.PrimaryButtonMinWidth,
                     Margin = new Thickness(0, 0, 4, 0),
                     IsDefault = true
                 };
@@ -1362,7 +1362,6 @@ namespace ShouTech.App.Views
                 var cancel = new Button
                 {
                     Content = T("WhsWin.Close"),
-                    MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
                     IsCancel = true
                 };
                 cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
@@ -1867,18 +1866,16 @@ namespace ShouTech.App.Views
                             (_, _) => PickMaterial(_targetMaterial, false));
                         _sourceMaterial.Margin = new Thickness(0, 0, 0, 6);
 
-                        var buttons = new StackPanel
+                        var buttons = new UniformGrid
                         {
-                            Orientation = Orientation.Horizontal,
+                            Columns = 2,
+                            HorizontalAlignment = HorizontalAlignment.Right,
                             Margin = new Thickness(0, 4, 0, 0)
                         };
-                        FlowAlign.End(buttons);
-                        _post.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _post.Margin = new Thickness(0, 0, 4, 0);
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
                         _post.IsDefault = true;
                         _post.Click += MoveHistory_Click;
-                        _cancel.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
                         _cancel.IsCancel = true;
                         _cancel.Click += (_, _) => Close();
@@ -2157,18 +2154,15 @@ namespace ShouTech.App.Views
                         Grid.SetRow(reasonRow, 3);
                         root.Children.Add(reasonRow);
 
-                        var buttons = new StackPanel
+                        var buttons = new UniformGrid
                         {
-                            Orientation = Orientation.Horizontal,
-                            
+                            Columns = 2,
+                            HorizontalAlignment = HorizontalAlignment.Right
                         };
-                        FlowAlign.End(buttons);
-                        _post.MinWidth = ShouTech.App.Services.VisuId.PrimaryButtonMinWidth;
                         _post.Margin = new Thickness(0, 0, 4, 0);
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
                         _post.IsDefault = true;
                         _post.Click += Post_Click;
-                        _cancel.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
                         _cancel.IsCancel = true;
                         _cancel.Click += (_, _) => Close();
