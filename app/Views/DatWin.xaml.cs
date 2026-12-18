@@ -63,6 +63,7 @@ public partial class DatWin : BaseWin, IWindowMode
         string Name,
         string DatasetKey,
         bool ReplaceMode,
+        bool RequireValidationApproval,
         Dictionary<string, string> ColumnMappings,
         DateTime UpdatedUtc);
 
@@ -190,6 +191,8 @@ public partial class DatWin : BaseWin, IWindowMode
             TemplateButton.Content = L("DownloadTemplate", "Download blank template");
         if (ImportMappingTitle != null)
             ImportMappingTitle.Text = L("ColumnMapping", "Column mapping");
+        if (RequireApprovalCheckBox != null)
+            RequireApprovalCheckBox.Content = L("RequireValidationApproval", "Require DATA.VALIDATE approval permission");
         if (SaveImportProjectButton != null)
             SaveImportProjectButton.Content = L("SaveProject", "Save project");
         if (ImportProjectNameBox != null)
@@ -1248,6 +1251,19 @@ public partial class DatWin : BaseWin, IWindowMode
                     return;
                 }
 
+                if (RequireApprovalCheckBox?.IsChecked == true &&
+                    !AppHost.Permissions.Has(PermCat.Data.Validate))
+                {
+                    await SecurityAuditLog.WriteAsync(
+                        GetCurrentCompanyCode(), null, GetCurrentUserName(),
+                        SecurityAuditLog.DataImportDenied,
+                        "approval=DATA.VALIDATE | current user lacks approval permission");
+                    MessageBox.Show(
+                        L("ValidationApprovalDenied", "This import project requires DATA.VALIDATE approval permission."),
+                        Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
                 var path = ImportPathBox.Text.Trim();
                 var password = ImportPasswordBox.Password;
                 if (string.IsNullOrWhiteSpace(path))
@@ -1336,8 +1352,12 @@ public partial class DatWin : BaseWin, IWindowMode
                             : L("UpsertExplain", "Only cards present in Excel were updated or inserted. Cards you deleted from Excel remain in the database."));
                     _lastDetails = ResultTextBox.Text;
                     DetailsButton.IsEnabled = false;
-                    RecordExchangeJob("Import", importOption.DisplayName, "XLSX", "Success",
+                    RecordExchangeJob("Import", importOption.DisplayName, "XLSX",
+                        RequireApprovalCheckBox?.IsChecked == true ? $"Approved by {actor}" : "Success",
                         importResult.UpsertedRows, path);
+                    if (RequireApprovalCheckBox?.IsChecked == true)
+                        await SecurityAuditLog.WriteAsync(company, AppState.CurrentUser?.Id, actor,
+                            SecurityAuditLog.DataImport, $"approval=DATA.VALIDATE | approvedBy={actor} | dataset={importOption.Key}");
                     LogOp("ImportExcel",
                         $"{importOption.Key} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={importResult.UpsertedRows} | deleted={importResult.DeletedRows} | user={actor} | company={company} | at={finishedAt:yyyy-MM-dd HH:mm:ss} | file={path}");
                     return;
@@ -1655,6 +1675,7 @@ public partial class DatWin : BaseWin, IWindowMode
                 name,
                 option.Key,
                 ImportReplaceRadio?.IsChecked == true,
+                RequireApprovalCheckBox?.IsChecked == true,
                 GetSelectedColumnMappings(),
                 DateTime.UtcNow);
             _importProjects.RemoveAll(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -1693,6 +1714,8 @@ public partial class DatWin : BaseWin, IWindowMode
         finally { _applyingImportProject = false; }
         if (ImportReplaceRadio is not null)
             ImportReplaceRadio.IsChecked = profile.ReplaceMode;
+        if (RequireApprovalCheckBox is not null)
+            RequireApprovalCheckBox.IsChecked = profile.RequireValidationApproval;
         if (ImportUpsertRadio is not null)
             ImportUpsertRadio.IsChecked = !profile.ReplaceMode;
 
