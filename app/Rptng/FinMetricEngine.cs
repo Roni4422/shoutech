@@ -101,9 +101,17 @@ public static class FinMetricEngine
             {
                 SkipWhitespace();
                 if (Take('+'))
-                    value = checked(value + Term());
+                {
+                    var right = Term();
+                    if (!_validateOnly)
+                        value = checked(value + right);
+                }
                 else if (Take('-'))
-                    value = checked(value - Term());
+                {
+                    var right = Term();
+                    if (!_validateOnly)
+                        value = checked(value - right);
+                }
                 else
                     return value;
             }
@@ -116,17 +124,20 @@ public static class FinMetricEngine
             {
                 SkipWhitespace();
                 if (Take('*'))
-                    value = checked(value * Unary());
+                {
+                    var right = Unary();
+                    if (!_validateOnly)
+                        value = checked(value * right);
+                }
                 else if (Take('/'))
                 {
                     var divisor = Unary();
-                    if (divisor == 0m)
+                    if (!_validateOnly)
                     {
-                        if (_validateOnly)
-                            continue;
-                        throw new DivideByZeroException("Division by zero.");
+                        if (divisor == 0m)
+                            throw new DivideByZeroException("Division by zero.");
+                        value /= divisor;
                     }
-                    value /= divisor;
                 }
                 else
                     return value;
@@ -139,7 +150,10 @@ public static class FinMetricEngine
             if (Take('+'))
                 return Unary();
             if (Take('-'))
-                return checked(-Unary());
+            {
+                var value = Unary();
+                return _validateOnly ? 0m : checked(-value);
+            }
             return Primary();
         }
 
