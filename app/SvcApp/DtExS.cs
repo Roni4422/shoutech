@@ -1062,7 +1062,7 @@ public static class DataExportSvc
                 return preview with
                 {
                     Issues = [new ExcelImportPreviewIssue(0, actualOption.TableName,
-                        "This dataset must be exchanged through an encrypted STEI package, not an editable spreadsheet.", true)]
+                        "This dataset must be exchanged through an encrypted STEI package, not an editable spreadsheet.")]
                 };
             return await SimulateExcelPreviewAsync(visibleSheet, identity, actualOption,
                 AppState.CurrentCompanyCode ?? string.Empty, -1, replaceMode, preview, columnMappings, ct);
@@ -1083,7 +1083,7 @@ public static class DataExportSvc
                 return plainPreview with
                 {
                     Issues = [new ExcelImportPreviewIssue(0, option.TableName,
-                        "This dataset must be exchanged through an encrypted STEI package, not an editable spreadsheet.", true)]
+                        "This dataset must be exchanged through an encrypted STEI package, not an editable spreadsheet.")]
                 };
             return await SimulateExcelPreviewAsync(filtered, plain, option,
                 AppState.CurrentCompanyCode ?? string.Empty, -1, replaceMode, plainPreview, columnMappings, ct);
@@ -1110,6 +1110,15 @@ public static class DataExportSvc
         IReadOnlyDictionary<string, string>? columnMappings,
         CancellationToken ct)
     {
+        if (DatabaseRuntime.IsPostgreSql())
+        {
+            return preview with
+            {
+                Issues = [new ExcelImportPreviewIssue(0, option.TableName,
+                    "A write-and-rollback dry-run is skipped on PostgreSQL because sequence increments are not transactional. The final import still runs in one atomic database transaction.", true)]
+            };
+        }
+
         try
         {
             DataExchangeGuard.RequireImportPermission("Excel dataset preflight simulation");
