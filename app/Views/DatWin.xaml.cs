@@ -40,6 +40,16 @@ public partial class DatWin : BaseWin, IWindowMode
     private bool _refreshingExportList;
     private readonly ObservableCollection<ImportMappingRow> _importMappingRows = [];
     private List<ImportProjectProfile> _importProjects = [];
+    private sealed record ExchangeJobRecord(
+        DateTime CompletedUtc,
+        string Operation,
+        string Dataset,
+        string Format,
+        string Status,
+        int Rows,
+        string FileName,
+        string Company,
+        string User);
 
     private sealed class ImportMappingRow
     {
@@ -155,6 +165,8 @@ public partial class DatWin : BaseWin, IWindowMode
         ResultTitleText.Text = L("Result", "Operation result");
         DetailsButton.Content = L("Details", "View details");
         CloseButton.Content = L("Close", "Close");
+        if (HistoryButton != null)
+            HistoryButton.Content = L("History", "History");
         ImportBrowseButton.ToolTip = L("Browse", "Choose file");
         ExportBrowseButton.ToolTip = L("Browse", "Choose destination");
         if (ExportSearchBox != null)
@@ -1186,6 +1198,8 @@ public partial class DatWin : BaseWin, IWindowMode
                         $"{L("Time", "Time")}: {exportAt:HH:mm:ss}",
                         $"{L("Format", "Format")}: {format.ToUpperInvariant()}");
                     _lastDetails = ResultTextBox.Text;
+                    RecordExchangeJob("Export", option.DisplayName, format.ToUpperInvariant(), "Success",
+                        model.Rows.Count, ExportPathBox.Text);
                     LogOp("Export",
                         $"{format.ToUpperInvariant()} | {option.Key} | rows={model.Rows.Count} | user={GetCurrentUserName()} | company={GetCurrentCompanyCode()} | at={exportAt:yyyy-MM-dd HH:mm:ss}");
                     await SecurityAuditLog.WriteAsync(
@@ -1303,6 +1317,8 @@ public partial class DatWin : BaseWin, IWindowMode
                             : L("UpsertExplain", "Only cards present in Excel were updated or inserted. Cards you deleted from Excel remain in the database."));
                     _lastDetails = ResultTextBox.Text;
                     DetailsButton.IsEnabled = false;
+                    RecordExchangeJob("Import", importOption.DisplayName, "XLSX", "Success",
+                        importResult.UpsertedRows, path);
                     LogOp("ImportExcel",
                         $"{importOption.Key} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={importResult.UpsertedRows} | deleted={importResult.DeletedRows} | user={actor} | company={company} | at={finishedAt:yyyy-MM-dd HH:mm:ss} | file={path}");
                     return;
@@ -1390,6 +1406,8 @@ public partial class DatWin : BaseWin, IWindowMode
                 $"format=STEI | file={System.IO.Path.GetFileName(path)} | rows={result.Rows} | tables={result.Tables} | partial={result.Partial}");
         }
 
+        RecordExchangeJob(export ? "Export" : "Import", "Company / dataset package", "STEI",
+            result.Success ? "Success" : result.Partial ? "Partial" : "Failed", result.Rows, path);
         ResultStatusText.Text = result.Success
             ? L("Success", "Completed successfully")
             : result.Partial
@@ -1437,6 +1455,56 @@ public partial class DatWin : BaseWin, IWindowMode
             $"{L("Database", "Database")}: {GetCurrentDatabaseName()}",
             $"{L("Provider", "Provider")}: {GetCurrentProvider()}",
             $"{L("Error", "Error")}: {ex.Message}");
+
+    private string GetExchangeHistoryPath()
+        => Path.ChangeExtension(GetImportProjectsPath(), ".history.json");
+
+    private void RecordExchangeJob(string operation, string dataset, string format, string status, int rows, string path)
+    {
+        try
+        {
+            var historyPath = GetExchangeHistoryPath();
+            var history = File.Exists(historyPath)
+                ? JsonSerializer.Deserialize<List<ExchangeJobRecord>>(File.ReadAllText(historyPath)) ?? []
+                : [];
+            history.Add(new ExchangeJobRecord(
+                DateTime.UtcNow, operation, dataset, format, status, rows,
+                Path.GetFileName(path), GetCurrentCompanyCode(), GetCurrentUserName()));
+            if (history.Count > 500)
+                history = history.OrderByDescending(item => item.CompletedUtc).Take(500).ToList();
+            var temporaryPath = historyPath + ".tmp";
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(history, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temporaryPath, historyPath, true);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DatWin.RecordExchangeJob");
+        }
+    }
+
+    private void HistoryButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var historyPath = GetExchangeHistoryPath();
+            var history = File.Exists(historyPath)
+                ? JsonSerializer.Deserialize<List<ExchangeJobRecord>>(File.ReadAllText(historyPath)) ?? []
+                : [];
+            var lines = history.OrderByDescending(item => item.CompletedUtc).Take(30)
+                .Select(item => $"{item.CompletedUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} | {item.Operation} | {item.Dataset} | {item.Format} | {item.Status} | {item.Rows:N0} rows | {item.FileName}");
+            var content = string.Join(Environment.NewLine, lines);
+            MessageBox.Show(string.IsNullOrWhiteSpace(content)
+                    ? L("NoHistory", "No data exchange jobs have been recorded on this device for the current company and user.")
+                    : content,
+                L("History", "Recent data exchange jobs"), MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DatWin.HistoryButton_Click");
+            MessageBox.Show(ex.Message, L("History", "Recent data exchange jobs"),
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
 
     private void DetailsButton_Click(object sender, RoutedEventArgs e)
     {
