@@ -561,8 +561,15 @@ public partial class DatWin : BaseWin, IWindowMode
             TemplateButton.Visibility = isMaterialDataset ? Visibility.Visible : Visibility.Collapsed;
 
         var path = ImportPathBox.Text.Trim();
-        if (!_applyingImportProject && string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
+        if (!_applyingImportProject && string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase) && File.Exists(path))
+        {
             _ = PreviewImportAsync(path);
+        }
+        else if (!isMaterialDataset || !File.Exists(path))
+        {
+            _importStageIssues.Clear();
+            ImportStagingPanel.Visibility = Visibility.Collapsed;
+        }
     }
 
     private async void TemplateButton_Click(object sender, RoutedEventArgs e)
