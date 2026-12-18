@@ -991,7 +991,8 @@ public partial class DatWin : BaseWin, IWindowMode
                 });
             }
             var activeMappings = GetSelectedColumnMappings();
-            var preview = await DataExportSvc.PreviewExcelAsync(path, option, columnMappings: activeMappings);
+            var preview = await DataExportSvc.PreviewExcelAsync(path, option, columnMappings: activeMappings,
+                replaceMode: ImportReplaceRadio?.IsChecked == true);
             if (preview.HasIdentityMarker && preview.DatasetDiffersFromSelection)
             {
                 var match = (ImportDatasetBox.ItemsSource as IEnumerable<DataExportOption>)?
@@ -1021,6 +1022,12 @@ public partial class DatWin : BaseWin, IWindowMode
                     lines.Add($"{L("ProtectedFields", "Protected stock and valuation fields (ignored)")}: {string.Join(", ", preview.RejectedBalanceColumns)}");
                 foreach (var issue in preview.Issues.Take(12))
                     lines.Add($"Row {issue.RowNumber} | {issue.Column}: {issue.Message}");
+            }
+            if (preview.SimulationPassed)
+            {
+                lines.Add($"{L("DryRunPassed", "Transactional dry-run passed")}: {preview.SimulationRows.ToString("N0", CultureInfo.CurrentCulture)} {L("RowsReady", "rows ready")}");
+                if (preview.SimulationDeletes > 0)
+                    lines.Add($"{L("RowsToArchive", "Rows to move to recycle bin")}: {preview.SimulationDeletes.ToString("N0", CultureInfo.CurrentCulture)}");
             }
             if (preview.MatchedColumns.Count > 0)
                 lines.Add(string.Join(", ", preview.MatchedColumns.Take(12)) + (preview.MatchedColumns.Count > 12 ? ", ..." : ""));
@@ -1255,7 +1262,9 @@ public partial class DatWin : BaseWin, IWindowMode
                         return;
                     }
 
-                    var importPreview = await DataExportSvc.PreviewExcelAsync(path, importOption);
+                    var importPreview = await DataExportSvc.PreviewExcelAsync(path, importOption,
+                        columnMappings: GetSelectedColumnMappings(),
+                        replaceMode: ImportReplaceRadio?.IsChecked == true);
                     if (importPreview.Issues.Count > 0)
                     {
                         ResultStatusText.Text = L("PreviewIssuesFound", "Preview found rows that need correction");
