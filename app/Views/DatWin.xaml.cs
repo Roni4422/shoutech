@@ -526,6 +526,18 @@ public partial class DatWin : BaseWin, IWindowMode
 
     private async void PackageInfoButton_Click(object sender, RoutedEventArgs e)
     {
+        if (!AppHost.Permissions.Has(PermCat.Data.Import))
+        {
+            await SecurityAuditLog.WriteAsync(
+                GetCurrentCompanyCode(), null, GetCurrentUserName(),
+                SecurityAuditLog.DataImportDenied,
+                "mode=PackageInfoPreview | user lacks DATA.IMPORT");
+            MessageBox.Show(
+                L("ImportNotPermitted", "You do not have permission to import data (DATA.IMPORT)."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         var path = ImportPathBox.Text.Trim();
         var password = ImportPasswordBox.Password;
         if (string.IsNullOrWhiteSpace(path) ||
@@ -581,6 +593,8 @@ public partial class DatWin : BaseWin, IWindowMode
             }
 
             ResultStatusText.Text = L("PackageInfoVerified", "Package information verified");
+            LogOp("Import.PackagePreview",
+                $"packageId={manifest.PackageId} | sourceCompany={manifest.SourceCompanyCode} | tables={manifest.TableCount} | rows={manifest.RowCount} | file={Path.GetFileName(path)} | user={GetCurrentUserName()} | company={GetCurrentCompanyCode()}");
             ResultTextBox.Text = string.Join(Environment.NewLine, lines);
             _lastDetails = ResultTextBox.Text;
             DetailsButton.IsEnabled = true;
