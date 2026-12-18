@@ -1817,6 +1817,15 @@
     "StockBalancesRemainUnchanged": "Les soldes de stock, les réservations et les mouvements comptabilisés restent inchangés.",
     "PreviewingDatasetProgress": "Vérification {0} sur {1} : {2}",
     "Datasets": "Jeux de données"
+  ,
+    "ColumnMapping": "Correspondance des colonnes",
+    "SaveProject": "Enregistrer le projet",
+    "ProjectName": "Nom du projet d’importation",
+    "ProjectNameRequired": "Saisissez un nom pour ce projet d’importation.",
+    "ProjectSaved": "Projet d’importation enregistré",
+    "ProjectLoaded": "Projet d’importation chargé",
+    "ProjectDatasetUnavailable": "Le jeu de données enregistré n’est pas disponible dans la base de cette société.",
+    "Recheck": "Vérifier à nouveau"
   },
   "Backup": {
     "Title": "Sauvegarde",
