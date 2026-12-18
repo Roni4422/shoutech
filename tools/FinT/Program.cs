@@ -148,9 +148,9 @@ var salesChildId = Guid.NewGuid();
 Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, parent_account_id, is_postable, is_active, is_deleted) VALUES ('{salesChildId:D}', '{companyId:D}', '511', 'Domestic Sales', 'REVENUE', '{salesParentId}', 1, 1, 0);");
 await FinStmtRepo.SaveAccountMappingAsync(salesParentId, "PL", "REVENUE", 1m, true);
 
-Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+Exec($"INSERT INTO cls (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
 
 var partyRepo = new MasterCardRepository("SQLite", cs);
 var supplier = new Party { Kind = "S", Code = "SUP-FIN", NameEn = "Harness Party", CreditLimit = 1000000m };

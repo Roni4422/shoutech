@@ -68,11 +68,11 @@ AppState.SetCompany(CompanyCode, "Info Harness Co", "Info Harness Co");
 Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Info Co', 'Info Co');");
 
 // Material 42 with card prices, stocked in two warehouses.
-Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 0, 40, 38, 25, 22, 0);");
+Exec($"INSERT INTO cls (material_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 0, 40, 38, 25, 22, 0);");
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 1, 0);");
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 1, 0);");
-Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 5, 40, 40, 4000, 0);");
-Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 2, 42, 50, 0, 60, 60, 3000, 0);");
+Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 5, 40, 40, 4000, 0);");
+Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 2, 42, 50, 0, 60, 60, 3000, 0);");
 
 // Parties through the real card repository (assigns ledger ids).
 var repo = new MasterCardRepository("SQLite", cs);
@@ -86,12 +86,12 @@ Check("parties saved with ledger ids", customer.LedgerId > 0 && supplier.LedgerI
 // Documents (posted): an older sale @18, a newer sale @20 in two lines,
 // a purchase @45 partially paid.
 Exec($"INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, grand_total, paid_amount, status, is_deleted) VALUES (600, '{CompanyCode}', 'SAL', 'SAL-600', '2026-01-05', {customer.LedgerId}, 'Info Customer', 1, 1800, 1800, 'Posted', 0);");
-Exec($"INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_total) VALUES (600, 1, 42, 'MAT-42', 'Item', 100, 18, 1800);");
+Exec($"INSERT INTO sales_document_lines (doc_id, line_no, material_id, cls_code, description, qty, unit_price, line_total) VALUES (600, 1, 42, 'MAT-42', 'Item', 100, 18, 1800);");
 Exec($"INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, grand_total, paid_amount, status, is_deleted) VALUES (601, '{CompanyCode}', 'SAL', 'SAL-601', '2026-02-01', {customer.LedgerId}, 'Info Customer', 1, 8000, 3000, 'Posted', 0);");
-Exec($"INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_total) VALUES (601, 1, 42, 'MAT-42', 'Item', 3, 20, 60);");
-Exec($"INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_total) VALUES (601, 2, 42, 'MAT-42', 'Item', 2, 20, 40);");
+Exec($"INSERT INTO sales_document_lines (doc_id, line_no, material_id, cls_code, description, qty, unit_price, line_total) VALUES (601, 1, 42, 'MAT-42', 'Item', 3, 20, 60);");
+Exec($"INSERT INTO sales_document_lines (doc_id, line_no, material_id, cls_code, description, qty, unit_price, line_total) VALUES (601, 2, 42, 'MAT-42', 'Item', 2, 20, 40);");
 Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, grand_total, paid_amount, status, is_deleted) VALUES (501, '{CompanyCode}', 'PUR', 'PUR-501', '2026-01-20', {supplier.LedgerId}, 'Info Supplier', 1, 5000, 2000, 'Posted', 0);");
-Exec($"INSERT INTO purchase_document_lines (doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_total) VALUES (501, 1, 42, 'MAT-42', 'Item', 10, 45, 450);");
+Exec($"INSERT INTO purchase_document_lines (doc_id, line_no, material_id, cls_code, description, qty, unit_price, line_total) VALUES (501, 1, 42, 'MAT-42', 'Item', 10, 45, 450);");
 Exec($"INSERT INTO customer_prices (id, company_id, party_code, cls_code, price, is_active, is_deleted) VALUES ('CP-INFO-1', '{CompanyCode}', 'CUS-I', 'MAT-42', 17, 1, 0);");
 
 // Party ledger: customer owes 5,000 net; supplier is owed 3,000 net.

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "98243590d97f048454271f6cb08e339aae9098f2",
+  "generated_from_commit": "1e7f713317a216c75672e8a3f2301f7468e2e83d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3595,10 +3595,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 121659,
-      "lines": 2654,
-      "sha256": "3bb438ee2d501be2f439064a3f5daea6f3bd8e1b762a2a9c73e2cbf754764286",
-      "git_blob": "da9ae10c41e9e1aa392a492212c5472013860e3c",
+      "bytes": 121967,
+      "lines": 2658,
+      "sha256": "b00bb71df4798f1cbc958374b4cf7429f80d2ba444518ac903d0c9c660bde49e",
+      "git_blob": "e6ab30d2486ab9bf9211d111570d21ed45c741c2",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3615,10 +3615,10 @@
     },
     {
       "path": "dba/mig/postgresql/card.sql",
-      "bytes": 56923,
-      "lines": 1089,
-      "sha256": "c8609b2e08f9370c2345e3ce5259a832f0853d86f5f30e73ac713b8e39c56905",
-      "git_blob": "33c1a55c753df9723d9b9d12eecc641b4c11a479",
+      "bytes": 42344,
+      "lines": 879,
+      "sha256": "371a30b6dbfd810c94b0dd515f00ac09b40233dde480876655e10808182c13e6",
+      "git_blob": "f3a8972ede6d1d440ff9cdea6bf270e421a07df8",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3725,10 +3725,10 @@
     },
     {
       "path": "dba/mig/source/160_material_class_names.postgresql.sql",
-      "bytes": 26064,
-      "lines": 382,
-      "sha256": "5308c0c7b25ef9d842f442f4539757016c5c3056765688c0d79ae938d19b605f",
-      "git_blob": "ed3d3511feb0cb52d11272e50e6256530bb60ff6",
+      "bytes": 11095,
+      "lines": 172,
+      "sha256": "9b59d0f90caf9f0f491c6862ae6224c55b52ca5211f4976c6ed509d0f884f5c9",
+      "git_blob": "6697d9f355b955db245e2b488fcf1c21eb0b3214",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4485,10 +4485,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 755149,
+      "bytes": 755150,
       "lines": 17613,
-      "sha256": "428d038f16533ebe0c7ab83c652c00993bd0de60e4b7b74b56fb6084bdee7742",
-      "git_blob": "44e80d8ef90bcbab014abb25a01599165b8e47c3",
+      "sha256": "87018c0ab9972c7f2e8e83127b49a5717c908423022457d7c759e56815162eed",
+      "git_blob": "b65c3e020434755c16d9218ab714bd664a547bc3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,18 +4497,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "0b7675a5ef68f62a212d78f8c46c0c7a8f928d8767f284b8e7972d3b7c337497",
-      "git_blob": "38c7cd1fb0bae09ca1f845566d9a7d0fe3fbc5b4",
+      "sha256": "853bca06601e8eb4185305091f4b2a63b5cf13c7eca9f24fd28fcb02a9d3ae97",
+      "git_blob": "24b06da7c31e91700f905abebebe4ce1a97dbeb5",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 258485,
+      "bytes": 258486,
       "lines": 1012,
-      "sha256": "7d66beff2627b4f61eba60d1deb34efe29233adee1ca4f8cdde2968ab1d65bb1",
-      "git_blob": "0791a4e40fe7550d1ab4fae932b92e0a26f95a01",
+      "sha256": "52b1f9f7ce48bd4c1aeb0247f486af4bd46b454d5289a88e64e0b2a2dbe2a9c0",
+      "git_blob": "3e3491299bd23637f18537d4625375be2234435c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "e7c3eba72433d55640ac0c9fcdbc48af94844ac7ffb8aa5c970d60a9ef8e27ce",
-      "git_blob": "1aee79d6c42a874de3445d7ee42454b80fe12534",
+      "sha256": "c264813ff73ed03371ce3c1ffaf7743619c53103f0298b9f1ba18950d534dd95",
+      "git_blob": "ad78433765a34c288a7b68bba779e601d9656159",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
