@@ -644,7 +644,7 @@
 
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
-                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="3*"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -723,7 +723,7 @@
                             <TextBlock Grid.Row="1"
                                        Grid.Column="2"
                                        Text="Type"
-                                       Margin="8,0,6,0"
+                                       Margin="4,0,4,0"
                                        VerticalAlignment="Center"
                                        loc:LocProps.Key="MatCard.Type"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
