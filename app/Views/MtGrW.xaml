@@ -37,8 +37,9 @@
                              TextChanged="TxtSearch_TextChanged" Style="{DynamicResource VisuTextBoxStyle}"/>
                     <ComboBox x:Name="CmbMaterialNameLookup" Grid.Column="2" Margin="6,0,0,0"
                               Height="{DynamicResource FieldHeight}" VerticalContentAlignment="Center"
-                              IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                              IsEditable="True" IsTextSearchEnabled="False" StaysOpenOnEdit="True"
                               DisplayMemberPath="DisplayName" MaxDropDownHeight="260"
+                              Loaded="CmbMaterialNameLookup_Loaded"
                               ToolTip="Find material by name"
                               SelectionChanged="CmbMaterialNameLookup_SelectionChanged"/>
                     <Button x:Name="BtnSelectVisible" Grid.Column="3" Tag="MatGroupWin.SelectVisible"
