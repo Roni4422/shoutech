@@ -1861,6 +1861,37 @@ public partial class DatWin : BaseWin, IWindowMode
     private static string GetCurrentProvider()
         => DatabaseRuntime.GetProvider();
 
+    private static string GetDatabaseScopeFingerprint()
+    {
+        var connection = DatabaseRuntime.GetConnectionString();
+        string identity;
+        if (DatabaseRuntime.IsSqlite())
+        {
+            var source = DatabaseRuntime.GetSqliteDataSource(connection);
+            identity = $"sqlite|{(string.IsNullOrWhiteSpace(source) ? GetCurrentDatabaseName() : source.Trim())}";
+            if (!string.IsNullOrWhiteSpace(source) &&
+                !source.StartsWith("file:", StringComparison.OrdinalIgnoreCase) &&
+                !source.Equals(":memory:", StringComparison.OrdinalIgnoreCase))
+            {
+                try { identity = $"sqlite|{Path.GetFullPath(source)}"; }
+                catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.DatabaseConnectionFailed, ex, "DatWin.DatabaseScopeFingerprint"); }
+            }
+        }
+        else if (DatabaseRuntime.IsPostgreSql())
+        {
+            var builder = new NpgsqlConnectionStringBuilder(connection);
+            identity = string.Join("|", "postgresql", builder.Host, builder.Port, builder.Database,
+                builder.Username, builder.SearchPath);
+        }
+        else
+        {
+            identity = $"{GetCurrentProvider()}|{GetCurrentDatabaseName()}";
+        }
+
+        var hash = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(identity));
+        return Convert.ToHexString(hash)[..16];
+    }
+
     private static string SanitizeFilePart(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -1920,7 +1951,7 @@ public partial class DatWin : BaseWin, IWindowMode
         var user = SanitizeFilePart(GetCurrentUserName());
         var provider = SanitizeFilePart(GetCurrentProvider());
         var database = SanitizeFilePart(GetCurrentDatabaseName());
-        return Path.Combine(directory, $"{company}_{provider}_{database}_{user}.json");
+        return Path.Combine(directory, $"{company}_{provider}_{database}_{GetDatabaseScopeFingerprint()}_{user}.json");
     }
 
     private void LoadImportProjects()
