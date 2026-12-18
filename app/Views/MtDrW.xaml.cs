@@ -155,6 +155,8 @@ public partial class MatDirWin : BaseWin, IInfoContextProvider, IWindowMode
         ? "MatDirWinPicker"
         : "MatDirWinDirectory";
 
+    protected override bool WorkAreaCapExempt => true;
+
 private readonly ObservableCollection<MatDirListItem> _all = new();
 private readonly ObservableCollection<MatDirListItem> _view = new();
 private readonly ObservableCollection<MatDirNode> _roots = new();
