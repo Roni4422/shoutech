@@ -204,6 +204,8 @@ public partial class MatGroupWin : BaseWin
         _loading = true;
         try
         {
+            CmbMaterialNameLookup.SelectedItem = null;
+            CmbMaterialNameLookup.Text = string.Empty;
             var assigned = groupId > 0 ? MatGroupRepo.LoadMemberIds(groupId) : new System.Collections.Generic.HashSet<long>();
             var materials = MatRepo.LoadAll();
             _rows.Clear();
