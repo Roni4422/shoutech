@@ -79,6 +79,42 @@ public static class MatGroupRepo
         return result;
     }
 
+    /// <summary>Member material ids keyed by items-group CODE
+    /// (kind='itemsGroup' only, never classes). Report group
+    /// filters must match membership as well as the material's
+    /// single group_code: a material assigned in the items-groups
+    /// window lives in material_group_items and may carry a
+    /// different (or no) group_code, so filtering on group_code
+    /// alone silently hid it from its own group.</summary>
+    public static Dictionary<string, HashSet<long>> LoadMemberIdsByCode()
+    {
+        var company = RequireCompany();
+        using var connection = OpenConnection();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT g.group_code, gi.material_id
+            FROM material_group_items gi
+            INNER JOIN material_groups g
+              ON g.company_id = gi.company_id AND g.group_id = gi.group_id
+             AND g.kind = 'itemsGroup' AND COALESCE(g.is_deleted, 0) = 0
+            WHERE gi.company_id = @company
+            ORDER BY g.group_code, gi.material_id;
+            """;
+        Add(command, "@company", company);
+
+        var result = new Dictionary<string, HashSet<long>>(StringComparer.OrdinalIgnoreCase);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var code = reader.GetValue(0)?.ToString() ?? "";
+            if (!result.TryGetValue(code, out var ids))
+                result[code] = ids = new HashSet<long>();
+            ids.Add(Convert.ToInt64(reader.GetValue(1),
+                System.Globalization.CultureInfo.InvariantCulture));
+        }
+        return result;
+    }
+
     public static HashSet<long> LoadMemberIds(long groupId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(groupId);

@@ -192,6 +192,7 @@
     "StockCountQty": "Compté",
     "StockCountQtyCostInvalid": "Saisissez une quantité comptée et un coût unitaire valides.",
     "StockCountReasonRequired": "Saisissez un motif avant de valider l'inventaire.",
+    "StockCountDateRangeInvalid": "La date de début ne doit pas être après la date de fin.",
     "StockCountReason": "Motif de l'inventaire",
     "StockCountSummary": "Articles : {0} | Visibles : {1} | Modifiés : {2} | Valeur de l'écart : {3} | Invalides : {4}",
     "StockCountSwitchPrompt": "Changer d'entrepôt annulera les modifications. Continuer ?",
@@ -249,7 +250,15 @@
     "MaterialMoveCompleted": "Historique transféré. Enregistrements : {0}",
     "MaterialDiscounts": "Remises sur les Matières",
     "PurchaseRequisitions": "Demandes d’achat",
-    "LandedCosts": "Coûts d’approche"
+    "LandedCosts": "Coûts d’approche",
+    "StockCountLiveQty": "Quantité actuelle",
+    "StockCountEnterCount": "Saisir le comptage",
+    "StockCountMarkVerified": "Marquer vérifié",
+    "StockCountRecount": "Recompter",
+    "StockCountCountedEqualsBook": "Compté = quantité comptable",
+    "StockCountCountedZero": "Compté = zéro",
+    "StockCountOnlyDifferences": "Afficher seulement les écarts",
+    "StockCountVerified": "Vérifié"
   },
   "Accounts": {
     "Title": "Comptes",
@@ -994,7 +1003,11 @@
       "OrderedValue": "Valeur commandée",
       "RemainingValue": "Valeur restante",
       "PaymentPct": "Payé %",
-      "Class": "Classe"
+      "Class": "Classe",
+      "Barcode": "Code-barres",
+      "MaxQty": "Stock maximum",
+      "ReorderQty": "Quantité de réapprovisionnement",
+      "ShelfBin": "Étagère / casier"
     },
     "Filter": {
       "All": "Tous",
@@ -3266,6 +3279,11 @@
   "JrnWin.AlreadySavedTitle": "Déjà enregistré",
   "JrnWin.DraftSavedDetail": "Brouillon d'écriture enregistré.\nId: {0:D}",
   "JrnWin.SavedTitle": "Enregistré",
+  "SerWin": {
+    "Ok": "OK",
+    "Cancel": "Annuler",
+    "MultiSelectHint": "Cliquez sur chaque ligne pour la sélectionner ou la désélectionner. Utilisez OK pour ajouter tous les articles sélectionnés."
+  },
   "MatGroupWin": {
     "Title": "Groupes d'Articles",
     "SectionGroups": "Groupes d'articles",
@@ -3288,6 +3306,10 @@
     "LoadFailed": "Impossible de charger les groupes d'articles.",
     "Loaded": "Liste des articles chargée. Les modifications ne sont enregistrées que lorsque vous sélectionnez Enregistrer les appartenances.",
     "SelectGroup": "Sélectionnez d'abord un groupe d'articles.",
+    "Delete": "Supprimer",
+    "DeleteConfirm": "Supprimer le groupe d'articles {0} - {1} ?",
+    "Deleted": "Groupe d'articles supprimé.",
+    "DeleteFailed": "Le groupe d'articles n'a pas été supprimé.",
     "Saved": "Appartenance au groupe d'articles enregistrée.",
     "SaveFailed": "Impossible d'enregistrer l'appartenance au groupe d'articles.",
     "Count": "{0} attribué(s) / {1} articles",

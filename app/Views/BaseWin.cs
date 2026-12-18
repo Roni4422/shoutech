@@ -108,6 +108,9 @@ public abstract class BaseWin : Window
         "Delete" or "Remove" or "Purge" => "Delete",
         "Preview" or "PrintPreview" => "Preview",
         "Save" or "Post" or "Apply" => "Save",
+        // StockCountPost etc. fulfil Save (owner 2026-12-18: the
+        // count window grew a duplicate injected Save bar).
+        _ when segment is not null && segment.EndsWith("Post", StringComparison.Ordinal) => "Save",
         "Close" or "Cancel" => "Close",
         "Print" => "Print",
         "Refresh" => "Refresh",
@@ -514,7 +517,7 @@ public abstract class BaseWin : Window
         }
     }
 
-    private static TElement? FindAncestor<TElement>(DependencyObject? node)
+    protected static TElement? FindAncestor<TElement>(DependencyObject? node)
         where TElement : DependencyObject
     {
         for (var current = node; current != null;

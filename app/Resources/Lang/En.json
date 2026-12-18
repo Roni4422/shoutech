@@ -612,6 +612,7 @@
     "StockCountQty": "Counted",
     "StockCountQtyCostInvalid": "Enter a valid counted quantity and unit cost.",
     "StockCountReasonRequired": "Enter a reason before posting the count.",
+    "StockCountDateRangeInvalid": "The From date must not be after the To date.",
     "StockCountReason": "Count reason",
     "StockCountSummary": "Materials: {0} | Visible: {1} | Changed: {2} | Difference value: {3} | Invalid: {4}",
     "StockCountSwitchPrompt": "Changing warehouse will discard count edits. Continue?",
@@ -671,7 +672,15 @@
     "Title": "Inventory",
     "TransferMaterial": "Material Transfer",
     "WarehouseCard": "Warehouse Card",
-    "WarehouseInventory": "Warehouse Inventory"
+    "WarehouseInventory": "Warehouse Inventory",
+    "StockCountLiveQty": "Live quantity",
+    "StockCountEnterCount": "Enter count",
+    "StockCountMarkVerified": "Mark verified",
+    "StockCountRecount": "Recount",
+    "StockCountCountedEqualsBook": "Counted = book quantity",
+    "StockCountCountedZero": "Counted = zero",
+    "StockCountOnlyDifferences": "Show only differences",
+    "StockCountVerified": "Verified"
   },
   "Invoices": {
     "CashSales": "Cash Sales Invoices",
@@ -1616,7 +1625,11 @@
       "OrderedValue": "Ordered Value",
       "RemainingValue": "Remaining Value",
       "PaymentPct": "Paid %",
-      "Class": "Class"
+      "Class": "Class",
+      "Barcode": "Barcode",
+      "MaxQty": "Maximum stock",
+      "ReorderQty": "Reorder quantity",
+      "ShelfBin": "Shelf / bin"
     },
     "Filter": {
       "All": "All",
@@ -3340,6 +3353,11 @@
   "JrnWin.AlreadySavedTitle": "Already saved",
   "JrnWin.DraftSavedDetail": "Journal draft saved to the database.\nId: {0:D}",
   "JrnWin.SavedTitle": "Saved",
+  "SerWin": {
+    "Ok": "OK",
+    "Cancel": "Cancel",
+    "MultiSelectHint": "Click each row to select or clear it. Use OK to add all selected materials."
+  },
   "MatGroupWin": {
     "Title": "Items groups",
     "SectionGroups": "Items groups",
@@ -3362,6 +3380,10 @@
     "LoadFailed": "Items groups could not be loaded.",
     "Loaded": "Material list loaded. Changes are not saved until you select Save membership.",
     "SelectGroup": "Select a items group first.",
+    "Delete": "Delete",
+    "DeleteConfirm": "Delete items group {0} - {1}?",
+    "Deleted": "Items group deleted.",
+    "DeleteFailed": "The items group was not deleted.",
     "Saved": "Items group membership saved.",
     "SaveFailed": "Items group membership could not be saved.",
     "Count": "{0} assigned / {1} materials",

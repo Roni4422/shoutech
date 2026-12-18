@@ -320,8 +320,8 @@ public static class InfoSvc
         };
 
         var barcodes = new List<string>();
-        foreach (var unit in new[] { rec.Unit1Barcode, rec.Unit2Barcode, rec.Unit3Barcode, rec.Unit4Barcode, rec.Unit5Barcode })
-            if (!string.IsNullOrWhiteSpace(unit)) barcodes.Add(unit.Trim());
+        foreach (var unit in MatRepo.UnitsOf(rec))
+            if (!string.IsNullOrWhiteSpace(unit.Barcode)) barcodes.Add(unit.Barcode.Trim());
         barcodes.AddRange(rec.ExtraBarcodes.Select(b => b.Barcode).Where(b => !string.IsNullOrWhiteSpace(b)));
         if (barcodes.Count > 0)
             props.Add(Text("Barcode", string.Join(", ", barcodes.Distinct(StringComparer.OrdinalIgnoreCase))));

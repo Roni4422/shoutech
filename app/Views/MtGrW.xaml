@@ -135,7 +135,7 @@
             <Button x:Name="BtnNew" Tag="MatGroupWin.New" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnNew_Click" Style="{DynamicResource VisuButtonStyle}"/>
             <Button x:Name="BtnSave" Tag="MatGroupWin.Save" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnSave_Click" Style="{DynamicResource VisuAccentButtonStyle}"/>
             <Button x:Name="BtnRefresh" Tag="MatGroupWin.Refresh" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnRefresh_Click" Style="{DynamicResource VisuButtonStyle}"/>
-            <Button x:Name="BtnManageGroups" Tag="MatGroupWin.ManageGroups" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnManageGroups_Click" Style="{DynamicResource VisuButtonStyle}"/>
+            <Button x:Name="BtnDelete" Tag="Common.Delete" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnDelete_Click" Style="{DynamicResource VisuButtonStyle}"/>
             <Button x:Name="BtnClose" Tag="MatGroupWin.Close" MinWidth="{StaticResource ButtonMinWidth}" Margin="4" Click="BtnClose_Click" Style="{DynamicResource VisuButtonStyle}"/>
         </StackPanel>
     </Grid>

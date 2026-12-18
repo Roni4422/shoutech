@@ -166,6 +166,7 @@ namespace ShouTech.App.Views
             _newParentCode = string.IsNullOrWhiteSpace(parentCode)
                 ? null
                 : parentCode.Trim();
+            FillParentOptions(null);
             _editSnapshot = CaptureEditState();
         }
 
@@ -197,6 +198,8 @@ namespace ShouTech.App.Views
                 {
                     _newParentCode = _pendingNewParentCode;
                     _pendingNewParentCode = null;
+                    if (_isNew)
+                        FillParentOptions(null);
                     _editSnapshot = CaptureEditState();
                 }
             }
@@ -700,6 +703,7 @@ namespace ShouTech.App.Views
             SafeSet(TxtName, _current.Name);
             SafeSet(TxtNameEn, _current.NameEn);
             SafeSet(TxtSpecs, _current.GeneralSpecs);
+            FillParentOptions(_current);
             SelectWarehouse(_current.Warehouse);
             LoadImagePreview(_current.ImagePath);
             SafeSet(TxtMode, L("ModeView", "View"));
@@ -728,6 +732,7 @@ namespace ShouTech.App.Views
             SafeSet(TxtName, "");
             SafeSet(TxtNameEn, "");
             SafeSet(TxtSpecs, "");
+            FillParentOptions(null);
             SelectDefaultWarehouse();
             ClearImagePreview();
             SafeSet(TxtMode, L("ModeNew", "New"));
@@ -911,12 +916,53 @@ namespace ShouTech.App.Views
                 ?? _warehouses[0];
         }
 
-        // NOTE (merge of PR #18): the Parent Class picker (CmbParent) was
-        // removed from ClsWin.xaml, so there is no control to fill or read.
-        // The stored parent is preserved on save (existing children are never
-        // silently unparented); new classes are created as roots.
+        // Parent Class picker (owner redesign 2026-12-17: number,
+        // name, PARENT, warehouse, picture). The combo existed in
+        // the redesigned XAML but was never filled, enabled or
+        // read — the parent field was dead and a class's parent
+        // could not be changed. Options are CLASSES only (never
+        // items groups), excluding the class itself and its
+        // descendants so no cycle can be created.
+        private sealed record ParentOption(string? Code, string Display);
+
+        private void FillParentOptions(MatRepo.MatGroupRec? current)
+        {
+            if (CmbParent == null) return;
+            var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (current is not null && !string.IsNullOrWhiteSpace(current.Code))
+            {
+                excluded.Add(current.Code.Trim());
+                var grew = true;
+                while (grew)
+                {
+                    grew = false;
+                    foreach (var item in _items)
+                        if (!string.IsNullOrWhiteSpace(item.ParentCode)
+                            && excluded.Contains(item.ParentCode.Trim())
+                            && excluded.Add(item.Code.Trim()))
+                            grew = true;
+                }
+            }
+            var options = new List<ParentOption>
+            {
+                new(null, L("NoParent", "(no parent)"))
+            };
+            options.AddRange(_items
+                .Where(item => !excluded.Contains(item.Code.Trim()))
+                .Select(item => new ParentOption(
+                    item.Code.Trim(),
+                    $"{item.Code.Trim()} - {item.Name}")));
+            CmbParent.ItemsSource = options;
+            var wanted = _isNew ? _newParentCode : current?.ParentCode;
+            CmbParent.SelectedItem = options.FirstOrDefault(option =>
+                    string.Equals(option.Code, wanted?.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? options[0];
+        }
+
         private string? GetSelectedParentCode()
         {
+            if (CmbParent?.SelectedItem is ParentOption option)
+                return string.IsNullOrWhiteSpace(option.Code) ? null : option.Code.Trim();
             var value = _isNew ? _newParentCode : _current?.ParentCode;
             return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         }
@@ -948,6 +994,7 @@ namespace ShouTech.App.Views
                 if (TxtName != null) TxtName.IsEnabled = enabled && _repoAvailable;
                 if (TxtNameEn != null) TxtNameEn.IsEnabled = enabled && _repoAvailable;
                 if (CmbWarehouse != null) CmbWarehouse.IsEnabled = enabled && _repoAvailable;
+                if (CmbParent != null) CmbParent.IsEnabled = enabled && _repoAvailable;
                 if (TxtSpecs != null) TxtSpecs.IsEnabled = enabled && _repoAvailable;
                     if (BtnClearImage != null) BtnClearImage.IsEnabled = enabled && _repoAvailable;
             }
@@ -1140,6 +1187,7 @@ namespace ShouTech.App.Views
                 {
                     var record = new MatRepo.MatGroupRec
                     {
+                        Kind = "class",
                         Code = (TxtCode?.Text ?? string.Empty).Trim(),
                         Name = (TxtName?.Text ?? string.Empty).Trim(),
                         NameEn = (TxtNameEn?.Text ?? string.Empty).Trim(),

@@ -346,7 +346,17 @@ public sealed class MatListWin : RptBase
         }
 
         if (group.Length > 0)
-            materials = materials.Where(m => string.Equals(m.GroupCode, group, StringComparison.Ordinal));
+        {
+            // Membership counts, not only the single group_code:
+            // materials assigned in the items-groups window live
+            // in material_group_items.
+            var memberIds = await Task.Run(
+                () => MatGroupRepo.LoadMemberIdsByCode()
+                    .GetValueOrDefault(group) ?? new HashSet<long>(), ct);
+            materials = materials.Where(m =>
+                string.Equals(m.GroupCode, group, StringComparison.OrdinalIgnoreCase)
+                || memberIds.Contains(m.Id));
+        }
 
         var rows = materials
             .OrderBy(m => m.Code)
@@ -421,6 +431,20 @@ public sealed class MatMoveChartWin : RptBase
 /// <summary>Material movement report.</summary>
 public sealed class MatMoveWin : RptBase
 {
+    private readonly string? _presetMaterial;
+    private readonly DateTime? _presetFrom;
+    private readonly DateTime? _presetTo;
+
+    public MatMoveWin(
+        string? presetMaterial = null,
+        DateTime? presetFrom = null,
+        DateTime? presetTo = null)
+    {
+        _presetMaterial = presetMaterial;
+        _presetFrom = presetFrom;
+        _presetTo = presetTo;
+    }
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.MaterialMoves",
@@ -442,7 +466,7 @@ public sealed class MatMoveWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
+            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material, DefaultValue = _presetMaterial },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new()
             {
@@ -464,8 +488,8 @@ public sealed class MatMoveWin : RptBase
                 }
             },
             new() { Key = "Document", LabelTextKey = "Reports.Col.DocNo", Kind = RptFltKind.Text },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(DateTime.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? DateTime.Today },
         }
     };
 

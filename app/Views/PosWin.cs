@@ -1916,21 +1916,16 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var material = MatRepo.LoadById(materialId, false);
         if (material is null)
             return null;
-        (string? Name, decimal Factor)[] units =
+        // Unlimited units (owner 2026-12-18): unit 20 resolves
+        // exactly like unit 2.
+        foreach (var row in MatRepo.UnitsOf(material))
         {
-            (material.Unit1, material.Unit1Factor),
-            (material.Unit2, material.Unit2Factor),
-            (material.Unit3, material.Unit3Factor),
-            (material.Unit4, material.Unit4Factor),
-            (material.Unit5, material.Unit5Factor),
-            (material.DefaultUnit, 1m)
-        };
-        foreach (var (name, factor) in units)
-        {
-            if (!string.IsNullOrWhiteSpace(name)
-                && string.Equals(name.Trim(), unit.Trim(), StringComparison.OrdinalIgnoreCase))
-                return factor <= 0m ? 1m : factor;
+            if (string.Equals(row.UnitName.Trim(), unit.Trim(), StringComparison.OrdinalIgnoreCase))
+                return row.Factor is > 0m ? row.Factor.Value : 1m;
         }
+        if (!string.IsNullOrWhiteSpace(material.DefaultUnit)
+            && string.Equals(material.DefaultUnit.Trim(), unit.Trim(), StringComparison.OrdinalIgnoreCase))
+            return 1m;
         return null;
     }
 

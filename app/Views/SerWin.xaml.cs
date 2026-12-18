@@ -170,8 +170,7 @@ public partial class SerWin : BaseWin
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SerWin.LoadSerialEditor");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            ReportWindowError(ex);
         }
     }
 
@@ -235,8 +234,15 @@ public partial class SerWin : BaseWin
             // Central direction mechanism (also applied by BaseWin).
             LangDirSv.ApplyToWindow(this, App.CurrentLanguageCode);
 
-            BtnOk.Content     = Loc.Get("SerWin.Ok",     "OK");
-            BtnCancel.Content = Loc.Get("SerWin.Cancel", "Cancel");
+            // The standalone serial editor's buttons are Edit/Close;
+            // a language switch must not flip them back to the
+            // picker's OK/Cancel.
+            BtnOk.Content     = _serialEditor
+                ? Loc.Get("Buttons.Edit", "Edit")
+                : Loc.Get("SerWin.Ok",     "OK");
+            BtnCancel.Content = _serialEditor
+                ? Loc.Get("Common.Close", "Close")
+                : Loc.Get("SerWin.Cancel", "Cancel");
         }
         catch (Exception ex) { LogError(nameof(ApplyDirectionAndLanguage), ex); }
     }
@@ -401,8 +407,9 @@ public partial class SerWin : BaseWin
                 ["ID"] = material.Id,
                 ["Code"] = material.Code,
                 ["Name"] = material.Name,
-                ["Barcode"] = material.Gtin ?? material.Unit1Barcode ?? material.Unit2Barcode
-                    ?? material.Unit3Barcode ?? material.Unit4Barcode ?? material.Unit5Barcode ?? "",
+                ["Barcode"] = !string.IsNullOrWhiteSpace(material.Gtin)
+                    ? material.Gtin
+                    : MatRepo.FirstUnitBarcode(material),
                 ["Group"] = material.GroupCode,
                 ["Balance"] = material.IsService ? null
                     : balances.TryGetValue(material.Id, out var balance) ? balance : material.QtyOnHand,
@@ -948,8 +955,7 @@ public partial class SerWin : BaseWin
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SerWin.EditSelectedSerial");
-            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            ReportWindowError(ex);
         }
     }
     protected override void ApplyLocalizedText()
