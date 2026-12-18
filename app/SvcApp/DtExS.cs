@@ -912,7 +912,10 @@ public static class DataExportSvc
     {
         ArgumentNullException.ThrowIfNull(option);
         var sheet = ReadExcelSheet(path);
-        var marker = sheet.Headers.FirstOrDefault(header => header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal));
+        var markers = sheet.Headers.Where(header => header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal)).ToArray();
+        if (markers.Length > 1)
+            throw new InvalidDataException("This workbook contains more than one ShouTech dataset identity column.");
+        var marker = markers.FirstOrDefault();
         IReadOnlyList<string> fields;
         if (marker is not null)
         {
@@ -966,6 +969,8 @@ public static class DataExportSvc
                 var identity = JsonSerializer.Deserialize<DatasetIdentity>(XptCry.Decrypt(identityBytes, XptCry.KindDatasetIdentity));
                 current = identity is null ? null : ResolveImportField(header, identity.Headers, identity.Fields, option.TableName);
             }
+            if (current is not null && !safeFields.Contains(current, StringComparer.OrdinalIgnoreCase))
+                current = null;
             result.Add(new ExcelColumnMappingOption(header, current, safeFields));
         }
         return result;
