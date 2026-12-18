@@ -160,6 +160,8 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
@@ -174,14 +176,20 @@
                                  Padding="8,5"
                                  Style="{DynamicResource VisuTextBoxStyle}"
                                  TextChanged="ExportSearchBox_TextChanged"/>
+                        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,8">
+                            <Button x:Name="SelectAllExportButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Select all shown" Padding="10,4" Click="SelectAllExportButton_Click"/>
+                            <Button x:Name="ClearExportSelectionButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Clear selection" Margin="6,0,0,0" Padding="10,4" Click="ClearExportSelectionButton_Click"/>
+                            <TextBlock x:Name="ExportSelectionCountText" VerticalAlignment="Center" Margin="12,0,0,0" Opacity="0.78" Text="0 selected"/>
+                        </StackPanel>
                         <ListBox x:Name="ExportItemsList"
-                                 Grid.Row="2"
+                                 Grid.Row="3"
                                  Style="{DynamicResource VisuListBoxStyle}"
                                  DisplayMemberPath="DisplayName"
-                                 SelectionMode="Single"
+                                 SelectionMode="Extended"
+                                 SelectionChanged="ExportItemsList_SelectionChanged"
                                  MinHeight="150"
                                  ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-                        <Grid x:Name="DatasetPasswordGrid" Grid.Row="3" Margin="0,8,0,0" Visibility="Collapsed">
+                        <Grid x:Name="DatasetPasswordGrid" Grid.Row="4" Margin="0,8,0,0" Visibility="Collapsed">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="DatasetPasswordLabel" Grid.Row="0" Grid.Column="0" Text="Package password" VerticalAlignment="Center" Margin="0,0,8,6"/>
