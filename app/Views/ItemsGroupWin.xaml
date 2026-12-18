@@ -113,8 +113,8 @@
             </Grid>
         </Grid>
 
-        <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,6,0,0">
-            <Button x:Name="BtnNew" Tag="ItemsGroupWin.New" MinWidth="{StaticResource ButtonMinWidth}"
+        <UniformGrid Grid.Row="1" Columns="4" HorizontalAlignment="Center" Margin="0,6,0,0">
+            <Button x:Name="BtnNew" Tag="ItemsGroupWin.New"
                     Margin="4" Click="BtnNew_Click" Style="{DynamicResource VisuButtonStyle}"/>
             <Button x:Name="BtnSave" Tag="ItemsGroupWin.Save" MinWidth="{StaticResource ButtonMinWidth}"
                     Margin="4" Click="BtnSave_Click" Style="{DynamicResource VisuAccentButtonStyle}"/>
@@ -122,7 +122,7 @@
                     Margin="4" Click="BtnRefresh_Click" Style="{DynamicResource VisuButtonStyle}"/>
             <Button x:Name="BtnClose" Tag="ItemsGroupWin.Close" MinWidth="{StaticResource ButtonMinWidth}"
                     Margin="4" Click="BtnClose_Click" Style="{DynamicResource VisuButtonStyle}"/>
-        </WrapPanel>
+        </UniformGrid>
         <TextBlock Grid.Row="2" x:Name="LayoutFooter" Visibility="Collapsed"/>
     </Grid>
 </views:BaseWin>
