@@ -1380,7 +1380,7 @@ public partial class DatWin : BaseWin, IWindowMode
                     }
 
                     ImportApproval? approval = null;
-                    if (RequireApprovalCheckBox?.IsChecked == true)
+                    if (RequireApprovalCheckBox?.IsChecked == true || replaceMode)
                     {
                         approval = await RequestImportApprovalAsync(previewSummary);
                         if (approval is null)
@@ -1921,9 +1921,19 @@ public partial class DatWin : BaseWin, IWindowMode
         try
         {
             var path = GetImportProjectsPath();
-            _importProjects = File.Exists(path)
-                ? JsonSerializer.Deserialize<List<ImportProjectProfile>>(File.ReadAllText(path)) ?? []
-                : [];
+            if (File.Exists(path))
+            {
+                var info = new FileInfo(path);
+                if (info.Length > 1024 * 1024)
+                    throw new InvalidDataException("The saved import-project file exceeds the 1 MB safety limit.");
+                _importProjects = JsonSerializer.Deserialize<List<ImportProjectProfile>>(File.ReadAllText(path)) ?? [];
+                if (_importProjects.Count > 100)
+                    throw new InvalidDataException("The saved import-project file contains more than 100 profiles.");
+            }
+            else
+            {
+                _importProjects = [];
+            }
             ImportProjectBox.ItemsSource = _importProjects;
             ImportProjectBox.SelectedIndex = -1;
         }
@@ -1964,9 +1974,13 @@ public partial class DatWin : BaseWin, IWindowMode
                 GetSelectedColumnMappings(),
                 DateTime.UtcNow);
             _importProjects.RemoveAll(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (_importProjects.Count >= 100)
+                throw new InvalidOperationException("A maximum of 100 import projects can be stored for this company, database and user.");
             _importProjects.Add(profile);
-            File.WriteAllText(GetImportProjectsPath(),
-                JsonSerializer.Serialize(_importProjects, ProjectJsonOptions));
+            var projectPath = GetImportProjectsPath();
+            var temporaryPath = projectPath + ".tmp";
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(_importProjects, ProjectJsonOptions));
+            File.Move(temporaryPath, projectPath, true);
             ImportProjectBox.ItemsSource = null;
             ImportProjectBox.ItemsSource = _importProjects;
             ImportProjectBox.SelectedItem = profile;
