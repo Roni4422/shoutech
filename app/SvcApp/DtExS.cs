@@ -725,7 +725,13 @@ public static class DataExportSvc
             ("price_wholesale", "PriceWholesale"), ("price_special", "PriceSpecial"),
             ("price_export", "PriceExport"), ("price_distributor", "PriceDistributor")
         })
-            values[column] = first?.GetValueOrDefault(property) ?? 0m;
+        {
+            // A unit sheet may omit a price field when that price is not maintained
+            // per unit. In that case preserve the material-level price supplied by
+            // the workbook instead of replacing it with an artificial zero.
+            if (first != null && first.TryGetValue(property, out var unitPrice) && unitPrice is not null)
+                values[column] = unitPrice;
+        }
 
         foreach (var item in matches)
             values.Remove(item.Key);
