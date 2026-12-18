@@ -1844,6 +1844,7 @@ namespace ShouTech.App.Views
                         _sourceLookup.ToolTip = T("Inventory.SearchMaterial");
                         _targetLookup.ToolTip = T("Inventory.SearchMaterial");
                         _post.Content = T("Inventory.MaterialMoveAction");
+                        _post.IsEnabled = AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate);
                         _cancel.Content = T("Common.Cancel");
                     }
 
