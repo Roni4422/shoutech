@@ -1852,6 +1852,9 @@
     "DryRunPassed": "İşlemsel ön deneme başarılı",
     "RowsReady": "satır hazır",
     "RowsToArchive": "Geri dönüşüm kutusuna taşınacak satırlar"
+  ,
+    "RequireValidationApproval": "DATA.VALIDATE onay iznini zorunlu tut",
+    "ValidationApprovalDenied": "Bu içe aktarma projesi DATA.VALIDATE onay izni gerektiriyor."
   },
   "Backup": {
     "Title": "Yedekleme",
