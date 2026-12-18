@@ -1,0 +1,38 @@
+name: One-time name field normalization
+
+on:
+  push:
+    branches:
+      - v3
+    paths:
+      - tools/replace_name_ar.py
+      - .github/workflows/replace-name-ar.yml
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3
+          fetch-depth: 0
+      - name: Replace name_ar in every tracked file
+        run: python tools/replace_name_ar.py
+      - name: Commit repository-wide replacements
+        shell: bash
+        run: |
+          git rm -f tools/replace_name_ar.py .github/workflows/replace-name-ar.yml
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No matching text was found."
+            exit 0
+          fi
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: replace name_ar with name across repository"
+          git push origin HEAD:v3
