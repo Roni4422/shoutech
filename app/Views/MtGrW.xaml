@@ -53,6 +53,7 @@
                             <DataGridTemplateColumn.CellEditingTemplate>
                                 <DataTemplate>
                                     <ComboBox ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=DataGrid}, Path=Tag}"
+                                              Style="{DynamicResource VisuComboBoxStyle}"
                                               DisplayMemberPath="DisplayName"
                                               TextSearch.TextPath="DisplayName"
                                               SelectedValuePath="Id"
