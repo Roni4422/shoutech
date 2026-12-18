@@ -369,7 +369,7 @@ public partial class DatWin : BaseWin, IWindowMode
     private List<DataExportOption> GetSelectedExportOptions()
         => _allExportOptions.Where(option => _selectedExportKeys.Contains(option.Key)).ToList();
 
-    private async Task ExportSelectedDatasetsToZipAsync(IReadOnlyList<DataExportOption> options)
+    private async Task ExportSelectedDatasetsToZipAsync(List<DataExportOption> options)
     {
         var dialog = new SaveFileDialog
         {
