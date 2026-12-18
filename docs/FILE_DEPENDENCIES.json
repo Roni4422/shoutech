@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "af3da89d89e64bb202342ae461f8c78f92f48939",
+  "generated_from_commit": "67ea37b9dc04939bf31b671f29d2f25b3b4269f0",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2335,10 +2335,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 14101,
+      "bytes": 14144,
       "lines": 301,
-      "sha256": "107ed6d4d8872f74a6f6cd67008fbc87c12a18542dabe1b8231dfa32f443f0aa",
-      "git_blob": "59806855a537ba0ea23ddd9340a6c2a65c636305",
+      "sha256": "e3920f68892127788c5b765d16e3b932ec93f9d97ab3762381443d8d98e40aef",
+      "git_blob": "9401fc2afa519df947d60bf26ba15eb8c898ac8d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance and income statement classified by account types and inherited system roles from the chart of acc"
@@ -4465,10 +4465,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 753400,
-      "lines": 17573,
-      "sha256": "8b20f3ad92f72b4821bf20fb1213f123fbefd7a4b19245eb5277c3d739851deb",
-      "git_blob": "21a90aad9f49bddecf0868f776077d9b6463531b",
+      "bytes": 753612,
+      "lines": 17579,
+      "sha256": "28e347d6adf7f519a768e1e14fe5c13cb7470493758f757d6444ee8ade15c22e",
+      "git_blob": "ce7e9fb73b56a8026b7b5d48b1959b07e46cde0b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "7fdc51d43beea381b132383d42ff88bcce1f5438ad52f1aebc3da9885cc68ee0",
-      "git_blob": "9ce93d7704dfdb956f187810f80d78e98767b610",
+      "sha256": "7f1f49b2f4e38dd5b2b4c5137e393ab4068db4d5a6e6be529f23a5b4600812f9",
+      "git_blob": "91db1281f29ca7c2334c201d18bd197e32bbbf3c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258071,
       "lines": 1010,
-      "sha256": "be5d5c0b6a553d68d1caa5e4803270a47fc7be31cb0b03bca731f4f41ad5bf9d",
-      "git_blob": "10b3a9b632813a6282128a7ffc86c4db4374bf51",
+      "sha256": "b1caa0e98f076278dd285604c4cdf5b01184a0c0cf4d47eb38bdde909341e1ce",
+      "git_blob": "5403acbd6cc6af22830f56cf93b6625dbc0ad6ff",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 409933,
       "lines": 13304,
-      "sha256": "f963ca7e68190aca60a4ac83b46ec17fdbe6b7ce474c75599f8e9804a35fee2a",
-      "git_blob": "dceb008e03fdc31bd64fb991c5a6001eb7742cc4",
+      "sha256": "8963c1364fab8a2a7d84032a91253a82843e536a93b901734d40d9fe2dbdcdec",
+      "git_blob": "8ff15d4b15e14cd8dffcc766d02f2988863d58df",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8735,10 +8735,10 @@
     },
     {
       "path": "tools/rtl_audit.py",
-      "bytes": 37700,
-      "lines": 730,
-      "sha256": "ef8595756008dabcf26d9965550a632db93751075de4967c5ae28b782150b43e",
-      "git_blob": "9dcd9c802f8210fe8be39108538a6602226dd256",
+      "bytes": 38100,
+      "lines": 734,
+      "sha256": "47ee7facb6de5e7c42a7e2f1f1fd9511d75cad1d87d4c6aeec16ac2325dc0c0c",
+      "git_blob": "e039df510f08c241c08cf989ec0a13dd54a9935f",
       "role": "Developer automation or verification script",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "Developer automation or verification script"
