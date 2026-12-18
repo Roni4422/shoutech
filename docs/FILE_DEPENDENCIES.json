@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "710a3a660ff2f6a4366629b917147a98526b2a13",
+  "generated_from_commit": "295bb8ce51336eca69f93369ce5694b919aeb501",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -5005,10 +5005,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 851660,
-      "lines": 19657,
-      "sha256": "acde8f559c44f9d172b6ebf4f7dc6a17987f3ae4b13e3f21e2b69d835e2df972",
-      "git_blob": "c75856c5e851ec1c1eebadf6e4e4092200911fc4",
+      "bytes": 852535,
+      "lines": 19673,
+      "sha256": "82acdedde79705d8ad0429f570c3af7dc5dfffc31aef0e94a62e818cb5644925",
+      "git_blob": "439fc334adbc945a629dcc5ec4e3b14c8bad23fb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5017,18 +5017,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "ab8ce7db253f0c04265da1725a767c11e88189488202351af8eceaa85638357d",
-      "git_blob": "2327f3890e3f9bb91e13e2efe464183e8477dce9",
+      "sha256": "1a8aee39aa314ca34a009eed329f14b4bf056310be28b6320be60f1f68d9eb3d",
+      "git_blob": "3e5f1f6fbd62d2d7f0a6abc1a8467557312a2aee",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 294932,
-      "lines": 1130,
-      "sha256": "bcd34c460f192cead43ffb080e96af5f8f3f988ed7758bdb1b445db34568271f",
-      "git_blob": "6745384e012a0d568e7c8bb467658f10408c9295",
+      "bytes": 295345,
+      "lines": 1131,
+      "sha256": "8568a2e940a9666c777ec652d6de5f28b3b626e20bb3222c0487f561d5f49df7",
+      "git_blob": "781216364c42c3be37da1e24608a45a8181c0658",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5037,8 +5037,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 448992,
       "lines": 14531,
-      "sha256": "819a23d6d072c325311f502fa36881bcc48ab8820875a3bf4d66ee9fe2eca80f",
-      "git_blob": "1344bc1cebafb24af5404440a7a5b53fd87f81bb",
+      "sha256": "eb70b44d0506605d36a15ced832891463411057ebeda11f980bb0ab06d5c83d1",
+      "git_blob": "c715c235d37dcd37c61369154aff36b5e0f6645e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8525,10 +8525,10 @@
     },
     {
       "path": "tests/Kern.Tests/MatCardT.cs",
-      "bytes": 28217,
-      "lines": 537,
-      "sha256": "4a2e2faa7f39a3df7eefebaf8c54157f5817b4fb64ed28e5fcab60c05bcfc6be",
-      "git_blob": "bd503b9540b8c5fd052c86288c98bf5f3be3ba2f",
+      "bytes": 28533,
+      "lines": 542,
+      "sha256": "11ec31a2cbf2a3df7ee314eacd502af5e504218e68fbb3c630ff427089de81bf",
+      "git_blob": "6007bf05e6aa474f5cc1301920c4106c00340fb2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "MatCard layout + itemsGroup picker guards (owner live defect 2026-12-17): at the capped opening size (684x384 on a 1366x768 screen) the sections panel, form fields, checkbox row and footer buttons clipped/overlapped, labels ghosted during r"
@@ -11567,6 +11567,7 @@
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
+      "tests/Kern.Tests/BtnFitT.cs",
       "tests/Kern.Tests/BtSerT.cs",
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
@@ -12592,6 +12593,7 @@
       "tests/Kern.Tests/BcdT.cs",
       "tests/Kern.Tests/BdGdT.cs",
       "tests/Kern.Tests/BsCcyT.cs",
+      "tests/Kern.Tests/BtnFitT.cs",
       "tests/Kern.Tests/BtSerT.cs",
       "tests/Kern.Tests/CfgNotT.cs",
       "tests/Kern.Tests/ChBkT.cs",
@@ -18544,6 +18546,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/BtnFitT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/CfgNotT.cs": [
       "docs/EULA_TEMPLATE.md",
