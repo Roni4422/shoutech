@@ -196,7 +196,13 @@ public sealed class PosTermWin : BaseWin
         F2Ui.AddField(_labels, form, 6, 0, "PosTerm.ProtectionEnabled", _protection);
         F2Ui.AddField(_labels, form, 6, 1, "PosTerm.ProtectionAutoLock", _autoLock);
         F2Ui.StyleButton(_designButton, "PosTerm.PosInvoiceDesign");
-        _designButton.Click += (_, _) => new InvDesWin { Owner = this }.ShowDialog();
+        // «تصميم فاتورة البيع لنقاط البيع»: the unified designer
+        // bound to the POS sales invoice/receipt type (own .stpor
+        // extension, encrypted portable design, posReceiptRoll80
+        // sample); the chosen design drives POS printing through
+        // InvPrn.PrintPosReceipt. No duplicate POS designer.
+        _designButton.Click += (_, _) =>
+            new PrnDesWin(PrnTgts.PosReceipt) { Owner = this }.ShowDialog();
         F2Ui.AddField(_labels, form, 6, 2, "PosTerm.PosInvoiceDesign", _designButton);
         F2Ui.AddField(_labels, form, 7, 0, "PosTerm.EntryPassword", _entryPassword);
         F2Ui.AddField(_labels, form, 7, 1, "PosTerm.EntryPasswordConfirm", _entryPasswordConfirm);

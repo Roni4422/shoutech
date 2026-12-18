@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
+using System.Buffers;
+using System.Text;
 using System.Linq;
 using System.Text.Json;
 using System.Windows;
@@ -64,27 +67,8 @@ public static class XptServ
 
         try
         {
-            var cols = model.Columns.Select(c => new XlsxWrt.Col
-            {
-                Header = model.Translate(c.HeaderTextKey),
-                Width = Math.Max(10, c.Width / 7.0),
-                Numeric = RptRend.IsNumeric(c.Type)
-            }).ToList();
-
-            var rows = model.Rows
-                .Select(r => (IReadOnlyList<object?>)model.Columns
-                    .Select(c => r.TryGetValue(c.Key, out var v) ? v : null)
-                    .ToList())
-                .ToList();
-
-            if (model.Totals != null)
-            {
-                rows.Add(model.Columns
-                    .Select(c => model.Totals.TryGetValue(c.Key, out var v) ? v : null)
-                    .ToList());
-            }
-
-            XlsxWrt.Write(path, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+            var (cols, rows) = DataExportShape(model);
+            XlsxWrt.Write(path, EnglishSheetName(model), cols, rows, model.Rtl, model.DatasetIdentityHeader);
             NotifySuccess(owner, path);
             return true;
         }
@@ -100,20 +84,8 @@ public static class XptServ
     /// writer as the save-dialog export, bytes instead of a file.</summary>
     public static byte[] RenderExcelBytes(ExportModel model)
     {
-        var cols = model.Columns.Select(c => new XlsxWrt.Col
-        {
-            Header = model.Translate(c.HeaderTextKey),
-            Width = Math.Max(10, c.Width / 7.0),
-            Numeric = RptRend.IsNumeric(c.Type)
-        }).ToList();
-        var rows = model.Rows
-            .Select(r => (IReadOnlyList<object?>)model.Columns
-                .Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList())
-            .ToList();
-        if (model.Totals != null)
-            rows.Add(model.Columns
-                .Select(c => model.Totals.TryGetValue(c.Key, out var v) ? v : null).ToList());
-        return XlsxWrt.WriteBytes(model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+        var (cols, rows) = DataExportShape(model);
+        return XlsxWrt.WriteBytes(EnglishSheetName(model), cols, rows, model.Rtl, model.DatasetIdentityHeader);
     }
 
     /// <summary>Headless PDF rendering for scheduled reports.</summary>
@@ -144,6 +116,221 @@ public static class XptServ
         }
         var pdfSize = RptRend.PageSizeFor(model.Style);
         return PdfWrt.WriteBytes(pages, pdfSize.Width * 72.0 / 96.0, pdfSize.Height * 72.0 / 96.0);
+    }
+
+    // ------------------------------------------------------------------
+    // Data exports (Excel / CSV / TXT / Word): English-only headers
+    // and sheet names, all-empty columns omitted (identity/first
+    // column kept), exact decimals — owner export rule 2026-12-17.
+    // PDF/print stay in the UI language: they are the designed
+    // report itself, not a data file.
+    // ------------------------------------------------------------------
+
+    internal static string EnglishHeader(RptCol column)
+    {
+        var english = AppHost.Localization.GetString(
+            column.HeaderTextKey, "en", column.HeaderTextKey);
+        // A literal caption (custom report) or an untranslated key
+        // in a non-English script falls back to the field key, so
+        // the exported header is always English.
+        if (string.IsNullOrWhiteSpace(english) ||
+            english.Any(c => c is >= '\u0600' and <= '\u06FF'))
+            return column.Key;
+        return english;
+    }
+
+    internal static string EnglishSheetName(ExportModel model)
+    {
+        var raw = string.IsNullOrWhiteSpace(model.FileName)
+            ? model.ReportKey : model.FileName!;
+        var clean = new string(raw
+            .Select(c => char.IsLetterOrDigit(c) || c is ' ' or '_' or '-' ? c : ' ')
+            .ToArray()).Trim();
+        if (clean.Length == 0 || clean.Any(c => c is >= '\u0600' and <= '\u06FF'))
+            clean = "Report";
+        return clean.Length <= 31 ? clean : clean[..31].TrimEnd();
+    }
+
+    /// <summary>Columns kept for a data export: a column empty in
+    /// every row (and in totals) is omitted, except the first
+    /// (identity) column which always travels.</summary>
+    internal static IReadOnlyList<RptCol> DataExportColumns(ExportModel model)
+    {
+        if (model.Rows.Count == 0)
+            return model.Columns;
+        return model.Columns.Where((c, i) => i == 0 ||
+            model.Rows.Any(r => HasValue(r, c.Key)) ||
+            (model.Totals != null && HasValue(model.Totals, c.Key))).ToList();
+
+        static bool HasValue(IReadOnlyDictionary<string, object?> row, string key)
+            => row.TryGetValue(key, out var v) && v is not null and not DBNull &&
+               !(v is string text && string.IsNullOrWhiteSpace(text));
+    }
+
+    private static (List<XlsxWrt.Col> Cols, List<IReadOnlyList<object?>> Rows)
+        DataExportShape(ExportModel model)
+    {
+        var kept = DataExportColumns(model);
+        var cols = kept.Select(c => new XlsxWrt.Col
+        {
+            Header = EnglishHeader(c),
+            Width = Math.Max(10, c.Width / 7.0),
+            Numeric = RptRend.IsNumeric(c.Type)
+        }).ToList();
+        var rows = model.Rows
+            .Select(r => (IReadOnlyList<object?>)kept
+                .Select(c => r.TryGetValue(c.Key, out var v) ? v : null)
+                .ToList())
+            .ToList();
+        if (model.Totals != null)
+            rows.Add(kept
+                .Select(c => model.Totals.TryGetValue(c.Key, out var v) ? v : null)
+                .ToList());
+        return (cols, rows);
+    }
+
+    /// <summary>Exact-decimal cell text for CSV/TXT/Word: decimals
+    /// travel as written, binary floats are rounded to 6 places so
+    /// no 2305.7199999999998 tail ever leaves the program.</summary>
+    internal static string CellText(object? value) => value switch
+    {
+        null or DBNull => string.Empty,
+        decimal d => d.ToString(CultureInfo.InvariantCulture),
+        double db when double.IsFinite(db) =>
+            decimal.Round(Convert.ToDecimal(db, CultureInfo.InvariantCulture), 6,
+                MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture),
+        float f when float.IsFinite(f) =>
+            decimal.Round(Convert.ToDecimal(f, CultureInfo.InvariantCulture), 6,
+                MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture),
+        DateTime dt => dt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+        bool b => b ? "Yes" : "No",
+        IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+        _ => value.ToString() ?? string.Empty
+    };
+
+    private static List<List<string>> DataExportTextRows(ExportModel model)
+    {
+        var kept = DataExportColumns(model);
+        var rows = new List<List<string>>
+        {
+            kept.Select(EnglishHeader).ToList()
+        };
+        foreach (var row in model.Rows)
+            rows.Add(kept.Select(c =>
+                CellText(row.TryGetValue(c.Key, out var v) ? v : null)).ToList());
+        if (model.Totals != null)
+            rows.Add(kept.Select(c =>
+                CellText(model.Totals.TryGetValue(c.Key, out var v) ? v : null)).ToList());
+        return rows;
+    }
+
+    private static readonly SearchValues<char> CsvSpecialChars =
+        SearchValues.Create(",\"\n\r");
+
+    public static byte[] RenderCsvBytes(ExportModel model)
+    {
+        var sb = new StringBuilder();
+        foreach (var row in DataExportTextRows(model))
+            sb.AppendLine(string.Join(",", row.Select(CsvCell)));
+        return new UTF8Encoding(true).GetBytes(sb.ToString());
+
+        static string CsvCell(string text) =>
+            text.AsSpan().IndexOfAny(CsvSpecialChars) < 0
+                ? text
+                : "\"" + text.Replace("\"", "\"\"") + "\"";
+    }
+
+    public static byte[] RenderTxtBytes(ExportModel model)
+    {
+        var sb = new StringBuilder();
+        foreach (var row in DataExportTextRows(model))
+            sb.AppendLine(string.Join("\t",
+                row.Select(t => t.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '))));
+        return new UTF8Encoding(true).GetBytes(sb.ToString());
+    }
+
+    /// <summary>Word (.docx) table export: minimal OpenXML package,
+    /// English headers, exact-decimal cell text.</summary>
+    public static byte[] RenderWordBytes(ExportModel model)
+    {
+        var rows = DataExportTextRows(model);
+        var body = new StringBuilder();
+        body.Append("<w:tbl><w:tblPr><w:tblStyle w:val=\"TableGrid\"/></w:tblPr>");
+        for (var i = 0; i < rows.Count; i++)
+        {
+            body.Append("<w:tr>");
+            foreach (var cell in rows[i])
+            {
+                body.Append("<w:tc><w:p><w:r>");
+                if (i == 0)
+                    body.Append("<w:rPr><w:b/></w:rPr>");
+                body.Append("<w:t xml:space=\"preserve\">")
+                    .Append(XmlEscape(cell)).Append("</w:t></w:r></w:p></w:tc>");
+            }
+            body.Append("</w:tr>");
+        }
+        body.Append("</w:tbl>");
+        var document =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+            "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
+            "<w:body>" + body + "</w:body></w:document>";
+        const string contentTypes =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+            "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+            "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>" +
+            "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+            "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>";
+        const string rels =
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+            "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>";
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            AddZipEntry(zip, "[Content_Types].xml", contentTypes);
+            AddZipEntry(zip, "_rels/.rels", rels);
+            AddZipEntry(zip, "word/document.xml", document);
+        }
+        return stream.ToArray();
+
+        static void AddZipEntry(ZipArchive zip, string name, string content)
+        {
+            var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
+            using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
+            writer.Write(content);
+        }
+
+        static string XmlEscape(string text) => text
+            .Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")
+            .Replace("\"", "&quot;");
+    }
+
+    public static bool ExportCsv(Window owner, ExportModel model)
+        => ExportBytes(owner, model, "csv", "CSV Files (*.csv)|*.csv", RenderCsvBytes);
+    public static bool ExportTxt(Window owner, ExportModel model)
+        => ExportBytes(owner, model, "txt", "Text Files (*.txt)|*.txt", RenderTxtBytes);
+    public static bool ExportWord(Window owner, ExportModel model)
+        => ExportBytes(owner, model, "docx", "Word Files (*.docx)|*.docx", RenderWordBytes);
+
+    private static bool ExportBytes(Window owner, ExportModel model,
+        string ext, string filter, Func<ExportModel, byte[]> render)
+    {
+        var path = AskSavePath(owner, model, ext, filter);
+        if (path == null)
+            return false;
+        try
+        {
+            File.WriteAllBytes(path, render(model));
+            NotifySuccess(owner, path);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                "XptServ.ExportBytes." + ext);
+            NotifyFailure(owner, ex);
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------
@@ -245,6 +432,38 @@ public static class XptServ
     // ------------------------------------------------------------------
     // Print
     // ------------------------------------------------------------------
+
+    /// <summary>Prints with a design chosen from the Print
+    /// dropdown: its page setup becomes the report style.</summary>
+    public static void Print(Window owner, ExportModel model, PageSetup? chosenDesign)
+    {
+        if (chosenDesign is not null)
+        {
+            model = new ExportModel
+            {
+                ReportKey = model.ReportKey,
+                Title = model.Title,
+                CompanyName = model.CompanyName,
+                GeneratedBy = model.GeneratedBy,
+                FilterSummary = model.FilterSummary,
+                Columns = model.Columns,
+                Rows = model.Rows,
+                Totals = model.Totals,
+                Rtl = model.Rtl,
+                Translate = model.Translate,
+                DatasetIdentityHeader = model.DatasetIdentityHeader,
+                FileName = model.FileName,
+                Style = new RptStyle
+                {
+                    PageSize = chosenDesign.ToReportPageSize(),
+                    MarginMm = chosenDesign.MarginTopMm,
+                    IsLandscape = chosenDesign.Landscape
+                },
+                CompanyAddress = model.CompanyAddress
+            };
+        }
+        Print(owner, model);
+    }
 
     public static void Print(Window owner, ExportModel model)
     {
@@ -366,9 +585,11 @@ public static class XptServ
     {
         if (model.Style is not null)
             return model;
-        var target = PrnTgts.ForPosReportKey(model.ReportKey);
-        if (target is null)
-            return model;
+        // The chosen design for this report/window type drives
+        // print and PDF: POS report target first, then the
+        // per-report design target (its own extension/key).
+        var target = PrnTgts.ForPosReportKey(model.ReportKey)
+                     ?? PrnTgts.ForReport(model.ReportKey);
         var setup = PrintSetSvc.LoadTargetPageSetup(target.Key);
         if (setup is null)
             return model;

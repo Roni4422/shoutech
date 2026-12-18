@@ -208,11 +208,23 @@ public sealed class RptDef
         [NonSerialized]
         private CompiledFormula? _compiled;
 
+        [NonSerialized]
+        private string? _compiledText;
+
         public CompiledFormula? GetCompiled()
         {
             if (ColumnType != ReportColumnType.Formula || string.IsNullOrWhiteSpace(FormulaText))
                 return null;
-            return _compiled ??= CompiledFormula.Compile(FormulaText);
+            // Keyed by text: editing the formula in the designer
+            // must recompute with the NEW formula, never the stale
+            // compiled one (live defect: edited formula, old result).
+            if (_compiled is null ||
+                !string.Equals(_compiledText, FormulaText, StringComparison.Ordinal))
+            {
+                _compiled = CompiledFormula.Compile(FormulaText);
+                _compiledText = FormulaText;
+            }
+            return _compiled;
         }
 
         public ReportColumnDef Clone() => new()
@@ -262,7 +274,7 @@ public sealed class RptDef
         public string ReportKey { get; set; } = string.Empty;   // The base report (e.g. SALES_BY_ITEM)
         public string ReportName { get; set; } = string.Empty;  // The name chosen by the user
         public string? Description { get; set; }
-        public string LanguageCode { get; set; } = "ar";
+        public string LanguageCode { get; set; } = "en";
         public int OwnerUserID { get; set; }
         public ReportVisibility Visibility { get; set; } = ReportVisibility.Private;
         public string DataSourceKey { get; set; } = string.Empty;

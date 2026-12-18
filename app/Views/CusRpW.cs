@@ -81,12 +81,19 @@ public sealed class CustomReportsWin : BaseWin
     private readonly Button _saveButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _printButton = new();
-    private readonly Button _pdfButton = new();
-    private readonly Button _excelButton = new();
+    private readonly Button _previewButton = new();
+    private readonly Button _deleteButton = new();
+    private readonly Button _exportButton = new();
+    private readonly DatePicker _dateFrom = new()
+        { SelectedDate = new DateTime(DateTime.Today.Year, 1, 1) };
+    private readonly DatePicker _dateTo = new() { SelectedDate = DateTime.Today };
+    private readonly TextBox _groupBy = new();
+    private readonly TextBox _filters = new();
     private readonly Button _exportDesignButton = new();
     private readonly Button _importDesignButton = new();
     private readonly Button _closeButton = new();
 
+    private static readonly string[] AndSeparator = { " AND " };
     private ReportDefinition? _editing;
     private ReportDesignerVM? _vm;
     private bool _bindingDesigner;
@@ -160,8 +167,9 @@ public sealed class CustomReportsWin : BaseWin
         F2Ui.StyleButton(_saveButton, "Common.Save");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_printButton, "Common.Print");
-        F2Ui.StyleButton(_pdfButton, "Export.Pdf");
-        F2Ui.StyleButton(_excelButton, "Export.Excel");
+        F2Ui.StyleButton(_previewButton, "Common.Preview");
+        F2Ui.StyleButton(_deleteButton, "Common.Delete");
+        F2Ui.StyleButton(_exportButton, "Common.Export");
         F2Ui.StyleButton(_exportDesignButton, "CustomReports.ExportDesign");
         F2Ui.StyleButton(_importDesignButton, "CustomReports.ImportDesign");
         F2Ui.StyleButton(_closeButton, "Common.Close");
@@ -171,13 +179,15 @@ public sealed class CustomReportsWin : BaseWin
         _saveButton.Click += async (_, _) => await SaveAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
         _printButton.Click += async (_, _) => await PrintRunAsync();
-        _pdfButton.Click += async (_, _) => await ExportRunAsync(pdf: true);
-        _excelButton.Click += async (_, _) => await ExportRunAsync(pdf: false);
+        _previewButton.Click += async (_, _) => await PreviewRunAsync();
+        _deleteButton.Click += async (_, _) => await DeleteAsync();
+        _exportButton.Click += (_, _) => ShowExportMenu();
         _exportDesignButton.Click += async (_, _) => await ExportDesignAsync();
         _importDesignButton.Click += async (_, _) => await ImportDesignAsync();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_runButton, _newButton, _editButton, _saveButton, _refreshButton,
-            _printButton, _pdfButton, _excelButton, _exportDesignButton, _importDesignButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_runButton, _newButton, _editButton, _deleteButton,
+            _previewButton, _saveButton, _refreshButton,
+            _printButton, _exportButton, _exportDesignButton, _importDesignButton, _closeButton));
 
         var content = new Grid();
         // Step 12 screen-fit: the run-results row was a fixed 190 DIP
@@ -239,6 +249,13 @@ public sealed class CustomReportsWin : BaseWin
         _totalsFormulas.Height = 64;
         _totalsFormulas.TextWrapping = TextWrapping.Wrap;
         F2Ui.AddField(_labels, designer, 18, 0, "CustomReports.TotalsFormulas", _totalsFormulas);
+        F2Ui.AddField(_labels, designer, 19, 0, "Reports.Filter.DateFrom", _dateFrom);
+        F2Ui.AddField(_labels, designer, 20, 0, "Reports.Filter.DateTo", _dateTo);
+        F2Ui.AddField(_labels, designer, 21, 0, "CustomReports.GroupBy", _groupBy);
+        _filters.AcceptsReturn = true;
+        _filters.Height = 48;
+        _filters.TextWrapping = TextWrapping.Wrap;
+        F2Ui.AddField(_labels, designer, 22, 0, "CustomReports.Filters", _filters);
         var designerScroll = new ScrollViewer { Content = designer, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         Grid.SetRow(designerScroll, 0);
         Grid.SetColumn(designerScroll, 1);
@@ -268,8 +285,9 @@ public sealed class CustomReportsWin : BaseWin
         _analysis.RefreshLocalization();
         F2Ui.ApplyTexts(_labels, _headers, new[]
         {
-            _runButton, _newButton, _editButton, _saveButton, _refreshButton,
-            _printButton, _pdfButton, _excelButton, _exportDesignButton, _importDesignButton, _closeButton
+            _runButton, _newButton, _editButton, _deleteButton, _previewButton,
+            _saveButton, _refreshButton,
+            _printButton, _exportButton, _exportDesignButton, _importDesignButton, _closeButton
         }, T);
     }
 
@@ -323,6 +341,15 @@ public sealed class CustomReportsWin : BaseWin
     {
         try
         {
+            // Refresh re-queries: definitions list AND the last
+            // run's data, so another user's operations appear.
+            if (_lastRunDef?.ReportDefID is int lastId)
+            {
+                var selected = _definitions.FirstOrDefault(d => d.ReportDefID == lastId);
+                if (selected is not null)
+                    _listGrid.SelectedItem = selected;
+                await RunAsync();
+            }
             _definitions.Clear();
             _listGrid.ItemsSource = null;
             var key = SelectedKey;
@@ -466,6 +493,14 @@ public sealed class CustomReportsWin : BaseWin
         _bodySize.Text = def.BodyFontSize.ToString(CultureInfo.InvariantCulture);
         _gridLines.IsChecked = def.ShowGridLines;
         _companyAddress.IsChecked = def.ShowCompanyAddress;
+        _groupBy.Text = string.Join(", ", def.Groupings
+            .OrderBy(g => g.GroupLevel)
+            .Select(g => string.Equals(g.SortDirection, "DESC",
+                StringComparison.OrdinalIgnoreCase) ? g.FieldKey + " DESC" : g.FieldKey));
+        _filters.Text = string.Join(Environment.NewLine, def.Filters.Select(f =>
+            f.Operator == "BETWEEN"
+                ? $"{f.FilterKey} BETWEEN {f.ValueFrom} AND {f.ValueTo}"
+                : $"{f.FilterKey} {f.Operator} {f.ValueFrom}"));
         _totalsFormulas.Text = string.Join(Environment.NewLine,
             def.Columns
                 .Where(c => !string.IsNullOrWhiteSpace(c.TotalsFormula))
@@ -510,6 +545,60 @@ public sealed class CustomReportsWin : BaseWin
         def.BandingColor = NullIfBlank(_banding.Text);
         def.ShowGridLines = _gridLines.IsChecked == true;
         def.ShowCompanyAddress = _companyAddress.IsChecked == true;
+
+        // Grouping spec: "FieldKey, OtherField DESC" in level
+        // order; applied as sort keys + subtotal breaks at run.
+        def.Groupings.Clear();
+        var level = 0;
+        foreach (var part in _groupBy.Text.Split(',',
+                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var bits = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            def.Groupings.Add(new ReportGroupingDef
+            {
+                FieldKey = bits[0],
+                GroupLevel = level++,
+                ShowSubTotals = true,
+                SortDirection = bits.Length > 1 &&
+                    string.Equals(bits[1], "DESC", StringComparison.OrdinalIgnoreCase)
+                    ? "DESC" : "ASC"
+            });
+        }
+        // Filter spec, one per line: "FieldKey OP value" with OP in
+        // EQ NE GT GTE LT LTE CONTAINS, or "FieldKey BETWEEN a AND b".
+        def.Filters.Clear();
+        foreach (var rawLine in _filters.Text.Split('\n'))
+        {
+            var line = rawLine.Trim();
+            if (line.Length == 0)
+                continue;
+            var bits = line.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
+            if (bits.Length < 3)
+                throw new InvalidOperationException(
+                    FormatLocalized(T("CustomReports.FilterInvalid"), line));
+            if (string.Equals(bits[1], "BETWEEN", StringComparison.OrdinalIgnoreCase))
+            {
+                var range = bits[2].Split(AndSeparator,
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (range.Length != 2)
+                    throw new InvalidOperationException(
+                        FormatLocalized(T("CustomReports.FilterInvalid"), line));
+                def.Filters.Add(new ReportFilterDef
+                {
+                    FilterKey = bits[0], Operator = "BETWEEN",
+                    ValueFrom = range[0], ValueTo = range[1]
+                });
+            }
+            else
+            {
+                def.Filters.Add(new ReportFilterDef
+                {
+                    FilterKey = bits[0],
+                    Operator = bits[1].ToUpperInvariant(),
+                    ValueFrom = bits[2].Trim()
+                });
+            }
+        }
 
         foreach (var col in def.Columns)
             col.TotalsFormula = null;
@@ -635,6 +724,12 @@ public sealed class CustomReportsWin : BaseWin
             var companyGuid = await ResolveCompanyGuidAsync();
             _vm = new ReportDesignerVM(loaded, companyGuid, UserId);
             _vm.SetData(rows.Select(r => new Dictionary<string, object?>(r)));
+            // Stored filters + grouping sort apply to the run
+            // (they were persisted but never applied before).
+            var applied = ReportRunApply.Apply(loaded, _vm.Rows);
+            _vm.Rows.Clear();
+            foreach (var row in applied)
+                _vm.Rows.Add(row);
 
             // Totals = plain aggregates + cell-level totals formulas,
             // computed over the full result set. The export snapshot
@@ -644,6 +739,28 @@ public sealed class CustomReportsWin : BaseWin
             _lastRunRows = _vm.Rows.ToList();
             _lastRunTotals = totals;
             var rowCount = _vm.Rows.Count;
+            // Group subtotal rows in the grid (export keeps the
+            // plain rows + grand totals only).
+            if (loaded.Groupings.Count > 0 && totals != null)
+            {
+                var groupKey = loaded.Groupings
+                    .OrderBy(g => g.GroupLevel).First().FieldKey;
+                var display = new List<ReportRow>();
+                foreach (var group in _vm.Rows.GroupBy(r =>
+                             r.TryGetValue(groupKey, out var v) ? v : null))
+                {
+                    display.AddRange(group);
+                    var subtotal = _vm.ComputeTotals(group.ToList());
+                    var subRow = new ReportRow();
+                    foreach (var kv in subtotal)
+                        subRow[kv.Key] = kv.Value;
+                    subRow[groupKey] = group.Key;
+                    display.Add(subRow);
+                }
+                _vm.Rows.Clear();
+                foreach (var row in display)
+                    _vm.Rows.Add(row);
+            }
             if (totals != null)
             {
                 var totalRow = new ReportRow();
@@ -667,7 +784,9 @@ public sealed class CustomReportsWin : BaseWin
         {
             var model = await BuildExportModelAsync();
             if (model != null)
-                XptServ.Print(this, model);
+                ShowPrintDesignMenu(_printButton,
+                    PrnTgts.ForReport(model.ReportKey),
+                    setup => XptServ.Print(this, model, setup));
         }
         catch (Exception ex)
         {
@@ -675,17 +794,71 @@ public sealed class CustomReportsWin : BaseWin
         }
     }
 
-    private async Task ExportRunAsync(bool pdf)
+    private async Task PreviewRunAsync()
+    {
+        try
+        {
+            var model = await BuildExportModelAsync();
+            if (model != null)
+                XptServ.Preview(this, model);
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Error);
+        }
+    }
+
+    private async void ShowExportMenu()
     {
         try
         {
             var model = await BuildExportModelAsync();
             if (model == null)
                 return;
-            if (pdf)
-                XptServ.ExportPdf(this, model);
-            else
-                XptServ.ExportExcel(this, model);
+            var menu = new ContextMenu { FlowDirection = FlowDirection };
+            void Add(string key, Action<XptServ.ExportModel> action)
+            {
+                var item = new MenuItem { Header = T(key) };
+                item.Click += (_, _) => action(model);
+                menu.Items.Add(item);
+            }
+            Add("Export.Excel", m => XptServ.ExportExcel(this, m));
+            Add("Export.Pdf", m => XptServ.ExportPdf(this, m));
+            Add("Export.Word", m => XptServ.ExportWord(this, m));
+            Add("Export.Csv", m => XptServ.ExportCsv(this, m));
+            Add("Export.Txt", m => XptServ.ExportTxt(this, m));
+            menu.PlacementTarget = _exportButton;
+            menu.IsOpen = true;
+        }
+        catch (Exception ex)
+        {
+            ReportWindowError(ex, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        try
+        {
+            if (!AppHost.Permissions.Has(PermCat.Reporting.CustomManage) &&
+                !AppHost.Permissions.Has(PermCat.Reporting.DesignerManage))
+                throw new InvalidOperationException(T("CustomReports.PermissionDenied"));
+            if (_listGrid.SelectedItem is not ReportDefinition selected ||
+                selected.ReportDefID is not int id)
+                throw new InvalidOperationException(T("CustomReports.SelectFirst"));
+            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title,
+                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+            await ReportRepo.DeleteReportAsync(id, UserId);
+            if (_lastRunDef?.ReportDefID == id)
+            {
+                _lastRunDef = null;
+                _lastRunRows = null;
+                _lastRunTotals = null;
+            }
+            _statusBar.Text = T("CustomReports.Deleted");
+            await LoadKeysAsync();
+            await RefreshAsync();
         }
         catch (Exception ex)
         {
@@ -767,6 +940,8 @@ public sealed class CustomReportsWin : BaseWin
     {
         try
         {
+            if (!AppHost.Permissions.Has(PermCat.Reporting.DesignerView))
+                throw new InvalidOperationException(T("CustomReports.PermissionDenied"));
             if (_listGrid.SelectedItem is not ReportDefinition selected || selected.ReportDefID is not int id)
                 throw new InvalidOperationException(T("CustomReports.SelectFirst"));
             var loaded = await ReportRepo.LoadReportAsync(id, UserId);
@@ -833,10 +1008,11 @@ public sealed class CustomReportsWin : BaseWin
 
     /// <summary>Executes a DataSourceKey against the RptQuery sources that
     /// exist; returns null for any other key (honest not-runnable state).</summary>
-    private static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>?> ExecuteSourceAsync(
+    private Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>?> ExecuteSourceAsync(
         string dataSourceKey, CancellationToken ct)
         => RptRun.ExecuteAsync(dataSourceKey,
-            new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today, ct);
+            _dateFrom.SelectedDate ?? new DateTime(DateTime.Today.Year, 1, 1),
+            _dateTo.SelectedDate ?? DateTime.Today, ct);
 
     private static async Task<Guid> ResolveCompanyGuidAsync()
     {

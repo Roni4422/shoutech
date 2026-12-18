@@ -67,3 +67,24 @@ namespace ShouTech.App.Converters
         }
     }
 }
+namespace ShouTech.App.Converters
+{
+    /// <summary>Conditional formatting: true when a cell value is a
+    /// negative number (report designer NegativeInRed).</summary>
+    public class NegativeValueConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+            => value switch
+            {
+                decimal d => d < 0m,
+                double db => db < 0,
+                float f => f < 0,
+                int i => i < 0,
+                long l => l < 0,
+                _ => false
+            };
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => throw new NotSupportedException();
+    }
+}
