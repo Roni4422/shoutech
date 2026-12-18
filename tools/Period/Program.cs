@@ -158,7 +158,7 @@ Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_i
 Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit) VALUES ('{marEntry:D}', 2, '{acctSales:D}', 0, 40);");
 Exec($"UPDATE journal_entries SET status = 1 WHERE journal_entry_id = '{marEntry:D}';");
 // Stock seeds for the stock-engine guard proofs (keyed by company code).
-Exec("INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, 'PERA', 'MAT-42', 'Item', 1, 0, 10, 10, 20, 18, 0);");
+Exec("INSERT INTO cls (material_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, 'PERA', 'MAT-42', 'Item', 1, 0, 10, 10, 20, 18, 0);");
 Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, 'PERA', 1, 'Main', 'Main', 1, 0);");
 Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (2, 'PERA', 2, 'Second', 'Second', 1, 0);");
 
