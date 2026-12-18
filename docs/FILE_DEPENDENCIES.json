@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9e884af6b088b4c823e540892f3292ccd5dc2750",
+  "generated_from_commit": "6c08450172f1b7e9d51c17995698bcf2e6708ec2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2745,20 +2745,20 @@
     },
     {
       "path": "app/Views/MtGrW.xaml.cs",
-      "bytes": 21388,
+      "bytes": 21384,
       "lines": 583,
-      "sha256": "42ad44bce0809b74c2ce3ac6c58a506a56c0d1141becdadf5f3daab26fedba94",
-      "git_blob": "3ae860afcc9733e8c73459e1e6c482b9f4f5b5ae",
+      "sha256": "10a29c7c588a4c81087e98ebcb5580261732b61744cf095acf26e310ed6caffd",
+      "git_blob": "a155b82539b2c25e580892de4c5eb296ae5ea9db",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 81084,
+      "bytes": 81078,
       "lines": 964,
-      "sha256": "ba97ed6df6f3ca57046e400e3c24ddc67b8bc85134f9a562b9113781b4be8bd1",
-      "git_blob": "1579042045038d9958f02c76c2d7479ba546dca1",
+      "sha256": "39f50ebaa1a6095a8d22db4eade198f23b8efe8b2f6c10fe26284528962f4b70",
+      "git_blob": "acd7535290ffdf7b43c3a7d483fe1548c9ecd621",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 751436,
       "lines": 17535,
-      "sha256": "e3d9ec6f65cf936f3472d568d7c99e73b555183892f4cf89d2169073458d105d",
-      "git_blob": "16f621d68237c4fc327b558d8bfda09ff085a109",
+      "sha256": "affbd2fb2d6c4e8783d6d5453964b50a3e02eec35d3c4560d36ea346b691b888",
+      "git_blob": "a059e60378e92c0a38fe6ead6c3e76467bfa1dd6",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "6de338ffac27f2d3ae67ecfbfd2d436e3c2e90a8dc8d3f55a6af2c633bab95e0",
-      "git_blob": "32d0d79eb2dc20328da9a61904959b157e4a0ee8",
+      "sha256": "6d22e85f8d7a8c2e08372af79997f9e8499027d0a65369dfc09a50c13535f2cd",
+      "git_blob": "bcead6849ab3b876e0792b6146d32d621f3b70df",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 257262,
       "lines": 1007,
-      "sha256": "06960c066fda0fbb0257e690ead31c6dd7706e9c14bc884471d0a6b850606475",
-      "git_blob": "f65d4d2fad972772887c85b1feac3c46e4ba2a46",
+      "sha256": "8d933380789e43ca999dbe500a08f72886f2fbfea041975a433f7b3d2c99b72d",
+      "git_blob": "18f23dd65e7040de77622866a02e918851bb34f7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 409541,
       "lines": 13300,
-      "sha256": "2066497d3b9f1bf2a4f9f34ca9d6fb16717a703bd3f0a839b4b811a7e0a89ef6",
-      "git_blob": "42b21fb8f8f71b0e382bfd15b1b66ddaf0b0910b",
+      "sha256": "cf17d03170fcc73fe6202585ab434a21cdf75d831b1d900e292b85238406cd69",
+      "git_blob": "5166b4319c17cfc409284b22f56c4eb316b51e15",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
