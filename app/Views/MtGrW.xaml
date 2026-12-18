@@ -98,7 +98,6 @@
                         <DataGridTextColumn Width="74" Binding="{Binding MemberCount}"/>
                     </DataGrid.Columns>
                 </DataGrid>
-     </GroupBox>
             </Grid>
         </Grid>
 
