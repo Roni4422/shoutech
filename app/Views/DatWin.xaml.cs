@@ -1641,7 +1641,9 @@ public partial class DatWin : BaseWin, IWindowMode
         Directory.CreateDirectory(directory);
         var company = SanitizeFilePart(GetCurrentCompanyCode());
         var user = SanitizeFilePart(GetCurrentUserName());
-        return Path.Combine(directory, $"{company}_{user}.json");
+        var provider = SanitizeFilePart(GetCurrentProvider());
+        var database = SanitizeFilePart(GetCurrentDatabaseName());
+        return Path.Combine(directory, $"{company}_{provider}_{database}_{user}.json");
     }
 
     private void LoadImportProjects()
@@ -1682,6 +1684,8 @@ public partial class DatWin : BaseWin, IWindowMode
 
         try
         {
+            ImportMappingGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            ImportMappingGrid.CommitEdit(DataGridEditingUnit.Row, true);
             var profile = new ImportProjectProfile(
                 name,
                 option.Key,
