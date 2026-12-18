@@ -113,7 +113,7 @@ public partial class ItemsGroupWin : BaseWin
         _loading = true;
         try
         {
-            var memberCounts = MatGroupRepo.LoadMembership()
+            var memberCounts = ItemsGroupRepo.LoadMembership()
                 .GroupBy(item => item.GroupId)
                 .ToDictionary(item => item.Key, item => item.Count());
             var orderedGroups = MatRepo.LoadGroups()
@@ -216,7 +216,7 @@ public partial class ItemsGroupWin : BaseWin
 
             GridMaterials.Tag = _materialOptions;
             var assigned = groupId > 0
-                ? MatGroupRepo.LoadMemberIds(groupId)
+                ? ItemsGroupRepo.LoadMemberIds(groupId)
                 : new HashSet<long>();
             _rows.Clear();
 
@@ -392,7 +392,7 @@ public partial class ItemsGroupWin : BaseWin
                     }
                 }
             }
-            MatGroupRepo.SaveMembers(groupId, materialIds);
+            ItemsGroupRepo.SaveMembers(groupId, materialIds);
             _isNewGroup = false;
             ReloadGroups(groupId);
             ApplyGroupEditPermissions();
