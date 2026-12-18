@@ -257,12 +257,12 @@ public sealed class BcdGenWin : BaseWin
             var materialData = await Task.Run(() =>
             {
                 var materials = MatRepo.LoadAll();
-                var groups = new List<MatGroupRepo.MatGroupRec>();
-                var memberships = new List<MatGroupRepo.MatGroupMember>();
+                var groups = new List<ItemsGroupRepo.MatGroupRec>();
+                var memberships = new List<ItemsGroupRepo.MatGroupMember>();
                 try
                 {
-                    groups = MatGroupRepo.LoadAll();
-                    memberships = MatGroupRepo.LoadMembership();
+                    groups = ItemsGroupRepo.LoadAll();
+                    memberships = ItemsGroupRepo.LoadMembership();
                 }
                 catch (Exception ex)
                 {
