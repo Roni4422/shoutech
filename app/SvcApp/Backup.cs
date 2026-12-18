@@ -1125,7 +1125,8 @@ internal static class SteiSvc
     private const int SteiSaltBytes = 16;
     private const int SteiNonceBytes = 12;
     private const int SteiTagBytes = 16;
-    private const int SteiSignatureBytes = 384;
+    private const int MinSteiSignatureBytes = 256;
+    private const int MaxSteiSignatureBytes = 1024;
     private const int SteiPbkdf2Iterations = 310_000;
 
     private static async Task<(SteiManifest Manifest, byte[] Cipher, byte[] Tag, byte[] PublicKey)> ReadContainerAsync(
@@ -1208,9 +1209,13 @@ internal static class SteiSvc
 
         try
         {
-            if (Convert.FromBase64String(m.Salt).Length != SteiSaltBytes ||
-                Convert.FromBase64String(m.Nonce).Length != SteiNonceBytes ||
-                Convert.FromBase64String(m.Signature).Length != SteiSignatureBytes)
+            var saltLength = Convert.FromBase64String(m.Salt).Length;
+            var nonceLength = Convert.FromBase64String(m.Nonce).Length;
+            var signatureLength = Convert.FromBase64String(m.Signature).Length;
+            if (saltLength != SteiSaltBytes ||
+                nonceLength != SteiNonceBytes ||
+                signatureLength < MinSteiSignatureBytes ||
+                signatureLength > MaxSteiSignatureBytes)
                 throw new InvalidDataException("The STEI cryptographic metadata has an invalid size.");
         }
         catch (FormatException ex)
