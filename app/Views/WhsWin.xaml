@@ -4,8 +4,8 @@
         xmlns:views="clr-namespace:ShouTech.App.Views"
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         Title="Warehouse Card"
-        Width="780" Height="520"
-        MinWidth="640" MinHeight="360"
+        Width="960" Height="680"
+        MinWidth="684" MinHeight="384"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource BackgroundBrush}"
@@ -36,15 +36,6 @@
             <Setter Property="Height" Value="{DynamicResource SmallControlHeight}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
-        <Style x:Key="VisuNavBtnStyle" TargetType="{x:Type Button}"
-               BasedOn="{StaticResource VisuButtonStyle}">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="MinWidth" Value="30"/>
-            <Setter Property="Height" Value="{DynamicResource SmallControlHeight}"/>
-            <Setter Property="Padding" Value="2"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
     </views:BaseWin.Resources>
 
     <Grid>
@@ -67,83 +58,46 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Code navigator: [First][Prev] CODE [Next][Last] — left aligned -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Tag="RecordNavigationBar">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" views:FlowAlign.AlignEnd="True" Tag="RecordNavigationBar">
                     <TextBlock x:Name="LblAutoCode"
                                Style="{DynamicResource VisuTextBlockLabelStyle}"
                                Margin="0,0,8,0"
                                VerticalAlignment="Center"/>
 
-                    <!-- First + Previous (left side) -->
+                    <!-- Record navigation uses the shared RTL/LTR glyph contract. -->
                     <Button x:Name="BtnFirst" Tag="Common.First"
-                            Style="{DynamicResource VisuNavBtnStyle}"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="First_Click"
-                            ToolTip="">
-                        <Path Stroke="{DynamicResource TextPrimary}"
-                              StrokeThickness="1.8"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Fill="Transparent"
-                              Data="M 10,3 L 4,9 L 10,15 M 16,3 L 10,9 L 16,15"/>
-                    </Button>
+                            ToolTip=""/>
                     <Button x:Name="BtnPrevTen" Tag="RecordNavigation.PreviousTen"
-                            Style="{DynamicResource VisuNavBtnStyle}"
-                            Content="≪"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="PrevTen_Click"
                             loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
                     <Button x:Name="BtnPrev" Tag="RecordNavigation.PreviousOne"
-                            Style="{DynamicResource VisuNavBtnStyle}"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="Prev_Click"
-                            ToolTip="">
-                        <Path Stroke="{DynamicResource TextPrimary}"
-                              StrokeThickness="1.8"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Fill="Transparent"
-                              Data="M 12,3 L 5,9 L 12,15"/>
-                    </Button>
+                            ToolTip=""/>
 
-                    <!-- Warehouse code (centered, bold, Western digits, -25% width) -->
+                    <!-- Warehouse code -->
                     <TextBox x:Name="TxtAutoCode"
                              Style="{DynamicResource VisuAutoCodeBoxStyle}"
                              Width="{StaticResource FieldWidthShort}"
-                             IsReadOnly="True"
-                             IsTabStop="False"
                              Margin="4,0"
                              HorizontalContentAlignment="Center"
                              VerticalContentAlignment="Center"/>
 
-                    <!-- Next + Last (right side) -->
                     <Button x:Name="BtnNextTen" Tag="RecordNavigation.NextTen"
-                            Style="{DynamicResource VisuNavBtnStyle}"
-                            Content="≫"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="NextTen_Click"
                             loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
                     <Button x:Name="BtnNext" Tag="RecordNavigation.NextOne"
-                            Style="{DynamicResource VisuNavBtnStyle}"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="Next_Click"
-                            ToolTip="">
-                        <Path Stroke="{DynamicResource TextPrimary}"
-                              StrokeThickness="1.8"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Fill="Transparent"
-                              Data="M 5,3 L 12,9 L 5,15"/>
-                    </Button>
+                            ToolTip=""/>
                     <Button x:Name="BtnLast" Tag="Common.Last"
-                            Style="{DynamicResource VisuNavBtnStyle}"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="Last_Click"
-                            ToolTip="">
-                        <Path Stroke="{DynamicResource TextPrimary}"
-                              StrokeThickness="1.8"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Fill="Transparent"
-                              Data="M 4,3 L 10,9 L 4,15 M 10,3 L 16,9 L 10,15"/>
-                    </Button>
+                            ToolTip=""/>
 
                     <TextBlock x:Name="TxtPosition"
                                VerticalAlignment="Center"
@@ -169,7 +123,7 @@
                 </Border>
 
 
-                <StackPanel Grid.Column="2"
+                <StackPanel Grid.Column="0"
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
                     <TextBlock x:Name="LblAdvanced"
@@ -240,9 +194,9 @@
 
         <Grid Grid.Row="1" Margin="6,4,6,4">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="220" MinWidth="160"/>
+                <ColumnDefinition Width="2*" MinWidth="220"/>
                 <ColumnDefinition Width="8"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="5*" MinWidth="420"/>
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0"
@@ -269,8 +223,6 @@
                             <ContextMenu x:Name="TreeCtxMenu" Opened="TreeCtxMenu_Opened">
                                 <MenuItem x:Name="CtxEdit"
                                           Click="CtxEdit_Click"/>
-                                <MenuItem x:Name="CtxDelete"
-                                          Click="CtxDelete_Click"/>
                                 <Separator/>
                                 <MenuItem x:Name="CtxStockCount"
                                           Click="CtxStockCount_Click"/>
@@ -282,6 +234,15 @@
                 </DockPanel>
             </Border>
 
+            <GridSplitter Grid.Column="1"
+                          Width="8"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          Background="{DynamicResource BorderBrush}"
+                          ShowsPreview="True"
+                          ResizeBehavior="PreviousAndNext"
+                          ResizeDirection="Columns"/>
+
             <ScrollViewer Grid.Column="2"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
@@ -290,7 +251,7 @@
                     <Border Style="{DynamicResource VisuSectionCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="108"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
@@ -372,7 +333,7 @@
                             Visibility="Collapsed">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="108"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
@@ -476,7 +437,7 @@
                            Foreground="{DynamicResource TextSecondary}"
                            TextTrimming="CharacterEllipsis"/>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <UniformGrid Grid.Column="1" Columns="5" views:FlowAlign.AlignEnd="True">
                     <Button x:Name="BtnNew"
                             Style="{DynamicResource VisuSecondaryButtonStyle}"
                             MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
@@ -497,7 +458,7 @@
                             Style="{DynamicResource VisuSecondaryButtonStyle}"
                             MinWidth="{StaticResource ButtonMinWidth}"
                             Click="Close_Click"/>
-                </StackPanel>
+                </UniformGrid>
             </Grid>
         </Border>
     </Grid>

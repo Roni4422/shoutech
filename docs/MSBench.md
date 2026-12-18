@@ -1,7 +1,7 @@
 # Microsoft Product Engineering Benchmark
 
-**Branch:** `reduce`  
-**Baseline reviewed:** 2026-12-05  
+**Branch:** `reduce`
+**Baseline reviewed:** 2026-12-05
 **Purpose:** Raise ShouTech's engineering quality by benchmarking relevant Microsoft products. This is a quality and engineering comparison, not a claim that an ERP should reproduce unrelated Microsoft product features.
 
 ## Benchmark rules

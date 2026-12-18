@@ -74,7 +74,7 @@ public sealed class CoaTemplateV5
 public sealed class CoaMetadata
 {
     [JsonPropertyName("nameKey")] public string NameKey { get; set; } = "";
-    [JsonPropertyName("name")] public string? Name { get; set; }
+    [JsonPropertyName("nameAr")] public string? NameAr { get; set; }
     [JsonPropertyName("nameEn")] public string? NameEn { get; set; }
     [JsonPropertyName("latinName")] public string? LatinName { get; set; }
     [JsonPropertyName("framework")] public string? Framework { get; set; }
@@ -109,6 +109,8 @@ public sealed class CoaAccount
     [JsonPropertyName("balance")] public string Balance { get; set; } = "Debit";
     [JsonPropertyName("posting")] public bool Posting { get; set; }
     [JsonPropertyName("cardType")] public string? CardType { get; set; }
+    [JsonPropertyName("accountRole")] public string? AccountRole { get; set; }
+    [JsonPropertyName("systemRole")] public string? SystemRole { get; set; }
     [JsonPropertyName("names")] public Dictionary<string, string> Names { get; set; } = new();
 }
 
@@ -250,15 +252,22 @@ public static class CoaTemplateLoader
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    /// <summary>Loads a chart of accounts template from a .shc file.</summary>
+    /// <summary>Loads a chart of accounts template from a .shc file,
+    /// or from the encrypted resource pack when the shipped template
+    /// has no loose file (customer installation).</summary>
     public static CoaTemplateV5 Load(string filePath)
     {
-        if (!File.Exists(filePath))
-            throw new FileNotFoundException($"Template not found: {filePath}");
         if (!ShcFormat.IsShcFile(filePath))
             throw new NotSupportedException($"Not a .shc file: {filePath}");
 
-        var json = File.ReadAllText(filePath, Encoding.UTF8);
+        // Only shipped templates resolve through the pack; a template
+        // the user picks from elsewhere always reads that exact file.
+        var shipped = Path.GetFullPath(filePath).StartsWith(
+            Path.GetFullPath(AppContext.BaseDirectory), StringComparison.OrdinalIgnoreCase);
+        var json = (shipped
+                       ? ProtPack.ReadText($"Resources/COA/{Path.GetFileName(filePath)}", filePath)
+                       : File.Exists(filePath) ? File.ReadAllText(filePath, Encoding.UTF8) : null)
+                   ?? throw new FileNotFoundException($"Template not found: {filePath}");
         var template = JsonSerializer.Deserialize<CoaTemplateV5>(json, JsonOptions)
             ?? throw new InvalidDataException($"Invalid .shc file: {filePath}");
 
@@ -370,10 +379,11 @@ public static class CurrencyParser
     /// <summary>Loads currencies from a .shc file.</summary>
     public static List<CurrencyRec> Load(string filePath)
     {
-        if (!File.Exists(filePath))
+        var json = ProtPack.ReadText(
+            $"Resources/Currencies/{Path.GetFileName(filePath)}", filePath);
+        if (json == null)
             return new List<CurrencyRec>();
 
-        var json = File.ReadAllText(filePath, Encoding.UTF8);
         var file = JsonSerializer.Deserialize<CurrencyFile>(json, JsonOptions);
         return file?.Currencies ?? new List<CurrencyRec>();
     }
@@ -458,14 +468,27 @@ public static class CoaTemplatesSvc
     public static IReadOnlyList<CoaTemplateInfo> GetAvailableTemplates()
     {
         var result = new List<CoaTemplateInfo>();
-        if (!Directory.Exists(TemplatesFolder))
-            return result;
+        // Customer installations enumerate the encrypted pack;
+        // developer builds enumerate the loose template folder.
+        var files = ProtPack.IsPresent
+            ? ProtPack.List("Resources/COA", ".shc")
+                .Where(p => p.Count(c => c == '/') == 2)
+                .Select(p => Path.Combine(TemplatesFolder, Path.GetFileName(p)))
+            : Directory.Exists(TemplatesFolder)
+                ? Directory.EnumerateFiles(TemplatesFolder, "*.shc")
+                : Enumerable.Empty<string>();
 
-        foreach (var file in Directory.EnumerateFiles(TemplatesFolder, "*.shc"))
+        foreach (var file in files)
         {
             try
             {
                 var template = CoaTemplateLoader.Load(file);
+                // The simplified chart is the supported starting point.
+                // Users may remove every non-protected detail account from it;
+                // a separate blank template is intentionally not offered.
+                if (string.Equals(template.TemplateCode, "EMPTY", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
                 result.Add(new CoaTemplateInfo
                 {
                     FilePath = file,
@@ -473,7 +496,7 @@ public static class CoaTemplatesSvc
                     Code = template.TemplateCode,
                     Kind = template.TemplateKind,
                     Country = template.Country,
-                    Name = template.Metadata.Name
+                    NameAr = template.Metadata.NameAr
                         ?? template.Metadata.LatinName
                         ?? template.TemplateCode,
                     NameEn = template.Metadata.NameEn
@@ -502,7 +525,8 @@ public static class CoaTemplatesSvc
     /// </summary>
     public static CoaTemplateV5? LoadByCode(string code)
     {
-        if (string.IsNullOrWhiteSpace(code))
+        if (string.IsNullOrWhiteSpace(code) ||
+            string.Equals(code.Trim(), "EMPTY", StringComparison.OrdinalIgnoreCase))
             return null;
 
         var info = GetAvailableTemplates()
@@ -514,7 +538,7 @@ public static class CoaTemplatesSvc
     public static CoaTemplateV5? LoadByFileName(string fileName)
     {
         var path = Path.Combine(TemplatesFolder, fileName);
-        if (!File.Exists(path)) return null;
+        if (!File.Exists(path) && !ProtPack.Contains($"Resources/COA/{fileName}")) return null;
 
         try { return CoaTemplateLoader.Load(path); }
         catch (Exception exL496) {
@@ -525,12 +549,8 @@ public static class CoaTemplatesSvc
     public static CoaTemplateV5? LoadDefault()
     {
         var simple = Path.Combine(TemplatesFolder, "simple.shc");
-        if (File.Exists(simple))
+        if (File.Exists(simple) || ProtPack.Contains("Resources/COA/simple.shc"))
             return CoaTemplateLoader.Load(simple);
-
-        var empty = Path.Combine(TemplatesFolder, "empty.shc");
-        if (File.Exists(empty))
-            return CoaTemplateLoader.Load(empty);
 
         return null;
     }
@@ -548,11 +568,11 @@ public sealed class CoaTemplateInfo
     public string Code { get; set; } = "";
     public string Kind { get; set; } = "";
     public string? Country { get; set; }
-    public string Name { get; set; } = "";
+    public string NameAr { get; set; } = "";
     public string NameEn { get; set; } = "";
     public int AccountCount { get; set; }
     public int BillCount { get; set; }
     public bool HasManufacturing { get; set; }
 
-    public override string ToString() => $"{Code} - {Name} ({AccountCount} accounts)";
+    public override string ToString() => $"{Code} - {NameAr} ({AccountCount} accounts)";
 }

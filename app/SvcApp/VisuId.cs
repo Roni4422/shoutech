@@ -11,6 +11,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shell;
+using Microsoft.Win32;
 using ShouTech.App.Configuration;
 using ShouTech.App.Views;
 
@@ -33,7 +34,7 @@ namespace ShouTech.App.Services
     /// - visual identity loading
     /// - window styling
     /// - rendering behavior
-    /// - WindowChrome behavior
+    /// - native Windows caption behavior (Stage 11)
     /// - accent management
     /// - common window commands
     ///
@@ -254,6 +255,327 @@ namespace ShouTech.App.Services
         // ============================================================
 
         public event EventHandler<string>? AccentChanged;
+        public event EventHandler<string>? ThemeChanged;
+
+        public const string ThemeLight = "Light";
+        public const string ThemeDark = "Dark";
+        public const string ThemeSystem = "System";
+        public const string ThemeHighContrast = "HighContrast";
+
+        public static IReadOnlyList<string> AvailableThemes =>
+            new[] { ThemeLight, ThemeDark, ThemeSystem, ThemeHighContrast };
+
+        private string _themePreference = ThemeLight;
+        private string _resolvedTheme = ThemeLight;
+        private bool _systemThemeListenerRegistered;
+
+        public string ThemePreference => _themePreference;
+        public string ResolvedTheme => _resolvedTheme;
+
+        public static string NormalizeTheme(string? value)
+        {
+            var theme = value?.Trim() ?? string.Empty;
+            if (string.Equals(theme, ThemeDark, StringComparison.OrdinalIgnoreCase)) return ThemeDark;
+            if (string.Equals(theme, ThemeSystem, StringComparison.OrdinalIgnoreCase)) return ThemeSystem;
+            if (string.Equals(theme, ThemeHighContrast, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(theme, "High Contrast", StringComparison.OrdinalIgnoreCase))
+                return ThemeHighContrast;
+            return ThemeLight;
+        }
+
+        /// <summary>Windows accessibility wins: an active system high-contrast
+        /// theme always resolves to high contrast, whatever the stored
+        /// preference says. System follows the Windows app theme.</summary>
+        public static string ResolveTheme(string? preference, bool systemHighContrast, bool systemDark)
+        {
+            if (systemHighContrast) return ThemeHighContrast;
+            return NormalizeTheme(preference) switch
+            {
+                ThemeDark => ThemeDark,
+                ThemeHighContrast => ThemeHighContrast,
+                ThemeSystem => systemDark ? ThemeDark : ThemeLight,
+                _ => ThemeLight
+            };
+        }
+
+        public void SetTheme(string? preference)
+        {
+            _themePreference = NormalizeTheme(preference);
+            ApplyThemeInternal();
+            try
+            {
+                var pref = UsrPref.Load();
+                pref.Theme = _themePreference;
+                pref.Save();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.SetTheme");
+            }
+            ThemeChanged?.Invoke(this, _resolvedTheme);
+        }
+
+        public void ApplySavedTheme()
+        {
+            try
+            {
+                _themePreference = NormalizeTheme(UsrPref.Load().Theme);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.ApplySavedTheme");
+                _themePreference = ThemeLight;
+            }
+            ApplyThemeInternal();
+        }
+
+        private void RegisterSystemThemeListener()
+        {
+            if (_systemThemeListenerRegistered) return;
+            _systemThemeListenerRegistered = true;
+            SystemParameters.StaticPropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SystemParameters.HighContrast))
+                    ApplyThemeInternal();
+            };
+            SystemEvents.UserPreferenceChanged += (_, e) =>
+            {
+                if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle)
+                    ApplyThemeInternal();
+            };
+        }
+
+        private static bool SystemUsesDarkApps()
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(
+                    @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+                return key?.GetValue("AppsUseLightTheme") is int value && value == 0;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.SystemUsesDarkApps");
+                return false;
+            }
+        }
+
+        private void ApplyThemeInternal()
+        {
+            var app = System.Windows.Application.Current;
+            if (app == null) return;
+            EnsureVisualIdentityLoaded();
+            _resolvedTheme = ResolveTheme(
+                _themePreference, SystemParameters.HighContrast, SystemUsesDarkApps());
+            app.Resources["ThemeName"] = _resolvedTheme;
+            app.Resources["ThemePreference"] = _themePreference;
+
+            foreach (var key in ThemeOverrideKeys(app))
+                app.Resources.Remove(key);
+
+            ApplyAccentInternal(_accentKey);
+            if (_resolvedTheme == ThemeDark)
+                ApplyDarkTheme(app);
+            else if (_resolvedTheme == ThemeHighContrast)
+                ApplyHighContrastTheme(app);
+
+            Win11Chrome.SetDarkMode(_resolvedTheme == ThemeDark);
+        }
+
+        private static IEnumerable<string> ThemeOverrideKeys(System.Windows.Application app)
+        {
+            foreach (var key in DarkBrushes.Keys) yield return key;
+            foreach (var key in HighContrastBrushes().Keys) yield return key;
+            foreach (var dictionary in app.Resources.MergedDictionaries)
+            {
+                foreach (var key in dictionary.Keys.OfType<string>())
+                {
+                    if (key.StartsWith("ScheduleTint", StringComparison.Ordinal) ||
+                        key.StartsWith("TableHeader", StringComparison.Ordinal) && key.EndsWith("Brush", StringComparison.Ordinal))
+                        yield return key;
+                }
+            }
+        }
+
+        private static readonly IReadOnlyDictionary<string, string> DarkBrushes =
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["NeutralWhiteColor"] = "#1B2833", ["Neutral50Color"] = "#16232E",
+                ["Neutral100Color"] = "#111A22", ["Neutral150Color"] = "#223241",
+                ["Neutral200Color"] = "#2A3D4F", ["Neutral250Color"] = "#344A5E",
+                ["Neutral300Color"] = "#3A5066", ["Neutral400Color"] = "#58738C",
+                ["Neutral500Color"] = "#71879A", ["Neutral600Color"] = "#C3D2DE",
+                ["Neutral900Color"] = "#F2F7FA", ["TextTertiaryColor"] = "#9FB3C4",
+                ["SurfaceCanvasBrush"] = "#111A22", ["SurfaceCardBrush"] = "#1B2833",
+                ["SurfaceRaisedBrush"] = "#223241", ["SurfaceSunkenBrush"] = "#0D151D",
+                ["SurfaceFlyoutBrush"] = "#1E2C39", ["SurfaceHoverBrush"] = "#2A3D4F",
+                ["SurfacePressedBrush"] = "#344A5E", ["TextTertiaryBrush"] = "#9FB3C4",
+                ["TextInverseBrush"] = "#111A22", ["BorderSubtleBrush"] = "#344A5E",
+                ["BorderDefaultBrush"] = "#3A5066", ["FieldBorderBrush"] = "#3A5066",
+                ["FieldBorderHoverBrush"] = "#58738C", ["FieldBackgroundHoverBrush"] = "#1E2C39",
+                ["SuccessBackgroundBrush"] = "#17352A", ["WarningBackgroundBrush"] = "#3A2E12",
+                ["ErrorBackgroundBrush"] = "#3D1E1E", ["InfoBackgroundBrush"] = "#17344A",
+                ["FieldBackground"] = "#16232E", ["SideBackground"] = "#16232E",
+                ["PanelBackground"] = "#1B2833", ["SecondaryBrush"] = "#223241",
+                ["ModuleCardBackgroundBrush"] = "#1B2833", ["ModuleCardBorderBrush"] = "#3A5066",
+                ["ModuleHeaderBackgroundBrush"] = "#223241", ["HeaderBandBrush"] = "#16232E",
+                ["HeaderBandBorderBrush"] = "#344A5E", ["ActionBarBrush"] = "#16232E",
+                ["ActionBarBorderBrush"] = "#344A5E", ["ScheduleFrameBrush"] = "#3A5066",
+                ["ChromeBackgroundBrush"] = "#111A22", ["ChromeForegroundBrush"] = "#F2F7FA",
+                ["ChromeBorderBrush"] = "#3A5066", ["ChromeButtonHoverBrush"] = "#2A3D4F",
+                ["ChromeButtonPressedBrush"] = "#344A5E", ["BackgroundBrush"] = "#111A22",
+                ["SurfaceBrush"] = "#1B2833", ["SurfaceSecondaryBrush"] = "#223241",
+                ["SurfaceDarkBrush"] = "#0D151D", ["FieldBackgroundBrush"] = "#16232E",
+                ["FieldReadOnlyBrush"] = "#223241", ["TextPrimary"] = "#F2F7FA",
+                ["TextSecondary"] = "#C3D2DE", ["TextDisabled"] = "#71879A",
+                ["BorderBrush"] = "#3A5066", ["BorderStrongBrush"] = "#58738C",
+                ["DividerBrush"] = "#344A5E", ["AccentLight"] = "#24384A",
+                ["AccentHover"] = "#2E465C", ["AccentLightBrush"] = "#24384A",
+                ["PrimaryLightBrush"] = "#24384A", ["SuccessBrush"] = "#5BC58A",
+                ["WarningBrush"] = "#F2C14E", ["ErrorBrush"] = "#FF8A80",
+                ["InfoBrush"] = "#6DB3E8", ["SuccessDarkBrush"] = "#5BC58A",
+                ["ErrorDarkBrush"] = "#FF8A80", ["ValidationMessageBrush"] = "#FF8A80",
+                ["ValidationSurfaceBrush"] = "#3D1E1E", ["PosInkBrush"] = "#F2F7FA",
+                ["PosMutedBrush"] = "#9FB3C4", ["PosCanvasBrush"] = "#111A22",
+                ["PosBorderBrush"] = "#3A5066", ["PosRemoveBackgroundBrush"] = "#223241",
+                ["PosClearBackgroundBrush"] = "#3D1E1E", ["PosClearForegroundBrush"] = "#FF8A80",
+                ["PosButtonBackgroundBrush"] = "#223241", ["TableAlternateRowBrush"] = "#1D2D3B",
+                ["TableSurfaceBrush"] = "#16232E", ["TableHeaderBrush"] = "#2E4A63",
+                ["TableHeaderBorderBrush"] = "#3A5066", ["TableHoverBrush"] = "#2A3D4F",
+                ["ShellBackgroundBrush"] = "#111A22", ["ShellUnifiedLightBrush"] = "#111A22",
+                ["ShellContentBackgroundBrush"] = "#111A22", ["SurfaceLightBrush"] = "#223241",
+                ["TextBrush"] = "#F2F7FA", ["TextSecondaryBrush"] = "#C3D2DE",
+                ["TextDisabledBrush"] = "#71879A", ["BorderLightBrush"] = "#344A5E",
+                ["BorderDarkBrush"] = "#58738C", ["ShellContentBorderBrush"] = "#3A5066",
+                ["FieldBorder"] = "#3A5066", ["ShellMenuForegroundBrush"] = "#F2F7FA",
+                ["ShellRibbonBackgroundBrush"] = "#111A22", ["ShellRibbonBorderBrush"] = "#3A5066",
+                ["ShellRibbonForegroundBrush"] = "#F2F7FA", ["ShellRibbonHoverBrush"] = "#2A3D4F",
+                ["ChromeHoverBrush"] = "#2A3D4F", ["ChromePressedBrush"] = "#344A5E",
+                ["ShellStatusBarBackgroundBrush"] = "#16232E",
+                ["ShellStatusBarForegroundBrush"] = "#F2F7FA",
+                ["EmptyStateBackgroundBrush"] = "#16232E", ["EmptyStateBorderBrush"] = "#344A5E",
+                ["SectionBorderBrush"] = "#344A5E", ["DialogSurfaceBrush"] = "#1B2833",
+                ["ScrollThumbBrush"] = "#58738C", ["ScrollThumbHoverBrush"] = "#71879A",
+                ["ScrollThumbPressedBrush"] = "#9FB3C4"
+            };
+
+        private static void ApplyDarkTheme(System.Windows.Application app)
+        {
+            foreach (var (key, hex) in DarkBrushes)
+            {
+                app.Resources[key] = key.EndsWith("Color", StringComparison.Ordinal)
+                    ? (Color)ColorConverter.ConvertFromString(hex)!
+                    : MakeBrush(hex);
+            }
+            foreach (var dictionary in app.Resources.MergedDictionaries)
+            {
+                foreach (var key in dictionary.Keys.OfType<string>().ToArray())
+                {
+                    if (!key.StartsWith("ScheduleTint", StringComparison.Ordinal) &&
+                        !(key.StartsWith("TableHeader", StringComparison.Ordinal) &&
+                          key.EndsWith("Brush", StringComparison.Ordinal) && key != "TableHeaderBrush"))
+                        continue;
+                    if (dictionary[key] is SolidColorBrush original)
+                        app.Resources[key] = MakeBrush(BlendHex(original.Color, "#16232E", 0.78));
+                }
+            }
+        }
+
+        private static string BlendHex(Color color, string targetHex, double targetWeight)
+        {
+            var target = (Color)ColorConverter.ConvertFromString(targetHex)!;
+            byte Mix(byte a, byte b) => (byte)Math.Round(a * (1 - targetWeight) + b * targetWeight);
+            return $"#{Mix(color.R, target.R):X2}{Mix(color.G, target.G):X2}{Mix(color.B, target.B):X2}";
+        }
+
+        private static Dictionary<string, Brush> HighContrastBrushes()
+        {
+            var window = SystemColors.WindowBrush;
+            var text = SystemColors.WindowTextBrush;
+            var control = SystemColors.ControlBrush;
+            var controlText = SystemColors.ControlTextBrush;
+            var highlight = SystemColors.HighlightBrush;
+            var highlightText = SystemColors.HighlightTextBrush;
+            var gray = SystemColors.GrayTextBrush;
+            var border = SystemColors.ActiveBorderBrush;
+            return new Dictionary<string, Brush>(StringComparer.Ordinal)
+            {
+                ["SurfaceCanvasBrush"] = window, ["SurfaceCardBrush"] = window,
+                ["SurfaceRaisedBrush"] = control, ["SurfaceSunkenBrush"] = window,
+                ["SurfaceFlyoutBrush"] = window, ["SurfaceHoverBrush"] = control,
+                ["SurfacePressedBrush"] = highlight, ["SurfaceSelectedBrush"] = highlight,
+                ["AccentSubtleBrush"] = highlight, ["TextTertiaryBrush"] = text,
+                ["TextOnAccentBrush"] = highlightText, ["TextInverseBrush"] = window,
+                ["BorderSubtleBrush"] = border, ["BorderDefaultBrush"] = border,
+                ["FocusRingBrush"] = highlight, ["FieldBorderBrush"] = border,
+                ["FieldBorderHoverBrush"] = text, ["FieldBorderFocusBrush"] = highlight,
+                ["FieldBackgroundHoverBrush"] = window, ["SuccessBackgroundBrush"] = window,
+                ["WarningBackgroundBrush"] = window, ["ErrorBackgroundBrush"] = window,
+                ["InfoBackgroundBrush"] = window, ["FieldBackground"] = window,
+                ["SideBackground"] = control, ["PanelBackground"] = window,
+                ["SecondaryBrush"] = control, ["ModuleCardBackgroundBrush"] = window,
+                ["ModuleCardBorderBrush"] = border, ["ModuleHeaderBackgroundBrush"] = control,
+                ["HeaderBandBrush"] = control, ["HeaderBandBorderBrush"] = border,
+                ["ActionBarBrush"] = control, ["ActionBarBorderBrush"] = border,
+                ["ScheduleFrameBrush"] = border, ["ChromeBackgroundBrush"] = control,
+                ["ChromeForegroundBrush"] = controlText, ["ChromeBorderBrush"] = border,
+                ["ChromeButtonHoverBrush"] = highlight, ["ChromeButtonPressedBrush"] = highlight,
+                ["BackgroundBrush"] = window, ["SurfaceBrush"] = window,
+                ["SurfaceSecondaryBrush"] = control, ["SurfaceDarkBrush"] = text,
+                ["TextOnDarkBrush"] = window, ["FieldBackgroundBrush"] = window,
+                ["FieldReadOnlyBrush"] = control, ["TextPrimary"] = text,
+                ["TextSecondary"] = text, ["TextDisabled"] = gray,
+                ["BorderBrush"] = border, ["BorderStrongBrush"] = text,
+                ["DividerBrush"] = border, ["AccentPrimary"] = highlight,
+                ["AccentDark"] = highlight, ["AccentLight"] = window,
+                ["AccentHover"] = highlight, ["AccentOnPrimaryBrush"] = highlightText,
+                ["SuccessBrush"] = text, ["WarningBrush"] = text, ["ErrorBrush"] = text,
+                ["InfoBrush"] = text, ["SuccessDarkBrush"] = text, ["ErrorDarkBrush"] = text,
+                ["ValidationMessageBrush"] = text, ["ValidationSurfaceBrush"] = window,
+                ["PosInkBrush"] = text, ["PosMutedBrush"] = text, ["PosCanvasBrush"] = window,
+                ["PosBorderBrush"] = border, ["PosRemoveBackgroundBrush"] = control,
+                ["PosClearBackgroundBrush"] = window, ["PosClearForegroundBrush"] = text,
+                ["PosButtonBackgroundBrush"] = control, ["TableAlternateRowBrush"] = control,
+                ["TableSurfaceBrush"] = window, ["TableHeaderBrush"] = control,
+                ["TableHeaderBorderBrush"] = border, ["TableHoverBrush"] = control,
+                ["TableSelectedBrush"] = highlight, ["TableSelectedBorderBrush"] = highlight,
+                ["PrimaryBrush"] = highlight, ["PrimaryDarkBrush"] = highlight,
+                ["PrimaryLightBrush"] = window, ["AccentBrush"] = highlight,
+                ["AccentDarkBrush"] = highlight, ["AccentLightBrush"] = window,
+                ["ShellBackgroundBrush"] = window, ["ShellUnifiedLightBrush"] = window,
+                ["ShellContentBackgroundBrush"] = window, ["SurfaceLightBrush"] = control,
+                ["TextBrush"] = text, ["TextSecondaryBrush"] = text,
+                ["TextDisabledBrush"] = gray, ["BorderLightBrush"] = border,
+                ["BorderDarkBrush"] = text, ["ShellContentBorderBrush"] = border,
+                ["FieldBorder"] = border, ["ShellMenuForegroundBrush"] = controlText,
+                ["ShellRibbonBackgroundBrush"] = control, ["ShellRibbonBorderBrush"] = border,
+                ["ShellRibbonForegroundBrush"] = controlText, ["ShellRibbonHoverBrush"] = highlight,
+                ["ChromeHoverBrush"] = highlight, ["ChromePressedBrush"] = highlight,
+                ["ShellStatusBarBackgroundBrush"] = control,
+                ["ShellStatusBarForegroundBrush"] = controlText,
+                ["EmptyStateBackgroundBrush"] = window, ["EmptyStateBorderBrush"] = border,
+                ["SectionBorderBrush"] = border, ["DialogSurfaceBrush"] = window,
+                ["ScrollThumbBrush"] = control, ["ScrollThumbHoverBrush"] = highlight,
+                ["ScrollThumbPressedBrush"] = highlight
+            };
+        }
+
+        private static void ApplyHighContrastTheme(System.Windows.Application app)
+        {
+            foreach (var (key, brush) in HighContrastBrushes())
+                app.Resources[key] = brush;
+            foreach (var dictionary in app.Resources.MergedDictionaries)
+            {
+                foreach (var key in dictionary.Keys.OfType<string>().ToArray())
+                {
+                    if (key.StartsWith("ScheduleTint", StringComparison.Ordinal))
+                        app.Resources[key] = SystemColors.WindowBrush;
+                    else if (key.StartsWith("TableHeader", StringComparison.Ordinal) &&
+                             key.EndsWith("Brush", StringComparison.Ordinal))
+                        app.Resources[key] = SystemColors.ControlBrush;
+                }
+            }
+        }
 
         // ============================================================
         // PUBLIC ACCENT INFORMATION
@@ -286,6 +608,8 @@ namespace ShouTech.App.Services
         {
             LoadVisuId();
             ApplySavedAccent();
+            ApplySavedTheme();
+            RegisterSystemThemeListener();
             RegisterGlobalWindowCoverage();
         }
 
@@ -418,7 +742,7 @@ namespace ShouTech.App.Services
 
 			ApplyWindowStyle(window);
 			ApplyWindowRendering(window);
-			ApplyWindowChrome(window);
+			ApplyNativeCaption(window);
 			AttachWindowBehavior(window);
 
 			// Re-apply direction AFTER the style/template is applied so the
@@ -675,6 +999,10 @@ namespace ShouTech.App.Services
 
         private static void ApplyCompactFields(Window window)
         {
+            // Scale pass first; the compact-field contract below is
+            // applied after it so startup fields/buttons keep their
+            // exact compact sizes instead of being overwritten.
+            UiScaleSvc.ApplyWindow(window);
             var startupFields = IsStartupDialogWindow(window);
             var pending = new Stack<(DependencyObject Node, bool InsideDataGrid)>();
             pending.Push((window, false));
@@ -682,6 +1010,14 @@ namespace ShouTech.App.Services
             {
                 var (current, insideDataGrid) = pending.Pop();
                 var childInsideDataGrid = insideDataGrid || current is DataGrid;
+                if (startupFields && !insideDataGrid &&
+                    current is Button startupButton &&
+                    startupButton.TemplatedParent == null)
+                {
+                    startupButton.Height = 28;
+                    startupButton.MinHeight = 28;
+                    startupButton.FontSize = ResolveMetric("StartupDialogFontSize", 11);
+                }
                 if (!insideDataGrid &&
                     current is FrameworkElement element &&
                     element.TemplatedParent == null &&
@@ -712,7 +1048,6 @@ namespace ShouTech.App.Services
                     pending.Push((VisualTreeHelper.GetChild(current, i), childInsideDataGrid));
             }
 
-            UiScaleSvc.ApplyWindow(window);
         }
 
         // ============================================================
@@ -912,9 +1247,6 @@ namespace ShouTech.App.Services
             if (string.Equals(window.GetType().Name, "CalcW", StringComparison.Ordinal))
                 return false;
 
-            if (element.Name is "WindowChromeTitleText" or "PART_WindowTitle")
-                return false;
-
             if (LangDirSv.GetPreserveLtr(element))
                 return false;
 
@@ -970,71 +1302,66 @@ namespace ShouTech.App.Services
         }
 
         // ============================================================
-        // CENTRAL WINDOW CHROME
+        // CENTRAL NATIVE CAPTION (Stage 11 owner rule)
+        //
+        // Custom-drawn title bars are cancelled. Every window uses
+        // the native Windows caption: Windows libraries draw the
+        // title and the minimize/maximize/close buttons, the
+        // buttons sit opposite the language direction
+        // (WS_EX_LAYOUTRTL via LangDirSv) and the title sits on
+        // the opposite side from the buttons.
+        // Normal windows: minimize/maximize/close. Startup windows
+        // (splash/company/login/language/setup/about): close only.
+        // Company management is a normal working window, not the
+        // startup picker, so it keeps all three buttons.
         // ============================================================
 
-        private static void ApplyWindowChrome(Window window)
+        private static bool IsStartupCloseOnlyWindow(Window window)
         {
-            /*
-             * MWin owns its own shell/chrome.
-             *
-             * Do not attach another WindowChrome to RibbonWindow.
-             *
-             * This prevents the central WindowChrome from fighting
-             * with MWin's existing title bar and shell layout.
-             */
+            if (window is IWindowMode mode &&
+                string.Equals(mode.ModeKey, "Management", StringComparison.Ordinal))
+                return false;
+            return window.GetType().Name is
+                "SplWin" or "ComWin" or "LogWin" or "Lang" or "StpWiz" or "AbtWin";
+        }
 
-            if (window is RibbonWindow)
+        public static void ApplyNativeCaption(Window window)
+        {
+            ArgumentNullException.ThrowIfNull(window);
+
+            // No WPF WindowChrome: it replaces the native caption.
+            WindowChrome.SetWindowChrome(window, null);
+
+            if (window.AllowsTransparency)
+                window.AllowsTransparency = false;
+            window.WindowStyle = WindowStyle.SingleBorderWindow;
+            window.ResizeMode = IsStartupCloseOnlyWindow(window)
+                ? ResizeMode.NoResize
+                : ResizeMode.CanResize;
+
+            CapWindowToWorkArea(window);
+            LangDirSv.ApplyNativeCaptionDirection(window,
+                window.FlowDirection == FlowDirection.RightToLeft);
+        }
+
+        /// <summary>
+        /// No window may open larger than the usable screen: on a
+        /// small display or high scaling the native caption and the
+        /// bottom buttons stay reachable instead of clipping.
+        /// </summary>
+        private static void CapWindowToWorkArea(Window window)
+        {
+            var work = SystemParameters.WorkArea;
+            if (work.Width <= 0 || work.Height <= 0)
                 return;
-
-            /*
-             * Normal windows receive WindowChrome from
-             * VisuWindowStyle in VisuId.xaml.
-             */
-
-            var existingChrome =
-                WindowChrome.GetWindowChrome(window);
-
-            if (existingChrome != null)
-            {
-                existingChrome.UseAeroCaptionButtons = false;
-                return;
-            }
-
-            /*
-             * Fallback for a normal window which does not yet
-             * have WindowChrome from its central style.
-             */
-
-            var chrome = new WindowChrome
-            {
-                CaptionHeight =
-                    FindResource(
-                        window,
-                        "ChromeHeight",
-                        36d),
-
-                ResizeBorderThickness =
-                    FindResource(
-                        window,
-                        "ChromeResizeBorderThickness",
-                        new Thickness(6)),
-
-                CornerRadius =
-                    FindResource(
-                        window,
-                        "ChromeCornerRadius",
-                        new CornerRadius(8)),
-
-                GlassFrameThickness =
-                    new Thickness(0),
-
-                UseAeroCaptionButtons = false
-            };
-
-            WindowChrome.SetWindowChrome(
-                window,
-                chrome);
+            if (double.IsFinite(window.Width) && window.Width > work.Width)
+                window.Width = work.Width;
+            if (double.IsFinite(window.Height) && window.Height > work.Height)
+                window.Height = work.Height;
+            if (window.MinWidth > work.Width)
+                window.MinWidth = work.Width;
+            if (window.MinHeight > work.Height)
+                window.MinHeight = work.Height;
         }
 
         // ============================================================
@@ -1058,33 +1385,91 @@ namespace ShouTech.App.Services
             window.Closed += Window_Closed;
             window.StateChanged += Window_StateChanged;
             window.PreviewKeyDown += Window_PreviewKeyDown;
+            if (window is not BaseWin)
+                window.ContextMenuOpening += Window_ContextMenuOpening;
 
-            AttachChromeCommands(window);
+            // Derived constructors set size/ResizeMode after the base
+            // constructor ran ApplyWindow; re-assert the native
+            // caption contract once the handle exists, before show.
+            window.SourceInitialized += (_, _) =>
+            {
+                try
+                {
+                    ApplyNativeCaption(window);
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                        "VisuId.ApplyNativeCaption.SourceInitialized");
+                }
+            };
         }
 
-        /// <summary>
-        /// The custom title bar in VisuWindowStyle uses the WPF SystemCommands
-        /// (close / minimize / maximize / restore). Those commands do nothing
-        /// unless the window handles them, so bind them here once for every
-        /// window that goes through VisuId.ApplyWindow.
-        /// </summary>
-        private static void AttachChromeCommands(Window window)
+        // Phenix right-mouse pattern for non-BaseWin windows (main,
+        // startup, setup, vendor): Information on top, field editing,
+        // Help. Existing menus preserved.
+        private static void Window_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
-            window.CommandBindings.Add(new CommandBinding(
-                SystemCommands.CloseWindowCommand,
-                (_, _) => SystemCommands.CloseWindow(window)));
-
-            window.CommandBindings.Add(new CommandBinding(
-                SystemCommands.MinimizeWindowCommand,
-                (_, _) => SystemCommands.MinimizeWindow(window)));
-
-            window.CommandBindings.Add(new CommandBinding(
-                SystemCommands.MaximizeWindowCommand,
-                (_, _) => SystemCommands.MaximizeWindow(window)));
-
-            window.CommandBindings.Add(new CommandBinding(
-                SystemCommands.RestoreWindowCommand,
-                (_, _) => SystemCommands.RestoreWindow(window)));
+            if (sender is not Window window || window is BaseWin) return;
+            try
+            {
+                FrameworkElement? element = null;
+                TextBox? textBox = null;
+                for (var node = e.OriginalSource as DependencyObject;
+                     node != null && node != window;
+                     node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+                {
+                    if (node is FrameworkElement fe)
+                    {
+                        element ??= fe;
+                        if (fe.ContextMenu != null || fe is DataGrid or TreeView) return;
+                    }
+                    textBox ??= node as TextBox;
+                }
+                element ??= window;
+                string T(string key, string fallback) => AppHost.Localization.GetString(key, fallback);
+                var menu = new ContextMenu { FlowDirection = window.FlowDirection };
+                void Add(string key, string fallback, Action action, bool enabled = true)
+                {
+                    var item = new MenuItem { Header = T(key, fallback), IsEnabled = enabled };
+                    item.Click += (_, _) =>
+                    {
+                        try { action(); }
+                        catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.ContextMenu"); }
+                    };
+                    menu.Items.Add(item);
+                }
+                if (InfoContextHub.LastRef != null)
+                {
+                    Add("Context.Information", "Information", () => InfoWin.ShowLast(window));
+                    menu.Items.Add(new Separator());
+                }
+                if (textBox != null)
+                {
+                    var editable = !textBox.IsReadOnly && textBox.IsEnabled;
+                    Add("Context.Cut", "Cut", () => textBox.Cut(), editable && textBox.SelectionLength > 0);
+                    Add("Context.Copy", "Copy", () => textBox.Copy(), textBox.SelectionLength > 0);
+                    Add("Context.Paste", "Paste", () => textBox.Paste(), editable && Clipboard.ContainsText());
+                    Add("Common.SelectAll", "Select All", () => { textBox.Focus(); textBox.SelectAll(); }, textBox.Text.Length > 0);
+                    Add("Context.Clear", "Clear", () => { textBox.Clear(); textBox.Focus(); }, editable && textBox.Text.Length > 0);
+                    menu.Items.Add(new Separator());
+                }
+                if (AppHost.Permissions.Has(PermCat.Help.View))
+                    Add("Menu.Help", "Help", () => new HelpWin { Owner = window }.ShowDialog());
+                if (menu.Items.Count == 0) return;
+                element.ContextMenu = menu;
+                menu.PlacementTarget = element;
+                menu.IsOpen = true;
+                e.Handled = true;
+                menu.Closed += (_, _) =>
+                {
+                    if (ReferenceEquals(element.ContextMenu, menu)) element.ContextMenu = null;
+                };
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "VisuId.ContextMenuOpening");
+            }
         }
 
         private static void Window_Closed(
@@ -1187,108 +1572,6 @@ namespace ShouTech.App.Services
         }
 
         // ============================================================
-        // OPTIONAL CENTRAL TITLE-BAR DRAG SUPPORT
-        // ============================================================
-
-        /// <summary>
-        /// Enables optional centralized drag behavior on a UI element.
-        ///
-        /// Normal windows do not need this because WindowChrome
-        /// handles the title-bar caption area automatically.
-        ///
-        /// This property remains available for special shell
-        /// elements that explicitly require centralized dragging.
-        /// </summary>
-        public static readonly DependencyProperty
-            EnableChromeDragProperty =
-                DependencyProperty.RegisterAttached(
-                    "EnableChromeDrag",
-                    typeof(bool),
-                    typeof(VisuId),
-                    new PropertyMetadata(
-                        false,
-                        OnEnableChromeDragChanged));
-
-        public static void SetEnableChromeDrag(
-            DependencyObject element,
-            bool value)
-        {
-            if (element == null)
-                return;
-
-            element.SetValue(
-                EnableChromeDragProperty,
-                value);
-        }
-
-        public static bool GetEnableChromeDrag(
-            DependencyObject element)
-        {
-            if (element == null)
-                return false;
-
-            return (bool)element.GetValue(
-                EnableChromeDragProperty);
-        }
-
-        private static void OnEnableChromeDragChanged(
-            DependencyObject d,
-            DependencyPropertyChangedEventArgs e)
-        {
-            if (d is not UIElement element)
-                return;
-
-            if ((bool)e.NewValue)
-            {
-                element.MouseLeftButtonDown +=
-                    Chrome_MouseLeftButtonDown;
-            }
-            else
-            {
-                element.MouseLeftButtonDown -=
-                    Chrome_MouseLeftButtonDown;
-            }
-        }
-
-        private static void Chrome_MouseLeftButtonDown(
-            object sender,
-            MouseButtonEventArgs e)
-        {
-            if (sender is not DependencyObject element)
-                return;
-
-            var window =
-                Window.GetWindow(element);
-
-            if (window == null)
-                return;
-
-            if (e.ChangedButton != MouseButton.Left)
-                return;
-
-            if (e.ClickCount == 2)
-            {
-                ToggleMaximize(window);
-                e.Handled = true;
-                return;
-            }
-
-            try
-            {
-                window.DragMove();
-                e.Handled = true;
-            }
-            catch (Exception exL727)
-            {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL727, "VisuId.Chrome_MouseLeftButtonDown");
-                /*
-                 * DragMove may fail for an invalid mouse state.
-                 * Nothing needs to be done.
-                 */
-            }
-        }
-
-        // ============================================================
         // ACCENT MANAGEMENT
         // ============================================================
 
@@ -1306,7 +1589,7 @@ namespace ShouTech.App.Services
 
             _accentKey = key;
 
-            ApplyAccentInternal(key);
+            ApplyThemeInternal();
 
             try
             {

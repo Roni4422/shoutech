@@ -417,12 +417,12 @@ public class RbacPermissionTests
 
         using (var c = Open(dbPath))
         {
-            Exec(c, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+            Exec(c, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                     "VALUES ('C1','C1','Test Co','Test Co','SAR','en',1,0,'2026-01-01T00:00:00')");
             foreach (var code in CatalogCodes)
                 Exec(c, $"INSERT OR IGNORE INTO permissions (permission_code, permission_name) VALUES ('{code}', '{code}')");
             Exec(c, "INSERT INTO roles (company_id, role_code, role_name) VALUES ('C1','ROLE_LIMITED','Limited'),('C1','ROLE_ADMINISTRATOR','Administrator'),('C1','ROLE_EMPTY','Empty')");
-            Exec(c, "INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en, is_active, is_deleted) VALUES " +
+            Exec(c, "INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en, is_active, is_deleted) VALUES " +
                     "('U-LIMITED','C1','limited','h','s','Limited User','Limited User','Limited User',1,0)," +
                     "('U-ADMIN','C1','boss','h','s','Boss','Boss','Boss',1,0)," +
                     "('U-OVERRIDE','C1','overridden','h','s','Override User','Override User','Override User',1,0)," +

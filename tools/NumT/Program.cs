@@ -66,10 +66,10 @@ settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Num Harness Co", "Num Harness Co");
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Num Co', 'Num Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Num Co', 'Num Co');");
 var structure = new AccountingStructureRepository("SQLite", cs);
 await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
 Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 0, 10, 10, 1000, 0);");
 Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, credit_limit, is_active, is_deleted, created_by, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'C', 'CUS-1', 'Num Customer', 0, 1, 0, '{Actor}', 7);");

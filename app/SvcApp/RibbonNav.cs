@@ -55,6 +55,7 @@ public static class RibbonNav
             case "CRM.Opportunities": Show(new CrmOppWin(), owner); return true;
             case "CRM.Activities": Show(new CrmActivitiesWin(), owner); return true;
             case "CRM.Campaigns": Show(new CrmCampaignWin(), owner); return true;
+            case "CRM.ServiceRequests": Show(new CrmSvcWin(), owner); return true;
 
             // ------------------------------------------------ After-sales (W10 Level 3, migration 105; CommWin pattern)
             case "Invoices.Warranty": Show(new WarrantyWin(), owner); return true;
@@ -68,6 +69,7 @@ public static class RibbonNav
             case "HR.Leave": Show(new HrLeaveWin(), owner); return true;
             case "HR.Structures": Show(new HrStructureWin(), owner); return true;
             case "HR.Payroll": Show(new HrPayrollWin(), owner); return true;
+            case "HR.Loans": Show(new HrLoanWin(), owner); return true;
             case "HR.PayrollSummary": Show(new HrPayrollSummaryWin(), owner); return true;
             case "HR.PayslipReport": Show(new HrPayslipWin(), owner); return true;
             case "HR.AttendanceSummary": Show(new HrAttendanceSummaryWin(), owner); return true;
@@ -131,7 +133,7 @@ public static class RibbonNav
             case "POS.AdjustQuantity":
                 WhsWin.OpenStockCount(owner, isAdjustment: true);
                 return true;
-            case "POS.DeleteMaterial": Show(new MatDirWin(), owner); return true;
+            case "POS.DeleteMaterial": Show(MatDirWin.CreateDirectory(), owner); return true;
 
             // ------------------------------------------------ Orders
             case "Orders.PurchaseRequisitions": Show(new PurchaseRequisitionWin(), owner); return true;
@@ -185,12 +187,14 @@ public static class RibbonNav
 
             // ------------------------------------------------ Banks
             case "Banks.BankReconciliation": Show(new BankRecWin(), owner); return true;
+            case "Banks.BankJournal": Show(new BankJournalWin(), owner); return true;
             case "Banks.BankBalances": Show(new BankBalancesWin(), owner); return true;
             case "Banks.BankEstimate": Show(new BankEstimateWin(), owner); return true;
 
             // ------------------------------------------------ Reports center
             case "Reports.CustomReports":
             case "Reports.CustomizeReports": Show(new CustomReportsWin(), owner); return true;
+            case "Reports.ScheduledReports": Show(new RptSchWin(), owner); return true;
 
             // ------------------------------------------------ Tools
             case "Tools.Home": Show(new ToolsWin(), owner); return true;
@@ -210,9 +214,8 @@ public static class RibbonNav
             case "Tools.ChangePassword": Show(new ChangePasswordWin(), owner); return true;
             case "Tools.ActivityLog": Show(new ActivityLogWin(), owner); return true;
             case "Tools.Addons": Show(new AddonsWin(), owner); return true;
-            // Tools.AI removed with its ribbon button (2026-12-01): it
-            // opened FinancialAnalysisWin under an AI label while the
-            // AI Report Copilot remains design-only.
+            case "Tools.AI": Show(new AiWin(), owner); return true;
+            case "Tools.RoleCenter": Show(new RoleWin(), owner); return true;
 
             // ------------------------------------------------ Other tools
             case "OtherTools.Rotation": Show(new RolloverWin(), owner); return true;
@@ -328,9 +331,10 @@ public static class RibbonNav
 
     private static void ShowAbout(Window? owner)
     {
-        var version = typeof(RibbonNav).Assembly.GetName().Version?.ToString() ?? "";
-        var text = AppHost.Localization.GetString("Messages.AboutText", $"ShouTech ERP\nVersion {version}");
-        MessageBox.Show(owner, text, "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Information);
+        // Stage 11: About is a real window treated like the startup
+        // windows — native caption, close button only.
+        var about = new ShouTech.App.Views.AbtWin { Owner = owner };
+        about.ShowDialog();
     }
 
     private static void ConfirmExit(Window? owner) => RequestExit(owner);
@@ -359,13 +363,8 @@ public static class RibbonNav
             return;
         }
 
-        var confirm = MessageBox.Show(
-            owner,
-            AppHost.Localization.GetString("Messages.ConfirmExit", "Exit ShouTech ERP?"),
-            "ShouTech ERP",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-        if (confirm == MessageBoxResult.Yes)
+        
+        if (DlgSvc.Confirm(owner, AppHost.Localization.GetString("Messages.ConfirmExit", "Exit ShouTech ERP?"), "ShouTech ERP"))
             System.Windows.Application.Current.Shutdown();
     }
 }

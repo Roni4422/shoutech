@@ -335,7 +335,7 @@ public sealed class AssetWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Assets.Delete))
                 throw new InvalidOperationException(T("Assets.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteAsync(CurrentCompanyCode, _selectedId.Value, CurrentUserId);
             _selectedId = null;

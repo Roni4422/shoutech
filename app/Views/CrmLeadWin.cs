@@ -305,11 +305,9 @@ public sealed class CrmLeadWin : BaseWin
             CrmConversionResult result;
             if (duplicate is { SourceKind: "Party" })
             {
-                var choice = MessageBox.Show(this,
+                result = DlgSvc.Confirm(this,
                     Tf("Crm.LinkExistingParty", duplicate.Describe()),
-                    T("Crm.LinkExistingTitle"),
-                    MessageBoxButton.YesNo, MessageBoxImage.Question);
-                result = choice == MessageBoxResult.Yes
+                    T("Crm.LinkExistingTitle"))
                     ? await _service.ConvertLeadToExistingPartyAsync(CurrentCompanyCode, id, duplicate.MatchId, CurrentUserId,
                         UsrPref.Load().CurrencyCode)
                     : await _service.ConvertLeadAsync(CurrentCompanyCode, id, CurrentUserId,

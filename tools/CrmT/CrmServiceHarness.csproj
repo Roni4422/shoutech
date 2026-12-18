@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- CrmServiceHarness: headless proof for CRM service requests
+       (stage 8, migration 153) against a migrated SQLite database.
+       On Linux the WindowsDesktop framework entry is stripped from
+       the generated runtimeconfig before execution. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>CrmServiceHarness</AssemblyName>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ShouTech.ERP.csproj" />
+  </ItemGroup>
+
+</Project>

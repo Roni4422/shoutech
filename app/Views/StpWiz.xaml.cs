@@ -244,7 +244,7 @@ namespace ShouTech.App.Views
             if (txtDefaultWarehouse != null &&
                 string.IsNullOrWhiteSpace(txtDefaultWarehouse.Text))
             {
-                txtDefaultWarehouse.Text = "Main Warehouse";
+                txtDefaultWarehouse.Text = W("Fields.DefaultWarehouseName", "Main Warehouse");
             }
 
             var currentYear = DateTime.Today.Year;
@@ -273,18 +273,33 @@ namespace ShouTech.App.Views
                     .FirstOrDefault(option => option.Currency.Code == selectedCode);
         }
 
-        private sealed record CurrencyOption(ArabCurr Currency, string Display);
+        public sealed record CurrencyOption(ArabCurr Currency, string Display)
+        {
+            public override string ToString() => Display;
+        }
 
         /// <summary>
         /// Defines the available chart of accounts templates.
         /// </summary>
-        private sealed class CoaTemplateItem
+        public sealed class CoaTemplateItem
         {
             public string Code { get; init; } = "";
             public string DisplayKey { get; init; } = "";
             public string Display { get; set; } = "";
             public string FileName { get; init; } = "";
             public string? Country { get; init; }
+            public override string ToString() => Display;
+
+            private static string TemplateDisplayKey(string code)
+                => code.Trim().ToUpperInvariant() switch
+                {
+                    "SIMPLE" => "Coa.Simple",
+                    "SA" => "Coa.Saudi",
+                    "JO" => "Coa.Jordan",
+                    "EU" => "Coa.Europe",
+                    "SY" => "Coa.Syria",
+                    _ => $"Coa.{code}"
+                };
 
             public static List<CoaTemplateItem> FromDisk()
             {
@@ -293,16 +308,16 @@ namespace ShouTech.App.Views
                 {
                     foreach (var info in CoaTemplatesSvc.GetAvailableTemplates())
                     {
+                        // Display the chart name only: never a
+                        // code, country, file name or path.
                         var display = string.IsNullOrWhiteSpace(info.NameEn)
                             ? info.Code
-                            : $"{info.Code} — {info.NameEn}";
-                        if (!string.IsNullOrWhiteSpace(info.Country))
-                            display = $"{display} ({info.Country})";
+                            : info.NameEn;
 
                         items.Add(new CoaTemplateItem
                         {
                             Code = string.IsNullOrWhiteSpace(info.Code) ? Path.GetFileNameWithoutExtension(info.FileName) : info.Code,
-                            DisplayKey = string.IsNullOrWhiteSpace(info.Code) ? info.FileName : $"Coa.{info.Code}",
+                            DisplayKey = string.IsNullOrWhiteSpace(info.Code) ? info.FileName : TemplateDisplayKey(info.Code),
                             Display = display,
                             FileName = info.FileName,
                             Country = info.Country
@@ -321,7 +336,7 @@ namespace ShouTech.App.Views
                     {
                         Code = "SIMPLE",
                         DisplayKey = "Coa.Simple",
-                        Display = "SIMPLE — Simple chart of accounts",
+                        Display = "Simple",
                         FileName = "simple.shc"
                     });
                 }
@@ -679,7 +694,7 @@ namespace ShouTech.App.Views
                 1 => "Company identity",
                 2 => "Currency, formats and fiscal year",
                 3 => "Administrator account",
-                4 => "Storage and backup",
+                4 => "Storage backup",
                 _ => "Setup wizard"
             };
             return W($"Steps.{key}", fallback);
@@ -729,15 +744,15 @@ namespace ShouTech.App.Views
                 btnFinish.Content = W("Buttons.Finish", "Finish");
             }
 
-            SetText("lblPage2Section", "Company master data" );
+            SetText("lblPage2Section", "Company data" );
 
-            SetText("lblCompanyName", "Company name (local) *" );
+            SetText("lblCompanyNameAr", "Company name *" );
 
-            SetText("lblCompanyNameEn", "Company name (English)" );
+            SetText("lblCompanyNameEn", "English name" );
 
             SetText("lblTaxNumber", "Tax number" );
 
-            SetText("lblLicense", "Commercial / industrial license" );
+            SetText("lblLicense", "Commercial license" );
 
             SetText("lblEmail", "Email" );
 
@@ -747,9 +762,9 @@ namespace ShouTech.App.Views
 
             SetText("lblAuto9", "Mobile" );
 
-            SetText("lblAuto10", "Address line 1 *" );
+            SetText("lblAuto10", "Address 1 *" );
 
-            SetText("lblAuto11", "Address line 2" );
+            SetText("lblAuto11", "Address 2" );
 
             SetText("lblCity", "City" );
 
@@ -765,7 +780,7 @@ namespace ShouTech.App.Views
 
             SetText("lblAuto18", "To date *" );
 
-            SetText("lblAuto19", "Currency, calendar & language" );
+            SetText("lblAuto19", "Currency & language" );
 
             SetText("lblAuto20", "Default currency *" );
 
@@ -775,9 +790,9 @@ namespace ShouTech.App.Views
 
             SetText("lblAuto23", "Number grouping" );
 
-            SetText("lblAuto24", "Primary UI language" );
+            SetText("lblAuto24", "User language" );
 
-            SetText("lblAuto25", "First system administrator" );
+            SetText("lblAuto25", "System administrator" );
 
             SetText("lblAuto26", "Create the first administrator account for this company." );
 
@@ -789,13 +804,13 @@ namespace ShouTech.App.Views
 
             SetText("lblAuto30", "Confirm password *" );
 
-            SetText("lblAuto31", "Storage & backup" );
+            SetText("lblAuto31", "Storage backup" );
 
-            SetText("lblAuto32", "Database path (managed) *" );
+            SetText("lblAuto32", "Database path *" );
 
             SetText("lblAuto33", "Alternate path" );
 
-            SetText("lblAuto34", "Backup path (managed) *" );
+            SetText("lblAuto34", "Backup path *" );
 
             SetText("lblAuto35", "Additional backup" );
 
@@ -803,8 +818,11 @@ namespace ShouTech.App.Views
 
             SetText("lblAuto37", "Backup time" );
 
-            SetText("lblCoaTemplate", "Chart of accounts template" );
-            SetText("lblDefaultWarehouse", "Default warehouse name" );
+            SetText("lblCoaTemplate", W("Fields.lblCoaTemplate", "Accounting framework and chart of accounts"));
+            if (txtCoaGuidance != null)
+                txtCoaGuidance.Text = W("CoaGuidance",
+                    "ShouTech separates ledger accounts, operational subledgers, and financial-statement reports. Customer and supplier accounts are control/subledger accounts; cash and bank accounts use dedicated journals and receipt/payment workflows. Financial statements and closing procedures are numbered, non-posting report definitions, not ordinary ledger accounts. The chart is configurable; IFRS does not prescribe one universal account numbering system. Main references: IAS 1, IAS 7, and IFRS 18 (effective 1 January 2027).");
+            SetText("lblDefaultWarehouse", "Warehouse name" );
 
             SetText("lblDbSection", "Database" );
             SetText("lblDbProvider", "Database type *" );
@@ -813,14 +831,23 @@ namespace ShouTech.App.Views
             SetText("lblPgPort", "Port *" );
             SetText("lblPgDatabase", "Database name *" );
             SetText("lblPgUsername", "User name *" );
-            SetText("lblPgPassword", "PostgreSQL password *" );
+            SetText("lblPgPassword", "Password *" );
             SetText("lblPgPasswordHint", "The password you chose when PostgreSQL was installed. Only you know it." );
 
             if (btnTestPg != null)
                 btnTestPg.Content = W("Buttons.TestConnection", "Test connection");
 
             if (txtDefaultWarehouse != null)
+            {
                 txtDefaultWarehouse.ToolTip = W("Fields.DefaultWarehouseHint", "Created automatically with the company");
+                var knownDefaults = new[]
+                {
+                    "", "Main Warehouse", "\u0627\u0644\u0645\u0633\u062a\u0648\u062f\u0639 \u0627\u0644\u0631\u0626\u064a\u0633\u064a",
+                    "Depot principal", "Ana depo"
+                };
+                if (knownDefaults.Contains(txtDefaultWarehouse.Text.Trim(), StringComparer.OrdinalIgnoreCase))
+                    txtDefaultWarehouse.Text = W("Fields.DefaultWarehouseName", "Main Warehouse");
+            }
 
             SetLocalizedComboItemLabels(cmbCalendarType, CalendarTypeKeys);
             SetLocalizedComboItemLabels(cmbBackupSchedule, BackupScheduleKeys);
@@ -840,7 +867,7 @@ namespace ShouTech.App.Views
             {
                 if (chkAutoBackup != null)
                 {
-                    chkAutoBackup.Content = W("Fields.EnableAutoBackup", "Enable automatic backup");
+                    chkAutoBackup.Content = W("Fields.EnableAutoBackup", "Automatic backup");
                 }
             }
             catch (Exception exL794)
@@ -985,6 +1012,36 @@ namespace ShouTech.App.Views
             {
                 ClearAdminPasswordAvailabilityError();
             }
+
+            FitWindowToPage();
+        }
+
+        // Compact wizard: height follows the visible page so no
+        // page carries a large empty bottom; tall pages scroll
+        // inside the work area instead of overflowing the screen.
+        private void FitWindowToPage()
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    var page = _currentStep switch
+                    {
+                        1 => (FrameworkElement)Page2,
+                        2 => PageCurrency,
+                        3 => PageAdmin,
+                        _ => PageStorage
+                    };
+                    page.Measure(new Size(Math.Max(320, ActualWidth - 56), double.PositiveInfinity));
+                    var desired = page.DesiredSize.Height + 190;
+                    var maxHeight = Math.Max(360, SystemParameters.WorkArea.Height - 32);
+                    Height = Math.Clamp(desired, 400, maxHeight);
+                }
+                catch (Exception ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "StpWiz.FitWindowToPage");
+                }
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
         }
 
         private string SelectedDbProvider =>
@@ -1301,13 +1358,9 @@ namespace ShouTech.App.Views
             if (!CompletedSuccessfully &&
                 _mode == StpWizMode.FirstRun)
             {
-                var response = MessageBox.Show(
+                if (!DlgSvc.Confirm(this,
                     W("Messages.ExitConfirmBody", "The wizard is not complete yet. Do you want to exit?"),
-                    W("Messages.ExitConfirmTitle", "Confirm exit"),
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Question);
-
-                if (response == MessageBoxResult.No)
+                    W("Messages.ExitConfirmTitle", "Confirm exit")))
                 {
                     e.Cancel = true;
                     return;
@@ -1547,7 +1600,7 @@ namespace ShouTech.App.Views
                 AppHost.Logging.LogInfo(
                     "CompanyCreation",
                     $"Starting company creation: " +
-                    $"{request.CompanyName}");
+                    $"{request.CompanyNameAr}");
 
                 var result =
                     await AppHost.CompanyCreation
@@ -1765,7 +1818,7 @@ namespace ShouTech.App.Views
             var warehouseName =
                 string.IsNullOrWhiteSpace(
                     txtDefaultWarehouse?.Text)
-                    ? "Main Warehouse"
+                    ? W("Fields.DefaultWarehouseName", "Main Warehouse")
                     : txtDefaultWarehouse.Text.Trim();
             var selectedCountry = cmbCountry.SelectedItem as ComboBoxItem;
             var countryName = selectedCountry?.Content?.ToString() ?? string.Empty;
@@ -1773,7 +1826,7 @@ namespace ShouTech.App.Views
 
             return new NewCoReq
             {
-                CompanyName =
+                CompanyNameAr =
                     txtCompanyName.Text.Trim(),
 
                 CompanyNameEn =

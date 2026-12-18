@@ -205,8 +205,8 @@ public static class DefSets
         {
             Key = CustomerPrices,
             Table = "customer_prices",
-            Columns = new[] { T("party_code", required: true, lookup: true), T("material_code", required: true, lookup: true), N("price", required: true) },
-            UniqueKeys = new[] { "party_code", "material_code" },
+            Columns = new[] { T("party_code", required: true, lookup: true), T("cls_code", required: true, lookup: true), N("price", required: true) },
+            UniqueKeys = new[] { "party_code", "cls_code" },
             PermissionView = "CRM.CUSTOMER_PRICING.VIEW",
             PermissionManage = "CRM.CUSTOMER_PRICING.MANAGE",
             ExtraManagePermissions = new[] { "INV.PRICELIST.CREATE", "INV.PRICELIST.UPDATE" },
@@ -290,28 +290,28 @@ public static class DefSets
             HasAuditColumns = false,
             OrderByColumn = "uom_code"
         },
-        // Existing table (migration 013/015): attr_id INTEGER PK, company_id,
-        // material_id, attr_key, attr_value, attr_group, sort_order — the table
+        // Canonical table (migration 160): attr_id INTEGER PK, company_id,
+        // cls_id, attr_key, attr_value, attr_group, sort_order — the table
         // has NO is_active / is_deleted columns, so this set hard-deletes and
         // has no activate toggle (documented deviation from the generic shape).
         [MaterialSpecs] = new DefSet
         {
             Key = MaterialSpecs,
-            Table = "material_attributes",
+            Table = "cls_attributes",
             IdColumn = "attr_id",
             IdIsText = false,
             Columns = new[]
             {
-                new DefColumn("material_id", DefColumnType.Integer, Required: true, IsLookup: true),
+                new DefColumn("cls_id", DefColumnType.Integer, Required: true, IsLookup: true),
                 T("attr_key", required: true), T("attr_value") with { HasDefault = true }, T("attr_group") with { HasDefault = true }, I("sort_order") with { HasDefault = true }
             },
-            UniqueKeys = new[] { "material_id", "attr_key" },
+            UniqueKeys = new[] { "cls_id", "attr_key" },
             PermissionView = "SYS.SETTINGS.VIEW",
             PermissionManage = "SYS.SETTINGS.UPDATE",
             HasActive = false,
             HasSoftDelete = false,
             HasAuditColumns = false,
-            OrderByColumn = "material_id"
+            OrderByColumn = "cls_id"
         }
     };
 

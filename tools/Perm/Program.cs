@@ -169,13 +169,13 @@ Check("catalog: uncovered set is exactly the documented 58-code drift",
     missing.Count == drift.Count && missing.All(drift.Contains),
     $"missing={missing.Count} extra={string.Join(",", missing.Where(m => !drift.Contains(m)).Take(5))}");
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Perm Co', 'Perm Co');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{company2Id:D}', '{Company2Code}', 'Other Co', 'Other Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Perm Co', 'Perm Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{company2Id:D}', '{Company2Code}', 'Other Co', 'Other Co');");
 Exec($"INSERT INTO roles (role_id, company_id, role_code, role_name) VALUES (1, '{companyId:D}', 'ROLE_ADMINISTRATOR', 'Administrator');");
 Exec($"INSERT INTO roles (role_id, company_id, role_code, role_name) VALUES (2, '{companyId:D}', 'ROLE_MIN', 'Minimal');");
-Exec($"INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en) VALUES ('{adminId:D}', '{companyId:D}', 'padmin', 'x', 'x', 'Admin', 'Admin', 'Admin');");
-Exec($"INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en) VALUES ('{minId:D}', '{companyId:D}', 'pmin', 'x', 'x', 'Minimal', 'Minimal', 'Minimal');");
-Exec($"INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en) VALUES ('{otherId:D}', '{company2Id:D}', 'pother', 'x', 'x', 'Other', 'Other', 'Other');");
+Exec($"INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en) VALUES ('{adminId:D}', '{companyId:D}', 'padmin', 'x', 'x', 'Admin', 'Admin', 'Admin');");
+Exec($"INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en) VALUES ('{minId:D}', '{companyId:D}', 'pmin', 'x', 'x', 'Minimal', 'Minimal', 'Minimal');");
+Exec($"INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en) VALUES ('{otherId:D}', '{company2Id:D}', 'pother', 'x', 'x', 'Other', 'Other', 'Other');");
 Exec($"INSERT INTO user_roles (user_id, role_id) VALUES ('{adminId:D}', 1);");
 Exec($"INSERT INTO user_roles (user_id, role_id) VALUES ('{minId:D}', 2);");
 

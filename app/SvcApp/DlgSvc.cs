@@ -1,0 +1,208 @@
+using System;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using ShouTech.Domain;
+
+namespace ShouTech.App.Services;
+
+/// <summary>
+/// Central dialog service. Every confirmation and notice that goes
+/// through here gets the same Windows 11 shape, live shell context
+/// (language direction, theme, accent), bottom action buttons, and a
+/// safe default: destructive actions are never the Enter/Esc default,
+/// so an accidental keypress cannot delete or purge anything.
+/// </summary>
+public static class DlgSvc
+{
+    public enum Kind { Info, Warning, Error, Question, Destructive }
+    public enum Choice { Yes, No, Cancel }
+
+    public static void Info(Window? owner, string message, string? title = null)
+        => Show(owner, message, title ?? T("Common.Info", "Information"), Kind.Info,
+            new[] { ("Common.OK", "OK", Choice.Yes, true) });
+
+    public static void Warning(Window? owner, string message, string? title = null)
+        => Show(owner, message, title ?? T("Common.Warning", "Warning"), Kind.Warning,
+            new[] { ("Common.OK", "OK", Choice.Yes, true) });
+
+    public static void Error(Window? owner, string message, string? title = null)
+        => Show(owner, message, title ?? T("Common.Error", "Error"), Kind.Error,
+            new[] { ("Common.OK", "OK", Choice.Yes, true) });
+
+    /// <summary>Non-destructive yes/no question; Yes is the default.</summary>
+    public static bool Confirm(Window? owner, string message, string? title = null)
+        => Show(owner, message, title ?? T("Common.Confirm", "Confirm"), Kind.Question,
+            new[]
+            {
+                ("Common.Yes", "Yes", Choice.Yes, true),
+                ("Common.No", "No", Choice.No, false)
+            }) == Choice.Yes;
+
+    /// <summary>Destructive confirmation. The safe button (Cancel) is
+    /// focused and is the Esc/close result; the destructive verb is
+    /// explicit instead of a bare Yes.</summary>
+    public static bool ConfirmDestructive(
+        Window? owner, string message, string? title = null,
+        string confirmKey = "Common.Delete", string confirmFallback = "Delete")
+        => Show(owner, message, title ?? T("Common.Confirm", "Confirm"), Kind.Destructive,
+            new[]
+            {
+                (confirmKey, confirmFallback, Choice.Yes, false),
+                ("Common.Cancel", "Cancel", Choice.Cancel, true)
+            }) == Choice.Yes;
+
+    /// <summary>Warning confirmation for an override/continue action.
+    /// Cancel is the safe default; the verb is Continue, not Delete.</summary>
+    public static bool ConfirmWarning(Window? owner, string message, string? title = null)
+        => Show(owner, message, title ?? T("Common.Warning", "Warning"), Kind.Warning,
+            new[]
+            {
+                ("Common.Continue", "Continue", Choice.Yes, false),
+                ("Common.Cancel", "Cancel", Choice.Cancel, true)
+            }) == Choice.Yes;
+
+    public static Choice AskYesNoCancel(
+        Window? owner, string message, string? title = null, bool destructive = false)
+        => Show(owner, message, title ?? T("Common.Confirm", "Confirm"),
+            destructive ? Kind.Destructive : Kind.Question,
+            new[]
+            {
+                ("Common.Yes", "Yes", Choice.Yes, !destructive),
+                ("Common.No", "No", Choice.No, false),
+                ("Common.Cancel", "Cancel", Choice.Cancel, destructive)
+            });
+
+    private static string T(string key, string fallback)
+    {
+        try
+        {
+            var value = AppHost.Localization.GetString(key);
+            return string.IsNullOrWhiteSpace(value) || value == key ? fallback : value;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "DlgSvc.T");
+            return fallback;
+        }
+    }
+
+    private static Choice Show(
+        Window? owner, string message, string title, Kind kind,
+        (string Key, string Fallback, Choice Result, bool IsDefault)[] buttons)
+    {
+        var result = buttons[^1].Result;
+        try
+        {
+            var window = new Window
+            {
+                Title = title,
+                Owner = owner is { IsVisible: true } ? owner : null,
+                WindowStartupLocation = owner is { IsVisible: true }
+                    ? WindowStartupLocation.CenterOwner
+                    : WindowStartupLocation.CenterScreen,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                SizeToContent = SizeToContent.WidthAndHeight,
+                MinWidth = 360,
+                MaxWidth = 600
+            };
+            window.SetResourceReference(Control.BackgroundProperty, "DialogSurfaceBrush");
+            window.SetResourceReference(Control.ForegroundProperty, "TextBrush");
+
+            var root = new DockPanel { Margin = new Thickness(16) };
+            var buttonBar = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(0, 16, 0, 0)
+            };
+            Views.FlowAlign.End(buttonBar);
+            DockPanel.SetDock(buttonBar, Dock.Bottom);
+            root.Children.Add(buttonBar);
+
+            Button? defaultButton = null;
+            foreach (var (key, fallback, choice, isDefault) in buttons)
+            {
+                var button = new Button
+                {
+                    Content = T(key, fallback),
+                    MinWidth = 88,
+                    Margin = new Thickness(8, 0, 0, 0),
+                    IsDefault = isDefault,
+                    IsCancel = choice == Choice.Cancel ||
+                               (buttons.Length == 2 && !isDefault && kind == Kind.Question)
+                };
+                if (kind == Kind.Destructive && choice == Choice.Yes)
+                    button.SetResourceReference(Control.BackgroundProperty, "ErrorBrush");
+                button.Click += (_, _) =>
+                {
+                    result = choice;
+                    window.DialogResult = choice == Choice.Yes;
+                };
+                AutomationProperties.SetName(button, T(key, fallback));
+                buttonBar.Children.Add(button);
+                if (isDefault) defaultButton = button;
+            }
+
+            var body = new Grid();
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var glyph = new TextBlock
+            {
+                Text = kind switch
+                {
+                    Kind.Error or Kind.Destructive => "\uE783",
+                    Kind.Warning => "\uE7BA",
+                    Kind.Question => "\uE9CE",
+                    _ => "\uE946"
+                },
+                FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
+                FontSize = 28,
+                Margin = new Thickness(0, 0, 14, 0),
+                VerticalAlignment = VerticalAlignment.Top
+            };
+            glyph.SetResourceReference(TextBlock.ForegroundProperty, kind switch
+            {
+                Kind.Error or Kind.Destructive => "ErrorBrush",
+                Kind.Warning => "WarningBrush",
+                _ => "AccentPrimary"
+            });
+            body.Children.Add(glyph);
+            var text = new TextBlock
+            {
+                Text = message,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 470,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            Grid.SetColumn(text, 1);
+            body.Children.Add(text);
+            root.Children.Add(body);
+            window.Content = root;
+
+            VisuId.ApplyWindow(window);
+            window.Loaded += (_, _) => defaultButton?.Focus();
+            window.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Escape)
+                {
+                    result = buttons[^1].Result;
+                    window.DialogResult = false;
+                    e.Handled = true;
+                }
+            };
+            window.ShowDialog();
+            return result;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "DlgSvc.Show");
+            // Fail safe: a dialog that cannot open never approves a
+            // destructive or affirmative action.
+            return buttons[^1].Result;
+        }
+    }
+}

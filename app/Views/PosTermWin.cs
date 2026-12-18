@@ -33,7 +33,7 @@ public sealed class PosTermWin : BaseWin
     private readonly DataGrid _grid = new();
     private readonly TextBox _code = new();
     private readonly TextBox _nameEn = new();
-    private readonly TextBox _name = new();
+    private readonly TextBox _nameAr = new();
     private readonly ComboBox _warehouse = new() { IsEditable = true };
     private readonly ComboBox _cashAccount = new() { IsEditable = true };
     private readonly ComboBox _bankAccount = new() { IsEditable = true };
@@ -50,6 +50,9 @@ public sealed class PosTermWin : BaseWin
     private readonly ComboBox _returnDesign = new() { IsEditable = true };
     private readonly ComboBox _giftDesign = new() { IsEditable = true };
     private readonly CheckBox _active = new() { IsChecked = true };
+    private readonly PasswordBox _entryPassword = new();
+    private readonly PasswordBox _entryPasswordConfirm = new();
+    private readonly CheckBox _clearEntryPassword = new();
     // L6: per-terminal task rail + touch surface.
     private readonly DataGrid _taskGrid = new();
     private readonly System.Collections.ObjectModel.ObservableCollection<TaskRow> _taskRows = new();
@@ -118,7 +121,7 @@ public sealed class PosTermWin : BaseWin
         form.Margin = new Thickness(0, 8, 0, 4);
         F2Ui.AddField(_labels, form, 0, 0, "PosTerm.Code", _code);
         F2Ui.AddField(_labels, form, 0, 1, "PosTerm.Name", _nameEn);
-        F2Ui.AddField(_labels, form, 0, 2, "PosTerm.Name", _name);
+        F2Ui.AddField(_labels, form, 0, 2, "PosTerm.NameAr", _nameAr);
         F2Ui.AddField(_labels, form, 1, 0, "PosTerm.Warehouse", _warehouse);
         F2Ui.AddField(_labels, form, 1, 1, "PosTerm.CashAccount", _cashAccount);
         F2Ui.AddField(_labels, form, 1, 2, "PosTerm.BankAccount", _bankAccount);
@@ -151,6 +154,9 @@ public sealed class PosTermWin : BaseWin
         F2Ui.AddField(_labels, form, 7, 1, "PosTerm.TouchButtonHeight", _touchHeight);
         F2Ui.AddField(_labels, form, 7, 2, "PosTerm.TouchShowImages", _touchImages);
         F2Ui.AddField(_labels, form, 8, 0, "PosTerm.TouchShowStock", _touchStock);
+        F2Ui.AddField(_labels, form, 9, 0, "PosTerm.EntryPassword", _entryPassword);
+        F2Ui.AddField(_labels, form, 9, 1, "PosTerm.EntryPasswordConfirm", _entryPasswordConfirm);
+        F2Ui.AddField(_labels, form, 9, 2, "PosTerm.ClearEntryPassword", _clearEntryPassword);
         DockPanel.SetDock(form, Dock.Top);
         content.Children.Add(form);
 
@@ -227,7 +233,7 @@ public sealed class PosTermWin : BaseWin
         _grid.SelectedItem = null;
         _code.Clear();
         _nameEn.Clear();
-        _name.Clear();
+        _nameAr.Clear();
         _warehouse.Text = string.Empty;
         _cashAccount.Text = string.Empty;
         _bankAccount.Text = string.Empty;
@@ -244,6 +250,9 @@ public sealed class PosTermWin : BaseWin
         _returnDesign.Text = string.Empty;
         _giftDesign.Text = string.Empty;
         _active.IsChecked = true;
+        _entryPassword.Clear();
+        _entryPasswordConfirm.Clear();
+        _clearEntryPassword.IsChecked = false;
         SetTaskRows(ShouTech.Domain.Entities.PosTaskOperations.All
             .Select((op, i) => new ShouTech.Domain.Entities.PosTerminalTask { OperationKey = op, SortOrder = (i + 1) * 10 }));
         _touchWidth.Text = "140";
@@ -258,7 +267,7 @@ public sealed class PosTermWin : BaseWin
         _current = rec;
         _code.Text = rec.Code;
         _nameEn.Text = rec.NameEn;
-        _name.Text = rec.Name;
+        _nameAr.Text = rec.NameAr;
         _warehouse.Text = rec.WarehouseCode ?? string.Empty;
         _cashAccount.Text = rec.CashAccountCode ?? string.Empty;
         _bankAccount.Text = rec.BankAccountCode ?? string.Empty;
@@ -275,6 +284,10 @@ public sealed class PosTermWin : BaseWin
         _returnDesign.Text = rec.ReturnDesignName ?? string.Empty;
         _giftDesign.Text = rec.GiftDesignName ?? string.Empty;
         _active.IsChecked = rec.IsActive;
+        _entryPassword.Clear();
+        _entryPasswordConfirm.Clear();
+        _clearEntryPassword.IsChecked = false;
+        _statusBar.Text = T(rec.HasEntryPassword ? "PosTerm.EntryPasswordSet" : "PosTerm.EntryPasswordNotSet");
         try
         {
             var service = AppHost.Pos ?? throw new InvalidOperationException(T("POS.ServiceUnavailable"));
@@ -321,7 +334,7 @@ public sealed class PosTermWin : BaseWin
                 _current?.Id ?? string.Empty,
                 _code.Text.Trim(),
                 _nameEn.Text.Trim(),
-                _name.Text.Trim(),
+                _nameAr.Text.Trim(),
                 Blank(_warehouse.Text), Blank(_cashAccount.Text), Blank(_bankAccount.Text),
                 Blank(_drawer.Text), Blank(_printer.Text), Blank(_customer.Text),
                 Blank(_priceLevel.Text), Blank(_users.Text),
@@ -349,9 +362,23 @@ public sealed class PosTermWin : BaseWin
                     throw new AppError(ErrorCodes.PosTerminalTaskInvalid,
                         $"Colour '{task.Colour}' is not a valid colour; use a hex value such as #087F8C.", task.Colour ?? string.Empty);
             }
+            if (_entryPassword.Password.Length > 0
+                && !string.Equals(_entryPassword.Password, _entryPasswordConfirm.Password, StringComparison.Ordinal))
+                throw new AppError(ErrorCodes.PosEntryPasswordInvalid, T("PosTerm.EntryPasswordMismatch"));
+            if (_entryPassword.Password.Length > 0 && _clearEntryPassword.IsChecked == true)
+                throw new AppError(ErrorCodes.PosEntryPasswordInvalid, T("PosTerm.EntryPasswordClearConflict"));
+            if (_entryPassword.Password.Length > 0)
+                PosTermRepo.ValidateEntryPassword(value.Id, _entryPassword.Password, value.PermittedUsers);
             if (!int.TryParse(_touchWidth.Text, out var touchWidth) || !int.TryParse(_touchHeight.Text, out var touchHeight))
                 throw new AppError(ErrorCodes.PosTerminalTaskInvalid, "POS product-button width and height must be whole numbers.");
             var id = PosTermRepo.Save(value, CurrentUserDisplay);
+            if (_clearEntryPassword.IsChecked == true)
+                PosTermRepo.ClearEntryPassword(id, CurrentUserDisplay);
+            else if (_entryPassword.Password.Length > 0)
+                PosTermRepo.SetEntryPassword(id, _entryPassword.Password, value.PermittedUsers, CurrentUserDisplay);
+            _entryPassword.Clear();
+            _entryPasswordConfirm.Clear();
+            _clearEntryPassword.IsChecked = false;
             var service = AppHost.Pos ?? throw new InvalidOperationException(T("POS.ServiceUnavailable"));
             await service.SaveTerminalTasksAsync(CurrentCompanyCode, value.Code, tasks, CurrentUserId);
             await service.SaveTerminalTouchAsync(CurrentCompanyCode, new ShouTech.Domain.Entities.PosTerminalTouch
@@ -379,7 +406,7 @@ public sealed class PosTermWin : BaseWin
         {
             if (_current is null)
                 return;
-            if (MessageBox.Show(this, T("PosTerm.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("PosTerm.ConfirmDelete"), Title))
                 return;
             PosTermRepo.SoftDelete(_current.Id, CurrentUserDisplay);
             NewRecord();

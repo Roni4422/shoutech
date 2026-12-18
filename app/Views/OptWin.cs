@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ShouTech.App.Configuration;
@@ -32,11 +33,13 @@ namespace ShouTech.App.Views;
 /// </summary>
 public sealed class OptWin : BaseWin
 {
+    private static readonly string[] SearchLanguages = { "en", "ar", "fr", "tr" };
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(TextBlock Label, string Key, string ScopeKey)> _sectionLabels = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _saveButton = new();
     private readonly Button _posButton = new();
+    private readonly Button _posDefineButton = new();
     // POS section (L4/L5): company POS behaviours + loyalty rates.
     private readonly CheckBox _chkPosSessionless = new();
     private readonly TextBox _txtPosTerminal = new();
@@ -65,6 +68,7 @@ public sealed class OptWin : BaseWin
     private readonly ComboBox _cmbLang = new();
     private readonly TextBox _txtCurrency = new();
     private readonly ComboBox _cmbAccent = new();
+    private readonly ComboBox _cmbTheme = new();
     private readonly TextBox _txtFontSize = new();
     private readonly ComboBox _cmbDateFormat = new();
     private readonly TextBox _txtAutoSave = new();
@@ -108,6 +112,9 @@ public sealed class OptWin : BaseWin
     // Phenix Options model (rail + body + bottom buttons).
     private readonly ListBox _rail = new();
     private readonly Grid _bodyHost = new();
+    private readonly TextBox _settingsSearch = new();
+    private readonly TextBlock _settingsSearchLabel = new();
+    private readonly List<(string Key, int Section)> _searchEntries = new();
     private readonly List<UIElement> _sectionPanels = new();
     private readonly List<string> _sectionKeys = new();
     private readonly TextBlock _lblLastBackup = new();
@@ -235,6 +242,18 @@ public sealed class OptWin : BaseWin
     private int _companySection = -1;
     private bool _companyLoaded;
 
+    // Sales approval toggles (Stage 2 sales): company policy flags
+    // sau_sales_settings.require_approval (via OrderService) and
+    // srt_return_settings.approval_required (via SrtRepo, preserving
+    // the loaded inspection threshold). Same loaded-flag discipline
+    // as the POS section; gated on SYS.SETTINGS.UPDATE.
+    private readonly CheckBox _chkSalesApproval = new();
+    private readonly CheckBox _chkReturnApproval = new();
+    private bool _approvalLoaded;
+    private bool _approvalCanManage;
+    private Guid _approvalCompanyId;
+    private decimal? _returnInspectionThreshold;
+
     private UsrPref _pref = UsrPref.Load();
 
     public OptWin()
@@ -271,6 +290,9 @@ public sealed class OptWin : BaseWin
 
         // ---- Appearance ---------------------------------------------
         var appearance = BeginSection("Options.Appearance", "Options.ScopePersonal");
+        AddField(appearance, "Options.Theme", _cmbTheme);
+        foreach (var theme in VisuId.AvailableThemes)
+            _cmbTheme.Items.Add(new ComboBoxItem { Tag = theme });
         AddField(appearance, "Options.Accent", _cmbAccent);
         foreach (var accent in VisuId.AvailableAccents)
             _cmbAccent.Items.Add(new ComboBoxItem { Content = accent.Display, Tag = accent.Key });
@@ -410,6 +432,8 @@ public sealed class OptWin : BaseWin
         AddCheck(company, _chkGroupInvoices, "Options.GroupInvoicesByType");
         AddCheck(company, _chkRestorePriceUnit, "Options.RestorePriceOnUnitChange");
         AddCheck(company, _chkScalePriceUnit, "Options.ScalePriceOnUnitChange");
+        AddCheck(company, _chkSalesApproval, "Options.SalesApprovalRequired");
+        AddCheck(company, _chkReturnApproval, "Options.ReturnApprovalRequired");
 
         // ---- Session & startup --------------------------------------
         var session = BeginSection("Options.Session", "Options.ScopePersonal");
@@ -444,6 +468,14 @@ public sealed class OptWin : BaseWin
             drawer.ShowDialog();
         };
         pos.Children.Add(_posButton);
+        F2Ui.StyleButton(_posDefineButton, "Options.PosDefineTerminal");
+        FlowAlign.Start(_posDefineButton);
+        _posDefineButton.Click += (_, _) =>
+        {
+            var define = new PosTermWin { Owner = this };
+            define.ShowDialog();
+        };
+        pos.Children.Add(_posDefineButton);
 
         // ---- Window layouts (per-user window state) ------------------
         // Reset clears USER-scoped state only (positions / grid
@@ -582,6 +614,21 @@ public sealed class OptWin : BaseWin
         AddField(fiscal, "Options.FiscalEnd", _txtFiscalEnd);
         _chkFiscalActivation.Unchecked += async (_, _) => await OnFiscalDeactivatedAsync();
 
+        // Windows Settings / Visual Studio pattern (Microsoft phase
+        // 2026-12-09): search settings by section or field label in
+        // any of the four languages; matching sections stay in the
+        // rail and the first match opens. Original ShouTech layout.
+        var searchPanel = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+        _settingsSearchLabel.Margin = new Thickness(0, 0, 8, 0);
+        _settingsSearchLabel.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(_settingsSearchLabel, Dock.Left);
+        searchPanel.Children.Add(_settingsSearchLabel);
+        _settingsSearch.MinWidth = 260;
+        _settingsSearch.TextChanged += (_, _) => FilterSettings();
+        searchPanel.Children.Add(_settingsSearch);
+        DockPanel.SetDock(searchPanel, Dock.Top);
+        root.Children.Add(searchPanel);
+
         // Rail + body host (rail on the start side; mirrors in RTL).
         var middle = new Grid();
         middle.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
@@ -609,6 +656,40 @@ public sealed class OptWin : BaseWin
         grid.Children.Add(block);
     }
 
+    private void FilterSettings()
+    {
+        var query = _settingsSearch.Text.Trim();
+        if (query.Length == 0)
+        {
+            foreach (var item in _rail.Items.OfType<ListBoxItem>())
+                item.Visibility = Visibility.Visible;
+            return;
+        }
+
+        bool Matches(string key) =>
+            key.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            SearchLanguages.Any(lang =>
+                AppHost.Localization.GetString(key, lang, string.Empty)
+                    .Contains(query, StringComparison.CurrentCultureIgnoreCase));
+
+        var firstMatch = -1;
+        for (var i = 0; i < _sectionKeys.Count && i < _rail.Items.Count; i++)
+        {
+            var section = i;
+            var match = Matches(_sectionKeys[i]) ||
+                _searchEntries.Any(entry => entry.Section == section && Matches(entry.Key));
+            if (_rail.Items[i] is ListBoxItem item)
+                item.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+            if (match && firstMatch < 0)
+                firstMatch = i;
+        }
+
+        if (firstMatch >= 0)
+            ShowSection(firstMatch);
+        else
+            _statusBar.Text = T("Options.SearchNoResults");
+    }
+
     private void ShowSection(int index)
     {
         if (index < 0 || index >= _sectionPanels.Count)
@@ -630,7 +711,10 @@ public sealed class OptWin : BaseWin
         if (index == _posSection)
             LoadPos();
         if (index == _companySection)
+        {
             LoadCompanyOptions();
+            LoadApproval();
+        }
     }
 
     private void LoadCompanyOptions()
@@ -698,6 +782,61 @@ public sealed class OptWin : BaseWin
         return true;
     }
 
+    private async void LoadApproval()
+    {
+        if (_approvalLoaded) return;
+        try
+        {
+            _approvalCanManage = AppHost.Permissions.Has(PermCat.System.SettingsUpdate);
+            var orders = AppHost.Orders ?? throw new InvalidOperationException(T("Options.CompanySaveFailed"));
+            if (AppHost.JournalStore is null)
+                throw new InvalidOperationException(T("Options.CompanySaveFailed"));
+            _approvalCompanyId = await AppHost.JournalStore.ResolveCompanyIdAsync(CurrentCompanyCode);
+            _chkSalesApproval.IsChecked = await orders.IsSalesApprovalRequiredAsync(_approvalCompanyId);
+            var returnSettings = SrtRepo.GetSettings();
+            _chkReturnApproval.IsChecked = returnSettings.ApprovalRequired;
+            _returnInspectionThreshold = returnSettings.InspectionAmountThreshold;
+            _chkSalesApproval.IsEnabled = _approvalCanManage;
+            _chkReturnApproval.IsEnabled = _approvalCanManage;
+            _approvalLoaded = true;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.LoadApproval");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task<bool> SaveApprovalAsync()
+    {
+        if (!_approvalLoaded || !_approvalCanManage) return true;
+        try
+        {
+            var orders = AppHost.Orders ?? throw new InvalidOperationException(T("Options.CompanySaveFailed"));
+            var actor = AppState.CurrentUser?.Username ?? Environment.UserName;
+            await orders.SetSalesApprovalRequiredAsync(
+                _approvalCompanyId, _chkSalesApproval.IsChecked == true, actor);
+            // Preserve the inspection threshold: this window edits
+            // only the approval flag of the return settings row.
+            SrtRepo.SaveSettings(
+                new SrtRepo.SrtSettings(_chkReturnApproval.IsChecked == true, _returnInspectionThreshold),
+                actor);
+            return true;
+        }
+        catch (AppError ex)
+        {
+            AppHost.Errors.Report(ex.Code, ex, "OptWin.SaveApprovalAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "OptWin.SaveApprovalAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
+    }
+
     private async void LoadPos()
     {
         if (_posLoaded) return;
@@ -726,6 +865,7 @@ public sealed class OptWin : BaseWin
             _txtPosMinPoints.Text = settings.LoyaltyMinPoints.ToString(CultureInfo.InvariantCulture);
             foreach (var control in PosControls())
                 control.IsEnabled = _posCanManage;
+            _posDefineButton.IsEnabled = _posCanManage;
         }
         catch (Exception ex)
         {
@@ -861,7 +1001,7 @@ public sealed class OptWin : BaseWin
                 ShowWarn("Options.FiscalPermissionDenied");
                 return;
             }
-            if (MessageBox.Show(this, T("Options.FiscalConfirmRoll"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmWarning(this, T("Options.FiscalConfirmRoll"), Title))
                 return;
             if (AppHost.Operations is not { } operations)
                 throw new InvalidOperationException(T("Options.FiscalServiceUnavailable"));
@@ -1039,6 +1179,7 @@ public sealed class OptWin : BaseWin
             Margin = new Thickness(2, 1, 2, 1)
         };
         _labels.Add((label, key));
+        _searchEntries.Add((key, Math.Max(0, _sectionKeys.Count - 1)));
         Grid.SetRow(label, row);
         Grid.SetColumn(label, 0);
         grid.Children.Add(label);
@@ -1372,6 +1513,7 @@ public sealed class OptWin : BaseWin
         // The check's own content carries the label; ApplyLocalizedText
         // sets it from the key.
         _checkKeys[check] = key;
+        _searchEntries.Add((key, Math.Max(0, _sectionKeys.Count - 1)));
         Grid.SetRow(check, row);
         Grid.SetColumn(check, 1);
         grid.Children.Add(check);
@@ -1384,6 +1526,7 @@ public sealed class OptWin : BaseWin
         _pref = UsrPref.Load();
         SelectByTag(_cmbLang, string.IsNullOrWhiteSpace(_pref.Lang) ? "en" : _pref.Lang);
         _txtCurrency.Text = _pref.CurrencyCode;
+        SelectByTag(_cmbTheme, VisuId.NormalizeTheme(_pref.Theme));
         SelectByTag(_cmbAccent,
             string.IsNullOrWhiteSpace(_pref.AccentColor) ? "slate" : _pref.AccentColor.ToLowerInvariant());
         SelectByTag(_cmbFontFamily, _pref.FontFamily ?? string.Empty);
@@ -1596,17 +1739,21 @@ public sealed class OptWin : BaseWin
             return;
         if (!await SavePosAsync())
             return;
+        if (!await SaveApprovalAsync())
+            return;
         _pref.PrintInvoiceCopies = Math.Clamp(invoiceCopies, 1, 9);
         _pref.PrintVoucherCopies = Math.Clamp(voucherCopies, 1, 9);
 
         var oldLang = _pref.Lang;
         var oldAccent = _pref.AccentColor;
+        var oldTheme = _pref.Theme;
 
         _pref.Lang = SelectedTag(_cmbLang);
         _pref.LangSet = true;
         _pref.CurrencyCode = string.IsNullOrWhiteSpace(_txtCurrency.Text)
             ? _pref.CurrencyCode : _txtCurrency.Text.Trim().ToUpperInvariant();
         _pref.AccentColor = SelectedTag(_cmbAccent);
+        _pref.Theme = VisuId.NormalizeTheme(SelectedTag(_cmbTheme));
         _pref.FontFamily = SelectedTag(_cmbFontFamily);
         _pref.FontSizes ??= new UiFontSizes();
         if (_activeFontScope == UiFontScope.Application)
@@ -1682,6 +1829,8 @@ public sealed class OptWin : BaseWin
         // Live-apply the settings with established shell appliers.
         if (!string.Equals(oldAccent, _pref.AccentColor, StringComparison.OrdinalIgnoreCase))
             AppHost.Visual.SetAccent(_pref.AccentColor);
+        if (!string.Equals(oldTheme, _pref.Theme, StringComparison.OrdinalIgnoreCase))
+            AppHost.Visual.SetTheme(_pref.Theme);
         if (!string.Equals(oldLang, _pref.Lang, StringComparison.OrdinalIgnoreCase))
             // The ONE central language switch: sets the app language
             // code, culture, string catalog, and re-mirrors every open
@@ -1710,8 +1859,7 @@ public sealed class OptWin : BaseWin
 
     private void ResetLayouts(WinPref.ResetKind kind)
     {
-        if (MessageBox.Show(this, T("Options.ResetConfirm"), Title,
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!DlgSvc.ConfirmDestructive(this, T("Options.ResetConfirm"), Title, "Common.Reset", "Reset"))
             return;
         var company = AppState.CurrentCompanyCode ?? "no-company";
         var user = AppState.CurrentUser?.Username ?? "anonymous";
@@ -1733,6 +1881,8 @@ public sealed class OptWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("Options.Title");
+        _settingsSearchLabel.Text = T("Options.SearchSettings");
+        AutomationProperties.SetName(_settingsSearch, T("Options.SearchSettings"));
         F2Ui.ApplyTexts(_labels, new List<(DataGridColumn, string)>(),
             new[] { _saveButton, _posButton, _closeButton, _resetPositionsButton, _resetLayoutsButton, _resetAllButton, _btnBackup, _btnLogoPick, _btnLogoClear, _btnTestPage }, T);
         _printerDefaultItem.Content = T("Options.PrintSystemDefault");
@@ -1742,6 +1892,8 @@ public sealed class OptWin : BaseWin
         foreach (var (label, key, scopeKey) in _sectionLabels)
             label.Text = $"{T(key)}  ·  {T(scopeKey)}";
         _fontDefaultItem.Content = T("Options.FontThemeDefault");
+        foreach (var item in _cmbTheme.Items.OfType<ComboBoxItem>())
+            item.Content = T("Options.Theme." + item.Tag);
         foreach (var item in _cmbFontScope.Items.OfType<ComboBoxItem>())
             item.Content = T("Options.FontScope." + item.Tag);
         _fontPreviewHead.Text = T("Options.FontPreviewText");

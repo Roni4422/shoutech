@@ -1,0 +1,67 @@
+<local:BaseWin x:Class="ShouTech.App.Views.FinStmtWin"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ShouTech.App.Views"
+        xmlns:loc="clr-namespace:ShouTech.App.Localization"
+        loc:LocProps.WindowKey="FinStmt.Title"
+        Title="Financial classification"
+        Width="760" Height="520" MinWidth="640" MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BackgroundBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="{DynamicResource ApplicationFontFamily}"
+        FontSize="{DynamicResource FontSize12}">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Padding="10" Margin="0,0,0,10"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+            <StackPanel>
+                <TextBlock Text="Account" loc:LocProps.Key="FinStmt.Account" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <TextBlock x:Name="TxtAccount" FontWeight="SemiBold" FontSize="{DynamicResource FontSize15}"/>
+            </StackPanel>
+        </Border>
+        <Border Grid.Row="1" Padding="12"
+                Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="220"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="190"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Statement of financial position" loc:LocProps.Key="FinStmt.Sfp" VerticalAlignment="Center" Margin="0,4"/>
+                <ComboBox x:Name="CmbSfp" Grid.Row="0" Grid.Column="1" Margin="2,3"/>
+                <CheckBox x:Name="ChkSfpDescendants" Grid.Row="0" Grid.Column="2" Content="Include child accounts" loc:LocProps.Key="FinStmt.IncludeDescendants" VerticalAlignment="Center" Margin="6,2" IsEnabled="False"/>
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Profit or loss" loc:LocProps.Key="FinStmt.Pl" VerticalAlignment="Center" Margin="0,4"/>
+                <ComboBox x:Name="CmbPl" Grid.Row="1" Grid.Column="1" Margin="2,3"/>
+                <CheckBox x:Name="ChkPlDescendants" Grid.Row="1" Grid.Column="2" Content="Include child accounts" loc:LocProps.Key="FinStmt.IncludeDescendants" VerticalAlignment="Center" Margin="6,2" IsEnabled="False"/>
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="Changes in equity" loc:LocProps.Key="FinStmt.Soce" VerticalAlignment="Center" Margin="0,4"/>
+                <ComboBox x:Name="CmbSoce" Grid.Row="2" Grid.Column="1" Margin="2,3"/>
+                <CheckBox x:Name="ChkSoceDescendants" Grid.Row="2" Grid.Column="2" Content="Include child accounts" loc:LocProps.Key="FinStmt.IncludeDescendants" VerticalAlignment="Center" Margin="6,2" IsEnabled="False"/>
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Cash flow activity" loc:LocProps.Key="FinStmt.CashFlowActivity" VerticalAlignment="Center" Margin="0,4"/>
+                <ComboBox x:Name="CmbCashFlow" Grid.Row="3" Grid.Column="1" Margin="2,3"/>
+                <TextBlock Grid.Row="4" Grid.Column="0" Text="Cash flow method" loc:LocProps.Key="FinStmt.CashFlowMethod" VerticalAlignment="Center" Margin="0,4"/>
+                <ComboBox x:Name="CmbCashMethod" Grid.Row="4" Grid.Column="1" Margin="2,3"/>
+                <TextBlock Grid.Row="5" Grid.Column="0" Text="Closing role" loc:LocProps.Key="FinStmt.ClosingRole" VerticalAlignment="Center" Margin="0,4"/>
+                <ComboBox x:Name="CmbClosingRole" Grid.Row="5" Grid.Column="1" Margin="2,3"/>
+            </Grid>
+        </Border>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" local:FlowAlign.AlignEnd="True" Margin="0,12,0,0">
+            <Button Content="Cancel" loc:LocProps.Key="FinStmt.Cancel" Click="Cancel_Click" MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"/>
+            <Button Content="Save" loc:LocProps.Key="FinStmt.Save" Click="Save_Click" MinWidth="{StaticResource ButtonMinWidth}" FontWeight="SemiBold"/>
+        </StackPanel>
+    </Grid>
+</local:BaseWin>

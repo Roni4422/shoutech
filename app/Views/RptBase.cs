@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
+using ShouTech.App.Configuration;
 using ShouTech.App.Interaction;
 using ShouTech.App.Reporting;
 using ShouTech.App.Services;
@@ -54,7 +55,12 @@ public abstract class RptBase : BaseWin
     private readonly Button _columns = new();
     private readonly Button _export = new();
     private readonly Button _print = new();
+    private readonly Button _preview = new();
     private readonly Border _filterHost = new();
+    private readonly TabControl _tabs = new();
+    private readonly TabItem _reportTab = new();
+    private readonly TabItem _analysisTab = new();
+    private readonly RptAnV _analysis = new();
     private readonly Border _totalsBar = new();
 
     private readonly Dictionary<string, Control> _filterControls = new(StringComparer.Ordinal);
@@ -68,6 +74,16 @@ public abstract class RptBase : BaseWin
     /// <summary>Loads report rows for the collected filter values.</summary>
     protected abstract Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct);
 
+    /// <summary>Controls whether a report loads immediately when opened.</summary>
+    protected virtual bool LoadOnOpen => true;
+
+    protected virtual bool MaterialFilterPicker => true;
+
+    /// <summary>Optional row drill-through. Reports remain read-only; derived
+    /// reports may navigate to the exact source document on a row double-click.</summary>
+    protected virtual Task OpenRowAsync(IReadOnlyDictionary<string, object?> row)
+        => Task.CompletedTask;
+
     /// <summary>Optional: choices for warehouse filters (id + display text).</summary>
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadWarehouseChoices()
         => Array.Empty<KeyValuePair<string, string>>();
@@ -76,15 +92,48 @@ public abstract class RptBase : BaseWin
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
         => Array.Empty<KeyValuePair<string, string>>();
 
+    // Sales filters (S2-R1): choices come from the company masters
+    // through RptQuery by default; a window may override.
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCustomerChoices()
+        => RptQuery.CustomerChoices();
+
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadRepChoices()
+        => RptQuery.RepChoices();
+
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCostCenterChoices()
+        => RptQuery.CostCenterChoices();
+
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCurrencyChoices()
+        => RptQuery.CurrencyChoices();
+
     protected RptBase()
     {
         Width = 1040;
         Height = 620;
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
         BuildLayout();
-        Loaded += async (_, _) => await RefreshAsync();
+        Loaded += async (_, _) =>
+        {
+            if (LoadOnOpen)
+            {
+                await RefreshAsync();
+                return;
+            }
+
+            try
+            {
+                _def ??= BuildDefinition();
+                if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+                    BuildFilters();
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "RptBase.InitializeDeferredFilters");
+                ShowError("Report.LoadFailed");
+            }
+        };
     }
 
     // ------------------------------------------------------------------
@@ -126,10 +175,13 @@ public abstract class RptBase : BaseWin
         _export.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _export.Margin = new Thickness(8, 0, 0, 0);
         _export.Click += OnExportClick;
+        _preview.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+        _preview.Margin = new Thickness(8, 0, 0, 0);
+        _preview.Click += OnPreviewClick;
         _print.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _print.Margin = new Thickness(8, 0, 0, 0);
         _print.Click += OnPrintClick;
-        foreach (var button in new[] { _refresh, _columns, _export, _print })
+        foreach (var button in new[] { _refresh, _columns, _export, _preview, _print })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
 
         var heading = new Grid { Margin = new Thickness(0, 0, 0, 4) };
@@ -140,6 +192,7 @@ public abstract class RptBase : BaseWin
         toolbar.Children.Add(_refresh);
         toolbar.Children.Add(_columns);
         toolbar.Children.Add(_export);
+        toolbar.Children.Add(_preview);
         toolbar.Children.Add(_print);
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
@@ -148,8 +201,16 @@ public abstract class RptBase : BaseWin
         _root.Children.Add(_filterHost);
 
         ConfigureGrid();
-        Grid.SetRow(_grid, 2);
-        _root.Children.Add(_grid);
+        // Analysis tab over the same filtered dataset (pivot/chart/
+        // slicers/drillthrough/saved views); permission-gated, the
+        // report tab remains the default surface.
+        _reportTab.Content = _grid;
+        _analysisTab.Content = _analysis;
+        _tabs.Items.Add(_reportTab);
+        _tabs.Items.Add(_analysisTab);
+        _tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
+        Grid.SetRow(_tabs, 2);
+        _root.Children.Add(_tabs);
 
         _totalsBar.Padding = new Thickness(6, 3, 6, 3);
         _totalsBar.Margin = new Thickness(0, 4, 0, 0);
@@ -196,6 +257,24 @@ public abstract class RptBase : BaseWin
         _grid.CanUserSortColumns = true;
         _grid.SelectionMode = DataGridSelectionMode.Single;
         _grid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        _grid.MouseDoubleClick += async (_, e) =>
+        {
+            if (_grid.SelectedItem is not IReadOnlyDictionary<string, object?> row)
+                return;
+            if (e.OriginalSource is not DependencyObject source ||
+                ItemsControl.ContainerFromElement(_grid, source) is not DataGridRow)
+                return;
+            try
+            {
+                await OpenRowAsync(row);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "RptBase.OpenRowAsync");
+                MessageBox.Show(this, T("Report.OpenSourceFailed"), Title,
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        };
         // Excel-like grids (owner spec item 1): numbered row
         // headers on every report grid — one central switch here
         // covers all 71 RptBase-derived report windows.
@@ -219,75 +298,141 @@ public abstract class RptBase : BaseWin
     {
         _filterBar.Children.Clear();
         _filterControls.Clear();
+        _filterHost.Visibility = _def!.Filters.Count == 0
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
-        // Filters flow into the shared 3-pair filter grid: index i lands on
-        // row i/3, pair i%3, so every report's filters share one aligned
-        // scheme. Heights come from the central styles (32) via
-        // AddFormField; MinWidth floors use the FieldWidth classes.
-        var index = 0;
-        foreach (var flt in _def!.Filters)
+        if (_def.Filters.Any(filter => filter.TabTextKey is not null))
         {
-            Control input = flt.Kind switch
+            var tabs = new TabControl();
+            tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
+            foreach (var group in _def.Filters.GroupBy(filter => filter.TabTextKey ?? string.Empty))
             {
-                RptFltKind.DateFrom or RptFltKind.DateTo => new DatePicker
+                var bar = CreateFormGrid(3);
+                var index = 0;
+                foreach (var filter in group)
+                    AddFilterField(bar, index++, filter);
+                tabs.Items.Add(new TabItem
                 {
-                    MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort
-                },
-                RptFltKind.Choice => BuildCombo(flt.Choices, localizeItems: true),
-                RptFltKind.Warehouse => BuildCombo(LoadWarehouseChoices()),
-                RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
-                RptFltKind.Material => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.MaterialFilterHint") },
-                _ => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort }
-            };
-
-            if (flt.DefaultValue is DateTime dt && input is DatePicker dp)
-                dp.SelectedDate = dt;
-            else if (flt.DefaultValue is string s && input is TextBox tb)
-                tb.Text = s;
-
-            UIElement filterCell = input;
-            if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
-            {
-                // The cell content is the picker panel, so style the inner
-                // text box explicitly (AddFormField styles the cell itself).
-                ApplyFieldStyle(materialFilter);
-                materialFilter.TextChanged += (_, _) => materialFilter.Tag = null;
-                var lookup = new Button
-                {
-                    Content = "...",
-                    Width = ShouTech.App.Services.VisuId.ControlHeight,
-                    Margin = new Thickness(4, 0, 0, 0),
-                    ToolTip = T("Inventory.SearchMaterial")
-                };
-                lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                lookup.Click += (_, _) =>
-                {
-                    var material = SerWin.PickMaterial(this, materialFilter.Text);
-                    if (material == null)
-                        return;
-
-                    var name = material.Name;
-                    materialFilter.Text = $"{material.Code} - {name}";
-                    materialFilter.Tag = material.Code;
-                };
-                var picker = new DockPanel();
-                DockPanel.SetDock(lookup, Dock.Right);
-                picker.Children.Add(lookup);
-                picker.Children.Add(materialFilter);
-                filterCell = picker;
+                    Header = group.Key.Length == 0
+                        ? T("Reports.Filter.All")
+                        : T(group.Key),
+                    Content = bar
+                });
             }
-
-            AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
-            _filterControls[flt.Key] = input;
-            index++;
+            _filterHost.Child = tabs;
+            return;
         }
+
+        _filterHost.Child = _filterBar;
+        var flatIndex = 0;
+        foreach (var filter in _def.Filters)
+            AddFilterField(_filterBar, flatIndex++, filter);
+    }
+
+    private void AddFilterField(Grid bar, int index, RptFlt flt)
+    {
+        Control input = flt.Kind switch
+        {
+            RptFltKind.DateFrom or RptFltKind.DateTo => new DatePicker
+            {
+                MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort
+            },
+            RptFltKind.Choice => BuildCombo(flt.Choices, localizeItems: true),
+            RptFltKind.Warehouse => BuildWarehouseCombo(),
+            RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
+            RptFltKind.Customer => BuildCombo(LoadCustomerChoices()),
+            RptFltKind.Rep => BuildCombo(LoadRepChoices()),
+            RptFltKind.CostCenter => BuildCombo(LoadCostCenterChoices()),
+            RptFltKind.Currency => BuildCombo(LoadCurrencyChoices()),
+            RptFltKind.Material => new TextBox
+            {
+                MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
+                ToolTip = T("Inventory.MaterialFilterHint")
+            },
+            _ => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort }
+        };
+
+        if (flt.DefaultValue is DateTime date && input is DatePicker datePicker)
+            datePicker.SelectedDate = date;
+        else if (flt.DefaultValue is string text && input is TextBox textBox)
+            textBox.Text = text;
+        else if (flt.DefaultValue is string choice && input is ComboBox combo)
+        {
+            var match = combo.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(item => string.Equals(
+                    item.Tag as string, choice, StringComparison.Ordinal));
+            if (match is not null)
+                combo.SelectedItem = match;
+        }
+
+        UIElement filterCell = input;
+        if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
+        {
+            ApplyFieldStyle(materialFilter);
+            materialFilter.TextChanged += (_, _) => materialFilter.Tag = null;
+            if (!MaterialFilterPicker)
+            {
+                materialFilter.KeyDown += async (_, e) =>
+                {
+                    if (e.Key != System.Windows.Input.Key.Enter)
+                        return;
+                    e.Handled = true;
+                    await RefreshAsync();
+                };
+            }
+        }
+        else
+        {
+            input.KeyDown += async (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Enter)
+                    return;
+                e.Handled = true;
+                await RefreshAsync();
+            };
+        }
+
+        AddFormField(bar, index / 3, index % 3, flt.LabelTextKey, filterCell);
+        _filterControls[flt.Key] = input;
+    }
+
+    private ComboBox BuildWarehouseCombo()
+    {
+        var combo = BuildCombo(LoadWarehouseChoices());
+        try
+        {
+            var main = ShouTech.App.Services.MatRepo.LoadWarehouses()
+                .FirstOrDefault(item => item.IsDefault && item.IsActive);
+            if (main is not null)
+            {
+                var code = main.Code.ToString(CultureInfo.InvariantCulture);
+                var option = combo.Items.OfType<ComboBoxItem>()
+                    .FirstOrDefault(item => string.Equals(
+                        item.Tag as string, code, StringComparison.OrdinalIgnoreCase));
+                if (option is not null)
+                    combo.SelectedItem = option;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                "RptBase.BuildWarehouseCombo");
+        }
+        return combo;
     }
 
     private static ComboBox BuildCombo(
         IReadOnlyList<KeyValuePair<string, string>>? choices,
         bool localizeItems = false)
     {
-        var combo = new ComboBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium };
+        var combo = new ComboBox
+        {
+            MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
+            IsEditable = true,
+            IsTextSearchEnabled = true,
+            StaysOpenOnEdit = true
+        };
         if (choices != null)
         {
             foreach (var (value, display) in choices)
@@ -313,7 +458,9 @@ public abstract class RptBase : BaseWin
                     values.Set(key, dp.SelectedDate);
                     break;
                 case ComboBox cb:
-                    values.Set(key, (cb.SelectedItem as ComboBoxItem)?.Tag as string);
+                    values.Set(key,
+                        (cb.SelectedItem as ComboBoxItem)?.Tag as string
+                        ?? (string.IsNullOrWhiteSpace(cb.Text) ? null : cb.Text.Trim()));
                     break;
                 case TextBox tb:
                     values.Set(
@@ -348,6 +495,7 @@ public abstract class RptBase : BaseWin
             ApplyColumnLayout();
             BindGrid();
             RenderTotals();
+            BindAnalysis();
         }
         catch (Exception exL366)
         {
@@ -362,6 +510,28 @@ public abstract class RptBase : BaseWin
         {
             _refresh.IsEnabled = true;
         }
+    }
+
+    /// <summary>Feeds the Analysis tab the same filtered rows the
+    /// grid shows, with the visible columns as its fields.</summary>
+    private void BindAnalysis()
+    {
+        _analysisTab.Visibility = AppHost.Permissions.Has(
+            PermCat.Reporting.AnalysisView)
+            ? Visibility.Visible : Visibility.Collapsed;
+        if (_data is null || _def is null)
+            return;
+        var fields = _orderedAll
+            .Where(c => _visibility.GetValueOrDefault(c.Key))
+            .Select(c => new RptAnV.Field(c.Key, T(c.HeaderTextKey),
+                RptRend.IsNumeric(c.Type),
+                c.Type is RptColType.Date or RptColType.DateTime))
+            .ToList();
+        _analysis.Bind(
+            new RptAnV.Context(_def.ReportKey, T(_def.TitleTextKey),
+                CurrentCompanyDisplay, CurrentUserDisplay,
+                UsrPref.Load().CurrencyCode, this),
+            fields, _data.Rows);
     }
 
     /// <summary>Applies the saved per-user column layout (visibility, order, width).</summary>
@@ -690,6 +860,16 @@ public abstract class RptBase : BaseWin
         return string.Join("   ·   ", parts);
     }
 
+    private void OnPreviewClick(object sender, RoutedEventArgs e)
+    {
+        if (_data == null || _data.Rows.Count == 0)
+        {
+            ShowInfo("Report.NoData");
+            return;
+        }
+        XptServ.Preview(this, BuildExportModel());
+    }
+
     private void OnPrintClick(object sender, RoutedEventArgs e)
     {
         if (_data == null || _data.Rows.Count == 0)
@@ -712,7 +892,11 @@ public abstract class RptBase : BaseWin
         _refresh.Content = T("Common.Refresh");
         _columns.Content = T("Common.Columns");
         _export.Content = T("Common.Export");
+        _preview.Content = T("Common.Preview");
         _print.Content = T("Common.Print");
+        _reportTab.Header = T("Analysis.ReportTab");
+        _analysisTab.Header = T("Analysis.Title");
+        _analysis.RefreshLocalization();
 
         if (_filterControls.Count > 0)
         {
@@ -731,6 +915,7 @@ public abstract class RptBase : BaseWin
         {
             BindGrid();
             RenderTotals();
+            BindAnalysis();
         }
         UpdateStatus();
     }

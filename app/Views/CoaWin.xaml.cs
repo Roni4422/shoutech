@@ -143,9 +143,11 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             OpenChartAtAccount(_selected);
             return;
         }
-        // Normal use: double-click edits the account in the card panel
-        // of this same window (no separate card dialog).
-        if (_selected != null)
+        // System chart classifications are immutable. Ordinary accounts
+        // retain the existing double-click edit workflow.
+        if (_selected != null
+            && _recByCode.TryGetValue(_selected.Code, out var selectedRecord)
+            && string.IsNullOrWhiteSpace(selectedRecord.SystemRole))
             CardPanel.BeginEdit();
     }
 
@@ -177,19 +179,6 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         };
         LoadChart();
         Loaded += (_, _) => PositionOnRightWithPadding();
-    }
-
-    protected override void OnRestoreWindowState()
-    {
-        base.OnRestoreWindowState();
-        if (_pickerMode || _directoryMode || Width > Height)
-            return;
-
-        var area = SystemParameters.WorkArea;
-        Width = Math.Min(1500, Math.Max(1080, area.Width * 0.9));
-        Height = Math.Min(820, Math.Max(600, area.Height * 0.82));
-        if (Width <= Height)
-            Width = Math.Min(area.Width * 0.94, Height * 1.4);
     }
 
     private void PositionOnRightWithPadding()
@@ -293,9 +282,10 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
 
     private static void CollectMatches(AccountNode node, string q, List<AccountNode> result)
     {
-        if (node.Code.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            node.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-            node.NameEn.Contains(q, StringComparison.OrdinalIgnoreCase))
+        if (LookupSearch.MatchScore(
+                $"{node.Code} {node.Name} {node.NameEn}",
+                q,
+                node.Code) > 0)
             result.Add(node);
 
         foreach (var child in node.Children)
@@ -396,9 +386,8 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         var node = e.NewValue as AccountNode;
         if (!_suppressSelection && CardPanel.IsDirty && node != null && !ReferenceEquals(node, _selected))
         {
-            var answer = MessageBox.Show(this, T("RecordNavigation.DiscardChanges"), T("CoaWin.Title"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-            if (answer != MessageBoxResult.Yes)
+            
+        if (!DlgSvc.ConfirmDestructive(this, T("RecordNavigation.DiscardChanges"), T("CoaWin.Title"), "Common.Discard", "Discard"))
             {
                 ReselectNode(_selected);
                 return;
@@ -432,6 +421,7 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
             }
         }
         CardPanel.LoadAccount(record);
+        CardPanel.SetReadOnlyMode(_pickerMode || _directoryMode || !string.IsNullOrWhiteSpace(record.SystemRole));
         decimal debit = 0, credit = 0;
         foreach (var descendant in Flatten(node))
         {
@@ -493,12 +483,6 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         OpenSelectedAccount(node);
     }
 
-    private void AddChild_Click(object sender, RoutedEventArgs e)
-    {
-        var node = GetContextAccount(sender) ?? _selected;
-        OpenNewChildAccount(node);
-    }
-
     private static AccountNode? GetContextAccount(object sender)
     {
         if (sender is not MenuItem menuItem)
@@ -530,15 +514,6 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         CardPanel.FocusName();
     }
 
-    private void OpenNewChildAccount(AccountNode? node)
-    {
-        if (node == null)
-            return;
-
-        _selected = node;
-        CardPanel.NewAccount(node.Code);
-    }
-
     private void NewAccount_Click(object sender, RoutedEventArgs e) => CardPanel.NewAccount(_selected?.Code);
 
     private void EditAccount_Click(object sender, RoutedEventArgs e) => CardPanel.BeginEdit();
@@ -552,6 +527,16 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
     // Opens the real account statement report (was a placeholder
     // "Action: ..." message box via ShowAction).
     private void Statement_Click(object sender, RoutedEventArgs e) => RptNav.OpenAccountStatement(this);
+    private void FinancialClassification_Click(object sender, RoutedEventArgs e)
+    {
+        if (CardPanel.Current is not { } current)
+        {
+            MessageBox.Show(this, T("FinStmt.SelectAccount"), T("FinStmt.Title"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        new FinStmtWin(current) { Owner = this }.ShowDialog();
+    }
     private void Print_Click(object sender, RoutedEventArgs e) => ExportPdf();
 
     private void CopyCode_Click(object sender, RoutedEventArgs e)
@@ -687,9 +672,9 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
         foreach (var item in menu.Items.OfType<MenuItem>())
         {
             var key = ShouTech.App.Localization.LocProps.GetKey(item);
-            if (key is "CoaWin.MenuAccountCard" or "CoaWin.MenuAddChild" or "CoaWin.MenuStatement")
+            if (key is "CoaWin.MenuAccountCard" or "CoaWin.MenuStatement")
                 item.Visibility = _pickerMode ? Visibility.Collapsed : Visibility.Visible;
-            if (_directoryMode && key is "CoaWin.MenuAddChild" or "CoaWin.MenuStatement")
+            if (_directoryMode && key is "CoaWin.MenuStatement")
                 item.Visibility = Visibility.Collapsed;
         }
     }
@@ -1341,11 +1326,11 @@ public partial class CoaWin : BaseWin, IInfoContextProvider
 
     private sealed class ImportedAccount
     {
-        public ImportedAccount(string code, string parentCode, string name, string nameEn, string typeLabel)
+        public ImportedAccount(string code, string parentCode, string nameAr, string nameEn, string typeLabel)
         {
             Code = code;
             ParentCode = parentCode;
-            Name = name;
+            Name = nameAr;
             NameEn = nameEn;
             TypeLabel = typeLabel;
         }

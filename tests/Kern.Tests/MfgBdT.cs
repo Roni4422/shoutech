@@ -10,6 +10,7 @@ using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 using ShouTech.Domain.Entities;
+using ShouTech.Domain.Interfaces;
 using ShouTech.Infrastructure;
 using Xunit;
 
@@ -28,7 +29,7 @@ namespace Kern.Tests;
 ///     the remaining WIP balance to the variance account (406);
 ///   * cancelling after a partial issue reverses stock and GL to zero;
 ///   * a completing finish prices the finished good at
-///     (materials + overhead - by-product share) / qty;
+///     (cls + overhead - by-product share) / qty;
 ///   * an MRP-lite planning run nets demand against engine stock and
 ///     incoming purchase orders, and both conversions create real
 ///     documents (Draft production order / Draft purchase order).
@@ -235,13 +236,56 @@ public class ManufacturingBuildTests
         var finish = await repo.FinishAsync(Company, order.Id, 10m, new[] { new MfgReceiptLine(bpLine.Id, 2m) }, Actor);
         Assert.Equal(MfgOrderStatuses.Completed, finish.Status);
         Assert.Equal(0m, finish.WipBalance);
-        // (materials 40 + overhead 10 - by-product share 5) / 10 = 4.5
+        // (cls 40 + overhead 10 - by-product share 5) / 10 = 4.5
         Assert.Equal(45m, BalanceValue(db, 2));
         Assert.Equal(5m, BalanceValue(db, 3));
 
         var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
         Assert.Equal(45m, loaded!.TotalCost);
         Assert.Equal(4.5m, loaded.UnitCost);
+    }
+
+    // ------------------------------------------------------------------
+    // (d2) Stage 6 material return (de-issue)
+    // ------------------------------------------------------------------
+
+    [Fact]
+    public async Task StagedOrder_MaterialReturn_NetsWipStockAndGl_ExcessRefusedMfg1011()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 1, "RM-1", "KG", 1m, null, 0m);
+        SeedMaterial(db, 2, "FG-1", "PCS", 1m, null, 0m);
+        SeedBalance(db, materialId: 1, qty: 100m, avg: 2m);
+        var repo = new MfgOrderRepository("SQLite", db.ConnectionString);
+
+        var order = await SaveStagedOrderAsync(repo, qty: 10m, rawQty: 20m, overhead: 10m, stdUnitCost: 0m, withByProduct: false);
+        var rawLine = order.Lines.Single(l => l.LineKind == MfgLineKinds.Raw);
+        await repo.ConfirmAsync(Company, order.Id, Actor);
+        await repo.IssueAsync(Company, order.Id, new[] { new MfgIssueLine(rawLine.Id, 20m) }, Actor);
+        Assert.Equal(80m, OnHand(db, 1));
+
+        var excess = await Assert.ThrowsAsync<AppError>(() =>
+            repo.ReturnAsync(Company, order.Id, new[] { new MfgReturnLine(rawLine.Id, 21m) }, Actor));
+        Assert.Equal(ErrorCodes.MfgReturnExceedsIssued, excess.Code);
+
+        // Split instructions for one line aggregate before the guard.
+        var returned = await repo.ReturnAsync(Company, order.Id,
+            new[] { new MfgReturnLine(rawLine.Id, 2m), new MfgReturnLine(rawLine.Id, 3m) }, Actor);
+        Assert.Equal(10m, returned.Amount);          // 5 KG back at original rate 2
+        Assert.Equal(30m, returned.WipBalance);      // 40 issued - 10 returned
+        Assert.Equal(85m, OnHand(db, 1));
+        Assert.Equal(10m, GlNet(db, "MFG-RETURN", order.Id, "1203"));   // Dr Inventory
+        Assert.Equal(-10m, GlNet(db, "MFG-RETURN", order.Id, "1211"));  // Cr WIP
+
+        var loaded = await repo.GetByDocNoAsync(Company, order.DocNo);
+        Assert.Equal(15m, loaded!.Lines.Single().ConsumedQty);
+        Assert.Equal(30m, loaded.AccumulatedCost);
+
+        // Finish values FG at the net pool: 30 cls + 10 overhead.
+        var finish = await repo.FinishAsync(Company, order.Id, 10m, Array.Empty<MfgReceiptLine>(), Actor);
+        Assert.Equal(40m, finish.Amount);
+        Assert.Equal(0m, finish.WipBalance);
+        Assert.Equal(40m, BalanceValue(db, 2));
     }
 
     // ------------------------------------------------------------------
@@ -300,6 +344,46 @@ public class ManufacturingBuildTests
         Assert.Equal(1000m, PurchaseOrderLineQty(db, docId, "LEAF"));
     }
 
+    [Fact]
+    public async Task Planning_Run_UsesRemainingSalesOrderQuantityAfterPartialDelivery()
+    {
+        using var db = await SeededAsync();
+        SeedMaterial(db, 1, "RAW", "G", 1m, "KG", 1000m, avgCost: 0.01m);
+        SeedMaterial(db, 2, "FIN", "PCS", 1m, null, 0m);
+        SeedBalance(db, materialId: 2, qty: 2m, avg: 12.5m);
+
+        var boms = new BomRepository("SQLite", db.ConnectionString);
+        await boms.SaveAsync(Company, new Bom
+        {
+            MaterialCode = "FIN", Version = 1, IsActive = true, IsDefault = true,
+            OutputQty = 1m, OutputUnit = "PCS",
+            Lines = new List<BomLine>
+            {
+                new() { ComponentCode = "RAW", Qty = 0.5m, UnitCode = "KG" }
+            }
+        }, Actor);
+
+        SeedSalesOrder(db, "FIN", 5m, "PCS");
+        var orderId = Convert.ToInt64(Scalar(db,
+            "SELECT doc_id FROM sales_documents WHERE doc_no = 'SO-1'"), CultureInfo.InvariantCulture);
+        SeedPartialDelivery(db, orderId, 2, "FIN", 2m, "PCS");
+
+        var orderRepository = new OrderDocumentRepository("SQLite", db.ConnectionString);
+        var progress = await orderRepository.GetProgressAsync(CommercialDocSide.Sales, orderId);
+        Assert.Equal(2m, Assert.Single(progress.Lines).FulfilledQty);
+
+        var planning = new PlanningRepository("SQLite", db.ConnectionString);
+        var run = await planning.RunPlanningAsync(Company, Actor);
+
+        var planned = Assert.Single(run.PlannedOrders);
+        Assert.Equal("FIN", planned.MaterialCode);
+        Assert.Equal(3m, planned.Qty); // 5 ordered - 2 delivered; delivered stock is no longer on hand.
+
+        var suggestion = Assert.Single(run.Suggestions);
+        Assert.Equal("RAW", suggestion.MaterialCode);
+        Assert.Equal(1500m, suggestion.Qty); // 3 FIN x 0.5 KG, converted to the RAW base unit (G).
+    }
+
     // ------------------------------------------------------------------
     // Fixtures + helpers
     // ------------------------------------------------------------------
@@ -338,7 +422,7 @@ public class ManufacturingBuildTests
         string? unit2, decimal unit2Factor, decimal avgCost = 0m, decimal minQty = 0m, decimal reorderQty = 0m)
     {
         Exec(db, $"""
-            INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted,
+            INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted,
                 unit1, unit1_factor, unit2, unit2_factor, min_qty, reorder_qty)
             VALUES ({id}, '{Company}', '{code}', '{code}', 1, {Num(avgCost)}, 0,
                 '{unit1}', {Num(unit1Factor)}, {(unit2 is null ? "NULL" : $"'{unit2}'")}, {Num(unit2Factor)}, {Num(minQty)}, {Num(reorderQty)});
@@ -366,9 +450,73 @@ public class ManufacturingBuildTests
             VALUES ('{db.CompanyId:D}', 'SO', 'SO-1', '2026-03-10', 'Posted', '2026-03-20');
             """);
         Exec(db, $"""
-            INSERT INTO sales_document_lines (doc_id, line_no, material_code, description, unit, qty)
+            INSERT INTO sales_document_lines (doc_id, line_no, cls_code, description, unit, qty)
             VALUES ((SELECT doc_id FROM sales_documents WHERE doc_no = 'SO-1'), 1, '{materialCode}', '{materialCode}', '{unit}', {Num(qty)});
             """);
+    }
+
+    private static void SeedPartialDelivery(
+        TestDb db, long sourceOrderId, long materialId, string materialCode, decimal qty, string unit)
+    {
+        using var connection = new SqliteConnection(db.ConnectionString);
+        connection.Open();
+        using var transaction = connection.BeginTransaction();
+
+        using (var header = connection.CreateCommand())
+        {
+            header.Transaction = transaction;
+            header.CommandText = """
+                INSERT INTO sales_documents
+                    (company_id, doc_kind, doc_no, doc_date, status, delivery_date, warehouse_id)
+                VALUES ($company, 'DLV', 'DLV-MRP-1', '2026-03-11', 'Posted', '2026-03-11', 1);
+                """;
+            header.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
+            header.ExecuteNonQuery();
+        }
+
+        long deliveryId;
+        using (var id = connection.CreateCommand())
+        {
+            id.Transaction = transaction;
+            id.CommandText = "SELECT last_insert_rowid();";
+            deliveryId = Convert.ToInt64(id.ExecuteScalar(), CultureInfo.InvariantCulture);
+        }
+
+        using (var line = connection.CreateCommand())
+        {
+            line.Transaction = transaction;
+            line.CommandText = """
+                INSERT INTO sales_document_lines (doc_id, line_no, cls_code, description, unit, qty)
+                VALUES ($doc, 1, $code, $description, $unit, $qty);
+                """;
+            line.Parameters.AddWithValue("$doc", deliveryId);
+            line.Parameters.AddWithValue("$code", materialCode);
+            line.Parameters.AddWithValue("$description", materialCode);
+            line.Parameters.AddWithValue("$unit", unit);
+            line.Parameters.AddWithValue("$qty", qty);
+            line.ExecuteNonQuery();
+        }
+
+        using (var link = connection.CreateCommand())
+        {
+            link.Transaction = transaction;
+            link.CommandText = """
+                INSERT INTO document_links
+                    (company_id, source_doc_kind, source_doc_id, target_doc_kind, target_doc_id, created_by)
+                VALUES ($company, 'SO', $source, 'DLV', $target, $actor);
+                """;
+            link.Parameters.AddWithValue("$company", db.CompanyId.ToString("D"));
+            link.Parameters.AddWithValue("$source", sourceOrderId);
+            link.Parameters.AddWithValue("$target", deliveryId);
+            link.Parameters.AddWithValue("$actor", Actor);
+            link.ExecuteNonQuery();
+        }
+
+        StockValuationEngine.Apply(connection, transaction, "SQLite",
+            new StockMovementRequest(
+                Company, 1, materialId, "2026-03-11", "DLV", "DLV-MRP-1",
+                QtyIn: 0m, QtyOut: qty, Note: "Partial sales order delivery", Actor: Actor));
+        transaction.Commit();
     }
 
     private static void SeedPurchaseOrder(TestDb db, string materialCode, decimal qty, string unit)
@@ -378,19 +526,19 @@ public class ManufacturingBuildTests
             VALUES ('{db.CompanyId:D}', 'PO', 'PO-1', '2026-03-10', 'Posted');
             """);
         Exec(db, $"""
-            INSERT INTO purchase_document_lines (doc_id, line_no, material_code, description, unit, qty)
+            INSERT INTO purchase_document_lines (doc_id, line_no, cls_code, description, unit, qty)
             VALUES ((SELECT doc_id FROM purchase_documents WHERE doc_no = 'PO-1'), 1, '{materialCode}', '{materialCode}', '{unit}', {Num(qty)});
             """);
     }
 
     private static decimal OnHand(TestDb db, long materialId)
-        => Scalar(db, $"SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND material_id = {materialId}");
+        => Scalar(db, $"SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND cls_id = {materialId}");
 
     private static decimal BalanceValue(TestDb db, long materialId)
-        => Scalar(db, $"SELECT COALESCE(available_qty * average_cost, 0) FROM material_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND material_id = {materialId}");
+        => Scalar(db, $"SELECT COALESCE(available_qty * average_cost, 0) FROM cls_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND cls_id = {materialId}");
 
     private static decimal PurchaseOrderLineQty(TestDb db, long docId, string materialCode)
-        => Scalar(db, $"SELECT COALESCE(qty, 0) FROM purchase_document_lines WHERE doc_id = {docId} AND material_code = '{materialCode}'");
+        => Scalar(db, $"SELECT COALESCE(qty, 0) FROM purchase_document_lines WHERE doc_id = {docId} AND cls_code = '{materialCode}'");
 
     /// <summary>Net (debit - credit) posted to one account by all journal
     /// entries of a staged source type for one order. With
@@ -466,11 +614,11 @@ public class ManufacturingBuildTests
 
         var db = new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };
         Exec(db, $"""
-            INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
+            INSERT INTO companies (company_id, company_code, company_name, company_name_en)
             VALUES ('{companyId:D}', '{Company}', 'MFG Test Co', 'MFG Test Co');
             """);
         Exec(db, """
-            INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)
+            INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted)
             VALUES (1, 'MFG1', 1, 'Main', 'Main', 1, 0);
             """);
 

@@ -348,7 +348,7 @@ public sealed class InstallmentsWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Vouchers.InstallmentManage))
                 throw new InvalidOperationException(T("Installments.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteInstallmentAsync(CurrentCompanyCode, _selectedPlanId, CurrentUserId);
             _selectedPlanId = null;

@@ -47,6 +47,7 @@ public sealed class ToolsWin : BaseWin
         Ribbon("ToolsWin.CardCompress", "ToolsWin.CardCompressDesc", "compress invoices delete drafts purge", "Invoices.CompressInvoices"),
         Ribbon("ToolsWin.CardRepost", "ToolsWin.CardRepostDesc", "repost totals recompute documents manufacturing", "Invoices.RepostInvoices"),
         Ribbon("ToolsWin.CardRollover", "ToolsWin.CardRolloverDesc", "rollover fiscal year close open year", "OtherTools.Rotation"),
+        new("ToolsWin.CardPeriodClose", "ToolsWin.CardPeriodCloseDesc", "fiscal period monthly close reopen year-end accounting", self => self.LaunchWindow(new FiscalPeriodCloseWin())),
         // Data
         new("ToolsWin.CardExport", "ToolsWin.CardExportDesc", "export data exchange files", self => self.LaunchWindow(new DatWin(true))),
         new("ToolsWin.CardImport", "ToolsWin.CardImportDesc", "import data exchange files", self => self.LaunchWindow(new DatWin(false))),
@@ -66,6 +67,7 @@ public sealed class ToolsWin : BaseWin
         Ribbon("ToolsWin.CardAddons", "ToolsWin.CardAddonsDesc", "addons modules installed", "Tools.Addons"),
         Ribbon("ToolsWin.CardUpdates", "ToolsWin.CardUpdatesDesc", "updates check version", "Help.CheckUpdates"),
         // Definitions
+        Ribbon("ToolsWin.CardDefinePos", "ToolsWin.CardDefinePosDesc", "pos terminal definition direct entry password cashier", "POS.DefinePOS"),
         Ribbon("ToolsWin.CardTaxSystem", "ToolsWin.CardTaxSystemDesc", "tax system vat zatca einvoice programs country packs", "Accounts.TaxPrograms"),
         Ribbon("ToolsWin.CardUnits", "ToolsWin.CardUnitsDesc", "units measure definitions", "OtherTools.UnitsOfMeasure"),
         Ribbon("ToolsWin.CardPaymentMethods", "ToolsWin.CardPaymentMethodsDesc", "payment methods definitions accounts", "OtherTools.PaymentMethods"),
@@ -86,7 +88,7 @@ public sealed class ToolsWin : BaseWin
     // Catalog index ranges per section (Maintenance, Data, Design,
     // Security, Definitions, Utilities) — contiguous by construction.
     private static readonly (int From, int Count)[] SectionRanges =
-        { (0, 4), (4, 5), (9, 4), (13, 6), (19, 7), (26, 7) };
+        { (0, 4), (4, 5), (9, 4), (13, 6), (19, 8), (27, 7) };
 
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(TextBlock Label, string Key)> _sectionLabels = new();

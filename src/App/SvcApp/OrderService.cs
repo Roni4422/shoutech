@@ -18,6 +18,23 @@ namespace ShouTech.Application.Services;
 /// </summary>
 public sealed class OrderService
 {
+    /// <summary>RBAC codes (PermCat) gating chain conversion/posting at
+    /// this service entry: the window passes its session predicate
+    /// (AppHost.Permissions.Has) and a denied call writes nothing —
+    /// the check runs before any document number is allocated or any
+    /// repository write is attempted (Stage 2 sales).</summary>
+    public const string OrderConvertPermission = "SALES.ORDER.CONVERT";
+    public const string QuotationConvertPermission = "SALES.QUOTATION.CONVERT";
+    public const string InvoicePostPermission = "SALES.INVOICE.POST";
+
+    private static void RequirePermission(Func<string, bool> hasPermission, string permission)
+    {
+        ArgumentNullException.ThrowIfNull(hasPermission);
+        if (!hasPermission(permission))
+            throw new AppError(ErrorCodes.PermissionDenied,
+                $"This operation requires the '{permission}' permission.");
+    }
+
     private readonly IOrderDocumentRepository _orders;
     private readonly ICommercialDocumentRepository _chain;
 
@@ -121,11 +138,13 @@ public sealed class OrderService
         long salesOrderId,
         DateOnly deliveryDate,
         string userId,
+        Func<string, bool> hasPermission,
         IReadOnlyDictionary<int, decimal>? quantityBySourceLine = null,
         long? warehouseId = null,
         CancellationToken cancellationToken = default,
         decimal deliveryCost = 0m)
     {
+        RequirePermission(hasPermission, OrderConvertPermission);
         if (deliveryCost < 0m) throw new InvalidOperationException("Delivery cost cannot be negative.");
         if (salesOrderId <= 0) throw new ArgumentOutOfRangeException(nameof(salesOrderId));
         var order = await _chain.FindSalesByIdAsync(salesOrderId, cancellationToken).ConfigureAwait(false)
@@ -157,11 +176,14 @@ public sealed class OrderService
     /// what was actually picked, and a confirmed picking feeds
     /// delivery-note creation in the delivery window.
     /// </summary>
-    public async Task<long> CreatePickingFromOrderAsync(long salesOrderId, string userId, CancellationToken cancellationToken = default)
+    public async Task<long> CreatePickingFromOrderAsync(Guid companyId, long salesOrderId, string userId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (salesOrderId <= 0) throw new ArgumentOutOfRangeException(nameof(salesOrderId));
         var order = await _orders.FindByIdAsync(CommercialDocSide.Sales, salesOrderId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Sales order was not found.");
+        if (order.CompanyId != companyId)
+            throw new InvalidOperationException("Sales order was not found.");
         if (order.DocKind != CommercialDocKinds.SalesOrder)
             throw new AppError(ErrorCodes.ChainTransitionNotAllowed,
                 $"Documents cannot be converted from '{order.DocKind}' to a picking.",
@@ -170,11 +192,11 @@ public sealed class OrderService
             throw new AppError(ErrorCodes.ChainSourceNotPosted,
                 $"The source document '{order.DocNo}' must be posted before it can be converted.",
                 order.DocNo);
-        return await _orders.CreatePickingFromOrderAsync(salesOrderId, userId, cancellationToken).ConfigureAwait(false);
+        return await _orders.CreatePickingFromOrderAsync(companyId, salesOrderId, userId, cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<SalesPickingSnapshot?> GetPickingAsync(long pickingId, CancellationToken cancellationToken = default)
-        => _orders.GetPickingAsync(pickingId, cancellationToken);
+    public Task<SalesPickingSnapshot?> GetPickingAsync(Guid companyId, long pickingId, CancellationToken cancellationToken = default)
+        => _orders.GetPickingAsync(companyId, pickingId, cancellationToken);
 
     /// <summary>The order's latest confirmed picking, whose picked
     /// quantities delivery creation defaults from; null when none.</summary>
@@ -183,11 +205,11 @@ public sealed class OrderService
 
     /// <summary>Confirms a draft picking. Picking more than the order's
     /// remaining-to-deliver quantity on a line fails with SAL-7012.</summary>
-    public Task ConfirmPickingAsync(long pickingId, IReadOnlyDictionary<int, decimal> pickedBySourceLine, string userId, CancellationToken cancellationToken = default)
-        => _orders.ConfirmPickingAsync(pickingId, pickedBySourceLine, userId, cancellationToken);
+    public Task ConfirmPickingAsync(Guid companyId, long pickingId, IReadOnlyDictionary<int, decimal> pickedBySourceLine, string userId, CancellationToken cancellationToken = default)
+        => _orders.ConfirmPickingAsync(companyId, pickingId, pickedBySourceLine, userId, cancellationToken);
 
-    public Task CancelPickingAsync(long pickingId, string userId, CancellationToken cancellationToken = default)
-        => _orders.CancelPickingAsync(pickingId, userId, cancellationToken);
+    public Task CancelPickingAsync(Guid companyId, long pickingId, string userId, CancellationToken cancellationToken = default)
+        => _orders.CancelPickingAsync(companyId, pickingId, userId, cancellationToken);
 
     /// <summary>True when a posted sales invoice is linked to the
     /// delivery note — the gate the delivery desk's Returned flow uses
@@ -216,9 +238,11 @@ public sealed class OrderService
         long deliveryDocId,
         DateOnly invoiceDate,
         string userId,
+        Func<string, bool> hasPermission,
         IReadOnlyDictionary<int, decimal>? quantityBySourceLine = null,
         CancellationToken cancellationToken = default)
     {
+        RequirePermission(hasPermission, OrderConvertPermission);
         if (deliveryDocId <= 0) throw new ArgumentOutOfRangeException(nameof(deliveryDocId));
         var delivery = await _chain.FindSalesByIdAsync(deliveryDocId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Delivery note was not found.");
@@ -270,8 +294,10 @@ public sealed class OrderService
         IReadOnlyList<long> deliveryDocIds,
         DateOnly invoiceDate,
         string userId,
+        Func<string, bool> hasPermission,
         CancellationToken cancellationToken = default)
     {
+        RequirePermission(hasPermission, OrderConvertPermission);
         ArgumentNullException.ThrowIfNull(deliveryDocIds);
         if (deliveryDocIds.Count == 0)
             throw new ArgumentException("At least one delivery note is required for a consolidated invoice.", nameof(deliveryDocIds));
@@ -325,13 +351,20 @@ public sealed class OrderService
     }
 
     /// <summary>Posts a sales-chain draft, including the DLV-linked invoice accounting path.</summary>
-    public async Task PostSalesChainDocumentAsync(long documentId, string userId, CancellationToken cancellationToken = default)
-        => await PostSalesChainDocumentAsync(documentId, userId, null, cancellationToken).ConfigureAwait(false);
+    public async Task PostSalesChainDocumentAsync(long documentId, string userId, Func<string, bool> hasPermission, CancellationToken cancellationToken = default)
+        => await PostSalesChainDocumentAsync(documentId, userId, hasPermission, null, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Posts a sales-chain draft with an optional authorized
     /// W7a price override (SAL-7018/7019/7020 audited instead of blocked).</summary>
-    public async Task PostSalesChainDocumentAsync(long documentId, string userId, PriceOverrideContext? priceOverride, CancellationToken cancellationToken = default)
+    public async Task PostSalesChainDocumentAsync(long documentId, string userId, Func<string, bool> hasPermission, PriceOverrideContext? priceOverride, CancellationToken cancellationToken = default)
     {
+        // Read-only kind lookup first so the right permission gates the
+        // post; a denied call has written nothing at this point.
+        ArgumentNullException.ThrowIfNull(hasPermission);
+        var document = await _chain.FindSalesByIdAsync(documentId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Sales document was not found.");
+        RequirePermission(hasPermission,
+            document.DocKind == CommercialDocKinds.SalesInvoice ? InvoicePostPermission : OrderConvertPermission);
         await _chain.PostSalesAsync(documentId, userId, cancellationToken, priceOverride).ConfigureAwait(false);
         await RefreshStoredChainProgressAsync(documentId, cancellationToken).ConfigureAwait(false);
         if (CommissionHook is not null)
@@ -359,8 +392,9 @@ public sealed class OrderService
     }
 
     /// <summary>Posts a delivery note through the stock-valuation chain in one transaction.</summary>
-    public async Task PostSalesDeliveryAsync(long deliveryDocId, string userId, CancellationToken cancellationToken = default)
+    public async Task PostSalesDeliveryAsync(long deliveryDocId, string userId, Func<string, bool> hasPermission, CancellationToken cancellationToken = default)
     {
+        RequirePermission(hasPermission, OrderConvertPermission);
         await _chain.PostSalesAsync(deliveryDocId, userId, cancellationToken).ConfigureAwait(false);
         await RefreshStoredChainProgressAsync(deliveryDocId, cancellationToken).ConfigureAwait(false);
     }
@@ -518,6 +552,18 @@ public sealed class OrderService
     public Task<IReadOnlyList<ApprovalHistoryEntry>> GetSalesApprovalHistoryAsync(long docId, CancellationToken cancellationToken = default)
         => _chain.GetApprovalHistoryAsync(docId, cancellationToken);
 
+    /// <summary>Company sales-approval policy (sau_sales_settings.
+    /// require_approval, default OFF): when ON, a native sales
+    /// document must be Approved before it may post. Read/written by
+    /// the Options window company section (Stage 2 sales).</summary>
+    public Task<bool> IsSalesApprovalRequiredAsync(Guid companyId, CancellationToken cancellationToken = default)
+        => _chain.IsApprovalRequiredAsync(companyId, cancellationToken);
+
+    /// <summary>Sets the company sales-approval policy flag
+    /// (sau_sales_settings.require_approval).</summary>
+    public Task SetSalesApprovalRequiredAsync(Guid companyId, bool required, string userId, CancellationToken cancellationToken = default)
+        => _chain.SetApprovalRequiredAsync(companyId, required, userId, cancellationToken);
+
     /// <summary>
     /// AUTHORIZED SHORTCUT (W23): creates a sales invoice draft directly
     /// from a posted quotation (SALES.QUOTATION.DIRECTINVOICE required).
@@ -642,8 +688,10 @@ public sealed class OrderService
     /// Converts a posted order into a posted invoice with only the remaining
     /// unbilled quantities (single transaction in the repository).
     /// </summary>
-    public async Task<(long InvoiceId, string InvoiceDocNo)> ConvertToInvoiceAsync(CommercialDocSide side, long orderDocId, DateOnly invoiceDate, string userId, CancellationToken cancellationToken = default)
+    public async Task<(long InvoiceId, string InvoiceDocNo)> ConvertToInvoiceAsync(CommercialDocSide side, long orderDocId, DateOnly invoiceDate, string userId, Func<string, bool> hasPermission, CancellationToken cancellationToken = default)
     {
+        if (side == CommercialDocSide.Sales)
+            RequirePermission(hasPermission, OrderConvertPermission);
         if (side == CommercialDocSide.Purchase)
             throw new InvalidOperationException("Supplier invoices must use CreatePurchaseInvoiceAsync with the active company and received line quantities.");
         var order = await _orders.FindByIdAsync(side, orderDocId, cancellationToken).ConfigureAwait(false)
@@ -659,8 +707,9 @@ public sealed class OrderService
     /// selling chain (link recorded in document_links). Expired quotations
     /// are blocked (RS-6): extend the validity on the draft instead.
     /// </summary>
-    public async Task<long> ConvertQuotationToOrderAsync(long quotationDocId, DateOnly orderDate, string userId, CancellationToken cancellationToken = default)
+    public async Task<long> ConvertQuotationToOrderAsync(long quotationDocId, DateOnly orderDate, string userId, Func<string, bool> hasPermission, CancellationToken cancellationToken = default)
     {
+        RequirePermission(hasPermission, QuotationConvertPermission);
         var quotation = await _chain.FindSalesByIdAsync(quotationDocId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("Quotation was not found.");
         if (quotation.DocKind != CommercialDocKinds.SalesQuotation)

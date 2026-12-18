@@ -8,7 +8,10 @@
 //   * tax report base totals == posted tax-account journal lines,
 //     every register row backed by a posted journal, and the invoice
 //     reversal nets the tax report to zero;
-//   * a tax snapshot with no posted journal behind it never appears.
+//   * a tax snapshot with no posted journal behind it never appears;
+//   * Stage 3: P&L/account statement/cash position/cost centers/chart
+//     balances/bank book lines/TB integrity all net a reversed pair
+//     (status 2 original + status 1 compensating reversal) to zero.
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using ShouTech.App;
@@ -55,6 +58,15 @@ decimal Scalar(string sql)
     return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
 }
 
+string ScalarText(string sql)
+{
+    using var connection = new SqliteConnection(cs);
+    connection.Open();
+    using var cmd = connection.CreateCommand();
+    cmd.CommandText = sql;
+    return Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
+}
+
 decimal Dec(object? value) => value is null ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
 decimal Row(IReadOnlyList<IReadOnlyDictionary<string, object?>> rows, string code, string key)
     => Dec(rows.Single(r => (string)r["Code"]! == code)[key]);
@@ -70,7 +82,7 @@ settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Fin Harness Co", "Fin Harness Co");
 ((PermServ)AppHost.Permissions).GrantAllCatalogPermissions(Actor);
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Fin Co', 'Fin Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Fin Co', 'Fin Co');");
 Exec($"""
     INSERT INTO company_tax_settings(company_code, country_code, tax_enabled, tax_scheme) VALUES ('{CompanyCode}', 'SA', 1, 'VAT');
     INSERT INTO company_tax_rules (company_code, country_code, tax_code, tax_name, tax_type, tax_treatment, rate, calculation_mode, is_recoverable, output_account_code, input_account_code, effective_from, is_default, is_active)
@@ -82,6 +94,42 @@ Exec($"""
 var structure = new AccountingStructureRepository("SQLite", cs);
 await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
 
+// Leap-year rollover regression: a leap fiscal year must not make the
+// following year one day too long, and its 12 periods must be contiguous.
+var leapCompanyId = Guid.NewGuid();
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{leapCompanyId:D}', 'LEAP', 'Leap Co', 'Leap Co');");
+await structure.CreateFiscalYearAsync(leapCompanyId, 2024, Actor);
+var operations = new OperationsService(new OperationsRepository("SQLite", cs));
+await operations.CreateNextFiscalYearAsync("LEAP", Actor);
+var leapYears = await operations.GetFiscalYearsAsync("LEAP");
+var rolledYear = leapYears.Single(x => x.FiscalYear == 2025);
+Check("leap-year rollover ends on 2025-12-31",
+    rolledYear.StartDate.StartsWith("2025-01-01", StringComparison.Ordinal) &&
+    rolledYear.EndDate.StartsWith("2025-12-31", StringComparison.Ordinal),
+    $"{rolledYear.StartDate}/{rolledYear.EndDate}");
+var rolledPeriods = (await operations.GetFiscalPeriodsAsync("LEAP", rolledYear.Id))
+    .OrderBy(x => x.PeriodNumber)
+    .ToList();
+Check("rolled fiscal year has 12 periods", rolledPeriods.Count == 12, rolledPeriods.Count.ToString(CultureInfo.InvariantCulture));
+var periodsContiguous = rolledPeriods.Count == 12;
+DateOnly? previousPeriodEnd = null;
+foreach (var period in rolledPeriods)
+{
+    if (!DateOnly.TryParse(period.StartDate[..Math.Min(10, period.StartDate.Length)], CultureInfo.InvariantCulture, out var periodStart) ||
+        !DateOnly.TryParse(period.EndDate[..Math.Min(10, period.EndDate.Length)], CultureInfo.InvariantCulture, out var periodEnd) ||
+        periodEnd < periodStart ||
+        (previousPeriodEnd.HasValue && periodStart != previousPeriodEnd.Value.AddDays(1)))
+    {
+        periodsContiguous = false;
+        break;
+    }
+    previousPeriodEnd = periodEnd;
+}
+Check("rolled fiscal periods are contiguous", periodsContiguous);
+
+// Initialize the accounting schema before fixture rows assign operational account roles.
+await RptQuery.TrialBalanceAsync(new DateTime(2026, 1, 1), new DateTime(2026, 1, 1), CancellationToken.None);
+
 foreach (var (code, name, type) in new[]
 {
     ("131", "Cash", "ASSET"), ("1205", "Input VAT", "ASSET"),
@@ -89,11 +137,20 @@ foreach (var (code, name, type) in new[]
     ("2215", "Withholding Tax Payable", "LIABILITY"), ("31", "Capital", "EQUITY"),
     ("51", "Sales", "REVENUE"), ("402", "Purchases", "EXPENSE"), ("61", "Rent", "EXPENSE")
 })
-    Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
+{
+    var accountRole = code == "131" ? "CASH" : string.Empty;
+    Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, account_role, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', '{accountRole}', 1, 1, 0);");
+}
 
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+var salesParentId = ScalarText($"SELECT account_id FROM chart_of_accounts WHERE company_id = '{companyId:D}' AND account_code = '51';");
+Exec($"UPDATE chart_of_accounts SET is_postable = 0 WHERE account_id = '{salesParentId}';");
+var salesChildId = Guid.NewGuid();
+Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, parent_account_id, is_postable, is_active, is_deleted) VALUES ('{salesChildId:D}', '{companyId:D}', '511', 'Domestic Sales', 'REVENUE', '{salesParentId}', 1, 1, 0);");
+await FinStmtRepo.SaveAccountMappingAsync(salesParentId, "PL", "REVENUE", 1m, true);
+
+Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
+Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
 
 var partyRepo = new MasterCardRepository("SQLite", cs);
 var supplier = new Party { Kind = "S", Code = "SUP-FIN", NameEn = "Harness Party", CreditLimit = 1000000m };
@@ -103,8 +160,9 @@ await partyRepo.SavePartyAsync(CompanyCode, supplier, Actor);
 var store = new JournalRepository("SQLite", cs);
 var journal = new JournalService(store);
 var cash = await store.ResolveAccountIdAsync(companyId, "131");
-var sales = await store.ResolveAccountIdAsync(companyId, "51");
+var sales = await store.ResolveAccountIdAsync(companyId, "511");
 var rent = await store.ResolveAccountIdAsync(companyId, "61");
+await FinStmtRepo.SaveAccountMappingAsync(rent.ToString(), "PL", "OPERATING", 1m, false);
 
 var sale = await journal.CreateDraftAsync(companyId, new DateOnly(2026, 1, 10), "Sale", Actor,
     new[] { new JournalLineRequest(cash, 1000m, 0m), new JournalLineRequest(sales, 0m, 1000m) },
@@ -131,9 +189,9 @@ Check("TB Jan opening all zero", jan.All(r => Dec(r["Opening"]) == 0m));
 
 var febTb = await RptQuery.TrialBalanceAsync(new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
 Check("TB Feb opening carries Jan closing (cash 750, sales -1,000)",
-    Row(febTb, "131", "Opening") == 750m && Row(febTb, "51", "Opening") == -1000m);
+    Row(febTb, "131", "Opening") == 750m && Row(febTb, "511", "Opening") == -1000m);
 Check("TB Feb reversed pair nets to zero (cash closing still 750)",
-    Row(febTb, "131", "Balance") == 750m && Row(febTb, "51", "Balance") == -1000m,
+    Row(febTb, "131", "Balance") == 750m && Row(febTb, "511", "Balance") == -1000m,
     $"{Row(febTb, "131", "Balance")}/{Row(febTb, "51", "Balance")}");
 Check("TB Feb debits == credits", febTb.Sum(r => Dec(r["Debit"])) == febTb.Sum(r => Dec(r["Credit"])));
 Check("TB Feb closing nets to zero", febTb.Sum(r => Dec(r["Balance"])) == 0m);
@@ -148,6 +206,44 @@ Check("BS Feb balances: assets == liabilities + equity + earnings",
     assets == bs.Where(r => (string)r["Code"]! != "131").Sum(r => Dec(r["Amount"])));
 Check("BS Feb reconciles to TB closing (cash)",
     assets == Row(febTb, "131", "Balance"));
+
+// Stage 3 reversal-netting: every finance aggregate/listing must count
+// the reversed original (status 2) together with its compensating
+// reversal (status 1); counting status 1 alone showed the Feb sale as
+// -400 revenue and cash 350 instead of netting to zero / 750.
+var janPl = await RptQuery.IncomeStatementAsync(new DateTime(2026, 1, 1), new DateTime(2026, 1, 31), CancellationToken.None);
+Check("P&L child account inherits the parent financial-statement mapping",
+    janPl.Any(r => Convert.ToString(r["Code"], CultureInfo.InvariantCulture) == "511"
+        && Convert.ToString(r["LineCode"], CultureInfo.InvariantCulture) == "REVENUE"));
+var janTotals = RptQuery.CalculateIncomeStatementTotals(janPl);
+Check("IFRS 18 revenue and gross profit subtotals reconcile to classified accounts",
+    janTotals.Revenue == 1000m && janTotals.GrossProfit == 1000m);
+Check("IFRS 18 operating profit and profit for period include mapped operating expenses",
+    janTotals.OperatingExpenses == 250m && janTotals.OperatingProfit == 750m
+        && janTotals.ProfitForPeriod == 750m,
+    $"Operating expenses {janTotals.OperatingExpenses}; operating profit {janTotals.OperatingProfit}; profit {janTotals.ProfitForPeriod}");
+
+var febPl = await RptQuery.IncomeStatementAsync(new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
+Check("P&L Feb reversed pair nets to zero (no revenue/expense rows)", febPl.Count == 0,
+    string.Join(",", febPl.Select(r => $"{r["Code"]}={Dec(r["Amount"])}")));
+var febStmt = await RptQuery.AccountStatementAsync("131", new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
+Check("Account statement Feb shows original + reversal netting to zero",
+    febStmt.Count == 2 && febStmt.Sum(r => Dec(r["Debit"]) - Dec(r["Credit"])) == 0m
+    && Dec(febStmt[0]["Opening"]) == 750m,
+    $"{febStmt.Count} rows");
+var cashPos = await RptQuery.CashPositionAsync(new DateTime(2026, 2, 28), CancellationToken.None);
+Check("Cash position Feb 750 (reversal nets)", Dec(cashPos.Single()["Balance"]) == 750m,
+    Dec(cashPos.Single()["Balance"]).ToString(CultureInfo.InvariantCulture));
+var ccFeb = await RptQuery.CostCenterReportAsync(new DateTime(2026, 2, 1), new DateTime(2026, 2, 28), CancellationToken.None);
+Check("Cost-center report Feb nets to zero", ccFeb.Sum(r => Dec(r["Balance"])) == 0m
+    && ccFeb.Sum(r => Dec(r["Debit"])) == 800m);
+var bankLines = await new OperationsRepository("SQLite", cs).GetBankJournalLinesAsync(CompanyCode, "131");
+Check("Bank book lines include original + reversal (net 750)",
+    bankLines.Sum(r => r.Debit - r.Credit) == 750m && bankLines.Count == 4,
+    $"{bankLines.Count} lines net {bankLines.Sum(r => r.Debit - r.Credit)}");
+var integrity = await new OperationsRepository("SQLite", cs).GetTrialBalanceIntegrityAsync(CompanyCode);
+Check("TB integrity periods balance with reversal pair counted",
+    integrity.Periods.All(r => r.Debit == r.Credit) && integrity.UnbalancedEntries.Count == 0);
 
 // ------------------------------------------------------------- taxed invoice
 var doc = new InvDoc

@@ -182,7 +182,7 @@ public class PosBuildTests
         {
             await connection.OpenAsync();
             await using var update = connection.CreateCommand();
-            update.CommandText = "UPDATE material_stock_balances SET reserved_qty = 125 WHERE company_id = $company AND warehouse_id = 1 AND material_id = 42;";
+            update.CommandText = "UPDATE cls_stock_balances SET reserved_qty = 125 WHERE company_id = $company AND warehouse_id = 1 AND cls_id = 42;";
             update.Parameters.AddWithValue("$company", CompanyCode);
             Assert.Equal(1, await update.ExecuteNonQueryAsync());
         }
@@ -201,6 +201,38 @@ public class PosBuildTests
 
         var otherCompany = await repo.SearchProductsAsync("OTHER", "MAT-42", warehouseId: 1, limit: 10);
         Assert.Empty(otherCompany);
+    }
+
+    [Fact]
+    public async Task ProductSearch_MatchesAlternateIdentifiersAndArabicNormalizedNames()
+    {
+        using var db = await SeededAsync();
+        await using (var connection = new SqliteConnection($"Data Source={db.DbPath};"))
+        {
+            await connection.OpenAsync();
+            await using var update = connection.CreateCommand();
+            update.CommandText = """
+                UPDATE cls
+                SET alt_code = $alt,
+                    manufacturer_code = $manufacturer,
+                    unit4_barcode = $barcode,
+                    name = $name
+                WHERE company_id = $company AND cls_id = 42;
+                """;
+            update.Parameters.AddWithValue("$alt", "ALT-42");
+            update.Parameters.AddWithValue("$manufacturer", "MFG-42");
+            update.Parameters.AddWithValue("$barcode", "UPC-42");
+            update.Parameters.AddWithValue("$name", "\u0623\u062D\u0645\u062F");
+            update.Parameters.AddWithValue("$company", CompanyCode);
+            Assert.Equal(1, await update.ExecuteNonQueryAsync());
+        }
+
+        var repo = new PosRepository("SQLite", $"Data Source={db.DbPath};");
+        Assert.Equal("MAT-42", Assert.Single(await repo.SearchProductsAsync(CompanyCode, "ALT-42")).Code);
+        Assert.Equal("MAT-42", Assert.Single(await repo.SearchProductsAsync(CompanyCode, "MFG-42")).Code);
+        Assert.Equal("MAT-42", Assert.Single(await repo.SearchProductsAsync(CompanyCode, "UPC-42")).Code);
+        Assert.Equal("MAT-42", Assert.Single(await repo.SearchProductsAsync(
+            CompanyCode, "\u0627\u062D\u0645\u062F")).Code);
     }
 
     [Fact]
@@ -501,6 +533,44 @@ public class PosBuildTests
     }
 
     [Fact]
+    public async Task PaidIn_AddsToExpectedCash_ZSplitsMovements_InvalidKindRefused()
+    {
+        using var db = await SeededAsync();
+        var repo = new PosRepository("SQLite", db.ConnectionString);
+        var service = new PosService(repo);
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 200m, Actor);
+
+        var paidIn = await service.RecordSessionDrawerMovementAsync(CompanyCode, session.Id,
+            PosDrawerMovementKinds.In, 50m, "Float top-up", "TOP-1", Actor);
+        Assert.StartsWith("PIN-", paidIn.ExpenseNo);
+        Assert.Equal(PosDrawerMovementKinds.In, paidIn.MovementKind);
+        await service.RecordSessionExpenseAsync(CompanyCode, session.Id, 30m, "Cleaning supplies", null, Actor);
+
+        // Expected cash: 200 opening + 50 paid-in - 30 paid-out = 220.
+        var z = await service.GetZReportAsync(CompanyCode, session.Id);
+        Assert.Equal(1, z.PaidInsCount);
+        Assert.Equal(50m, z.PaidInsTotal);
+        Assert.Equal(1, z.PaidOutsCount);
+        Assert.Equal(30m, z.PaidOutsTotal);
+        Assert.Equal(220m, z.ExpectedCash);
+
+        var movements = await repo.GetSessionExpensesAsync(CompanyCode, session.Id);
+        Assert.Equal(2, movements.Count);
+        Assert.Contains(movements, m => m.MovementKind == PosDrawerMovementKinds.In && m.Amount == 50m);
+        Assert.Contains(movements, m => m.MovementKind == PosDrawerMovementKinds.Out && m.Amount == 30m);
+
+        var badKind = await Assert.ThrowsAsync<AppError>(() =>
+            service.RecordSessionDrawerMovementAsync(CompanyCode, session.Id, "SIDE", 5m, "x", null, Actor));
+        Assert.Equal(ErrorCodes.PosSessionStateInvalid, badKind.Code);
+
+        var closed = await service.CloseSessionAsync(CompanyCode, session.Id, countedCash: 220m, Actor);
+        Assert.Equal(0m, closed.Variance);
+        var afterClose = await Assert.ThrowsAsync<AppError>(() =>
+            service.RecordSessionDrawerMovementAsync(CompanyCode, session.Id, PosDrawerMovementKinds.In, 5m, "Late", null, Actor));
+        Assert.Equal(ErrorCodes.PosSessionStateInvalid, afterClose.Code);
+    }
+
+    [Fact]
     public async Task Exchange_PositiveNet_ReturnCreditCoversPart_CashSettlesDifference()
     {
         using var db = await SeededAsync();
@@ -614,7 +684,7 @@ public class PosBuildTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
-                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en)
+                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en)
                 VALUES ('u-cashier', $guid, 'cashier1', 'x', 'y', 'Cashier One', 'Cashier One', 'Cashier One');
                 INSERT INTO roles (role_id, company_id, role_code, role_name) VALUES (777, $guid, 'ROLE_CASHIER', 'Cashier');
                 INSERT INTO user_roles (user_id, role_id) VALUES ('u-cashier', 777);
@@ -641,9 +711,9 @@ public class PosBuildTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
-                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en)
+                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en)
                 VALUES ('u-boss', $guid, 'boss', $hash, $salt, 'Boss', 'Boss', 'Boss');
-                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en)
+                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en)
                 VALUES ('u-clerk', $guid, 'clerk', $hash, $salt, 'Clerk', 'Clerk', 'Clerk');
                 INSERT INTO user_permissions (user_id, permission_id, effect)
                 SELECT 'u-boss', permission_id, 1 FROM permissions WHERE permission_code = 'POS.DISCOUNT.OVERRIDE';
@@ -692,13 +762,156 @@ public class PosBuildTests
         Assert.Single(await repo.GetPerformanceAsync(CompanyCode, new DateTime(2026, 1, 1), new DateTime(2027, 1, 1), null, "Cashier"));
     }
 
+
+    // ------------------------------------------------------------------
+    // Migration 159: sale idempotency + cart draft recovery
+    // ------------------------------------------------------------------
+
+    [Fact]
+    public async Task IdempotentRetry_ReturnsExistingSale_NoSecondPosting()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 0m, Actor);
+        var key = PosPosting.NewIdempotencyKey();
+        var tenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m } };
+
+        var posted = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture);
+        Assert.Equal(InvDocStatus.Posted, posted.Status);
+        Assert.Equal(key, posted.PosIdempotencyKey);
+        Assert.Equal(999m, StockQty(db));
+
+        // Retry of the same checkout attempt (double submit / crash
+        // after posting / restored cart): a brand-new document object
+        // carrying the same key returns the ORIGINAL sale.
+        var retry = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture);
+        Assert.Equal(posted.DocId, retry.DocId);
+        Assert.Equal(posted.DocNo, retry.DocNo);
+        Assert.Equal(InvDocStatus.Posted, retry.Status);
+        Assert.Equal(999m, StockQty(db)); // stock moved exactly once
+        Assert.Equal(1m, ScalarDecimal(db,
+            "SELECT COUNT(*) FROM sales_documents WHERE doc_kind='POS' AND status='Posted' AND is_deleted=0"));
+        Assert.Equal(1m, ScalarDecimal(db,
+            "SELECT COUNT(*) FROM pos_sale_tenders WHERE doc_kind='POS'"));
+        Assert.Equal(1m, ScalarDecimal(db,
+            "SELECT COUNT(*) FROM journal_entries WHERE source_doc_type='POS' AND status=1 AND reversal_of_entry_id IS NULL"));
+    }
+
+    [Fact]
+    public async Task IdempotentRetryAfterCaptureCancel_AdoptsSameDraftDocument()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 0m, Actor);
+        var key = PosPosting.NewIdempotencyKey();
+        var tenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m } };
+
+        // First attempt stops at batch/serial capture: the draft and
+        // its key stand.
+        var draft = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor,
+            _ => null);
+        Assert.Equal(InvDocStatus.Draft, draft.Status);
+        Assert.True(draft.DocId > 0);
+
+        // The retry (fresh document object, same key) posts THAT
+        // draft — same id and number, no twin document.
+        var posted = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture);
+        Assert.Equal(draft.DocId, posted.DocId);
+        Assert.Equal(draft.DocNo, posted.DocNo);
+        Assert.Equal(InvDocStatus.Posted, posted.Status);
+        Assert.Equal(1m, ScalarDecimal(db,
+            "SELECT COUNT(*) FROM sales_documents WHERE doc_kind='POS' AND is_deleted=0"));
+    }
+
+    [Fact]
+    public async Task IdempotencyKey_UniqueIndexRefusesSecondDocument_AndCancelledKeyIsPos1020()
+    {
+        using var db = await SeededAsync();
+        var service = new PosService(new PosRepository("SQLite", db.ConnectionString));
+        var session = await service.OpenSessionAsync(CompanyCode, "T1", "Cashier", 1, "SAR", 0m, Actor);
+        var key = PosPosting.NewIdempotencyKey();
+        var tenders = new List<PosTender> { new() { TenderType = PosTenderTypes.Cash, Amount = 100m, TenderedAmount = 100m } };
+        var posted = PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture);
+
+        // The partial unique index itself refuses a second live
+        // document carrying the same key, whoever writes it.
+        var other = BuildSale(1m, 100m, null);
+        InvRepo.SaveDraft(other);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE sales_documents SET pos_idempotency_key=$key WHERE doc_id=$id;";
+            cmd.Parameters.AddWithValue("$key", key);
+            cmd.Parameters.AddWithValue("$id", other.DocId);
+            Assert.Throws<SqliteException>(() => cmd.ExecuteNonQuery());
+
+            // A key naming a cancelled document is refused POS-1020,
+            // never silently reposted.
+            using var cancel = connection.CreateCommand();
+            cancel.CommandText = $"UPDATE sales_documents SET status='Cancelled' WHERE doc_id={posted.DocId};";
+            cancel.ExecuteNonQuery();
+        }
+        var error = Assert.Throws<AppError>(() =>
+            PosPosting.CompleteSale(BuildSale(1m, 100m, null, key), session.Id, tenders, Actor, NoCapture));
+        Assert.Equal(ErrorCodes.PosIdempotencyConflict, error.Code);
+    }
+
+    [Fact]
+    public async Task CartDraft_SaveLoadOverwriteClear_RoundTripsPerTillAndCashier()
+    {
+        using var db = await SeededAsync();
+        var key = PosPosting.NewIdempotencyKey();
+        var draft = new PosCartDraft(key, 7, "CUST-1", "Customer One", "SAR", 5m, "VISA",
+            new List<PosCartDraftLine>
+            {
+                new(42, "MAT-42", "Item", "pcs", 2m, 50m, 10m, 15m, "VAT15", "Exclusive"),
+                new(null, "SVC", "Service", "hr", 1m, 20m, 0m, 0m, "", "Inclusive")
+            });
+        PosCartDraftStore.Save("T1", Actor, draft);
+
+        var loaded = PosCartDraftStore.Load("T1", Actor);
+        Assert.NotNull(loaded);
+        Assert.Equal(key, loaded!.IdempotencyKey);
+        Assert.Equal(7, loaded.PartyId);
+        Assert.Equal("CUST-1", loaded.PartyCode);
+        Assert.Equal(5m, loaded.BillDiscount);
+        Assert.Equal("VISA", loaded.PaymentMethodCode);
+        Assert.Equal(2, loaded.Lines.Count);
+        Assert.Equal(42, loaded.Lines[0].MaterialId);
+        Assert.Equal(2m, loaded.Lines[0].Qty);
+        Assert.Equal(10m, loaded.Lines[0].DiscountPct);
+        Assert.Equal("VAT15", loaded.Lines[0].TaxCode);
+        Assert.Equal("Inclusive", loaded.Lines[1].TaxCalculationMode);
+
+        // Another cashier on the same till has no draft; overwriting
+        // this cashier's draft replaces it (one live draft per till).
+        Assert.Null(PosCartDraftStore.Load("T1", "someone-else"));
+        var key2 = PosPosting.NewIdempotencyKey();
+        PosCartDraftStore.Save("T1", Actor, draft with
+        {
+            IdempotencyKey = key2,
+            Lines = new List<PosCartDraftLine> { draft.Lines[0] with { Qty = 3m } }
+        });
+        var overwritten = PosCartDraftStore.Load("T1", Actor);
+        Assert.Equal(key2, overwritten!.IdempotencyKey);
+        Assert.Single(overwritten.Lines);
+        Assert.Equal(3m, overwritten.Lines[0].Qty);
+        Assert.Equal(1m, ScalarDecimal(db, "SELECT COUNT(*) FROM pos_cart_drafts WHERE is_deleted=0"));
+
+        PosCartDraftStore.Clear("T1", Actor);
+        Assert.Null(PosCartDraftStore.Load("T1", Actor));
+        Assert.Equal(0m, ScalarDecimal(db, "SELECT COUNT(*) FROM pos_cart_draft_lines"));
+    }
+
     // ------------------------------------------------------------------
     // Helpers (GlPostingTests shape)
     // ------------------------------------------------------------------
 
-    private static InvDoc BuildSale(decimal qty, decimal price, long? partyId) => new()
+    private static InvDoc BuildSale(decimal qty, decimal price, long? partyId, string? idempotencyKey = null) => new()
     {
         Kind = InvDocKind.PosSale,
+        PosIdempotencyKey = idempotencyKey,
         DocNo = InvRepo.NextDocNo(InvDocKind.PosSale),
         DocDate = new DateTime(2026, 3, 10),
         PartyId = partyId,
@@ -710,7 +923,7 @@ public class PosBuildTests
     };
 
     private static decimal StockQty(TestDb db) => ScalarDecimal(db,
-        "SELECT available_qty FROM material_stock_balances WHERE company_id = 'POS1' AND material_id = 42 AND warehouse_id = 1");
+        "SELECT available_qty FROM cls_stock_balances WHERE company_id = 'POS1' AND cls_id = 42 AND warehouse_id = 1");
 
     private sealed record EntryRow(List<(string Code, decimal Debit, decimal Credit)> Lines);
 
@@ -813,7 +1026,7 @@ public class PosBuildTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'POS Test Co', 'POS Test Co');";
+            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'POS Test Co', 'POS Test Co');";
             cmd.Parameters.AddWithValue("$id", companyId.ToString("D"));
             cmd.Parameters.AddWithValue("$code", CompanyCode);
             cmd.ExecuteNonQuery();
@@ -844,9 +1057,9 @@ public class PosBuildTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
-            Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
+            Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };

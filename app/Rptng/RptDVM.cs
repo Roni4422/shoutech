@@ -15,6 +15,7 @@ using System.Windows.Input;
 using System;
 using CommunityToolkit.Mvvm.Input;
 
+using ShouTech.App.Localization;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 namespace ShouTech.App.Reporting
@@ -39,7 +40,7 @@ namespace ShouTech.App.Reporting
         public string Caption
         {
             get => _def.CaptionAR;
-            set { _def.CaptionAR = value; OnChanged(); }
+            set { _def.CaptionAR = value; _def.CaptionEN = value; OnChanged(); }
         }
 
         public bool IsVisible
@@ -169,6 +170,10 @@ namespace ShouTech.App.Reporting
             private set { _statusMessage = value; OnChanged(); }
         }
 
+        private static string Fmt(string key, string fallback, params object?[] args)
+            => string.Format(System.Globalization.CultureInfo.CurrentCulture,
+                Loc.Get(key, fallback), args);
+
         public string ReportName
         {
             get => _definition.ReportName;
@@ -227,14 +232,33 @@ namespace ShouTech.App.Reporting
                 catch (FormulaException ex)
                 {
                     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ReportDesignerVM.ComputeFormulaColumns");
-                    StatusMessage = $"Error in the formula of column '{col.CaptionAR}': {ex.Message}";
+                    StatusMessage = Fmt("CustomReports.FormulaError", "Error in the formula of column '{0}': {1}", col.CaptionAR, ex.Message);
                 }
             }
 
-            foreach (var row in Rows)
+            // Display-order passes so a calculated column can feed a
+            // later calculated column (Al-Ameen calculated fields do
+            // this); repeat until stable, bounded by the column count
+            // so a reference cycle terminates with empty cells.
+            var ordered = compiled
+                .OrderBy(c => _definition.Columns
+                    .First(col => col.FieldKey == c.Key).DisplayOrder)
+                .ToList();
+            for (var pass = 0; pass < ordered.Count; pass++)
             {
-                foreach (var (key, formula) in compiled)
-                    row[key] = formula.Evaluate(row);
+                var changed = false;
+                foreach (var row in Rows)
+                {
+                    foreach (var (key, formula) in ordered)
+                    {
+                        var value = formula.Evaluate(row);
+                        if (!Equals(row.TryGetValue(key, out var old) ? old : null, value))
+                            changed = true;
+                        row[key] = value;
+                    }
+                }
+                if (!changed)
+                    break;
             }
         }
 
@@ -287,7 +311,7 @@ namespace ShouTech.App.Reporting
                 catch (FormulaException ex)
                 {
                     AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ReportDesignerVM.ComputeTotals");
-                    StatusMessage = $"Error in the totals formula of column '{col.CaptionAR}': {ex.Message}";
+                    StatusMessage = Fmt("CustomReports.TotalsFormulaError", "Error in the totals formula of column '{0}': {1}", col.CaptionAR, ex.Message);
                 }
             }
 
@@ -347,7 +371,8 @@ namespace ShouTech.App.Reporting
             var col = new ReportColumnDef
             {
                 FieldKey = key,
-                CaptionAR = $"Calculated column {index - 1}",
+                CaptionAR = $"{Loc.Get("CustomReports.CalculatedColumn", "Calculated column")} {index - 1}",
+                CaptionEN = $"{Loc.Get("CustomReports.CalculatedColumn", "Calculated column")} {index - 1}",
                 ColumnType = ReportColumnType.Formula,
                 FormulaText = string.Empty,
                 DataFormat = ReportDataFormat.Money,
@@ -410,7 +435,7 @@ namespace ShouTech.App.Reporting
         {
             if (!IsOwner)
             {
-                StatusMessage = "You cannot edit this report - use 'Save As'.";
+                StatusMessage = Loc.Get("CustomReports.CannotEdit", "You cannot edit this report - use 'Save As'.");
                 return;
             }
 
@@ -422,12 +447,12 @@ namespace ShouTech.App.Reporting
             {
                 _definition.ReportDefID = await ReportRepo.SaveReportAsync(
                     _definition, _companyId, _userId);
-                StatusMessage = "The report was saved successfully.";
+                StatusMessage = Loc.Get("CustomReports.Saved", "Report definition saved.");
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ReportDesignerVM.SaveAsync");
-                StatusMessage = $"Save failed: {ex.Message}";
+                StatusMessage = Fmt("CustomReports.SaveFailed", "Save failed: {0}", ex.Message);
             }
             finally
             {
@@ -439,7 +464,7 @@ namespace ShouTech.App.Reporting
         {
             if (string.IsNullOrWhiteSpace(newName))
             {
-                StatusMessage = "Enter a name for the new report.";
+                StatusMessage = Loc.Get("CustomReports.EnterName", "Enter a name for the new report.");
                 return;
             }
 
@@ -456,17 +481,45 @@ namespace ShouTech.App.Reporting
                 OnChanged(nameof(Definition));
                 OnChanged(nameof(ReportName));
                 OnChanged(nameof(IsOwner));
-                StatusMessage = $"The report was saved as '{newName.Trim()}'.";
+                StatusMessage = Fmt("CustomReports.SavedAs", "The report was saved as '{0}'.", newName.Trim());
             }
             catch (Exception ex)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ReportDesignerVM.SaveAsAsync");
-                StatusMessage = $"Save As failed: {ex.Message}";
+                StatusMessage = Fmt("CustomReports.SaveFailed", "Save failed: {0}", ex.Message);
             }
             finally
             {
                 IsBusy = false;
             }
+        }
+
+        /// <summary>Design-time validation shared by the designer
+        /// surface and the hosting window's save path: duplicate keys,
+        /// empty/invalid formulas, unknown or self field references.</summary>
+        public string? ValidateDesign()
+        {
+            var keys = new HashSet<string>(
+                _definition.Columns.Select(c => c.FieldKey),
+                StringComparer.OrdinalIgnoreCase);
+            foreach (var col in _definition.Columns)
+            {
+                foreach (var formula in new[] { col.FormulaText, col.TotalsFormula })
+                {
+                    if (string.IsNullOrWhiteSpace(formula))
+                        continue;
+                    foreach (var field in CompiledFormula.ReferencedFields(formula))
+                    {
+                        if (string.Equals(field, col.FieldKey, StringComparison.OrdinalIgnoreCase))
+                            return Fmt("CustomReports.FormulaSelfReference",
+                                "Column '{0}' references itself.", col.CaptionAR);
+                        if (!keys.Contains(field))
+                            return Fmt("CustomReports.FormulaUnknownField",
+                                "Formula references unknown field '{0}'.", field);
+                    }
+                }
+            }
+            return ValidateBeforeSave() ? null : StatusMessage;
         }
 
         private bool ValidateBeforeSave()
@@ -476,7 +529,7 @@ namespace ShouTech.App.Reporting
                 .FirstOrDefault(g => g.Count() > 1);
             if (duplicate is not null)
             {
-                StatusMessage = $"Duplicate column key: {duplicate.Key}.";
+                StatusMessage = Fmt("CustomReports.DuplicateColumn", "Duplicate column key: {0}.", duplicate.Key);
                 return false;
             }
 
@@ -485,12 +538,12 @@ namespace ShouTech.App.Reporting
             {
                 if (string.IsNullOrWhiteSpace(col.FormulaText))
                 {
-                    StatusMessage = $"Column '{col.CaptionAR}' has an empty formula.";
+                    StatusMessage = Fmt("CustomReports.EmptyFormula", "Column '{0}' has an empty formula.", col.CaptionAR);
                     return false;
                 }
                 if (!CompiledFormula.TryCompile(col.FormulaText, out var err))
                 {
-                    StatusMessage = $"The formula of column '{col.CaptionAR}' is invalid: {err}";
+                    StatusMessage = Fmt("CustomReports.FormulaInvalid", "The formula of column '{0}' is invalid: {1}", col.CaptionAR, err);
                     return false;
                 }
             }
@@ -500,7 +553,7 @@ namespace ShouTech.App.Reporting
             {
                 if (!CompiledFormula.TryCompile(col.TotalsFormula!, out var err))
                 {
-                    StatusMessage = $"The totals formula of column '{col.CaptionAR}' is invalid: {err}";
+                    StatusMessage = Fmt("CustomReports.TotalsFormulaInvalid", "The totals formula of column '{0}' is invalid: {1}", col.CaptionAR, err);
                     return false;
                 }
             }

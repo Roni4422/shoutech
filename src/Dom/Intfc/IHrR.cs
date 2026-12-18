@@ -92,6 +92,17 @@ public interface IHrRepository
     /// Returns the reversal journal document number.</summary>
     Task<string> ReverseRunAsync(string companyId, Guid runId, string userId, CancellationToken cancellationToken = default);
 
+    // ---- Employee loans / advances (migration 152, stage 7) --------------------------
+    /// <summary>All loans with posted-recovery totals resolved.</summary>
+    Task<IReadOnlyList<HrEmployeeLoan>> GetLoansAsync(string companyId, CancellationToken cancellationToken = default);
+    /// <summary>Disburses a loan in ONE transaction: the loan row plus
+    /// Dr receivable / Cr payment account through GlPosting. Returns
+    /// the journal document number. HR-1015 on invalid data.</summary>
+    Task<string> CreateLoanAsync(string companyId, HrEmployeeLoan loan, string userId, CancellationToken cancellationToken = default);
+    /// <summary>Cancels a loan with no recoveries by reversing its
+    /// disbursement journal. Returns the reversal document number.</summary>
+    Task<string> CancelLoanAsync(string companyId, Guid loanId, string userId, CancellationToken cancellationToken = default);
+
     // ---- Reports ---------------------------------------------------------------------
     Task<IReadOnlyList<HrPayrollDeptRow>> GetPayrollSummaryByDeptAsync(string companyId, Guid runId, CancellationToken cancellationToken = default);
 

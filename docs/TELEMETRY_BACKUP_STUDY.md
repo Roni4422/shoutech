@@ -17,6 +17,39 @@ offline-first principle, §1).
 
 ---
 
+## Current implementation status on v3 (2026-12-15)
+
+This study is no longer design-only for local backup packaging, but the
+vendor-server layer remains unimplemented.
+
+Implemented in the current source:
+- Local company backup packages use the STEI format, AES-256-GCM
+  encryption, PBKDF2-SHA256 key derivation, a SHA-256 payload digest,
+  and RSA-PSS-SHA256 package signatures.
+- The local signing key is protected with Windows DPAPI for the current
+  user; restore validation includes a non-writing simulation path.
+- Local backup retention is configurable and prunes older packages.
+- `RunOnlineBackupCycleAsync` now respects `IsBackupDue()` unless
+  explicitly forced, so repeated background checks do not create a
+  new package each time. It reports local creation separately from
+  remote upload.
+
+Not implemented and not to be represented as complete:
+- `TryUploadRotatedBackupsAsync` currently returns `false`; no
+  vendor endpoint, authentication contract, resumable upload protocol,
+  server-side company registry, or remote retention API is wired.
+- No daily vendor-server backup upload or server-side three-copy
+  retention is active.
+- No signed server compliance verdict is received or applied by the
+  client. The local offline license gate remains separate.
+- No production vendor backup service or operational recovery SLA is
+  provisioned by this repository.
+
+Therefore the remote portion remains a release blocker until the
+vendor service contract and deployed endpoint exist. The client must
+never mark a backup as uploaded unless the server acknowledges the
+complete package and its integrity metadata.
+
 ## 1. Headline principle — two layers, offline-first
 
 **ShouTech is offline-first. The program must never require staying in
@@ -192,7 +225,7 @@ metadata, the STEI signing identity.
 
 Source: `users` table (SQLite `001_sqlite_core.sql`, PG
 `002_security.sql`): `user_id, company_id, username, password_hash,
-password_salt, full_name, full_name_ar, full_name_en, email,
+password_salt, full_name, full_name, full_name_en, email,
 must_change_password, is_active, is_deleted, created_at`; roles via
 `user_roles`/`roles`. The session object `UserInfo` additionally has
 `LastLogin`, but **no last-login is persisted in the schema today** —
@@ -216,7 +249,7 @@ preferences; includes a remembered username — not registry data).
 
 Sources: `companies` table (per-company DB) and the installation
 master store `StoredCoRec` (`data/companies.json`): code,
-`company_name_ar/en`, tax number, commercial registration, email,
+`company_name/en`, tax number, commercial registration, email,
 phone, mobile, address_line1, currency code, language code,
 `is_active`, `created_at`, plus the record's `License` field.
 

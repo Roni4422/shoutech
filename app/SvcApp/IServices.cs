@@ -122,7 +122,7 @@ namespace ShouTech.App.Services
     {
         public string UserId { get; set; } = "USER-001";
         public string FullName { get; set; } = "Ø§Ù„Ù…Ø¯ÙŠØ± Ø§Ù„Ø¹Ø§Ù…";
-        public string Email { get; set; } = "admin@shoutech.com";
+        public string Email { get; set; } = "";
         public string CompanyName { get; set; } = "Ø´Ùˆ ØªÙŠÙƒ Ù„Ù„Ø¨Ø±Ù…Ø¬ÙŠØ§Øª";
         public bool IsAuthenticated { get; set; } = true;
         public List<string> Roles { get; set; } = new();

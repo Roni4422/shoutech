@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
@@ -11,6 +12,28 @@ using ShouTech.App.Views.Reports;
 using ShouTech.Domain;
 
 namespace ShouTech.App.Services;
+
+/// <summary>
+/// Sales report filter set (S2-R1): master codes collected by the
+/// Customer/Rep/CostCenter/Currency filter kinds; null/empty means
+/// "all". Customer matches sales_documents.party_code, Currency
+/// matches currency_code; Rep and CostCenter match the document's
+/// free-text sales_rep_name / cost_center either directly or through
+/// the master row carrying that code (the invoice header stores the
+/// rep NAME and the cost-center CODE, in the UI language at entry).
+/// There is deliberately no Project field: sales_documents has no
+/// project column, so a project filter cannot be honoured.
+/// </summary>
+public sealed record SalFlt(
+    string? Customer = null,
+    string? Rep = null,
+    string? CostCenter = null,
+    string? Currency = null)
+{
+    public bool IsEmpty =>
+        string.IsNullOrWhiteSpace(Customer) && string.IsNullOrWhiteSpace(Rep) &&
+        string.IsNullOrWhiteSpace(CostCenter) && string.IsNullOrWhiteSpace(Currency);
+}
 
 /// <summary>
 /// Shared, company-scoped query surface for standard report windows.
@@ -42,6 +65,26 @@ namespace ShouTech.App.Services;
 /// targets) still show DOCUMENT amounts in the document's own
 /// currency — they are transaction-currency views by design.
 /// </summary>
+public sealed record IncomeStatementTotals(
+    decimal Revenue,
+    decimal CostOfSales,
+    decimal NetPurchases,
+    decimal GrossProfit,
+    decimal OperatingIncome,
+    decimal OperatingExpenses,
+    decimal OperatingProfit,
+    decimal InvestingIncome,
+    decimal InvestingExpenses,
+    decimal ProfitBeforeFinancingAndIncomeTax,
+    decimal FinancingIncome,
+    decimal FinancingExpenses,
+    decimal ProfitBeforeTax,
+    decimal IncomeTaxExpense,
+    decimal DiscontinuedOperationsNet,
+    decimal ProfitForPeriod,
+    decimal UnmappedRevenue,
+    decimal UnmappedExpenses);
+
 public static class RptQuery
 {
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
@@ -53,9 +96,54 @@ public static class RptQuery
     private static object DateEndExclusive(DateTime value)
         => DateStart(value.Date.AddDays(1));
 
+    // ---- Sales filters (S2-R1) -------------------------------------
+    // One parameterized fragment over a sales_documents alias; every
+    // sales aggregate below appends it so the filter set means the
+    // same thing in every report. Empty value = no restriction.
+    private static string SalWhere(string alias) => $"""
+          AND ($salCustomer = '' OR COALESCE({alias}.party_code, '') = $salCustomer)
+          AND ($salCurrency = '' OR COALESCE({alias}.currency_code, '') = $salCurrency)
+          AND ($salRep = '' OR COALESCE({alias}.sales_rep_name, '') = $salRep
+               OR EXISTS (SELECT 1 FROM sales_reps sr
+                          WHERE sr.company_id = {alias}.company_id AND sr.code = $salRep
+                            AND COALESCE({alias}.sales_rep_name, '') <> ''
+                            AND {alias}.sales_rep_name IN (sr.name_en, sr.name)))
+          AND ($salCostCenter = '' OR COALESCE({alias}.cost_center, '') = $salCostCenter
+               OR EXISTS (SELECT 1 FROM cost_centers cc
+                          WHERE cc.company_id = {alias}.company_id AND cc.code = $salCostCenter
+                            AND COALESCE({alias}.cost_center, '') <> ''
+                            AND {alias}.cost_center IN (cc.name_en, cc.name)))
+        """;
+
+    /// <summary>Contract rows carry party_code + currency_code but no
+    /// rep/cost-center columns; only those two filters can apply.</summary>
+    private static string SalContractWhere(string alias) => $"""
+          AND ($salCustomer = '' OR COALESCE({alias}.party_code, '') = $salCustomer)
+          AND ($salCurrency = '' OR COALESCE({alias}.currency_code, '') = $salCurrency)
+        """;
+
+    private static (string Name, object? Value)[] SalParams(SalFlt? flt) => new (string, object?)[]
+    {
+        ("$salCustomer", flt?.Customer?.Trim() ?? string.Empty),
+        ("$salRep", flt?.Rep?.Trim() ?? string.Empty),
+        ("$salCostCenter", flt?.CostCenter?.Trim() ?? string.Empty),
+        ("$salCurrency", flt?.Currency?.Trim() ?? string.Empty),
+    };
+
+    private static (string Name, object? Value)[] WithSal(
+        SalFlt? flt, params (string Name, object? Value)[] args)
+        => args.Concat(SalParams(flt)).ToArray();
+
+    /// <summary>Base-currency factor of a sales document: aggregate
+    /// sales totals are grand_total * exchange_rate (S2-R1), never a
+    /// face-value sum across currencies.</summary>
+    private static string SalRate(string alias)
+        => $"COALESCE(NULLIF({alias}.exchange_rate, 0), 1)";
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> TrialBalanceAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         // Computed from POSTED journal lines — the pre-059 version
         // selected the never-maintained cached accounts columns and
         // ignored its own date parameters entirely (sweep R-1).
@@ -67,7 +155,17 @@ public static class RptQuery
         // so Closing reconciles to the cumulative balance sheet.
         DocSchema.Ensure();
         var sql = """
+            WITH RECURSIVE account_roles(account_id, system_role) AS (
+                SELECT account_id, system_role FROM chart_of_accounts WHERE parent_account_id IS NULL
+                UNION ALL
+                SELECT child.account_id, COALESCE(child.system_role, parent.system_role)
+                FROM chart_of_accounts child
+                INNER JOIN account_roles parent ON parent.account_id = child.parent_account_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            )
             SELECT a.account_code AS Code,
+                   a.account_type AS Type,
+                   MAX((SELECT system_role FROM account_roles ar WHERE ar.account_id = a.account_id)) AS SystemRole,
                    COALESCE(a.name, a.account_name) AS Name,
                    a.account_name AS NameEn,
                    COALESCE(SUM(m.opening), 0) AS Opening,
@@ -104,9 +202,124 @@ public static class RptQuery
             ("$to", DateEndExclusive(to)));
     }
 
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ClassifiedTrialBalanceAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        AccRepo.EnsureSchema();
+        DocSchema.Ensure();
+        var sql = PgBoolFix("""
+            WITH RECURSIVE account_roles(account_id, system_role) AS (
+                SELECT account_id, system_role
+                FROM chart_of_accounts
+                WHERE parent_account_id IS NULL
+                UNION ALL
+                SELECT child.account_id, COALESCE(child.system_role, parent.system_role)
+                FROM chart_of_accounts child
+                INNER JOIN account_roles parent ON parent.account_id = child.parent_account_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            account_ancestors(company_id, account_id, ancestor_id, distance) AS (
+                SELECT company_id, account_id, account_id, 0
+                FROM chart_of_accounts
+                WHERE CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT child.company_id, child.account_id, parent.ancestor_id, parent.distance + 1
+                FROM chart_of_accounts child
+                INNER JOIN account_ancestors parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            resolved_maps(company_id, account_id, statement_code, line_code, sign_multiplier, priority) AS (
+                SELECT ancestors.company_id, ancestors.account_id,
+                       mapping.statement_code, mapping.line_code, mapping.sign_multiplier,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY ancestors.company_id, ancestors.account_id, mapping.statement_code
+                           ORDER BY ancestors.distance
+                       ) AS priority
+                FROM account_ancestors ancestors
+                INNER JOIN financial_statement_account_map mapping
+                  ON mapping.company_id = ancestors.company_id
+                 AND mapping.account_id = ancestors.ancestor_id
+                 AND mapping.is_active = TRUE
+                 AND (ancestors.distance = 0 OR mapping.include_descendants = TRUE)
+            ),
+            movements AS (
+                SELECT l.account_id AS aid,
+                       SUM(CASE WHEN j.entry_date < $from
+                           THEN COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)
+                           ELSE 0 END) AS opening,
+                       SUM(CASE WHEN j.entry_date >= $from AND j.entry_date < $to
+                           THEN COALESCE(l.base_debit, l.debit) ELSE 0 END) AS debit,
+                       SUM(CASE WHEN j.entry_date >= $from AND j.entry_date < $to
+                           THEN COALESCE(l.base_credit, l.credit) ELSE 0 END) AS credit
+                FROM journal_entry_lines l
+                INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+                INNER JOIN chart_of_accounts ja
+                  ON ja.account_id = l.account_id AND ja.company_id = j.company_id
+                INNER JOIN companies jc ON jc.company_id = j.company_id
+                WHERE jc.company_code = $company AND j.status IN (1, 2) AND j.entry_date < $to
+                GROUP BY l.account_id
+            )
+            SELECT a.account_code AS Code,
+                   a.account_type AS Type,
+                   COALESCE(a.account_role, '') AS AccountRole,
+                   COALESCE(ar.system_role, '') AS SystemRole,
+                   COALESCE(a.name, a.account_name) AS Name,
+                   a.account_name AS NameEn,
+                   COALESCE(m.opening, 0) AS Opening,
+                   COALESCE(m.debit, 0) AS Debit,
+                   COALESCE(m.credit, 0) AS Credit,
+                   COALESCE(m.opening, 0) + COALESCE(m.debit, 0) - COALESCE(m.credit, 0) AS Closing,
+                   COALESCE(sfp.line_code, 'UNMAPPED') AS SfpLine,
+                   COALESCE(pl.line_code, 'UNMAPPED') AS ProfitLossLine,
+                   COALESCE(soce.line_code, 'UNMAPPED') AS EquityLine,
+                   COALESCE(cf.activity_code, 'UNMAPPED') AS CashFlowActivity,
+                   COALESCE(cf.method_code, 'UNMAPPED') AS CashFlowMethod,
+                   COALESCE(cm.closing_role, 'UNMAPPED') AS ClosingRole,
+                   CASE WHEN
+                       (a.account_type IN ('ASSET', 'LIABILITY', 'EQUITY') AND sfp.account_id IS NULL)
+                       OR (a.account_type IN ('REVENUE', 'EXPENSE') AND pl.account_id IS NULL)
+                       OR (a.account_type = 'EQUITY' AND soce.account_id IS NULL)
+                       OR (a.account_type IN ('REVENUE', 'EXPENSE') AND cm.account_id IS NULL)
+                       OR (
+                           COALESCE(ar.system_role, '') <> 'SYSTEM_CLASS_CASH_EQUIVALENTS'
+                           AND COALESCE(a.account_role, '') NOT IN ('CASH', 'BANK', 'PAYMENT_PROVIDER')
+                           AND cf.account_id IS NULL
+                       )
+                       THEN TRUE ELSE FALSE END AS HasUnmappedClassification
+            FROM chart_of_accounts a
+            INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN account_roles ar ON ar.account_id = a.account_id
+            LEFT JOIN movements m ON m.aid = a.account_id
+            LEFT JOIN resolved_maps sfp
+              ON sfp.company_id = a.company_id AND sfp.account_id = a.account_id
+             AND sfp.statement_code = 'SFP' AND sfp.priority = 1
+            LEFT JOIN resolved_maps pl
+              ON pl.company_id = a.company_id AND pl.account_id = a.account_id
+             AND pl.statement_code = 'PL' AND pl.priority = 1
+            LEFT JOIN resolved_maps soce
+              ON soce.company_id = a.company_id AND soce.account_id = a.account_id
+             AND soce.statement_code = 'SOCE' AND soce.priority = 1
+            LEFT JOIN cash_flow_account_map cf
+              ON cf.company_id = a.company_id AND cf.account_id = a.account_id AND cf.is_active = TRUE
+            LEFT JOIN closing_account_map cm
+              ON cm.company_id = a.company_id AND cm.account_id = a.account_id AND cm.is_active = TRUE
+            WHERE co.company_code = $company
+              AND a.is_postable = TRUE
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            ORDER BY a.account_code;
+            """);
+        return await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$from", DateStart(from)),
+            ("$to", DateEndExclusive(to)));
+    }
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BalanceSheetAsync(
         DateTime asOf, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         // Same posted-lines basis as the trial balance (status 1 and
         // 2, company-scoped, base amounts). Every balance-sheet
         // account that actually carries posted lines appears — no
@@ -118,34 +331,65 @@ public static class RptQuery
         // trial balance balances.
         DocSchema.Ensure();
         var sql = """
-            SELECT Code, Type, Name, NameEn, Amount FROM (
+            WITH RECURSIVE account_ancestors(company_id, account_id, ancestor_id, distance) AS (
+                SELECT company_id, account_id, account_id, 0
+                FROM chart_of_accounts
+                WHERE CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT child.company_id, child.account_id, parent.ancestor_id, parent.distance + 1
+                FROM chart_of_accounts child
+                INNER JOIN account_ancestors parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            resolved_sfp(company_id, account_id, line_code, sign_multiplier, priority) AS (
+                SELECT ancestors.company_id, ancestors.account_id,
+                       mapping.line_code, mapping.sign_multiplier,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY ancestors.company_id, ancestors.account_id
+                           ORDER BY ancestors.distance
+                       ) AS priority
+                FROM account_ancestors ancestors
+                INNER JOIN financial_statement_account_map mapping
+                  ON mapping.company_id = ancestors.company_id
+                 AND mapping.account_id = ancestors.ancestor_id
+                 AND mapping.statement_code = 'SFP'
+                 AND mapping.is_active = TRUE
+                 AND (ancestors.distance = 0 OR mapping.include_descendants = TRUE)
+            )
+            SELECT Code, Type, LineCode, Name, NameEn, Amount FROM (
                 SELECT a.account_code AS Code,
                        a.account_type AS Type,
+                       COALESCE(m.line_code, 'UNMAPPED') AS LineCode,
                        COALESCE(a.name, a.account_name) AS Name,
                        a.account_name AS NameEn,
                        CASE WHEN a.account_type IN ('LIABILITY', 'EQUITY')
-                            THEN SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0))
-                            ELSE SUM(COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0))
+                            THEN SUM((COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0)) * COALESCE(m.sign_multiplier, 1))
+                            ELSE SUM((COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0)) * COALESCE(m.sign_multiplier, 1))
                        END AS Amount
                 FROM chart_of_accounts a
                 INNER JOIN companies co ON co.company_id = a.company_id
+                LEFT JOIN resolved_sfp m
+                  ON m.company_id = a.company_id AND m.account_id = a.account_id AND m.priority = 1
                 INNER JOIN journal_entry_lines l
                   ON l.account_id = a.account_id
                 INNER JOIN journal_entries j
                   ON j.journal_entry_id = l.journal_entry_id
                  AND j.company_id = a.company_id
                 WHERE co.company_code = $company
-                  AND a.is_deleted = 0
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
                   AND j.status IN (1, 2)
                   AND j.entry_date < $to
                   AND a.account_type IN ('ASSET', 'LIABILITY', 'EQUITY')
-                GROUP BY a.account_id, a.account_code, a.name, a.account_name, a.account_type
+                GROUP BY a.account_id, a.account_code, a.name, a.account_name, a.account_type, m.line_code, m.sign_multiplier
                 UNION ALL
                 SELECT 'EARNINGS' AS Code,
                        'EQUITY' AS Type,
+                       'EQUITY' AS LineCode,
                        '' AS Name,
                        '' AS NameEn,
-                       SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0)) AS Amount
+                       COALESCE(SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0)), 0) AS Amount
                 FROM chart_of_accounts a
                 INNER JOIN companies co ON co.company_id = a.company_id
                 INNER JOIN journal_entry_lines l
@@ -154,16 +398,16 @@ public static class RptQuery
                   ON j.journal_entry_id = l.journal_entry_id
                  AND j.company_id = a.company_id
                 WHERE co.company_code = $company
-                  AND a.is_deleted = 0
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
                   AND j.status IN (1, 2)
                   AND j.entry_date < $to
                   AND a.account_type IN ('REVENUE', 'EXPENSE')
-                HAVING ABS(SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0))) > 0.0001
             ) bs
-            ORDER BY CASE WHEN Code = 'EARNINGS' THEN 1 ELSE 0 END, Code;
+            ORDER BY CASE WHEN Code = 'EARNINGS' THEN 1 ELSE 0 END, LineCode, Code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace("a.is_deleted = 0", "a.is_deleted = FALSE", StringComparison.Ordinal);
+            sql = sql.Replace("CAST(a.is_deleted AS TEXT) IN ('0', 'false')", "a.is_deleted = FALSE", StringComparison.Ordinal)
+                .Replace("CAST(child.is_deleted AS TEXT) IN ('0', 'false')", "child.is_deleted = FALSE", StringComparison.Ordinal);
         return await QueryAsync(sql, ct,
             ("$company", Company),
             ("$to", DateEndExclusive(asOf)));
@@ -172,19 +416,59 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> IncomeStatementAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
         var sql = """
+            WITH RECURSIVE account_roles(account_id, system_role) AS (
+                SELECT account_id, system_role FROM chart_of_accounts WHERE parent_account_id IS NULL
+                UNION ALL
+                SELECT child.account_id, COALESCE(child.system_role, parent.system_role)
+                FROM chart_of_accounts child
+                INNER JOIN account_roles parent ON parent.account_id = child.parent_account_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            account_ancestors(company_id, account_id, ancestor_id, distance) AS (
+                SELECT company_id, account_id, account_id, 0
+                FROM chart_of_accounts
+                WHERE CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT child.company_id, child.account_id, parent.ancestor_id, parent.distance + 1
+                FROM chart_of_accounts child
+                INNER JOIN account_ancestors parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            resolved_pl(company_id, account_id, line_code, sign_multiplier, priority) AS (
+                SELECT ancestors.company_id, ancestors.account_id,
+                       mapping.line_code, mapping.sign_multiplier,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY ancestors.company_id, ancestors.account_id
+                           ORDER BY ancestors.distance
+                       ) AS priority
+                FROM account_ancestors ancestors
+                INNER JOIN financial_statement_account_map mapping
+                  ON mapping.company_id = ancestors.company_id
+                 AND mapping.account_id = ancestors.ancestor_id
+                 AND mapping.statement_code = 'PL'
+                 AND mapping.is_active = TRUE
+                 AND (ancestors.distance = 0 OR mapping.include_descendants = TRUE)
+            )
             SELECT a.account_code AS Code,
                    a.account_type AS Type,
+                   COALESCE(m.line_code, 'UNMAPPED') AS LineCode,
+                   MAX((SELECT system_role FROM account_roles ar WHERE ar.account_id = a.account_id)) AS SystemRole,
                    COALESCE(p.account_code, '') AS ParentCode,
                    COALESCE(a.name, a.account_name) AS Name,
                    a.account_name AS NameEn,
                    CASE WHEN a.account_type = 'REVENUE'
-                        THEN SUM(COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0))
-                        ELSE SUM(COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0))
+                        THEN SUM((COALESCE(COALESCE(l.base_credit, l.credit), 0) - COALESCE(COALESCE(l.base_debit, l.debit), 0)) * COALESCE(m.sign_multiplier, 1))
+                        ELSE SUM((COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0)) * COALESCE(m.sign_multiplier, 1))
                    END AS Amount
             FROM chart_of_accounts a
             LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
+            LEFT JOIN resolved_pl m
+              ON m.company_id = a.company_id AND m.account_id = a.account_id AND m.priority = 1
             INNER JOIN companies co ON co.company_id = a.company_id
             INNER JOIN journal_entry_lines l
               ON l.account_id = a.account_id
@@ -193,20 +477,13 @@ public static class RptQuery
              AND j.company_id = a.company_id
             WHERE co.company_code = $company
               AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND j.status = 1
+              AND j.status IN (1, 2)
               AND j.entry_date >= $from
               AND j.entry_date < $to
               AND a.account_type IN ('REVENUE', 'EXPENSE')
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM chart_of_accounts child
-                  WHERE child.company_id = a.company_id
-                    AND child.parent_account_id = a.account_id
-                    AND CAST(child.is_deleted AS TEXT) IN ('0', 'false')
-              )
-            GROUP BY a.account_id, a.account_code, a.name, a.account_name, a.account_type, p.account_code
-            HAVING ABS(SUM(COALESCE(COALESCE(l.base_debit, l.debit), 0) - COALESCE(COALESCE(l.base_credit, l.credit), 0))) > 0.0001
-            ORDER BY a.account_code;
+            GROUP BY a.account_id, a.account_code, a.name, a.account_name, a.account_type, p.account_code, m.line_code
+            HAVING SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)) <> 0
+            ORDER BY LineCode, a.account_code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
             sql = sql.Replace("CAST(a.is_deleted AS TEXT) IN ('0', 'false')", "a.is_deleted = FALSE", StringComparison.Ordinal)
@@ -215,6 +492,121 @@ public static class RptQuery
             ("$company", Company),
             ("$from", DateStart(from)),
             ("$to", DateEndExclusive(to)));
+    }
+
+    /// <summary>
+    /// Computes the IFRS 18 profit-or-loss subtotals from the classified
+    /// account rows. Account rows remain the source of truth; unmapped
+    /// balances are surfaced separately and are never silently assigned
+    /// to the operating category.
+    /// </summary>
+    public static async Task<IncomeStatementTotals> IncomeStatementTotalsAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        var rows = await IncomeStatementAsync(from, to, ct);
+        return CalculateIncomeStatementTotals(rows);
+    }
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> IncomeStatementSummaryAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        var totals = await IncomeStatementTotalsAsync(from, to, ct);
+        static IReadOnlyDictionary<string, object?> Row(string code, decimal amount, bool isTotal, int order)
+            => new Dictionary<string, object?>
+            {
+                ["LineCode"] = code,
+                ["Amount"] = amount,
+                ["IsTotal"] = isTotal,
+                ["SortOrder"] = order
+            };
+
+        return new IReadOnlyDictionary<string, object?>[]
+        {
+            Row("REVENUE", totals.Revenue, false, 10),
+            Row("COST_OF_SALES", totals.CostOfSales, false, 20),
+            Row("GROSS_PROFIT", totals.GrossProfit, true, 30),
+            Row("OPERATING_INCOME", totals.OperatingIncome, false, 40),
+            Row("OPERATING_EXPENSES", totals.OperatingExpenses, false, 50),
+            Row("OPERATING_PROFIT", totals.OperatingProfit, true, 60),
+            Row("INVESTING_INCOME", totals.InvestingIncome, false, 70),
+            Row("INVESTING_EXPENSES", totals.InvestingExpenses, false, 80),
+            Row("PROFIT_BEFORE_FINANCING_AND_INCOME_TAX", totals.ProfitBeforeFinancingAndIncomeTax, true, 90),
+            Row("FINANCING_INCOME", totals.FinancingIncome, false, 100),
+            Row("FINANCING_EXPENSES", totals.FinancingExpenses, false, 110),
+            Row("PROFIT_BEFORE_TAX", totals.ProfitBeforeTax, true, 120),
+            Row("INCOME_TAX", totals.IncomeTaxExpense, false, 130),
+            Row("DISCONTINUED_OPERATIONS", totals.DiscontinuedOperationsNet, false, 140),
+            Row("PROFIT_FOR_PERIOD", totals.ProfitForPeriod, true, 150),
+            Row("NET_PURCHASES", totals.NetPurchases, false, 160),
+            Row("UNMAPPED_REVENUE", totals.UnmappedRevenue, false, 170),
+            Row("UNMAPPED_EXPENSES", totals.UnmappedExpenses, false, 180)
+        };
+    }
+
+    public static IncomeStatementTotals CalculateIncomeStatementTotals(
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
+    {
+        static string Text(IReadOnlyDictionary<string, object?> row, string key)
+            => row.TryGetValue(key, out var value)
+                ? Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+                : string.Empty;
+
+        static decimal Value(IReadOnlyDictionary<string, object?> row)
+            => row.TryGetValue("Amount", out var value) && value is not null
+                ? Convert.ToDecimal(value, CultureInfo.InvariantCulture)
+                : 0m;
+
+        decimal Sum(string line, string type)
+            => rows.Where(row =>
+                    string.Equals(Text(row, "LineCode"), line, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(Text(row, "Type"), type, StringComparison.OrdinalIgnoreCase))
+                .Sum(Value);
+
+        decimal Net(string line) => Sum(line, "REVENUE") - Sum(line, "EXPENSE");
+
+        var revenue = Sum("REVENUE", "REVENUE");
+        var costOfSales = rows.Where(row =>
+                string.Equals(Text(row, "LineCode"), "COST_OF_SALES", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Text(row, "SystemRole"), "SYSTEM_CLASS_COST_OF_SALES", StringComparison.Ordinal))
+            .Where(row => string.Equals(Text(row, "Type"), "EXPENSE", StringComparison.OrdinalIgnoreCase))
+            .Sum(Value)
+            - rows.Where(row =>
+                string.Equals(Text(row, "LineCode"), "COST_OF_SALES", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(Text(row, "SystemRole"), "SYSTEM_CLASS_COST_OF_SALES", StringComparison.Ordinal))
+            .Where(row => string.Equals(Text(row, "Type"), "REVENUE", StringComparison.OrdinalIgnoreCase))
+            .Sum(Value);
+
+        // Net purchases are reported independently. They are not cost of
+        // sales; periodic-inventory cost of sales needs opening and closing
+        // inventory valuation before the two can be reconciled.
+        var netPurchases = Net("PURCHASES");
+        var grossProfit = revenue - costOfSales;
+        var operatingIncome = Sum("OPERATING", "REVENUE");
+        var operatingExpenses = Sum("OPERATING", "EXPENSE");
+        var operatingProfit = grossProfit + operatingIncome - operatingExpenses;
+        var investingIncome = Sum("INVESTING", "REVENUE");
+        var investingExpenses = Sum("INVESTING", "EXPENSE");
+        var beforeFinancing = operatingProfit + investingIncome - investingExpenses;
+        var financingIncome = Sum("FINANCING", "REVENUE");
+        var financingExpenses = Sum("FINANCING", "EXPENSE");
+        var beforeTax = beforeFinancing + financingIncome - financingExpenses;
+        var incomeTaxExpense = Sum("INCOME_TAX", "EXPENSE") - Sum("INCOME_TAX", "REVENUE");
+        var discontinued = Net("DISCONTINUED_OPERATIONS");
+        var profitForPeriod = beforeTax - incomeTaxExpense + discontinued;
+        var unmappedRevenue = Sum("UNMAPPED", "REVENUE");
+        var unmappedExpenses = rows.Where(row =>
+                string.Equals(Text(row, "LineCode"), "UNMAPPED", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(Text(row, "Type"), "EXPENSE", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(Text(row, "SystemRole"), "SYSTEM_CLASS_COST_OF_SALES", StringComparison.Ordinal))
+            .Sum(Value);
+
+        return new IncomeStatementTotals(
+            revenue, costOfSales, netPurchases, grossProfit,
+            operatingIncome, operatingExpenses, operatingProfit,
+            investingIncome, investingExpenses, beforeFinancing,
+            financingIncome, financingExpenses, beforeTax,
+            incomeTaxExpense, discontinued, profitForPeriod,
+            unmappedRevenue, unmappedExpenses);
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> AccountStatementAsync(
@@ -235,7 +627,7 @@ public static class RptQuery
                              INNER JOIN companies cx ON cx.company_id = jx.company_id
                              WHERE cx.company_code = $company AND ax.account_code = $account
                                AND ($currency = '' OR COALESCE(jx.currency_code, 'SAR') = $currency)
-                               AND jx.status = 1 AND jx.entry_date < $from), 0) AS Opening
+                               AND jx.status IN (1, 2) AND jx.entry_date < $from), 0) AS Opening
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
@@ -245,7 +637,7 @@ public static class RptQuery
               AND ($currency = '' OR COALESCE(j.currency_code, 'SAR') = $currency)
               AND j.entry_date >= $from
               AND j.entry_date < $to
-              AND j.status = 1
+              AND j.status IN (1, 2)
             ORDER BY j.entry_date, j.journal_entry_id, l.line_number;
             """;
         return await QueryAsync(sql, ct,
@@ -294,27 +686,27 @@ public static class RptQuery
                    m.code AS MaterialCode,
                    COALESCE(m.name, '') AS MaterialName,
                    COALESCE(m.default_unit, '') AS Unit,
-                   COALESCE(s.available_qty, 0) AS AvailableQty,
+                   COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) AS AvailableQty,
                    COALESCE(m.min_qty, 0) AS MinQty,
                    COALESCE(s.average_cost, m.avg_cost, 0) AS AvgCost
-            FROM materials m
-            LEFT JOIN material_stock_balances s
-              ON s.company_id = m.company_id AND s.material_id = m.material_id
+            FROM cls m
+            LEFT JOIN cls_stock_balances s
+              ON s.company_id = m.company_id AND s.cls_id = m.cls_id
              AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
             LEFT JOIN warehouses w
               ON w.company_id = s.company_id AND w.warehouse_id = s.warehouse_id
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND COALESCE(m.min_qty, 0) > 0
-              AND COALESCE(s.available_qty, 0) <= COALESCE(m.min_qty, 0)
+              AND COALESCE(s.available_qty, 0) - COALESCE(s.reserved_qty, 0) <= COALESCE(m.min_qty, 0)
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
-              AND ($group = '' OR COALESCE(m.group_code, '') = $group)
+              AND ($group = '' OR COALESCE(m.itm_grp_code, '') = $group)
               AND ($wh = '' OR COALESCE(w.warehouse_code, '') = $wh)
             ORDER BY MaterialCode, Warehouse;
             """;
         sql += DatabaseRuntime.IsPostgreSql()
-            ? " AND (m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE)"
-            : " AND COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1";
+            ? " AND (m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE) AND LOWER(COALESCE(m.item_type, '')) <> 'service'"
+            : " AND COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1 AND LOWER(COALESCE(m.item_type, '')) <> 'service'";
         // The service/stock filter must sit before ORDER BY; rebuild:
         sql = sql.Replace("ORDER BY MaterialCode, Warehouse;", string.Empty, StringComparison.Ordinal)
                  + " ORDER BY MaterialCode, Warehouse;";
@@ -336,7 +728,7 @@ public static class RptQuery
         MatRepo.EnsureSchema();
         var sql = """
             SELECT COALESCE(w.warehouse_code, CAST(s.warehouse_id AS TEXT)) AS Warehouse,
-                   COALESCE(m.code, CAST(s.material_id AS TEXT)) AS MaterialCode,
+                   COALESCE(m.code, CAST(s.cls_id AS TEXT)) AS MaterialCode,
                    COALESCE(m.name, '') AS MaterialName,
                    COALESCE(m.name, '') AS MaterialNameEn,
                    COALESCE(m.default_unit, '') AS Unit,
@@ -347,16 +739,16 @@ public static class RptQuery
                    COALESCE(s.average_cost, 0) AS AvgCost,
                    CASE WHEN COALESCE(s.stock_value, 0) <> 0 THEN s.stock_value
                         ELSE COALESCE(s.available_qty, 0) * COALESCE(s.average_cost, 0) END AS Value
-            FROM material_stock_balances s
+            FROM cls_stock_balances s
             LEFT JOIN warehouses w
               ON w.company_id = s.company_id AND w.warehouse_id = s.warehouse_id
-            LEFT JOIN materials m
-              ON m.company_id = s.company_id AND m.material_id = s.material_id
+            LEFT JOIN cls m
+              ON m.company_id = s.company_id AND m.cls_id = s.cls_id
             WHERE s.company_id = $company AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
               AND ($mat = '' OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%')
-              AND ($group = '' OR COALESCE(m.group_code, '') = $group)
+              AND ($group = '' OR COALESCE(m.itm_grp_code, '') = $group)
               AND (
                     $state = ''
                     OR ($state = 'IN_STOCK' AND COALESCE(s.available_qty, 0) > 0)
@@ -371,8 +763,8 @@ public static class RptQuery
         // Step 6: a STOCK report excludes service and non-stocked
         // materials (sweep finding — they inflated the stock value).
         sql += DatabaseRuntime.IsPostgreSql()
-            ? " AND (m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE)"
-            : " AND COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1";
+            ? " AND (m.is_service IS NULL OR m.is_service = FALSE) AND (m.is_stocked IS NULL OR m.is_stocked = TRUE) AND LOWER(COALESCE(m.item_type, '')) <> 'service'"
+            : " AND COALESCE(m.is_service, 0) = 0 AND COALESCE(m.is_stocked, 1) = 1 AND LOWER(COALESCE(m.item_type, '')) <> 'service'";
         if (!string.IsNullOrWhiteSpace(warehouseId))
             sql += " AND CAST(s.warehouse_id AS TEXT) = $wh";
         sql += " ORDER BY Warehouse, MaterialCode;";
@@ -408,9 +800,9 @@ public static class RptQuery
                        COALESCE(sm.document_no, '') AS DocNo,
                        sm.warehouse_id AS WarehouseId,
                        COALESCE(w.warehouse_code, CAST(sm.warehouse_id AS TEXT)) AS Warehouse,
-                       COALESCE(w.warehouse_name_ar, '') AS WarehouseName,
+                       COALESCE(w.warehouse_name, '') AS WarehouseName,
                        COALESCE(w.warehouse_name_en, '') AS WarehouseNameEn,
-                       sm.material_id AS MaterialId,
+                       sm.cls_id AS MaterialId,
                        COALESCE(m.code, '') AS MaterialCode,
                        COALESCE(m.name, '') AS MaterialName,
                        COALESCE(m.name, '') AS MaterialNameEn,
@@ -423,15 +815,15 @@ public static class RptQuery
                        COALESCE(sm.note, '') AS Note,
                        SUM(COALESCE(sm.qty_in, 0) - COALESCE(sm.qty_out, 0))
                            OVER (
-                               PARTITION BY sm.warehouse_id, sm.material_id
+                               PARTITION BY sm.warehouse_id, sm.cls_id
                                ORDER BY sm.movement_date, sm.stock_movement_id
                                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
                            ) AS Balance
-                FROM material_stock_movements sm
+                FROM cls_stock_movements sm
                 LEFT JOIN warehouses w
                   ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
-                LEFT JOIN materials m
-                  ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+                LEFT JOIN cls m
+                  ON m.company_id = sm.company_id AND m.cls_id = sm.cls_id
                 WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
             )
             SELECT MovementId AS "MovementId",
@@ -493,26 +885,26 @@ public static class RptQuery
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
         var sql = """
-            SELECT COALESCE(g.group_code, '') AS "GroupCode",
+            SELECT COALESCE(g.itm_grp_code, '') AS "GroupCode",
                    COALESCE(g.group_name, '') AS "GroupName",
                    COALESCE(g.group_name_en, '') AS "GroupNameEn",
-                   COUNT(DISTINCT sm.material_id) AS "MaterialCount",
+                   COUNT(DISTINCT sm.cls_id) AS "MaterialCount",
                    COALESCE(SUM(COALESCE(sm.qty_in, 0)), 0) AS "QtyIn",
                    COALESCE(SUM(COALESCE(sm.qty_out, 0)), 0) AS "QtyOut",
                    COALESCE(SUM(CASE WHEN COALESCE(sm.qty_in, 0) > 0
                         THEN ABS(COALESCE(sm.cost_amount, COALESCE(sm.qty_in, 0) * COALESCE(sm.unit_cost, 0))) ELSE 0 END), 0) AS "ValueIn",
                    COALESCE(SUM(CASE WHEN COALESCE(sm.qty_out, 0) > 0
                         THEN ABS(COALESCE(sm.cost_amount, COALESCE(sm.qty_out, 0) * COALESCE(sm.unit_cost, 0))) ELSE 0 END), 0) AS "ValueOut"
-            FROM material_stock_movements sm
-            LEFT JOIN material_group_items gi
-              ON gi.company_id = sm.company_id AND gi.material_id = sm.material_id
-            LEFT JOIN material_groups g
-              ON g.company_id = sm.company_id AND g.group_id = gi.group_id AND COALESCE(g.is_deleted, 0) = 0
+            FROM cls_stock_movements sm
+            LEFT JOIN itm_grp_cls gi
+              ON gi.company_id = sm.company_id AND gi.cls_id = sm.cls_id
+            LEFT JOIN itm_grp g
+              ON g.company_id = sm.company_id AND g.itm_grp_id = gi.itm_grp_id AND COALESCE(g.is_deleted, 0) = 0
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
               AND sm.movement_date >= $from AND sm.movement_date < $to
               AND ($wh = '' OR CAST(sm.warehouse_id AS TEXT) = $wh)
-            GROUP BY g.group_code, g.group_name, g.group_name_en
-            ORDER BY g.group_code;
+            GROUP BY g.itm_grp_code, g.group_name, g.group_name_en
+            ORDER BY g.itm_grp_code;
             """;
         if (DatabaseRuntime.IsPostgreSql())
             sql = sql.Replace("CAST(sm.is_deleted AS TEXT) IN ('0', 'false')", "sm.is_deleted = FALSE", StringComparison.Ordinal);
@@ -576,11 +968,18 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesInvoiceListAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesInvoiceListAsync(
         DateTime from, DateTime to, CancellationToken ct, string? status = null)
+        => SalesInvoiceListAsync(from, to, status, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesInvoiceListAsync(
+        DateTime from, DateTime to, string? status, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        // S2-R1: invoices only (SAL/POS) — returns, quotations and
+        // orders no longer leak into the invoice list. Amounts stay
+        // document-currency (the Currency column rides along).
+        var sql = $"""
             SELECT d.doc_date AS DocDate,
                    d.doc_no AS DocNo,
                    d.doc_kind AS Kind,
@@ -594,17 +993,19 @@ public static class RptQuery
             FROM sales_documents d
             LEFT JOIN parties c ON c.ledger_id = d.party_id AND c.company_id = d.company_id AND c.kind = 'C'
             WHERE d.company_id = $company
+              AND d.doc_kind IN ('SAL', 'POS')
               AND d.doc_date >= $from
               AND d.doc_date <= $to
               AND CAST(d.is_deleted AS TEXT) IN ('0', 'false')
               AND ($status = '' OR COALESCE(d.status, 'Draft') = $status)
+            {SalWhere("d")}
             ORDER BY d.doc_date DESC, d.doc_no DESC;
             """;
-        return await QueryAsync(sql, ct,
+        return await QueryAsync(sql, ct, WithSal(flt,
             ("$company", Company),
             ("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             ("$to", to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            ("$status", status ?? string.Empty));
+            ("$status", status ?? string.Empty)));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> PurchaseInvoiceListAsync(
@@ -750,7 +1151,7 @@ public static class RptQuery
                    r.doc_no AS ReceiptNo,
                    po.doc_no AS PurchaseOrderNo,
                    COALESCE(NULLIF(s.name_en, ''), s.name, r.party_name, '') AS SupplierName,
-                   COALESCE(l.material_code, '') AS MaterialCode,
+                   COALESCE(l.cls_code, '') AS MaterialCode,
                    l.description AS Description,
                    l.qty AS ReceivedQty,
                    COALESCE(m.MatchedQty, 0) AS InvoicedQty,
@@ -1091,29 +1492,49 @@ public static class RptQuery
     }
 
     /// <summary>
-    /// W8 reconciliation (b): the StockValuationEngine's valuation total
-    /// against the inventory control accounts in the GL. The valuation
-    /// side is the engine-maintained material_stock_balances snapshot
-    /// (stock_value, falling back to qty x average_cost exactly as the
-    /// stock reports compute Value) — a CURRENT snapshot, so the AsOf
-    /// filter applies to the GL side and the report is exact when run
-    /// as of today. The GL account set is the 1203 family the valuation
-    /// code posts to: 1203 Inventory, 1211 WIP, 1212 Finished Goods and
-    /// 1215 Stock Delivered But Not Billed (migration 094: a posted
-    /// delivery debits 1215 while the goods still sit in the balances
-    /// until invoiced, so 1215 belongs to the control total).
+    /// W8 reconciliation: compare the stock subledger's signed movement
+    /// valuation through the requested date with the inventory control
+    /// accounts in the GL. cost_amount is authoritative because the
+    /// valuation engine records the exact signed value after FIFO/LIFO
+    /// layer consumption, standard-cost variance behavior and landed-cost
+    /// revaluation. Quantity multiplied by unit_cost remains only as a
+    /// compatibility fallback for legacy rows without cost_amount.
+    /// The GL control set is selected from the inventory class's inherited
+    /// SYSTEM_CLASS_INVENTORY role. Templates persist that role on the inventory
+    /// grouping account, so the query expands it to all descendants. Explicit
+    /// inventory-related account_role values are also accepted for custom charts.
+    /// chart_of_accounts has no card_type column.
     /// </summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> InventoryReconciliationAsync(
         DateTime asOf, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
-        var sql = """
-            WITH valuation AS (
+        var inventoryDeletedFilter = DatabaseRuntime.IsPostgreSql()
+            ? "is_deleted = FALSE"
+            : "CAST(is_deleted AS TEXT) IN ('0', 'false')";
+        var childInventoryDeletedFilter = DatabaseRuntime.IsPostgreSql()
+            ? "child.is_deleted = FALSE"
+            : "CAST(child.is_deleted AS TEXT) IN ('0', 'false')";
+        var sql = $"""
+            WITH RECURSIVE inventory_accounts(company_id, account_id) AS (
+                SELECT company_id, account_id
+                FROM chart_of_accounts
+                WHERE system_role = 'SYSTEM_CLASS_INVENTORY' AND {inventoryDeletedFilter}
+                UNION
+                SELECT child.company_id, child.account_id
+                FROM chart_of_accounts child
+                INNER JOIN inventory_accounts parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE {childInventoryDeletedFilter}
+            ),
+            valuation AS (
                 -- As-of valuation from the movement ledger, not the
                 -- current balance snapshot: a past as-of date must
                 -- value the stock that existed then.
-                SELECT COALESCE(SUM((COALESCE(m.qty_in, 0) - COALESCE(m.qty_out, 0)) * COALESCE(m.unit_cost, 0)), 0) AS ValuationBase
-                FROM material_stock_movements m
+                SELECT COALESCE(SUM(COALESCE(m.cost_amount, (COALESCE(m.qty_in, 0) - COALESCE(m.qty_out, 0)) * COALESCE(m.unit_cost, 0))), 0) AS ValuationBase
+                FROM cls_stock_movements m
                 WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
                   AND CAST(m.movement_date AS TEXT) <= $asOfText
             ),
@@ -1126,7 +1547,14 @@ public static class RptQuery
                 INNER JOIN chart_of_accounts a
                   ON a.account_id = l.account_id AND a.company_id = j.company_id
                 WHERE co.company_code = $company
-                  AND a.account_code IN ('1203', '1211', '1212', '1215')
+                  AND (
+                      EXISTS (
+                          SELECT 1 FROM inventory_accounts ia
+                          WHERE ia.company_id = a.company_id AND ia.account_id = a.account_id
+                      )
+                      OR UPPER(TRIM(COALESCE(a.account_role, ''))) IN
+                          ('INVENTORY', 'INVENTORY_CONTROL', 'WORK_IN_PROGRESS', 'FINISHED_GOODS', 'PROCESS_WORK_IN_PROGRESS')
+                  )
                   AND j.status IN (1, 2)
                   AND j.entry_date <= $asOf
             )
@@ -1136,10 +1564,11 @@ public static class RptQuery
             FROM valuation CROSS JOIN gl_control;
             """;
         if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal);
+            sql = sql.Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal);
         return await QueryAsync(sql, ct,
             ("$company", Company),
-            ("$asOf", DateStart(asOf)));
+            ("$asOf", DateStart(asOf)),
+            ("$asOfText", FmtDate(asOf)));
     }
 
     /// <summary>
@@ -1309,15 +1738,34 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$asOf", FmtDate(asOf)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemProfitabilityAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemProfitabilityAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => ItemProfitabilityAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ItemProfitabilityAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
         // Step 6: Cost/Profit/MarginPct added — cost is the engine's
         // movement cost_amount per material (net of returns), so this
         // report finally shows profitability instead of revenue only.
         // Sales returns net against qty/revenue/cost.
-        var sql = PgBoolFix("""
+        // S2-R1: revenue/tax/total are base-currency (line amount *
+        // exchange_rate) so Profit compares like with like against
+        // the base-currency movement cost. With a sales filter set,
+        // the cost side is scoped through the movement's document
+        // (doc_no + kind, unique per company); unfiltered it keeps
+        // the legacy all-movements basis.
+        var costScope = flt is { IsEmpty: false }
+            ? $"""
+              INNER JOIN sales_documents sd
+                ON sd.company_id = mv.company_id AND sd.doc_no = mv.document_no
+               AND sd.doc_kind = mv.movement_type AND sd.status = 'Posted'
+               AND CAST(sd.is_deleted AS TEXT) IN ('0', 'false')
+              {SalWhere("sd")}
+              """
+            : string.Empty;
+        var sql = PgBoolFix($"""
             SELECT agg.MaterialCode AS MaterialCode,
                    agg.MaterialName AS MaterialName,
                    agg.QtySold AS QtySold,
@@ -1329,12 +1777,15 @@ public static class RptQuery
                    CASE WHEN agg.Revenue = 0 THEN 0
                         ELSE (agg.Revenue - COALESCE(c.Cost, 0)) / agg.Revenue END AS MarginPct
             FROM (
-                SELECT COALESCE(l.material_code, '') AS MaterialCode,
+                SELECT COALESCE(l.cls_code, '') AS MaterialCode,
                        COALESCE(l.description, '') AS MaterialName,
                        COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END), 0) AS QtySold,
-                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END), 0) AS Revenue,
-                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_tax ELSE l.line_tax END), 0) AS Tax,
-                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END), 0) AS Total
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                    * {SalRate("d")}), 0) AS Revenue,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_tax ELSE l.line_tax END
+                                    * {SalRate("d")}), 0) AS Tax,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END
+                                    * {SalRate("d")}), 0) AS Total
                 FROM sales_document_lines l
                 INNER JOIN sales_documents d ON d.doc_id = l.doc_id
                 WHERE d.company_id = $company
@@ -1342,12 +1793,14 @@ public static class RptQuery
                   AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL','POS','SRT')
                   AND d.doc_date >= $from AND d.doc_date <= $to
-                GROUP BY l.material_code, l.description
+                {SalWhere("d")}
+                GROUP BY l.cls_code, l.description
             ) agg
             LEFT JOIN (
                 SELECT mm.code AS code, -SUM(mv.cost_amount) AS Cost
-                FROM material_stock_movements mv
-                INNER JOIN materials mm ON mm.company_id = mv.company_id AND mm.material_id = mv.material_id
+                FROM cls_stock_movements mv
+                INNER JOIN cls mm ON mm.company_id = mv.company_id AND mm.cls_id = mv.cls_id
+                {costScope}
                 WHERE mv.company_id = $company AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                   AND mv.movement_type IN ('SAL', 'POS', 'SRT')
                   AND mv.movement_date >= $from AND mv.movement_date < $toEx
@@ -1355,11 +1808,11 @@ public static class RptQuery
             ) c ON c.code = agg.MaterialCode
             ORDER BY Revenue DESC;
             """);
-        return await QueryAsync(sql, ct,
+        return await QueryAsync(sql, ct, WithSal(flt,
             ("$company", Company),
             ("$from", from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
             ("$to", to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-            ("$toEx", DateEndExclusive(to)));
+            ("$toEx", DateEndExclusive(to))));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StockAdjustmentsAsync(
@@ -1377,19 +1830,19 @@ public static class RptQuery
                    sm.movement_type AS MoveType,
                    COALESCE(sm.document_no, '') AS DocNo,
                    COALESCE(w.warehouse_code, CAST(sm.warehouse_id AS TEXT)) AS Warehouse,
-                   COALESCE(w.warehouse_name_ar, '') AS WarehouseName,
+                   COALESCE(w.warehouse_name, '') AS WarehouseName,
                    COALESCE(w.warehouse_name_en, '') AS WarehouseNameEn,
-                   COALESCE(m.code, CAST(sm.material_id AS TEXT)) AS MaterialCode,
+                   COALESCE(m.code, CAST(sm.cls_id AS TEXT)) AS MaterialCode,
                    COALESCE(m.name, '') AS MaterialName,
                    COALESCE(sm.qty_in, 0) AS QtyIn,
                    COALESCE(sm.qty_out, 0) AS QtyOut,
                    COALESCE(sm.unit_cost, 0) AS UnitCost,
                    COALESCE(sm.note, '') AS Note
-            FROM material_stock_movements sm
+            FROM cls_stock_movements sm
             LEFT JOIN warehouses w
               ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
-            LEFT JOIN materials m
-              ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            LEFT JOIN cls m
+              ON m.company_id = sm.company_id AND m.cls_id = sm.cls_id
             WHERE sm.company_id = $company
               AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
               AND sm.movement_type IN ('ADJ', 'COUNT_CLOSE')
@@ -1423,7 +1876,7 @@ public static class RptQuery
         var sql = """
             SELECT warehouse_id,
                    CAST(COALESCE(warehouse_code, 0) AS TEXT),
-                   COALESCE(warehouse_name_ar, ''),
+                   COALESCE(warehouse_name, ''),
                    COALESCE(warehouse_name_en, '')
             FROM warehouses
             WHERE company_id = $company AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
@@ -1444,16 +1897,84 @@ public static class RptQuery
             if (values.Length >= 4)
             {
                 var code = Convert.ToString(values[1], CultureInfo.InvariantCulture) ?? "";
-                var primaryName = Convert.ToString(values[2], CultureInfo.InvariantCulture) ?? "";
+                var nameAr = Convert.ToString(values[2], CultureInfo.InvariantCulture) ?? "";
                 var nameEn = Convert.ToString(values[3], CultureInfo.InvariantCulture) ?? "";
-                var displayName = string.Equals(App.CurrentLanguageCode, "en", StringComparison.OrdinalIgnoreCase)
-                    && !string.IsNullOrWhiteSpace(nameEn)
-                    ? nameEn
-                    : (string.IsNullOrWhiteSpace(primaryName) ? nameEn : primaryName);
+                var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                    || string.IsNullOrWhiteSpace(nameEn)
+                    ? nameAr
+                    : nameEn;
                 list.Add(new(
                     Convert.ToString(values[0], CultureInfo.InvariantCulture) ?? "",
-                    $"{code} — {displayName}"));
+                    $"{code} — {name}"));
             }
+        }
+        return list;
+    }
+
+    // Sales filter choices (S2-R1): master code + display name, first
+    // row empty = all. Same shape as WarehouseChoices.
+    public static IReadOnlyList<KeyValuePair<string, string>> CustomerChoices()
+        => MasterChoices("""
+            SELECT code, COALESCE(name, ''), COALESCE(name_en, '')
+            FROM parties
+            WHERE company_id = $company AND kind = 'C'
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
+            ORDER BY code;
+            """);
+
+    public static IReadOnlyList<KeyValuePair<string, string>> RepChoices()
+        => MasterChoices("""
+            SELECT code, COALESCE(name, ''), COALESCE(name_en, '')
+            FROM sales_reps
+            WHERE company_id = $company
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
+            ORDER BY code;
+            """);
+
+    public static IReadOnlyList<KeyValuePair<string, string>> CostCenterChoices()
+        => MasterChoices("""
+            SELECT code, COALESCE(name, ''), COALESCE(name_en, '')
+            FROM cost_centers
+            WHERE company_id = $company
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
+            ORDER BY code;
+            """);
+
+    public static IReadOnlyList<KeyValuePair<string, string>> CurrencyChoices()
+        => MasterChoices("""
+            SELECT code, COALESCE(name, ''), COALESCE(name_en, '')
+            FROM currencies
+            WHERE company_id = $company
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')
+            ORDER BY code;
+            """);
+
+    private static List<KeyValuePair<string, string>> MasterChoices(string sql)
+    {
+        DocSchema.Ensure();
+        if (DatabaseRuntime.IsPostgreSql())
+            sql = sql.Replace(
+                "CAST(is_deleted AS TEXT) IN ('0', 'false') AND CAST(is_active AS TEXT) IN ('1', 'true')",
+                "is_deleted = FALSE AND is_active = TRUE",
+                StringComparison.Ordinal);
+        var rows = QueryAsync(sql, CancellationToken.None, ("$company", Company))
+            .GetAwaiter().GetResult();
+        var list = new List<KeyValuePair<string, string>> { new("", "—") };
+        foreach (var row in rows)
+        {
+            var values = row.Values.ToArray();
+            if (values.Length < 3) continue;
+            var code = Convert.ToString(values[0], CultureInfo.InvariantCulture) ?? "";
+            var nameAr = Convert.ToString(values[1], CultureInfo.InvariantCulture) ?? "";
+            var nameEn = Convert.ToString(values[2], CultureInfo.InvariantCulture) ?? "";
+            // CurrentUICulture carries the app language
+            // (LangDirSv.ApplyCulture) without touching WPF types,
+            // so headless harnesses can call the choice queries.
+            var name = string.Equals(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, "ar", StringComparison.OrdinalIgnoreCase)
+                || string.IsNullOrWhiteSpace(nameEn)
+                ? nameAr
+                : nameEn;
+            list.Add(new(code, string.IsNullOrWhiteSpace(name) ? code : $"{code} — {name}"));
         }
         return list;
     }
@@ -1477,13 +1998,28 @@ public static class RptQuery
                  .Replace("CAST(is_active AS TEXT) IN ('1', 'true')", "is_active = TRUE", StringComparison.Ordinal)
             : sql;
 
-    // Cash/bank GL accounts carry no flag column in the schema; the rest of
-    // the app identifies them by account name. Same heuristic everywhere in
-    // Chunk E: English account name contains cash / bank / box.
-    private const string CashAccountSql =
-        "(LOWER(COALESCE(a.account_name, '')) LIKE '%cash%' OR LOWER(COALESCE(a.account_name, '')) LIKE '%bank%' OR LOWER(COALESCE(a.account_name, '')) LIKE '%box%')";
-    private const string BankAccountSql =
-        "(LOWER(COALESCE(a.account_name, '')) LIKE '%bank%')";
+    // Liquidity accounts are classified by operational account roles,
+    // not account numbers or translated names. Parent roles are inherited
+    // by child cashboxes and bank accounts.
+    private static string CashAccountSqlFor(string alias) => $"""
+        ({alias}.account_role = 'CASH' OR EXISTS (
+            SELECT 1 FROM chart_of_accounts money_parent
+            WHERE money_parent.company_id = {alias}.company_id
+              AND money_parent.account_id = {alias}.parent_account_id
+              AND money_parent.account_role = 'CASH'
+              AND money_parent.is_deleted = FALSE))
+        """;
+    private static string BankAccountSqlFor(string alias) => $"""
+        ({alias}.account_role IN ('BANK', 'PAYMENT_PROVIDER') OR EXISTS (
+            SELECT 1 FROM chart_of_accounts money_parent
+            WHERE money_parent.company_id = {alias}.company_id
+              AND money_parent.account_id = {alias}.parent_account_id
+              AND money_parent.account_role IN ('BANK', 'PAYMENT_PROVIDER')
+              AND money_parent.is_deleted = FALSE))
+        """;
+    private static string LiquidityAccountSqlFor(string alias)
+        => $"({CashAccountSqlFor(alias)} OR {BankAccountSqlFor(alias)})";
+    private static string LiquidityAccountSql => LiquidityAccountSqlFor("a");
 
     // ---------------- Inventory ----------------
 
@@ -1502,8 +2038,8 @@ public static class RptQuery
                    CASE WHEN SUM(sm.qty_in - sm.qty_out) = 0 THEN 0
                         ELSE SUM(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost)) / SUM(sm.qty_in - sm.qty_out) END AS AvgCost,
                    COALESCE(SUM(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost)), 0) AS Value
-            FROM material_stock_movements sm
-            LEFT JOIN materials m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            FROM cls_stock_movements sm
+            LEFT JOIN cls m ON m.company_id = sm.company_id AND m.cls_id = sm.cls_id
             LEFT JOIN warehouses w ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false') AND sm.movement_date < $asof
             GROUP BY sm.warehouse_id, w.warehouse_code, m.code, m.name, m.default_unit
@@ -1530,8 +2066,8 @@ public static class RptQuery
                    COALESCE(SUM(sm.qty_out), 0) AS QtyOut,
                    COALESCE(SUM(sm.qty_in - sm.qty_out), 0) AS NetQty,
                    COUNT(*) AS MoveCount
-            FROM material_stock_movements sm
-            LEFT JOIN materials m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            FROM cls_stock_movements sm
+            LEFT JOIN cls m ON m.company_id = sm.company_id AND m.cls_id = sm.cls_id
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
               AND sm.movement_date >= $from AND sm.movement_date <= $to
             GROUP BY m.code, m.name, substr(CAST(sm.movement_date AS TEXT), 1, 7)
@@ -1562,7 +2098,7 @@ public static class RptQuery
                    bb.qty_on_hand AS OnHand
             FROM stock_batch_balances bb
             INNER JOIN stock_batches b ON b.batch_id = bb.batch_id
-            INNER JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            INNER JOIN cls m ON m.company_id = b.company_id AND m.cls_id = b.cls_id
             LEFT JOIN warehouses w ON w.company_id = bb.company_id AND w.warehouse_id = bb.warehouse_id
             WHERE bb.company_id = $company AND bb.qty_on_hand > 0
               AND CAST(b.is_deleted AS TEXT) IN ('0', 'false') AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
@@ -1611,7 +2147,7 @@ public static class RptQuery
                    bb.qty_on_hand AS OnHand
             FROM stock_batch_balances bb
             INNER JOIN stock_batches b ON b.batch_id = bb.batch_id
-            INNER JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            INNER JOIN cls m ON m.company_id = b.company_id AND m.cls_id = b.cls_id
             LEFT JOIN warehouses w ON w.company_id = bb.company_id AND w.warehouse_id = bb.warehouse_id
             WHERE bb.company_id = $company AND CAST(b.is_deleted AS TEXT) IN ('0', 'false') AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY m.code, b.batch_no, Warehouse;
@@ -1733,7 +2269,7 @@ public static class RptQuery
         const string sql = """
             SELECT d.doc_date AS DocDate, d.doc_no AS DocNo, d.doc_kind AS Kind,
                    COALESCE(d.party_name, '') AS PartyName,
-                   COALESCE(l.material_code, '') AS MaterialCode,
+                   COALESCE(l.cls_code, '') AS MaterialCode,
                    COALESCE(l.description, '') AS MaterialName,
                    COALESCE(l.qty, 0) AS Qty,
                    COALESCE(l.unit_price, 0) AS UnitPrice,
@@ -1742,19 +2278,19 @@ public static class RptQuery
             INNER JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_date >= $from AND d.doc_date <= $to
-              AND ($mat = '' OR LOWER(COALESCE(l.material_code, '')) LIKE '%' || LOWER($mat) || '%'
+              AND ($mat = '' OR LOWER(COALESCE(l.cls_code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(l.description, '')) LIKE '%' || LOWER($mat) || '%')
             UNION ALL
             SELECT d.doc_date, d.doc_no, d.doc_kind,
                    COALESCE(d.party_name, ''),
-                   COALESCE(l.material_code, ''),
+                   COALESCE(l.cls_code, ''),
                    COALESCE(l.description, ''),
                    COALESCE(l.qty, 0), COALESCE(l.unit_price, 0), COALESCE(l.line_total, 0)
             FROM purchase_document_lines l
             INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_date >= $from AND d.doc_date <= $to
-              AND ($mat = '' OR LOWER(COALESCE(l.material_code, '')) LIKE '%' || LOWER($mat) || '%'
+              AND ($mat = '' OR LOWER(COALESCE(l.cls_code, '')) LIKE '%' || LOWER($mat) || '%'
                    OR LOWER(COALESCE(l.description, '')) LIKE '%' || LOWER($mat) || '%')
             ORDER BY DocDate DESC, DocNo DESC;
             """;
@@ -1770,17 +2306,17 @@ public static class RptQuery
             SELECT m.code AS MaterialCode,
                    m.name AS MaterialName,
                    COALESCE(m.default_unit, '') AS Unit,
-                   COALESCE((SELECT COUNT(*) FROM material_stock_movements x
-                     WHERE x.company_id = m.company_id AND x.material_id = m.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS MoveCount,
-                   COALESCE((SELECT SUM(x.qty_in) FROM material_stock_movements x
-                     WHERE x.company_id = m.company_id AND x.material_id = m.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyIn,
-                   COALESCE((SELECT SUM(x.qty_out) FROM material_stock_movements x
-                     WHERE x.company_id = m.company_id AND x.material_id = m.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyOut,
+                   COALESCE((SELECT COUNT(*) FROM cls_stock_movements x
+                     WHERE x.company_id = m.company_id AND x.cls_id = m.cls_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS MoveCount,
+                   COALESCE((SELECT SUM(x.qty_in) FROM cls_stock_movements x
+                     WHERE x.company_id = m.company_id AND x.cls_id = m.cls_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyIn,
+                   COALESCE((SELECT SUM(x.qty_out) FROM cls_stock_movements x
+                     WHERE x.company_id = m.company_id AND x.cls_id = m.cls_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')), 0) AS QtyOut,
                    COALESCE((SELECT SUM(l.line_total) FROM sales_document_lines l
                      INNER JOIN sales_documents d ON d.doc_id = l.doc_id
                      WHERE d.company_id = m.company_id AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
-                       AND l.material_code = m.code), 0) AS Revenue
-            FROM materials m
+                       AND l.cls_code = m.code), 0) AS Revenue
+            FROM cls m
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false') AND CAST(m.is_service AS TEXT) IN ('1', 'true')
             ORDER BY m.code;
             """);
@@ -1807,33 +2343,33 @@ public static class RptQuery
                    COALESCE(s.Revenue, 0) - COALESCE(c.Cost, 0) AS Margin,
                    CASE WHEN COALESCE(s.Revenue, 0) = 0 THEN 0
                         ELSE (COALESCE(s.Revenue, 0) - COALESCE(c.Cost, 0)) / s.Revenue END AS MarginPct
-            FROM materials m
+            FROM cls m
             LEFT JOIN (
-                SELECT l.material_code AS code,
+                SELECT l.cls_code AS code,
                        SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END) AS QtySold,
                        SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END) AS Revenue
                 FROM sales_document_lines l INNER JOIN sales_documents d ON d.doc_id = l.doc_id
                 WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
-                GROUP BY l.material_code
+                GROUP BY l.cls_code
             ) s ON s.code = m.code
             LEFT JOIN (
-                SELECT l.material_code AS code,
+                SELECT l.cls_code AS code,
                        SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.qty ELSE l.qty END) AS QtyPurchased,
                        SUM(CASE WHEN d.doc_kind = 'PRT' THEN -l.line_total ELSE l.line_total END) AS PurchaseAmount
                 FROM purchase_document_lines l INNER JOIN purchase_documents d ON d.doc_id = l.doc_id
                 WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
                   AND d.doc_kind IN ('PUR', 'PRT') AND d.doc_date >= $from AND d.doc_date <= $to
-                GROUP BY l.material_code
+                GROUP BY l.cls_code
             ) p ON p.code = m.code
             LEFT JOIN (
-                SELECT mv.material_id AS mid, -SUM(mv.cost_amount) AS Cost
-                FROM material_stock_movements mv
+                SELECT mv.cls_id AS mid, -SUM(mv.cost_amount) AS Cost
+                FROM cls_stock_movements mv
                 WHERE mv.company_id = $company AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                   AND mv.movement_type IN ('SAL', 'POS', 'SRT')
                   AND mv.movement_date >= $from AND mv.movement_date < $toEx
-                GROUP BY mv.material_id
-            ) c ON c.mid = m.material_id
+                GROUP BY mv.cls_id
+            ) c ON c.mid = m.cls_id
             WHERE m.company_id = $company AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND (COALESCE(s.QtySold, 0) <> 0 OR COALESCE(p.QtyPurchased, 0) <> 0)
             ORDER BY Revenue DESC;
@@ -1855,17 +2391,17 @@ public static class RptQuery
                    COALESCE(b.average_cost, 0) AS AvgCost,
                    CASE WHEN COALESCE(b.stock_value, 0) <> 0 THEN b.stock_value
                         ELSE COALESCE(b.available_qty, 0) * COALESCE(b.average_cost, 0) END AS Value,
-                   (SELECT MAX(x.movement_date) FROM material_stock_movements x
+                   (SELECT MAX(x.movement_date) FROM cls_stock_movements x
                      WHERE x.company_id = b.company_id AND x.warehouse_id = b.warehouse_id
-                       AND x.material_id = b.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false') AND x.qty_out > 0) AS LastOutDate
-            FROM material_stock_balances b
-            LEFT JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+                       AND x.cls_id = b.cls_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false') AND x.qty_out > 0) AS LastOutDate
+            FROM cls_stock_balances b
+            LEFT JOIN cls m ON m.company_id = b.company_id AND m.cls_id = b.cls_id
             LEFT JOIN warehouses w ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
             WHERE b.company_id = $company AND CAST(b.is_deleted AS TEXT) IN ('0', 'false') AND COALESCE(b.available_qty, 0) > 0
               AND NOT EXISTS (
-                  SELECT 1 FROM material_stock_movements x
+                  SELECT 1 FROM cls_stock_movements x
                   WHERE x.company_id = b.company_id AND x.warehouse_id = b.warehouse_id
-                    AND x.material_id = b.material_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')
+                    AND x.cls_id = b.cls_id AND CAST(x.is_deleted AS TEXT) IN ('0', 'false')
                     AND x.qty_out > 0 AND x.movement_date >= $cutoff)
             ORDER BY Value DESC;
             """);
@@ -1884,8 +2420,8 @@ public static class RptQuery
                    COALESCE(SUM(sm.qty_out), 0) AS QtyOut,
                    COALESCE(SUM(sm.qty_in + sm.qty_out), 0) AS TotalQty,
                    COALESCE(SUM(ABS(COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost))), 0) AS Value
-            FROM material_stock_movements sm
-            LEFT JOIN materials m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            FROM cls_stock_movements sm
+            LEFT JOIN cls m ON m.company_id = sm.company_id AND m.cls_id = sm.cls_id
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
               AND sm.movement_date >= $from AND sm.movement_date <= $to
             GROUP BY m.code, m.name
@@ -1911,8 +2447,8 @@ public static class RptQuery
                      - COALESCE(SUM(CASE WHEN sm.movement_date >= $f1 AND sm.movement_date <= $t1 THEN sm.qty_in - sm.qty_out ELSE 0 END), 0) AS QtyDiff,
                    COALESCE(SUM(CASE WHEN sm.movement_date >= $f2 AND sm.movement_date <= $t2 THEN COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost) ELSE 0 END), 0)
                      - COALESCE(SUM(CASE WHEN sm.movement_date >= $f1 AND sm.movement_date <= $t1 THEN COALESCE(sm.cost_amount, (sm.qty_in - sm.qty_out) * sm.unit_cost) ELSE 0 END), 0) AS ValueDiff
-            FROM material_stock_movements sm
-            LEFT JOIN materials m ON m.company_id = sm.company_id AND m.material_id = sm.material_id
+            FROM cls_stock_movements sm
+            LEFT JOIN cls m ON m.company_id = sm.company_id AND m.cls_id = sm.cls_id
             WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
               AND ((sm.movement_date >= $f1 AND sm.movement_date <= $t1) OR (sm.movement_date >= $f2 AND sm.movement_date <= $t2))
             GROUP BY m.code, m.name
@@ -1938,8 +2474,8 @@ public static class RptQuery
                    COALESCE(b.average_cost, 0) AS AvgCost,
                    CASE WHEN COALESCE(b.stock_value, 0) <> 0 THEN b.stock_value
                         ELSE COALESCE(b.available_qty, 0) * COALESCE(b.average_cost, 0) END AS Value
-            FROM material_stock_balances b
-            LEFT JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            FROM cls_stock_balances b
+            LEFT JOIN cls m ON m.company_id = b.company_id AND m.cls_id = b.cls_id
             LEFT JOIN warehouses w ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
             WHERE b.company_id = $company AND CAST(b.is_deleted AS TEXT) IN ('0', 'false') AND COALESCE(b.available_qty, 0) < -0.0001
             ORDER BY Balance;
@@ -1954,7 +2490,7 @@ public static class RptQuery
         const string sql = """
             SELECT COALESCE(d.party_code, '') AS PartyCode,
                    COALESCE(d.party_name, '') AS PartyName,
-                   COALESCE(l.material_code, '') AS MaterialCode,
+                   COALESCE(l.cls_code, '') AS MaterialCode,
                    COALESCE(l.description, '') AS MaterialName,
                    COALESCE(SUM(l.qty), 0) AS Qty,
                    COALESCE(SUM(l.line_total), 0) AS Value,
@@ -1963,7 +2499,7 @@ public static class RptQuery
             INNER JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS') AND d.doc_date >= $from AND d.doc_date <= $to
-            GROUP BY d.party_code, d.party_name, l.material_code, l.description
+            GROUP BY d.party_code, d.party_name, l.cls_code, l.description
             ORDER BY PartyName, Value DESC;
             """;
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
@@ -1974,15 +2510,15 @@ public static class RptQuery
     {
         DocSchema.Ensure(); MatRepo.EnsureSchema();
         var sql = PgBoolFix("""
-            SELECT CAST(COALESCE(w.warehouse_code, b.warehouse_id) AS TEXT) || ' - ' || COALESCE(w.warehouse_name_en, w.warehouse_name_ar, '') AS Branch,
+            SELECT CAST(COALESCE(w.warehouse_code, b.warehouse_id) AS TEXT) || ' - ' || COALESCE(w.warehouse_name_en, w.warehouse_name, '') AS Branch,
                    COALESCE(m.code, '') AS MaterialCode,
                    COALESCE(m.name, '') AS MaterialName,
                    COALESCE(b.available_qty, 0) AS Qty,
                    COALESCE(b.average_cost, 0) AS AvgCost,
                    CASE WHEN COALESCE(b.stock_value, 0) <> 0 THEN b.stock_value
                         ELSE COALESCE(b.available_qty, 0) * COALESCE(b.average_cost, 0) END AS Value
-            FROM material_stock_balances b
-            LEFT JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            FROM cls_stock_balances b
+            LEFT JOIN cls m ON m.company_id = b.company_id AND m.cls_id = b.cls_id
             LEFT JOIN warehouses w ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
             WHERE b.company_id = $company AND CAST(b.is_deleted AS TEXT) IN ('0', 'false')
             ORDER BY Branch, MaterialCode;
@@ -2005,7 +2541,7 @@ public static class RptQuery
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1
+            WHERE co.company_code = $company AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY COALESCE(NULLIF(l.cost_center, ''), '-')
             ORDER BY CostCenter;
@@ -2028,7 +2564,7 @@ public static class RptQuery
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY a.account_code, a.name, COALESCE(NULLIF(l.cost_center, ''), '-')
             ORDER BY CostCenter, AccountCode;
@@ -2055,7 +2591,7 @@ public static class RptQuery
                 SELECT journal_entry_id, SUM(COALESCE(base_debit, debit)) AS TotalDebit
                 FROM journal_entry_lines GROUP BY journal_entry_id
             ) t ON t.journal_entry_id = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status = 1
+            WHERE co.company_code = $company AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY COALESCE(j.currency_code, 'SAR'), substr(CAST(j.entry_date AS TEXT), 1, 7)
             ORDER BY Currency, Month;
@@ -2085,7 +2621,7 @@ public static class RptQuery
             FROM journal_entries j
             INNER JOIN companies co ON co.company_id = j.company_id
             INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status = 1
+            WHERE co.company_code = $company AND j.status IN (1, 2)
               AND COALESCE(j.exchange_rate, 1) <> 1
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY j.journal_entry_id, j.entry_date, j.document_number, j.currency_code, j.exchange_rate
@@ -2094,7 +2630,7 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
-    /// <summary>Currency balance (Al-Ameen ميزان العملات): posted GL
+    /// <summary>Currency balance (Al-Ameen currency-balance report): posted GL
     /// debit/credit grouped by entry currency, transaction amounts
     /// beside their stored base amounts.</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CurrencyBalancesAsync(
@@ -2136,7 +2672,7 @@ public static class RptQuery
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND j.entry_date >= $from AND j.entry_date <= $to
             GROUP BY a.account_code, a.name, substr(CAST(j.entry_date AS TEXT), 1, 7)
             ORDER BY AccountCode, Month;
@@ -2173,57 +2709,184 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashFlowSectionsAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
-        // Indirect approximation (documented method): every posted journal
-        // line that touches a cash/bank account is classified by the
-        // account TYPE of the entry's first non-cash counterpart line —
-        // EQUITY counterparts and long-term liability family (23x in the
-        // shipped templates) are Financing, non-current ASSET
-        // counterparts (outside the 11x/12x/13x current families) are
-        // Investing, everything else (revenue, expense, receivables,
-        // payables, inventory) is Operating. Classification follows
-        // account_type, never bare code prefixes: on the shipped
-        // templates 3xx is Revenue, so the old prefix rule put revenue
-        // counterparts in Financing.
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
-        var sql = PgBoolFix($"""
-            SELECT CASE
-                     WHEN cp.Type = 'EQUITY' THEN 'Financing'
-                     WHEN cp.Type = 'LIABILITY' AND cp.Code LIKE '23%' THEN 'Financing'
-                     WHEN cp.Type = 'ASSET' AND NOT (cp.Code LIKE '11%' OR cp.Code LIKE '12%' OR cp.Code LIKE '13%') THEN 'Investing'
-                     ELSE 'Operating' END AS Section,
-                   COALESCE(SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)), 0) AS Amount
+        var cashAccountFilter = LiquidityAccountSqlFor("cash_account");
+        var counterpartLiquidityFilter = LiquidityAccountSqlFor("a");
+        var sql = $"""
+            SELECT COALESCE(m.activity_code, 'UNMAPPED') AS Section,
+                   COALESCE(m.line_code, 'UNMAPPED') AS LineCode,
+                   COALESCE(m.method_code, 'UNMAPPED') AS MethodCode,
+                   COALESCE(SUM(
+                       -(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit))
+                       * COALESCE(m.sign_multiplier, 1)
+                   ), 0) AS Amount
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            LEFT JOIN (
-                SELECT l2.journal_entry_id AS EntryId,
-                       (SELECT a2.account_type FROM journal_entry_lines lx
-                        INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
-                        INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
-                        WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND NOT (LOWER(COALESCE(a2.account_name, '')) LIKE '%cash%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%bank%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%box%')
-                        ORDER BY lx.line_number LIMIT 1) AS Type,
-                       (SELECT a2.account_code FROM journal_entry_lines lx
-                        INNER JOIN journal_entries jx ON jx.journal_entry_id = lx.journal_entry_id
-                        INNER JOIN chart_of_accounts a2 ON a2.account_id = lx.account_id AND a2.company_id = jx.company_id
-                        WHERE lx.journal_entry_id = l2.journal_entry_id
-                          AND NOT (LOWER(COALESCE(a2.account_name, '')) LIKE '%cash%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%bank%' OR LOWER(COALESCE(a2.account_name, '')) LIKE '%box%')
-                        ORDER BY lx.line_number LIMIT 1) AS Code
-                FROM journal_entry_lines l2 GROUP BY l2.journal_entry_id
-            ) cp ON cp.EntryId = j.journal_entry_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND {CashAccountSql}
+            LEFT JOIN cash_flow_account_map m
+              ON m.company_id = a.company_id AND m.account_id = a.account_id AND m.is_active = TRUE
+            WHERE co.company_code = $company
+              AND j.status IN (1, 2)
               AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY Section
-            ORDER BY Section;
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+              AND NOT {counterpartLiquidityFilter}
+              AND EXISTS (
+                  SELECT 1
+                  FROM journal_entry_lines cash_line
+                  INNER JOIN chart_of_accounts cash_account
+                    ON cash_account.account_id = cash_line.account_id
+                   AND cash_account.company_id = j.company_id
+                  WHERE cash_line.journal_entry_id = j.journal_entry_id
+                    AND CAST(cash_account.is_deleted AS TEXT) IN ('0', 'false')
+                    AND {cashAccountFilter}
+              )
+            GROUP BY m.activity_code, m.line_code, m.method_code, m.sign_multiplier
+            ORDER BY Section, LineCode, MethodCode;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+    }
+
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ChangesInEquityAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+    {
+        var openingRows = await BalanceSheetAsync(from.Date.AddDays(-1), ct);
+        var closingRows = await BalanceSheetAsync(to, ct);
+        var incomeRows = await IncomeStatementAsync(from, to, ct);
+
+        static decimal Amount(IReadOnlyDictionary<string, object?> row)
+            => row.TryGetValue("Amount", out var value) && value is not null
+                ? Convert.ToDecimal(value, CultureInfo.InvariantCulture)
+                : 0m;
+
+        static string Text(IReadOnlyDictionary<string, object?> row, string key)
+            => row.TryGetValue(key, out var value)
+                ? Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty
+                : string.Empty;
+
+        static decimal EquityTotal(IEnumerable<IReadOnlyDictionary<string, object?>> rows)
+            => rows.Where(row => string.Equals(Text(row, "Type"), "EQUITY", StringComparison.OrdinalIgnoreCase))
+                .Sum(Amount);
+
+        var sql = PgBoolFix("""
+            WITH RECURSIVE account_ancestors(company_id, account_id, ancestor_id, distance) AS (
+                SELECT company_id, account_id, account_id, 0
+                FROM chart_of_accounts
+                WHERE CAST(is_deleted AS TEXT) IN ('0', 'false')
+                UNION ALL
+                SELECT child.company_id, child.account_id, parent.ancestor_id, parent.distance + 1
+                FROM chart_of_accounts child
+                INNER JOIN account_ancestors parent
+                  ON parent.account_id = child.parent_account_id
+                 AND parent.company_id = child.company_id
+                WHERE CAST(child.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            resolved_soce(company_id, account_id, line_code, sign_multiplier, priority) AS (
+                SELECT ancestors.company_id, ancestors.account_id,
+                       mapping.line_code, mapping.sign_multiplier,
+                       ROW_NUMBER() OVER (
+                           PARTITION BY ancestors.company_id, ancestors.account_id
+                           ORDER BY ancestors.distance
+                       ) AS priority
+                FROM account_ancestors ancestors
+                INNER JOIN financial_statement_account_map mapping
+                  ON mapping.company_id = ancestors.company_id
+                 AND mapping.account_id = ancestors.ancestor_id
+                 AND mapping.statement_code = 'SOCE'
+                 AND mapping.is_active = TRUE
+                 AND (ancestors.distance = 0 OR mapping.include_descendants = TRUE)
+            )
+            SELECT m.line_code AS LineCode,
+                   SUM((COALESCE(COALESCE(l.base_credit, l.credit), 0)
+                       - COALESCE(COALESCE(l.base_debit, l.debit), 0)) * COALESCE(m.sign_multiplier, 1)) AS Amount
+            FROM resolved_soce m
+            INNER JOIN chart_of_accounts a
+              ON a.account_id = m.account_id AND a.company_id = m.company_id
+            INNER JOIN journal_entry_lines l ON l.account_id = a.account_id
+            INNER JOIN journal_entries j
+              ON j.journal_entry_id = l.journal_entry_id AND j.company_id = a.company_id
+            INNER JOIN companies co ON co.company_id = a.company_id
+            WHERE co.company_code = $company
+              AND m.priority = 1
+              AND j.status IN (1, 2)
+              AND j.entry_date >= $from AND j.entry_date < $to
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            GROUP BY m.line_code
             """);
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        var movementRows = await QueryAsync(sql, ct,
+            ("$company", Company), ("$from", DateStart(from)), ("$to", DateEndExclusive(to)));
+        var movements = movementRows.ToDictionary(
+            row => Text(row, "LineCode"), Amount, StringComparer.OrdinalIgnoreCase);
+
+        var revenue = incomeRows.Where(row => string.Equals(Text(row, "Type"), "REVENUE", StringComparison.OrdinalIgnoreCase))
+            .Sum(Amount);
+        var expenses = incomeRows.Where(row => string.Equals(Text(row, "Type"), "EXPENSE", StringComparison.OrdinalIgnoreCase))
+            .Sum(Amount);
+        var profitLoss = revenue - expenses;
+
+        var rows = new List<IReadOnlyDictionary<string, object?>>();
+        void Add(string lineCode, decimal amount)
+        {
+            rows.Add(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["LineCode"] = lineCode,
+                ["Amount"] = amount,
+                ["FromDate"] = from.Date,
+                ["ToDate"] = to.Date
+            });
+        }
+
+        Add("OPENING_EQUITY", EquityTotal(openingRows));
+        Add("PROFIT_LOSS", profitLoss);
+        Add("OTHER_COMPREHENSIVE_INCOME", movements.GetValueOrDefault("OTHER_COMPREHENSIVE_INCOME"));
+        Add("OWNER_CONTRIBUTIONS", movements.GetValueOrDefault("OWNER_CONTRIBUTIONS"));
+        Add("DISTRIBUTIONS", movements.GetValueOrDefault("DISTRIBUTIONS"));
+        Add("OTHER_CHANGES", movements.GetValueOrDefault("OTHER_CHANGES"));
+        Add("CLOSING_EQUITY", EquityTotal(closingRows));
+        return rows;
+    }
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ClosingAccountsAsync(
+        CancellationToken ct)
+    {
+        AccRepo.EnsureSchema();
+        DocSchema.Ensure();
+        var sql = PgBoolFix("""
+            SELECT a.account_code AS AccountCode,
+                   COALESCE(a.name, a.account_name) AS AccountName,
+                   a.account_type AS AccountType,
+                   COALESCE(a.account_role, '') AS AccountRole,
+                   COALESCE(cm.closing_role, 'UNMAPPED') AS ClosingRole,
+                   COALESCE(c.account_code, '') AS FinalAccountCode,
+                   COALESCE(c.name, c.account_name, '') AS FinalAccountName,
+                   CASE c.system_role
+                       WHEN 'SYSTEM_CLOSING_TRADING' THEN 'TRADING'
+                       WHEN 'SYSTEM_CLOSING_PROFIT_AND_LOSS' THEN 'PROFIT_AND_LOSS'
+                       WHEN 'SYSTEM_CLOSING_BALANCE_SHEET' THEN 'BALANCE_SHEET'
+                       ELSE ''
+                   END AS FinalAccountType,
+                   CASE WHEN c.account_id IS NULL THEN FALSE ELSE TRUE END AS IsAssigned
+            FROM chart_of_accounts a
+            INNER JOIN companies co ON co.company_id = a.company_id
+            LEFT JOIN chart_of_accounts c
+              ON c.account_id = a.closing_account_id AND c.company_id = a.company_id
+            LEFT JOIN closing_account_map cm
+              ON cm.account_id = a.account_id AND cm.company_id = a.company_id AND cm.is_active = TRUE
+            WHERE co.company_code = $company
+              AND a.is_postable = TRUE
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            ORDER BY a.account_code
+            """);
+        return await QueryAsync(sql, ct, ("$company", Company));
     }
 
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashPositionAsync(
         DateTime asOf, CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
         var sql = PgBoolFix($"""
             SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit) - COALESCE(l.base_credit, l.credit)), 0) AS Balance
@@ -2231,8 +2894,8 @@ public static class RptQuery
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
-              AND {CashAccountSql}
+            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+              AND {LiquidityAccountSql}
               AND j.entry_date <= $asof;
             """);
         return await QueryAsync(sql, ct, ("$company", Company), ("$asof", FmtDate(asOf)));
@@ -2256,7 +2919,7 @@ public static class RptQuery
                 SELECT l.account_id AS aid, COALESCE(l.base_debit, l.debit) AS debit, COALESCE(l.base_credit, l.credit) AS credit, j.entry_date AS entry_date
                 FROM journal_entry_lines l
                 INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-                WHERE j.status = 1
+                WHERE j.status IN (1, 2)
             ) m ON m.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             GROUP BY a.account_id, a.account_code, a.name, a.account_name
@@ -2307,7 +2970,7 @@ public static class RptQuery
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
             INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
             INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND j.status = 1 AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE co.company_code = $company AND j.status IN (1, 2) AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
               AND ((j.entry_date >= $f1 AND j.entry_date <= $t1) OR (j.entry_date >= $f2 AND j.entry_date <= $t2))
             GROUP BY a.account_code, a.name
             ORDER BY AccountCode;
@@ -2318,29 +2981,193 @@ public static class RptQuery
 
     // ---------------- Bonds ----------------
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashJournalAsync(
-        DateTime from, DateTime to, CancellationToken ct)
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CashJournalAsync(
+        DateTime from, DateTime to, CancellationToken ct, string? accountCode = null)
+        => MoneyJournalAsync("131", from, to, accountCode, ct);
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BankJournalAsync(
+        DateTime from, DateTime to, CancellationToken ct, string? accountCode = null)
+        => MoneyJournalAsync("132", from, to, accountCode, ct);
+
+    public static IReadOnlyList<KeyValuePair<string, string>> CashboxChoices()
+        => MoneyAccountChoices("131");
+
+    public static IReadOnlyList<KeyValuePair<string, string>> BankAccountChoices()
+        => MoneyAccountChoices("132");
+
+    private static List<KeyValuePair<string, string>> MoneyAccountChoices(string parentCode)
+        => MasterChoices($"""
+            SELECT a.account_code, COALESCE(a.name, ''), a.account_name
+            FROM chart_of_accounts a
+            INNER JOIN chart_of_accounts p
+              ON p.company_id = a.company_id AND p.account_code = '{parentCode}'
+             AND (p.account_id = a.parent_account_id OR p.account_id = a.account_id)
+            INNER JOIN companies co ON co.company_id = a.company_id
+            WHERE co.company_code = $company AND p.account_code = '{parentCode}'
+              AND (a.account_id = p.account_id OR a.parent_account_id = p.account_id)
+              AND (a.account_id <> p.account_id OR NOT EXISTS (
+                  SELECT 1 FROM chart_of_accounts child
+                  WHERE child.company_id = a.company_id
+                    AND child.parent_account_id = p.account_id
+                    AND child.is_deleted = FALSE))
+              AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+              AND CAST(a.is_active AS TEXT) IN ('1', 'true')
+              AND CAST(a.is_postable AS TEXT) IN ('1', 'true')
+            ORDER BY a.account_code;
+            """);
+
+    private static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MoneyJournalAsync(
+        string parentCode, DateTime from, DateTime to, string? accountCode, CancellationToken ct)
     {
         DocSchema.Ensure();
+        var counterpartyAggregate = DatabaseRuntime.IsPostgreSql()
+            ? "STRING_AGG(q.AccountName, ', ')"
+            : "GROUP_CONCAT(q.AccountName, ', ')";
+        var moneyAccountAggregate = DatabaseRuntime.IsPostgreSql()
+            ? "STRING_AGG(q.AccountName, ', ')"
+            : "GROUP_CONCAT(q.AccountName, ', ')";
         var sql = PgBoolFix($"""
-            SELECT j.entry_date AS EntryDate,
-                   COALESCE(j.document_number, j.journal_entry_id) AS DocNo,
-                   COALESCE(j.description, '') AS Description,
-                   COALESCE(j.reference_number, '') AS Reference,
-                   COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0) AS Debit,
-                   COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0) AS Credit,
-                   CASE j.status WHEN 0 THEN 'Draft' WHEN 1 THEN 'Posted' ELSE 'Reversed' END AS Status
-            FROM journal_entries j
-            INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
-            INNER JOIN chart_of_accounts a ON a.account_id = l.account_id AND a.company_id = j.company_id
-            INNER JOIN companies co ON co.company_id = j.company_id
-            WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {CashAccountSql}
-              AND j.status = 1
-              AND j.entry_date >= $from AND j.entry_date <= $to
-            GROUP BY j.journal_entry_id, j.entry_date, j.document_number, j.description, j.reference_number, j.status
-            ORDER BY j.entry_date DESC, j.journal_entry_id DESC;
+            WITH EntryRows AS (
+                SELECT j.journal_entry_id AS JournalEntryId,
+                       j.entry_date AS EntryDate,
+                       COALESCE(NULLIF(j.source_doc_no, ''), NULLIF(j.document_number, ''),
+                                CAST(j.journal_entry_id AS TEXT)) AS DocNo,
+                       COALESCE(j.document_number, '') AS JournalNo,
+                       CASE
+                         WHEN LOWER(COALESCE(j.description, '')) LIKE '%journal voucher%'
+                           OR LOWER(COALESCE(j.description, '')) LIKE '%general journal%'
+                           OR COALESCE(j.description, '') = ''
+                         THEN COALESCE(NULLIF((
+                             SELECT {counterpartyAggregate}
+                             FROM (
+                                 SELECT DISTINCT COALESCE(NULLIF(cp.name, ''), cp.account_name) AS AccountName
+                                 FROM journal_entry_lines cpl
+                                 INNER JOIN chart_of_accounts cp
+                                   ON cp.account_id = cpl.account_id AND cp.company_id = j.company_id
+                                 LEFT JOIN chart_of_accounts cpp
+                                   ON cpp.account_id = cp.parent_account_id AND cpp.company_id = cp.company_id
+                                 WHERE cpl.journal_entry_id = j.journal_entry_id
+                                   AND NOT EXISTS (
+                                       SELECT 1 FROM chart_of_accounts current_money_parent
+                                       WHERE current_money_parent.company_id = cp.company_id
+                                         AND current_money_parent.account_code = $parentCode
+                                         AND (current_money_parent.account_id = cp.parent_account_id
+                                              OR current_money_parent.account_id = cp.account_id)
+                                         AND ($accountCode = '' OR cp.account_code = $accountCode)
+                                   )
+                                 ORDER BY AccountName
+                             ) q
+                         ), ''), COALESCE(j.description, ''))
+                         ELSE j.description
+                       END AS Description,
+                       COALESCE(j.reference_number, '') AS Reference,
+                       COALESCE(SUM(CASE WHEN (a.parent_account_id = money_parent.account_id
+                                                   OR a.account_id = money_parent.account_id)
+                                                  AND ($accountCode = '' OR a.account_code = $accountCode)
+                                         THEN COALESCE(l.base_debit, l.debit) ELSE 0 END), 0) AS Debit,
+                       COALESCE(SUM(CASE WHEN (a.parent_account_id = money_parent.account_id
+                                                   OR a.account_id = money_parent.account_id)
+                                                  AND ($accountCode = '' OR a.account_code = $accountCode)
+                                         THEN COALESCE(l.base_credit, l.credit) ELSE 0 END), 0) AS Credit,
+                       COALESCE((
+                           SELECT {moneyAccountAggregate}
+                           FROM (
+                               SELECT DISTINCT COALESCE(NULLIF(ma.name, ''), ma.account_name) AS AccountName
+                               FROM journal_entry_lines ml
+                               INNER JOIN chart_of_accounts ma
+                                 ON ma.account_id = ml.account_id AND ma.company_id = j.company_id
+                               WHERE ml.journal_entry_id = j.journal_entry_id
+                                 AND (ma.parent_account_id = money_parent.account_id
+                                      OR ma.account_id = money_parent.account_id)
+                                 AND ($accountCode = '' OR ma.account_code = $accountCode)
+                               ORDER BY AccountName
+                           ) q
+                       ), '') AS MoneyAccountName,
+                       COALESCE((
+                           SELECT {counterpartyAggregate}
+                           FROM (
+                               SELECT DISTINCT COALESCE(NULLIF(cp.name, ''), cp.account_name) AS AccountName
+                               FROM journal_entry_lines cpl
+                               INNER JOIN chart_of_accounts cp
+                                 ON cp.account_id = cpl.account_id AND cp.company_id = j.company_id
+                               WHERE cpl.journal_entry_id = j.journal_entry_id
+                                 AND (cp.parent_account_id IS NULL
+                                      OR cp.parent_account_id <> money_parent.account_id
+                                      OR ($accountCode <> '' AND cp.account_code <> $accountCode))
+                                 AND NOT EXISTS (
+                                     SELECT 1 FROM chart_of_accounts current_money_parent
+                                     WHERE current_money_parent.company_id = cp.company_id
+                                       AND current_money_parent.account_code = $parentCode
+                                       AND (current_money_parent.account_id = cp.parent_account_id
+                                            OR current_money_parent.account_id = cp.account_id)
+                                       AND ($accountCode = '' OR cp.account_code = $accountCode)
+                                 )
+                               ORDER BY AccountName
+                           ) q
+                       ), '') AS Counterparty,
+                       COALESCE(NULLIF(j.source_doc_type, ''), vpl.doc_kind, '') AS SourceType,
+                       COALESCE(CAST(j.source_doc_id AS TEXT),
+                                CASE WHEN vpl.doc_kind IS NOT NULL THEN CAST(j.journal_entry_id AS TEXT) ELSE '' END) AS SourceId,
+                       COALESCE(NULLIF(j.source_doc_no, ''), vpl.doc_no, '') AS SourceDocumentNo,
+                       CASE j.status WHEN 0 THEN 'Draft' WHEN 1 THEN 'Posted' ELSE 'Reversed' END AS Status
+                FROM journal_entries j
+                LEFT JOIN voucher_party_links vpl ON vpl.journal_entry_id = j.journal_entry_id
+                INNER JOIN journal_entry_lines l ON l.journal_entry_id = j.journal_entry_id
+                INNER JOIN chart_of_accounts a
+                  ON a.account_id = l.account_id AND a.company_id = j.company_id
+                INNER JOIN chart_of_accounts money_parent
+                  ON money_parent.company_id = a.company_id
+                 AND money_parent.account_code = $parentCode
+                 AND (money_parent.account_id = a.parent_account_id
+                      OR (money_parent.account_id = a.account_id AND a.account_code = $parentCode))
+                INNER JOIN companies co ON co.company_id = j.company_id
+                WHERE co.company_code = $company
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+                  AND ($accountCode = '' OR a.account_code = $accountCode)
+                  AND money_parent.is_deleted = FALSE
+                  AND j.status IN (1, 2)
+                  AND j.entry_date >= $from AND j.entry_date < $to
+                GROUP BY j.journal_entry_id, j.entry_date, j.document_number,
+                         j.source_doc_no, j.source_doc_type, j.source_doc_id,
+                         j.description, j.reference_number, j.status, money_parent.account_id,
+                         vpl.doc_kind, vpl.doc_no
+            ),
+            Opening AS (
+                SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)
+                                  - COALESCE(l.base_credit, l.credit)), 0) AS OpeningBalance
+                FROM journal_entry_lines l
+                INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
+                INNER JOIN chart_of_accounts a
+                  ON a.account_id = l.account_id AND a.company_id = j.company_id
+                INNER JOIN chart_of_accounts p
+                  ON p.company_id = a.company_id AND p.account_code = $parentCode
+                 AND (p.account_id = a.parent_account_id
+                      OR (p.account_id = a.account_id AND a.account_code = $parentCode))
+                INNER JOIN companies co ON co.company_id = j.company_id
+                WHERE co.company_code = $company AND p.account_code = $parentCode
+                  AND ($accountCode = '' OR a.account_code = $accountCode)
+                  AND j.status IN (1, 2) AND j.entry_date < $from
+                  AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
+            ),
+            Running AS (
+                SELECT e.*,
+                       o.OpeningBalance
+                       + SUM(e.Debit - e.Credit) OVER (
+                           ORDER BY e.EntryDate, e.JournalEntryId
+                           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                         ) AS Balance
+                FROM EntryRows e CROSS JOIN Opening o
+            )
+            SELECT EntryDate, DocNo, JournalNo, Description, Reference,
+                   MoneyAccountName, Counterparty, Debit, Credit, Balance,
+                   SourceType, SourceId, SourceDocumentNo, JournalEntryId, Status
+            FROM Running
+            ORDER BY EntryDate DESC, JournalEntryId DESC;
             """);
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct,
+            ("$company", Company), ("$parentCode", parentCode),
+            ("$accountCode", accountCode?.Trim() ?? string.Empty),
+            ("$from", DateStart(from)), ("$to", DateEndExclusive(to)));
     }
 
     // ---------------- Invoices ----------------
@@ -2363,14 +3190,14 @@ public static class RptQuery
                    CASE WHEN d.doc_kind = 'SRT' THEN -COALESCE(SUM(l.line_total), 0)
                         ELSE COALESCE(SUM(l.line_total), 0) END AS Revenue,
                    -COALESCE((
-                       SELECT SUM(mv.cost_amount) FROM material_stock_movements mv
+                       SELECT SUM(mv.cost_amount) FROM cls_stock_movements mv
                        WHERE mv.company_id = d.company_id AND mv.document_no = d.doc_no
                          AND mv.movement_type IN ('SAL', 'POS', 'SRT') AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                    ), 0) AS Cost,
                    (CASE WHEN d.doc_kind = 'SRT' THEN -COALESCE(SUM(l.line_total), 0)
                          ELSE COALESCE(SUM(l.line_total), 0) END)
                    + COALESCE((
-                       SELECT SUM(mv.cost_amount) FROM material_stock_movements mv
+                       SELECT SUM(mv.cost_amount) FROM cls_stock_movements mv
                        WHERE mv.company_id = d.company_id AND mv.document_no = d.doc_no
                          AND mv.movement_type IN ('SAL', 'POS', 'SRT') AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                    ), 0) AS Profit,
@@ -2378,7 +3205,7 @@ public static class RptQuery
                         ELSE ((CASE WHEN d.doc_kind = 'SRT' THEN -COALESCE(SUM(l.line_total), 0)
                                     ELSE COALESCE(SUM(l.line_total), 0) END)
                               + COALESCE((
-                                  SELECT SUM(mv.cost_amount) FROM material_stock_movements mv
+                                  SELECT SUM(mv.cost_amount) FROM cls_stock_movements mv
                                   WHERE mv.company_id = d.company_id AND mv.document_no = d.doc_no
                                     AND mv.movement_type IN ('SAL', 'POS', 'SRT') AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
                               ), 0))
@@ -2401,7 +3228,7 @@ public static class RptQuery
             SELECT d.doc_date AS DocDate,
                    d.doc_no AS DocNo,
                    COALESCE(d.party_name, '') AS PartyName,
-                   COALESCE(l.material_code, '') AS MaterialCode,
+                   COALESCE(l.cls_code, '') AS MaterialCode,
                    COALESCE(l.description, '') AS MaterialName,
                    COALESCE(l.qty, 0) AS Qty,
                    COALESCE(l.unit, '') AS Unit,
@@ -2409,7 +3236,7 @@ public static class RptQuery
                    COALESCE(l.qty, 0) * COALESCE(m.weight_gross, 0) AS WeightGross
             FROM sales_documents d
             INNER JOIN sales_document_lines l ON l.doc_id = d.doc_id
-            LEFT JOIN materials m ON m.company_id = d.company_id AND m.code = l.material_code
+            LEFT JOIN cls m ON m.company_id = d.company_id AND m.code = l.cls_code
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'DLV', 'POS') AND d.doc_date >= $from AND d.doc_date <= $to
             ORDER BY d.doc_date DESC, d.doc_no DESC, l.line_no;
@@ -2467,6 +3294,7 @@ public static class RptQuery
             ["ReturnsTotal"] = r.ReturnsTotal,
             ["Discounts"] = r.DiscountsGiven,
             ["PaidOuts"] = r.PaidOuts,
+            ["PaidIns"] = r.PaidIns,
             ["NetSales"] = r.NetSales,
             ["AvgBasket"] = r.AverageBasket
         }).ToList();
@@ -2535,21 +3363,31 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPartyAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPartyAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => SalesByPartyAsync(from, to, null, ct);
+
+    /// <summary>Net posted sales by customer (S2-R1): returns (SRT)
+    /// subtract, amounts are base-currency (grand_total *
+    /// exchange_rate), so Actual reconciles with the period net.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPartyAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT COALESCE(d.party_code, '') AS PartyCode,
-                   COALESCE(d.party_name, '') AS PartyName,
-                   COALESCE(SUM(d.grand_total), 0) AS Actual
+                   COALESCE(MAX(d.party_name), '') AS PartyName,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Actual
             FROM sales_documents d
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
-              AND d.doc_kind IN ('SAL', 'POS') AND d.doc_date >= $from AND d.doc_date <= $to
-            GROUP BY d.party_code, d.party_name
+              AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
+            GROUP BY d.party_code
             ORDER BY Actual DESC;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     // ---------------- Sales catalog (spec section 13 categories) ----------------
@@ -2557,56 +3395,126 @@ public static class RptQuery
     /// <summary>Net sales per day/month/year from posted documents:
     /// invoices (SAL/POS) minus returns (SRT), so the period total
     /// reconciles with the by-customer and by-warehouse reports.</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPeriodAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPeriodAsync(
         DateTime from, DateTime to, string granularity, CancellationToken ct)
+        => SalesByPeriodAsync(from, to, granularity, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByPeriodAsync(
+        DateTime from, DateTime to, string granularity, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
         var len = granularity switch { "Day" => 10, "Year" => 4, _ => 7 };
         var sql = $"""
             SELECT substr(CAST(d.doc_date AS TEXT), 1, {len}) AS Period,
                    SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE 1 END) AS DocCount,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.grand_total END), 0) AS Invoiced,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN d.grand_total ELSE 0 END), 0) AS Returns,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END), 0) AS Net
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Invoiced,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN d.grand_total ELSE 0 END
+                                * {SalRate("d")}), 0) AS Returns,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Net
             FROM sales_documents d
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
             GROUP BY substr(CAST(d.doc_date AS TEXT), 1, {len})
             ORDER BY Period;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     /// <summary>Net posted sales grouped by warehouse (spec: sales by warehouse).</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByWarehouseAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByWarehouseAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => SalesByWarehouseAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByWarehouseAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT COALESCE(CAST(w.warehouse_code AS TEXT), '') AS WarehouseCode,
-                   COALESCE(NULLIF(d.warehouse_name, ''), NULLIF(w.warehouse_name_en, ''), w.warehouse_name_ar, '') AS WarehouseName,
+                   COALESCE(NULLIF(d.warehouse_name, ''), NULLIF(w.warehouse_name_en, ''), w.warehouse_name, '') AS WarehouseName,
                    SUM(CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE 1 END) AS DocCount,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.subtotal ELSE d.subtotal END), 0) AS Subtotal,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.tax_amount ELSE d.tax_amount END), 0) AS Tax,
-                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END), 0) AS Total
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.subtotal ELSE d.subtotal END
+                                * {SalRate("d")}), 0) AS Subtotal,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.tax_amount ELSE d.tax_amount END
+                                * {SalRate("d")}), 0) AS Tax,
+                   COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -d.grand_total ELSE d.grand_total END
+                                * {SalRate("d")}), 0) AS Total
             FROM sales_documents d
             LEFT JOIN warehouses w ON w.company_id = d.company_id AND w.warehouse_id = d.warehouse_id
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
             GROUP BY COALESCE(CAST(w.warehouse_code AS TEXT), ''),
-                     COALESCE(NULLIF(d.warehouse_name, ''), NULLIF(w.warehouse_name_en, ''), w.warehouse_name_ar, '')
+                     COALESCE(NULLIF(d.warehouse_name, ''), NULLIF(w.warehouse_name_en, ''), w.warehouse_name, '')
             ORDER BY Total DESC;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
+    }
+
+    /// <summary>Net posted sales grouped by material group
+    /// (materials.itm_grp_code, S2-R1): returns subtract, amounts are
+    /// base-currency; lines whose material carries no group (or no
+    /// material) fall in the empty-code bucket, never dropped.</summary>
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByGroupAsync(
+        DateTime from, DateTime to, CancellationToken ct)
+        => SalesByGroupAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesByGroupAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        var sql = $"""
+            SELECT agg.GroupCode AS GroupCode,
+                   COALESCE((SELECT COALESCE(NULLIF(g.group_name_en, ''), g.group_name)
+                             FROM itm_grp g
+                             WHERE g.company_id = $company AND g.itm_grp_code = agg.GroupCode
+                             ORDER BY g.itm_grp_id LIMIT 1), '') AS GroupName,
+                   agg.DocCount AS DocCount,
+                   agg.Qty AS Qty,
+                   agg.Subtotal AS Subtotal,
+                   agg.Tax AS Tax,
+                   agg.Total AS Total
+            FROM (
+                SELECT COALESCE(NULLIF(m.itm_grp_code, ''), '') AS GroupCode,
+                       COUNT(DISTINCT CASE WHEN d.doc_kind = 'SRT' THEN NULL ELSE d.doc_id END) AS DocCount,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.qty ELSE l.qty END), 0) AS Qty,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_subtotal ELSE l.line_subtotal END
+                                    * {SalRate("d")}), 0) AS Subtotal,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_tax ELSE l.line_tax END
+                                    * {SalRate("d")}), 0) AS Tax,
+                       COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN -l.line_total ELSE l.line_total END
+                                    * {SalRate("d")}), 0) AS Total
+                FROM sales_document_lines l
+                INNER JOIN sales_documents d ON d.doc_id = l.doc_id
+                LEFT JOIN cls m
+                  ON m.company_id = d.company_id AND m.cls_id = l.cls_id
+                WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
+                  AND d.doc_kind IN ('SAL', 'POS', 'SRT') AND d.doc_date >= $from AND d.doc_date <= $to
+                {SalWhere("d")}
+                GROUP BY COALESCE(NULLIF(m.itm_grp_code, ''), '')
+            ) agg
+            ORDER BY Total DESC;
+            """;
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     /// <summary>Posted sales returns with their recorded reasons
     /// (spec: sales returns and return reasons).</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesReturnsAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesReturnsAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => SalesReturnsAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> SalesReturnsAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT d.doc_date AS DocDate,
                    d.doc_no AS DocNo,
                    COALESCE(d.party_code, '') AS PartyCode,
@@ -2624,18 +3532,24 @@ public static class RptQuery
              AND CAST(r.is_deleted AS TEXT) IN ('0', 'false')
             WHERE d.company_id = $company AND CAST(d.is_deleted AS TEXT) IN ('0', 'false') AND d.status = 'Posted'
               AND d.doc_kind = 'SRT' AND d.doc_date >= $from AND d.doc_date <= $to
+            {SalWhere("d")}
             ORDER BY d.doc_date DESC, d.doc_no DESC;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     /// <summary>Contract fulfillment: contracted vs delivered vs invoiced
     /// value per contract overlapping the period (spec: contracts).</summary>
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ContractFulfillmentAsync(
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ContractFulfillmentAsync(
         DateTime from, DateTime to, CancellationToken ct)
+        => ContractFulfillmentAsync(from, to, null, ct);
+
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ContractFulfillmentAsync(
+        DateTime from, DateTime to, SalFlt? flt, CancellationToken ct)
     {
         DocSchema.Ensure();
-        const string sql = """
+        var sql = $"""
             SELECT c.contract_no AS ContractNo,
                    COALESCE(c.party_name, '') AS PartyName,
                    c.status AS Status,
@@ -2653,10 +3567,12 @@ public static class RptQuery
              AND CAST(l.is_deleted AS TEXT) IN ('0', 'false')
             WHERE c.company_id = $company AND CAST(c.is_deleted AS TEXT) IN ('0', 'false')
               AND c.start_date <= $to AND c.end_date >= $from
+            {SalContractWhere("c")}
             GROUP BY c.contract_no, c.party_name, c.status, c.start_date, c.end_date
             ORDER BY c.end_date, c.contract_no;
             """;
-        return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
+        return await QueryAsync(sql, ct, WithSal(flt,
+            ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to))));
     }
 
     /// <summary>Serial-number movement trace: every allocation of a
@@ -2670,7 +3586,7 @@ public static class RptQuery
         const string sql = """
             SELECT sm.movement_date AS MoveDate,
                    s.serial_no AS SerialNo,
-                   COALESCE(m.code, CAST(s.material_id AS TEXT)) AS MaterialCode,
+                   COALESCE(m.code, CAST(s.cls_id AS TEXT)) AS MaterialCode,
                    COALESCE(m.name, '') AS MaterialName,
                    sm.movement_type AS MoveType,
                    COALESCE(sm.document_no, '') AS DocNo,
@@ -2679,8 +3595,8 @@ public static class RptQuery
                    COALESCE(a.qty, 0) AS Qty
             FROM stock_movement_allocations a
             INNER JOIN stock_serials s ON s.serial_id = a.serial_id
-            INNER JOIN material_stock_movements sm ON sm.stock_movement_id = a.stock_movement_id
-            LEFT JOIN materials m ON m.company_id = s.company_id AND m.material_id = s.material_id
+            INNER JOIN cls_stock_movements sm ON sm.stock_movement_id = a.stock_movement_id
+            LEFT JOIN cls m ON m.company_id = s.company_id AND m.cls_id = s.cls_id
             LEFT JOIN warehouses w ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
             WHERE s.company_id = $company AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
               AND sm.movement_date >= $from AND sm.movement_date <= $to
@@ -2689,7 +3605,7 @@ public static class RptQuery
         return await QueryAsync(sql, ct, ("$company", Company), ("$from", FmtDate(from)), ("$to", FmtDate(to)));
     }
 
-    /// <summary>Customers created in the period (Al-Ameen الزبائن الجديدة).</summary>
+    /// <summary>Customers created in the period (Al-Ameen new-customers report).</summary>
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> NewCustomersAsync(
         DateTime from, DateTime to, CancellationToken ct)
     {
@@ -2876,7 +3792,7 @@ public static class RptQuery
         // (join on o.id, company through the order, RAW lines only — the
         // only lines that consume stock). Required is restated in BASE
         // units below (line qty × unit equivalent, the StkPost rule),
-        // because OnHand (material_stock_balances) is a base-unit figure;
+        // because OnHand (cls_stock_balances) is a base-unit figure;
         // comparing a display-unit requirement against it understated or
         // overstated shortages for every non-base-unit line.
         var sql = PgBoolFix("""
@@ -2885,13 +3801,13 @@ public static class RptQuery
                    l.item_code AS LineItemCode,
                    COALESCE(l.qty, 0) AS RequiredQty,
                    COALESCE(l.unit_code, '') AS Unit,
-                   m2.material_id AS LineMaterialId,
-                   COALESCE((SELECT SUM(b.available_qty) FROM material_stock_balances b
-                     INNER JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+                   m2.cls_id AS LineMaterialId,
+                   COALESCE((SELECT SUM(b.available_qty) FROM cls_stock_balances b
+                     INNER JOIN cls m ON m.company_id = b.company_id AND m.cls_id = b.cls_id
                      WHERE b.company_id = o.company_id AND m.code = l.item_code AND CAST(b.is_deleted AS TEXT) IN ('0', 'false')), 0) AS OnHand
             FROM mfg_orders o
             INNER JOIN mfg_order_lines l ON l.order_id = o.id
-            LEFT JOIN materials m2 ON m2.company_id = o.company_id AND m2.code = l.item_code AND CAST(m2.is_deleted AS TEXT) IN ('0', 'false')
+            LEFT JOIN cls m2 ON m2.company_id = o.company_id AND m2.code = l.item_code AND CAST(m2.is_deleted AS TEXT) IN ('0', 'false')
             WHERE o.company_id = $company AND o.status = 'Draft'
               AND l.line_kind = 'RAW'
             ORDER BY o.doc_no, l.item_code;
@@ -2970,7 +3886,7 @@ public static class RptQuery
                 SELECT l.account_id AS aid, COALESCE(l.base_debit, l.debit) AS debit, COALESCE(l.base_credit, l.credit) AS credit
                 FROM journal_entry_lines l
                 INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-                WHERE j.status = 1
+                WHERE j.status IN (1, 2)
             ) l ON l.aid = a.account_id
             WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false')
             GROUP BY a.account_code, a.name
@@ -2982,6 +3898,7 @@ public static class RptQuery
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> BankAccountsGlAsync(
         CancellationToken ct)
     {
+        AccRepo.EnsureSchema();
         DocSchema.Ensure();
         var sql = PgBoolFix($"""
             SELECT a.account_code AS AccountCode,
@@ -2995,9 +3912,9 @@ public static class RptQuery
                 SELECT l.account_id AS aid, COALESCE(l.base_debit, l.debit) AS debit, COALESCE(l.base_credit, l.credit) AS credit
                 FROM journal_entry_lines l
                 INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-                WHERE j.status = 1
+                WHERE j.status IN (1, 2)
             ) l ON l.aid = a.account_id
-            WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {BankAccountSql}
+            WHERE co.company_code = $company AND CAST(a.is_deleted AS TEXT) IN ('0', 'false') AND {BankAccountSqlFor("a")}
             GROUP BY a.account_code, a.name
             ORDER BY a.account_code;
             """);
@@ -3184,7 +4101,7 @@ public static class RptQuery
         var sql = PgBoolFix("""
             SELECT o.title AS Title,
                    COALESCE(NULLIF(p.name_en, ''), p.name, '') AS PartyName,
-                   COALESCE(p.name, '') AS PartyName,
+                   COALESCE(p.name, '') AS PartyNameAr,
                    COALESCE(o.expected_amount, 0) AS Amount,
                    o.expected_close_date AS ExpectedClose,
                    act.LastActivity AS LastActivity,
@@ -3242,6 +4159,42 @@ public static class RptQuery
             ("$today", FmtDate(today)));
     }
 
+    /// <summary>Service requests opened in [from, to] (stage 8,
+    /// migration 153) with party, kind/priority/status, due and resolved
+    /// dates and the derived overdue flag — the service report data.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> CrmServiceRequestsAsync(
+        DateTime from, DateTime to, DateTime today, CancellationToken ct)
+    {
+        DocSchema.Ensure();
+        const string sql = """
+            SELECT r.request_no AS RequestNo,
+                   COALESCE(NULLIF(p.name_en, ''), p.name, '') AS PartyName,
+                   r.subject AS Subject,
+                   r.kind AS Kind,
+                   r.priority AS Priority,
+                   r.status AS Status,
+                   COALESCE(r.assigned_to, '') AS AssignedTo,
+                   r.opened_date AS OpenedDate,
+                   r.due_date AS DueDate,
+                   r.resolved_date AS ResolvedDate,
+                   CASE WHEN r.status IN ('Open','InProgress','WaitingCustomer')
+                         AND r.due_date < $today THEN 1 ELSE 0 END AS Overdue
+            FROM crm_service_requests r
+            LEFT JOIN parties p
+              ON p.id = r.party_id AND p.company_id = r.company_id
+             AND CAST(p.is_deleted AS TEXT) IN ('0', 'false')
+            WHERE r.company_id = $company
+              AND CAST(r.is_deleted AS TEXT) IN ('0', 'false')
+              AND r.opened_date >= $from AND r.opened_date <= $to
+            ORDER BY r.due_date, r.request_no;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$from", FmtDate(from)),
+            ("$to", FmtDate(to)),
+            ("$today", FmtDate(today)));
+    }
+
     /// <summary>Lines of every Posted sales order of the current company.
     /// The exceptions window allocates the linked delivered quantities
     /// against these lines with the same material-key, line-order
@@ -3257,7 +4210,7 @@ public static class RptQuery
                    COALESCE(NULLIF(d.party_name, ''), '') AS PartyName,
                    d.delivery_date AS DeliveryDate,
                    l.line_no AS LineNo,
-                   l.material_id AS MaterialId,
+                   l.cls_id AS MaterialId,
                    COALESCE(l.qty, 0) AS Qty
             FROM sales_documents d
             INNER JOIN companies co
@@ -3285,7 +4238,7 @@ public static class RptQuery
                    d.doc_date AS DocDate,
                    COALESCE(NULLIF(d.party_name, ''), '') AS PartyName,
                    l.line_no AS LineNo,
-                   l.material_id AS MaterialId,
+                   l.cls_id AS MaterialId,
                    COALESCE(l.qty, 0) AS Qty,
                    COALESCE(l.line_total, 0) AS LineTotal,
                    COALESCE(d.delivery_cost, 0) AS DeliveryCost
@@ -3304,7 +4257,7 @@ public static class RptQuery
 
     /// <summary>Quantities carried from Posted chain documents into a
     /// target kind, aggregated per source document + target line
-    /// (material_id, line_no) — the raw shape of
+    /// (cls_id, line_no) — the raw shape of
     /// OrderDocumentRepository.LinkedQuantitiesAsync, set-based over
     /// the whole company instead of per document. Used with
     /// (SO -&gt; DLV) for delivered quantities and (DLV -&gt; SAL) for
@@ -3315,7 +4268,7 @@ public static class RptQuery
         DocSchema.Ensure();
         const string sql = """
             SELECT dl.source_doc_id AS SourceId,
-                   l.material_id AS MaterialId,
+                   l.cls_id AS MaterialId,
                    l.line_no AS LineNo,
                    COALESCE(SUM(l.qty), 0) AS Qty
             FROM document_links dl
@@ -3331,7 +4284,7 @@ public static class RptQuery
              AND CAST(td.is_deleted AS TEXT) IN ('0', 'false')
             INNER JOIN sales_document_lines l ON l.doc_id = td.doc_id
             WHERE dl.source_doc_kind = $sk AND dl.target_doc_kind = $tk
-            GROUP BY dl.source_doc_id, l.material_id, l.line_no;
+            GROUP BY dl.source_doc_id, l.cls_id, l.line_no;
             """;
         return await QueryAsync(sql, ct,
             ("$company", Company),

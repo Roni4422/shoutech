@@ -388,6 +388,10 @@ namespace ShouTech.App.Services
             public const string PayrollPost = "HR.PAYROLL.POST";
             public const string PayrollBankFile = "HR.PAYROLL.BANKFILE";
             public const string ReportView = "HR.REPORT.VIEW";
+            // Stage 7 loans/advances: disbursement posts GL, so Edit
+            // is sensitive and seeded to the administrator role only.
+            public const string LoanView = "HR.LOAN.VIEW";
+            public const string LoanEdit = "HR.LOAN.EDIT";
         }
 
         public static class Crm
@@ -403,6 +407,9 @@ namespace ShouTech.App.Services
             // W10 (migration 105): campaigns master + outcome roll-up.
             public const string CampaignView = "CRM.CAMPAIGN.VIEW";
             public const string CampaignEdit = "CRM.CAMPAIGN.EDIT";
+            // Stage 8 (migration 153): service requests.
+            public const string ServiceView = "CRM.SERVICE.VIEW";
+            public const string ServiceEdit = "CRM.SERVICE.EDIT";
         }
 
         // =====================================================================
@@ -497,6 +504,7 @@ namespace ShouTech.App.Services
             public const string CreditOverride = "SALES.CREDIT.OVERRIDE";
 
             public const string DiscountOverride = "SALES.DISCOUNT.OVERRIDE";
+            public const string PromotionManage = "SALES.PROMOTION.MANAGE";
 
             public const string InvoiceRepost = "SALES.INVOICE.REPOST";
 
@@ -751,6 +759,17 @@ namespace ShouTech.App.Services
             public const string CustomManage = "REPORT.CUSTOM.MANAGE";
 
             public const string DashboardView = "REPORT.DASHBOARD.VIEW";
+
+            public const string AnalysisView = "REPORT.ANALYSIS.VIEW";
+            public const string AnalysisManage = "REPORT.ANALYSIS.MANAGE";
+
+            public const string ScheduleView = "REPORT.SCHEDULE.VIEW";
+            public const string ScheduleManage = "REPORT.SCHEDULE.MANAGE";
+            public const string ScheduleRun = "REPORT.SCHEDULE.RUN";
+            public const string OutboxView = "REPORT.OUTBOX.VIEW";
+            public const string OutboxApprove = "REPORT.OUTBOX.APPROVE";
+            public const string RoleCenterView = "REPORT.ROLECENTER.VIEW";
+            public const string RoleCenterManage = "REPORT.ROLECENTER.MANAGE";
         }
 
         // =====================================================================
@@ -1976,7 +1995,7 @@ ORDER BY p.display_order,p.permission_code;
 // ========================================================================
 public sealed class PermTplSvc
 {
-    public sealed record TemplateRow(long Id, string Code, string NameEn, string Name,
+    public sealed record TemplateRow(long Id, string Code, string NameEn, string NameAr,
         string? Description, bool IsSystem, bool IsActive, int GrantCount, int AssignedUsers);
 
     public sealed record CatalogItem(long Id, string Code, string Group, string Feature,
@@ -2047,7 +2066,7 @@ public sealed class PermTplSvc
     /// templates refuse with PRM-8504, an unknown id with PRM-8506, a
     /// code used by any visible template with PRM-8503, and an
     /// assignee from another company with PRM-8505.</summary>
-    public static async Task<long> SaveTemplateAsync(long templateId, string code, string nameEn, string name,
+    public static async Task<long> SaveTemplateAsync(long templateId, string code, string nameEn, string nameAr,
         string? description, bool isActive, IReadOnlyCollection<long> grantIds, IReadOnlyCollection<string> userIds,
         CancellationToken ct = default)
     {
@@ -2056,10 +2075,10 @@ public sealed class PermTplSvc
         if (string.IsNullOrWhiteSpace(nameEn)) throw new ArgumentException("Template English name is required.", nameof(nameEn));
         var (provider, cs) = RequireConnection();
         if (DatabaseRuntime.IsSqlite(provider))
-            return await SaveSqliteAsync(cs, templateId, code.Trim(), nameEn.Trim(), (name ?? string.Empty).Trim(),
+            return await SaveSqliteAsync(cs, templateId, code.Trim(), nameEn.Trim(), (nameAr ?? string.Empty).Trim(),
                 description, isActive, grantIds, userIds, ct).ConfigureAwait(false);
         if (DatabaseRuntime.IsPostgreSql(provider))
-            return await SavePostgresAsync(cs, templateId, code.Trim(), nameEn.Trim(), (name ?? string.Empty).Trim(),
+            return await SavePostgresAsync(cs, templateId, code.Trim(), nameEn.Trim(), (nameAr ?? string.Empty).Trim(),
                 description, isActive, grantIds, userIds, ct).ConfigureAwait(false);
         throw new NotSupportedException($"Unsupported database provider: {provider}");
     }
@@ -2305,7 +2324,7 @@ public sealed class PermTplSvc
         }
     }
 
-    private static async Task<long> SaveSqliteAsync(string cs, long templateId, string code, string nameEn, string name,
+    private static async Task<long> SaveSqliteAsync(string cs, long templateId, string code, string nameEn, string nameAr,
         string? description, bool isActive, IReadOnlyCollection<long> grantIds, IReadOnlyCollection<string> userIds, CancellationToken ct)
     {
         try
@@ -2364,12 +2383,12 @@ public sealed class PermTplSvc
             {
                 await using var ins = new SqliteCommand("""
                     INSERT INTO permission_templates(company_id, template_code, name, name_en, description, is_system, is_active, created_by)
-                    VALUES(@cid, @code, @name, @nameEn, @desc, 0, @active, @actor);
+                    VALUES(@cid, @code, @nameAr, @nameEn, @desc, 0, @active, @actor);
                     SELECT last_insert_rowid();
                     """, c, tx);
                 ins.Parameters.AddWithValue("@cid", companyId);
                 ins.Parameters.AddWithValue("@code", code);
-                ins.Parameters.AddWithValue("@name", name);
+                ins.Parameters.AddWithValue("@nameAr", nameAr);
                 ins.Parameters.AddWithValue("@nameEn", nameEn);
                 ins.Parameters.AddWithValue("@desc", (object?)description ?? DBNull.Value);
                 ins.Parameters.AddWithValue("@active", isActive ? 1 : 0);
@@ -2380,12 +2399,12 @@ public sealed class PermTplSvc
             {
                 await using var upd = new SqliteCommand("""
                     UPDATE permission_templates
-                    SET template_code = @code, name = @name, name_en = @nameEn, description = @desc,
+                    SET template_code = @code, name = @nameAr, name_en = @nameEn, description = @desc,
                         is_active = @active, updated_at = CURRENT_TIMESTAMP
                     WHERE template_id = @id
                     """, c, tx);
                 upd.Parameters.AddWithValue("@code", code);
-                upd.Parameters.AddWithValue("@name", name);
+                upd.Parameters.AddWithValue("@nameAr", nameAr);
                 upd.Parameters.AddWithValue("@nameEn", nameEn);
                 upd.Parameters.AddWithValue("@desc", (object?)description ?? DBNull.Value);
                 upd.Parameters.AddWithValue("@active", isActive ? 1 : 0);
@@ -2449,13 +2468,13 @@ public sealed class PermTplSvc
             var companyId = await ResolveCompanySqliteAsync(c, tx, ct).ConfigureAwait(false);
             await LoadTemplateHeaderSqliteAsync(c, tx, sourceTemplateId, companyId, ct).ConfigureAwait(false);
 
-            string name, nameEn; string? description; bool active; string sourceCode;
+            string nameAr, nameEn; string? description; bool active; string sourceCode;
             await using (var s = new SqliteCommand("SELECT template_code, name, name_en, description, is_active FROM permission_templates WHERE template_id = @id", c, tx))
             {
                 s.Parameters.AddWithValue("@id", sourceTemplateId);
                 await using var r = await s.ExecuteReaderAsync(ct).ConfigureAwait(false);
                 await r.ReadAsync(ct).ConfigureAwait(false);
-                sourceCode = r.GetString(0); name = r.GetString(1); nameEn = r.GetString(2);
+                sourceCode = r.GetString(0); nameAr = r.GetString(1); nameEn = r.GetString(2);
                 description = r.IsDBNull(3) ? null : r.GetString(3); active = r.GetInt64(4) != 0;
             }
 
@@ -2474,13 +2493,13 @@ public sealed class PermTplSvc
             long id;
             await using (var ins = new SqliteCommand("""
                 INSERT INTO permission_templates(company_id, template_code, name, name_en, description, is_system, is_active, created_by)
-                VALUES(@cid, @code, @name, @nameEn, @desc, 0, @active, @actor);
+                VALUES(@cid, @code, @nameAr, @nameEn, @desc, 0, @active, @actor);
                 SELECT last_insert_rowid();
                 """, c, tx))
             {
                 ins.Parameters.AddWithValue("@cid", companyId);
                 ins.Parameters.AddWithValue("@code", newCode);
-                ins.Parameters.AddWithValue("@name", name);
+                ins.Parameters.AddWithValue("@nameAr", nameAr);
                 ins.Parameters.AddWithValue("@nameEn", nameEn);
                 ins.Parameters.AddWithValue("@desc", (object?)description ?? DBNull.Value);
                 ins.Parameters.AddWithValue("@active", active ? 1 : 0);
@@ -2729,7 +2748,7 @@ public sealed class PermTplSvc
         }
     }
 
-    private static async Task<long> SavePostgresAsync(string cs, long templateId, string code, string nameEn, string name,
+    private static async Task<long> SavePostgresAsync(string cs, long templateId, string code, string nameEn, string nameAr,
         string? description, bool isActive, IReadOnlyCollection<long> grantIds, IReadOnlyCollection<string> userIds, CancellationToken ct)
     {
         try
@@ -2786,12 +2805,12 @@ public sealed class PermTplSvc
             {
                 await using var ins = new NpgsqlCommand("""
                     INSERT INTO public.permission_templates(company_id, template_code, name, name_en, description, is_system, is_active, created_by)
-                    VALUES(@cid, @code, @name, @nameEn, @desc, FALSE, @active, @actor)
+                    VALUES(@cid, @code, @nameAr, @nameEn, @desc, FALSE, @active, @actor)
                     RETURNING template_id
                     """, c, tx);
                 ins.Parameters.Add("@cid", NpgsqlDbType.Uuid).Value = companyId;
                 ins.Parameters.AddWithValue("@code", code);
-                ins.Parameters.AddWithValue("@name", name);
+                ins.Parameters.AddWithValue("@nameAr", nameAr);
                 ins.Parameters.AddWithValue("@nameEn", nameEn);
                 ins.Parameters.AddWithValue("@desc", (object?)description ?? DBNull.Value);
                 ins.Parameters.AddWithValue("@active", isActive);
@@ -2802,12 +2821,12 @@ public sealed class PermTplSvc
             {
                 await using var upd = new NpgsqlCommand("""
                     UPDATE public.permission_templates
-                    SET template_code = @code, name = @name, name_en = @nameEn, description = @desc,
+                    SET template_code = @code, name = @nameAr, name_en = @nameEn, description = @desc,
                         is_active = @active, updated_at = now()
                     WHERE template_id = @id
                     """, c, tx);
                 upd.Parameters.AddWithValue("@code", code);
-                upd.Parameters.AddWithValue("@name", name);
+                upd.Parameters.AddWithValue("@nameAr", nameAr);
                 upd.Parameters.AddWithValue("@nameEn", nameEn);
                 upd.Parameters.AddWithValue("@desc", (object?)description ?? DBNull.Value);
                 upd.Parameters.AddWithValue("@active", isActive);
@@ -2871,13 +2890,13 @@ public sealed class PermTplSvc
             var companyId = await ResolveCompanyPostgresAsync(c, tx, ct).ConfigureAwait(false);
             await LoadTemplateHeaderPostgresAsync(c, tx, sourceTemplateId, companyId, ct).ConfigureAwait(false);
 
-            string name, nameEn; string? description; bool active; string sourceCode;
+            string nameAr, nameEn; string? description; bool active; string sourceCode;
             await using (var s = new NpgsqlCommand("SELECT template_code, name, name_en, description, is_active FROM public.permission_templates WHERE template_id = @id", c, tx))
             {
                 s.Parameters.AddWithValue("@id", sourceTemplateId);
                 await using var r = await s.ExecuteReaderAsync(ct).ConfigureAwait(false);
                 await r.ReadAsync(ct).ConfigureAwait(false);
-                sourceCode = r.GetString(0); name = r.GetString(1); nameEn = r.GetString(2);
+                sourceCode = r.GetString(0); nameAr = r.GetString(1); nameEn = r.GetString(2);
                 description = r.IsDBNull(3) ? null : r.GetString(3); active = r.GetBoolean(4);
             }
 
@@ -2896,13 +2915,13 @@ public sealed class PermTplSvc
             long id;
             await using (var ins = new NpgsqlCommand("""
                 INSERT INTO public.permission_templates(company_id, template_code, name, name_en, description, is_system, is_active, created_by)
-                VALUES(@cid, @code, @name, @nameEn, @desc, FALSE, @active, @actor)
+                VALUES(@cid, @code, @nameAr, @nameEn, @desc, FALSE, @active, @actor)
                 RETURNING template_id
                 """, c, tx))
             {
                 ins.Parameters.Add("@cid", NpgsqlDbType.Uuid).Value = companyId;
                 ins.Parameters.AddWithValue("@code", newCode);
-                ins.Parameters.AddWithValue("@name", name);
+                ins.Parameters.AddWithValue("@nameAr", nameAr);
                 ins.Parameters.AddWithValue("@nameEn", nameEn);
                 ins.Parameters.AddWithValue("@desc", (object?)description ?? DBNull.Value);
                 ins.Parameters.AddWithValue("@active", active);

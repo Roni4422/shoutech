@@ -37,6 +37,7 @@ internal static class Program
         }
 
         var migrations = MigrationBundleReader.Load(migrationDirectory);
+        MigrationBundleReader.ValidateManifest(migrationDirectory, provider, migrations);
 
         // Migration IDs are original filenames embedded in bundles. Reject case-insensitive collisions
         // before opening the database so Windows and Linux discover the same set.
@@ -74,9 +75,20 @@ internal static class Program
         {
             await using var connection = CreateConnection(provider, connectionString);
             await connection.OpenAsync();
+            await using var migrationLock = await MigrationLock.AcquireAsync(
+                provider, connectionString, connection);
             await EnsureHistoryTableAsync(connection, migrations);
 
             var applied = await ReadAppliedAsync(connection);
+            var unknownApplied = MigrationBundleReader.UnknownAppliedIds(migrations, applied.Keys);
+            if (unknownApplied.Count > 0)
+            {
+                Console.Error.WriteLine(
+                    "Unknown applied migrations this build does not ship: " +
+                    string.Join(", ", unknownApplied) +
+                    ". Refusing to migrate or downgrade this database automatically.");
+                return 3;
+            }
             var hasExistingSchema = await HasExistingApplicationSchemaAsync(connection, provider);
             if (options.BaselineExisting && applied.Count == 0)
             {
@@ -315,7 +327,16 @@ internal static class Program
         command.CommandText = "SELECT migration_id, checksum FROM schema_migrations";
         await using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
-            result[reader.GetString(0)] = reader.GetString(1).Trim();
+        {
+            var id = reader.IsDBNull(0) ? string.Empty : reader.GetString(0).Trim();
+            var checksum = reader.IsDBNull(1) ? string.Empty : reader.GetString(1).Trim();
+            if (id.Length == 0 || checksum.Length == 0)
+                throw new InvalidDataException(
+                    "Migration history contains an empty migration ID or checksum.");
+            if (!result.TryAdd(id, checksum))
+                throw new InvalidDataException(
+                    $"Migration history contains duplicate ID '{id}'.");
+        }
         return result;
     }
 

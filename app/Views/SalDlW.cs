@@ -140,7 +140,7 @@ public sealed class SalesDeliveryWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var actions = new WrapPanel();
         FlowAlign.End(actions);
@@ -181,8 +181,8 @@ public sealed class SalesDeliveryWin : BaseWin
         var actionBorder = new Border
         {
             Child = actions,
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0),
             BorderThickness = new Thickness(0, 1, 0, 0)
         };
         actionBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
@@ -191,8 +191,8 @@ public sealed class SalesDeliveryWin : BaseWin
 
         var footer = new Border
         {
-            Padding = new Thickness(8, 6, 8, 6),
-            Margin = new Thickness(0, 8, 0, 0),
+            Padding = new Thickness(8, 4, 8, 4),
+            Margin = new Thickness(0, 4, 0, 0),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Child = _lblStatus
@@ -206,7 +206,7 @@ public sealed class SalesDeliveryWin : BaseWin
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        var header = new Grid { Margin = new Thickness(0, 0, 0, 2) };
+        var header = new Grid { Margin = new Thickness(0, 0, 0, 1) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -242,10 +242,10 @@ public sealed class SalesDeliveryWin : BaseWin
     private void AddHeaderField(Grid grid, int column, string labelKey, Control control)
     {
         var panel = new StackPanel { Margin = new Thickness(0, 0, 2, 0) };
-        var label = new TextBlock { Text = T(labelKey), Margin = new Thickness(0, 0, 0, 2) };
+        var label = new TextBlock { Text = T(labelKey), Margin = new Thickness(0, 0, 0, 1) };
         _headerLabels.Add((label, labelKey));
         panel.Children.Add(label);
-        control.Margin = new Thickness(0, 0, 0, 2);
+        control.Margin = new Thickness(0, 0, 0, 1);
         panel.Children.Add(control);
         Grid.SetColumn(panel, column);
         grid.Children.Add(panel);
@@ -433,6 +433,7 @@ public sealed class SalesDeliveryWin : BaseWin
                 _orderId.Value,
                 DateOnly.FromDateTime(_dtDelivery.SelectedDate ?? DateTime.Today),
                 CurrentUserId,
+                AppHost.Permissions.Has,
                 quantities,
                 order.WarehouseId,
                 deliveryCost: ParseMoney(_txtDeliveryCost.Text));
@@ -471,7 +472,7 @@ public sealed class SalesDeliveryWin : BaseWin
         {
             _busy = true;
             UpdateState();
-            await AppHost.Orders.PostSalesDeliveryAsync(_deliveryId.Value, CurrentUserId);
+            await AppHost.Orders.PostSalesDeliveryAsync(_deliveryId.Value, CurrentUserId, AppHost.Permissions.Has);
             _deliveryStatus = CommercialDocumentStatus.Posted;
             _lblStatus.Text = $"{T("SalesDelivery.Posted")}: {_txtDeliveryNo.Text}";
             if (_orderId is not null)
@@ -517,7 +518,8 @@ public sealed class SalesDeliveryWin : BaseWin
             var result = await AppHost.Orders.CreateSalesInvoiceFromDeliveryAsync(
                 _deliveryId.Value,
                 DateOnly.FromDateTime(DateTime.Today),
-                CurrentUserId);
+                CurrentUserId,
+                AppHost.Permissions.Has);
             _lblStatus.Text = $"{T("SalesDelivery.InvoiceCreated")}: {result.InvoiceDocNo}";
             var invoiceWindow = new InvoiceWin(result.InvoiceId, InvDocKind.SalesInvoice) { Owner = this };
             invoiceWindow.Show();
@@ -575,7 +577,8 @@ public sealed class SalesDeliveryWin : BaseWin
             var result = await AppHost.Orders.CreateConsolidatedInvoiceAsync(
                 selectedIds,
                 DateOnly.FromDateTime(DateTime.Today),
-                CurrentUserId);
+                CurrentUserId,
+                AppHost.Permissions.Has);
             _lblStatus.Text = $"{T("SalesDelivery.ConsolidatedCreated")}: {result.InvoiceDocNo}";
             var invoiceWindow = new InvoiceWin(result.InvoiceId, InvDocKind.SalesInvoice) { Owner = this };
             invoiceWindow.Show();
@@ -719,9 +722,8 @@ public sealed class SalesDeliveryWin : BaseWin
         if (_busy || _deliveryId is null || _deliveryStatus != CommercialDocumentStatus.Draft || AppHost.Orders is null)
             return;
 
-        var confirm = MessageBox.Show(this, T("SalesDelivery.ConfirmCancelDraft"), Title,
-            MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+            if (!DlgSvc.ConfirmDestructive(this, T("SalesDelivery.ConfirmCancelDraft"), Title, "Common.CancelDraft", "Cancel draft")) return;
 
         try
         {
@@ -762,8 +764,8 @@ public sealed class SalesDeliveryWin : BaseWin
         {
             _busy = true;
             UpdateState();
-            var pickingId = await AppHost.Orders.CreatePickingFromOrderAsync(_orderId.Value, CurrentUserId);
-            var picking = await AppHost.Orders.GetPickingAsync(pickingId);
+            var pickingId = await AppHost.Orders.CreatePickingFromOrderAsync(_companyId, _orderId.Value, CurrentUserId);
+            var picking = await AppHost.Orders.GetPickingAsync(_companyId, pickingId);
             if (picking is not null)
                 ApplyPicking(picking);
             _lblStatus.Text = $"{T("SalesDelivery.PickingCreated")}: #{pickingId}";
@@ -806,7 +808,7 @@ public sealed class SalesDeliveryWin : BaseWin
             var picked = _lines.ToDictionary(line => line.SourceLineNo, line => line.PickedQty);
             _busy = true;
             UpdateState();
-            await AppHost.Orders.ConfirmPickingAsync(_pickingId.Value, picked, CurrentUserId);
+            await AppHost.Orders.ConfirmPickingAsync(_companyId, _pickingId.Value, picked, CurrentUserId);
             _pickingStatus = SalesPickingStatus.Confirmed;
             foreach (var line in _lines)
                 line.QtyToDeliver = Math.Min(line.PickedQty, line.RemainingQty);
@@ -845,7 +847,7 @@ public sealed class SalesDeliveryWin : BaseWin
         {
             _busy = true;
             UpdateState();
-            await AppHost.Orders.CancelPickingAsync(_pickingId.Value, CurrentUserId);
+            await AppHost.Orders.CancelPickingAsync(_companyId, _pickingId.Value, CurrentUserId);
             _pickingStatus = SalesPickingStatus.Cancelled;
             _lblStatus.Text = $"{T("SalesDelivery.PickingCancelled")}: #{_pickingId}";
             _pickingId = null;

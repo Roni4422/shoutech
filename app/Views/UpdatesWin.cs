@@ -50,7 +50,8 @@ public sealed class UpdatesWin : BaseWin
         get
         {
             var server = AppCfgSvc.Current?.Licensing?.Activation?.ActivationServer;
-            return string.IsNullOrWhiteSpace(server) ? null : server.Trim().TrimEnd('/');
+            var trimmed = server?.Trim().TrimEnd('/');
+            return SecureEndpoint.IsAllowedBaseUrl(trimmed) ? trimmed : null;
         }
     }
 

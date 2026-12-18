@@ -47,7 +47,7 @@ public sealed class HrService
         ArgumentNullException.ThrowIfNull(department);
         if (string.IsNullOrWhiteSpace(department.Code))
             throw new InvalidOperationException("Department code is required.");
-        if (string.IsNullOrWhiteSpace(department.NameEn) && string.IsNullOrWhiteSpace(department.Name))
+        if (string.IsNullOrWhiteSpace(department.NameEn) && string.IsNullOrWhiteSpace(department.NameAr))
             throw new InvalidOperationException("Department name is required.");
         if (department.ParentId == department.Id)
             throw new InvalidOperationException("A department cannot be its own parent.");
@@ -71,7 +71,7 @@ public sealed class HrService
         ArgumentNullException.ThrowIfNull(designation);
         if (string.IsNullOrWhiteSpace(designation.Code))
             throw new InvalidOperationException("Designation code is required.");
-        if (string.IsNullOrWhiteSpace(designation.NameEn) && string.IsNullOrWhiteSpace(designation.Name))
+        if (string.IsNullOrWhiteSpace(designation.NameEn) && string.IsNullOrWhiteSpace(designation.NameAr))
             throw new InvalidOperationException("Designation name is required.");
         designation.Code = designation.Code.Trim();
         await _repository.SaveDesignationAsync(companyId, designation, RequireUser(userId), cancellationToken).ConfigureAwait(false);
@@ -177,7 +177,7 @@ public sealed class HrService
         ArgumentNullException.ThrowIfNull(leaveType);
         if (string.IsNullOrWhiteSpace(leaveType.Code))
             throw new InvalidOperationException("Leave type code is required.");
-        if (string.IsNullOrWhiteSpace(leaveType.NameEn) && string.IsNullOrWhiteSpace(leaveType.Name))
+        if (string.IsNullOrWhiteSpace(leaveType.NameEn) && string.IsNullOrWhiteSpace(leaveType.NameAr))
             throw new InvalidOperationException("Leave type name is required.");
         if (leaveType.AnnualDays < 0 || leaveType.MaxCarryForward < 0)
             throw new InvalidOperationException("Leave day counts cannot be negative.");
@@ -254,7 +254,7 @@ public sealed class HrService
         ArgumentNullException.ThrowIfNull(component);
         if (string.IsNullOrWhiteSpace(component.Code))
             throw new InvalidOperationException("Component code is required.");
-        if (string.IsNullOrWhiteSpace(component.NameEn) && string.IsNullOrWhiteSpace(component.Name))
+        if (string.IsNullOrWhiteSpace(component.NameEn) && string.IsNullOrWhiteSpace(component.NameAr))
             throw new InvalidOperationException("Component name is required.");
         if (!HrComponentKinds.All.Contains(component.Kind))
             throw new InvalidOperationException($"Unknown component kind '{component.Kind}'.");
@@ -282,7 +282,7 @@ public sealed class HrService
         ArgumentNullException.ThrowIfNull(structure);
         if (string.IsNullOrWhiteSpace(structure.Code))
             throw new AppError(ErrorCodes.HrSalaryStructureInvalid, "Salary structure code is required.");
-        if (string.IsNullOrWhiteSpace(structure.NameEn) && string.IsNullOrWhiteSpace(structure.Name))
+        if (string.IsNullOrWhiteSpace(structure.NameEn) && string.IsNullOrWhiteSpace(structure.NameAr))
             throw new AppError(ErrorCodes.HrSalaryStructureInvalid, "Salary structure name is required.", structure.Code.Trim());
         var seen = new HashSet<Guid>();
         foreach (var line in structure.Lines)
@@ -395,6 +395,25 @@ public sealed class HrService
     {
         if (runId == Guid.Empty) throw new ArgumentException("Run is required.", nameof(runId));
         return _repository.GetPayrollSummaryByDeptAsync(RequireCompany(companyId), runId, cancellationToken);
+    }
+
+    // ---- Employee loans / advances (migration 152, stage 7) --------------------------
+    public Task<IReadOnlyList<HrEmployeeLoan>> GetLoansAsync(string companyId, CancellationToken cancellationToken = default)
+        => _repository.GetLoansAsync(RequireCompany(companyId), cancellationToken);
+
+    /// <summary>Disbursement posts GL, so the window gates it on
+    /// HR.LOAN.EDIT; validation itself is cataloged (HR-1015) in the
+    /// repository, inside the disbursement transaction.</summary>
+    public Task<string> CreateLoanAsync(string companyId, HrEmployeeLoan loan, string userId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(loan);
+        return _repository.CreateLoanAsync(RequireCompany(companyId), loan, RequireUser(userId), cancellationToken);
+    }
+
+    public Task<string> CancelLoanAsync(string companyId, Guid loanId, string userId, CancellationToken cancellationToken = default)
+    {
+        if (loanId == Guid.Empty) throw new ArgumentException("Loan is required.", nameof(loanId));
+        return _repository.CancelLoanAsync(RequireCompany(companyId), loanId, RequireUser(userId), cancellationToken);
     }
 
     // ---- Formula engine (migration 148) ----------------------------------------------

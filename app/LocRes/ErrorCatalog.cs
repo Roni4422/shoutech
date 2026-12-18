@@ -104,10 +104,10 @@ namespace ShouTech.App.Localization
                     "Errors",
                     "Errors.json");
 
-                if (!File.Exists(path))
+                var json = ProtPack.ReadText("Resources/Errors/Errors.json", path);
+                if (json == null)
                     return new Dictionary<string, RawEntry>(StringComparer.OrdinalIgnoreCase);
 
-                var json = File.ReadAllText(path);
 
                 return JsonSerializer.Deserialize<Dictionary<string, RawEntry>>(json)
                     ?? new Dictionary<string, RawEntry>(StringComparer.OrdinalIgnoreCase);

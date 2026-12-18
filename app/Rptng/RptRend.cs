@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ShouTech.App.Services;
 
 namespace ShouTech.App.Reporting;
 
@@ -383,7 +384,7 @@ public static class RptRend
             return string.Empty;
 
         var culture = CultureInfo.CurrentCulture;
-        return col.Type switch
+        return LangDirSv.WesternDigits(col.Type switch
         {
             RptColType.Money or RptColType.FractionalNumber
                 => Convert.ToDecimal(value, CultureInfo.InvariantCulture).ToString(col.Format ?? "N2", culture),
@@ -398,7 +399,7 @@ public static class RptRend
             RptColType.Boolean
                 => value is bool b && b ? "✓" : string.Empty,
             _ => value.ToString() ?? string.Empty
-        };
+        });
     }
 
     public static bool IsNumeric(RptColType type)

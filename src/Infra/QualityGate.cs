@@ -73,15 +73,15 @@ public static class QualityGate
         var isPg = prov == "PostgreSQL";
         if (!PartyLedger.TableExists(connection, transaction, prov, "quality_inspections"))
             return new QcProfile(false, false, null, null, materialId.ToString(CultureInfo.InvariantCulture));
-        var hasOutgoing = PartyLedger.ColumnExists(connection, transaction, prov, "materials", "qc_outgoing_required");
+        var hasOutgoing = PartyLedger.ColumnExists(connection, transaction, prov, "cls", "qc_outgoing_required");
         var cols = hasOutgoing
             ? "code, COALESCE(quality_check_required, 0), COALESCE(qc_outgoing_required, 0), qc_template_in_id, qc_template_out_id"
             : "code, COALESCE(quality_check_required, 0), 0, NULL, NULL";
         foreach (var scoped in new[] { true, false })
         {
             using var cmd = GlPosting.CreateCommand(connection, transaction, scoped
-                ? $"SELECT {cols} FROM materials WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
-                : $"SELECT {cols} FROM materials WHERE material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
+                ? $"SELECT {cols} FROM cls WHERE company_id = @c AND cls_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
+                : $"SELECT {cols} FROM cls WHERE cls_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
             if (scoped) GlPosting.Add(cmd, "@c", companyId.Trim());
             GlPosting.Add(cmd, "@m", materialId);
             using var reader = cmd.ExecuteReader();
@@ -138,11 +138,11 @@ public static class QualityGate
         }
         var sql = isPg
             ? """
-              INSERT INTO warehouses (company_id, warehouse_name_ar, warehouse_name_en, is_active, is_quarantine)
+              INSERT INTO warehouses (company_id, warehouse_name, warehouse_name_en, is_active, is_quarantine)
               VALUES (@c, 'Quarantine Warehouse', 'Quarantine', TRUE, 1) RETURNING warehouse_id
               """
             : """
-              INSERT INTO warehouses (company_id, warehouse_name_ar, warehouse_name_en, is_active, is_quarantine)
+              INSERT INTO warehouses (company_id, warehouse_name, warehouse_name_en, is_active, is_quarantine)
               VALUES (@c, 'Quarantine Warehouse', 'Quarantine', 1, 1); SELECT last_insert_rowid();
               """;
         using var ins = GlPosting.CreateCommand(connection, transaction, sql);
@@ -192,7 +192,7 @@ public static class QualityGate
         using (var find = GlPosting.CreateCommand(connection, transaction, $"""
             SELECT inspection_id FROM quality_inspections
             WHERE company_id = @c AND ref_doc_kind = @kind AND ref_doc_no = @doc
-              AND material_id = @m AND inspection_type = @type
+              AND cls_id = @m AND inspection_type = @type
               AND {(isPg ? "COALESCE(batch_id, 0)" : "COALESCE(batch_id, 0)")} = @batch
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """))
@@ -213,7 +213,7 @@ public static class QualityGate
         using (var ins = GlPosting.CreateCommand(connection, transaction, """
             INSERT INTO quality_inspections
                 (inspection_id, company_id, inspection_type, template_id, ref_doc_kind, ref_doc_id,
-                 ref_doc_no, material_id, batch_id, warehouse_id, quarantine_warehouse_id, party_id,
+                 ref_doc_no, cls_id, batch_id, warehouse_id, quarantine_warehouse_id, party_id,
                  total_qty, sample_qty, status, due_date, created_by)
             VALUES (@id, @c, @type, @template, @kind, @docId, @doc, @m, @batch, @w, @qw, @party,
                     @qty, @qty, 'Draft', @due, @actor)
@@ -333,7 +333,7 @@ public static class QualityGate
     {
         var isPg = prov == "PostgreSQL";
         using var cmd = GlPosting.CreateCommand(connection, transaction, $"""
-            SELECT inspection_type, ref_doc_kind, ref_doc_no, material_id, batch_id,
+            SELECT inspection_type, ref_doc_kind, ref_doc_no, cls_id, batch_id,
                    warehouse_id, quarantine_warehouse_id, party_id, total_qty, status
             FROM quality_inspections
             WHERE company_id = @c AND inspection_id = @id AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
@@ -524,7 +524,7 @@ public static class QualityGate
     {
         using var cmd = GlPosting.CreateCommand(connection, transaction, """
             INSERT INTO quality_alerts
-                (alert_id, company_id, alert_type, inspection_id, material_id, batch_id,
+                (alert_id, company_id, alert_type, inspection_id, cls_id, batch_id,
                  party_id, message, status, owner, due_date, created_by)
             VALUES (@id, @c, @type, @insp, @m, @b, @party, @msg, 'Open', @owner, @due, @actor)
             """);
@@ -551,8 +551,8 @@ public static class QualityGate
     {
         var isPg = GlPosting.NormalizeProvider(provider) == "PostgreSQL";
         using var cmd = GlPosting.CreateCommand(connection, transaction, $"""
-            SELECT COALESCE(available_qty, 0) FROM material_stock_balances
-            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m
+            SELECT COALESCE(available_qty, 0) FROM cls_stock_balances
+            WHERE company_id = @c AND warehouse_id = @w AND cls_id = @m
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """);
         GlPosting.Add(cmd, "@c", companyId.Trim());
@@ -617,7 +617,7 @@ public static class QualityGate
             using var cmd = GlPosting.CreateCommand(connection, transaction, $"""
                 SELECT COUNT(*) FROM quality_inspections
                 WHERE company_id = @c AND inspection_type = 'Outgoing' AND ref_doc_no = @doc
-                  AND material_id = @m AND status = @status AND is_deleted = {(isPg ? "FALSE" : "0")}
+                  AND cls_id = @m AND status = @status AND is_deleted = {(isPg ? "FALSE" : "0")}
                 """);
             GlPosting.Add(cmd, "@c", companyId.Trim());
             GlPosting.Add(cmd, "@doc", refDocNo);

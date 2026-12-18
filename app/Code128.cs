@@ -15,6 +15,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 
 using ShouTech.App.Services;
+using ShouTech.App.Reporting;
 using ShouTech.Domain;
 namespace ShouTech.App.Common
 {
@@ -250,8 +251,14 @@ namespace ShouTech.App.Common
     public sealed class LabelStyle
     {
         public string Symbology { get; init; } = "CODE128";
-        public double ModuleWidth { get; init; } = 2;
-        public double BarHeight { get; init; } = 56;
+        /// <summary>Physical roll-label size in millimetres.</summary>
+        public double WidthMm { get; init; } = 38;
+        public double HeightMm { get; init; } = 50;
+        /// <summary>Physical narrow-bar/module width in millimetres.</summary>
+        public double ModuleWidth { get; init; } = 0.53;
+        /// <summary>Physical barcode height in millimetres.</summary>
+        public double BarHeight { get; init; } = 14.82;
+        public double QuietZoneMm { get; init; } = 2;
         public string BarColorName { get; init; } = "Black";
         public string BackgroundName { get; init; } = "White";
         public string TextColorName { get; init; } = "Black";
@@ -260,6 +267,7 @@ namespace ShouTech.App.Common
         public bool ShowName { get; init; } = true;
         public bool ShowPrice { get; init; } = true;
         public bool ShowCode { get; init; } = true;
+        public List<LabelDesignElement> Elements { get; init; } = new();
     }
 
     public static class BarcodeLabelPrinter
@@ -308,15 +316,52 @@ namespace ShouTech.App.Common
             string code,
             string? priceText,
             LabelStyle? style)
+            => BuildLabel(materialName, code, priceText, style, null);
+
+        public static FrameworkElement BuildLabel(
+            string materialName,
+            string code,
+            string? priceText,
+            LabelStyle? style,
+            IReadOnlyDictionary<string, string>? values)
         {
             if (style == null)
                 return BuildHistoricLabel(materialName, code, priceText);
 
+            if (style.Elements is { Count: > 0 })
+            {
+                var design = new LabelDesign
+                {
+                    Name = "Print",
+                    Symbology = style.Symbology,
+                    WidthMm = style.WidthMm,
+                    HeightMm = style.HeightMm,
+                    ModuleWidth = style.ModuleWidth,
+                    BarHeight = style.BarHeight,
+                    QuietZoneMm = style.QuietZoneMm,
+                    Background = style.BackgroundName,
+                    Elements = style.Elements
+                };
+                var data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (values is not null)
+                    foreach (var pair in values) data[pair.Key] = pair.Value;
+                data.TryAdd("MATERIAL_NAME", materialName);
+                data.TryAdd("MATERIAL_CODE", code);
+                data.TryAdd("BARCODE", code);
+                data.TryAdd("SALE_PRICE", priceText ?? string.Empty);
+                return LabelDesignRenderer.BuildVisual(design, data);
+            }
+
             var textColor = ResolveBrush(style.TextColorName, Brushes.Black);
+            var widthDip = Services.PageSetup.MmToDip(Math.Clamp(style.WidthMm, 10, 200));
+            var heightDip = Services.PageSetup.MmToDip(Math.Clamp(style.HeightMm, 10, 300));
             var layout = new StackPanel
             {
                 Background = ResolveBrush(style.BackgroundName, Brushes.White),
-                Margin = new Thickness(12)
+                Width = widthDip,
+                Height = heightDip,
+                Margin = new Thickness(0),
+                ClipToBounds = true
             };
 
             if (style.ShowName && !string.IsNullOrWhiteSpace(materialName))
@@ -329,17 +374,29 @@ namespace ShouTech.App.Common
                     Foreground = textColor,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis,
-                    MaxWidth = 320,
-                    Margin = new Thickness(0, 0, 0, 4)
+                    MaxWidth = Math.Max(20, widthDip - 8),
+                    Margin = new Thickness(4, 4, 4, 4)
                 });
             }
 
-            layout.Children.Add(BuildBarcode(
-                style.Symbology, code,
-                Math.Min(style.ModuleWidth, 4), style.BarHeight,
-                quietZone: 8,
-                barBrush: ResolveBrush(style.BarColorName, Brushes.Black),
-                backgroundBrush: Brushes.Transparent));
+            // Fit the symbol inside the physical roll width. A
+            // 25 mm label cannot carry an unscaled EAN-width symbol,
+            // so the bars scale down instead of spilling onto the
+            // neighbouring label.
+            layout.Children.Add(new Viewbox
+            {
+                Width = Math.Max(20, widthDip - 8),
+                MaxHeight = Math.Max(20, heightDip - 42),
+                Stretch = Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Child = BuildBarcode(
+                    style.Symbology, code,
+                    Services.PageSetup.MmToDip(Math.Clamp(style.ModuleWidth, 0.1, 3)),
+                    Services.PageSetup.MmToDip(Math.Clamp(style.BarHeight, 1, 100)),
+                    quietZone: Services.PageSetup.MmToDip(Math.Clamp(style.QuietZoneMm, 0, 20)),
+                    barBrush: ResolveBrush(style.BarColorName, Brushes.Black),
+                    backgroundBrush: Brushes.Transparent)
+            });
 
             if (style.ShowCode)
             {

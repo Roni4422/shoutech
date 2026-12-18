@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -48,7 +49,12 @@ public class DataExchangeStep10Tests
         {
             var catalogField = typeof(DataExportSvc).GetField("Catalog", BindingFlags.Static | BindingFlags.NonPublic)!;
             var seeds = ((IEnumerable)catalogField.GetValue(null)!).Cast<object>().ToList();
-            Assert.Equal(37, seeds.Count);
+            Assert.Equal(41, seeds.Count);
+            var datasetKeys = seeds.Select(seed => (string)seed.GetType().GetProperty("Key")!.GetValue(seed)!).ToHashSet(StringComparer.Ordinal);
+            Assert.Contains("ItemsGroups", datasetKeys);
+            Assert.Contains("ItemsGroupMaterials", datasetKeys);
+            Assert.Contains("ItemsGroupPromotionRules", datasetKeys);
+            Assert.Contains("MaterialPriceLists", datasetKeys);
 
             foreach (var seed in seeds)
             {
@@ -67,30 +73,197 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
+    public async Task MaterialExport_IncludesEveryPopulatedUnitAndImportsTheOpenCollection()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+
+        var units = Enumerable.Range(1, 15).Select(index => new
+        {
+            LineNo = index,
+            UnitName = $"Flavor {index}",
+            Factor = 1m,
+            PriceSale = index * 0.375m,
+            PricePurchase = (decimal?)null,
+            PriceWholesale = (decimal?)null,
+            PriceRetail = (decimal?)null,
+            PriceSpecial = (decimal?)null,
+            PriceExport = (decimal?)null,
+            PriceDistributor = (decimal?)null,
+            Barcode = $"8800000000{index:00000}"
+        }).ToArray();
+        var unitsJson = JsonSerializer.Serialize(units).Replace("'", "''", StringComparison.Ordinal);
+        db.Exec($"UPDATE cls SET units_json = '{unitsJson}' WHERE cls_id = 1");
+
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
+        var model = await DataExportSvc.BuildExportModelAsync(option, CompanyCode, "Step10 Co", "admin");
+        var headers = model.Columns.Select(column => column.HeaderTextKey).ToArray();
+
+        Assert.Contains("unit_15_name", headers);
+        Assert.Contains("unit_15_barcode", headers);
+        Assert.Contains("unit_15_sale_price", headers);
+        Assert.Contains("name_en", headers);
+        Assert.Contains("avg_cost", headers);
+        Assert.Contains("weight_net", headers);
+        Assert.Contains("prices_json", headers);
+        Assert.DoesNotContain("unit_15_purchase_price", headers);
+        Assert.DoesNotContain("unit1", headers);
+        Assert.DoesNotContain("unit2", headers);
+        Assert.DoesNotContain("units_json", headers);
+
+        var flavorColumn = Assert.Single(model.Columns, column => column.HeaderTextKey == "unit_15_name");
+        Assert.Equal("Flavor 15", model.Rows.Single()[flavorColumn.Key]?.ToString());
+
+        var path = Path.Combine(db.Root, "products-open-units.xlsx");
+        await File.WriteAllBytesAsync(path, XptServ.RenderExcelBytes(model));
+        AppHost.Permissions.GrantAllCatalogPermissions("u1");
+        try
+        {
+            var result = await DataExportSvc.ImportExcelAsync(path, option, CompanyCode);
+            Assert.Equal(1, result.UpsertedRows);
+
+            using var restored = JsonDocument.Parse(db.Scalar("SELECT units_json FROM cls WHERE cls_id = 1"));
+            var restoredUnits = restored.RootElement.EnumerateArray().ToArray();
+            Assert.Equal(15, restoredUnits.Length);
+            Assert.Equal("Flavor 15", restoredUnits[14].GetProperty("UnitName").GetString());
+            Assert.Equal("880000000000015", restoredUnits[14].GetProperty("Barcode").GetString());
+            Assert.Equal(5.625m, restoredUnits[14].GetProperty("PriceSale").GetDecimal());
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+        }
+    }
+
+    [Fact]
+    public async Task ExcelImport_MaterialBulkSheet_CanAddNewMaterialsAndEditWholesalePricesAndUnits()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppHost.Permissions.GrantAllCatalogPermissions("u1");
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+
+        var workbook = WriteWorkbook(db.Root,
+            ["Internal ID", "Item No", "Name", "price_wholesale",
+             "unit_1_name", "unit_1_factor", "unit_1_sale_price", "unit_1_wholesale_price"],
+            [[null, "MAT-BULK-NEW", "Bulk added material", "45.750",
+              "Carton", "12", "5.250", "45.750"]]);
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
+        try
+        {
+            var preview = await DataExportSvc.PreviewExcelAsync(workbook, option);
+            Assert.Contains("cls_id", preview.MatchedColumns);
+            Assert.Contains("code", preview.MatchedColumns);
+            Assert.Contains("price_wholesale", preview.MatchedColumns);
+            Assert.Contains("unit_1_name", preview.MatchedColumns);
+
+            var result = await DataExportSvc.ImportExcelAsync(workbook, option, CompanyCode);
+            Assert.Equal(1, result.UpsertedRows);
+            Assert.Equal("Bulk added material", db.Scalar("SELECT name FROM cls WHERE code = 'MAT-BULK-NEW'"));
+            Assert.Equal(45.750m, Convert.ToDecimal(db.Scalar("SELECT price_wholesale FROM cls WHERE code = 'MAT-BULK-NEW'"), CultureInfo.InvariantCulture));
+
+            using var units = JsonDocument.Parse(db.Scalar("SELECT units_json FROM cls WHERE code = 'MAT-BULK-NEW'"));
+            var unit = Assert.Single(units.RootElement.EnumerateArray());
+            Assert.Equal("Carton", unit.GetProperty("UnitName").GetString());
+            Assert.Equal(12m, unit.GetProperty("Factor").GetDecimal());
+            Assert.Equal(5.250m, unit.GetProperty("PriceSale").GetDecimal());
+            Assert.Equal(45.750m, unit.GetProperty("PriceWholesale").GetDecimal());
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+        }
+    }
+
+    [Fact]
     public async Task ProductClassExport_UsesOneLanguageNeutralNameColumn()
     {
         using var db = await MigratedDbAsync();
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
-        var columns = db.Columns("product_categories");
+        var columns = db.Columns("cls_cat");
         Assert.Contains("name", columns);
-        Assert.DoesNotContain("category_name_ar", columns);
+        Assert.DoesNotContain("category_name", columns);
         Assert.DoesNotContain("category_name_en", columns);
 
-        db.Exec($"INSERT INTO product_categories (category_id, company_id, category_code, name, category_level, is_active, is_deleted, created_at) VALUES ('CAT-1', '{CompanyGuid}', 'CAT-01', 'Fasteners', 1, 1, 0, '2026-01-01T00:00:00')");
+        db.Exec($"INSERT INTO cls_cat (cls_cat_id, company_id, category_code, name, category_level, is_active, is_deleted, created_at) VALUES ('CAT-1', '{CompanyGuid}', 'CAT-01', 'Fasteners', 1, 1, 0, '2026-01-01T00:00:00')");
         AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
         AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
 
-        var option = new DataExportOption("ProductClasses", "Product classes", "product_categories");
-        var model = await DataExportSvc.BuildExportModelAsync(
-            option, CompanyCode, "Step10 Co", "admin");
+        var option = new DataExportOption("ProductClasses", "Product classes", "cls_cat");
+        var localization = AppServiceHost.Localization;
+        var previousLanguage = localization.GetCurrentLanguage();
+        localization.SetLanguage("ar");
+        try
+        {
+            var model = await DataExportSvc.BuildExportModelAsync(
+                option, CompanyCode, "Step10 Co", "admin");
 
-        var nameColumn = Assert.Single(model.Columns, column =>
-            column.HeaderTextKey.Equals("name", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(model.Columns, column =>
-            column.HeaderTextKey.Equals("category_name_ar", StringComparison.OrdinalIgnoreCase) ||
-            column.HeaderTextKey.Equals("category_name_en", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal("Fasteners", model.Rows.Single()[nameColumn.Key]?.ToString());
+            var nameColumn = Assert.Single(model.Columns, column =>
+                column.HeaderTextKey.Equals("name", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(model.Columns, column =>
+                column.HeaderTextKey.Equals("category_name", StringComparison.OrdinalIgnoreCase) ||
+                column.HeaderTextKey.Equals("category_name_en", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal("Fasteners", model.Rows.Single()[nameColumn.Key]?.ToString());
+            Assert.Equal("Product classes", model.Title);
+            Assert.Equal("Name", model.Translate("name"));
+            Assert.Equal("Page", model.Translate("Report.Page"));
+            Assert.False(model.Rtl);
+
+            var serializeEncrypted = typeof(XptServ).GetMethod(
+                "SerializeEncryptedPayload", BindingFlags.Static | BindingFlags.NonPublic)!;
+            var encryptedPayload = (byte[])serializeEncrypted.Invoke(null, [model])!;
+            using (var document = JsonDocument.Parse(encryptedPayload))
+            {
+                Assert.Equal("Product classes", document.RootElement.GetProperty("title").GetString());
+                var nameHeader = document.RootElement.GetProperty("columns")
+                    .EnumerateArray()
+                    .Single(column => column.GetProperty("HeaderTextKey").GetString() == "name")
+                    .GetProperty("header")
+                    .GetString();
+                Assert.Equal("Name", nameHeader);
+            }
+
+            var excelBytes = XptServ.RenderExcelBytes(model);
+            using (var archive = new ZipArchive(new MemoryStream(excelBytes), ZipArchiveMode.Read))
+            using (var sheet = new StreamReader(archive.GetEntry("xl/worksheets/sheet1.xml")!.Open()))
+            {
+                var worksheet = sheet.ReadToEnd();
+                Assert.Contains("Name", worksheet);
+                Assert.DoesNotContain(((char)0x0627).ToString(), worksheet);
+            }
+
+            var previousCulture = CultureInfo.CurrentCulture;
+            var previousUiCulture = CultureInfo.CurrentUICulture;
+            try
+            {
+                var arabicCulture = CultureInfo.GetCultureInfo("ar");
+                CultureInfo.CurrentCulture = arabicCulture;
+                CultureInfo.CurrentUICulture = arabicCulture;
+                var cultureScope = typeof(XptServ).GetMethod(
+                    "WithEnglishCulture", BindingFlags.Static | BindingFlags.NonPublic)!
+                    .MakeGenericMethod(typeof(string));
+                var renderedCulture = cultureScope.Invoke(null,
+                    [new Func<string>(() => CultureInfo.CurrentCulture.Name)]);
+                Assert.Equal("en-US", renderedCulture);
+                Assert.Equal("ar", CultureInfo.CurrentCulture.Name);
+                Assert.Equal("ar", CultureInfo.CurrentUICulture.Name);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previousCulture;
+                CultureInfo.CurrentUICulture = previousUiCulture;
+            }
+        }
+        finally
+        {
+            localization.SetLanguage(previousLanguage);
+        }
     }
 
     // ------------------------------------------------------------ gating
@@ -102,9 +275,9 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["material_id", "company_id", "code", "name"],
+            ["cls_id", "company_id", "code", "name"],
             [[1L, CompanyCode, "MAT-1", "Renamed"]]);
-        var option = new DataExportOption("Products", "Product cards and directory", "materials");
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
         {
             AppHost.Permissions.Clear();
@@ -114,7 +287,7 @@ public class DataExchangeStep10Tests
             var ex = await Assert.ThrowsAsync<AppError>(() =>
                 DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode));
             Assert.Equal(ErrorCodes.ImportPermissionDenied, ex.Code);
-            Assert.Equal("Widget", db.Scalar("SELECT name FROM materials WHERE material_id = 1"));
+            Assert.Equal("Widget", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
             Assert.True(db.ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'DATA_IMPORT_DENIED'") >= 1);
         }
         finally { AppHost.Permissions.Clear(); }
@@ -127,9 +300,9 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["material_id", "company_id", "code", "name"],
+            ["cls_id", "company_id", "code", "name"],
             [[1L, CompanyCode, "MAT-1", "Renamed"]]);
-        var option = new DataExportOption("Products", "Product cards and directory", "materials");
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
         {
             AppHost.Permissions.GrantAllCatalogPermissions("u1");
@@ -138,7 +311,7 @@ public class DataExchangeStep10Tests
 
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
-            Assert.Equal("Renamed", db.Scalar("SELECT name FROM materials WHERE material_id = 1"));
+            Assert.Equal("Renamed", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
             var details = db.Scalar("SELECT details FROM security_audit_log WHERE event_type = 'DATA_IMPORT' ORDER BY security_audit_id DESC LIMIT 1");
             Assert.Contains("dataset=Products", details);
             Assert.Contains("upserted=1", details);
@@ -153,9 +326,9 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["material_id", "company_id", "code", "name"],
+            ["cls_id", "company_id", "code", "name"],
             [[1L, CompanyCode, "MAT-1", "Material in user language"]]);
-        var option = new DataExportOption("Products", "Product cards and directory", "materials");
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
         {
             AppHost.Permissions.GrantAllCatalogPermissions("u1");
@@ -164,7 +337,7 @@ public class DataExchangeStep10Tests
 
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
-            Assert.Equal("Material in user language", db.Scalar("SELECT name FROM materials WHERE material_id = 1"));
+            Assert.Equal("Material in user language", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
 
         }
         finally { AppHost.Permissions.Clear(); }
@@ -176,12 +349,12 @@ public class DataExchangeStep10Tests
         var resolver = typeof(DataExportSvc).GetMethod(
             "ResolveImportField", BindingFlags.Static | BindingFlags.NonPublic)!;
         var headers = new[] { "رقم الصنف", "اسم الصنف", "المجموعة" };
-        var fields = new[] { "code", "name", "group_code" };
+        var fields = new[] { "code", "name", "itm_grp_code" };
 
-        Assert.Equal("code", resolver.Invoke(null, ["رقم الصنف", headers, fields, "materials"]));
-        Assert.Equal("name", resolver.Invoke(null, ["اسم الصنف", headers, fields, "materials"]));
-        Assert.Equal("group_code", resolver.Invoke(null, ["المجموعة", headers, fields, "materials"]));
-        Assert.Equal("name", resolver.Invoke(null, ["Name", headers, fields, "materials"]));
+        Assert.Equal("code", resolver.Invoke(null, ["رقم الصنف", headers, fields, "cls"]));
+        Assert.Equal("name", resolver.Invoke(null, ["اسم الصنف", headers, fields, "cls"]));
+        Assert.Equal("itm_grp_code", resolver.Invoke(null, ["المجموعة", headers, fields, "cls"]));
+        Assert.Equal("name", resolver.Invoke(null, ["Name", headers, fields, "cls"]));
     }
 
     [Fact]
@@ -203,7 +376,7 @@ public class DataExchangeStep10Tests
                 "Maker", "KW", "Local", "ALT-1", "1234567890123",
                 "SUP-01", "A", "Active", true, true
             ]]);
-        var option = new DataExportOption("Products", "Product cards and directory", "materials");
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
         {
             AppHost.Permissions.GrantAllCatalogPermissions("u1");
@@ -211,29 +384,29 @@ public class DataExchangeStep10Tests
             AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
 
             var preview = await DataExportSvc.PreviewExcelAsync(xlsx, option);
-            Assert.Contains("material_id", preview.MatchedColumns);
+            Assert.Contains("cls_id", preview.MatchedColumns);
             Assert.Contains("code", preview.MatchedColumns);
 
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
-            Assert.Equal("Updated Widget", db.Scalar("SELECT name FROM materials WHERE material_id = 1"));
-            Assert.Equal("GRP-01", db.Scalar("SELECT group_code FROM materials WHERE material_id = 1"));
-            Assert.Equal("Stock", db.Scalar("SELECT item_type FROM materials WHERE material_id = 1"));
-            Assert.Equal("CAT-01", db.Scalar("SELECT category FROM materials WHERE material_id = 1"));
-            Assert.Equal("Brand A", db.Scalar("SELECT brand FROM materials WHERE material_id = 1"));
-            Assert.Equal("Model X", db.Scalar("SELECT model FROM materials WHERE material_id = 1"));
-            Assert.Equal("Blue", db.Scalar("SELECT color FROM materials WHERE material_id = 1"));
-            Assert.Equal("10x20", db.Scalar("SELECT size_spec FROM materials WHERE material_id = 1"));
-            Assert.Equal("Maker", db.Scalar("SELECT manufacturer FROM materials WHERE material_id = 1"));
-            Assert.Equal("KW", db.Scalar("SELECT origin_country FROM materials WHERE material_id = 1"));
-            Assert.Equal("Local", db.Scalar("SELECT source FROM materials WHERE material_id = 1"));
-            Assert.Equal("ALT-1", db.Scalar("SELECT alt_code FROM materials WHERE material_id = 1"));
-            Assert.Equal("1234567890123", db.Scalar("SELECT gtin FROM materials WHERE material_id = 1"));
-            Assert.Equal("SUP-01", db.Scalar("SELECT supplier_code FROM materials WHERE material_id = 1"));
-            Assert.Equal("A", db.Scalar("SELECT abc_class FROM materials WHERE material_id = 1"));
-            Assert.Equal("Active", db.Scalar("SELECT status FROM materials WHERE material_id = 1"));
-            Assert.Equal("1", db.Scalar("SELECT CAST(is_stocked AS TEXT) FROM materials WHERE material_id = 1"));
-            Assert.Equal("1", db.Scalar("SELECT CAST(is_purchased AS TEXT) FROM materials WHERE material_id = 1"));
+            Assert.Equal("Updated Widget", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
+            Assert.Equal("GRP-01", db.Scalar("SELECT itm_grp_code FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Stock", db.Scalar("SELECT item_type FROM cls WHERE cls_id = 1"));
+            Assert.Equal("CAT-01", db.Scalar("SELECT category FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Brand A", db.Scalar("SELECT brand FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Model X", db.Scalar("SELECT model FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Blue", db.Scalar("SELECT color FROM cls WHERE cls_id = 1"));
+            Assert.Equal("10x20", db.Scalar("SELECT size_spec FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Maker", db.Scalar("SELECT manufacturer FROM cls WHERE cls_id = 1"));
+            Assert.Equal("KW", db.Scalar("SELECT origin_country FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Local", db.Scalar("SELECT source FROM cls WHERE cls_id = 1"));
+            Assert.Equal("ALT-1", db.Scalar("SELECT alt_code FROM cls WHERE cls_id = 1"));
+            Assert.Equal("1234567890123", db.Scalar("SELECT gtin FROM cls WHERE cls_id = 1"));
+            Assert.Equal("SUP-01", db.Scalar("SELECT supplier_code FROM cls WHERE cls_id = 1"));
+            Assert.Equal("A", db.Scalar("SELECT abc_class FROM cls WHERE cls_id = 1"));
+            Assert.Equal("Active", db.Scalar("SELECT status FROM cls WHERE cls_id = 1"));
+            Assert.Equal("1", db.Scalar("SELECT CAST(is_stocked AS TEXT) FROM cls WHERE cls_id = 1"));
+            Assert.Equal("1", db.Scalar("SELECT CAST(is_purchased AS TEXT) FROM cls WHERE cls_id = 1"));
         }
         finally { AppHost.Permissions.Clear(); }
     }
@@ -263,16 +436,34 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
-    public void ExcelImport_DecimalParser_AcceptsSixPlacesAndRejectsExcessPrecision()
+    public void ExcelImport_DecimalParser_RoundsAndStoresOnlyCompanyPrecision()
     {
-        var parse = typeof(DataExportSvc).GetMethod("ParseExcelValue", BindingFlags.Static | BindingFlags.NonPublic)!;
-        Assert.Equal(1.6m, parse.Invoke(null, ["1.6", "FractionalNumber"]));
-        Assert.Equal(1.123456m, parse.Invoke(null, ["1.123456", "FractionalNumber"]));
+        var parse = typeof(DataExportSvc).GetMethod(
+            "ParseExcelValue",
+            BindingFlags.Static | BindingFlags.NonPublic,
+            binder: null,
+            types: [typeof(string), typeof(string)],
+            modifiers: null)!;
+        var parseWithCompanyPrecision = typeof(DataExportSvc).GetMethod(
+            "ParseExcelValue",
+            BindingFlags.Static | BindingFlags.NonPublic,
+            binder: null,
+            types: [typeof(string), typeof(string), typeof(int)],
+            modifiers: null)!;
 
-        var error = Assert.Throws<TargetInvocationException>(() =>
-            parse.Invoke(null, ["1.1234567", "FractionalNumber"]));
-        Assert.IsType<InvalidDataException>(error.InnerException);
-        Assert.Contains("more than 6 decimal places", error.InnerException!.Message);
+        Assert.Equal(1.6m, parse.Invoke(null, ["1.6", "FractionalNumber"]));
+        Assert.Equal(1.123457m, parse.Invoke(null, ["1.1234567", "FractionalNumber"]));
+        Assert.Equal(4197.150m, parseWithCompanyPrecision.Invoke(
+            null, ["4197.1499999999996", "FractionalNumber", 3]));
+        Assert.Equal(5.333m, parseWithCompanyPrecision.Invoke(
+            null, ["5.33333333", "Money", 3]));
+        Assert.Equal(5.33m, parseWithCompanyPrecision.Invoke(
+            null, ["5.33333333", "Money", 2]));
+
+        var storedValue = (decimal)parseWithCompanyPrecision.Invoke(
+            null, ["5.33333333", "Money", 3])!;
+        Assert.Equal(7.333m, storedValue + 2.000m);
+        Assert.Equal(4.222m, storedValue - 1.111m);
 
         var wholeError = Assert.Throws<TargetInvocationException>(() =>
             parse.Invoke(null, ["1.6", "WholeNumber"]));
@@ -288,9 +479,9 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["material_id", "company_id", "code", "name", "qty_on_hand", "avg_cost"],
+            ["cls_id", "company_id", "code", "name", "qty_on_hand", "avg_cost"],
             [[1L, CompanyCode, "MAT-1", "Renamed", 9999L, 999L]]);
-        var option = new DataExportOption("Products", "Product cards and directory", "materials");
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
         try
         {
             AppHost.Permissions.GrantAllCatalogPermissions("u1");
@@ -300,9 +491,9 @@ public class DataExchangeStep10Tests
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
             Assert.Contains("qty_on_hand", result.RejectedBalanceColumns);
             Assert.Contains("avg_cost", result.RejectedBalanceColumns);
-            Assert.Equal("Renamed", db.Scalar("SELECT name FROM materials WHERE material_id = 1"));
-            Assert.Equal("50", db.Scalar("SELECT CAST(qty_on_hand AS TEXT) FROM materials WHERE material_id = 1"));
-            Assert.Equal("10", db.Scalar("SELECT CAST(avg_cost AS TEXT) FROM materials WHERE material_id = 1"));
+            Assert.Equal("Renamed", db.Scalar("SELECT name FROM cls WHERE cls_id = 1"));
+            Assert.Equal("50", db.Scalar("SELECT CAST(qty_on_hand AS TEXT) FROM cls WHERE cls_id = 1"));
+            Assert.Equal("10", db.Scalar("SELECT CAST(avg_cost AS TEXT) FROM cls WHERE cls_id = 1"));
         }
         finally { AppHost.Permissions.Clear(); }
     }
@@ -314,9 +505,9 @@ public class DataExchangeStep10Tests
         PointAppAt(db.Path);
         SeedCompanyAndMaterial(db);
         var xlsx = WriteWorkbook(db.Root,
-            ["stock_balance_id", "company_id", "material_id", "warehouse_id", "available_qty"],
+            ["stock_balance_id", "company_id", "cls_id", "warehouse_id", "available_qty"],
             [[1L, CompanyCode, 1L, 1L, 5L]]);
-        var option = new DataExportOption("OpeningStock", "Opening stock and balances", "material_stock_balances",
+        var option = new DataExportOption("OpeningStock", "Opening stock and balances", "cls_stock_balances",
             Policy: DatasetImportPolicy.EngineOwned);
         try
         {
@@ -403,7 +594,7 @@ public class DataExchangeStep10Tests
                 ["brand_id"] = JsonSerializer.SerializeToElement("BR-1"),
                 ["company_id"] = JsonSerializer.SerializeToElement(CompanyGuid),
                 ["brand_code"] = JsonSerializer.SerializeToElement("B1"),
-                ["brand_name_ar"] = JsonSerializer.SerializeToElement("Brand One"),
+                ["brand_name"] = JsonSerializer.SerializeToElement("Brand One"),
                 ["brand_name_en"] = JsonSerializer.SerializeToElement("Brand One")
             }]
         };
@@ -451,8 +642,8 @@ public class DataExchangeStep10Tests
 
     private static void SeedCompanyAndMaterial(TestDb db)
     {
-        db.Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) VALUES ('{CompanyGuid}', '{CompanyCode}', 'Step10 Co', 'Step10 Co', 'SAR', 'en', 1, 0, '2026-01-01T00:00:00')");
-        db.Exec($"INSERT INTO materials (material_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (1, '{CompanyCode}', 'MAT-1', 'Widget', 50, 10, 0)");
+        db.Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, decimal_places, is_active, is_deleted, created_at) VALUES ('{CompanyGuid}', '{CompanyCode}', 'Step10 Co', 'Step10 Co', 'SAR', 'en', 3, 1, 0, '2026-01-01T00:00:00')");
+        db.Exec($"INSERT INTO cls (cls_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (1, '{CompanyCode}', 'MAT-1', 'Widget', 50, 10, 0)");
     }
 
     private static string WriteWorkbook(string root, string[] headers, object?[][] rows)

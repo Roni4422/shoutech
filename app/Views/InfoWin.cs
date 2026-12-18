@@ -29,6 +29,8 @@ namespace ShouTech.App.Views;
 public sealed class InfoWin : BaseWin
 {
     private static InfoWin? _instance;
+    private static int _exclusiveWindowDepth;
+    private static bool _restoreAfterExclusiveWindow;
 
     private readonly Border _header = new();
     private readonly TextBlock _kindLabel = new();
@@ -49,6 +51,8 @@ public sealed class InfoWin : BaseWin
     {
         Width = 460;
         Height = 620;
+        Topmost = true;
+        ShowInTaskbar = false;
         MinWidth = 340;
         MinHeight = 320;
         BuildUi();
@@ -68,8 +72,11 @@ public sealed class InfoWin : BaseWin
     {
         var window = GetOrCreate(owner);
         window.SetRef(reference, context);
+        if (_exclusiveWindowDepth > 0)
+            return;
         if (!window.IsVisible)
             window.Show();
+        window.Topmost = true;
         window.Activate();
     }
 
@@ -79,8 +86,11 @@ public sealed class InfoWin : BaseWin
         var window = GetOrCreate(owner);
         if (window._ref is null && InfoContextHub.LastRef is { } last)
             window.SetRef(last, InfoContextHub.LastContext);
+        if (_exclusiveWindowDepth > 0)
+            return;
         if (!window.IsVisible)
             window.Show();
+        window.Topmost = true;
         window.Activate();
     }
 
@@ -89,12 +99,45 @@ public sealed class InfoWin : BaseWin
         if (_instance is { IsLoaded: true })
             return _instance;
         _instance = new InfoWin();
-        if (owner is not null && !ReferenceEquals(owner, _instance) && owner.IsLoaded)
-        {
-            try { _instance.Owner = owner; }
-            catch (InvalidOperationException) { /* base class already owned it */ }
-        }
         return _instance;
+    }
+
+    /// <summary>
+    /// Temporarily hides the global information window while an exclusive
+    /// startup, company, or backup workflow is active. It is restored when
+    /// that workflow closes, unless the user closed it in the meantime.
+    /// </summary>
+    public static void SuspendForExclusiveWindow(Window exclusiveWindow)
+    {
+        if (_instance is { IsVisible: true })
+        {
+            _restoreAfterExclusiveWindow = true;
+            _instance.Hide();
+        }
+
+        _exclusiveWindowDepth++;
+        var resumed = false;
+        void Resume()
+        {
+            if (resumed) return;
+            resumed = true;
+            _exclusiveWindowDepth = Math.Max(0, _exclusiveWindowDepth - 1);
+            if (_exclusiveWindowDepth == 0)
+            {
+                if (_restoreAfterExclusiveWindow && _instance is { IsLoaded: true } info)
+                {
+                    _restoreAfterExclusiveWindow = false;
+                    info.Topmost = true;
+                    info.Show();
+                }
+                else if (_instance is null)
+                {
+                    _restoreAfterExclusiveWindow = false;
+                }
+            }
+        }
+
+        exclusiveWindow.Closed += (_, _) => Resume();
     }
 
     private void OnSelectionPublished(InfoRef? reference, InfoContext? context)
@@ -142,12 +185,12 @@ public sealed class InfoWin : BaseWin
             _titleLabel.Text = sheet.Title;
             _subtitleLabel.Text = sheet.Subtitle ?? string.Empty;
             var visible = InfoSvc.LoadVisibleKeys(sheet.Kind);
-            foreach (var property in sheet.Properties)
-            {
-                if (!visible.Contains(property.Key))
-                    continue;
-                AddRow(property, 0);
-            }
+            var properties = sheet.Properties.ToDictionary(p => p.Key, StringComparer.Ordinal);
+            foreach (var key in visible)
+                if (properties.TryGetValue(key, out var property))
+                    AddRow(property, 0);
+            if (visible.Count == 0)
+                _message.Text = L("InfoWin.NoProperties", "No properties are selected. Open Properties to choose what to show.");
         }
         catch (AppError ex) when (ex.Code == ErrorCodes.InfoEntityNotFound)
         {
@@ -201,24 +244,27 @@ public sealed class InfoWin : BaseWin
 
     private static string FormatValue(InfoProperty property)
     {
+        if (property.Format == InfoFormat.Date && property.Text is { } dateText
+            && DateTime.TryParse(dateText, CultureInfo.InvariantCulture, DateTimeStyles.None, out var dateValue))
+            return dateValue.ToString("d", CultureInfo.CurrentCulture);
         if (property.Text is not null)
             return property.Text;
         var number = property.Number ?? 0m;
         return property.Format switch
         {
-            InfoFormat.Qty => number.ToString("N3", CultureInfo.InvariantCulture),
-            InfoFormat.Money => number.ToString("N2", CultureInfo.InvariantCulture),
-            InfoFormat.Count => number.ToString("N0", CultureInfo.InvariantCulture),
-            InfoFormat.Percent => number.ToString("N1", CultureInfo.InvariantCulture) + "%",
+            InfoFormat.Qty => number.ToString("N3", CultureInfo.CurrentCulture),
+            InfoFormat.Money => number.ToString("N2", CultureInfo.CurrentCulture),
+            InfoFormat.Count => number.ToString("N0", CultureInfo.CurrentCulture),
+            InfoFormat.Percent => number.ToString("N1", CultureInfo.CurrentCulture) + "%",
             InfoFormat.YesNo => number != 0m ? L("Buttons.Yes", "Yes") : L("Buttons.No", "No"),
             InfoFormat.MoneySide => FormatMoneySide(number),
-            _ => number.ToString("N2", CultureInfo.InvariantCulture)
+            _ => number.ToString("N2", CultureInfo.CurrentCulture)
         };
     }
 
     private static string FormatMoneySide(decimal number)
     {
-        var magnitude = Math.Abs(number).ToString("N2", CultureInfo.InvariantCulture);
+        var magnitude = Math.Abs(number).ToString("N2", CultureInfo.CurrentCulture);
         if (number > 0m)
             return $"{magnitude} {L("InfoWin.Side.Debit", "Debit")}";
         if (number < 0m)
@@ -227,39 +273,161 @@ public sealed class InfoWin : BaseWin
     }
 
     /// <summary>
-    /// The Phenix properties pattern: a checkable list of every
-    /// property the current entity type can serve; toggling persists
-    /// the visible set for this entity type (WinPref) and re-renders.
+    /// Configures the current entity's visible properties, including
+    /// selection and display order, and persists them per user/company.
     /// </summary>
-    private void ShowPropertiesMenu(FrameworkElement target)
+    private void ShowPropertiesDialog()
     {
         if (_ref is null)
             return;
+
         var kind = _ref.Kind;
-        var menu = new ContextMenu { PlacementTarget = target, FlowDirection = FlowDirection };
+        var visible = new HashSet<string>(InfoSvc.LoadVisibleKeys(kind), StringComparer.Ordinal);
+        var defaults = new HashSet<string>(InfoSvc.DefaultVisibleKeys(kind), StringComparer.Ordinal);
+        var dialog = new Window
+        {
+            Title = L("InfoWin.Properties", "Properties"),
+            Width = 460,
+            Height = 580,
+            MinWidth = 360,
+            MinHeight = 360,
+            Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.CanResize,
+            ShowInTaskbar = false,
+            FlowDirection = FlowDirection,
+            FontFamily = FontFamily,
+            FontSize = FontSize,
+            Background = Background,
+            Foreground = Foreground
+        };
+
+        var root = new Grid { Margin = new Thickness(12) };
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var hint = new TextBlock
+        {
+            Text = L("InfoWin.OrderHint", "Select the properties to show, then use Move up and Move down to change their order."),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(2, 2, 2, 10)
+        };
+        hint.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryBrush");
+        Grid.SetRow(hint, 0);
+        root.Children.Add(hint);
+
+        var list = new ListBox { Margin = new Thickness(0, 0, 0, 10) };
         foreach (var key in InfoSvc.PropertyKeys(kind))
         {
-            var item = new MenuItem
+            var check = new CheckBox
             {
-                Header = L($"InfoWin.Prop.{kind}.{key}", key),
-                IsCheckable = true,
-                Tag = key
+                Content = L($"InfoWin.Prop.{kind}.{key}", key),
+                IsChecked = visible.Contains(key),
+                Tag = key,
+                Padding = new Thickness(4, 3, 4, 3),
+                VerticalContentAlignment = VerticalAlignment.Center
             };
-            menu.Items.Add(item);
+            check.PreviewMouseLeftButtonDown += (_, _) => list.SelectedItem = check;
+            list.Items.Add(check);
         }
-        var visible = InfoSvc.LoadVisibleKeys(kind);
-        foreach (MenuItem item in menu.Items)
-            item.IsChecked = visible.Contains((string)item.Tag);
-        menu.Closed += (_, _) =>
+        Grid.SetRow(list, 1);
+        root.Children.Add(list);
+
+        var actions = new WrapPanel
         {
-            var chosen = menu.Items.Cast<MenuItem>()
-                .Where(i => i.IsChecked)
-                .Select(i => (string)i.Tag)
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        Button AddAction(string text, Action action)
+        {
+            var button = new Button
+            {
+                Content = text,
+                Margin = new Thickness(0, 0, 6, 6),
+                Padding = new Thickness(10, 4, 10, 4),
+                MinWidth = 64
+            };
+            button.Click += (_, _) => action();
+            actions.Children.Add(button);
+            return button;
+        }
+
+        AddAction(L("InfoWin.MoveUp", "Move up"), () =>
+        {
+            var index = list.SelectedIndex;
+            if (index <= 0) return;
+            var item = list.Items[index];
+            list.Items.RemoveAt(index);
+            list.Items.Insert(index - 1, item);
+            list.SelectedIndex = index - 1;
+        });
+        AddAction(L("InfoWin.MoveDown", "Move down"), () =>
+        {
+            var index = list.SelectedIndex;
+            if (index < 0 || index >= list.Items.Count - 1) return;
+            var item = list.Items[index];
+            list.Items.RemoveAt(index);
+            list.Items.Insert(index + 1, item);
+            list.SelectedIndex = index + 1;
+        });
+        AddAction(L("InfoWin.SelectAll", "Select all"), () =>
+        {
+            foreach (CheckBox item in list.Items) item.IsChecked = true;
+        });
+        AddAction(L("InfoWin.RestoreDefaults", "Restore defaults"), () =>
+        {
+            foreach (CheckBox item in list.Items)
+                item.IsChecked = item.Tag is string key && defaults.Contains(key);
+            var items = list.Items.Cast<CheckBox>()
+                .ToDictionary(item => (string)item.Tag!, StringComparer.Ordinal);
+            list.Items.Clear();
+            foreach (var key in InfoSvc.DefaultVisibleKeys(kind))
+                if (items.TryGetValue(key, out var item))
+                    list.Items.Add(item);
+            foreach (var key in InfoSvc.PropertyKeys(kind))
+                if (!defaults.Contains(key) && items.TryGetValue(key, out var remainingItem))
+                    list.Items.Add(remainingItem);
+        });
+        AddAction(L("InfoWin.ClearAll", "Clear all"), () =>
+        {
+            foreach (CheckBox item in list.Items) item.IsChecked = false;
+        });
+
+        var save = new Button
+        {
+            Content = L("Common.Save", "Save"),
+            Margin = new Thickness(0, 6, 6, 0),
+            Padding = new Thickness(14, 5, 14, 5),
+            MinWidth = 76
+        };
+        save.Click += (_, _) =>
+        {
+            var chosen = list.Items.Cast<CheckBox>()
+                .Where(item => item.IsChecked == true && item.Tag is string)
+                .Select(item => (string)item.Tag!)
                 .ToList();
             InfoSvc.SaveVisibleKeys(kind, chosen);
-            RefreshSheet();
+            dialog.DialogResult = true;
         };
-        menu.IsOpen = true;
+        actions.Children.Add(save);
+
+        var cancel = new Button
+        {
+            Content = L("Common.Cancel", "Cancel"),
+            Margin = new Thickness(0, 6, 0, 0),
+            Padding = new Thickness(14, 5, 14, 5),
+            MinWidth = 76
+        };
+        cancel.Click += (_, _) => dialog.Close();
+        actions.Children.Add(cancel);
+
+        Grid.SetRow(actions, 2);
+        root.Children.Add(actions);
+        dialog.Content = root;
+        dialog.ShowDialog();
+        if (dialog.DialogResult == true)
+            RefreshSheet();
     }
 
     private void BuildUi()
@@ -269,7 +437,7 @@ public sealed class InfoWin : BaseWin
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // Header — right-click opens the property checklist (Phenix).
+        // Header — right-click opens the property configuration dialog.
         var headerPanel = new StackPanel { Margin = new Thickness(14, 10, 14, 10) };
         _kindLabel.FontSize = 11;
         _kindLabel.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
@@ -285,7 +453,7 @@ public sealed class InfoWin : BaseWin
         _header.SetResourceReference(Border.BackgroundProperty, "SurfaceSecondaryBrush");
         _header.MouseRightButtonUp += (_, e) =>
         {
-            ShowPropertiesMenu(_header);
+            ShowPropertiesDialog();
             e.Handled = true;
         };
         Grid.SetRow(_header, 0);
@@ -329,7 +497,7 @@ public sealed class InfoWin : BaseWin
             Grid.SetColumn(button, column++);
             bar.Children.Add(button);
         }
-        _btnProperties.Click += (_, _) => ShowPropertiesMenu(_btnProperties);
+        _btnProperties.Click += (_, _) => ShowPropertiesDialog();
         _btnRefresh.Click += (_, _) => RefreshSheet();
         _btnClose.Click += (_, _) => Close();
         var barBorder = new Border

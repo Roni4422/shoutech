@@ -1,4 +1,4 @@
--- @shoutech-migration 065_hr_payroll.sql 7B661215755FC22775C73B7B9E362CBE69E8D045BB92706AAEFF89A6834887D3 C80962D7840D9CB15A21C8709A16042DC5D813C746B43A980438B3CCBC3F10F7 C80962D7840D9CB15A21C8709A16042DC5D813C746B43A980438B3CCBC3F10F7 C80962D7840D9CB15A21C8709A16042DC5D813C746B43A980438B3CCBC3F10F7
+-- @shoutech-migration 065_hr_payroll.sql 4A000F48B1D386ED6652352951964E7D993713C950F337128A50499118C48A6F 854FD8AA61834D64C770020AA5773BCC89B552D6C39CDDC7073B92BDB0D8581F 854FD8AA61834D64C770020AA5773BCC89B552D6C39CDDC7073B92BDB0D8581F 854FD8AA61834D64C770020AA5773BCC89B552D6C39CDDC7073B92BDB0D8581F
 -- ============================================================================
 -- 065 - HR / Payroll build (PostgreSQL)
 --
@@ -397,7 +397,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = true AND p.is_active = true AN
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('HR.EMPLOYEE.VIEW','HR.ORG.VIEW','HR.ATTENDANCE.VIEW','HR.LEAVE.VIEW','HR.PAYROLL.VIEW','HR.REPORT.VIEW') ON CONFLICT DO NOTHING;
--- @shoutech-migration 148_hr_formula.sql 48098563CB263A9B234D95EDD77EC43D2735EA1335F79CB6B81B94F87E29D3CE 227067EEB5F1F82A272E1AF7E5C291C10EB0AC1D692765AF5461FFC8B1B44E3F 227067EEB5F1F82A272E1AF7E5C291C10EB0AC1D692765AF5461FFC8B1B44E3F 227067EEB5F1F82A272E1AF7E5C291C10EB0AC1D692765AF5461FFC8B1B44E3F
+-- @shoutech-migration 148_hr_formula.sql F76B4B17D488E9DCDF8951DFBB20A5C97CA799669F6ED16BD644BFC06F9CA5C1 C88FB030F4B348A99B03AB8B0AD71982419678032FC05FAC16429BF29BE51D1A C88FB030F4B348A99B03AB8B0AD71982419678032FC05FAC16429BF29BE51D1A C88FB030F4B348A99B03AB8B0AD71982419678032FC05FAC16429BF29BE51D1A
 -- HR formula engine (migration 148): salary components gain bounded
 -- formulas and progressive slab tables; the payroll period divisor
 -- becomes a governed company setting; payslips snapshot overtime
@@ -459,4 +459,65 @@ INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'HR.PAYROLL.BANKFILE'
+ON CONFLICT DO NOTHING;
+-- @shoutech-migration 152_hr_employee_loans.sql 2F5BDB217D27DB6DF5B4F1756D46A10B6091241AE84D7DFC728A5208A2E904EE 8DB48F4A6E757E732B2579A842B40E18037DB934A5BE87CBC3916FD804905B5A 8DB48F4A6E757E732B2579A842B40E18037DB934A5BE87CBC3916FD804905B5A 8DB48F4A6E757E732B2579A842B40E18037DB934A5BE87CBC3916FD804905B5A
+-- 152 - Employee loans / advances (stage 7, PostgreSQL): counterpart
+-- of the SQLite file. uuid ids, NUMERIC money, BOOLEAN flags,
+-- TIMESTAMPTZ audit stamps; same tables, checks and permission seeds.
+CREATE TABLE IF NOT EXISTS hr_employee_loans (
+    id uuid PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    loan_no TEXT NOT NULL,
+    employee_id uuid NOT NULL REFERENCES hr_employees(id),
+    kind TEXT NOT NULL DEFAULT 'Loan' CHECK (kind IN ('Loan','Advance')),
+    principal NUMERIC NOT NULL CHECK (principal > 0),
+    installment_amount NUMERIC NOT NULL CHECK (installment_amount > 0),
+    disbursement_date TEXT NOT NULL,
+    first_recovery_date TEXT NOT NULL,
+    receivable_account TEXT NOT NULL DEFAULT '1206',
+    payment_account TEXT NOT NULL DEFAULT '131',
+    currency_code TEXT NOT NULL DEFAULT 'SAR',
+    status TEXT NOT NULL DEFAULT 'Active'
+        CHECK (status IN ('Active','Settled','Cancelled')),
+    journal_entry_id TEXT,
+    journal_doc_no TEXT,
+    notes TEXT,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_employee_loans_company_no
+    ON hr_employee_loans(company_id, loan_no) WHERE is_deleted = FALSE;
+CREATE INDEX IF NOT EXISTS ix_hr_employee_loans_company_emp
+    ON hr_employee_loans(company_id, employee_id, status) WHERE is_deleted = FALSE;
+
+CREATE TABLE IF NOT EXISTS hr_loan_recoveries (
+    id uuid PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    loan_id uuid NOT NULL REFERENCES hr_employee_loans(id),
+    run_id uuid NOT NULL REFERENCES hr_payroll_runs(id),
+    payslip_id uuid NOT NULL REFERENCES hr_payslips(id),
+    amount NUMERIC NOT NULL CHECK (amount > 0),
+    status TEXT NOT NULL DEFAULT 'Draft' CHECK (status IN ('Draft','Posted')),
+    created_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_hr_loan_recoveries_loan_run
+    ON hr_loan_recoveries(loan_id, run_id);
+CREATE INDEX IF NOT EXISTS ix_hr_loan_recoveries_company_run
+    ON hr_loan_recoveries(company_id, run_id, status);
+
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LOAN.VIEW','HR Loans - View','HR','LOAN','VIEW','HR Loans - View','HR Loans - View','View employee loans and advances (stage 7)',384,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('HR.LOAN.EDIT','HR Loans - Edit','HR','LOAN','EDIT','HR Loans - Edit','HR Loans - Edit','Disburse and cancel employee loans and advances (stage 7)',385,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code IN ('HR.LOAN.VIEW','HR.LOAN.EDIT')
+ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'HR.LOAN.VIEW'
 ON CONFLICT DO NOTHING;

@@ -3,26 +3,92 @@
                     xmlns:ribbon="clr-namespace:System.Windows.Controls.Ribbon;assembly=System.Windows.Controls.Ribbon">
 
     <Style TargetType="{x:Type ribbon:Ribbon}">
-        <Setter Property="Background" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource ShellRibbonBorderBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
         <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="MouseOverBackground" Value="{DynamicResource ShellRibbonHoverBrush}"/>
         <Setter Property="PressedBackground" Value="{DynamicResource ShellRibbonHoverBrush}"/>
-        <Setter Property="CheckedBackground" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
-        <Setter Property="FocusedBackground" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
+        <Setter Property="CheckedBackground" Value="{DynamicResource ShellUnifiedLightBrush}"/>
+        <Setter Property="FocusedBackground" Value="{DynamicResource ShellUnifiedLightBrush}"/>
+    </Style>
+
+    <!-- The visible menu captions are RibbonTabHeader controls,
+         not the RibbonTab itself. Owner metric 2026-12-10: the
+         gap from the end of one menu text to the start of the
+         next must not exceed 9px. This template is the metric:
+         4px header padding on each side + 0 margin + 0 border +
+         0 min-width + 0 content-presenter margin = 8px total.
+         Menu text is the restored 13px title size. -->
+    <Style x:Key="RibbonTabHeaderStyle" TargetType="{x:Type ribbon:RibbonTabHeader}">
+        <Setter Property="Padding" Value="4,2"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
+        <Setter Property="MouseOverBackground" Value="{DynamicResource ShellRibbonHoverBrush}"/>
+        <Setter Property="CheckedBackground" Value="{DynamicResource ShellUnifiedLightBrush}"/>
+        <Setter Property="FocusedBackground" Value="{DynamicResource ShellRibbonHoverBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
+        <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
+        <Setter Property="FontSize" Value="{DynamicResource StartupShellTitleFontSize}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ribbon:RibbonTabHeader}">
+                    <Border x:Name="PART_OuterBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter Margin="0"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          RecognizesAccessKey="True"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="PART_OuterBorder" Property="Background"
+                                    Value="{Binding MouseOverBackground, RelativeSource={RelativeSource TemplatedParent}}"/>
+                        </Trigger>
+                        <Trigger Property="IsRibbonTabSelected" Value="True">
+                            <Setter TargetName="PART_OuterBorder" Property="Background"
+                                    Value="{Binding CheckedBackground, RelativeSource={RelativeSource TemplatedParent}}"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="PART_OuterBorder" Property="Background"
+                                    Value="{Binding FocusedBackground, RelativeSource={RelativeSource TemplatedParent}}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style TargetType="{x:Type ribbon:RibbonTab}">
-        <Setter Property="Background" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
+        <Setter Property="HeaderStyle" Value="{StaticResource RibbonTabHeaderStyle}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="FontSize" Value="{DynamicResource StartupShellTitleFontSize}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="0,2"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="MinWidth" Value="0"/>
     </Style>
 
     <Style TargetType="{x:Type ribbon:RibbonGroup}">
-        <Setter Property="Background" Value="{DynamicResource ShellRibbonBackgroundBrush}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="Foreground" Value="{DynamicResource ShellRibbonForegroundBrush}"/>
         <Setter Property="FontFamily" Value="{StaticResource ShellChromeFontFamily}"/>
         <Setter Property="FontWeight" Value="Bold"/>
@@ -36,7 +102,7 @@
     <Style x:Key="QuickAccessBarStyle" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource ShellUnifiedLightBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ShellContentBorderBrush}"/>
-        <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="4,3"/>
         <Setter Property="MinHeight" Value="38"/>
     </Style>

@@ -98,7 +98,7 @@ public sealed class SalesReturnWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_loadButton, "SalesReturn.LoadInvoice");
@@ -133,14 +133,15 @@ public sealed class SalesReturnWin : BaseWin
         // can follow the mode (invoice no. vs delivery no.).
         _sourceLabel.VerticalAlignment = VerticalAlignment.Center;
         _sourceLabel.TextWrapping = TextWrapping.Wrap;
-        _sourceLabel.Margin = new Thickness(0, 0, 2, 2);
+        _sourceLabel.Margin = new Thickness(0, 0, 0, 1);
         _sourceLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         Grid.SetRow(_sourceLabel, 0);
         Grid.SetColumn(_sourceLabel, 2);
         form.Children.Add(_sourceLabel);
+        F2Ui.ApplyFieldStyle(_invoiceNo);
+        _invoiceNo.Margin = new Thickness(0, 0, 0, 1);
         Grid.SetRow(_invoiceNo, 0);
         Grid.SetColumn(_invoiceNo, 3);
-        _invoiceNo.Margin = new Thickness(0, 0, 2, 2);
         form.Children.Add(_invoiceNo);
         // Row 1: reason picker (master) + refund method (G18).
         F2Ui.AddField(_labels, form, 1, 0, "SalesReturn.Reason", _reasonPicker);

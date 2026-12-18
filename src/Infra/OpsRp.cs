@@ -161,7 +161,7 @@ public sealed class OperationsRepository : IOperationsRepository
             INNER JOIN journal_entries j ON CAST(j.journal_entry_id AS TEXT) = CAST(l.journal_entry_id AS TEXT)
             LEFT JOIN bank_reconciliation_marks m
               ON m.company_id = @company AND m.journal_line_key = CAST(l.journal_entry_line_id AS TEXT)
-            WHERE CAST(j.company_id AS TEXT) = @companyGuid AND j.status = 1 AND CAST(l.account_id AS TEXT) IN ({inList})
+            WHERE CAST(j.company_id AS TEXT) = @companyGuid AND j.status IN (1, 2) AND CAST(l.account_id AS TEXT) IN ({inList})
             ORDER BY j.entry_date, l.line_number
             """;
         // No row cap (BNK-03: the old LIMIT 1000 silently truncated the
@@ -844,14 +844,15 @@ public sealed class OperationsRepository : IOperationsRepository
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var resolvedCompanyId = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
         await using var cmd = CreateCommand(connection, null, $"""
             SELECT outbound_message_id, channel, recipient_address, COALESCE(subject, ''), status,
                    attempt_count, max_attempts, last_error, CAST(created_at AS TEXT), CAST(next_attempt_at AS TEXT)
             FROM outbound_messages
-            WHERE (company_id IS NULL OR company_id = @company)
+            WHERE (company_id IS NULL OR CAST(company_id AS TEXT) = @resolvedCompany)
             ORDER BY outbound_message_id DESC LIMIT {ListLimit}
             """);
-        Add(cmd, "@company", companyId.Trim());
+        Add(cmd, "@resolvedCompany", resolvedCompanyId);
         var result = new List<OutboundMessageRow>();
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -873,19 +874,24 @@ public sealed class OperationsRepository : IOperationsRepository
         return result;
     }
 
-    public async Task RetryOutboundMessageAsync(long messageId, CancellationToken cancellationToken = default)
+    public async Task RetryOutboundMessageAsync(string companyId, long messageId, CancellationToken cancellationToken = default)
     {
+        RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var resolvedCompanyId = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
         await using var cmd = CreateCommand(connection, null, $"""
             UPDATE outbound_messages
             SET status = 'QUEUED', attempt_count = 0, last_error = NULL,
                 next_attempt_at = {NowExpr}, updated_at = {NowExpr}
-            WHERE outbound_message_id = @id AND status = 'FAILED'
+            WHERE outbound_message_id = @id
+              AND status = 'FAILED'
+              AND (company_id IS NULL OR CAST(company_id AS TEXT) = @resolvedCompany)
             """);
         Add(cmd, "@id", messageId);
+        Add(cmd, "@resolvedCompany", resolvedCompanyId);
         if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Only a FAILED outbound message can be retried (it may have been sent or already re-queued).");
+            throw new InvalidOperationException("Only a FAILED outbound message belonging to the current company can be retried.");
     }
 
     // ------------------------------------------------------------ Audit viewers
@@ -1070,7 +1076,7 @@ public sealed class OperationsRepository : IOperationsRepository
 
     /// <summary>
     /// Trial-balance integrity audit (B5, read-only): posted entries
-    /// (status = 1) must balance per fiscal period and individually;
+    /// (status 1 Posted + 2 Reversed original) must balance per fiscal period and individually;
     /// journal lines must never be orphaned; a posted entry must carry
     /// lines. journal_entries is Guid-keyed (059 unification) while
     /// callers pass the company code — the dual condition matches the
@@ -1102,7 +1108,7 @@ public sealed class OperationsRepository : IOperationsRepository
             FROM journal_entries e
             {periodJoin}
             LEFT JOIN journal_entry_lines l ON l.journal_entry_id = e.journal_entry_id
-            WHERE {companyCond} AND e.status = 1
+            WHERE {companyCond} AND e.status IN (1, 2)
             GROUP BY period, pstatus
             ORDER BY period
             """))
@@ -1132,7 +1138,7 @@ public sealed class OperationsRepository : IOperationsRepository
                    COALESCE(SUM(l.debit), 0) AS dr, COALESCE(SUM(l.credit), 0) AS cr
             FROM journal_entries e
             JOIN journal_entry_lines l ON l.journal_entry_id = e.journal_entry_id
-            WHERE {companyCond} AND e.status = 1
+            WHERE {companyCond} AND e.status IN (1, 2)
             GROUP BY e.journal_entry_id, e.entry_date
             HAVING ABS(COALESCE(SUM(l.debit), 0) - COALESCE(SUM(l.credit), 0)) > 0.004
             ORDER BY e.entry_date, e.journal_entry_id
@@ -1169,7 +1175,7 @@ public sealed class OperationsRepository : IOperationsRepository
         // Posted entries carrying no lines at all.
         await using (var cmd = CreateCommand(connection, null, $"""
             SELECT COUNT(*) FROM journal_entries e
-            WHERE {companyCond} AND e.status = 1
+            WHERE {companyCond} AND e.status IN (1, 2)
               AND NOT EXISTS (SELECT 1 FROM journal_entry_lines l WHERE l.journal_entry_id = e.journal_entry_id)
             """))
         {
@@ -1343,11 +1349,11 @@ public sealed class OperationsRepository : IOperationsRepository
             throw new InvalidOperationException("No fiscal year exists yet for this company; create the first year from company setup.");
         var last = years[^1];
         if (!DateOnly.TryParse(last.EndDate.Length >= 10 ? last.EndDate[..10] : last.EndDate, CultureInfo.InvariantCulture, out var lastEnd) ||
-            !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart))
+            !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart) ||
+            lastEnd < lastStart)
             throw new InvalidOperationException("The latest fiscal year has invalid dates and cannot be rolled forward.");
         var newStart = lastEnd.AddDays(1);
-        var length = lastEnd.DayNumber - lastStart.DayNumber;
-        var newEnd = newStart.AddDays(length);
+        var newEnd = newStart.AddYears(1).AddDays(-1);
 
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -1362,11 +1368,23 @@ public sealed class OperationsRepository : IOperationsRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var newYearId = await InsertFiscalYearAsync(connection, transaction, resolved, newStart, newEnd, dbName, cancellationToken).ConfigureAwait(false);
+            var newYearId = await InsertFiscalYearAsync(connection, transaction, resolved, newStart, newEnd, dbName, cancellationToken, isCurrent: last.IsClosed).ConfigureAwait(false);
             // The rolled year must be postable: create its 12 OPEN periods
             // (previously the year was created bare and the GL period
             // resolver could never match a date inside it).
             await InsertYearPeriodsAsync(connection, transaction, resolved, newYearId, newStart, newEnd, cancellationToken).ConfigureAwait(false);
+            if (await TableExistsAsync(connection, "security_audit_log").ConfigureAwait(false))
+            {
+                object auditCompany = IsPg && Guid.TryParse(resolved, out var auditCompanyId) ? auditCompanyId : resolved;
+                await using var audit = CreateCommand(connection, transaction, """
+                    INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
+                    VALUES (@company, @user, @user, 'FISCAL_YEAR_CREATED', @details)
+                    """);
+                Add(audit, "@company", auditCompany);
+                Add(audit, "@user", userId);
+                Add(audit, "@details", $"Fiscal year {newStart.Year} created ({newStart:yyyy-MM-dd} to {newEnd:yyyy-MM-dd}) with 12 OPEN accounting periods.");
+                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
@@ -1376,7 +1394,7 @@ public sealed class OperationsRepository : IOperationsRepository
         }
     }
 
-    private async Task<long> InsertFiscalYearAsync(DbConnection connection, DbTransaction transaction, string resolvedCompany, DateOnly newStart, DateOnly newEnd, string dbName, CancellationToken ct)
+    private async Task<long> InsertFiscalYearAsync(DbConnection connection, DbTransaction transaction, string resolvedCompany, DateOnly newStart, DateOnly newEnd, string dbName, CancellationToken ct, bool isCurrent = false)
     {
         await using var insert = CreateCommand(connection, transaction, """
             INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed)
@@ -1387,7 +1405,7 @@ public sealed class OperationsRepository : IOperationsRepository
         Add(insert, "@db", dbName);
         Add(insert, "@start", newStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Add(insert, "@end", newEnd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        Add(insert, "@current", Bool(false));
+        Add(insert, "@current", Bool(isCurrent));
         Add(insert, "@closed", Bool(false));
         if (IsPg)
             return Convert.ToInt64(await insert.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
@@ -1408,7 +1426,8 @@ public sealed class OperationsRepository : IOperationsRepository
             var pStart = yearStart.AddMonths(i - 1);
             if (pStart > yearEnd)
                 break;
-            var pEnd = pStart.AddMonths(1).AddDays(-1);
+            var nextStart = i == 12 ? yearEnd.AddDays(1) : yearStart.AddMonths(i);
+            var pEnd = nextStart.AddDays(-1);
             if (pEnd > yearEnd)
                 pEnd = yearEnd;
             await using var cmd = CreateCommand(connection, transaction, """
@@ -1429,25 +1448,34 @@ public sealed class OperationsRepository : IOperationsRepository
     public async Task CloseFiscalYearAsync(string companyId, long fiscalYearId, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
-        await using var connection = CreateConnection();
-        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var resolved = await ResolveCompanyIdAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
-        var hasClosedCols = await ColumnExistsAsync(connection, "fiscal_years", "closed_by").ConfigureAwait(false);
-        var extra = hasClosedCols ? $", closed_by = @user, closed_at = {NowExpr}" : string.Empty;
-        await using var cmd = CreateCommand(connection, null, $"""
-            UPDATE fiscal_years SET is_closed = @closed, is_current = @current {extra}
-            WHERE fiscal_year_id = @id AND (company_id = @company OR CAST(company_id AS TEXT) = @resolved)
-              AND is_closed = @open
-            """);
-        Add(cmd, "@closed", Bool(true));
-        Add(cmd, "@current", Bool(false));
-        Add(cmd, "@open", Bool(false));
-        Add(cmd, "@user", userId);
-        Add(cmd, "@id", fiscalYearId);
-        Add(cmd, "@company", companyId.Trim());
-        Add(cmd, "@resolved", resolved);
-        if (await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Fiscal year was not found or is already closed.");
+        if (fiscalYearId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(fiscalYearId));
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new ArgumentException("Actor is required.", nameof(userId));
+
+        // Prove ownership before delegating to the shared accounting close engine.
+        // The fiscal-year ID is global, but every caller must still be company-scoped.
+        await using (var connection = CreateConnection())
+        {
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            var resolved = await ResolveChartCompanyAsync(connection, companyId, cancellationToken).ConfigureAwait(false);
+            await using var ownership = CreateCommand(connection, null, """
+                SELECT COUNT(*) FROM fiscal_years
+                WHERE fiscal_year_id = @id
+                  AND (CAST(company_id AS TEXT) = @resolved OR CAST(company_id AS TEXT) = @company)
+                """);
+            Add(ownership, "@id", fiscalYearId);
+            Add(ownership, "@resolved", resolved);
+            Add(ownership, "@company", companyId.Trim());
+            if (Convert.ToInt64(await ownership.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) != 1)
+                throw new InvalidOperationException("Fiscal year was not found for the current company.");
+        }
+
+        // One engine owns the close invariants for both direct accounting callers
+        // and the Operations UI: all periods closed, no drafts, balanced journals,
+        // and zero revenue/expense balances after the approved closing journal.
+        var accounting = new AccountingStructureRepository(_provider, _connectionString);
+        await accounting.CloseFiscalYearAsync(fiscalYearId, userId.Trim(), cancellationToken).ConfigureAwait(false);
     }
 
     // ------------------------------------------------------------ Compression
@@ -1594,11 +1622,11 @@ public sealed class OperationsRepository : IOperationsRepository
         if (!last.PeriodEndActivation)
             throw new InvalidOperationException("Period-end activation is already off for the latest fiscal year.");
         if (!DateOnly.TryParse(last.EndDate.Length >= 10 ? last.EndDate[..10] : last.EndDate, CultureInfo.InvariantCulture, out var lastEnd) ||
-            !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart))
+            !DateOnly.TryParse(last.StartDate.Length >= 10 ? last.StartDate[..10] : last.StartDate, CultureInfo.InvariantCulture, out var lastStart) ||
+            lastEnd < lastStart)
             throw new InvalidOperationException("The latest fiscal year has invalid dates and cannot be rolled forward.");
         var newStart = lastEnd.AddDays(1);
-        var length = lastEnd.DayNumber - lastStart.DayNumber;
-        var newEnd = newStart.AddDays(length);
+        var newEnd = newStart.AddYears(1).AddDays(-1);
 
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -1809,6 +1837,7 @@ public sealed class OperationsRepository : IOperationsRepository
     {
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(totals);
+        InvoiceTotalGuard.RequirePositiveTotal(totals.DocKind, totals.ComputedGrand, totals.DocNo);
         var (docs, _) = Tables(table);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);

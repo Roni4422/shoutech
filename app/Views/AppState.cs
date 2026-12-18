@@ -14,6 +14,7 @@ namespace ShouTech.App
         public static string? CurrentCompanyNameEn { get; set; }
         public static UserInfo? CurrentUser { get; set; }
 		public static string? CurrentDatabaseName { get; set; }
+        public static int CurrentDecimalPlaces { get; private set; } = 2;
 		
 
         /// <summary>
@@ -48,11 +49,12 @@ namespace ShouTech.App
             }
         }
 
-        public static void SetCompany(string? code, string? nameLocal, string? nameEn)
+        public static void SetCompany(string? code, string? nameLocal, string? nameEn, int decimalPlaces = 2)
         {
             CurrentCompanyCode = code;
             CurrentCompanyName = nameLocal;
             CurrentCompanyNameEn = nameEn;
+            CurrentDecimalPlaces = decimalPlaces is >= 0 and <= 6 ? decimalPlaces : 2;
         }
 
         public static void ClearCompany()
@@ -60,6 +62,7 @@ namespace ShouTech.App
             CurrentCompanyCode = null;
             CurrentCompanyName = null;
             CurrentCompanyNameEn = null;
+            CurrentDecimalPlaces = 2;
 			CurrentDatabaseName = null;
         }
 

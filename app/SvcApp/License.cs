@@ -60,6 +60,8 @@ public enum LicEd : byte
         public DateTime? ExpiresAt { get; init; }
         public DateTime? GraceEndsAt { get; init; }
         public int? MaxDevices { get; init; }
+        public int? MaxUsers { get; init; }
+        public int? MaxCompanies { get; init; }
         public int? ActiveDevices { get; init; }
         public string? Message { get; init; }
         public IReadOnlySet<string> Modules { get; init; } = new HashSet<string>();
@@ -81,6 +83,11 @@ public enum LicEd : byte
 
         Task EnsureUsableAsync(CancellationToken ct = default);
         Task EnsureCanWriteAsync(CancellationToken ct = default);
+        /// <summary>Export/backup-create of existing data: allowed
+        /// in every license state, including expired. Callers that
+        /// create a backup/export must use this, not
+        /// EnsureCanWriteAsync; restore stays write-gated.</summary>
+        Task EnsureCanExportExistingDataAsync(CancellationToken ct = default);
         Task EnsureModuleAsync(string moduleKey, CancellationToken ct = default);
     }
 
@@ -138,6 +145,12 @@ public enum LicEd : byte
             AppHost.Entitlements?.EnsureCanWrite();
         }
 
+        public async Task EnsureCanExportExistingDataAsync(CancellationToken ct = default)
+        {
+            await ValidateAsync(ct).ConfigureAwait(false);
+            AppHost.Entitlements?.EnsureCanExportExistingData();
+        }
+
         public async Task EnsureModuleAsync(string moduleKey, CancellationToken ct = default)
         {
             await ValidateAsync(ct).ConfigureAwait(false);
@@ -154,6 +167,8 @@ public enum LicEd : byte
                 EntitlementStatus.BindingMismatch => LicStat.HardwareMismatch,
                 EntitlementStatus.SignatureInvalid => LicStat.InvalidSignature,
                 EntitlementStatus.Revoked => LicStat.Revoked,
+                EntitlementStatus.DongleMissing => LicStat.HardwareMismatch,
+                EntitlementStatus.LimitExceeded => LicStat.DeviceLimitExceeded,
                 _ => LicStat.NotFound
             };
             var edition = snapshot.IsViewer
@@ -171,7 +186,9 @@ public enum LicEd : byte
                 Edition = edition,
                 ExpiresAt = snapshot.ExpiresAt,
                 GraceEndsAt = snapshot.GraceEndsAt,
-                MaxDevices = snapshot.MaxUsers,
+                MaxDevices = snapshot.MaxDevices,
+                MaxUsers = snapshot.MaxUsers,
+                MaxCompanies = snapshot.MaxCompanies,
                 Message = snapshot.FailureCode,
                 Modules = snapshot.Modules
             };

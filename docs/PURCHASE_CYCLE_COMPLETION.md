@@ -20,6 +20,34 @@ both directions (features denied by the guides exist; the parity matrix's
 > number. The purchase branch was never merged or released before
 > this, so no database had applied the old numbers.
 
+## v3 follow-up source audit (2026-12-15)
+
+The original branch/slice verdicts below are historical. A source-level
+review of the active `v3` branch confirms that several items previously
+listed as gaps have since been implemented. This is an implementation
+inventory only; the requested final test phase has not yet been run.
+
+| Earlier gap | Current v3 source evidence | Current status |
+|---|---|---|
+| R1 requisition budget check | `PurReqWfRepo.SubmitAsync` calls `BudgetGuard.CheckCommitment`; Warn events are persisted and Stop events recorded after rollback. | Implemented — unverified |
+| R2 cancel/close requisition | `PurReqWfRepo.CancelAsync` and `CloseAsync` exist with reason/actor handling and state checks. | Implemented — unverified |
+| R3 resubmit after rejection | `SubmitAsync` starts a new approval round and preserves prior approval/event rows. | Implemented — unverified |
+| R4 PRQ → RFQ | `MarkConvertedToRfqAsync` exists and persists the workflow conversion. | Implemented — unverified |
+| P1 RFQ invitations | `GetRfqInvitationsAsync`, `AddRfqInvitationsAsync`, and `SetRfqInvitationStatusAsync` exist. | Implemented — unverified |
+| P5 stored PO progress | `RefreshStoredProgressAsync` maintains receipt/billing progress inside receipt, return, invoice and reversal paths. | Implemented — unverified |
+| P6 amend PO | `AmendPurchaseOrderAsync` exists. | Implemented — unverified |
+| P7 budget check at PO posting | `OrderDocumentRepository.PostOrderAsync` calls `BudgetGuard.CheckCommitment` for draft purchase orders and records blocked events after rollback. | Implemented — unverified |
+| Q1 incoming QC gate | `PostConversionStockAsync` diverts QC-required purchase receipt stock to the quarantine warehouse and creates the incoming inspection in the same transaction. | Implemented — unverified |
+| Q2 rejected quantity | `CreatePurchaseReceiptAsync` validates rejected quantities/reasons and persists them separately from accepted stock quantity. | Implemented — unverified |
+| Q3 receipt header facts | Receipt creation accepts a caller-selected date and persists the supplier delivery-note number. | Implemented — unverified |
+| Q4 over-receipt tolerance | `CreatePurchaseReceiptAsync` reads the company purchase-match policy and enforces its configured tolerance. | Implemented — unverified |
+
+The remaining rows in the historical audit table must be re-traced
+against the current `v3` source before they are treated as open gaps or
+as completed work. In particular, this note does not certify supplier
+bill-reference uniqueness, landed-cost allocation/reversal, GRNI
+exception reporting, payable ageing, or provider parity.
+
 ## 1. Audit verdict per stage
 
 | Stage | Verdict | One-line summary |

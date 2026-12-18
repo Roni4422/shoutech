@@ -1,27 +1,19 @@
 name: Database Parity Check
 
 on:
-  workflow_dispatch:
   pull_request:
-    branches: [ "main", "reduce", "reduce-latest-2026-12-04", "reduce-v2" ]
+    branches: [ "main", "reduce", "reduce-latest-2026-12-04" ]
   push:
-    branches: [ "reduce", "reduce-latest-2026-12-04", "reduce-v2" ]
-  workflow_run:
-    workflows: ["Windows CI"]
-    types: [completed]
-    branches: [reduce, reduce-v2]
+    branches: [ "reduce", "reduce-latest-2026-12-04" ]
 
 jobs:
   test-parity:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     strategy:
       matrix:
         db-provider: ['sqlite', 'postgresql']
     steps:
     - uses: actions/checkout@v4
-      with:
-        ref: ${{ github.event_name == 'workflow_run' && (github.event.workflow_run.head_branch == 'reduce-v2' && 'reduce-v2' || 'reduce') || github.sha }}
 
     - name: Setup .NET 10 SDK
       uses: actions/setup-dotnet@v4

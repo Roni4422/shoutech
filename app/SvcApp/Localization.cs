@@ -10,6 +10,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
@@ -105,10 +106,52 @@ public static class LangDirSv
             return ResolveLanguageCode(live, App.CurrentLanguageCode, preference);
         }
 
-        public static void ApplyCulture(string languageCode)
+        /// <summary>
+        /// Owner rule: every number in the program uses Western
+        /// digits 1234567890, never Arabic-Indic digits. The UI
+        /// language, month/day names and RTL/LTR direction stay
+        /// localized; only digit shaping is pinned, so code that
+        /// formats through CurrentCulture (fields, grids, reports,
+        /// exports, clock) can never embed Arabic-Indic digits.
+        /// </summary>
+        public static CultureInfo CreateCulture(string? languageCode)
         {
             var normalized = NormalizeLanguageCode(languageCode);
-            var culture = CultureInfo.GetCultureInfo(normalized);
+            var culture = (CultureInfo)CultureInfo.GetCultureInfo(normalized).Clone();
+            culture.NumberFormat.NativeDigits =
+                new[] { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+            culture.NumberFormat.DigitSubstitution = DigitShapes.None;
+            return culture;
+        }
+
+        /// <summary>Converts any Arabic-Indic digits already stored
+        /// in a code/label to Western digits for display. Stored
+        /// values are never rewritten by this display helper.</summary>
+        public static string WesternDigits(string? value)
+        {
+            if (string.IsNullOrEmpty(value))
+                return value ?? string.Empty;
+            var chars = value.ToCharArray();
+            var changed = false;
+            for (var i = 0; i < chars.Length; i++)
+            {
+                if (chars[i] >= '\u0660' && chars[i] <= '\u0669')
+                {
+                    chars[i] = (char)('0' + chars[i] - '\u0660');
+                    changed = true;
+                }
+                else if (chars[i] >= '\u06F0' && chars[i] <= '\u06F9')
+                {
+                    chars[i] = (char)('0' + chars[i] - '\u06F0');
+                    changed = true;
+                }
+            }
+            return changed ? new string(chars) : value;
+        }
+
+        public static void ApplyCulture(string languageCode)
+        {
+            var culture = CreateCulture(languageCode);
 
             Thread.CurrentThread.CurrentCulture = culture;
             Thread.CurrentThread.CurrentUICulture = culture;
@@ -132,6 +175,7 @@ public static class LangDirSv
 			// Window flow direction only (Arabic => RTL). Children inherit; do not
 			// force FlowDirection on every control (that breaks label/field grids).
 			window.FlowDirection = GetFlowDirection(code);
+			ApplyNativeCaptionDirection(window, isRtl);
 
 			try
 			{
@@ -213,7 +257,11 @@ public static class LangDirSv
             public string NativeExStyleHex { get; init; } = "0x0";
             public bool NativeLayoutRtlActive { get; init; }
             public bool NativeRightOrRtlReading { get; init; }
-            public bool Compliant => WindowFlowDirection == TargetFlowDirection && !NativeLayoutRtlActive;
+            // Owner correction 2026-12-08: caption buttons sit
+            // opposite the language direction, so the native layout
+            // flag is the inverse of the content direction.
+            public bool Compliant => WindowFlowDirection == TargetFlowDirection &&
+                NativeLayoutRtlActive != (TargetFlowDirection == FlowDirection.RightToLeft);
         }
 
         private const int GwlExStyle = -20;
@@ -226,6 +274,61 @@ public static class LangDirSv
 
         [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
         private static extern int GetWindowLong32(IntPtr hWnd, int nIndex);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+        private static extern IntPtr SetWindowLongPtr64(IntPtr hWnd, int nIndex, IntPtr value);
+
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
+        private static extern int SetWindowLong32(IntPtr hWnd, int nIndex, int value);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter,
+            int x, int y, int cx, int cy, uint flags);
+
+        private const uint SwpNoSize = 0x0001;
+        private const uint SwpNoMove = 0x0002;
+        private const uint SwpNoZOrder = 0x0004;
+        private const uint SwpFrameChanged = 0x0020;
+
+        /// <summary>
+        /// Owner rule (corrected 2026-12-08): the native Windows
+        /// caption buttons sit opposite the language direction and
+        /// the window name/title on the opposite side from the
+        /// buttons. Arabic (RTL) therefore clears WS_EX_LAYOUTRTL so
+        /// Windows draws buttons-right/title-left; en/fr/tr (LTR) set
+        /// it so Windows draws buttons-left/title-right. The buttons
+        /// and title themselves are drawn by
+        /// Windows only — nothing here paints chrome. No-op until the
+        /// window handle exists (Win11Chrome re-applies at
+        /// SourceInitialized); re-applied on every language switch
+        /// through ApplyToWindow/ApplyToAllWindows.
+        /// </summary>
+        public static void ApplyNativeCaptionDirection(Window window, bool isRtl)
+        {
+            try
+            {
+                var hwnd = new WindowInteropHelper(window).Handle;
+                if (hwnd == IntPtr.Zero)
+                    return;
+                var current = GetWindowExStyleSafe(window);
+                var updated = isRtl
+                    ? current & ~WsExLayoutRtl
+                    : current | WsExLayoutRtl;
+                if (updated == current)
+                    return;
+                if (Environment.Is64BitProcess)
+                    _ = SetWindowLongPtr64(hwnd, GwlExStyle, new IntPtr(updated));
+                else
+                    _ = SetWindowLong32(hwnd, GwlExStyle, (int)updated);
+                _ = SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0,
+                    SwpNoMove | SwpNoSize | SwpNoZOrder | SwpFrameChanged);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                    "LangDirSv.ApplyNativeCaptionDirection");
+            }
+        }
 
         private static long GetWindowExStyleSafe(Window window)
         {
@@ -386,8 +489,7 @@ public static class LangDirSv
 
             if (node is FrameworkElement fe)
             {
-                if (fe.Name is "RecycleBinLayer" or "RecycleBinCornerButton" or "CalcDisplay"
-                    or "WindowChromeBar" or "PART_TitleBarChrome")
+                if (fe.Name is "RecycleBinLayer" or "RecycleBinCornerButton" or "CalcDisplay")
                     return true;
 
                 if (fe is DataGridColumnHeader || fe is DataGridCell)
@@ -577,19 +679,28 @@ public static class LangDirSv
                     return path;
             }
 
-            var fallback = candidates[0];
-            Directory.CreateDirectory(fallback);
-            return fallback;
+            // Customer installations carry the catalogs encrypted in
+            // the resource pack; never create folders in the program
+            // directory (it is read-only for standard users).
+            return candidates[0];
         }
 
         private void BuildLabelIndex()
         {
             _labelToKey.Clear();
-            foreach (var filePath in Directory.EnumerateFiles(_resourcesPath, "*.json"))
+            // Packed catalogs (customer install) or loose files (dev).
+            var catalogs = ProtPack.IsPresent
+                ? ProtPack.List("Resources/Lang", ".json")
+                    .Select(p => ProtPack.ReadText(p))
+                    .Where(t => t != null).Cast<string>()
+                : Directory.Exists(_resourcesPath)
+                    ? Directory.EnumerateFiles(_resourcesPath, "*.json").Select(File.ReadAllText)
+                    : Enumerable.Empty<string>();
+            foreach (var catalogJson in catalogs)
             {
                 try
                 {
-                    var data = JsonSerializer.Deserialize<Dictionary<string, object>>(File.ReadAllText(filePath));
+                    var data = JsonSerializer.Deserialize<Dictionary<string, object>>(catalogJson);
                     if (data == null)
                         continue;
 
@@ -709,10 +820,11 @@ public static class LangDirSv
                     _ => $"{char.ToUpper(languageCode[0], CultureInfo.InvariantCulture)}{languageCode[1..]}.json"
                 };
                 var filePath = Path.Combine(_resourcesPath, fileName);
-                if (!File.Exists(filePath))
+                var catalogJson = ProtPack.ReadText($"Resources/Lang/{fileName}", filePath);
+                if (catalogJson == null)
                     return resources;
 
-                var data = JsonSerializer.Deserialize<Dictionary<string, object>>(File.ReadAllText(filePath));
+                var data = JsonSerializer.Deserialize<Dictionary<string, object>>(catalogJson);
                 if (data != null)
                     FlattenToDictionary(data, string.Empty, resources);
             }
@@ -747,7 +859,7 @@ public static class LangDirSv
             
             try
             {
-                var culture = new System.Globalization.CultureInfo(languageCode);
+                var culture = LangDirSv.CreateCulture(normalized);
                 Thread.CurrentThread.CurrentCulture = culture;
                 Thread.CurrentThread.CurrentUICulture = culture;
                 System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
@@ -814,6 +926,10 @@ public static class LangDirSv
                 _ => $"{char.ToUpper(languageCode[0], CultureInfo.InvariantCulture)}{languageCode.Substring(1)}.json"
             };
 
+            // Packed catalog (customer install): nothing to seed and
+            // the program folder must not gain plaintext files.
+            if (ProtPack.Contains($"Resources/Lang/{fileName}"))
+                return;
             var filePath = Path.Combine(_resourcesPath, fileName);
             if (!File.Exists(filePath))
                 CreateDefaultLanguageFile(filePath, languageCode);

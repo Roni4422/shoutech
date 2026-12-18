@@ -54,7 +54,10 @@ namespace ShouTech.App.Services
             _http = http ?? Http;
         }
 
-        public bool ServerConfigured => !string.IsNullOrWhiteSpace(_baseUrl());
+        /// <summary>True only for an allowed HTTPS activation
+        /// endpoint; a plaintext/invalid configured URL counts as
+        /// not configured and is never called.</summary>
+        public bool ServerConfigured => SecureEndpoint.IsAllowedBaseUrl(_baseUrl());
 
         /// <summary>Builds the signed request envelope from the
         /// live installation. Requested scope defaults to the full
@@ -99,6 +102,7 @@ namespace ShouTech.App.Services
                 RequestedModules = requestedModules.ToList(),
                 RequestedMaxUsers = snapshot?.MaxUsers,
                 RequestedMaxCompanies = snapshot?.MaxCompanies,
+                RequestedMaxDevices = snapshot?.MaxDevices,
                 AppVersion = AppHost.DeviceInfo?.Current.AppVersion ?? string.Empty,
                 TrialId = snapshot is { IsTrial: true } ? snapshot.LicenseId : null,
                 RequestedAtUtc = DateTime.UtcNow
@@ -125,9 +129,14 @@ namespace ShouTech.App.Services
             var baseUrl = _baseUrl();
             if (string.IsNullOrWhiteSpace(baseUrl))
                 return null;
+            if (!SecureEndpoint.TryCreate(baseUrl, "/license/activate-request", out var url))
+            {
+                _log.LogWarning("Activation",
+                    "Activation server is not an allowed HTTPS endpoint — refusing to send the activation request.");
+                return null;
+            }
 
             var requestJson = await BuildRequestAsync(requestedAddOnModules, ct).ConfigureAwait(false);
-            var url = $"{baseUrl.TrimEnd('/')}/license/activate-request";
 
             string body;
             try

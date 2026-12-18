@@ -50,6 +50,7 @@ public sealed class PosReturnWin : BaseWin
     private readonly Button _postExchangeButton = new();
     private readonly DockPanel _exchangePanel = new();
     private readonly TextBox _newCode = new();
+    private LookupSuggest<MatRepo.MatLookupRec>? _newMaterialSuggest;
     private readonly TextBox _newQty = new() { Text = "1" };
     private readonly Button _addLineButton = new();
     private readonly ObservableCollection<ExchangeRow> _exchangeRows = new();
@@ -93,7 +94,7 @@ public sealed class PosReturnWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
         root.Children.Add(F2Ui.StatusBar(_statusBar));
 
         F2Ui.StyleButton(_loadButton, "POS.LoadBill");
@@ -120,7 +121,7 @@ public sealed class PosReturnWin : BaseWin
         DockPanel.SetDock(form, Dock.Top);
         content.Children.Add(form);
 
-        var info = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var info = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
         _billInfo.FontWeight = FontWeights.SemiBold;
         info.Children.Add(_billInfo);
         info.Children.Add(_returnTotal);
@@ -163,8 +164,14 @@ public sealed class PosReturnWin : BaseWin
     private void BuildExchangePanel()
     {
         var addForm = F2Ui.CreateFormGrid(3);
-        addForm.Margin = new Thickness(0, 8, 0, 4);
+        addForm.Margin = new Thickness(0, 4, 0, 2);
         F2Ui.AddField(_labels, addForm, 0, 0, "POS.ExchangeNewCode", _newCode);
+        _newMaterialSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
+            _newCode,
+            query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(() => MatRepo.SearchLookup(query, 8)),
+            material => $"{material.Name}  |  {material.Code}  |  {material.Gtin}",
+            material => _newCode.Text = material.Code,
+            query => ContextSearch.Material(this, query, picked => _newCode.Text = picked[0].Code));
         F2Ui.AddField(_labels, addForm, 0, 1, "POS.Col.Qty", _newQty);
         F2Ui.StyleButton(_addLineButton, "POS.AddItem");
         _addLineButton.Click += (_, _) => AddExchangeLine();
@@ -413,9 +420,9 @@ public sealed class PosReturnWin : BaseWin
             decimal ProRataType(string type) => _original.GrandTotal > 0
                 ? PosTenderMath.Round(_originalTenders.Where(t => t.TenderType == type).Sum(t => t.Amount) * total / _original.GrandTotal)
                 : 0m;
-            _cashRefund.Text = ProRataType(PosTenderTypes.Cash).ToString("N2", CultureInfo.CurrentCulture);
-            _cardRefund.Text = ProRataType(PosTenderTypes.Card).ToString("N2", CultureInfo.CurrentCulture);
-            _pointsRefund.Text = ProRataType(PosTenderTypes.Points).ToString("N2", CultureInfo.CurrentCulture);
+            _cashRefund.Text = CompanyNumberFormat.FormatMoney(ProRataType(PosTenderTypes.Cash), CultureInfo.CurrentCulture);
+            _cardRefund.Text = CompanyNumberFormat.FormatMoney(ProRataType(PosTenderTypes.Card), CultureInfo.CurrentCulture);
+            _pointsRefund.Text = CompanyNumberFormat.FormatMoney(ProRataType(PosTenderTypes.Points), CultureInfo.CurrentCulture);
         }
     }
 

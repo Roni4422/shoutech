@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,9 +17,10 @@ namespace ShouTech.App.Views;
 /// AppHost, so the real operations run through OperationsService over the
 /// same fiscal_years table the app itself writes: list years, create the
 /// next year (day after the latest end date, same length), and close a year
-/// (roll forward). The ledger is continuous, so account balances carry
-/// forward automatically — closing only locks the year; the window states
-/// this instead of pretending to post carry-forward journals.
+/// (roll forward). The ledger is continuous: balance-sheet accounts and
+/// open transactions remain in place. A posted closing journal clears
+/// revenue/expense accounts and transfers the result to retained earnings;
+/// no duplicate opening-balance journal is generated.
 /// </summary>
 public sealed class RolloverWin : BaseWin
 {
@@ -32,6 +35,7 @@ public sealed class RolloverWin : BaseWin
     private readonly TextBlock _statusBar = new();
     private readonly Button _createButton = new();
     private readonly Button _closeYearButton = new();
+    private readonly Button _closingEntryButton = new();
     private readonly Button _refreshButton = new();
     private readonly Button _closeButton = new();
 
@@ -64,13 +68,16 @@ public sealed class RolloverWin : BaseWin
 
         F2Ui.StyleButton(_createButton, "Rollover.CreateNext");
         F2Ui.StyleButton(_closeYearButton, "Rollover.CloseYear");
+        F2Ui.StyleButton(_closingEntryButton, "Rollover.CreateClosingEntry");
         F2Ui.StyleButton(_refreshButton, "Common.Refresh");
         F2Ui.StyleButton(_closeButton, "Common.Close");
         _createButton.Click += async (_, _) => await CreateNextAsync();
         _closeYearButton.Click += async (_, _) => await CloseYearAsync();
+        _closingEntryButton.Click += async (_, _) => await CreateClosingEntryAsync();
         _refreshButton.Click += async (_, _) => await RefreshAsync();
+        _grid.SelectionChanged += (_, _) => UpdateActionState();
         _closeButton.Click += (_, _) => Close();
-        root.Children.Add(F2Ui.BottomBar(_createButton, _closeYearButton, _refreshButton, _closeButton));
+        root.Children.Add(F2Ui.BottomBar(_createButton, _closingEntryButton, _closeYearButton, _refreshButton, _closeButton));
 
         var content = new DockPanel();
         _note.Margin = new Thickness(0, 0, 0, 8);
@@ -97,8 +104,9 @@ public sealed class RolloverWin : BaseWin
     {
         Title = T("Rollover.Title");
         _note.Text = T("Rollover.BalancesNote");
-        F2Ui.ApplyTexts(_labels, _headers, new[] { _createButton, _closeYearButton, _refreshButton, _closeButton }, T);
+        F2Ui.ApplyTexts(_labels, _headers, new[] { _createButton, _closingEntryButton, _closeYearButton, _refreshButton, _closeButton }, T);
         _statusBar.Text = $"{_years.Count}";
+        UpdateActionState();
     }
 
     private async Task RefreshAsync()
@@ -116,6 +124,7 @@ public sealed class RolloverWin : BaseWin
             _grid.ItemsSource = null;
             _grid.ItemsSource = _years;
             _statusBar.Text = $"{_years.Count}";
+            UpdateActionState();
         }
         catch (Exception ex)
         {
@@ -129,6 +138,11 @@ public sealed class RolloverWin : BaseWin
         {
             if (_service is null)
                 throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
+            if (!AppHost.Permissions.Require(PermCat.System.FiscalRollForward, docKind: "FISCAL_YEAR", docNo: "NEXT"))
+            {
+                MessageBox.Show(this, T("Rollover.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
             await _service.CreateNextFiscalYearAsync(CurrentCompanyCode, CurrentUserId);
             MessageBox.Show(this, T("Rollover.Created"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
             await RefreshAsync();
@@ -137,6 +151,52 @@ public sealed class RolloverWin : BaseWin
         {
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    private async Task CreateClosingEntryAsync()
+    {
+        try
+        {
+            if (_service is null)
+                throw new InvalidOperationException(T("Rollover.ServiceUnavailable"));
+            if (_grid.SelectedItem is not FiscalYearRow row)
+                throw new InvalidOperationException(T("Rollover.SelectYear"));
+            if (row.IsClosed)
+                throw new InvalidOperationException(T("Rollover.AlreadyClosed"));
+            if (!AppHost.Permissions.Require(PermCat.System.FiscalRollForward, docKind: "FISCAL_YEAR", docNo: row.FiscalYear.ToString(CultureInfo.InvariantCulture)))
+            {
+                MessageBox.Show(this, T("Rollover.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (!DlgSvc.ConfirmDestructive(
+                    this,
+                    FormatText("Rollover.ConfirmClosing", row.FiscalYear),
+                    Title))
+                return;
+
+            var result = await ClsSrv.CreateClosingEntryAsync(
+                _service, CurrentCompanyCode, row.Id, CurrentUserId);
+            var message = result.Created
+                ? FormatText("Rollover.ClosingCreated", result.DocumentNumber, result.NetProfit)
+                : T("Rollover.NoClosingNeeded");
+            MessageBox.Show(this, message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private static string FormatText(string key, params object?[] args) =>
+        string.Format(CultureInfo.CurrentCulture, CompositeFormat.Parse(T(key)), args);
+
+    private void UpdateActionState()
+    {
+        var selected = _grid.SelectedItem as FiscalYearRow;
+        var canRoll = AppHost.Permissions.Has(PermCat.System.FiscalRollForward);
+        _closingEntryButton.IsEnabled = canRoll && selected is { IsClosed: false };
+        _closeYearButton.IsEnabled = canRoll && selected is { IsClosed: false };
     }
 
     private async Task CloseYearAsync()
@@ -149,7 +209,12 @@ public sealed class RolloverWin : BaseWin
                 throw new InvalidOperationException(T("Rollover.SelectYear"));
             if (row.IsClosed)
                 throw new InvalidOperationException(T("Rollover.AlreadyClosed"));
-            if (MessageBox.Show(this, T("Rollover.ConfirmClose"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!AppHost.Permissions.Require(PermCat.System.FiscalRollForward, docKind: "FISCAL_YEAR", docNo: row.FiscalYear.ToString(CultureInfo.InvariantCulture)))
+            {
+                MessageBox.Show(this, T("Rollover.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (!DlgSvc.ConfirmDestructive(this, T("Rollover.ConfirmClose"), Title))
                 return;
             await _service.CloseFiscalYearAsync(CurrentCompanyCode, row.Id, CurrentUserId);
             MessageBox.Show(this, T("Rollover.ClosedOk"), Title, MessageBoxButton.OK, MessageBoxImage.Information);

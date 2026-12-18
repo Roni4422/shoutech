@@ -43,14 +43,14 @@ public sealed class QcTemplateWin : BaseWin
     private readonly DataGrid _materialGrid = new();
     private readonly TextBox _paramCode = new();
     private readonly TextBox _paramNameEn = new();
-    private readonly TextBox _paramName = new();
+    private readonly TextBox _paramNameAr = new();
     private readonly ComboBox _paramType = new();
     private readonly TextBox _paramUnit = new();
     private readonly TextBox _paramGroup = new();
     private readonly CheckBox _paramActive = new();
     private readonly TextBox _templateCode = new();
     private readonly TextBox _templateNameEn = new();
-    private readonly TextBox _templateName = new();
+    private readonly TextBox _templateNameAr = new();
     private readonly ComboBox _templateType = new();
     private readonly CheckBox _templateActive = new();
     private readonly ComboBox _lineParam = new();
@@ -176,7 +176,7 @@ public sealed class QcTemplateWin : BaseWin
         var paramForm = CreateFormGrid(1);
         AddFormField(_labels, paramForm, 0, 0, "Quality.Col.Code", _paramCode);
         AddFormField(_labels, paramForm, 1, 0, "Quality.NameEn", _paramNameEn);
-        AddFormField(_labels, paramForm, 2, 0, "Quality.Name", _paramName);
+        AddFormField(_labels, paramForm, 2, 0, "Quality.NameAr", _paramNameAr);
         AddFormField(_labels, paramForm, 3, 0, "Quality.Col.ParamType", _paramType);
         AddFormField(_labels, paramForm, 4, 0, "Quality.Col.Unit", _paramUnit);
         AddFormField(_labels, paramForm, 5, 0, "Quality.Col.Group", _paramGroup);
@@ -223,7 +223,7 @@ public sealed class QcTemplateWin : BaseWin
         var templateForm = CreateFormGrid(1);
         AddFormField(_labels, templateForm, 0, 0, "Quality.Col.Code", _templateCode);
         AddFormField(_labels, templateForm, 1, 0, "Quality.NameEn", _templateNameEn);
-        AddFormField(_labels, templateForm, 2, 0, "Quality.Name", _templateName);
+        AddFormField(_labels, templateForm, 2, 0, "Quality.NameAr", _templateNameAr);
         AddFormField(_labels, templateForm, 3, 0, "Quality.Col.Type", _templateType);
         AddFormElement(templateForm, 4, 0, _templateActive);
         _templateActive.Content = T("Quality.Active");
@@ -339,7 +339,7 @@ public sealed class QcTemplateWin : BaseWin
         _selectedParamId = p.Id;
         _paramCode.Text = p.Code;
         _paramNameEn.Text = p.NameEn;
-        _paramName.Text = p.Name;
+        _paramNameAr.Text = p.NameAr;
         _paramType.SelectedItem = p.ParamType;
         _paramUnit.Text = p.Unit ?? string.Empty;
         _paramGroup.Text = p.GroupName ?? string.Empty;
@@ -359,7 +359,7 @@ public sealed class QcTemplateWin : BaseWin
                 Id = _selectedParamId ?? Guid.NewGuid(),
                 Code = _paramCode.Text.Trim(),
                 NameEn = _paramNameEn.Text.Trim(),
-                Name = _paramName.Text.Trim(),
+                NameAr = _paramNameAr.Text.Trim(),
                 ParamType = _paramType.SelectedItem as string ?? QualityParamTypes.Numeric,
                 Unit = NullIfBlank(_paramUnit.Text),
                 GroupName = NullIfBlank(_paramGroup.Text),
@@ -383,7 +383,7 @@ public sealed class QcTemplateWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Quality.ParamEdit))
                 throw new InvalidOperationException(T("Quality.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteParameterAsync(CurrentCompanyCode, id, CurrentUserId);
             _selectedParamId = null;
@@ -403,7 +403,7 @@ public sealed class QcTemplateWin : BaseWin
         _selectedTemplateId = t.Id;
         _templateCode.Text = t.Code;
         _templateNameEn.Text = t.NameEn;
-        _templateName.Text = t.Name;
+        _templateNameAr.Text = t.NameAr;
         _templateType.SelectedItem = t.InspectionType;
         _templateActive.IsChecked = t.IsActive;
         _templateLines.Clear();
@@ -480,7 +480,7 @@ public sealed class QcTemplateWin : BaseWin
                 Id = _selectedTemplateId ?? Guid.NewGuid(),
                 Code = _templateCode.Text.Trim(),
                 NameEn = _templateNameEn.Text.Trim(),
-                Name = _templateName.Text.Trim(),
+                NameAr = _templateNameAr.Text.Trim(),
                 InspectionType = _templateType.SelectedItem as string ?? QualityInspectionTypes.Incoming,
                 IsActive = _templateActive.IsChecked == true,
                 Lines = _templateLines.Select(CloneLine).ToList()
@@ -502,7 +502,7 @@ public sealed class QcTemplateWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Quality.TemplateEdit))
                 throw new InvalidOperationException(T("Quality.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteTemplateAsync(CurrentCompanyCode, id, CurrentUserId);
             _selectedTemplateId = null;

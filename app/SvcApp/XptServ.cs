@@ -1,13 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Data;
 using Microsoft.Win32;
 using ShouTech.App.Reporting;
+using ShouTech.App.Views;
 
 using ShouTech.Domain;
 namespace ShouTech.App.Services;
@@ -83,7 +87,18 @@ public static class XptServ
                     .ToList());
             }
 
-            XlsxWrt.Write(path, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+            try
+            {
+                XlsxWrt.Write(path, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+            }
+            catch (IOException) when (File.Exists(path))
+            {
+                // Excel may keep a previously exported workbook open. Preserve that file
+                // and write this export to a fresh sibling path instead of failing.
+                path = CreateAlternativeExportPath(path);
+                XlsxWrt.Write(path, model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+            }
+
             NotifySuccess(owner, path);
             return true;
         }
@@ -95,9 +110,80 @@ public static class XptServ
         }
     }
 
+    /// <summary>Headless Excel rendering for scheduled reports: same
+    /// writer as the save-dialog export, bytes instead of a file.</summary>
+    public static byte[] RenderExcelBytes(ExportModel model)
+    {
+        var cols = model.Columns.Select(c => new XlsxWrt.Col
+        {
+            Header = model.Translate(c.HeaderTextKey),
+            Width = Math.Max(10, c.Width / 7.0),
+            Numeric = RptRend.IsNumeric(c.Type)
+        }).ToList();
+        var rows = model.Rows
+            .Select(r => (IReadOnlyList<object?>)model.Columns
+                .Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList())
+            .ToList();
+        if (model.Totals != null)
+            rows.Add(model.Columns
+                .Select(c => model.Totals.TryGetValue(c.Key, out var v) ? v : null).ToList());
+        return XlsxWrt.WriteBytes(model.Title, cols, rows, model.Rtl, model.DatasetIdentityHeader);
+    }
+
+    /// <summary>Headless PDF rendering for scheduled reports.</summary>
+    public static byte[] RenderPdfBytes(ExportModel model)
+        => WithEnglishCulture(() => RenderPdfBytesCore(model));
+
+    private static byte[] RenderPdfBytesCore(ExportModel model)
+    {
+        model = WithEffectiveStyle(model);
+        const int pdfColumnsPerPage = 8;
+        var columnGroups = model.Columns.Chunk(pdfColumnsPerPage).ToArray();
+        var pages = new List<byte[]>();
+        for (var i = 0; i < columnGroups.Length; i++)
+        {
+            var pageModel = new ExportModel
+            {
+                ReportKey = model.ReportKey,
+                Title = columnGroups.Length == 1 ? model.Title : $"{model.Title} ({i + 1}/{columnGroups.Length})",
+                CompanyName = model.CompanyName,
+                GeneratedBy = model.GeneratedBy,
+                FilterSummary = model.FilterSummary,
+                Columns = columnGroups[i],
+                Rows = model.Rows,
+                Totals = model.Totals,
+                Rtl = model.Rtl,
+                Translate = model.Translate,
+                Style = model.Style,
+                CompanyAddress = model.CompanyAddress
+            };
+            pages.AddRange(RenderPages(pageModel));
+        }
+        var pdfSize = RptRend.PageSizeFor(model.Style);
+        return PdfWrt.WriteBytes(pages, pdfSize.Width * 72.0 / 96.0, pdfSize.Height * 72.0 / 96.0);
+    }
+
     // ------------------------------------------------------------------
     // PDF
     // ------------------------------------------------------------------
+
+    private static T WithEnglishCulture<T>(Func<T> action)
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        var previousUiCulture = CultureInfo.CurrentUICulture;
+        var english = CultureInfo.GetCultureInfo("en-US");
+        try
+        {
+            CultureInfo.CurrentCulture = english;
+            CultureInfo.CurrentUICulture = english;
+            return action();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+            CultureInfo.CurrentUICulture = previousUiCulture;
+        }
+    }
 
     public static bool ExportPdf(Window owner, ExportModel model)
     {
@@ -107,35 +193,38 @@ public static class XptServ
 
         try
         {
-            model = WithEffectiveStyle(model);
-            const int pdfColumnsPerPage = 8;
-            var columnGroups = model.Columns.Chunk(pdfColumnsPerPage).ToArray();
-            var pages = new List<byte[]>();
-            for (var i = 0; i < columnGroups.Length; i++)
+            return WithEnglishCulture(() =>
             {
-                var pageModel = new ExportModel
+                model = WithEffectiveStyle(model);
+                const int pdfColumnsPerPage = 8;
+                var columnGroups = model.Columns.Chunk(pdfColumnsPerPage).ToArray();
+                var pages = new List<byte[]>();
+                for (var i = 0; i < columnGroups.Length; i++)
                 {
-                    ReportKey = model.ReportKey,
-                    Title = columnGroups.Length == 1
-                        ? model.Title
-                        : $"{model.Title} ({i + 1}/{columnGroups.Length})",
-                    CompanyName = model.CompanyName,
-                    GeneratedBy = model.GeneratedBy,
-                    FilterSummary = model.FilterSummary,
-                    Columns = columnGroups[i],
-                    Rows = model.Rows,
-                    Totals = model.Totals,
-                    Rtl = model.Rtl,
-                    Translate = model.Translate,
-                    Style = model.Style,
-                    CompanyAddress = model.CompanyAddress
-                };
-                pages.AddRange(RenderPages(pageModel));
-            }
-            var pdfSize = RptRend.PageSizeFor(model.Style);
-            PdfWrt.Write(path, pages, pdfSize.Width * 72.0 / 96.0, pdfSize.Height * 72.0 / 96.0);
-            NotifySuccess(owner, path);
-            return true;
+                    var pageModel = new ExportModel
+                    {
+                        ReportKey = model.ReportKey,
+                        Title = columnGroups.Length == 1
+                            ? model.Title
+                            : $"{model.Title} ({i + 1}/{columnGroups.Length})",
+                        CompanyName = model.CompanyName,
+                        GeneratedBy = model.GeneratedBy,
+                        FilterSummary = model.FilterSummary,
+                        Columns = columnGroups[i],
+                        Rows = model.Rows,
+                        Totals = model.Totals,
+                        Rtl = model.Rtl,
+                        Translate = model.Translate,
+                        Style = model.Style,
+                        CompanyAddress = model.CompanyAddress
+                    };
+                    pages.AddRange(RenderPages(pageModel));
+                }
+                var pdfSize = RptRend.PageSizeFor(model.Style);
+                PdfWrt.Write(path, pages, pdfSize.Width * 72.0 / 96.0, pdfSize.Height * 72.0 / 96.0);
+                NotifySuccess(owner, path);
+                return true;
+            });
         }
         catch (Exception ex)
         {
@@ -149,6 +238,33 @@ public static class XptServ
     // Encrypted branch data (.shx)
     // ------------------------------------------------------------------
 
+    private static byte[] SerializeEncryptedPayload(ExportModel model)
+    {
+        var payload = new
+        {
+            report = model.ReportKey,
+            title = model.Title,
+            company = model.CompanyName,
+            generatedBy = model.GeneratedBy,
+            generatedAt = DateTime.UtcNow,
+            filters = model.FilterSummary,
+            columns = model.Columns.Select(c => new
+            {
+                c.Key,
+                c.HeaderTextKey,
+                header = model.Translate(c.HeaderTextKey),
+                type = c.Type switch
+                {
+                    RptColType.WholeNumber => "Integer",
+                    RptColType.FractionalNumber => "Decimal",
+                    _ => c.Type.ToString()
+                }
+            }),
+            rows = model.Rows
+        };
+        return JsonSerializer.SerializeToUtf8Bytes(payload);
+    }
+
     public static bool ExportEncrypted(Window owner, ExportModel model)
     {
         var path = AskSavePath(owner, model, "shx", "ShouTech Data (*.shx)|*.shx");
@@ -157,28 +273,7 @@ public static class XptServ
 
         try
         {
-            var payload = new
-            {
-                report = model.ReportKey,
-                company = model.CompanyName,
-                generatedBy = model.GeneratedBy,
-                generatedAt = DateTime.UtcNow,
-                filters = model.FilterSummary,
-                columns = model.Columns.Select(c => new
-                {
-                    c.Key,
-                    c.HeaderTextKey,
-                    type = c.Type switch
-                    {
-                        RptColType.WholeNumber => "Integer",
-                        RptColType.FractionalNumber => "Decimal",
-                        _ => c.Type.ToString()
-                    }
-                }),
-                rows = model.Rows
-            };
-
-            var json = JsonSerializer.SerializeToUtf8Bytes(payload);
+            var json = SerializeEncryptedPayload(model);
             XptCry.EncryptToFile(path, json, XptCry.KindGenericData);
             NotifySuccess(owner, path);
             return true;
@@ -208,6 +303,135 @@ public static class XptServ
         }
     }
 
+    public static void PreviewGrid(
+        Window owner,
+        DataGrid grid,
+        string reportKey,
+        string title,
+        string companyName,
+        string filterSummary)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        var visibleColumns = grid.Columns
+            .Where(column => column.Visibility == Visibility.Visible)
+            .ToList();
+        if (visibleColumns.Count == 0)
+            throw new InvalidOperationException("The selected table has no visible columns.");
+
+        var firstRow = grid.Items.Cast<object>()
+            .FirstOrDefault(item => item != CollectionView.NewItemPlaceholder);
+        if (firstRow == null)
+            throw new InvalidOperationException("There are no rows to preview.");
+
+        var definitions = visibleColumns.Select((column, index) =>
+        {
+            var path = column.SortMemberPath;
+            if (string.IsNullOrWhiteSpace(path) && column is DataGridBoundColumn bound
+                && bound.Binding is Binding binding)
+                path = binding.Path?.Path;
+            if (string.IsNullOrWhiteSpace(path))
+                path = "Column" + index.ToString(CultureInfo.InvariantCulture);
+            var propertyType = ResolvePropertyType(firstRow, path);
+            return new
+            {
+                Key = path,
+                Header = Convert.ToString(column.Header, CultureInfo.CurrentCulture) ?? path,
+                Type = ResolveColumnType(propertyType),
+                Width = Math.Max(48, double.IsFinite(column.ActualWidth) ? column.ActualWidth : 120)
+            };
+        }).ToList();
+
+        var rows = grid.Items.Cast<object>()
+            .Where(item => item != CollectionView.NewItemPlaceholder)
+            .Select(item => (IReadOnlyDictionary<string, object?>)definitions.ToDictionary(
+                column => column.Key,
+                column => ReadPropertyValue(item, column.Key),
+                StringComparer.Ordinal))
+            .ToList();
+
+        var model = new ExportModel
+        {
+            ReportKey = string.IsNullOrWhiteSpace(reportKey) ? "GRID_PREVIEW" : reportKey,
+            Title = title,
+            CompanyName = companyName,
+            GeneratedBy = AppState.CurrentUser?.Username ?? string.Empty,
+            FilterSummary = filterSummary,
+            Columns = definitions.Select(column => new RptCol
+            {
+                Key = column.Key,
+                HeaderTextKey = column.Header,
+                Type = column.Type,
+                Width = column.Width
+            }).ToList(),
+            Rows = rows,
+            Rtl = owner.FlowDirection == FlowDirection.RightToLeft,
+            Translate = key => key
+        };
+        Preview(owner, model);
+    }
+
+    private static Type? ResolvePropertyType(object row, string path)
+    {
+        var currentType = row.GetType();
+        foreach (var segment in path.Split('.'))
+        {
+            var descriptor = TypeDescriptor.GetProperties(currentType).Find(segment, true);
+            if (descriptor == null)
+                return null;
+            currentType = descriptor.PropertyType;
+        }
+        return currentType;
+    }
+
+    private static object? ReadPropertyValue(object row, string path)
+    {
+        object? current = row;
+        foreach (var segment in path.Split('.'))
+        {
+            if (current == null)
+                return null;
+            if (current is System.Collections.IDictionary dictionary)
+            {
+                current = dictionary.Contains(segment) ? dictionary[segment] : null;
+                continue;
+            }
+            current = TypeDescriptor.GetProperties(current).Find(segment, true)?.GetValue(current);
+        }
+        return current;
+    }
+
+    private static RptColType ResolveColumnType(Type? type)
+    {
+        type = Nullable.GetUnderlyingType(type ?? typeof(string)) ?? type;
+        if (type == typeof(DateTime) || type == typeof(DateTimeOffset))
+            return RptColType.DateTime;
+        if (type == typeof(bool))
+            return RptColType.Boolean;
+        if (type == typeof(byte) || type == typeof(short) || type == typeof(int)
+            || type == typeof(long) || type == typeof(uint) || type == typeof(ulong))
+            return RptColType.WholeNumber;
+        if (type == typeof(decimal) || type == typeof(double) || type == typeof(float))
+            return RptColType.FractionalNumber;
+        return RptColType.Text;
+    }
+
+    public static void Preview(Window owner, ExportModel model)
+    {
+        try
+        {
+            model = WithEffectiveStyle(model);
+            var setup = PageSetup.FromReportPageSize(
+                model.Style?.PageSize, model.Style?.MarginMm ?? 12, model.Style?.IsLandscape ?? false);
+            new PrintPreviewWin(owner, model.Title, model.Title,
+                pageSetup => CreatePaginator(WithPageSetup(model, pageSetup)), setup).ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "XptServ.Preview");
+            MessageBox.Show(owner, ex.Message, model.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private static void PrintCore(Window owner, ExportModel model)
     {
         model = WithEffectiveStyle(model);
@@ -218,13 +442,61 @@ public static class XptServ
         if (dialog.ShowDialog() != true)
             return;
 
+        var paginator = CreatePaginator(model);
+        dialog.PrintDocument(paginator, $"{model.Title} - {model.CompanyName}");
+    }
+
+    private static ExportModel WithPageSetup(ExportModel model, PageSetup setup)
+    {
+        var current = model.Style ?? new RptStyle();
+        return new ExportModel
+        {
+            ReportKey = model.ReportKey,
+            Title = model.Title,
+            CompanyName = model.CompanyName,
+            GeneratedBy = model.GeneratedBy,
+            FilterSummary = model.FilterSummary,
+            Columns = model.Columns,
+            Rows = model.Rows,
+            Totals = model.Totals,
+            Rtl = model.Rtl,
+            Translate = model.Translate,
+            DatasetIdentityHeader = model.DatasetIdentityHeader,
+            FileName = model.FileName,
+            CompanyAddress = model.CompanyAddress,
+            Style = new RptStyle
+            {
+                TitleFontFamily = current.TitleFontFamily,
+                TitleFontSize = current.TitleFontSize,
+                TitleBold = current.TitleBold,
+                HeaderFontFamily = current.HeaderFontFamily,
+                HeaderFontSize = current.HeaderFontSize,
+                HeaderBold = current.HeaderBold,
+                HeaderBackColor = current.HeaderBackColor,
+                HeaderTextColor = current.HeaderTextColor,
+                BodyFontFamily = current.BodyFontFamily,
+                BodyFontSize = current.BodyFontSize,
+                TotalsFontFamily = current.TotalsFontFamily,
+                TotalsFontSize = current.TotalsFontSize,
+                TotalsBold = current.TotalsBold,
+                BandingColor = current.BandingColor,
+                ShowGridLines = current.ShowGridLines,
+                PageSize = setup.ToReportPageSize(),
+                MarginMm = setup.MarginTopMm,
+                IsLandscape = setup.Landscape,
+                ShowCompanyAddress = current.ShowCompanyAddress
+            }
+        };
+    }
+
+    private static RptPaginator CreatePaginator(ExportModel model)
+    {
         var pageCount = PageCount(model);
-        var paginator = new RptPaginator(pageCount, i =>
+        return new RptPaginator(pageCount, i =>
             RptRend.BuildPage(BuildPageModel(model, i, pageCount)))
         {
             PageSize = RptRend.PageSizeFor(model.Style)
         };
-        dialog.PrintDocument(paginator, $"{model.Title} - {model.CompanyName}");
     }
 
     // ------------------------------------------------------------------
@@ -350,6 +622,18 @@ public static class XptServ
             FileName = $"{Sanitize(string.IsNullOrWhiteSpace(model.FileName) ? model.Title : model.FileName)}_{DateTime.Now:yyyyMMdd_HHmm}.{ext}"
         };
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
+    }
+
+    private static string CreateAlternativeExportPath(string originalPath)
+    {
+        var directory = Path.GetDirectoryName(originalPath) ?? string.Empty;
+        var stem = Path.GetFileNameWithoutExtension(originalPath);
+        var extension = Path.GetExtension(originalPath);
+        var candidate = Path.Combine(directory, $"{stem}_{DateTime.Now:yyyyMMdd_HHmmss_fff}{extension}");
+        var suffix = 2;
+        while (File.Exists(candidate))
+            candidate = Path.Combine(directory, $"{stem}_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{suffix++}{extension}");
+        return candidate;
     }
 
     private static string Sanitize(string name)

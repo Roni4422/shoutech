@@ -63,7 +63,7 @@ internal static class BarcodeChecks
             settings.Database.DefaultProvider = "SQLite";
             AppState.SetCompany(company, "Barcode Co", "Barcode Co");
 
-            Exec(connectionString, $"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{Guid.NewGuid():D}', '{company}', 'Barcode Co', 'Barcode Co');");
+            Exec(connectionString, $"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{Guid.NewGuid():D}', '{company}', 'Barcode Co', 'Barcode Co');");
             Exec(connectionString,
                 "INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (77, 'BCD1', '1234', 'Weighed cheese', 1, 0, 'WeightedAvg', 0, 0)");
 

@@ -477,13 +477,16 @@ public static class DataGridTableBehavior
     private static void Grid_PreparingCellForEdit(object? sender, DataGridPreparingCellForEditEventArgs e)
     {
         // Central schedule-editor contract: local column editor styles
-        // cannot widen the editor beyond the 18px row or change its
-        // compact padding. The cell border carries the edit outline.
-        if (e.EditingElement is not Control editor)
+        // cannot widen the editor beyond the compact row or change its
+        // padding. The cell border carries the edit outline.
+        if (sender is not DataGrid grid || e.EditingElement is not Control editor)
             return;
         if (editor is not (TextBox or ComboBox or DatePicker or PasswordBox))
             return;
 
+        if (editor is TextBox textEditor &&
+            grid.TryFindResource("VisuDataGridEditingTextBoxTemplate") is ControlTemplate squareTemplate)
+            textEditor.Template = squareTemplate;
         editor.SetResourceReference(FrameworkElement.HeightProperty, "TableRowHeight");
         editor.SetResourceReference(Control.FontSizeProperty, "TableFontSize");
         editor.Padding = new Thickness(3, 0, 3, 0);
@@ -562,7 +565,7 @@ public static class DataGridTableBehavior
             grid.CurrentCell = new DataGridCellInfo(row.Item, cell.Column);
             if (!cell.IsEditing)
                 grid.BeginEdit();
-        }), System.Windows.Threading.DispatcherPriority.Background);
+        }), System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private static void Grid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
@@ -782,7 +785,7 @@ public static class DataGridTableBehavior
             return;
 
         var item = grid.Items[pos.Row];
-        var typed = e.Text;
+        var typed = LangDirSv.WesternDigits(e.Text);
         e.Handled = true;
         grid.Dispatcher.BeginInvoke(new Action(() =>
         {
@@ -973,6 +976,11 @@ public static class DataGridTableBehavior
         {
             return;
         }
+
+        if (effectiveKey == Key.Enter && !ctrl && !alt
+            && ShouTech.App.Views.ContextualSearchRegistry.OwnsEnter(
+                Keyboard.FocusedElement as DependencyObject))
+            return;
 
         var navigationKey = effectiveKey is Key.Left or Key.Right or Key.Up or Key.Down
             or Key.Home or Key.End or Key.PageUp or Key.PageDown or Key.Enter;
@@ -1243,6 +1251,14 @@ public static class DataGridTableBehavior
     /// during the commit is entered naturally. The target computation itself
     /// lives in <see cref="GridCellNavigator"/> and is unit-tested there.
     /// </summary>
+    public static void CommitAndAdvance(
+        DataGrid grid, object? originItem, DataGridColumn? originColumn, int direction = 1)
+    {
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+        MoveToNextEditableCell(grid, originItem, originColumn, edit: true, direction);
+    }
+
     private static void MoveToNextEditableCell(
         DataGrid grid, object? originItem, DataGridColumn? originColumn, bool edit = true, int direction = 1)
     {
@@ -1755,6 +1771,25 @@ public static class DataGridTableBehavior
 
         menu.FlowDirection = grid.FlowDirection;
         menu.Items.Clear();
+
+        var ownerWindow = Window.GetWindow(grid);
+        var hasInfo = (ownerWindow is ShouTech.App.Services.IInfoContextProvider provider
+                && provider.CurrentInfoRef != null)
+            || ShouTech.App.Services.InfoContextHub.LastRef != null;
+        if (hasInfo)
+        {
+            Add(menu, "Context.Information", "Information", (_, _) =>
+            {
+                if (ownerWindow is ShouTech.App.Services.IInfoContextProvider p
+                    && p.CurrentInfoRef is { } reference)
+                    ShouTech.App.Views.InfoWin.ShowFor(reference, p.CurrentInfoContext, ownerWindow);
+                else
+                    ShouTech.App.Views.InfoWin.ShowLast(ownerWindow);
+            }, true);
+        }
+        Add(menu, "Common.Search", "Search",
+            (_, _) => GridSearchBehavior.OpenSearch(grid), grid.Items.Count > 0);
+        menu.Items.Add(new Separator());
 
         var selectedCount = grid.SelectedItems.Count;
         var canEdit = !grid.IsReadOnly && grid.IsEnabled;

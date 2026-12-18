@@ -26,6 +26,7 @@ namespace ShouTech.App.Views;
 /// produced quantities, a per-line source warehouse, a BOUND standard
 /// unit cost column (sweep MFG-4) and by-product lines with a cost
 /// share. Workflow: Save (Draft) → Confirm → Issue (partial, repeated)
+/// → Return unused material to stock (stage 6 de-issue)
 /// → Finish (partial receipts, by-products, scrap) → Close (variance
 /// settled), or Cancel (full symmetric reversal). The legacy one-step
 /// Post remains for simple Draft orders and shares the same valuation
@@ -67,6 +68,7 @@ public sealed class MfgWin : BaseWin
     private readonly Button _btnFetchBom = new();
     private readonly Button _btnConfirm = new();
     private readonly Button _btnIssue = new();
+    private readonly Button _btnReturn = new();
     private readonly Button _btnFinish = new();
     private readonly Button _btnCloseOrder = new();
 
@@ -82,6 +84,8 @@ public sealed class MfgWin : BaseWin
     private readonly DataGrid _grid = new();
     private readonly ObservableCollection<MfgItemVm> _items = new();
     private Guid? _currentId;
+    private int _storedDocNo;
+    private string _editSnapshot = string.Empty;
     private string _status = MfgOrderStatuses.Draft;
 
     public MfgWin()
@@ -133,12 +137,92 @@ public sealed class MfgWin : BaseWin
         }
     }
 
+    private string CurrentSerialNumber()
+        => _storedDocNo.ToString(CultureInfo.InvariantCulture);
+
+    private string CaptureEditState()
+        => string.Join("\u001f",
+            _txtItem.Text, _txtItemName.Text, _txtQty.Text, _txtUnit.Text,
+            _txtWhs.Text, _txtOverheads.Text, _txtStdCost.Text, _txtNotes.Text,
+            _cmbBom.Text, _txtSalesOrder.Text, _txtCostCenter.Text,
+            _txtSourceWhs.Text, _txtWipWhs.Text, _txtTargetWhs.Text,
+            _txtScrapWhs.Text,
+            string.Join("\u001e", _items.Select(item =>
+                $"{item.ItemCode}|{item.ItemName}|{item.Unit}|{item.Qty}|{item.UnitCost}|{item.Warehouse}")));
+
+    private bool ConfirmDiscardEdits()
+        => string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
+           || DlgSvc.ConfirmDestructive(
+               this, T("RecordNavigation.DiscardChanges"),
+               T("RecordNavigation.Title"), "Common.Discard", "Discard");
+
+    private async Task<bool> FetchTypedOrderNumberAsync(string typed)
+    {
+        if (!int.TryParse(typed, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out var docNo) || docNo <= 0)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                new InvalidOperationException($"No manufacturing order carries number {typed}."),
+                "MfgWin.FetchTypedOrderNumber");
+            MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+        if (_currentId.HasValue && docNo == _storedDocNo)
+        {
+            _txtDocNo.Text = CurrentSerialNumber();
+            return true;
+        }
+        if (!ConfirmDiscardEdits()) return false;
+        return await LoadOrderAsync(docNo, suppressNotFound: false);
+    }
+
+    private async Task NavigateRecordsAsync(int delta)
+    {
+        try
+        {
+            if (AppHost.Manufacturing is not { } service ||
+                string.IsNullOrWhiteSpace(CurrentCompanyCode))
+                return;
+            if (!ConfirmDiscardEdits())
+                return;
+
+            var records = (await service.GetAllAsync(CurrentCompanyCode))
+                .OrderBy(order => order.DocNo)
+                .ToList();
+            if (records.Count == 0)
+                return;
+
+            var currentIndex = _currentId.HasValue
+                ? records.FindIndex(order => order.Id == _currentId.Value)
+                : records.Count;
+            if (currentIndex < 0)
+                currentIndex = records.Count;
+            if (currentIndex == records.Count && delta > 0)
+                return;
+            var targetIndex = ResolveSerialNavigationTarget(currentIndex, records.Count, delta);
+            if (targetIndex < 0 || targetIndex == currentIndex || targetIndex >= records.Count)
+                return;
+
+            await LoadOrderAsync(records[targetIndex].DocNo, suppressNotFound: false);
+            _editSnapshot = CaptureEditState();
+        }
+        catch (Exception ex)
+        {
+            ReportFailure("NavigateRecords", ex);
+        }
+    }
+
     private async Task RefreshNextDocNoAsync()
     {
         try
         {
             if (AppHost.Manufacturing is { } service && !string.IsNullOrWhiteSpace(CurrentCompanyCode))
-                _txtDocNo.Text = (await service.GetNextDocNoAsync(CurrentCompanyCode)).ToString(CultureInfo.InvariantCulture);
+            {
+                _storedDocNo = await service.GetNextDocNoAsync(CurrentCompanyCode);
+                _txtDocNo.Text = CurrentSerialNumber();
+                _editSnapshot = CaptureEditState();
+            }
         }
         catch (Exception ex)
         {
@@ -151,16 +235,24 @@ public sealed class MfgWin : BaseWin
 
     /// <summary>Loads an existing order by its per-company document number (used by MfgListWin).</summary>
     public async void LoadOrder(int docNo)
+        => await LoadOrderAsync(docNo, suppressNotFound: false);
+
+    private async Task<bool> LoadOrderAsync(int docNo, bool suppressNotFound)
     {
         try
         {
             if (AppHost.Manufacturing is not { } service)
                 throw new InvalidOperationException(T("MfgOrders.ServiceUnavailable"));
-            var order = await service.GetByDocNoAsync(CurrentCompanyCode, docNo)
-                ?? throw new InvalidOperationException($"{T("MfgOrders.NotFound")}: {docNo}");
+            var order = await service.GetByDocNoAsync(CurrentCompanyCode, docNo);
+            if (order is null)
+            {
+                if (suppressNotFound) return false;
+                throw new InvalidOperationException($"{T("MfgOrders.NotFound")}: {docNo}");
+            }
             _currentId = order.Id;
             _status = order.Status;
-            _txtDocNo.Text = order.DocNo.ToString(CultureInfo.InvariantCulture);
+            _storedDocNo = order.DocNo;
+            _txtDocNo.Text = CurrentSerialNumber();
             _dtDate.SelectedDate = order.DocDate.ToDateTime(TimeOnly.MinValue);
             _txtItem.Text = order.ItemCode;
             _txtItemName.Text = order.ItemName ?? string.Empty;
@@ -205,16 +297,20 @@ public sealed class MfgWin : BaseWin
                 });
             RefreshStageButtons();
             CalculateCost();
+            WarnDirty = false;
+            _editSnapshot = CaptureEditState();
+            return true;
         }
         catch (Exception ex)
         {
             ReportWindowError(ex, MessageBoxImage.Error);
+            return false;
         }
     }
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(10) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var toolbar = new WrapPanel();
         FlowAlign.End(toolbar);
@@ -228,10 +324,16 @@ public sealed class MfgWin : BaseWin
         StyleButton(_btnFetchBom, "MfgOrder.FetchBom");
         StyleButton(_btnConfirm, "MfgOrder.Confirm");
         StyleButton(_btnIssue, "MfgOrder.Issue");
+        StyleButton(_btnReturn, "MfgOrder.ReturnMaterials");
         StyleButton(_btnFinish, "MfgOrder.Finish");
         StyleButton(_btnCloseOrder, "MfgOrder.CloseOrder");
 
-        _btnNew.Click += (_, _) => { ResetOrder(); _ = RefreshNextDocNoAsync(); };
+        _btnNew.Click += (_, _) =>
+        {
+            if (!ConfirmDiscardEdits()) return;
+            ResetOrder();
+            _ = RefreshNextDocNoAsync();
+        };
         _btnSave.Click += async (_, _) => await SaveOrderAsync();
         _btnPost.Click += async (_, _) => await PostOrderAsync();
         _btnCancelOrder.Click += async (_, _) => await CancelOrderAsync();
@@ -239,6 +341,7 @@ public sealed class MfgWin : BaseWin
         _btnFetchBom.Click += async (_, _) => await FetchBomAsync();
         _btnConfirm.Click += async (_, _) => await ConfirmOrderAsync();
         _btnIssue.Click += async (_, _) => await IssueOrderAsync();
+        _btnReturn.Click += async (_, _) => await ReturnOrderAsync();
         _btnFinish.Click += async (_, _) => await FinishOrderAsync();
         _btnCloseOrder.Click += async (_, _) => await CloseOrderAsync();
         _btnAddItem.Click += (_, _) =>
@@ -259,23 +362,23 @@ public sealed class MfgWin : BaseWin
             }
         };
 
-        foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnCancelOrder, _btnAddItem, _btnRemItem, _btnPrint, _btnFetchBom, _btnConfirm, _btnIssue, _btnFinish, _btnCloseOrder })
+        foreach (var b in new[] { _btnNew, _btnSave, _btnPost, _btnCancelOrder, _btnAddItem, _btnRemItem, _btnPrint, _btnFetchBom, _btnConfirm, _btnIssue, _btnReturn, _btnFinish, _btnCloseOrder })
             toolbar.Children.Add(b);
 
         var actionBar = new Border
         {
             Child = toolbar,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0)
+            Padding = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
         var footer = new Border
         {
-            Margin = new Thickness(0, 8, 0, 0),
-            Padding = new Thickness(8, 6, 8, 6),
+            Margin = new Thickness(0, 4, 0, 0),
+            Padding = new Thickness(6, 4, 6, 4),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6)
         };
@@ -302,8 +405,13 @@ public sealed class MfgWin : BaseWin
         // aligned across rows; the memo spans the last three pairs
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
-        headerForm.Margin = new Thickness(0, 0, 0, 8);
-        AddFormField(headerForm, 0, 0, "MfgOrder.OrderNo", _txtDocNo);
+        headerForm.Margin = new Thickness(0, 0, 0, 3);
+        var recordNumberBar = CreateRecordNumberBar(
+            _txtDocNo,
+            delta => _ = NavigateRecordsAsync(delta),
+            FetchTypedOrderNumberAsync,
+            CurrentSerialNumber);
+        AddFormField(headerForm, 0, 0, "MfgOrder.OrderNo", recordNumberBar);
         AddFormField(headerForm, 0, 1, "MfgOrder.Date", _dtDate);
         AddFormField(headerForm, 0, 2, "MfgOrder.TargetMaterial", _txtItem);
         AddFormField(headerForm, 0, 3, "Invoice.Col.Description", _txtItemName);
@@ -380,7 +488,8 @@ public sealed class MfgWin : BaseWin
         _status = MfgOrderStatuses.Draft;
         _bomId = null;
         _bomVersion = null;
-        _txtDocNo.Text = "0";
+        _storedDocNo = 0;
+        _txtDocNo.Text = CurrentSerialNumber();
         _dtDate.SelectedDate = DateTime.Today;
         _txtItem.Text = string.Empty;
         _txtItemName.Text = string.Empty;
@@ -405,6 +514,8 @@ public sealed class MfgWin : BaseWin
         _grid.IsReadOnly = false;
         RefreshStageButtons();
         CalculateCost();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
     }
 
     /// <summary>Stage-button enablement follows the persisted status:
@@ -420,12 +531,24 @@ public sealed class MfgWin : BaseWin
         var inProcess = string.Equals(_status, MfgOrderStatuses.InProcess, StringComparison.OrdinalIgnoreCase)
             || string.Equals(_status, MfgOrderStatuses.Confirmed, StringComparison.OrdinalIgnoreCase);
         _btnIssue.IsEnabled = inProcess;
+        _btnReturn.IsEnabled = inProcess
+            || string.Equals(_status, MfgOrderStatuses.Completed, StringComparison.OrdinalIgnoreCase);
         _btnFinish.IsEnabled = inProcess;
+        _btnAddItem.IsEnabled = editable;
+        _btnRemItem.IsEnabled = editable;
         _btnCloseOrder.IsEnabled = string.Equals(_status, MfgOrderStatuses.Completed, StringComparison.OrdinalIgnoreCase);
         _btnCancelOrder.IsEnabled = _currentId.HasValue
             && !string.Equals(_status, MfgOrderStatuses.Cancelled, StringComparison.OrdinalIgnoreCase)
             && !string.Equals(_status, MfgOrderStatuses.Closed, StringComparison.OrdinalIgnoreCase);
-        _grid.IsReadOnly = !editable;
+        // Stage 6 fix: the grid used to go fully read-only after
+        // Confirm, so the Stage Qty column could never be typed into
+        // and partial issue / receipt / return were unreachable from
+        // this window. Now only the Stage Qty column (index 7) stays
+        // editable on a confirmed order; every persisted line field
+        // is locked outside Draft.
+        _grid.IsReadOnly = false;
+        for (var i = 0; i < _grid.Columns.Count; i++)
+            _grid.Columns[i].IsReadOnly = editable ? i is 0 or 6 : i != 7;
     }
 
     private static decimal ParseDecimal(TextBox box)
@@ -451,7 +574,7 @@ public sealed class MfgWin : BaseWin
         var order = new MfgOrder
         {
             Id = _currentId ?? Guid.NewGuid(),
-            DocNo = int.TryParse(_txtDocNo.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var docNo) ? docNo : 0,
+            DocNo = _storedDocNo,
             DocDate = DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today),
             ItemCode = _txtItem.Text.Trim(),
             ItemName = string.IsNullOrWhiteSpace(_txtItemName.Text) ? null : _txtItemName.Text.Trim(),
@@ -510,8 +633,11 @@ public sealed class MfgWin : BaseWin
             var order = BuildOrder();
             await service.SaveDraftAsync(CurrentCompanyCode, order, CurrentUserId);
             _currentId = order.Id;
-            _txtDocNo.Text = order.DocNo.ToString(CultureInfo.InvariantCulture);
+            _storedDocNo = order.DocNo;
+            _txtDocNo.Text = CurrentSerialNumber();
             CalculateCost();
+            WarnDirty = false;
+            _editSnapshot = CaptureEditState();
             MessageBox.Show(this, T("MfgOrder.Saved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -690,12 +816,45 @@ public sealed class MfgWin : BaseWin
             var result = await service.IssueAsync(CurrentCompanyCode, _currentId.Value, lines, CurrentUserId);
             _status = result.Status;
             RefreshStageButtons();
-            LoadOrder(int.Parse(_txtDocNo.Text, CultureInfo.InvariantCulture));
+            LoadOrder(_storedDocNo);
             MessageBox.Show(this, Tf("MfgOrder.IssuedLine", result.Amount), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             ReportFailure("Issue", ex);
+        }
+    }
+
+
+    private async Task ReturnOrderAsync()
+    {
+        if (!_currentId.HasValue) return;
+        if (!AppHost.Permissions.Has(PermCat.Manufacturing.ProductionPost))
+        {
+            MessageBox.Show(this, T("MfgOrders.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            _grid.CommitEdit(DataGridEditingUnit.Cell, true);
+            _grid.CommitEdit(DataGridEditingUnit.Row, true);
+            if (AppHost.Manufacturing is not { } service)
+                throw new InvalidOperationException(T("MfgOrders.ServiceUnavailable"));
+            var lines = _items
+                .Where(i => i.Id != Guid.Empty && i.StageQty > 0 && string.Equals(i.LineKind, MfgLineKinds.Raw, StringComparison.OrdinalIgnoreCase))
+                .Select(i => new MfgReturnLine(i.Id, i.StageQty))
+                .ToList();
+            if (lines.Count == 0)
+                throw new InvalidOperationException(T("MfgOrder.NothingToReturn"));
+            var result = await service.ReturnAsync(CurrentCompanyCode, _currentId.Value, lines, CurrentUserId);
+            _status = result.Status;
+            RefreshStageButtons();
+            LoadOrder(_storedDocNo);
+            MessageBox.Show(this, Tf("MfgOrder.ReturnedLine", result.Amount), Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            ReportFailure("Return", ex);
         }
     }
 
@@ -725,7 +884,7 @@ public sealed class MfgWin : BaseWin
             var result = await service.FinishAsync(CurrentCompanyCode, _currentId.Value, finishQty, receipts, CurrentUserId);
             _status = result.Status;
             RefreshStageButtons();
-            LoadOrder(int.Parse(_txtDocNo.Text, CultureInfo.InvariantCulture));
+            LoadOrder(_storedDocNo);
             MessageBox.Show(this, Tf("MfgOrder.FinishedLine", result.Amount), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -794,7 +953,7 @@ public sealed class MfgWin : BaseWin
             row.Children.Add(new TextBlock { Text = value, FontSize = 12 });
             stack.Children.Add(row);
         }
-        Meta("MfgOrder.OrderNo", _txtDocNo.Text.Trim());
+        Meta("MfgOrder.OrderNo", CurrentSerialNumber());
         Meta("MfgOrder.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Meta("MfgOrder.TargetMaterial", $"{_txtItem.Text.Trim()} — {_txtItemName.Text.Trim()} x {_txtQty.Text.Trim()} {_txtUnit.Text.Trim()}");
         Meta("Invoice.Warehouse", _txtWhs.Text.Trim());

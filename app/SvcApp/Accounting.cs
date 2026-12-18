@@ -228,7 +228,7 @@ namespace ShouTech.App.Services
 ///     code -&gt; Guid through the companies row first (the same resolution
 ///     JournalRepository.ResolveCompanyIdAsync performs for JrnWin).
 ///   * Balances are NEVER stored: AccRec.Balance/Debit/Credit are computed
-///     at load from POSTED journal_entry_lines (status = 1). The old cached
+///     at load from POSTED journal_entry_lines (status 1 Posted + 2 Reversed original, netting the compensating reversal). The old cached
 ///     accounts.balance/debit/credit columns are gone (sweep defect C-2).
 ///   * Parent linkage is by parent_account_id (Guid FK), not by code text:
 ///     renaming a parent code can no longer orphan its children (C-6), and
@@ -270,16 +270,17 @@ internal static class AccRepo
         decimal EstimatedBudget = 0,
         string? CurrencyCode = null,
         decimal ExchangeParity = 1,
-        string? ReconciliationDate = null);
+        string? ReconciliationDate = null,
+        string? AccountRole = null,
+        string? SystemRole = null);
 
     internal sealed record AccountGuard(bool CanDelete, bool CanDisable, IReadOnlyList<string> Reasons);
 
     /// <summary>
-    /// Account type derived from the code root, matching the seed chart's
-    /// numbering (1 Assets, 2 Liabilities, 3 Equity, 5 Revenue; 4 Purchases
-    /// and 6 Expenses are EXPENSE-nature). Used on insert and whenever a code
-    /// is renumbered, so account_type can never disagree with the code root
-    /// for UI-created accounts. Migration 059 applied the same rule.
+    /// Fallback account type for a newly created top-level account. Child
+    /// accounts inherit their parent's stored account type in SQL, so custom
+    /// account numbering never changes the accounting nature of an account.
+    /// Existing accounts retain their classification when they are renumbered.
     /// </summary>
     internal static string AccountTypeForCode(string code)
     {
@@ -288,8 +289,8 @@ internal static class AccRepo
         {
             "1" => "ASSET",
             "2" => "LIABILITY",
-            "3" => "EQUITY",
-            "5" => "REVENUE",
+            "3" => "REVENUE",
+            "4" or "5" or "6" => "EXPENSE",
             _ => "EXPENSE"
         };
     }
@@ -318,6 +319,60 @@ internal static class AccRepo
             : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'chart_of_accounts';";
         if (Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 1)
             throw new InvalidOperationException("Chart of accounts schema is missing. Apply the provider migrations under dba/mig.");
+
+        if (IsPg)
+        {
+            using var addRole = connection.CreateCommand();
+            addRole.CommandText = """
+                ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';
+                ALTER TABLE chart_of_accounts ADD COLUMN IF NOT EXISTS system_role VARCHAR(80);
+                """;
+            addRole.ExecuteNonQuery();
+        }
+        else
+        {
+            var columnsFound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var columns = connection.CreateCommand())
+            {
+                columns.CommandText = "PRAGMA table_info(chart_of_accounts);";
+                using var reader = columns.ExecuteReader();
+                while (reader.Read())
+                    columnsFound.Add(reader.GetString(1));
+            }
+            if (!columnsFound.Contains("account_role"))
+            {
+                using var addRole = connection.CreateCommand();
+                addRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN account_role TEXT NOT NULL DEFAULT '';";
+                addRole.ExecuteNonQuery();
+            }
+            if (!columnsFound.Contains("system_role"))
+            {
+                using var addSystemRole = connection.CreateCommand();
+                addSystemRole.CommandText = "ALTER TABLE chart_of_accounts ADD COLUMN system_role TEXT NULL;";
+                addSystemRole.ExecuteNonQuery();
+            }
+        }
+
+        // One-time role assignment for existing company charts. The role is
+        // persisted and all subsequent protection checks use only system_role.
+        using (var seedRoles = connection.CreateCommand())
+        {
+            seedRoles.CommandText = """
+                UPDATE chart_of_accounts
+                SET system_role = CASE account_code
+                    WHEN '1' THEN 'SYSTEM_ROOT_ASSETS'
+                    WHEN '2' THEN 'SYSTEM_ROOT_LIABILITIES'
+                    WHEN '3' THEN 'SYSTEM_ROOT_NET_REVENUE'
+                    WHEN '4' THEN 'SYSTEM_ROOT_NET_PURCHASES'
+                    WHEN '5' THEN 'SYSTEM_ROOT_GENERAL_EXPENSES'
+                    WHEN '6' THEN 'SYSTEM_ROOT_CLOSING'
+                END
+                WHERE parent_account_id IS NULL
+                  AND account_code IN ('1', '2', '3', '4', '5', '6')
+                  AND system_role IS NULL;
+                """;
+            seedRoles.ExecuteNonQuery();
+        }
     }
 
     /// <summary>
@@ -377,83 +432,19 @@ internal static class AccRepo
                COALESCE(a.warning_side, 'NONE'), COALESCE(a.account_side, 'BOTH'),
                COALESCE(a.estimated_budget, 0), a.currency_code,
                COALESCE(a.exchange_parity, 1),
-               CAST(a.reconciliation_date AS TEXT)
+               CAST(a.reconciliation_date AS TEXT),
+               COALESCE(a.account_role, ''), a.system_role
         FROM chart_of_accounts a
         LEFT JOIN chart_of_accounts p ON p.account_id = a.parent_account_id
         LEFT JOIN chart_of_accounts cl ON cl.account_id = a.closing_account_id
         LEFT JOIN (
-            SELECT l.account_id AS aid, SUM(l.debit) AS d, SUM(l.credit) AS cr
+            SELECT l.account_id AS aid, SUM(COALESCE(l.base_debit, l.debit)) AS d, SUM(COALESCE(l.base_credit, l.credit)) AS cr
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-            WHERE j.status = 1
+            WHERE j.status IN (1, 2)
             GROUP BY l.account_id
         ) bal ON bal.aid = a.account_id
         """ + Environment.NewLine;
-
-    private static void RepairMissingParentLinks(DbConnection connection, string companyGuid)
-    {
-        using var transaction = connection.BeginTransaction();
-        var accounts = new List<(string Id, string Code, bool MissingParent)>();
-        using (var select = connection.CreateCommand())
-        {
-            select.Transaction = transaction;
-            select.CommandText = $"""
-                SELECT CAST(account_id AS TEXT), account_code, parent_account_id IS NULL
-                FROM chart_of_accounts
-                WHERE company_id=$company AND is_deleted={FalseLiteral}
-                ORDER BY LENGTH(account_code), account_code;
-                """;
-            Add(select, "$company", CompanyValue(companyGuid));
-            using var reader = select.ExecuteReader();
-            while (reader.Read())
-                accounts.Add((Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!, reader.GetString(1), Convert.ToBoolean(reader.GetValue(2), CultureInfo.InvariantCulture)));
-        }
-
-        var byCode = accounts.ToDictionary(x => x.Code, x => x.Id, StringComparer.OrdinalIgnoreCase);
-        foreach (var account in accounts.Where(x => x.MissingParent))
-        {
-            var parent = byCode.Keys
-                .Where(code => code.Length < account.Code.Length &&
-                    account.Code.StartsWith(code, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(code => code.Length)
-                .FirstOrDefault();
-            if (parent is null)
-                continue;
-
-            using var update = connection.CreateCommand();
-            update.Transaction = transaction;
-            update.CommandText = $"""
-                UPDATE chart_of_accounts
-                SET parent_account_id=$parent, updated_at=CURRENT_TIMESTAMP
-                WHERE account_id=$id AND company_id=$company
-                  AND parent_account_id IS NULL AND is_deleted={FalseLiteral};
-                """;
-            Add(update, "$parent", AccountValue(byCode[parent]));
-            Add(update, "$id", AccountValue(account.Id));
-            Add(update, "$company", CompanyValue(companyGuid));
-            update.ExecuteNonQuery();
-        }
-
-        using (var promote = connection.CreateCommand())
-        {
-            promote.Transaction = transaction;
-            promote.CommandText = $"""
-                UPDATE chart_of_accounts AS parent
-                SET is_postable={FalseLiteral}, updated_at=CURRENT_TIMESTAMP
-                WHERE parent.company_id=$company AND parent.is_deleted={FalseLiteral}
-                  AND parent.is_postable <> {FalseLiteral}
-                  AND EXISTS (
-                      SELECT 1 FROM chart_of_accounts child
-                      WHERE child.company_id=parent.company_id
-                        AND child.parent_account_id=parent.account_id
-                        AND child.is_deleted={FalseLiteral});
-                """;
-            Add(promote, "$company", CompanyValue(companyGuid));
-            promote.ExecuteNonQuery();
-        }
-
-        transaction.Commit();
-    }
 
     public static List<AccRec> LoadAll()
     {
@@ -468,7 +459,6 @@ internal static class AccRepo
             ORDER BY a.account_code;
             """;
         Add(command, "$company", CompanyValue(companyGuid));
-        RepairMissingParentLinks(connection, companyGuid);
         using var reader = command.ExecuteReader();
         var result = new List<AccRec>();
         while (reader.Read())
@@ -476,6 +466,74 @@ internal static class AccRepo
         return result;
     }
 
+    /// <summary>Finds an active account by its company-scoped account code.</summary>
+    public static AccRec? FindByCode(string? code)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return null;
+        return LoadAll().FirstOrDefault(account =>
+            string.Equals(account.Code, code.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Formats an account using the active UI language and keeps its code visible.</summary>
+    public static string FormatAccountDisplay(AccRec? account)
+    {
+        if (account is null) return string.Empty;
+        var isArabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
+        var name = isArabic
+            ? (!string.IsNullOrWhiteSpace(account.Name) ? account.Name : account.NameEn)
+            : (!string.IsNullOrWhiteSpace(account.NameEn) ? account.NameEn : account.Name);
+        name = name?.Trim() ?? string.Empty;
+        return string.IsNullOrWhiteSpace(name)
+            ? account.Code.Trim()
+            : $"{account.Code.Trim()} - {name}";
+    }
+
+    /// <summary>Resolves the explicitly default cash account or the only unambiguous cash account.</summary>
+    public static string ResolveCashAccount()
+        => ResolveSettlementAccount("CASH",
+            "cash", "cash box", "cash on hand", "petty cash",
+            "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629");
+
+    /// <summary>Resolves the explicitly default bank account or the only unambiguous bank account.</summary>
+    public static string ResolveBankAccount()
+        => ResolveSettlementAccount("BANK",
+            "bank", "banks", "bank account",
+            "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641");
+
+    private static string ResolveSettlementAccount(string accountRole, params string[] nameTerms)
+    {
+        try
+        {
+            var postable = LoadAll()
+                .Where(account =>
+                    string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            var roleMatches = postable.Where(account =>
+                string.Equals(account.AccountRole, accountRole, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var matches = roleMatches.Count > 0
+                ? roleMatches
+                : postable.Where(account =>
+                    nameTerms.Any(term =>
+                        account.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                        account.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                    .ToList();
+
+            var defaults = matches.Where(account => account.IsDefault).ToList();
+            var selected = defaults.Count == 1
+                ? defaults[0]
+                : matches.Count == 1 ? matches[0] : null;
+            return FormatAccountDisplay(selected);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "AccRepo.ResolveSettlementAccount");
+            return string.Empty;
+        }
+    }
     /// <summary>Account codes used as closing targets
     /// (chart_of_accounts.closing_account_id) — the accounts the
     /// ShowClosingAccounts display option governs.</summary>
@@ -560,27 +618,59 @@ internal static class AccRepo
             return new AccountMatch(AccountMatchKind.None, null, 0);
         try
         {
-            var needle = text.Trim();
+            var needle = LookupSearch.Normalize(text);
+            var separatorIndex = text.IndexOf(" - ", StringComparison.Ordinal);
+            var displayCode = separatorIndex >= 0 ? text[..separatorIndex].Trim() : text.Trim();
+            var isLegacyCashLabel = string.Equals(text.Trim(), "Cash Account", StringComparison.OrdinalIgnoreCase);
+            var isLegacyBankLabel = string.Equals(text.Trim(), "Bank Account", StringComparison.OrdinalIgnoreCase);
             var postable = LoadAll()
                 .Where(a => string.Equals(a.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
+            if (isLegacyCashLabel || isLegacyBankLabel)
+            {
+                var legacyDisplay = isLegacyCashLabel ? ResolveCashAccount() : ResolveBankAccount();
+                var legacySeparator = legacyDisplay.IndexOf(" - ", StringComparison.Ordinal);
+                var legacyCode = legacySeparator >= 0 ? legacyDisplay[..legacySeparator].Trim() : legacyDisplay.Trim();
+                var legacyAccount = postable.FirstOrDefault(a =>
+                    string.Equals(a.Code, legacyCode, StringComparison.OrdinalIgnoreCase));
+                if (legacyAccount is not null)
+                    return new AccountMatch(AccountMatchKind.Exact, legacyAccount, 1);
+            }
+
+            var exactByDisplayCode = postable.Where(a =>
+                string.Equals(a.Code, displayCode, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (exactByDisplayCode.Count == 1)
+                return new AccountMatch(AccountMatchKind.Exact, exactByDisplayCode[0], 1);
+            if (exactByDisplayCode.Count > 1)
+                return new AccountMatch(AccountMatchKind.Ambiguous, null, exactByDisplayCode.Count);
+
             var exact = postable.Where(a =>
-                string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(a.Name, needle, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(a.NameEn, needle, StringComparison.OrdinalIgnoreCase)).ToList();
+                LookupSearch.Normalize(a.Code) == needle
+                || LookupSearch.Normalize(a.Name) == needle
+                || LookupSearch.Normalize(a.NameEn) == needle).ToList();
             if (exact.Count == 1)
                 return new AccountMatch(AccountMatchKind.Exact, exact[0], 1);
             if (exact.Count > 1)
                 return new AccountMatch(AccountMatchKind.Ambiguous, null, exact.Count);
 
-            var partial = postable.Where(a =>
-                a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
-                || a.NameEn.Contains(needle, StringComparison.OrdinalIgnoreCase)
-                || a.Code.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
+            var partial = postable
+                .Select(a => new
+                {
+                    Account = a,
+                    Score = Math.Max(
+                        LookupSearch.MatchScore(a.Name, needle),
+                        Math.Max(
+                            LookupSearch.MatchScore(a.NameEn, needle),
+                            LookupSearch.MatchScore(a.Code, needle, a.Code)))
+                })
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .ToList();
+
             return partial.Count switch
             {
-                1 => new AccountMatch(AccountMatchKind.UniquePartial, partial[0], 1),
+                1 => new AccountMatch(AccountMatchKind.UniquePartial, partial[0].Account, 1),
                 > 1 => new AccountMatch(AccountMatchKind.Ambiguous, null, partial.Count),
                 _ => new AccountMatch(AccountMatchKind.None, null, 0),
             };
@@ -695,6 +785,20 @@ internal static class AccRepo
         {
             var companyGuid = ResolveCompanyGuid(connection, transaction);
 
+            if (current is not null && !string.IsNullOrWhiteSpace(current.SystemRole))
+            {
+                var structuralChange =
+                    !string.Equals(current.Code, value.Code, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(current.Name, value.Name, StringComparison.Ordinal) ||
+                    !string.Equals(current.NameEn, value.NameEn, StringComparison.Ordinal) ||
+                    !string.Equals(current.ParentCode, value.ParentCode, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(current.ClosingCode, value.ClosingCode, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(current.PostingMode, value.PostingMode, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(current.Status, value.Status, StringComparison.OrdinalIgnoreCase);
+                if (structuralChange)
+                    throw new InvalidOperationException("System chart classifications cannot be renamed, renumbered, moved, disabled, or made postable.");
+            }
+
             if (current is not null
                 && !string.Equals(current.Status, value.Status, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(value.Status, "Disabled", StringComparison.OrdinalIgnoreCase))
@@ -704,25 +808,15 @@ internal static class AccRepo
                     throw new InvalidOperationException(string.Join(Environment.NewLine, guard.Reasons));
             }
 
-            var parentId = ResolveParentId(connection, transaction, companyGuid, value.ParentCode, current?.Id);
-            var closingId = ResolveParentId(connection, transaction, companyGuid, value.ClosingCode, current?.Id);
-
-            if (current is not null && HasChildrenOnConnection(connection, transaction, current.Id))
-                value = value with { PostingMode = "Summary" };
-
-            if (parentId is not null)
-            {
-                using var promoteParent = connection.CreateCommand();
-                promoteParent.Transaction = transaction;
-                promoteParent.CommandText = $"""
-                    UPDATE chart_of_accounts
-                    SET is_postable={FalseLiteral}, updated_at=CURRENT_TIMESTAMP
-                    WHERE company_id=$company AND account_id=$parent AND is_deleted={FalseLiteral};
-                    """;
-                Add(promoteParent, "$company", CompanyValue(companyGuid));
-                Add(promoteParent, "$parent", AccountValue(parentId));
-                promoteParent.ExecuteNonQuery();
-            }
+            var allowClosingRoot = value.SystemRole?.StartsWith("SYSTEM_CLOSING_", StringComparison.OrdinalIgnoreCase) == true;
+            var parentId = ResolveParentId(connection, transaction, companyGuid, value.ParentCode, current?.Id, allowClosingRoot);
+            var closingId = ResolveFinalAccountId(connection, transaction, companyGuid, value.ClosingCode, current?.Id);
+            if (closingId is null && parentId is not null)
+                closingId = ResolveInheritedFinalAccountId(connection, transaction, companyGuid, parentId);
+            if (string.Equals(value.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                && HasFinalAccounts(connection, transaction, companyGuid)
+                && closingId is null)
+                throw new InvalidOperationException("A final account is required for every posting account.");
 
             if (current is null)
             {
@@ -768,22 +862,166 @@ internal static class AccRepo
         }
     }
 
-    private static string? ResolveParentId(DbConnection connection, DbTransaction transaction, string companyGuid, string? parentCode, string? selfId)
+    private static string? ResolveParentId(
+        DbConnection connection, DbTransaction transaction, string companyGuid,
+        string? parentCode, string? selfId, bool allowClosingRoot = false)
     {
         if (string.IsNullOrWhiteSpace(parentCode))
             return null;
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = $"SELECT CAST(account_id AS TEXT) FROM chart_of_accounts WHERE company_id=$company AND account_code=$code AND is_deleted={FalseLiteral};";
+        command.CommandText = $"""
+            SELECT CAST(account_id AS TEXT), is_postable, COALESCE(system_role, '')
+            FROM chart_of_accounts
+            WHERE company_id=$company AND account_code=$code AND is_deleted={FalseLiteral};
+            """;
         Add(command, "$company", CompanyValue(companyGuid));
         Add(command, "$code", parentCode.Trim());
-        var value = command.ExecuteScalar();
-        if (value is null or DBNull)
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
             throw new InvalidOperationException($"The parent account {parentCode.Trim()} could not be found in the current company.");
-        var parentId = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+        var parentId = reader.GetString(0);
+        var isPostable = Convert.ToBoolean(reader.GetValue(1), CultureInfo.InvariantCulture);
+        var systemRole = reader.GetString(2);
         if (!string.IsNullOrWhiteSpace(selfId) && string.Equals(parentId, selfId, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("An account cannot be a parent of itself.");
+        if (isPostable)
+            throw new InvalidOperationException("A posting account cannot be used as a parent. Choose a summary account.");
+        if (systemRole.StartsWith("SYSTEM_CLOSING_", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("A final account cannot contain child accounts.");
+        if (!allowClosingRoot
+            && string.Equals(systemRole, "SYSTEM_ROOT_CLOSING", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The closing accounts root can contain only protected final accounts.");
         return parentId;
+    }
+
+    private static string? ResolveFinalAccountId(
+        DbConnection connection, DbTransaction transaction, string companyGuid, string? closingCode, string? selfId)
+    {
+        if (string.IsNullOrWhiteSpace(closingCode))
+            return null;
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"""
+            SELECT CAST(account_id AS TEXT)
+            FROM chart_of_accounts
+            WHERE company_id=$company AND account_code=$code
+              AND system_role LIKE 'SYSTEM_CLOSING_%'
+              AND is_postable={FalseLiteral} AND is_deleted={FalseLiteral}
+            LIMIT 1;
+            """;
+        Add(command, "$company", CompanyValue(companyGuid));
+        Add(command, "$code", closingCode.Trim());
+        var value = command.ExecuteScalar();
+        if (value is null or DBNull)
+            throw new InvalidOperationException($"The final account {closingCode.Trim()} is not a valid closing account.");
+        var finalAccountId = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+        if (!string.IsNullOrWhiteSpace(selfId) && string.Equals(finalAccountId, selfId, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("An account cannot be its own final account.");
+        return finalAccountId;
+    }
+
+    private static string? ResolveInheritedFinalAccountId(
+        DbConnection connection, DbTransaction transaction, string companyGuid, string parentId)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"""
+            WITH RECURSIVE account_path(account_id, parent_account_id, account_code, system_role, closing_account_id, depth) AS (
+                SELECT account_id, parent_account_id, account_code, COALESCE(system_role, ''), closing_account_id, 0
+                FROM chart_of_accounts
+                WHERE account_id=$parent AND company_id=$company AND is_deleted={FalseLiteral}
+                UNION ALL
+                SELECT p.account_id, p.parent_account_id, p.account_code, COALESCE(p.system_role, ''), p.closing_account_id, ap.depth + 1
+                FROM chart_of_accounts p
+                INNER JOIN account_path ap ON p.account_id=ap.parent_account_id
+                WHERE p.company_id=$company AND p.is_deleted={FalseLiteral} AND ap.depth < 32
+            )
+            SELECT account_code, system_role, CAST(closing_account_id AS TEXT)
+            FROM account_path
+            ORDER BY depth;
+            """;
+        Add(command, "$company", CompanyValue(companyGuid));
+        object parentValue = DatabaseRuntime.IsPostgreSql() ? Guid.Parse(parentId) : parentId;
+        Add(command, "$parent", parentValue);
+        using var reader = command.ExecuteReader();
+        var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? rootCode = null;
+        while (reader.Read())
+        {
+            rootCode = reader.GetString(0);
+            var role = reader.GetString(1);
+            if (!string.IsNullOrWhiteSpace(role))
+                roles.Add(role);
+            if (!reader.IsDBNull(2))
+                return reader.GetString(2);
+        }
+
+        string? finalCode = null;
+        if (roles.Contains("SYSTEM_CLASS_COST_OF_SALES")
+            || roles.Contains("SYSTEM_ROOT_NET_PURCHASES")
+            || roles.Contains("SYSTEM_ROOT_NET_REVENUE"))
+            finalCode = "61";
+        else if (roles.Contains("SYSTEM_ROOT_GENERAL_EXPENSES"))
+            finalCode = "62";
+        else if (roles.Contains("SYSTEM_ROOT_ASSETS")
+            || roles.Contains("SYSTEM_ROOT_LIABILITIES")
+            || roles.Any(role => role.StartsWith("SYSTEM_CLASS_", StringComparison.OrdinalIgnoreCase)))
+            finalCode = "63";
+        else if (!string.IsNullOrWhiteSpace(rootCode))
+        {
+            finalCode = rootCode[0] switch
+            {
+                '1' or '2' => "63",
+                '3' or '4' => "61",
+                '5' => "62",
+                _ => null
+            };
+        }
+        return ResolveFinalAccountId(connection, transaction, companyGuid, finalCode, null);
+    }
+
+    private static bool HasFinalAccounts(DbConnection connection, DbTransaction transaction, string companyGuid)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"""
+            SELECT 1 FROM chart_of_accounts
+            WHERE company_id=$company AND system_role LIKE 'SYSTEM_CLOSING_%'
+              AND is_postable={FalseLiteral} AND is_deleted={FalseLiteral}
+            LIMIT 1;
+            """;
+        Add(command, "$company", CompanyValue(companyGuid));
+        var value = command.ExecuteScalar();
+        return value is not null && value is not DBNull;
+    }
+
+    public static string? SuggestFinalAccountCode(string? parentCode)
+    {
+        if (string.IsNullOrWhiteSpace(parentCode))
+            return null;
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            return null;
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var transaction = connection.BeginTransaction();
+        var companyGuid = ResolveCompanyGuid(connection, transaction);
+        var parentId = ResolveParentId(connection, transaction, companyGuid, parentCode, null);
+        if (parentId is null)
+            return null;
+        var finalAccountId = ResolveInheritedFinalAccountId(connection, transaction, companyGuid, parentId);
+        if (finalAccountId is null)
+            return null;
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT account_code FROM chart_of_accounts WHERE company_id=$company AND account_id=$id;";
+        Add(command, "$company", CompanyValue(companyGuid));
+        object finalValue = DatabaseRuntime.IsPostgreSql() ? Guid.Parse(finalAccountId) : finalAccountId;
+        Add(command, "$id", finalValue);
+        var result = command.ExecuteScalar();
+        transaction.Commit();
+        return result is null or DBNull ? null : Convert.ToString(result, CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -853,6 +1091,8 @@ internal static class AccRepo
     private static AccountGuard CheckLifecycleOnConnection(DbConnection connection, DbTransaction transaction, AccRec account)
     {
         var reasons = new List<string>();
+        if (!string.IsNullOrWhiteSpace(account.SystemRole))
+            reasons.Add("System chart classifications are protected and cannot be deleted or disabled.");
 
         // C-2/C-3 fix: the financial-activity test is computed LIVE from
         // posted journal lines for THIS account's Guid — never from stored
@@ -887,10 +1127,10 @@ internal static class AccRepo
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            SELECT COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0)
+            SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0)
             FROM journal_entry_lines l
             INNER JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-            WHERE l.account_id = $id AND j.status = 1;
+            WHERE l.account_id = $id AND j.status IN (1, 2);
             """;
         Add(command, "$id", AccountValue(accountId));
         using var reader = command.ExecuteReader();
@@ -1158,26 +1398,29 @@ internal static class AccRepo
         {
             using var update = connection.CreateCommand();
             update.Transaction = transaction;
-            update.CommandText = "UPDATE chart_of_accounts SET account_code=$new, account_type=$type, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND account_id=$id;";
+            update.CommandText = "UPDATE chart_of_accounts SET account_code=$new, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND account_id=$id;";
             Add(update, "$company", CompanyValue(companyGuid));
             Add(update, "$new", item.New);
-            Add(update, "$type", AccountTypeForCode(item.New));
             Add(update, "$id", AccountValue(item.Id));
             update.ExecuteNonQuery();
         }
     }
 
     private static string InsertSql() => $"""
-        INSERT INTO chart_of_accounts(account_id,company_id,account_code,account_name,name,account_type,
+        INSERT INTO chart_of_accounts(account_id,company_id,account_code,account_name,name,account_type,account_role,
             parent_account_id,is_postable,is_active,is_deleted,risk,cost_center_mode,
             allow_reconcile,taxable,foreign_currency,cost_required,budget,is_default,tax_rate,description,
             closing_account_id,warning_side,account_side,estimated_budget,currency_code,exchange_parity,reconciliation_date)
-        VALUES($id,$company,$code,$en,$ar,$type,$parent,$postable,$active,{FalseLiteral},$risk,$cc,$reconcile,$taxable,$foreign,$costreq,$budget,$default,$tax,$desc,
+        VALUES($id,$company,$code,$en,$ar,
+            COALESCE((SELECT account_type FROM chart_of_accounts WHERE account_id=$parent AND company_id=$company),$type),
+            COALESCE($role,''),$parent,$postable,$active,{FalseLiteral},$risk,$cc,$reconcile,$taxable,$foreign,$costreq,$budget,$default,$tax,$desc,
             $closing,$warnside,$accside,$estbudget,$currency,$parity,$recdate);
         """;
 
     private static string UpdateSql() => $"""
-        UPDATE chart_of_accounts SET account_code=$code,account_name=$en,name=$ar,account_type=$type,
+        UPDATE chart_of_accounts SET account_code=$code,account_name=$en,name=$ar,
+            account_type=COALESCE((SELECT account_type FROM chart_of_accounts WHERE account_id=$parent AND company_id=$company),account_type),
+            account_role=COALESCE($role,account_role),
             parent_account_id=$parent,is_postable=$postable,is_active=$active,risk=$risk,cost_center_mode=$cc,
             allow_reconcile=$reconcile,taxable=$taxable,foreign_currency=$foreign,cost_required=$costreq,
             budget=$budget,is_default=$default,tax_rate=$tax,description=$desc,
@@ -1194,6 +1437,7 @@ internal static class AccRepo
         Add(command, "$en", string.IsNullOrWhiteSpace(value.NameEn) ? value.Name : value.NameEn);
         Add(command, "$ar", value.Name);
         Add(command, "$type", AccountTypeForCode(value.Code));
+        Add(command, "$role", value.AccountRole);
         Add(command, "$parent", parentId is null ? null : AccountValue(parentId));
         Add(command, "$postable", !string.Equals(value.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase));
         Add(command, "$active", !string.Equals(value.Status, "Disabled", StringComparison.OrdinalIgnoreCase));
@@ -1251,7 +1495,9 @@ internal static class AccRepo
             Convert.ToDecimal(reader.GetValue(22), System.Globalization.CultureInfo.InvariantCulture),
             reader.IsDBNull(23) ? null : reader.GetString(23),
             Convert.ToDecimal(reader.GetValue(24), System.Globalization.CultureInfo.InvariantCulture),
-            reader.IsDBNull(25) ? null : Convert.ToString(reader.GetValue(25), System.Globalization.CultureInfo.InvariantCulture));
+            reader.IsDBNull(25) ? null : Convert.ToString(reader.GetValue(25), System.Globalization.CultureInfo.InvariantCulture),
+            reader.IsDBNull(26) ? string.Empty : reader.GetString(26),
+            reader.IsDBNull(27) ? null : reader.GetString(27));
     }
 
     private static DbConnection Open(string connectionString)

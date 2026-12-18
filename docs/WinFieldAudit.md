@@ -88,7 +88,7 @@ Type selector picks the table (Customer → `customers`, Supplier → `suppliers
 | Field (UI) | DB table.column | Status |
 |---|---|---|
 | Code | customers.customer_code / suppliers.supplier_code | VERIFIED ◆ |
-| Name / Name (EN) | .customer_name_ar / .customer_name_en (supplier_name_ar/en) | VERIFIED ◆ |
+| Name / Name (EN) | .customer_name / .customer_name_en (supplier_name/en) | VERIFIED ◆ |
 | Type (Customer/Supplier/Both) | table choice (+ both tables for "B") | VERIFIED ◆ |
 | Group | .party_group | VERIFIED ◆ |
 | Tax number | .tax_number | VERIFIED ◆ |
@@ -120,7 +120,7 @@ Save = `CardStore.SaveCurrency` (header upsert + full rate-history replace in ON
 
 | Field (UI) | DB table.column | Status |
 |---|---|---|
-| Code / Name / Name (EN) | currencies.currency_code / .currency_name_ar / .currency_name_en | VERIFIED ◆ |
+| Code / Name / Name (EN) | currencies.currency_code / .currency_name / .currency_name_en | VERIFIED ◆ |
 | Symbol / Fraction name | .symbol / .fraction_name | VERIFIED ◆ |
 | Exchange rate / Min / Max rate | .exchange_rate / .min_rate / .max_rate | VERIFIED ◆ |
 | Rate grid: Date | currency_rates.rate_date | VERIFIED ◆ |
@@ -168,7 +168,7 @@ Save path for all rows: `Save_Click` → `AccRepo.Save(_current, value, renumber
 |---|---|---|---|---|---|---|
 | AccCard | Serial (display) | `TxtSerial` (read-only TextBox) | `accounts.account_id` (PK) | n/a — generated, set from returned id in `Save_Click`, AccCard.xaml.cs | `LoadRecord()` ← `AccRec.Id`, Accounting.cs | VERIFIED |
 | AccCard | Code | `TxtCode.Text` → `AccRec.Code` | `accounts.account_code` | `Save_Click` → `AccRepo.Save`/`Bind`, Accounting.cs | `LoadRecord()` ← `AccRepo.LoadAll`, Accounting.cs | VERIFIED |
-| AccCard | Name (Arabic) | `TxtName.Text` → `AccRec.Name` | `accounts.name` | as above | as above | VERIFIED |
+| AccCard | Name (Arabic) | `TxtNameAr.Text` → `AccRec.Name` | `accounts.name` | as above | as above | VERIFIED |
 | AccCard | English Name | `TxtNameEn.Text` → `AccRec.NameEn` | `accounts.name_en` | as above | as above | VERIFIED |
 | AccCard | Parent Account | `CmbParent` → `SelectedParentCode()` → `AccRec.ParentCode` | `accounts.parent_code` | as above | `LoadRecord()` → `SelectParent(_current.ParentCode)` | VERIFIED |
 | AccCard | Posting Mode | `CmbPostingMode.SelectedItem` → `AccRec.PostingMode` | `accounts.posting_mode` | as above | as above | VERIFIED |
@@ -314,7 +314,7 @@ Save path for all rows: `Save_Click` → `SaveNewWarehouse()`/`SaveExistingWareh
 |---|---|---|---|---|---|---|
 | WhsWin | Auto Code (display) | `TxtAutoCode` (read-only) ← `WarehouseRec.Code` | `warehouses.warehouse_code` | System-generated in `InsertWarehouse()` (`MAX(warehouse_code)+1`); on update `SaveExistingWarehouse()` sets `rec.Code = _current.Code` and `UpdateWarehouse()` does not modify the column | `BindRecord()` ← `LoadWarehouses()` | VERIFIED (system-generated) |
 | WhsWin | Card No. | `TxtCardNo.Text` → `WarehouseRec.CardNo` (validated unique in `ValidateInput()` + `EnsureCardNoIsUnique()`) | `warehouses.card_no` | `BuildRecFromForm()` → `MatRepo.SaveWarehouse`, Inventory.cs | as above | VERIFIED |
-| WhsWin | Name | `TxtName.Text` → `WarehouseRec.Name` | `warehouses.warehouse_name_ar` | as above | as above | VERIFIED |
+| WhsWin | Name | `TxtName.Text` → `WarehouseRec.Name` | `warehouses.warehouse_name` | as above | as above | VERIFIED |
 | WhsWin | Name (Latin) | `TxtNameEn.Text` → `WarehouseRec.NameEn` | `warehouses.warehouse_name_en` | as above | as above | VERIFIED |
 | WhsWin | Parent Warehouse | `CmbParent.SelectedItem` → `GetParentCode()` → `WarehouseRec.ParentCode` | `warehouses.parent_code` | as above; combo from `FillParentCombo()` (active warehouses + "(No Parent)" sentinel `Code=0` → `null`) | `BindRecord()` selects by matching `Code` | VERIFIED |
 | WhsWin | Is Default | `ChkDefault.IsChecked` → `WarehouseRec.IsDefault` | `warehouses.is_default` | as above (setting it clears the flag on all other rows via `ClearDefaultFlag()`) | as above | VERIFIED |
@@ -539,7 +539,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column (or store) | Save path | Load path | Status |
 |---|---|---|---|---|---|---|
-| StpWiz | Company name (local) | `txtCompanyName` → `NewCoReq.CompanyName` | companies.company_name_ar + companies.json Name | CreateAsync (above) | — create-only | VERIFIED |
+| StpWiz | Company name (local) | `txtCompanyName` → `NewCoReq.CompanyNameAr` | companies.company_name + companies.json Name | CreateAsync (above) | — create-only | VERIFIED |
 | StpWiz | Company name (EN) | `txtCompanyNameEn` → CompanyNameEn | companies.company_name_en + json NameEn | same | — | VERIFIED |
 | StpWiz | Tax number | `txtTaxNumber` → TaxNumber | json TaxNumber only — DB INSERT puts **License** into companies.commercial_registration, TaxNumber is never written to DB | same | — | GAP PARTIAL / NEVER_SAVED (DB) — NO_COLUMN for a distinct tax column |
 | StpWiz | License | `txtLicense` → License | companies.commercial_registration + json License | same | — | VERIFIED |
@@ -554,7 +554,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 | StpWiz | Default warehouse name | `txtDefaultWarehouse` → DefaultWarehouseName | warehouses (seeded) + json | CreateAsync → `SeedDefaultWarehouseAsync(record)` INSERT INTO warehouses | — | VERIFIED |
 | StpWiz | Fiscal start / end | `dpFiscalStart/dpFiscalEnd` | fiscal_years.start_date/end_date (+ fiscal_year) + json FiscalYearStart/End | TrySaveToDatabaseAsync INSERT fiscal_years | — | VERIFIED |
 | StpWiz | Admin username | `txtAdminUser` → AdminUsername | users.username + json AdminUsername | INSERT INTO users | — | VERIFIED |
-| StpWiz | Admin full name | `txtAdminFullName` → AdminFullName (falls back to username in BuildRequest) | users.full_name/full_name_ar/full_name_en + json | INSERT INTO users | — | VERIFIED |
+| StpWiz | Admin full name | `txtAdminFullName` → AdminFullName (falls back to username in BuildRequest) | users.full_name/full_name/full_name_en + json | INSERT INTO users | — | VERIFIED |
 | StpWiz | Admin password | `txtAdminPassword` → AdminPassword | users.password_hash/password_salt (PBKDF2 via `PwdHash.Create`, policy-checked) + json AdminPasswordHash/Salt on StoredCoRec | CreateAsync | — | VERIFIED (hashed, never plaintext) |
 | StpWiz | Confirm password | `txtAdminPasswordConfirm` | — validation only | `ValidateStep(3)` equality check | — | VERIFIED (correctly not stored) |
 | StpWiz | Database path | `txtDbPath` (IsReadOnly, auto-filled) | json DbPath (it *is* the DB location) | `PopulateManagedStoragePathsAsync` fills; CreateAsync saves | — | VERIFIED (local store) |
@@ -570,7 +570,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column (or store) | Save path | Load path | Status |
 |---|---|---|---|---|---|---|
 | ComWin | Company list (Code/Name/NameEn) | `lstCompanies` ← `Companies`/`CompanyItem` | companies.json index; fallback DB via `CoRegSvc.GetCompaniesAsync` | Reindex: `CoRegSvc.RebuildCompanyIndexAsync` | `LoadCompaniesAsync` → `TryLoadCachedIndex()` (json) or GetCompaniesAsync | VERIFIED (display/selection) |
-| ComWin | Name | `txtEditName` → StoredCoRec.Name | companies.company_name_ar + json | UpdateCompanyProfileAsync | EnterEditModeAsync (json) | VERIFIED |
+| ComWin | Name | `txtEditName` → StoredCoRec.Name | companies.company_name + json | UpdateCompanyProfileAsync | EnterEditModeAsync (json) | VERIFIED |
 | ComWin | Name (EN) | `txtEditNameEn` → NameEn | companies.company_name_en + json | same | same — but load blanks NameEn when it equals Name, so re-save writes "" | PARTIAL (load/save asymmetry) |
 | ComWin | Tax number | `txtEditTax` → TaxNumber | json only; DB gets `commercial_registration = TaxNumber ?? License` (conflated in TryUpdateInDatabaseAsync) | same | same | GAP PARTIAL — no distinct DB column; collides with License |
 | ComWin | License | `txtEditLicense` → License | json License; DB only if TaxNumber empty (see above) | same | same | GAP PARTIAL — NEVER_SAVED to DB when TaxNumber is present |

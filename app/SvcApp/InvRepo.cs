@@ -172,7 +172,8 @@ public static class InvRepo
             l.MaterialId, l.MaterialCode, l.Description, l.Unit, l.Qty, l.UnitPrice,
             l.DiscountPct, l.TaxRate, l.WarehouseId, l.LineNo)).ToList();
         var expanded = SalesPriceResolver.Default.ExpandBonusLines(
-            connection, tx, provider, Company, doc.PartyCode, drafts);
+            connection, tx, provider, Company, doc.PartyCode, drafts,
+            doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         // ExpandBonusLines keeps the surviving originals first (in
         // order) and appends the free lines; rebuild the doc lines from
         // the surviving originals plus the appended companions.
@@ -182,8 +183,10 @@ public static class InvRepo
             .Select(l => l.MaterialId!.Value));
         foreach (var line in doc.Lines)
         {
-            if (line.UnitPrice == 0m && line.MaterialId is > 0 && paidMaterials.Contains(line.MaterialId.Value))
-                continue; // regenerated below
+            if (line.UnitPrice == 0m
+                && ((line.MaterialId is > 0 && paidMaterials.Contains(line.MaterialId.Value))
+                    || GroupPromotionMath.IsGeneratedGiftDescription(line.Description)))
+                continue; // generated gift companions are regenerated below
             surviving.Add(line);
         }
         foreach (var free in expanded.Skip(surviving.Count))
@@ -211,7 +214,9 @@ public static class InvRepo
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
         SalesPriceGuard.Validate(connection, tx, provider, Company, doc.KindCode, doc.DocNo, docId,
             doc.Lines.Select(l => new PriceGuardLine(
-                l.LineNo, l.MaterialId, l.MaterialCode, l.Qty, l.UnitPrice, l.DiscountPct)).ToList(),
+                l.LineNo, l.MaterialId, l.MaterialCode, l.Qty, l.UnitPrice, l.DiscountPct,
+                IsBonusFree: l.UnitPrice == 0m &&
+                    GroupPromotionMath.IsGeneratedGiftDescription(l.Description))).ToList(),
             CurrentPriceOverride());
     }
 
@@ -253,7 +258,7 @@ public static class InvRepo
             using var originalLines = connection.CreateCommand();
             originalLines.Transaction = tx;
             originalLines.CommandText = $"""
-                SELECT line_no, COALESCE(material_code, ''), COALESCE(tax_code, ''),
+                SELECT line_no, COALESCE(cls_code, ''), COALESCE(tax_code, ''),
                        COALESCE(tax_rate, 0), COALESCE(tax_calculation_mode, 'Exclusive')
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
                 """;
@@ -427,6 +432,9 @@ public static class InvRepo
         ArgumentNullException.ThrowIfNull(doc);
         if (doc.Status != InvDocStatus.Draft)
             throw new InvalidOperationException("Only Draft documents can be overwritten. Posted or in-progress documents require reconciliation or a return document.");
+        if (doc.Kind == InvDocKind.SalesInvoice && doc.PaymentMethod == InvPaymentMethod.Credit &&
+            (doc.PartyId is not long partyId || partyId <= 0 || string.IsNullOrWhiteSpace(doc.PartyName)))
+            throw new InvalidOperationException("A customer must be selected for a credit sales invoice.");
 
         DocSchema.Ensure();
         doc.RenumberLines();
@@ -497,13 +505,15 @@ public static class InvRepo
 
         EnsureUniqueSupplierInvoiceReference(connection, tx, doc);
 
-        // W7a (sales invoices only): BXGY free lines are earned at
-        // save, and the price/margin/discount guard validates the
-        // lines before anything is written (SAL-7018/7019/7020).
-        if (isSales && doc.Kind == InvDocKind.SalesInvoice)
+        // Group/material gifts are expanded for both sales invoices
+        // and POS sales at the native save boundary. The sales-invoice
+        // price guard remains specific to invoice entry; POS applies its
+        // own cashier/supervisor discount authority.
+        if (isSales && (doc.Kind is InvDocKind.SalesInvoice or InvDocKind.PosSale))
         {
             ExpandBonusLines(connection, tx, doc);
-            ValidateSalesPrices(connection, tx, doc, doc.DocId > 0 ? doc.DocId : null);
+            if (doc.Kind == InvDocKind.SalesInvoice)
+                ValidateSalesPrices(connection, tx, doc, doc.DocId > 0 ? doc.DocId : null);
         }
 
         // Central tax-system governance: resolve the document system
@@ -512,6 +522,13 @@ public static class InvRepo
         // written, so every creation path persists the same system.
         NormalizeTaxProgram(connection, tx, doc, hasTaxProgram,
             alignExplicitRates: true, persistLineCodes: false);
+
+        // Financial invoices must carry a positive account total.
+        // Stock entry/exit documents are exempt: inventory only, with
+        // no journal voucher. The check runs after bonus-line expansion
+        // and tax normalization so it judges the exact total that would
+        // be persisted.
+        InvoiceTotalGuard.RequirePositiveTotal(doc.KindCode, doc.InvoiceValue, doc.DocNo);
 
         long docId = doc.DocId;
         if (docId <= 0)
@@ -640,7 +657,7 @@ public static class InvRepo
             cmd.Transaction = tx;
             cmd.CommandText = $"""
                 INSERT INTO {lineTable}
-                (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+                (doc_id, line_no, cls_id, cls_code, description, unit, qty, unit_price,
                  discount_pct, tax_code, tax_rate, tax_calculation_mode, line_subtotal, line_tax, line_total, warehouse_id, warehouse_name
                  {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)})
                 VALUES
@@ -1049,6 +1066,10 @@ public static class InvRepo
                 $"Document kind '{kind}' cannot be posted through the invoice posting path.",
                 kind.ToString());
 
+        // Legacy/imported drafts cannot bypass the positive-total rule
+        // at posting. Stock entry/exit remains exempt (no journal).
+        InvoiceTotalGuard.RequirePositiveTotal(doc.KindCode, doc.PostingTotal, doc.DocNo);
+
         // POS session / tender gate (Build POS 066): when the caller
         // supplies a POS context (the PosWin / PosCheckoutWin /
         // PosReturnWin path — the only till path), the sale or return
@@ -1069,7 +1090,7 @@ public static class InvRepo
             using var lineCmd = connection.CreateCommand();
             lineCmd.Transaction = tx;
             lineCmd.CommandText = $"""
-                SELECT line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price,
                        discount_pct, tax_code, tax_rate, tax_calculation_mode, warehouse_id
                        {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
@@ -2024,7 +2045,7 @@ public static class InvRepo
             {
                 Code = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
                 NameEn = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
-                Name = reader.IsDBNull(2) ? null : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture),
+                NameAr = reader.IsDBNull(2) ? null : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture),
                 Kind = Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "Other",
                 GlAccountCode = reader.IsDBNull(4) ? null : Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture),
                 SettlementBankCode = reader.IsDBNull(5) ? null : Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture),
@@ -2591,8 +2612,8 @@ public static class InvRepo
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;"
-            : "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
+            ? "SELECT cls_id FROM cls WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;"
+            : "SELECT cls_id FROM cls WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
         Add(cmd, "$c", Company);
         Add(cmd, "$code", line.MaterialCode.Trim());
         var value = cmd.ExecuteScalar();
@@ -2803,6 +2824,57 @@ public static class InvRepo
         return value is null or DBNull ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Serial-search lookup for the invoice window: exact document
+    /// number first, then the numeric suffix (typing 5 finds SAL-5),
+    /// then the internal document id. Draft and posted documents of
+    /// the same kind are fetchable; deleted documents are not.
+    /// </summary>
+    public static long? FindDocumentIdByNumber(string typed, InvDocKind kind)
+    {
+        if (string.IsNullOrWhiteSpace(typed)) return null;
+        DocSchema.Ensure();
+        var table = kind.IsSales() ? "sales_documents" : "purchase_documents";
+        var connectionString = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(connectionString)) return null;
+        var needle = typed.Trim();
+        var suffixPattern = "%-" + needle
+            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("%", "\\%", StringComparison.Ordinal)
+            .Replace("_", "\\_", StringComparison.Ordinal);
+        long.TryParse(needle, NumberStyles.Integer,
+            CultureInfo.InvariantCulture, out var numericId);
+
+        using var connection = Open(connectionString);
+        var guidKey = ResolveCompanyGuidOrNull(connection, null)?.ToString("D") ?? Company;
+        using var command = connection.CreateCommand();
+        var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
+        command.CommandText = $"""
+            SELECT doc_id
+            FROM {table}
+            WHERE (company_id = $company OR company_id = $guid)
+              AND doc_kind = $kind AND {notDeleted}
+              AND (doc_no = $docNo OR doc_no LIKE $suffix ESCAPE '\'
+                   OR ($numericId > 0 AND doc_id = $numericId))
+            ORDER BY CASE
+                WHEN doc_no = $docNo THEN 0
+                WHEN doc_no LIKE $suffix ESCAPE '\' THEN 1
+                ELSE 2
+            END, doc_id DESC
+            LIMIT 1
+            """;
+        Add(command, "$company", Company);
+        Add(command, "$guid", guidKey);
+        Add(command, "$kind", new InvDoc { Kind = kind }.KindCode);
+        Add(command, "$docNo", needle);
+        Add(command, "$suffix", suffixPattern);
+        Add(command, "$numericId", numericId);
+        var value = command.ExecuteScalar();
+        return value is null or DBNull
+            ? null
+            : Convert.ToInt64(value, CultureInfo.InvariantCulture);
+    }
+
     public static InvDoc? LoadByNumber(string docNo, InvDocKind kind)
     {
         if (string.IsNullOrWhiteSpace(docNo)) return null;
@@ -3008,6 +3080,7 @@ public static class InvRepo
         // W5 (migration 102): export header fields, sales table only.
         var hasExportHeader = isSales && PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "is_export");
         var hasTaxProgram = PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "tax_program_code");
+        var hasPosKey = isSales && PartyLedger.ColumnExists(connection, null, loadProvider, headerTable, "pos_idempotency_key");
         InvDoc doc;
         using (var cmd = connection.CreateCommand())
         {
@@ -3022,6 +3095,7 @@ public static class InvRepo
                        {(hasW6Header ? ", return_reason_code, return_source_kind, no_invoice, inspection_status, approval_status" : string.Empty)}
                        {(hasExportHeader ? ", is_export, incoterm, port_of_loading, port_of_discharge, country_of_origin, customs_ref, vessel_flight, gross_weight, net_weight" : string.Empty)}
                        {(hasTaxProgram ? ", tax_program_code" : string.Empty)}
+                       {(hasPosKey ? ", pos_idempotency_key" : string.Empty)}
                        , posted_by, posted_at
                 FROM {headerTable}
                 WHERE doc_id=$id AND (company_id=$company OR company_id=$guid) AND is_deleted=0;
@@ -3086,6 +3160,8 @@ public static class InvRepo
                 ValidTill = ParseValidTill(reader),
                 DueDate = isSales ? null : ReadDateNullable(reader, "due_date"),
             };
+            if (hasPosKey)
+                doc.PosIdempotencyKey = ReadString(reader, "pos_idempotency_key") is { Length: > 0 } posKey ? posKey : null;
             if (hasW6Header)
             {
                 doc.ReturnReasonCode = ReadString(reader, "return_reason_code");
@@ -3113,7 +3189,7 @@ public static class InvRepo
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText = $"""
-                SELECT line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price,
                        discount_pct, tax_code, tax_rate, tax_calculation_mode, warehouse_id, warehouse_name
                        {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)}
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
@@ -3688,9 +3764,9 @@ public static class InvRepo
         {
             using var find = connection.CreateCommand();
             find.Transaction = tx;
-            find.CommandText = "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
+            find.CommandText = "SELECT cls_id FROM cls WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
             if (DatabaseRuntime.IsPostgreSql())
-                find.CommandText = "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;";
+                find.CommandText = "SELECT cls_id FROM cls WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;";
             Add(find, "$c", Company);
             Add(find, "$code", line.MaterialCode.Trim());
             var found = find.ExecuteScalar();
@@ -3709,13 +3785,13 @@ public static class InvRepo
             cmd.CommandText = """
                 SELECT acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return,
                        acc_inventory, tax_account, is_stocked, is_service, item_type, avg_cost, cost
-                FROM materials WHERE company_id=$c AND material_id=$m AND is_deleted=0;
+                FROM cls WHERE company_id=$c AND cls_id=$m AND is_deleted=0;
                 """;
             if (DatabaseRuntime.IsPostgreSql())
                 cmd.CommandText = """
                     SELECT acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return,
                            acc_inventory, tax_account, is_stocked, is_service, item_type, avg_cost, cost
-                    FROM materials WHERE company_id=$c AND material_id=$m AND is_deleted=FALSE;
+                    FROM cls WHERE company_id=$c AND cls_id=$m AND is_deleted=FALSE;
                     """;
             Add(cmd, "$c", Company);
             Add(cmd, "$m", materialId.Value);
@@ -3744,9 +3820,9 @@ public static class InvRepo
         {
             using var bal = connection.CreateCommand();
             bal.Transaction = tx;
-            bal.CommandText = "SELECT average_cost FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0 LIMIT 1;";
+            bal.CommandText = "SELECT average_cost FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=0 LIMIT 1;";
             if (DatabaseRuntime.IsPostgreSql())
-                bal.CommandText = "SELECT average_cost FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE LIMIT 1;";
+                bal.CommandText = "SELECT average_cost FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=FALSE LIMIT 1;";
             Add(bal, "$c", Company);
             Add(bal, "$w", warehouseId.Value);
             Add(bal, "$m", materialId.Value);
@@ -4009,8 +4085,8 @@ public static class InvRepo
             {
                 mc.Transaction = tx;
                 mc.CommandText = DatabaseRuntime.IsPostgreSql()
-                    ? "SELECT material_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=FALSE GROUP BY material_id, warehouse_id;"
-                    : "SELECT material_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=0 GROUP BY material_id, warehouse_id;";
+                    ? "SELECT cls_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=FALSE GROUP BY cls_id, warehouse_id;"
+                    : "SELECT cls_id, warehouse_id, COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=0 GROUP BY cls_id, warehouse_id;";
                 // NB: the static Add(DbCommand, ...) helper is shadowed
                 // by BuildGlLines' local Add(string, ...) GL helper.
                 foreach (var (name, value) in new (string, object)[]
@@ -4168,59 +4244,29 @@ public static class InvRepo
         // header goods account as the fallback behind each material's
         // own account. Unresolved legacy free text keeps the previous
         // constant behavior, so old documents post exactly as before.
-        string? ResolveHeaderAccount(string? text)
-        {
-            if (string.IsNullOrWhiteSpace(text))
-                return null;
-            var needle = text.Trim();
-            var postable = DatabaseRuntime.IsPostgreSql() ? "is_postable = TRUE" : "is_postable = 1";
-            var active = DatabaseRuntime.IsPostgreSql() ? "is_active = TRUE" : "is_active = 1";
-            var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "is_deleted = 0";
-            var candidates = new List<(string Code, string AccountName, string Name)>();
-            using var cmd = connection.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = $"""
-                SELECT account_code, account_name, COALESCE(name, '')
-                FROM chart_of_accounts
-                WHERE CAST(company_id AS TEXT) = $company AND {postable} AND {active} AND {notDeleted}
-                ORDER BY account_code;
-                """;
-            var companyParam = cmd.CreateParameter();
-            companyParam.ParameterName = "$company";
-            companyParam.Value = companyGuid.ToString("D");
-            cmd.Parameters.Add(companyParam);
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                candidates.Add((
-                    Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
-                    Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
-                    Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty));
-            }
-            var exact = candidates.Where(a =>
-                string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(a.AccountName, needle, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(a.Name, needle, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (exact.Count == 1)
-                return exact[0].Code;
-            if (exact.Count > 1)
-                return null;
-            var partial = candidates.Where(a =>
-                a.Code.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
-                a.AccountName.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
-                a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
-            return partial.Count == 1 ? partial[0].Code : null;
-        }
-        var headerSettleAccount = ResolveHeaderAccount(doc.PartyAccountName);
-        var headerGoodsAccount = ResolveHeaderAccount(doc.GoodsAccountName);
-        // A typed header account that does not resolve to exactly one
-        // postable chart account must block posting: silently falling
-        // back to the default cash/material account books the document
-        // to an account the user never chose.
-        if (!string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
+        var usesHeaderSettlement = doc.PaymentMethod == InvPaymentMethod.Cash ||
+            doc.PaymentMethod == InvPaymentMethod.Checks;
+        var headerSettleAccount = usesHeaderSettlement
+            ? GlPosting.ResolveHeaderAccount(connection, tx, provider, companyGuid, doc.PartyAccountName)
+            : null;
+        var headerGoodsAccount = GlPosting.ResolveHeaderAccount(
+            connection, tx, provider, companyGuid, doc.GoodsAccountName);
+        // Cash and cheque documents carry a chart account in this field;
+        // credit documents carry the selected party name instead.
+        if (usesHeaderSettlement && !string.IsNullOrWhiteSpace(doc.PartyAccountName) && headerSettleAccount is null)
             throw new InvalidOperationException($"The party account '{doc.PartyAccountName.Trim()}' does not match exactly one postable chart account.");
         if (!string.IsNullOrWhiteSpace(doc.GoodsAccountName) && headerGoodsAccount is null)
             throw new InvalidOperationException($"The goods account '{doc.GoodsAccountName.Trim()}' does not match exactly one postable chart account.");
+
+        // Stage 2: the unpaid remainder of a sales invoice / return
+        // rides on the customer's own settlement account when their card
+        // configures one (parties.gl_account_code), else the 1201
+        // control account; a configured but non-postable account refuses
+        // with SAL-7031. POS tender legs keep the control account (the
+        // tender record's own GL fallback), so POS is untouched here.
+        var customerAccount = doc.Kind is InvDocKind.SalesInvoice or InvDocKind.SalesReturn
+            ? GlPosting.ResolveCustomerAccount(connection, tx, provider, companyGuid, Company, doc.PartyId, doc.PartyCode)
+            : GlAccounts.Receivable;
 
         // Settlement account for any amount paid at the document: cash
         // box for cash, bank for checks/card; a credit document is never
@@ -4238,6 +4284,10 @@ public static class InvRepo
             case InvDocKind.PosSale:
             {
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
+                if (doc.Kind == InvDocKind.SalesInvoice && paid > 0m &&
+                    (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
+                    headerSettleAccount is null)
+                    throw new InvalidOperationException("Select a valid cash or bank account from the chart of accounts before posting the paid amount.");
                 if (doc.Kind == InvDocKind.PosSale && doc.PosTenderLegs is { } tenderLegs)
                 {
                     // Method tenders (migration 136): each collected
@@ -4273,9 +4323,9 @@ public static class InvRepo
                 else if (doc.Kind == InvDocKind.PosSale || paid > 0)
                 {
                     Add(settleAccount, paid, 0);
-                    Add(GlAccounts.Receivable, grand - paid, 0);
+                    Add(doc.Kind == InvDocKind.PosSale ? GlAccounts.Receivable : customerAccount, grand - paid, 0);
                 }
-                else Add(GlAccounts.Receivable, grand, 0);
+                else Add(customerAccount, grand, 0);
                 for (var i = 0; i < doc.Lines.Count; i++)
                     Add(CodeOr(infos[i].AccSales, headerGoodsAccount ?? GlAccounts.SalesRevenue), 0, leg[i], cc);
                 if (splitTax) foreach (var taxGroup in taxAccountGroups) Add(taxGroup.Account, 0, taxGroup.Amount);
@@ -4313,8 +4363,8 @@ public static class InvRepo
                     {
                         mc.Transaction = tx;
                         mc.CommandText = DatabaseRuntime.IsPostgreSql()
-                            ? "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=FALSE GROUP BY material_id;"
-                            : "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=0 GROUP BY material_id;";
+                            ? "SELECT cls_id, COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=FALSE GROUP BY cls_id;"
+                            : "SELECT cls_id, COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=0 GROUP BY cls_id;";
                         foreach (var (name, value) in new (string, object)[]
                                  { ("$c", Company), ("$doc", doc.DocNo ?? string.Empty) })
                         {
@@ -4365,6 +4415,16 @@ public static class InvRepo
                 // the unpaid remainder to Receivable — so invoice + return
                 // net to zero on EVERY account, cash/bank included.
                 var paid = Math.Min(Math.Max(doc.PaidAmount, 0m), grand);
+                // POS returns carry their own tender legs (method
+                // accounts / cash-card split below) and need no
+                // header settlement account; only a plain collected
+                // return settling through the header does.
+                if (paid > 0m &&
+                    (doc.PaymentMethod == InvPaymentMethod.Cash || doc.PaymentMethod == InvPaymentMethod.Checks) &&
+                    headerSettleAccount is null &&
+                    doc.PosTenderLegs is null &&
+                    !(doc.PosCashApplied is decimal && doc.PosCardApplied is decimal))
+                    throw new InvalidOperationException("Select a valid cash or bank account from the chart of accounts before posting the refund.");
                 if (doc.PosTenderLegs is { } refundLegs)
                 {
                     // Method refund (migration 136): money goes back
@@ -4398,7 +4458,7 @@ public static class InvRepo
                 else
                 {
                     Add(settleAccount, 0, paid);
-                    Add(GlAccounts.Receivable, 0, grand - paid);
+                    Add(customerAccount, 0, grand - paid);
                 }
                 AddCogs(reverse: true);
                 break;
@@ -4931,7 +4991,7 @@ public static class InvRepo
                 {
                     cmd.Transaction = tx;
                     cmd.CommandText = """
-                        SELECT rl.material_id, rl.unit_price * (1 - rl.discount_pct / 100), rd.exchange_rate,
+                        SELECT rl.cls_id, rl.unit_price * (1 - rl.discount_pct / 100), rd.exchange_rate,
                                il.unit_price * (1 - il.discount_pct / 100), idoc.exchange_rate, dl.source_doc_id
                         FROM purchase_document_lines rl
                         JOIN purchase_documents rd ON rd.doc_id = rl.doc_id
@@ -4960,7 +5020,7 @@ public static class InvRepo
                 ins.CommandText = """
                     INSERT INTO purchase_receipt_invoice_matches
                         (match_id, company_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                         invoice_doc_id, invoice_line_id, material_id, matched_qty, receipt_unit_cost,
+                         invoice_doc_id, invoice_line_id, cls_id, matched_qty, receipt_unit_cost,
                          receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                          receipt_base_amount, invoice_base_amount, variance_base_amount, created_by)
                     VALUES ($match, $company, $po, $receiptDoc, $receiptLine, $inv, $invLine, $material, $qty,
@@ -5458,7 +5518,7 @@ public static class InvRepo
         {
             lines.Transaction = transaction;
             lines.CommandText = """
-                SELECT line_id, line_no, material_id, unit, qty, unit_price, discount_pct,
+                SELECT line_id, line_no, cls_id, unit, qty, unit_price, discount_pct,
                        tax_code, tax_rate, tax_calculation_mode, warehouse_id
                 FROM purchase_document_lines
                 WHERE doc_id = $originalId
@@ -5557,7 +5617,7 @@ public static class InvRepo
             insert.CommandText = """
                 INSERT INTO purchase_return_line_allocations
                     (allocation_id, company_id, return_doc_id, return_line_id, original_doc_id,
-                     original_line_id, material_id, returned_qty, created_by, created_at)
+                     original_line_id, cls_id, returned_qty, created_by, created_at)
                 VALUES
                     ($id, $company, $returnDoc, $returnLine, $originalDoc,
                      $originalLine, $material, $quantity, $actor, $createdAt)
@@ -5649,7 +5709,7 @@ public static class InvRepo
         {
             lines.Transaction = transaction;
             lines.CommandText = """
-                SELECT line_no, material_id, unit, qty, unit_price, discount_pct,
+                SELECT line_no, cls_id, unit, qty, unit_price, discount_pct,
                        tax_code, tax_rate, tax_calculation_mode, warehouse_id
                 FROM sales_document_lines
                 WHERE doc_id = $originalId
@@ -5932,7 +5992,7 @@ public static class InvRepo
         {
             lines.Transaction = transaction;
             lines.CommandText = """
-                SELECT line_no, material_id, unit, qty, warehouse_id
+                SELECT line_no, cls_id, unit, qty, warehouse_id
                 FROM sales_document_lines
                 WHERE doc_id = $deliveryId
                 ORDER BY line_no

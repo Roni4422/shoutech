@@ -331,7 +331,12 @@ public sealed class SqlInvRepo : IInvRepo
     private async Task<long> ExecuteMovementAsync(bool increase, long warehouseId, int itemId, decimal qty,
         decimal? cost, string? reference, Guid companyId, Guid userId, CancellationToken ct)
     {
+        if (warehouseId <= 0) throw new ArgumentOutOfRangeException(nameof(warehouseId), "Warehouse id must be positive.");
+        if (itemId <= 0) throw new ArgumentOutOfRangeException(nameof(itemId), "Item id must be positive.");
         if (qty <= 0) throw new ArgumentOutOfRangeException(nameof(qty), "Quantity must be positive.");
+        if (cost < 0m) throw new ArgumentOutOfRangeException(nameof(cost), "Unit cost cannot be negative.");
+        if (companyId == Guid.Empty) throw new ArgumentException("Company id is required.", nameof(companyId));
+        if (userId == Guid.Empty) throw new ArgumentException("User id is required.", nameof(userId));
         await using var db = OpenConnection();
         await db.OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
@@ -520,7 +525,12 @@ public sealed class SqliteInvRepo : IInvRepo
     private async Task<long> ExecuteMovementAsync(bool increase, long warehouseId, int itemId, decimal qty,
         decimal? cost, string? reference, Guid companyId, Guid userId, CancellationToken ct)
     {
+        if (warehouseId <= 0) throw new ArgumentOutOfRangeException(nameof(warehouseId), "Warehouse id must be positive.");
+        if (itemId <= 0) throw new ArgumentOutOfRangeException(nameof(itemId), "Item id must be positive.");
         if (qty <= 0) throw new ArgumentOutOfRangeException(nameof(qty), "Quantity must be positive.");
+        if (cost < 0m) throw new ArgumentOutOfRangeException(nameof(cost), "Unit cost cannot be negative.");
+        if (companyId == Guid.Empty) throw new ArgumentException("Company id is required.", nameof(companyId));
+        if (userId == Guid.Empty) throw new ArgumentException("User id is required.", nameof(userId));
         await using var db = OpenConnection();
         await db.OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
@@ -594,6 +604,10 @@ internal static class MatRepo
 		public string Id { get; set; } = "";
 		public string Code { get; set; } = "";
 		public string Name { get; set; } = "";
+		public string NameEn { get; set; } = "";
+		public string? ParentCategoryId { get; set; }
+		public bool IsActive { get; set; } = true;
+		public string Display => string.IsNullOrWhiteSpace(Name) ? Code : $"{Code} - {Name}";
 	}
 
     public sealed class MatGroupRec
@@ -618,7 +632,29 @@ internal static class MatRepo
 		public string? UpdatedAt { get; set; }
 		public string? GeneralSpecs { get; set; }
 		public string? ImagePath { get; set; }
+
+		/// <summary>UI label: code - name, Western digits always.
+		/// ToString returns the same label so no combo/tree/list can
+		/// ever surface the internal type name.</summary>
+		public string Display
+		{
+			get
+			{
+				var name = !string.IsNullOrWhiteSpace(Name) ? Name.Trim() : NameEn?.Trim() ?? "";
+				var label = string.IsNullOrWhiteSpace(Code)
+					? name
+					: string.IsNullOrWhiteSpace(name) ? Code.Trim() : $"{Code.Trim()} - {name}";
+				return LangDirSv.WesternDigits(label);
+			}
+		}
+
+		public override string ToString() => Display;
 	}
+
+    /// <summary>Lightweight material row for the category tree:
+    /// only what the tree shows and links by.</summary>
+    public sealed record CatMatRec(
+        long Id, string Code, string Name, string? Category, string? GroupCode);
 
     internal sealed class MatRec
     {
@@ -793,6 +829,10 @@ internal static class MatRepo
     internal sealed class MatSupplier { public long Id { get; set; } public string SupplierCode { get; set; } = ""; public string? SupplierItemCode { get; set; } public int LeadTimeDays { get; set; } public decimal MinOrderQty { get; set; } public bool IsPreferred { get; set; } }
 
 
+    internal sealed record MatLookupRec(
+        long Id, string Code, string Name, string ShortName,
+        string SearchName, string AltCode, string Gtin, string SupplierCode);
+
     public static void EnsureSchema()
     {
         var cs = DatabaseRuntime.GetConnectionString();
@@ -801,8 +841,8 @@ internal static class MatRepo
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
         command.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'materials';"
-            : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'materials';";
+            ? "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = 'cls';"
+            : "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'cls';";
         if (Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 1)
             throw new InvalidOperationException("materials schema is missing. Apply the provider migrations under dba/mig.");
     }
@@ -830,18 +870,18 @@ internal static class MatRepo
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT m.material_id, m.code, m.name, '',
+            SELECT m.cls_id, m.code, m.name, '',
                    COALESCE(m.default_unit, ''),
                    COALESCE(s.available_qty, 0),
                    COALESCE(s.average_cost, m.avg_cost, m.cost, 0)
-            FROM materials m
-            LEFT JOIN material_stock_balances s
+            FROM cls m
+            LEFT JOIN cls_stock_balances s
               ON s.company_id = m.company_id
-             AND s.material_id = m.material_id
+             AND s.cls_id = m.cls_id
              AND s.warehouse_id = $warehouse
-             AND s.CAST(is_deleted AS TEXT) IN ('0', 'false')
+             AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
             WHERE m.company_id = $company
-              AND m.CAST(is_deleted AS TEXT) IN ('0', 'false')
+              AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
               AND m.is_stocked = 1
               AND m.is_service = 0
               AND LOWER(COALESCE(m.item_type, '')) <> 'service'
@@ -850,8 +890,8 @@ internal static class MatRepo
         if (DatabaseRuntime.IsPostgreSql())
         {
             command.CommandText = command.CommandText
-                .Replace("s.CAST(is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal)
-                .Replace("m.CAST(is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal)
+                .Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal)
+                .Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal)
                 .Replace("m.is_stocked = 1", "m.is_stocked = TRUE", StringComparison.Ordinal)
                 .Replace("m.is_service = 0", "m.is_service = FALSE", StringComparison.Ordinal);
         }
@@ -876,6 +916,83 @@ internal static class MatRepo
         return rows;
     }
 
+    /// <summary>
+    /// Searches only the current company's live material rows and returns
+    /// a small lookup projection. Full material data is loaded only after
+    /// the user selects a result.
+    /// </summary>
+    public static List<MatLookupRec> SearchLookup(string query, int limit = 8)
+    {
+        var normalized = LookupSearch.Normalize(query);
+        if (normalized.Length == 0)
+            return new();
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs))
+            return new();
+
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var command = connection.CreateCommand();
+
+        static string SearchColumn(string column)
+        {
+            var expression = $"LOWER(COALESCE({column}, ''))";
+            var alef = '\u0627';
+            foreach (var variant in new[] { '\u0622', '\u0623', '\u0625', '\u0671' })
+                expression = $"REPLACE({expression}, '{variant}', '{alef}')";
+            expression = $"REPLACE({expression}, '\u0649', '\u064A')";
+            for (var mark = '\u064B'; mark <= '\u065F'; mark++)
+                expression = $"REPLACE({expression}, '{mark}', '')";
+            return $"REPLACE(REPLACE({expression}, '\u0670', ''), '\u0640', '')";
+        }
+
+        var columns = new[]
+        {
+            "code", "name", "short_name", "search_name", "alt_code", "old_code",
+            "supplier_code", "customer_code", "manufacturer_code", "hs_code",
+            "gtin", "sku_external", "pos_name", "itm_grp_code", "category",
+            "sub_category", "brand", "model", "color", "size_spec", "grade",
+            "class1", "class2", "class3", "class4", "class5", "product_line",
+            "abc_class", "season", "item_type", "manufacturer", "brand_owner",
+            "catalogue_ref", "tags", "unit1_barcode", "unit2_barcode",
+            "unit3_barcode", "unit4_barcode", "unit5_barcode"
+        };
+        var predicates = string.Join(" OR ", columns.Select(column => $"{SearchColumn(column)} LIKE $query"));
+        command.CommandText = $"""
+            SELECT cls_id, code, name, short_name, search_name, alt_code, gtin, supplier_code
+            FROM cls
+            WHERE company_id=$company AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND ({predicates})
+            ORDER BY CASE
+                WHEN {SearchColumn("code")}=$exact THEN 0
+                WHEN {SearchColumn("code")} LIKE $prefix THEN 1
+                WHEN {SearchColumn("name")} LIKE $prefix THEN 2
+                ELSE 3 END,
+                code
+            LIMIT $limit;
+            """;
+        Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        Add(command, "$query", $"%{normalized}%");
+        Add(command, "$exact", normalized);
+        Add(command, "$prefix", $"{normalized}%");
+        Add(command, "$limit", Math.Clamp(limit, 1, 50));
+
+        var rows = new List<MatLookupRec>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            rows.Add(new MatLookupRec(
+                Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(5), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture) ?? string.Empty,
+                Convert.ToString(reader.GetValue(7), CultureInfo.InvariantCulture) ?? string.Empty));
+        }
+        return rows;
+    }
+
     public static List<MatRec> LoadAll()
     {
         var cs = DatabaseRuntime.GetConnectionString();
@@ -883,13 +1000,66 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT material_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, category, sub_category, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by FROM materials WHERE company_id=$company AND CAST(is_deleted AS TEXT) IN ('0', 'false') ORDER BY code";
+        command.CommandText = "SELECT cls_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, itm_grp_code, category, sub_category, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by FROM cls WHERE company_id=$company AND CAST(is_deleted AS TEXT) IN ('0', 'false') ORDER BY code";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         using var reader = command.ExecuteReader();
         var result = new List<MatRec>();
         while (reader.Read()) result.Add(Map(reader));
         return result;
     }
+
+    /// <summary>
+    /// Materials for the category card tree, current company only.
+    /// Category (set on the material card) is the tree parent;
+    /// GroupCode is the fallback for older records. The caller
+    /// sorts categories and materials ascending.
+    /// </summary>
+    public static List<CatMatRec> LoadCategoryMaterials()
+    {
+        var cs = DatabaseRuntime.GetConnectionString();
+        if (string.IsNullOrWhiteSpace(cs)) return new();
+        EnsureSchema();
+        using var connection = Open(cs);
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT cls_id, code, name, category, itm_grp_code FROM cls " +
+            "WHERE company_id=$company AND CAST(is_deleted AS TEXT) IN ('0', 'false')";
+        Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+        using var reader = command.ExecuteReader();
+        var result = new List<CatMatRec>();
+        while (reader.Read())
+        {
+            string? Text(int i) => reader.IsDBNull(i)
+                ? null
+                : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture);
+            result.Add(new CatMatRec(
+                Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                Text(1) ?? string.Empty,
+                Text(2) ?? string.Empty,
+                Text(3),
+                Text(4)));
+        }
+        return result;
+    }
+
+    private static string ActiveMaterialPredicate()
+        => DatabaseRuntime.IsPostgreSql()
+            ? "is_deleted = FALSE"
+            : "COALESCE(is_deleted, 0) = 0";
+
+    private static string NotDeletedSql(string column)
+        => $"COALESCE({column}, 0) = 0";
+
+    private static string ActiveSql(string column)
+        => $"{column} = 1";
+
+    private static int DatabaseFlag(bool value)
+        => value ? 1 : 0;
+
+    private static object DatabaseTimestamp(DateTimeOffset value)
+        => DatabaseRuntime.IsPostgreSql()
+            ? value
+            : value.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
 
     public static MatRec? LoadById(long id, bool includeChildren = true)
     {
@@ -898,7 +1068,7 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT material_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, category, sub_category, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by FROM materials WHERE company_id=$company AND material_id=$id AND CAST(is_deleted AS TEXT) IN ('0', 'false')";
+        command.CommandText = "SELECT cls_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, itm_grp_code, category, sub_category, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_at, updated_at, created_by, updated_by FROM cls WHERE company_id=$company AND cls_id=$id AND CAST(is_deleted AS TEXT) IN ('0', 'false')";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "$id", id);
         using var reader = command.ExecuteReader();
@@ -916,9 +1086,10 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
+        var activeMaterialPredicate = ActiveMaterialPredicate();
         command.CommandText = excludeId is null
-            ? "SELECT COUNT(1) FROM materials WHERE company_id=$company AND code=$code AND is_deleted=0"
-            : "SELECT COUNT(1) FROM materials WHERE company_id=$company AND code=$code AND material_id<>$id AND is_deleted=0";
+            ? $"SELECT COUNT(1) FROM cls WHERE company_id=$company AND code=$code AND {activeMaterialPredicate}"
+            : $"SELECT COUNT(1) FROM cls WHERE company_id=$company AND code=$code AND cls_id<>$id AND {activeMaterialPredicate}";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "$code", code.Trim());
         if (excludeId is not null) Add(command, "$id", excludeId.Value);
@@ -946,8 +1117,18 @@ internal static class MatRepo
     // Save allocates under the write transaction and may advance it if another
     // user saves the same preview first.
     public static string PreviewCode(string? groupPrefix = null)
+        => PreviewCodeCore(groupPrefix ?? string.Empty, null);
+
+    public static string PreviewCodeForCategory(string categoryCode)
     {
-        var prefix = groupPrefix ?? string.Empty;
+        var prefix = categoryCode?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(prefix))
+            return PreviewCode();
+        return PreviewCodeCore(prefix, prefix);
+    }
+
+    private static string PreviewCodeCore(string prefix, string? categoryCode)
+    {
         var cs = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(cs)) throw new InvalidOperationException("No connection to the current company database.");
         EnsureSchema();
@@ -956,7 +1137,7 @@ internal static class MatRepo
         using var transaction = connection is SqliteConnection sqliteConnection
             ? sqliteConnection.BeginTransaction(deferred: false)
             : connection.BeginTransaction();
-        var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix);
+        var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix, categoryCode);
         var current = SequenceAllocator.PeekMax(connection, transaction, company, $"MAT:{prefix}");
         transaction.Commit();
         var next = checked(Math.Max(seed, current) + 1);
@@ -974,62 +1155,228 @@ internal static class MatRepo
         var company = AppState.CurrentCompanyCode ?? string.Empty;
         using var connection = Open(cs);
         using var command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT unit1_barcode, unit2_barcode, unit3_barcode, unit4_barcode, unit5_barcode
-            FROM materials WHERE company_id=$company AND is_deleted=0;
+        var activeMaterialPredicate = ActiveMaterialPredicate();
+        command.CommandText = $"""
+            SELECT unit1_barcode, unit2_barcode, unit3_barcode, unit4_barcode, unit5_barcode, units_json
+            FROM cls WHERE company_id=$company AND {activeMaterialPredicate};
             """;
         Add(command, "$company", company);
         long max = 0;
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            for (var i = 0; i < 5; i++)
+            void Consider(string? candidate)
             {
-                if (reader.IsDBNull(i)) continue;
-                var value = reader.GetValue(i)?.ToString()?.Trim() ?? string.Empty;
+                var value = candidate?.Trim() ?? string.Empty;
                 if (value.Length > 0 && value.All(char.IsDigit)
                     && long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
                     && parsed > max)
                     max = parsed;
+            }
+
+            for (var i = 0; i < 5; i++)
+                if (!reader.IsDBNull(i))
+                    Consider(reader.GetValue(i)?.ToString());
+
+            if (!reader.IsDBNull(5))
+            {
+                try
+                {
+                    using var document = System.Text.Json.JsonDocument.Parse(reader.GetValue(5)?.ToString() ?? "[]");
+                    if (document.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    {
+                        foreach (var unit in document.RootElement.EnumerateArray())
+                        {
+                            if (unit.ValueKind != System.Text.Json.JsonValueKind.Object)
+                                continue;
+                            foreach (var property in unit.EnumerateObject())
+                            {
+                                if (property.Name.Equals("Barcode", StringComparison.OrdinalIgnoreCase)
+                                    && property.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                                    Consider(property.Value.GetString());
+                            }
+                        }
+                    }
+                }
+                catch (System.Text.Json.JsonException ex)
+                {
+                    AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatRepo.NextNumericBarcode.UnitsJson");
+                }
             }
         }
         return (max + 1).ToString(CultureInfo.InvariantCulture);
     }
 
     private static (long Seed, int Width) ReadCodeSeed(
-        DbConnection connection, DbTransaction transaction, string company, string prefix)
+        DbConnection connection, DbTransaction transaction, string company, string prefix,
+        string? categoryCode = null)
     {
         long seed = 0;
         var width = 4;
         using var scan = connection.CreateCommand();
         scan.Transaction = transaction;
-        scan.CommandText = "SELECT code FROM materials WHERE company_id=$company AND code LIKE $p";
+        scan.CommandText = categoryCode is null
+            ? "SELECT code FROM cls WHERE company_id=$company AND code LIKE $p"
+            : "SELECT code FROM cls WHERE company_id=$company AND category=$category AND code LIKE $p";
         Add(scan, "$company", company);
         Add(scan, "$p", prefix + "%");
+        if (categoryCode is not null) Add(scan, "$category", categoryCode);
         using var reader = scan.ExecuteReader();
         while (reader.Read())
         {
             var code = reader.GetString(0);
             if (!code.StartsWith(prefix, StringComparison.Ordinal)) continue;
-            var i = code.Length - 1;
-            while (i >= 0 && char.IsDigit(code[i])) i--;
-            if (i < code.Length - 1
-                && long.TryParse(code[(i + 1)..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+            // A category code is itself a prefix (for example CAT-10),
+            // so only the digits after that exact prefix form the sequence.
+            // Parsing the entire trailing digit run would read CAT-100001 as
+            // 100001 instead of 0001 and cause the next allocation to jump.
+            string numericSuffix;
+            if (categoryCode is not null)
+            {
+                if (code.Length <= categoryCode.Length) continue;
+                numericSuffix = code[categoryCode.Length..];
+                if (numericSuffix.Length == 0 || !numericSuffix.All(char.IsDigit)) continue;
+            }
+            else
+            {
+                var i = code.Length - 1;
+                while (i >= 0 && char.IsDigit(code[i])) i--;
+                if (i >= code.Length - 1) continue;
+                numericSuffix = code[(i + 1)..];
+            }
+
+            if (long.TryParse(numericSuffix, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
             {
                 seed = Math.Max(seed, value);
-                width = Math.Max(width, code.Length - (i + 1));
+                width = Math.Max(width, numericSuffix.Length);
             }
         }
         return (seed, width);
     }
 
     private static string AllocateCode(
-        DbConnection connection, DbTransaction transaction, string company, string prefix)
+        DbConnection connection, DbTransaction transaction, string company, string prefix,
+        string? categoryCode = null)
     {
-        var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix);
+        var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix, categoryCode);
         var allocated = SequenceAllocator.Allocate(
             connection, transaction, DatabaseRuntime.IsPostgreSql(), company, $"MAT:{prefix}", 0, seed);
         return prefix + allocated.ToString("D" + width.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+    }
+
+    private static void SyncMaterialGroupMembership(
+        DbConnection connection, DbTransaction transaction, MatRec value,
+        string? previousGroupCode = null)
+    {
+        var company = AppState.CurrentCompanyCode ?? string.Empty;
+        var groupCode = value.GroupCode?.Trim();
+        previousGroupCode = previousGroupCode?.Trim();
+        long? groupId = null;
+        string? groupStatus = null;
+
+        if (!string.IsNullOrWhiteSpace(groupCode))
+        {
+            // Material-group deletion flags are integer values in both provider schemas.
+            using var lookup = connection.CreateCommand();
+            lookup.Transaction = transaction;
+            var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
+            var notDeletedGroup = NotDeletedSql("is_deleted");
+            lookup.CommandText = $"""
+                SELECT itm_grp_id, status
+                FROM itm_grp
+                WHERE company_id = $company
+                  AND itm_grp_code = $groupCode
+                  AND {notDeletedGroup}
+                ORDER BY itm_grp_id{lockClause};
+                """;
+            Add(lookup, "$company", company);
+            Add(lookup, "$groupCode", groupCode);
+            using var reader = lookup.ExecuteReader();
+            if (reader.Read())
+            {
+                groupId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                groupStatus = reader.IsDBNull(1) ? "Active" : reader.GetValue(1)?.ToString();
+            }
+            if (reader.Read())
+                throw new InvalidOperationException(
+                    $"More than one active material group uses code '{groupCode}'. Resolve the duplicate group codes before assigning this material.");
+            if (!groupId.HasValue)
+                throw new InvalidOperationException("The selected material group no longer exists or has been deleted.");
+            if (!string.Equals(groupStatus, "Active", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(previousGroupCode, groupCode, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("An inactive material group cannot be newly assigned.");
+        }
+
+        if (string.IsNullOrWhiteSpace(groupCode))
+        {
+            // Clearing the card's primary group removes only that primary
+            // membership. Other memberships assigned in MatGroupWin are
+            // independent and must survive this edit.
+            if (!string.IsNullOrWhiteSpace(previousGroupCode))
+            {
+                using var clearPrimaryMembership = connection.CreateCommand();
+                clearPrimaryMembership.Transaction = transaction;
+                clearPrimaryMembership.CommandText = """
+                    DELETE FROM itm_grp_cls
+                    WHERE company_id = $company
+                      AND cls_id = $material
+                      AND itm_grp_id IN (
+                          SELECT itm_grp_id
+                          FROM itm_grp
+                          WHERE company_id = $company
+                            AND itm_grp_code = $previousGroup
+                      );
+                    """;
+                Add(clearPrimaryMembership, "$company", company);
+                Add(clearPrimaryMembership, "$material", value.Id);
+                Add(clearPrimaryMembership, "$previousGroup", previousGroupCode);
+                clearPrimaryMembership.ExecuteNonQuery();
+            }
+            return;
+        }
+
+        // The card owns one primary group. Remove only the previous primary
+        // membership on change; memberships managed through MatGroupWin remain.
+        if (!string.IsNullOrWhiteSpace(previousGroupCode)
+            && !string.Equals(previousGroupCode, groupCode, StringComparison.OrdinalIgnoreCase))
+        {
+            using var removePrevious = connection.CreateCommand();
+            removePrevious.Transaction = transaction;
+            removePrevious.CommandText = """
+                DELETE FROM itm_grp_cls
+                WHERE company_id = $company
+                  AND cls_id = $material
+                  AND itm_grp_id IN (
+                      SELECT itm_grp_id FROM itm_grp
+                      WHERE company_id = $company AND itm_grp_code = $previousGroup
+                  );
+                """;
+            Add(removePrevious, "$company", company);
+            Add(removePrevious, "$material", value.Id);
+            Add(removePrevious, "$previousGroup", previousGroupCode);
+            removePrevious.ExecuteNonQuery();
+        }
+
+        using var insert = connection.CreateCommand();
+        insert.Transaction = transaction;
+        insert.CommandText = """
+            INSERT INTO itm_grp_cls
+                (company_id, itm_grp_id, cls_id, created_at, created_by)
+            SELECT $company, $group, $material, CURRENT_TIMESTAMP, $actor
+            WHERE NOT EXISTS (
+                SELECT 1 FROM itm_grp_cls
+                WHERE company_id = $company
+                  AND itm_grp_id = $group
+                  AND cls_id = $material
+            );
+            """;
+        Add(insert, "$company", company);
+        Add(insert, "$group", groupId!.Value);
+        Add(insert, "$material", value.Id);
+        Add(insert, "$actor", string.IsNullOrWhiteSpace(value.UpdatedBy)
+            ? AppState.CurrentUser?.Username ?? "system"
+            : value.UpdatedBy);
+        insert.ExecuteNonQuery();
     }
 
     public static MatRec Save(MatRec value, bool isNew)
@@ -1039,6 +1386,7 @@ internal static class MatRepo
         EnsureSchema();
         using var connection = Open(cs);
         using var transaction = connection.BeginTransaction();
+        var activeMaterialPredicate = ActiveMaterialPredicate();
         ValidateGlAccounts(connection, transaction, value);
         // Company file options: duplicate material names are
         // refused unless the company allows them.
@@ -1047,10 +1395,10 @@ internal static class MatRepo
         {
             using var dupCommand = connection.CreateCommand();
             dupCommand.Transaction = transaction;
-            dupCommand.CommandText = """
-                SELECT COUNT(*) FROM materials
-                WHERE company_id=$company AND is_deleted=0 AND name=$name
-                  AND ($id IS NULL OR material_id<>$id);
+            dupCommand.CommandText = $"""
+                SELECT COUNT(*) FROM cls
+                WHERE company_id=$company AND {activeMaterialPredicate} AND name=$name
+                  AND ($id IS NULL OR cls_id<>$id);
                 """;
             Add(dupCommand, "$company", AppState.CurrentCompanyCode ?? string.Empty);
             Add(dupCommand, "$name", value.Name.Trim());
@@ -1061,59 +1409,59 @@ internal static class MatRepo
         }
         if (isNew)
         {
-            // Grouped materials use the parent group's code as the immutable
-            // leading segment. The suffix is allocated inside this write
-            // transaction so concurrent cashiers cannot consume one code.
+            // The displayed code is a preview only. Allocate it in this save
+            // transaction when it still matches the next generated value;
+            // cancellation therefore never consumes a material number.
             var company = AppState.CurrentCompanyCode ?? string.Empty;
-            var prefix = value.GroupCode?.Trim() ?? string.Empty;
-
-            if (!string.IsNullOrEmpty(prefix))
+            var categoryCode = value.Category?.Trim();
+            var prefix = categoryCode ?? string.Empty;
+            var scopedCategory = string.IsNullOrWhiteSpace(categoryCode) ? null : categoryCode;
+            if (!string.IsNullOrWhiteSpace(categoryCode))
             {
                 using var parentCheck = connection.CreateCommand();
                 parentCheck.Transaction = transaction;
-                var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
-                    ? "is_deleted = FALSE"
-                    : "COALESCE(is_deleted, 0)=0";
+                var activeCategoryPredicate = NotDeletedSql("is_deleted");
                 parentCheck.CommandText = $"""
                     SELECT COUNT(1)
-                    FROM material_groups
-                    WHERE company_id=$company
-                      AND group_code=$groupCode
-                      AND {activeGroupPredicate};
+                    FROM cls_cat
+                    WHERE company_id = (
+                        SELECT company_id FROM companies
+                        WHERE company_code = $company
+                        LIMIT 1
+                    )
+                      AND category_code=$categoryCode
+                      AND {activeCategoryPredicate};
                     """;
                 Add(parentCheck, "$company", company);
-                Add(parentCheck, "$groupCode", prefix);
+                Add(parentCheck, "$categoryCode", categoryCode);
                 if (Convert.ToInt64(parentCheck.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
-                    throw new InvalidOperationException("The selected parent group is not available in the current company.");
+                    throw new InvalidOperationException("The selected parent category is not available in the current company.");
 
-                if (!value.Code.StartsWith(prefix, StringComparison.Ordinal)
-                    || value.Code.Length <= prefix.Length
-                    || !value.Code[prefix.Length..].All(char.IsDigit))
-                    throw new InvalidOperationException("A grouped material code must start with its parent group code and end with a numeric sequence.");
+                // A category scopes the auto-generated code sequence
+                // (PreviewCodeForCategory), but it does not dictate the
+                // code itself: the card lets the user type a manual code,
+                // and imported/legacy materials carry codes that do not
+                // start with their category. Such codes persist as typed;
+                // only a code still matching the category preview below
+                // consumes the next sequence value.
             }
-
-            // The displayed code is a non-consuming preview. Recalculate
-            // using the same group prefix at save time before allocation.
-            var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix);
+            var (seed, width) = ReadCodeSeed(connection, transaction, company, prefix, scopedCategory);
             var nextPreview = checked(Math.Max(seed,
                 SequenceAllocator.PeekMax(connection, transaction, company, $"MAT:{prefix}")) + 1);
-            var expectedPreview = prefix + nextPreview.ToString(
-                "D" + width.ToString(CultureInfo.InvariantCulture),
-                CultureInfo.InvariantCulture);
+            var expectedPreview = prefix + nextPreview.ToString("D" + width.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
             if (string.Equals(value.Code, expectedPreview, StringComparison.Ordinal))
-                value.Code = AllocateCode(connection, transaction, company, prefix);
-
-            if (CodeExistsOn(connection, transaction, value.Code, null))
-                throw new InvalidOperationException("Material code already exists: " + value.Code);
+                value.Code = AllocateCode(connection, transaction, company, prefix, scopedCategory);
+            if (CodeExistsOn(connection, transaction, value.Code, null)) throw new InvalidOperationException("Material code already exists: " + value.Code);
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO materials (company_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, group_code, category, sub_category, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_by, updated_by) VALUES ($company, $code, $name, $short_name, $search_name, $alt_code, $old_code, $supplier_code, $customer_code, $manufacturer_code, $hs_code, $gtin, $sku_external, $pos_name, $group_code, $category, $sub_category, $brand, $model, $color, $size_spec, $grade, $class1, $class2, $class3, $class4, $class5, $product_line, $abc_class, $season, $item_type, $status, $lifecycle_status, $make_or_buy, $stock_stage, $is_stocked, $is_purchased, $is_sold, $is_produced, $is_service, $weight_net, $weight_gross, $weight_unit, $volume, $volume_unit, $length, $width, $height, $dim_unit, $area, $area_unit, $pack_qty, $units_per_parcel, $origin_country, $manufacturer, $brand_owner, $source, $warranty_months, $catalogue_ref, $web_url, $tags, $unit1, $unit1_factor, $unit1_barcode, $unit2, $unit2_factor, $unit2_barcode, $unit3, $unit3_factor, $unit3_barcode, $unit4, $unit4_factor, $unit4_barcode, $unit5, $unit5_factor, $unit5_barcode, $default_unit, $purchase_unit, $sales_unit, $cost_method, $cost, $standard_cost, $last_purchase_cost, $avg_cost, $cost_currency, $overhead_pct, $landed_cost, $last_purchase_date, $price_retail, $price_wholesale, $price_special, $price_min, $price_list, $price_export, $price_distributor, $price_online, $price_currency, $margin_target_pct, $discount_max_pct, $allow_invoice_disc, $price_includes_tax, $qty_on_hand, $min_qty, $max_qty, $reorder_qty, $safety_stock, $default_warehouse, $shelf_bin, $lead_time_days, $lot_size, $order_multiple, $economic_order_qty, $replenishment_method, $has_expiry, $shelf_life_days, $alert_before_expiry_days, $has_serial, $has_batch, $has_lot, $track_location, $quality_check_required, $is_taxable, $tax_rate, $tax_code, $tax_account, $tax_type, $is_zero_rated, $acc_inventory, $acc_sales, $acc_sales_return, $acc_cogs, $acc_purchase, $acc_purchase_return, $acc_expense, $acc_wip, $allow_sale, $allow_purchase, $allow_return, $allow_negative, $commission_pct, $bonus_qty, $bonus_item_code, $min_sale_qty, $max_sale_qty, $sales_blocked, $image_path, $image_path2, $attachment_path, $description, $notes, $internal_notes, $spec_sheet, $label_text, $units_json, $prices_json, $attributes_json, $is_deleted, $created_by, $updated_by)";
+            command.CommandText = "INSERT INTO cls (company_id, code, name, short_name, search_name, alt_code, old_code, supplier_code, customer_code, manufacturer_code, hs_code, gtin, sku_external, pos_name, itm_grp_code, category, sub_category, brand, model, color, size_spec, grade, class1, class2, class3, class4, class5, product_line, abc_class, season, item_type, status, lifecycle_status, make_or_buy, stock_stage, is_stocked, is_purchased, is_sold, is_produced, is_service, weight_net, weight_gross, weight_unit, volume, volume_unit, length, width, height, dim_unit, area, area_unit, pack_qty, units_per_parcel, origin_country, manufacturer, brand_owner, source, warranty_months, catalogue_ref, web_url, tags, unit1, unit1_factor, unit1_barcode, unit2, unit2_factor, unit2_barcode, unit3, unit3_factor, unit3_barcode, unit4, unit4_factor, unit4_barcode, unit5, unit5_factor, unit5_barcode, default_unit, purchase_unit, sales_unit, cost_method, cost, standard_cost, last_purchase_cost, avg_cost, cost_currency, overhead_pct, landed_cost, last_purchase_date, price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online, price_currency, margin_target_pct, discount_max_pct, allow_invoice_disc, price_includes_tax, qty_on_hand, min_qty, max_qty, reorder_qty, safety_stock, default_warehouse, shelf_bin, lead_time_days, lot_size, order_multiple, economic_order_qty, replenishment_method, has_expiry, shelf_life_days, alert_before_expiry_days, has_serial, has_batch, has_lot, track_location, quality_check_required, is_taxable, tax_rate, tax_code, tax_account, tax_type, is_zero_rated, acc_inventory, acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return, acc_expense, acc_wip, allow_sale, allow_purchase, allow_return, allow_negative, commission_pct, bonus_qty, bonus_item_code, min_sale_qty, max_sale_qty, sales_blocked, image_path, image_path2, attachment_path, description, notes, internal_notes, spec_sheet, label_text, units_json, prices_json, attributes_json, is_deleted, created_by, updated_by) VALUES ($company, $code, $name, $short_name, $search_name, $alt_code, $old_code, $supplier_code, $customer_code, $manufacturer_code, $hs_code, $gtin, $sku_external, $pos_name, $itm_grp_code, $category, $sub_category, $brand, $model, $color, $size_spec, $grade, $class1, $class2, $class3, $class4, $class5, $product_line, $abc_class, $season, $item_type, $status, $lifecycle_status, $make_or_buy, $stock_stage, $is_stocked, $is_purchased, $is_sold, $is_produced, $is_service, $weight_net, $weight_gross, $weight_unit, $volume, $volume_unit, $length, $width, $height, $dim_unit, $area, $area_unit, $pack_qty, $units_per_parcel, $origin_country, $manufacturer, $brand_owner, $source, $warranty_months, $catalogue_ref, $web_url, $tags, $unit1, $unit1_factor, $unit1_barcode, $unit2, $unit2_factor, $unit2_barcode, $unit3, $unit3_factor, $unit3_barcode, $unit4, $unit4_factor, $unit4_barcode, $unit5, $unit5_factor, $unit5_barcode, $default_unit, $purchase_unit, $sales_unit, $cost_method, $cost, $standard_cost, $last_purchase_cost, $avg_cost, $cost_currency, $overhead_pct, $landed_cost, $last_purchase_date, $price_retail, $price_wholesale, $price_special, $price_min, $price_list, $price_export, $price_distributor, $price_online, $price_currency, $margin_target_pct, $discount_max_pct, $allow_invoice_disc, $price_includes_tax, $qty_on_hand, $min_qty, $max_qty, $reorder_qty, $safety_stock, $default_warehouse, $shelf_bin, $lead_time_days, $lot_size, $order_multiple, $economic_order_qty, $replenishment_method, $has_expiry, $shelf_life_days, $alert_before_expiry_days, $has_serial, $has_batch, $has_lot, $track_location, $quality_check_required, $is_taxable, $tax_rate, $tax_code, $tax_account, $tax_type, $is_zero_rated, $acc_inventory, $acc_sales, $acc_sales_return, $acc_cogs, $acc_purchase, $acc_purchase_return, $acc_expense, $acc_wip, $allow_sale, $allow_purchase, $allow_return, $allow_negative, $commission_pct, $bonus_qty, $bonus_item_code, $min_sale_qty, $max_sale_qty, $sales_blocked, $image_path, $image_path2, $attachment_path, $description, $notes, $internal_notes, $spec_sheet, $label_text, $units_json, $prices_json, $attributes_json, $is_deleted, $created_by, $updated_by)";
             Bind(command, value);
             command.ExecuteNonQuery();
             using var idCmd = connection.CreateCommand();
             idCmd.Transaction = transaction;
-            idCmd.CommandText = DatabaseRuntime.IsPostgreSql() ? "SELECT currval(pg_get_serial_sequence('materials','material_id'))" : "SELECT last_insert_rowid()";
+            idCmd.CommandText = DatabaseRuntime.IsPostgreSql() ? "SELECT currval(pg_get_serial_sequence('cls','cls_id'))" : "SELECT last_insert_rowid()";
             value.Id = Convert.ToInt64(idCmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            SyncMaterialGroupMembership(connection, transaction, value);
             SaveChildren(connection, transaction, value);
             transaction.Commit();
             return value;
@@ -1121,6 +1469,18 @@ internal static class MatRepo
         else
         {
             if (CodeExistsOn(connection, transaction, value.Code, value.Id)) throw new InvalidOperationException("Material code already exists: " + value.Code);
+            // Preserve the previous primary group so the membership update
+            // remains atomic with this material update.
+            string? previousGroupCode;
+            using (var oldGroupCommand = connection.CreateCommand())
+            {
+                oldGroupCommand.Transaction = transaction;
+                oldGroupCommand.CommandText = $"SELECT itm_grp_code FROM cls WHERE company_id=$company AND cls_id=$id AND {activeMaterialPredicate}";
+                Add(oldGroupCommand, "$company", AppState.CurrentCompanyCode ?? string.Empty);
+                Add(oldGroupCommand, "$id", value.Id);
+                previousGroupCode = oldGroupCommand.ExecuteScalar()?.ToString();
+            }
+
             // W7a price-change history: capture the stored prices
             // BEFORE the update so changed values can be recorded
             // old -> new in spr_price_history (same transaction).
@@ -1129,7 +1489,7 @@ internal static class MatRepo
             {
                 using var oldCmd = connection.CreateCommand();
                 oldCmd.Transaction = transaction;
-                oldCmd.CommandText = "SELECT price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online FROM materials WHERE company_id=$company AND material_id=$id";
+                oldCmd.CommandText = "SELECT price_retail, price_wholesale, price_special, price_min, price_list, price_export, price_distributor, price_online FROM cls WHERE company_id=$company AND cls_id=$id";
                 Add(oldCmd, "$company", AppState.CurrentCompanyCode ?? string.Empty);
                 Add(oldCmd, "$id", value.Id);
                 using var oldReader = oldCmd.ExecuteReader();
@@ -1143,7 +1503,7 @@ internal static class MatRepo
             {
                 using var oldCmd = connection.CreateCommand();
                 oldCmd.Transaction = transaction;
-                oldCmd.CommandText = "SELECT price_level, price FROM material_price_list WHERE company_id=$company AND material_id=$id";
+                oldCmd.CommandText = "SELECT price_level, price FROM cls_price_list WHERE company_id=$company AND cls_id=$id";
                 Add(oldCmd, "$company", AppState.CurrentCompanyCode ?? string.Empty);
                 Add(oldCmd, "$id", value.Id);
                 using var oldReader = oldCmd.ExecuteReader();
@@ -1156,15 +1516,16 @@ internal static class MatRepo
             // last_purchase_cost, last_purchase_date) are deliberately
             // absent: the stock engine owns them, and binding the card's
             // load-time snapshot reverted any movement since load.
-            command.CommandText = "UPDATE materials SET name=$name, short_name=$short_name, search_name=$search_name, alt_code=$alt_code, old_code=$old_code, supplier_code=$supplier_code, customer_code=$customer_code, manufacturer_code=$manufacturer_code, hs_code=$hs_code, gtin=$gtin, sku_external=$sku_external, pos_name=$pos_name, group_code=$group_code, category=$category, sub_category=$sub_category, brand=$brand, model=$model, color=$color, size_spec=$size_spec, grade=$grade, class1=$class1, class2=$class2, class3=$class3, class4=$class4, class5=$class5, product_line=$product_line, abc_class=$abc_class, season=$season, item_type=$item_type, status=$status, lifecycle_status=$lifecycle_status, make_or_buy=$make_or_buy, stock_stage=$stock_stage, is_stocked=$is_stocked, is_purchased=$is_purchased, is_sold=$is_sold, is_produced=$is_produced, is_service=$is_service, weight_net=$weight_net, weight_gross=$weight_gross, weight_unit=$weight_unit, volume=$volume, volume_unit=$volume_unit, length=$length, width=$width, height=$height, dim_unit=$dim_unit, area=$area, area_unit=$area_unit, pack_qty=$pack_qty, units_per_parcel=$units_per_parcel, origin_country=$origin_country, manufacturer=$manufacturer, brand_owner=$brand_owner, source=$source, warranty_months=$warranty_months, catalogue_ref=$catalogue_ref, web_url=$web_url, tags=$tags, unit1=$unit1, unit1_factor=$unit1_factor, unit1_barcode=$unit1_barcode, unit2=$unit2, unit2_factor=$unit2_factor, unit2_barcode=$unit2_barcode, unit3=$unit3, unit3_factor=$unit3_factor, unit3_barcode=$unit3_barcode, unit4=$unit4, unit4_factor=$unit4_factor, unit4_barcode=$unit4_barcode, unit5=$unit5, unit5_factor=$unit5_factor, unit5_barcode=$unit5_barcode, default_unit=$default_unit, purchase_unit=$purchase_unit, sales_unit=$sales_unit, cost_method=$cost_method, cost=$cost, standard_cost=$standard_cost, cost_currency=$cost_currency, overhead_pct=$overhead_pct, landed_cost=$landed_cost, price_retail=$price_retail, price_wholesale=$price_wholesale, price_special=$price_special, price_min=$price_min, price_list=$price_list, price_export=$price_export, price_distributor=$price_distributor, price_online=$price_online, price_currency=$price_currency, margin_target_pct=$margin_target_pct, discount_max_pct=$discount_max_pct, allow_invoice_disc=$allow_invoice_disc, price_includes_tax=$price_includes_tax, min_qty=$min_qty, max_qty=$max_qty, reorder_qty=$reorder_qty, safety_stock=$safety_stock, default_warehouse=$default_warehouse, shelf_bin=$shelf_bin, lead_time_days=$lead_time_days, lot_size=$lot_size, order_multiple=$order_multiple, economic_order_qty=$economic_order_qty, replenishment_method=$replenishment_method, has_expiry=$has_expiry, shelf_life_days=$shelf_life_days, alert_before_expiry_days=$alert_before_expiry_days, has_serial=$has_serial, has_batch=$has_batch, has_lot=$has_lot, track_location=$track_location, quality_check_required=$quality_check_required, is_taxable=$is_taxable, tax_rate=$tax_rate, tax_code=$tax_code, tax_account=$tax_account, tax_type=$tax_type, is_zero_rated=$is_zero_rated, acc_inventory=$acc_inventory, acc_sales=$acc_sales, acc_sales_return=$acc_sales_return, acc_cogs=$acc_cogs, acc_purchase=$acc_purchase, acc_purchase_return=$acc_purchase_return, acc_expense=$acc_expense, acc_wip=$acc_wip, allow_sale=$allow_sale, allow_purchase=$allow_purchase, allow_return=$allow_return, allow_negative=$allow_negative, commission_pct=$commission_pct, bonus_qty=$bonus_qty, bonus_item_code=$bonus_item_code, min_sale_qty=$min_sale_qty, max_sale_qty=$max_sale_qty, sales_blocked=$sales_blocked, image_path=$image_path, image_path2=$image_path2, attachment_path=$attachment_path, description=$description, notes=$notes, internal_notes=$internal_notes, spec_sheet=$spec_sheet, label_text=$label_text, units_json=$units_json, prices_json=$prices_json, attributes_json=$attributes_json, is_deleted=$is_deleted, updated_by=$updated_by, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND material_id=$id AND is_deleted=0";
+            command.CommandText = $"UPDATE cls SET name=$name, short_name=$short_name, search_name=$search_name, alt_code=$alt_code, old_code=$old_code, supplier_code=$supplier_code, customer_code=$customer_code, manufacturer_code=$manufacturer_code, hs_code=$hs_code, gtin=$gtin, sku_external=$sku_external, pos_name=$pos_name, itm_grp_code=$itm_grp_code, category=$category, sub_category=$sub_category, brand=$brand, model=$model, color=$color, size_spec=$size_spec, grade=$grade, class1=$class1, class2=$class2, class3=$class3, class4=$class4, class5=$class5, product_line=$product_line, abc_class=$abc_class, season=$season, item_type=$item_type, status=$status, lifecycle_status=$lifecycle_status, make_or_buy=$make_or_buy, stock_stage=$stock_stage, is_stocked=$is_stocked, is_purchased=$is_purchased, is_sold=$is_sold, is_produced=$is_produced, is_service=$is_service, weight_net=$weight_net, weight_gross=$weight_gross, weight_unit=$weight_unit, volume=$volume, volume_unit=$volume_unit, length=$length, width=$width, height=$height, dim_unit=$dim_unit, area=$area, area_unit=$area_unit, pack_qty=$pack_qty, units_per_parcel=$units_per_parcel, origin_country=$origin_country, manufacturer=$manufacturer, brand_owner=$brand_owner, source=$source, warranty_months=$warranty_months, catalogue_ref=$catalogue_ref, web_url=$web_url, tags=$tags, unit1=$unit1, unit1_factor=$unit1_factor, unit1_barcode=$unit1_barcode, unit2=$unit2, unit2_factor=$unit2_factor, unit2_barcode=$unit2_barcode, unit3=$unit3, unit3_factor=$unit3_factor, unit3_barcode=$unit3_barcode, unit4=$unit4, unit4_factor=$unit4_factor, unit4_barcode=$unit4_barcode, unit5=$unit5, unit5_factor=$unit5_factor, unit5_barcode=$unit5_barcode, default_unit=$default_unit, purchase_unit=$purchase_unit, sales_unit=$sales_unit, cost_method=$cost_method, cost=$cost, standard_cost=$standard_cost, cost_currency=$cost_currency, overhead_pct=$overhead_pct, landed_cost=$landed_cost, price_retail=$price_retail, price_wholesale=$price_wholesale, price_special=$price_special, price_min=$price_min, price_list=$price_list, price_export=$price_export, price_distributor=$price_distributor, price_online=$price_online, price_currency=$price_currency, margin_target_pct=$margin_target_pct, discount_max_pct=$discount_max_pct, allow_invoice_disc=$allow_invoice_disc, price_includes_tax=$price_includes_tax, min_qty=$min_qty, max_qty=$max_qty, reorder_qty=$reorder_qty, safety_stock=$safety_stock, default_warehouse=$default_warehouse, shelf_bin=$shelf_bin, lead_time_days=$lead_time_days, lot_size=$lot_size, order_multiple=$order_multiple, economic_order_qty=$economic_order_qty, replenishment_method=$replenishment_method, has_expiry=$has_expiry, shelf_life_days=$shelf_life_days, alert_before_expiry_days=$alert_before_expiry_days, has_serial=$has_serial, has_batch=$has_batch, has_lot=$has_lot, track_location=$track_location, quality_check_required=$quality_check_required, is_taxable=$is_taxable, tax_rate=$tax_rate, tax_code=$tax_code, tax_account=$tax_account, tax_type=$tax_type, is_zero_rated=$is_zero_rated, acc_inventory=$acc_inventory, acc_sales=$acc_sales, acc_sales_return=$acc_sales_return, acc_cogs=$acc_cogs, acc_purchase=$acc_purchase, acc_purchase_return=$acc_purchase_return, acc_expense=$acc_expense, acc_wip=$acc_wip, allow_sale=$allow_sale, allow_purchase=$allow_purchase, allow_return=$allow_return, allow_negative=$allow_negative, commission_pct=$commission_pct, bonus_qty=$bonus_qty, bonus_item_code=$bonus_item_code, min_sale_qty=$min_sale_qty, max_sale_qty=$max_sale_qty, sales_blocked=$sales_blocked, image_path=$image_path, image_path2=$image_path2, attachment_path=$attachment_path, description=$description, notes=$notes, internal_notes=$internal_notes, spec_sheet=$spec_sheet, label_text=$label_text, units_json=$units_json, prices_json=$prices_json, attributes_json=$attributes_json, is_deleted=$is_deleted, updated_by=$updated_by, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND cls_id=$id AND {activeMaterialPredicate}";
             Bind(command, value);
             Add(command, "$id", value.Id);
             if (command.ExecuteNonQuery() != 1)
                 throw new InvalidOperationException("Material was not saved because it no longer exists or is no longer editable.");
-            using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_attributes WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
-            using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_extra_barcodes WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
-            using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_price_list WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
-            using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM material_suppliers WHERE company_id=$company AND material_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
+            using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM cls_attributes WHERE company_id=$company AND cls_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
+            using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM cls_extra_barcodes WHERE company_id=$company AND cls_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
+            using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM cls_price_list WHERE company_id=$company AND cls_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
+            using (var del = connection.CreateCommand()) { del.Transaction = transaction; del.CommandText = "DELETE FROM cls_suppliers WHERE company_id=$company AND cls_id=$id"; Add(del, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(del, "$id", value.Id); del.ExecuteNonQuery(); }
+            SyncMaterialGroupMembership(connection, transaction, value, previousGroupCode);
             SaveChildren(connection, transaction, value);
             // W7a: record the price changes captured above.
             {
@@ -1269,7 +1630,7 @@ internal static class MatRepo
         // balances would vanish from every stock report.
         using (var stockCheck = connection.CreateCommand())
         {
-            stockCheck.CommandText = "SELECT COALESCE(SUM(available_qty),0) FROM material_stock_balances WHERE company_id=$company AND material_id=$id";
+            stockCheck.CommandText = "SELECT COALESCE(SUM(available_qty),0) FROM cls_stock_balances WHERE company_id=$company AND cls_id=$id";
             Add(stockCheck, "$company", companyCode);
             Add(stockCheck, "$id", id);
             if (Convert.ToDecimal(stockCheck.ExecuteScalar(), CultureInfo.InvariantCulture) != 0m)
@@ -1278,7 +1639,7 @@ internal static class MatRepo
         using var command = connection.CreateCommand();
         var deletedValue = DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1";
         var activeValue = DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0";
-        command.CommandText = $"UPDATE materials SET is_deleted={deletedValue}, deleted_at=$deletedAt, deleted_by=$deletedBy, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND material_id=$id AND COALESCE(is_deleted,{activeValue})={activeValue}";
+        command.CommandText = $"UPDATE cls SET is_deleted={deletedValue}, deleted_at=$deletedAt, deleted_by=$deletedBy, updated_at=CURRENT_TIMESTAMP WHERE company_id=$company AND cls_id=$id AND COALESCE(is_deleted,{activeValue})={activeValue}";
         Add(command, "$company", companyCode);
         Add(command, "$id", id);
         Add(command, "$deletedAt", DateTimeOffset.UtcNow);
@@ -1292,9 +1653,10 @@ internal static class MatRepo
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
+        var activeMaterialPredicate = ActiveMaterialPredicate();
         command.CommandText = excludeId is null
-            ? "SELECT COUNT(1) FROM materials WHERE company_id=$company AND code=$code AND is_deleted=0"
-            : "SELECT COUNT(1) FROM materials WHERE company_id=$company AND code=$code AND material_id<>$id AND is_deleted=0";
+            ? $"SELECT COUNT(1) FROM cls WHERE company_id=$company AND code=$code AND {activeMaterialPredicate}"
+            : $"SELECT COUNT(1) FROM cls WHERE company_id=$company AND code=$code AND cls_id<>$id AND {activeMaterialPredicate}";
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "$code", code.Trim());
         if (excludeId is not null) Add(command, "$id", excludeId.Value);
@@ -1493,7 +1855,7 @@ internal static class MatRepo
         Add(command, "$gtin", (object?)v.Gtin ?? DBNull.Value);
         Add(command, "$sku_external", (object?)v.SkuExternal ?? DBNull.Value);
         Add(command, "$pos_name", v.PosName);
-        Add(command, "$group_code", (object?)v.GroupCode ?? DBNull.Value);
+        Add(command, "$itm_grp_code", (object?)v.GroupCode ?? DBNull.Value);
         Add(command, "$category", (object?)v.Category ?? DBNull.Value);
         Add(command, "$sub_category", (object?)v.SubCategory ?? DBNull.Value);
         Add(command, "$brand", (object?)v.Brand ?? DBNull.Value);
@@ -1644,28 +2006,28 @@ internal static class MatRepo
     {
         using (var cmd = connection.CreateCommand())
         {
-            cmd.CommandText = "SELECT attr_id, attr_key, attr_value, attr_group, sort_order FROM material_attributes WHERE company_id=$company AND material_id=$id ORDER BY sort_order, attr_key";
+            cmd.CommandText = "SELECT attr_id, attr_key, attr_value, attr_group, sort_order FROM cls_attributes WHERE company_id=$company AND cls_id=$id ORDER BY sort_order, attr_key";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id);
             using var rd = cmd.ExecuteReader();
             while (rd.Read()) rec.Attributes.Add(new MatAttrRow { Id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture), Key = rd.GetValue(1)?.ToString() ?? "", Value = rd.GetValue(2)?.ToString() ?? "", Group = rd.GetValue(3)?.ToString() ?? "", SortOrder = rd.IsDBNull(4) ? 0 : Convert.ToInt32(rd.GetValue(4), CultureInfo.InvariantCulture) });
         }
         using (var cmd = connection.CreateCommand())
         {
-            cmd.CommandText = "SELECT barcode_id, barcode, barcode_type, unit_name FROM material_extra_barcodes WHERE company_id=$company AND material_id=$id";
+            cmd.CommandText = "SELECT barcode_id, barcode, barcode_type, unit_name FROM cls_extra_barcodes WHERE company_id=$company AND cls_id=$id";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id);
             using var rd = cmd.ExecuteReader();
             while (rd.Read()) rec.ExtraBarcodes.Add(new MatBarcode { Id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture), Barcode = rd.GetValue(1)?.ToString() ?? "", BarcodeType = rd.GetValue(2)?.ToString() ?? "EAN", UnitName = rd.IsDBNull(3) ? null : rd.GetValue(3)?.ToString() });
         }
         using (var cmd = connection.CreateCommand())
         {
-            cmd.CommandText = "SELECT price_id, price_level, price, currency, unit_name, valid_from, valid_to FROM material_price_list WHERE company_id=$company AND material_id=$id";
+            cmd.CommandText = "SELECT price_id, price_level, price, currency, unit_name, valid_from, valid_to FROM cls_price_list WHERE company_id=$company AND cls_id=$id";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id);
             using var rd = cmd.ExecuteReader();
             while (rd.Read()) rec.PriceLines.Add(new MatPriceLine { Id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture), PriceLevel = rd.GetValue(1)?.ToString() ?? "", Price = rd.IsDBNull(2) ? 0m : Convert.ToDecimal(rd.GetValue(2), CultureInfo.InvariantCulture), Currency = rd.GetValue(3)?.ToString() ?? "", UnitName = rd.IsDBNull(4) ? null : rd.GetValue(4)?.ToString(), ValidFrom = rd.IsDBNull(5) ? null : rd.GetValue(5)?.ToString(), ValidTo = rd.IsDBNull(6) ? null : rd.GetValue(6)?.ToString() });
         }
         using (var cmd = connection.CreateCommand())
         {
-            cmd.CommandText = "SELECT id, supplier_code, supplier_item_code, lead_time_days, min_order_qty, is_preferred FROM material_suppliers WHERE company_id=$company AND material_id=$id";
+            cmd.CommandText = "SELECT id, supplier_code, supplier_item_code, lead_time_days, min_order_qty, is_preferred FROM cls_suppliers WHERE company_id=$company AND cls_id=$id";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id);
             using var rd = cmd.ExecuteReader();
             while (rd.Read()) rec.Suppliers.Add(new MatSupplier { Id = Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture), SupplierCode = rd.GetValue(1)?.ToString() ?? "", SupplierItemCode = rd.IsDBNull(2) ? null : rd.GetValue(2)?.ToString(), LeadTimeDays = rd.IsDBNull(3) ? 0 : Convert.ToInt32(rd.GetValue(3), CultureInfo.InvariantCulture), MinOrderQty = rd.IsDBNull(4) ? 0m : Convert.ToDecimal(rd.GetValue(4), CultureInfo.InvariantCulture), IsPreferred = ReadBool(rd, 5) });
@@ -1677,28 +2039,28 @@ internal static class MatRepo
         foreach (var a in rec.Attributes)
         {
             using var cmd = connection.CreateCommand(); cmd.Transaction = tx;
-            cmd.CommandText = "INSERT INTO material_attributes (company_id, material_id, attr_key, attr_value, attr_group, sort_order) VALUES ($company,$id,$k,$v,$g,$s)";
+            cmd.CommandText = "INSERT INTO cls_attributes (company_id, cls_id, attr_key, attr_value, attr_group, sort_order) VALUES ($company,$id,$k,$v,$g,$s)";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id); Add(cmd, "$k", a.Key); Add(cmd, "$v", a.Value); Add(cmd, "$g", a.Group); Add(cmd, "$s", a.SortOrder);
             cmd.ExecuteNonQuery();
         }
         foreach (var b in rec.ExtraBarcodes)
         {
             using var cmd = connection.CreateCommand(); cmd.Transaction = tx;
-            cmd.CommandText = "INSERT INTO material_extra_barcodes (company_id, material_id, barcode, barcode_type, unit_name) VALUES ($company,$id,$b,$t,$u)";
+            cmd.CommandText = "INSERT INTO cls_extra_barcodes (company_id, cls_id, barcode, barcode_type, unit_name) VALUES ($company,$id,$b,$t,$u)";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id); Add(cmd, "$b", b.Barcode); Add(cmd, "$t", b.BarcodeType); Add(cmd, "$u", (object?)b.UnitName ?? DBNull.Value);
             cmd.ExecuteNonQuery();
         }
         foreach (var p in rec.PriceLines)
         {
             using var cmd = connection.CreateCommand(); cmd.Transaction = tx;
-            cmd.CommandText = "INSERT INTO material_price_list (company_id, material_id, price_level, price, currency, unit_name, valid_from, valid_to) VALUES ($company,$id,$l,$p,$c,$u,$f,$t)";
+            cmd.CommandText = "INSERT INTO cls_price_list (company_id, cls_id, price_level, price, currency, unit_name, valid_from, valid_to) VALUES ($company,$id,$l,$p,$c,$u,$f,$t)";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id); Add(cmd, "$l", p.PriceLevel); Add(cmd, "$p", p.Price); Add(cmd, "$c", p.Currency); Add(cmd, "$u", (object?)p.UnitName ?? DBNull.Value); Add(cmd, "$f", (object?)p.ValidFrom ?? DBNull.Value); Add(cmd, "$t", (object?)p.ValidTo ?? DBNull.Value);
             cmd.ExecuteNonQuery();
         }
         foreach (var s in rec.Suppliers)
         {
             using var cmd = connection.CreateCommand(); cmd.Transaction = tx;
-            cmd.CommandText = "INSERT INTO material_suppliers (company_id, material_id, supplier_code, supplier_item_code, lead_time_days, min_order_qty, is_preferred) VALUES ($company,$id,$sc,$si,$lt,$mq,$pr)";
+            cmd.CommandText = "INSERT INTO cls_suppliers (company_id, cls_id, supplier_code, supplier_item_code, lead_time_days, min_order_qty, is_preferred) VALUES ($company,$id,$sc,$si,$lt,$mq,$pr)";
             Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty); Add(cmd, "$id", rec.Id); Add(cmd, "$sc", s.SupplierCode); Add(cmd, "$si", (object?)s.SupplierItemCode ?? DBNull.Value); Add(cmd, "$lt", s.LeadTimeDays); Add(cmd, "$mq", s.MinOrderQty); Add(cmd, "$pr", s.IsPreferred ? 1 : 0);
             cmd.ExecuteNonQuery();
         }
@@ -1728,12 +2090,12 @@ internal static class MatRepo
 			? """
 			  SELECT COUNT(*) FROM information_schema.tables
 			  WHERE table_schema = current_schema()
-			    AND table_name IN ('material_groups', 'material_group_sequences')
+			    AND table_name IN ('itm_grp', 'itm_grp_sequences')
 			  """
 			: """
 			  SELECT COUNT(*) FROM sqlite_master
 			  WHERE type = 'table'
-			    AND name IN ('material_groups', 'material_group_sequences')
+			    AND name IN ('itm_grp', 'itm_grp_sequences')
 			  """;
 		if (Convert.ToInt32(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 2)
 			throw new InvalidOperationException("Material-group schema is missing. Apply the provider migrations under dba/mig.");
@@ -1794,14 +2156,18 @@ internal static class MatRepo
 				var codeText = Code.ToString(CultureInfo.InvariantCulture);
 
 				if (!string.IsNullOrWhiteSpace(Name))
-					return $"{codeText} - {Name.Trim()}";
+					return LangDirSv.WesternDigits($"{codeText} - {Name.Trim()}");
 
 				if (!string.IsNullOrWhiteSpace(NameEn))
-					return $"{codeText} - {NameEn.Trim()}";
+					return LangDirSv.WesternDigits($"{codeText} - {NameEn.Trim()}");
 
 				return codeText;
 			}
 		}
+
+		/// <summary>Never surface the internal type name in a field:
+		/// any combo/list without DisplayMemberPath shows Display.</summary>
+		public override string ToString() => Display;
 	}
 
 	internal static void EnsureWarehouseSchema(DbConnection conn)
@@ -1927,7 +2293,7 @@ internal static class MatRepo
 				warehouse_id,
 				card_no,
 				warehouse_code,
-				warehouse_name_ar,
+				warehouse_name,
 				warehouse_name_en,
 				parent_code,
 				is_default,
@@ -2027,14 +2393,14 @@ internal static class MatRepo
 						? @"
 							INSERT INTO warehouses
 							  (company_id, card_no, warehouse_code,
-							   warehouse_name_ar, warehouse_name_en,
+							   warehouse_name, warehouse_name_en,
 							   is_default, is_active, is_deleted, created_at)
 							VALUES
 							  ($co, 0, 1, 'Main', 'Main', 1, 1, 0, NOW());"
 						: @"
 							INSERT INTO warehouses
 							  (company_id, card_no, warehouse_code,
-							   warehouse_name_ar, warehouse_name_en,
+							   warehouse_name, warehouse_name_en,
 							   is_default, is_active, is_deleted, created_at)
 							VALUES
 							  ($co, 0, 1, 'Main', 'Main', 1, 1, 0, CURRENT_TIMESTAMP);";
@@ -2305,7 +2671,7 @@ internal static class MatRepo
 			INSERT INTO warehouses
 			(
 				company_id, card_no, warehouse_code,
-				warehouse_name_ar, warehouse_name_en, parent_code,
+				warehouse_name, warehouse_name_en, parent_code,
 				address_line1, city, region, country, phone,
 				aisle, rack, shelf, notes,
 				is_default, is_active, is_deleted, created_at
@@ -2403,7 +2769,7 @@ internal static class MatRepo
 		var updateSql = @"
 			UPDATE warehouses SET
 				card_no           = $card,
-				warehouse_name_ar = $na,
+				warehouse_name = $na,
 				warehouse_name_en = $ne,
 				parent_code       = $pc,
 				address_line1     = $ad,
@@ -2480,7 +2846,7 @@ internal static class MatRepo
 					(SELECT COUNT(*) FROM warehouses WHERE company_id = $co AND CAST(is_deleted AS TEXT) IN ('0', 'false')
 						AND parent_code = (SELECT code FROM warehouses WHERE warehouse_id = $id AND company_id = $co))
 					+ (SELECT COUNT(*) FROM stock_balances WHERE company_id = $co AND warehouse_id = $id AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND COALESCE(available_qty, 0) <> 0)
-					+ (SELECT COUNT(*) FROM material_stock_balances WHERE company_id = $co AND warehouse_id = $id AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND COALESCE(available_qty, 0) <> 0);";
+					+ (SELECT COUNT(*) FROM cls_stock_balances WHERE company_id = $co AND warehouse_id = $id AND CAST(is_deleted AS TEXT) IN ('0', 'false') AND COALESCE(available_qty, 0) <> 0);";
 			Add(guard, "$id", id);
 			Add(guard, "$co", company);
 			if (Convert.ToInt64(guard.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0)
@@ -2514,7 +2880,7 @@ internal static class MatRepo
 	// Material Groups (CatWin)
 	// ====================================================================
 
-	public static List<ProductCategoryRec> LoadProductCategories()
+	public static List<ProductCategoryRec> LoadProductCategories(bool includeInactive = false)
 	{
 		var result = new List<ProductCategoryRec>();
 		var cs = DatabaseRuntime.GetConnectionString();
@@ -2522,17 +2888,17 @@ internal static class MatRepo
 
 		using var conn = Open(cs);
 		using var cmd = conn.CreateCommand();
-		var activeValue = DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1";
-		var notDeletedValue = DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0";
-		cmd.CommandText = $@"
-			SELECT category_id, category_code, name
-			FROM product_categories
+		var notDeleted = NotDeletedSql("is_deleted");
+		var activeClause = includeInactive ? string.Empty : $" AND {ActiveSql("is_active")}";
+		cmd.CommandText = $"""
+			SELECT cls_cat_id, category_code, name, parent_cls_cat_id, is_active
+			FROM cls_cat
 			WHERE company_id = (
 				SELECT company_id FROM companies WHERE company_code = $company LIMIT 1
-			  )
-			  AND is_active = {activeValue}
-			  AND is_deleted = {notDeletedValue}
-			ORDER BY category_code;";
+			)
+			AND {notDeleted}{activeClause}
+			ORDER BY category_code;
+			""";
 		Add(cmd, "$company", AppState.CurrentCompanyCode ?? string.Empty);
 		using var reader = cmd.ExecuteReader();
 		while (reader.Read())
@@ -2541,12 +2907,274 @@ internal static class MatRepo
 			{
 				Id = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? "",
 				Code = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
-				Name = reader.IsDBNull(2) ? "" : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? ""
+				Name = reader.IsDBNull(2) ? "" : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
+				NameEn = "",
+				ParentCategoryId = reader.IsDBNull(3) ? null : Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture),
+				IsActive = !reader.IsDBNull(4) && Convert.ToBoolean(reader.GetValue(4), CultureInfo.InvariantCulture)
 			});
 		}
 		return result;
 	}
 
+	public static ProductCategoryRec SaveProductCategory(ProductCategoryRec record, bool isNew)
+	{
+		ArgumentNullException.ThrowIfNull(record);
+		var company = AppState.CurrentCompanyCode?.Trim();
+		if (string.IsNullOrWhiteSpace(company))
+			throw new InvalidOperationException("Select a company before saving a product category.");
+		if (string.IsNullOrWhiteSpace(record.Code) || string.IsNullOrWhiteSpace(record.Name))
+			throw new InvalidOperationException("Category code and name are required.");
+		if (record.Code.Trim().Length > 40 || record.Name.Trim().Length > 160)
+			throw new InvalidOperationException("Category code or name exceeds the allowed length.");
+
+		var cs = DatabaseRuntime.GetConnectionString();
+		if (string.IsNullOrWhiteSpace(cs))
+			throw new InvalidOperationException("The active company database connection is not configured.");
+
+		using var connection = Open(cs);
+		using var transaction = connection is SqliteConnection sqlite
+			? sqlite.BeginTransaction(deferred: false)
+			: connection.BeginTransaction();
+		try
+		{
+			object companyId;
+			using (var companyLookup = connection.CreateCommand())
+			{
+				companyLookup.Transaction = transaction;
+				companyLookup.CommandText = "SELECT company_id FROM companies WHERE company_code = $company LIMIT 1;";
+				Add(companyLookup, "$company", company);
+				companyId = companyLookup.ExecuteScalar()
+					?? throw new InvalidOperationException("The selected company does not exist in the active database.");
+			}
+
+			var id = isNew || string.IsNullOrWhiteSpace(record.Id)
+				? Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)
+				: record.Id.Trim();
+			var code = record.Code.Trim();
+			var name = record.Name.Trim();
+			var parentId = string.IsNullOrWhiteSpace(record.ParentCategoryId) ? null : record.ParentCategoryId.Trim();
+			var categoryLevel = 1;
+			var notDeleted = NotDeletedSql("is_deleted");
+			var active = ActiveSql("is_active");
+
+			using (var duplicate = connection.CreateCommand())
+			{
+				duplicate.Transaction = transaction;
+				duplicate.CommandText = """
+					SELECT COUNT(*) FROM cls_cat
+					WHERE company_id = $companyId
+					  AND category_code = $code
+					  AND cls_cat_id <> $id;
+					""";
+				Add(duplicate, "$companyId", companyId);
+				Add(duplicate, "$code", code);
+				Add(duplicate, "$id", id);
+				if (Convert.ToInt64(duplicate.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0)
+					throw new InvalidOperationException("Another category already uses this code.");
+			}
+
+			if (parentId is not null)
+			{
+				using var parent = connection.CreateCommand();
+				parent.Transaction = transaction;
+				parent.CommandText = $"""
+					SELECT category_level FROM cls_cat
+					WHERE company_id = $companyId AND cls_cat_id = $parentId
+					  AND {notDeleted} AND {active};
+					""";
+				Add(parent, "$companyId", companyId);
+				Add(parent, "$parentId", parentId);
+				var parentLevel = parent.ExecuteScalar();
+				if (parentLevel is null)
+					throw new InvalidOperationException("The selected parent category is unavailable.");
+				categoryLevel = checked(Convert.ToInt32(parentLevel, CultureInfo.InvariantCulture) + 1);
+
+				var ancestorId = parentId;
+				var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+				while (!string.IsNullOrWhiteSpace(ancestorId))
+				{
+					if (string.Equals(ancestorId, id, StringComparison.OrdinalIgnoreCase)
+						|| !seen.Add(ancestorId))
+						throw new InvalidOperationException("A category cannot be assigned beneath itself or one of its descendants.");
+					using var ancestor = connection.CreateCommand();
+					ancestor.Transaction = transaction;
+					ancestor.CommandText = $"""
+						SELECT parent_cls_cat_id FROM cls_cat
+						WHERE company_id = $companyId AND cls_cat_id = $categoryId AND {notDeleted};
+						""";
+					Add(ancestor, "$companyId", companyId);
+					Add(ancestor, "$categoryId", ancestorId);
+					ancestorId = ancestor.ExecuteScalar()?.ToString();
+				}
+			}
+
+			var now = DatabaseTimestamp(DateTimeOffset.UtcNow);
+			var actor = AppState.CurrentUser?.Username ?? string.Empty;
+			if (isNew)
+			{
+				using var insert = connection.CreateCommand();
+				insert.Transaction = transaction;
+				insert.CommandText = """
+					INSERT INTO cls_cat
+					(cls_cat_id, company_id, parent_cls_cat_id, category_code, name,
+					 category_level, is_active, is_deleted, created_at, created_by)
+					VALUES
+					($id, $companyId, $parentId, $code, $name, $level, $active, $deleted, $createdAt, $createdBy);
+					""";
+				Add(insert, "$id", id);
+				Add(insert, "$companyId", companyId);
+				Add(insert, "$parentId", (object?)parentId ?? DBNull.Value);
+				Add(insert, "$code", code);
+				Add(insert, "$name", name);
+				Add(insert, "$level", categoryLevel);
+				Add(insert, "$active", DatabaseFlag(record.IsActive));
+				Add(insert, "$deleted", DatabaseFlag(false));
+				Add(insert, "$createdAt", now);
+				Add(insert, "$createdBy", actor);
+				insert.ExecuteNonQuery();
+			}
+			else
+			{
+				string oldCode;
+				using (var old = connection.CreateCommand())
+				{
+					old.Transaction = transaction;
+					old.CommandText = $"""
+						SELECT category_code FROM cls_cat
+						WHERE company_id = $companyId AND cls_cat_id = $id AND {notDeleted};
+						""";
+					Add(old, "$companyId", companyId);
+					Add(old, "$id", id);
+					oldCode = old.ExecuteScalar()?.ToString()
+						?? throw new InvalidOperationException("The category no longer exists.");
+				}
+				using var update = connection.CreateCommand();
+				update.Transaction = transaction;
+				update.CommandText = $"""
+					UPDATE cls_cat
+					SET parent_cls_cat_id = $parentId, category_code = $code, name = $name,
+					    category_level = $level, is_active = $active,
+					    modified_at = $modifiedAt, modified_by = $modifiedBy
+					WHERE company_id = $companyId AND cls_cat_id = $id AND {notDeleted};
+					""";
+				Add(update, "$parentId", (object?)parentId ?? DBNull.Value);
+				Add(update, "$code", code);
+				Add(update, "$name", name);
+				Add(update, "$level", categoryLevel);
+				Add(update, "$active", DatabaseFlag(record.IsActive));
+				Add(update, "$modifiedAt", now);
+				Add(update, "$modifiedBy", actor);
+				Add(update, "$companyId", companyId);
+				Add(update, "$id", id);
+				if (update.ExecuteNonQuery() != 1)
+					throw new InvalidOperationException("The category could not be updated because it no longer exists.");
+				if (!string.Equals(oldCode, code, StringComparison.Ordinal))
+				{
+					using var cascade = connection.CreateCommand();
+					cascade.Transaction = transaction;
+					cascade.CommandText = "UPDATE cls SET category = $newCode WHERE company_id = $company AND category = $oldCode;";
+					Add(cascade, "$newCode", code);
+					Add(cascade, "$company", company);
+					Add(cascade, "$oldCode", oldCode);
+					cascade.ExecuteNonQuery();
+				}
+			}
+
+			transaction.Commit();
+			record.Id = id;
+			record.Code = code;
+			record.Name = name;
+			record.ParentCategoryId = parentId;
+			return record;
+		}
+		catch
+		{
+			try { transaction.Rollback(); } catch (Exception rollbackError) {
+				AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, rollbackError, "MatRepo.SaveProductCategory.Rollback"); }
+			throw;
+		}
+	}
+
+	public static void SoftDeleteProductCategory(string categoryId)
+	{
+		if (string.IsNullOrWhiteSpace(categoryId))
+			throw new ArgumentException("A category identifier is required.", nameof(categoryId));
+		var company = AppState.CurrentCompanyCode?.Trim();
+		if (string.IsNullOrWhiteSpace(company))
+			throw new InvalidOperationException("Select a company before deleting a product category.");
+		var cs = DatabaseRuntime.GetConnectionString();
+		if (string.IsNullOrWhiteSpace(cs))
+			throw new InvalidOperationException("The active company database connection is not configured.");
+
+		using var connection = Open(cs);
+		using var transaction = connection is SqliteConnection sqlite
+			? sqlite.BeginTransaction(deferred: false)
+			: connection.BeginTransaction();
+		try
+		{
+			object companyId;
+			using (var companyLookup = connection.CreateCommand())
+			{
+				companyLookup.Transaction = transaction;
+				companyLookup.CommandText = "SELECT company_id FROM companies WHERE company_code = $company LIMIT 1;";
+				Add(companyLookup, "$company", company);
+				companyId = companyLookup.ExecuteScalar()
+					?? throw new InvalidOperationException("The selected company does not exist in the active database.");
+			}
+			var notDeleted = NotDeletedSql("is_deleted");
+			string code;
+			using (var lookup = connection.CreateCommand())
+			{
+				lookup.Transaction = transaction;
+				lookup.CommandText = $"""
+					SELECT category_code FROM cls_cat
+					WHERE company_id = $companyId AND cls_cat_id = $id AND {notDeleted};
+					""";
+				Add(lookup, "$companyId", companyId);
+				Add(lookup, "$id", categoryId);
+				code = lookup.ExecuteScalar()?.ToString()
+					?? throw new InvalidOperationException("The category was not found or has already been deleted.");
+			}
+			using (var guard = connection.CreateCommand())
+			{
+				var activeMaterialPredicate = ActiveMaterialPredicate();
+				guard.Transaction = transaction;
+				guard.CommandText = $"""
+					SELECT
+					 (SELECT COUNT(*) FROM cls_cat WHERE company_id = $companyId AND parent_cls_cat_id = $id AND {notDeleted})
+					 + (SELECT COUNT(*) FROM cls WHERE company_id = $company AND category = $code AND {activeMaterialPredicate});
+					""";
+				Add(guard, "$companyId", companyId);
+				Add(guard, "$id", categoryId);
+				Add(guard, "$company", company);
+				Add(guard, "$code", code);
+				if (Convert.ToInt64(guard.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0)
+					throw new InvalidOperationException("A category with child categories or assigned materials cannot be deleted.");
+			}
+			using var update = connection.CreateCommand();
+			update.Transaction = transaction;
+			update.CommandText = $"""
+				UPDATE cls_cat
+				SET is_deleted = $deleted, is_active = $inactive, deleted_at = $deletedAt, deleted_by = $deletedBy
+				WHERE company_id = $companyId AND cls_cat_id = $id AND {notDeleted};
+				""";
+			Add(update, "$companyId", companyId);
+			Add(update, "$id", categoryId);
+			Add(update, "$deleted", DatabaseFlag(true));
+			Add(update, "$inactive", DatabaseFlag(false));
+			Add(update, "$deletedAt", DatabaseTimestamp(DateTimeOffset.UtcNow));
+			Add(update, "$deletedBy", AppState.CurrentUser?.Username ?? string.Empty);
+			if (update.ExecuteNonQuery() != 1)
+				throw new InvalidOperationException("The category was not deleted.");
+			transaction.Commit();
+		}
+		catch
+		{
+			try { transaction.Rollback(); } catch (Exception rollbackError) {
+				AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, rollbackError, "MatRepo.SoftDeleteProductCategory.Rollback"); }
+			throw;
+		}
+	}
 	/// <summary>
 	/// Unit-name suggestions for the material card's units grid autocomplete:
 	/// the units master (units_of_measure) merged with the distinct unit
@@ -2595,8 +3223,8 @@ internal static class MatRepo
 		{
 			using var cmd = conn.CreateCommand();
 			cmd.CommandText = @"
-				SELECT unit1, unit2, unit3, unit4, unit5
-				FROM materials
+				SELECT unit1, unit2, unit3, unit4, unit5, units_json
+				FROM cls
 				WHERE company_id = $company AND CAST(is_deleted AS TEXT) IN ('0', 'false');";
 			Add(cmd, "$company", company);
 			using var reader = cmd.ExecuteReader();
@@ -2607,6 +3235,35 @@ internal static class MatRepo
 					var name = reader.IsDBNull(i) ? null : reader.GetValue(i)?.ToString()?.Trim();
 					if (!string.IsNullOrWhiteSpace(name)) names.Add(name);
 				}
+
+				if (reader.IsDBNull(5))
+					continue;
+				try
+				{
+					using var document = System.Text.Json.JsonDocument.Parse(reader.GetValue(5)?.ToString() ?? "[]");
+					if (document.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array)
+						continue;
+					foreach (var unit in document.RootElement.EnumerateArray())
+					{
+						if (unit.ValueKind != System.Text.Json.JsonValueKind.Object)
+							continue;
+						foreach (var property in unit.EnumerateObject())
+						{
+							if (property.Name.Equals("UnitName", StringComparison.OrdinalIgnoreCase)
+								&& property.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+							{
+								var unitName = property.Value.GetString()?.Trim();
+								if (!string.IsNullOrWhiteSpace(unitName))
+									names.Add(unitName);
+							}
+						}
+					}
+				}
+				catch (System.Text.Json.JsonException ex)
+				{
+					AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex,
+						"MatRepo.LoadUnitNameSuggestions.UnitsJson");
+				}
 			}
 		}
 		catch (Exception exMat)
@@ -2616,6 +3273,85 @@ internal static class MatRepo
 		}
 
 		return names.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase).ToList();
+	}
+
+	/// <summary>
+	/// Returns unit names already referenced by persisted sales or purchase documents.
+	/// The check intentionally includes historical and reversed document lines: once a
+	/// unit has participated in a transaction, its conversion meaning must remain stable.
+	/// </summary>
+	public static HashSet<string> GetUsedUnitNames(long materialId)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(materialId);
+
+		var cs = DatabaseRuntime.GetConnectionString();
+		if (string.IsNullOrWhiteSpace(cs))
+			throw new InvalidOperationException("The company database is not available to validate material unit history.");
+
+		var company = AppState.CurrentCompanyCode ?? string.Empty;
+		using var conn = Open(cs);
+		using var cmd = conn.CreateCommand();
+		cmd.CommandText = @"
+			SELECT unit FROM sales_document_lines
+			WHERE company_id = $company AND cls_id = $material
+			  AND COALESCE(TRIM(unit), '') <> ''
+			UNION
+			SELECT unit FROM purchase_document_lines
+			WHERE company_id = $company AND cls_id = $material
+			  AND COALESCE(TRIM(unit), '') <> '';";
+		Add(cmd, "$company", company);
+		Add(cmd, "$material", materialId);
+
+		var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		using var reader = cmd.ExecuteReader();
+		while (reader.Read())
+		{
+			var name = reader.IsDBNull(0) ? string.Empty : reader.GetValue(0)?.ToString()?.Trim() ?? string.Empty;
+			if (name.Length > 0)
+				used.Add(name);
+		}
+		return used;
+	}
+
+	/// <summary>
+	/// Persists unit names typed on the material card into the units
+	/// master (units_of_measure) so a newly typed unit becomes a saved
+	/// unit that contextual search offers afterwards. Existing names
+	/// (case-insensitive) are left untouched.
+	/// </summary>
+	public static void EnsureUnitNames(IEnumerable<string?> names)
+	{
+		var wanted = names
+			.Where(n => !string.IsNullOrWhiteSpace(n))
+			.Select(n => n!.Trim())
+			.Distinct(StringComparer.OrdinalIgnoreCase)
+			.ToList();
+		if (wanted.Count == 0) return;
+		try
+		{
+			var cs = DatabaseRuntime.GetConnectionString();
+			if (string.IsNullOrWhiteSpace(cs)) return;
+			var company = AppState.CurrentCompanyCode ?? string.Empty;
+			using var conn = Open(cs);
+			foreach (var name in wanted)
+			{
+				using var check = conn.CreateCommand();
+				check.CommandText = "SELECT COUNT(*) FROM units_of_measure WHERE company_id = $company AND LOWER(uom_code) = LOWER($name);";
+				Add(check, "$company", company);
+				Add(check, "$name", name);
+				if (Convert.ToInt64(check.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) > 0) continue;
+				using var insert = conn.CreateCommand();
+				insert.CommandText = "INSERT INTO units_of_measure (company_id, uom_code) VALUES ($company, $name);";
+				Add(insert, "$company", company);
+				Add(insert, "$name", name);
+				insert.ExecuteNonQuery();
+			}
+		}
+		catch (Exception ex)
+		{
+			AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex,
+				"MatRepo.EnsureUnitNames");
+		}
 	}
 
 	public static List<MatGroupRec> LoadGroups()
@@ -2637,13 +3373,12 @@ internal static class MatRepo
 
 			cmd.CommandText = @"
 				SELECT
-					group_id,
+					itm_grp_id,
 					company_id,
 					card_no,
-					group_code,
+					itm_grp_code,
 					group_name,
 					group_name_en,
-					parent_code,
 					warehouse,
 					notes,
 					is_sales_class,
@@ -2655,7 +3390,7 @@ internal static class MatRepo
 					created_at,
 					updated_by,
 					updated_at
-				FROM material_groups
+				FROM itm_grp
 				WHERE company_id = $co
 				  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
 				ORDER BY card_no;";
@@ -2695,56 +3430,54 @@ internal static class MatRepo
 						? ""
 						: reader.GetValue(5)?.ToString() ?? "",
 
-					ParentCode = reader.IsDBNull(6)
+					ParentCode = null,
+
+					Warehouse = reader.IsDBNull(6)
 						? null
 						: reader.GetValue(6)?.ToString(),
 
-					Warehouse = reader.IsDBNull(7)
-						? null
-						: reader.GetValue(7)?.ToString(),
-
-					Notes = reader.IsDBNull(8)
+					Notes = reader.IsDBNull(7)
 						? ""
-						: reader.GetValue(8)?.ToString() ?? "",
+						: reader.GetValue(7)?.ToString() ?? "",
 
 					IsSalesClass =
+						!reader.IsDBNull(8) &&
+						Convert.ToInt32(
+							reader.GetValue(8),
+							CultureInfo.InvariantCulture) != 0,
+
+					IsDeleted =
 						!reader.IsDBNull(9) &&
 						Convert.ToInt32(
 							reader.GetValue(9),
 							CultureInfo.InvariantCulture) != 0,
 
-					IsDeleted =
-						!reader.IsDBNull(10) &&
-						Convert.ToInt32(
-							reader.GetValue(10),
-							CultureInfo.InvariantCulture) != 0,
-
-					Status = reader.IsDBNull(11)
+					Status = reader.IsDBNull(10)
 						? "Active"
-						: reader.GetValue(11)?.ToString() ?? "Active",
+						: reader.GetValue(10)?.ToString() ?? "Active",
 
-					GeneralSpecs = reader.FieldCount > 12 && !reader.IsDBNull(12)
-						? reader.GetValue(12)?.ToString() ?? ""
+					GeneralSpecs = reader.FieldCount > 11 && !reader.IsDBNull(11)
+						? reader.GetValue(11)?.ToString() ?? ""
 						: "",
 
-					ImagePath = reader.FieldCount > 13 && !reader.IsDBNull(13)
+					ImagePath = reader.FieldCount > 12 && !reader.IsDBNull(12)
+						? reader.GetValue(12)?.ToString()
+						: null,
+
+					CreatedBy = reader.FieldCount > 13 && !reader.IsDBNull(13)
 						? reader.GetValue(13)?.ToString()
 						: null,
 
-					CreatedBy = reader.FieldCount > 14 && !reader.IsDBNull(14)
+					CreatedAt = reader.FieldCount > 14 && !reader.IsDBNull(14)
 						? reader.GetValue(14)?.ToString()
 						: null,
 
-					CreatedAt = reader.FieldCount > 15 && !reader.IsDBNull(15)
+					UpdatedBy = reader.FieldCount > 15 && !reader.IsDBNull(15)
 						? reader.GetValue(15)?.ToString()
 						: null,
 
-					UpdatedBy = reader.FieldCount > 16 && !reader.IsDBNull(16)
+					UpdatedAt = reader.FieldCount > 16 && !reader.IsDBNull(16)
 						? reader.GetValue(16)?.ToString()
-						: null,
-
-					UpdatedAt = reader.FieldCount > 17 && !reader.IsDBNull(17)
-						? reader.GetValue(17)?.ToString()
 						: null
 				});
 			}
@@ -2756,6 +3489,32 @@ internal static class MatRepo
 		}
 
 		return result;
+	}
+
+	/// <summary>
+	/// Display preview for a new material card: the current company's
+	/// last saved material serial (including soft-deleted rows, whose
+	/// numbers are never reused) + 1. Search/display only; the database
+	/// assigns the stored serial transactionally on save.
+	/// </summary>
+	public static long GetNextMaterialIdPreview()
+	{
+		var company = AppState.CurrentCompanyCode ?? string.Empty;
+		if (string.IsNullOrWhiteSpace(company))
+			throw new InvalidOperationException("Current company is not defined.");
+
+		var cs = DatabaseRuntime.GetConnectionString();
+		if (string.IsNullOrWhiteSpace(cs))
+			throw new InvalidOperationException("Database connection is not configured.");
+
+		using var conn = Open(cs);
+		using var cmd = conn.CreateCommand();
+		cmd.CommandText = @"
+			SELECT COALESCE(MAX(cls_id), 0) + 1
+			FROM cls
+			WHERE company_id = $co;";
+		Add(cmd, "$co", company);
+		return Convert.ToInt64(cmd.ExecuteScalar() ?? 1L, CultureInfo.InvariantCulture);
 	}
 
 	/// <summary>
@@ -2777,8 +3536,8 @@ internal static class MatRepo
 		using var cmd = conn.CreateCommand();
 		cmd.CommandText = @"
 			SELECT MAX(
-				COALESCE((SELECT last_card_no FROM material_group_sequences WHERE company_id = $co), 0),
-				COALESCE((SELECT MAX(card_no) FROM material_groups WHERE company_id = $co), 0)
+				COALESCE((SELECT last_card_no FROM itm_grp_sequences WHERE company_id = $co), 0),
+				COALESCE((SELECT MAX(card_no) FROM itm_grp WHERE company_id = $co), 0)
 			) + 1;";
 		Add(cmd, "$co", company);
 		return Convert.ToInt64(cmd.ExecuteScalar() ?? 1L, CultureInfo.InvariantCulture);
@@ -2805,13 +3564,13 @@ internal static class MatRepo
 			using var sync = conn.CreateCommand();
 			sync.Transaction = tx;
 			sync.CommandText = @"
-				INSERT INTO material_group_sequences (company_id, last_card_no)
+				INSERT INTO itm_grp_sequences (company_id, last_card_no)
 				SELECT $co, COALESCE(MAX(card_no), 0)
-				FROM material_groups
+				FROM itm_grp
 				WHERE company_id = $co
 				ON CONFLICT (company_id) DO UPDATE SET
 					last_card_no = GREATEST(
-						material_group_sequences.last_card_no,
+						itm_grp_sequences.last_card_no,
 						EXCLUDED.last_card_no);";
 			Add(sync, "$co", company);
 			sync.ExecuteNonQuery();
@@ -2821,9 +3580,9 @@ internal static class MatRepo
 			using var sync = conn.CreateCommand();
 			sync.Transaction = tx;
 			sync.CommandText = @"
-				INSERT OR IGNORE INTO material_group_sequences (company_id, last_card_no)
+				INSERT OR IGNORE INTO itm_grp_sequences (company_id, last_card_no)
 				SELECT $co, COALESCE(MAX(card_no), 0)
-				FROM material_groups
+				FROM itm_grp
 				WHERE company_id = $co;";
 			Add(sync, "$co", company);
 			sync.ExecuteNonQuery();
@@ -2831,11 +3590,11 @@ internal static class MatRepo
 			using var reconcile = conn.CreateCommand();
 			reconcile.Transaction = tx;
 			reconcile.CommandText = @"
-				UPDATE material_group_sequences
+				UPDATE itm_grp_sequences
 				SET last_card_no = MAX(
 					last_card_no,
 					(SELECT COALESCE(MAX(card_no), 0)
-					 FROM material_groups WHERE company_id = $co))
+					 FROM itm_grp WHERE company_id = $co))
 				WHERE company_id = $co;";
 			Add(reconcile, "$co", company);
 			reconcile.ExecuteNonQuery();
@@ -2847,14 +3606,14 @@ internal static class MatRepo
 			cmd.Transaction = tx;
 
 			cmd.CommandText = @"
-				INSERT INTO material_group_sequences
+				INSERT INTO itm_grp_sequences
 					(company_id, last_card_no)
 				VALUES
 					($co, 1)
 				ON CONFLICT (company_id)
 				DO UPDATE SET
 					last_card_no =
-						material_group_sequences.last_card_no + 1
+						itm_grp_sequences.last_card_no + 1
 				RETURNING last_card_no;";
 
 			Add(cmd, "$co", company);
@@ -2870,7 +3629,7 @@ internal static class MatRepo
 			update.Transaction = tx;
 
 			update.CommandText = @"
-				UPDATE material_group_sequences
+				UPDATE itm_grp_sequences
 				SET last_card_no = last_card_no + 1
 				WHERE company_id = $co;";
 
@@ -2884,7 +3643,7 @@ internal static class MatRepo
 				insert.Transaction = tx;
 
 				insert.CommandText = @"
-					INSERT INTO material_group_sequences
+					INSERT INTO itm_grp_sequences
 						(company_id, last_card_no)
 					VALUES
 						($co, 1);";
@@ -2902,7 +3661,7 @@ internal static class MatRepo
 
 			select.CommandText = @"
 				SELECT last_card_no
-				FROM material_group_sequences
+				FROM itm_grp_sequences
 				WHERE company_id = $co;";
 
 			Add(select, "$co", company);
@@ -2942,14 +3701,13 @@ internal static class MatRepo
 				cmd.Transaction = tx;
 
 				cmd.CommandText = @"
-					INSERT INTO material_groups
+					INSERT INTO itm_grp
 					(
 						company_id,
 						card_no,
-						group_code,
+						itm_grp_code,
 						group_name,
 						group_name_en,
-						parent_code,
 						warehouse,
 						notes,
 						general_specs,
@@ -2967,19 +3725,18 @@ internal static class MatRepo
 						$c,
 						$n,
 						$ne,
-						$p,
 						$w,
 						$no,
 						$gs,
 						$img,
 						$sc,
-						0,
+						$deleted,
 						$st,
 						$uby,
 						$uat
 					);";
 
-				var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+				var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
@@ -2987,12 +3744,12 @@ internal static class MatRepo
 				Add(cmd, "$c", rec.Code);
 				Add(cmd, "$n", rec.Name ?? "");
 				Add(cmd, "$ne", rec.NameEn ?? "");
-				Add(cmd, "$p", (object?)rec.ParentCode ?? DBNull.Value);
 				Add(cmd, "$w", (object?)rec.Warehouse ?? DBNull.Value);
 				Add(cmd, "$no", rec.Notes ?? "");
 				Add(cmd, "$gs", rec.GeneralSpecs ?? "");
 				Add(cmd, "$img", (object?)rec.ImagePath ?? DBNull.Value);
-				Add(cmd, "$sc", rec.IsSalesClass ? 1 : 0);
+				Add(cmd, "$sc", DatabaseFlag(rec.IsSalesClass));
+				Add(cmd, "$deleted", DatabaseFlag(false));
 				Add(cmd, "$st", rec.Status ?? "Active");
 				Add(cmd, "$uby", user);
 				Add(cmd, "$uat", now);
@@ -3006,8 +3763,8 @@ internal static class MatRepo
 				if (DatabaseRuntime.IsPostgreSql())
 				{
 					idCmd.CommandText = @"
-						SELECT group_id
-						FROM material_groups
+						SELECT itm_grp_id
+						FROM itm_grp
 						WHERE company_id = $co
 						  AND card_no = $card;";
 
@@ -3030,14 +3787,13 @@ internal static class MatRepo
 			}
 			else
 			{
-				// group_code is the key children and materials point at:
-				// read the old code so a rename can cascade instead of
-				// orphaning child groups and member materials.
+				// The primary group code is stored on cls rows; group memberships use stable IDs.
 				string? oldCode = null;
 				using (var oldCmd = conn.CreateCommand())
 				{
 					oldCmd.Transaction = tx;
-					oldCmd.CommandText = "SELECT group_code FROM material_groups WHERE company_id = $co AND group_id = $id;";
+					var notDeleted = NotDeletedSql("is_deleted");
+					oldCmd.CommandText = $"SELECT itm_grp_code FROM itm_grp WHERE company_id = $co AND itm_grp_id = $id AND {notDeleted};";
 					Add(oldCmd, "$co", company);
 					Add(oldCmd, "$id", rec.Id);
 					oldCode = oldCmd.ExecuteScalar()?.ToString();
@@ -3048,13 +3804,12 @@ internal static class MatRepo
 				using var cmd = conn.CreateCommand();
 				cmd.Transaction = tx;
 
-				cmd.CommandText = @"
-					UPDATE material_groups
+				cmd.CommandText = $@"
+					UPDATE itm_grp
 					SET
-						group_code = $c,
+						itm_grp_code = $c,
 						group_name = $n,
 						group_name_en = $ne,
-						parent_code = $p,
 						warehouse = $w,
 						notes = $no,
 						general_specs = $gs,
@@ -3064,9 +3819,9 @@ internal static class MatRepo
 						updated_by = $uby,
 						updated_at = $uat
 					WHERE company_id = $co
-					  AND group_id = $id;";
+					  AND itm_grp_id = $id AND {NotDeletedSql("is_deleted")};";
 
-				var now = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture);
+				var now = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
 				var user = AppState.CurrentUser?.Username ?? "";
 
 				Add(cmd, "$co", company);
@@ -3074,12 +3829,11 @@ internal static class MatRepo
 				Add(cmd, "$c", rec.Code ?? "");
 				Add(cmd, "$n", rec.Name ?? "");
 				Add(cmd, "$ne", rec.NameEn ?? "");
-				Add(cmd, "$p", (object?)rec.ParentCode ?? DBNull.Value);
 				Add(cmd, "$w", (object?)rec.Warehouse ?? DBNull.Value);
 				Add(cmd, "$no", rec.Notes ?? "");
 				Add(cmd, "$gs", rec.GeneralSpecs ?? "");
 				Add(cmd, "$img", (object?)rec.ImagePath ?? DBNull.Value);
-				Add(cmd, "$sc", rec.IsSalesClass ? 1 : 0);
+				Add(cmd, "$sc", DatabaseFlag(rec.IsSalesClass));
 				Add(cmd, "$st", rec.Status ?? "Active");
 				Add(cmd, "$uby", user);
 				Add(cmd, "$uat", now);
@@ -3093,9 +3847,7 @@ internal static class MatRepo
 					using var cascade = conn.CreateCommand();
 					cascade.Transaction = tx;
 					cascade.CommandText = @"
-						UPDATE material_groups SET parent_code = $new WHERE company_id = $co AND parent_code = $old;
-						UPDATE materials SET group_code = $new WHERE company_id = $co AND group_code = $old;
-						UPDATE materials SET category = $new WHERE company_id = $co AND category = $old;";
+						UPDATE cls SET itm_grp_code = $new WHERE company_id = $co AND itm_grp_code = $old;";
 					Add(cascade, "$co", company);
 					Add(cascade, "$old", oldCode);
 					Add(cascade, "$new", newCode);
@@ -3135,11 +3887,11 @@ internal static class MatRepo
 			using var cmd = conn.CreateCommand();
 
 			cmd.CommandText = @"
-				SELECT group_code
-				FROM material_groups
+				SELECT itm_grp_code
+				FROM itm_grp
 				WHERE company_id = $co
 				  AND CAST(is_deleted AS TEXT) IN ('0', 'false')
-				ORDER BY group_code DESC
+				ORDER BY itm_grp_code DESC
 				LIMIT 1;";
 
 			Add(
@@ -3184,50 +3936,63 @@ internal static class MatRepo
 		EnsureSchema();
 		using var conn = Open(cs);
 		EnsureGroupCardSchema(conn);
+		using var transaction = conn is SqliteConnection sqlite
+			? sqlite.BeginTransaction(deferred: false)
+			: conn.BeginTransaction();
 
-		// A group with child groups or materials still pointing at it
-		// cannot be deleted: they would be orphaned silently.
+		// Guard and soft-delete run in one transaction. This closes the race
+		// where a material could join the group after the guard but before delete.
+		var notDeleted = NotDeletedSql("is_deleted");
 		string? groupCode;
 		using (var lookup = conn.CreateCommand())
 		{
-			lookup.CommandText = "SELECT group_code FROM material_groups WHERE company_id = $co AND group_id = $id AND COALESCE(is_deleted, 0) = 0";
+			lookup.Transaction = transaction;
+			var lockClause = DatabaseRuntime.IsPostgreSql() ? " FOR UPDATE" : string.Empty;
+			lookup.CommandText = $"SELECT itm_grp_code FROM itm_grp WHERE company_id = $co AND itm_grp_id = $id AND {notDeleted}{lockClause}";
 			Add(lookup, "$co", companyCode);
 			Add(lookup, "$id", id);
 			groupCode = lookup.ExecuteScalar()?.ToString();
 		}
 		if (string.IsNullOrWhiteSpace(groupCode))
 			throw new InvalidOperationException("The material group was not found in the selected company or has already been deleted.");
+
 		using (var guard = conn.CreateCommand())
 		{
-			guard.CommandText = """
-				SELECT (SELECT COUNT(*) FROM material_groups WHERE company_id = $co AND CAST(parent_code AS TEXT) = $code AND COALESCE(is_deleted, 0) = 0)
-				     + (SELECT COUNT(*) FROM materials WHERE company_id = $co AND (group_code = $code OR category = $code) AND COALESCE(is_deleted, 0) = 0)
+			guard.Transaction = transaction;
+			var activeMaterialPredicate = ActiveMaterialPredicate();
+			guard.CommandText = $"""
+				SELECT (SELECT COUNT(*) FROM cls WHERE company_id = $co AND itm_grp_code = $code AND {activeMaterialPredicate})
+				     + (SELECT COUNT(*) FROM itm_grp_cls WHERE company_id = $co AND itm_grp_id = $id)
 				""";
 			Add(guard, "$co", companyCode);
 			Add(guard, "$code", groupCode);
+			Add(guard, "$id", id);
 			if (Convert.ToInt64(guard.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
-				throw new InvalidOperationException("This group still has child groups or materials and cannot be deleted.");
+				throw new InvalidOperationException("This group still has material assignments or memberships and cannot be deleted.");
 		}
 
 		using var cmd = conn.CreateCommand();
-
-		cmd.CommandText = @"
-			UPDATE material_groups
-			SET is_deleted = 1,
+		cmd.Transaction = transaction;
+		cmd.CommandText = $"""
+			UPDATE itm_grp
+			SET is_deleted = $deleted,
 			    deleted_at = $deletedAt,
 			    deleted_by = $deletedBy
 			WHERE company_id = $co
-			  AND group_id = $id
-			  AND COALESCE(is_deleted, 0) = 0;";
-
+			  AND itm_grp_id = $id
+			  AND {notDeleted};
+			""";
 		Add(cmd, "$co", companyCode);
 		Add(cmd, "$id", id);
-		Add(cmd, "$deletedAt", DateTimeOffset.UtcNow);
+		Add(cmd, "$deleted", DatabaseFlag(true));
+		Add(cmd, "$deletedAt", DatabaseTimestamp(DateTimeOffset.UtcNow));
 		Add(cmd, "$deletedBy", AppState.CurrentUser?.Username);
 
 		var affected = cmd.ExecuteNonQuery();
 		if (affected == 0)
 			throw new InvalidOperationException("The material group was not found in the selected company or has already been deleted.");
+
+		transaction.Commit();
 	}
 	}
 }

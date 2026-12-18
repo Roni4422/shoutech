@@ -57,7 +57,7 @@ decimal? Num(InfoSheet sheet, string key) => Prop(sheet, key)?.Number;
 
 // ---------------------------------------------------------------- setup
 var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
-Check("schema migrates (through 124)", migration.Success, migration.Message);
+Check("schema migrates (through 162)", migration.Success, migration.Message);
 
 var settings = AppCfgSvc.Current;
 settings.ConnectionStrings["Default"] = new ConnectionStringSettings { Provider = "SQLite", ConnectionString = dbPath };
@@ -65,14 +65,14 @@ settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Info Harness Co", "Info Harness Co");
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Info Co', 'Info Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Info Co', 'Info Co');");
 
 // Material 42 with card prices, stocked in two warehouses.
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 0, 40, 38, 25, 22, 0);");
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 1, 0);");
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 1, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 5, 40, 40, 4000, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 2, 42, 50, 0, 60, 60, 3000, 0);");
+Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 0, 40, 38, 25, 22, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 1, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 1, 0);");
+Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 5, 40, 40, 4000, 0);");
+Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 2, 42, 50, 0, 60, 60, 3000, 0);");
 
 // Parties through the real card repository (assigns ledger ids).
 var repo = new MasterCardRepository("SQLite", cs);
@@ -86,12 +86,13 @@ Check("parties saved with ledger ids", customer.LedgerId > 0 && supplier.LedgerI
 // Documents (posted): an older sale @18, a newer sale @20 in two lines,
 // a purchase @45 partially paid.
 Exec($"INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, grand_total, paid_amount, status, is_deleted) VALUES (600, '{CompanyCode}', 'SAL', 'SAL-600', '2026-01-05', {customer.LedgerId}, 'Info Customer', 1, 1800, 1800, 'Posted', 0);");
-Exec($"INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, qty, unit_price, line_total) VALUES (600, 1, 42, 'MAT-42', 'Item', 100, 18, 1800);");
+Exec($"INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_total) VALUES (600, 1, 42, 'MAT-42', 'Item', 100, 18, 1800);");
 Exec($"INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, grand_total, paid_amount, status, is_deleted) VALUES (601, '{CompanyCode}', 'SAL', 'SAL-601', '2026-02-01', {customer.LedgerId}, 'Info Customer', 1, 8000, 3000, 'Posted', 0);");
-Exec($"INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, qty, unit_price, line_total) VALUES (601, 1, 42, 'MAT-42', 'Item', 3, 20, 60);");
-Exec($"INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, qty, unit_price, line_total) VALUES (601, 2, 42, 'MAT-42', 'Item', 2, 20, 40);");
+Exec($"INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_total) VALUES (601, 1, 42, 'MAT-42', 'Item', 3, 20, 60);");
+Exec($"INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_total) VALUES (601, 2, 42, 'MAT-42', 'Item', 2, 20, 40);");
 Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, grand_total, paid_amount, status, is_deleted) VALUES (501, '{CompanyCode}', 'PUR', 'PUR-501', '2026-01-20', {supplier.LedgerId}, 'Info Supplier', 1, 5000, 2000, 'Posted', 0);");
-Exec($"INSERT INTO purchase_document_lines (doc_id, line_no, material_id, material_code, description, qty, unit_price, line_total) VALUES (501, 1, 42, 'MAT-42', 'Item', 10, 45, 450);");
+Exec($"INSERT INTO purchase_document_lines (doc_id, line_no, cls_id, cls_code, description, qty, unit_price, line_total) VALUES (501, 1, 42, 'MAT-42', 'Item', 10, 45, 450);");
+Exec($"INSERT INTO customer_prices (id, company_id, party_code, cls_code, price, is_active, is_deleted) VALUES ('CP-INFO-1', '{CompanyCode}', 'CUS-I', 'MAT-42', 17, 1, 0);");
 
 // Party ledger: customer owes 5,000 net; supplier is owed 3,000 net.
 Exec($"INSERT INTO party_ledger (company_id, party_kind, party_id, doc_kind, doc_id, doc_no, entry_date, debit, credit, currency_code) VALUES ('{CompanyCode}', 'C', {customer.LedgerId}, 'SAL', 601, 'SAL-601', '2026-02-01', 8000, 0, 'SAR');");
@@ -144,8 +145,10 @@ Check("material: sale price from card 25", Num(material, "SalePrice") == 25m);
 Check("material: last purchase 45 on 2026-01-20 from the supplier",
     Num(material, "LastPurchasePrice") == 45m
     && Prop(material, "LastPurchaseDate")?.Text == "2026-01-20"
-    && Prop(material, "LastPurchaseSupplier")?.Text == "Info Supplier");
-Check("material: last sale price 20 (newest doc wins over 18)", Num(material, "LastSalePrice") == 20m);
+    && Prop(material, "LastPurchaseSupplier")?.Text == "Info Supplier"
+    && Prop(material, "LastPurchaseDoc")?.Text == "PUR-501");
+Check("material: last sale price 20 (newest doc wins over 18)",
+    Num(material, "LastSalePrice") == 20m && Prop(material, "LastSaleDoc")?.Text == "SAL-601");
 Check("material: sale price stats min 18 / max 20",
     Num(material, "MinSalePrice") == 18m && Num(material, "MaxSalePrice") == 20m);
 Check("material: no last-sale-to-customer without context", Prop(material, "LastSalePriceToCustomer") is null);
@@ -154,7 +157,17 @@ var projected = InfoSvc.Resolve(new InfoRef(InfoKind.Material, Id: 42),
     new InfoContext(PartyLedgerId: customer.LedgerId, PartyKind: "C", PendingOutQty: 30m));
 Check("material: projected balance 150 - 30 = 120", Num(projected, "ProjectedBalance") == 120m,
     $"{Num(projected, "ProjectedBalance")}");
-Check("material: last sale price to THIS customer 20", Num(projected, "LastSalePriceToCustomer") == 20m);
+Check("material: saved customer price 17", Num(projected, "CustomerPrice") == 17m);
+Check("material: last sale price to THIS customer includes date and document",
+    Num(projected, "LastSalePriceToCustomer") == 20m
+    && Prop(projected, "LastSaleDateToCustomer")?.Text == "2026-02-01"
+    && Prop(projected, "LastSaleDocToCustomer")?.Text == "SAL-601");
+var supplierContext = InfoSvc.Resolve(new InfoRef(InfoKind.Material, Id: 42),
+    new InfoContext(PartyLedgerId: supplier.LedgerId, PartyKind: "S"));
+Check("material: last purchase price from THIS supplier includes date and document",
+    Num(supplierContext, "LastPurchasePriceToSupplier") == 45m
+    && Prop(supplierContext, "LastPurchaseDateToSupplier")?.Text == "2026-01-20"
+    && Prop(supplierContext, "LastPurchaseDocToSupplier")?.Text == "PUR-501");
 
 var otherParty = InfoSvc.Resolve(new InfoRef(InfoKind.Material, Id: 42),
     new InfoContext(PartyLedgerId: supplier.LedgerId, PartyKind: "C"));
@@ -213,7 +226,11 @@ Check("config: visible keys round-trip", savedKeys.SequenceEqual(new[] { "TotalB
     string.Join(",", savedKeys));
 InfoSvc.SaveVisibleKeys(InfoKind.Material, Array.Empty<string>());
 var defaultKeys = InfoSvc.LoadVisibleKeys(InfoKind.Material);
-Check("config: empty set falls back to defaults", defaultKeys.Contains("TotalBalance") && defaultKeys.Contains("AvgCost"));
+Check("config: empty selection is preserved", defaultKeys.Count == 0);
+InfoSvc.SaveVisibleKeys(InfoKind.Material, new[] { "SalePrice", "TotalBalance" });
+var orderedKeys = InfoSvc.LoadVisibleKeys(InfoKind.Material);
+Check("config: selected property order is preserved", orderedKeys.SequenceEqual(new[] { "SalePrice", "TotalBalance" }));
+InfoSvc.SaveVisibleKeys(InfoKind.Material, InfoSvc.DefaultVisibleKeys(InfoKind.Material));
 
 var notFoundCode = string.Empty;
 try { InfoSvc.Resolve(new InfoRef(InfoKind.Material, Id: 999999)); }

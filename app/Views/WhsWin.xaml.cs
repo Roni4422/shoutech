@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -51,6 +54,7 @@ namespace ShouTech.App.Views
         private bool _editing;
         private bool _dirty;
         private bool _suppressDirty;
+        private string _nextAutoCode = string.Empty;
 
         // -----------------------------------------------------------------
         // BaseWin overrides
@@ -87,7 +91,6 @@ namespace ShouTech.App.Views
             SafeSet(BtnClose,  T("WhsWin.Close"));
 
             if (CtxEdit != null)        CtxEdit.Header        = T("WhsWin.CtxEdit");
-            if (CtxDelete != null)      CtxDelete.Header      = T("WhsWin.CtxDelete");
             if (CtxStockCount != null)  CtxStockCount.Header  = T("WhsWin.CtxStockCount");
             if (CtxStockAdjust != null) CtxStockAdjust.Header = T("WhsWin.CtxStockAdjust");
 
@@ -137,6 +140,10 @@ namespace ShouTech.App.Views
             {
                 InitializeComponent();
                 VisuId.ApplyWindow(this);
+                AttachSerialSearch(
+                    TxtAutoCode,
+                    typed => Task.FromResult(FetchTypedWarehouseNumber(typed)),
+                    CurrentSerialNumber);
 
                 Loaded += (_, _) =>
                 {
@@ -198,20 +205,15 @@ namespace ShouTech.App.Views
         {
             if (!_dirty) return;
 
-            var result = MessageBox.Show(
-                this,
-                T("WhsWin.UnsavedChanges"),
-                T("Common.Confirm"),
-                MessageBoxButton.YesNoCancel,
-                MessageBoxImage.Question);
+            var result = DlgSvc.AskYesNoCancel(this, T("WhsWin.UnsavedChanges"), T("Common.Confirm"));
 
-            if (result == MessageBoxResult.Cancel)
+            if (result == DlgSvc.Choice.Cancel)
             {
                 e.Cancel = true;
                 return;
             }
 
-            if (result == MessageBoxResult.Yes)
+            if (result == DlgSvc.Choice.Yes)
             {
                 if (!ValidateInput()) { e.Cancel = true; return; }
                 try
@@ -561,7 +563,8 @@ namespace ShouTech.App.Views
                 _current = null;
                 _index = -1;
 
-                SafeSet(TxtAutoCode, FormatWestern(MatRepo.NextWarehouseCode()));
+                _nextAutoCode = FormatWestern(MatRepo.NextWarehouseCode());
+                SafeSet(TxtAutoCode, _nextAutoCode);
                 SafeSet(TxtCardNo, SuggestNextCardNo());
                 SafeSet(TxtName, "");
                 SafeSet(TxtNameEn, "");
@@ -595,6 +598,55 @@ namespace ShouTech.App.Views
             finally
             {
                 _suppressDirty = false;
+            }
+        }
+
+        private string CurrentSerialNumber()
+            => _current is not null && !_isNew
+                ? FormatWestern(_current.Code)
+                : string.IsNullOrWhiteSpace(_nextAutoCode)
+                    ? FormatWestern(MatRepo.NextWarehouseCode())
+                    : _nextAutoCode;
+
+        private bool FetchTypedWarehouseNumber(string typed)
+        {
+            try
+            {
+                var currentId = _current?.Id;
+                LoadItems();
+                BuildTree(currentId);
+                FillParentCombo(_current?.Code);
+                var index = -1;
+                if (long.TryParse(typed, NumberStyles.Integer,
+                        CultureInfo.InvariantCulture, out var number))
+                {
+                    index = _items.FindIndex(x => x.Code == number);
+                    if (index < 0) index = _items.FindIndex(x => x.CardNo == number);
+                    if (index < 0) index = _items.FindIndex(x => x.Id == number);
+                }
+                if (index < 0)
+                {
+                    AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                        new InvalidOperationException($"No warehouse record carries number {typed}."),
+                        "WhsWin.FetchTypedWarehouseNumber");
+                    ShowToast(false, T("RecordNavigation.NotFound"), ErrLoadFailed);
+                    return false;
+                }
+                if (!_isNew && _current?.Id == _items[index].Id)
+                {
+                    SafeSet(TxtAutoCode, CurrentSerialNumber());
+                    return true;
+                }
+                if (_dirty && !AskConfirm("WhsWin.DiscardChanges"))
+                    return false;
+                ClearDirty();
+                ShowAt(index);
+                return _current?.Id == _items[index].Id;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "WhsWin.FetchTypedWarehouseNumber");
+                return false;
             }
         }
 
@@ -644,6 +696,7 @@ namespace ShouTech.App.Views
             _advanced = TglAdvanced?.IsChecked == true;
             if (PnlAdvanced != null)
                 PnlAdvanced.Visibility = _advanced ? Visibility.Visible : Visibility.Collapsed;
+            Height = _advanced ? 760 : 680;
         }
 
         // -----------------------------------------------------------------
@@ -861,11 +914,8 @@ namespace ShouTech.App.Views
                 _current.Code,
                 _current.Name ?? "");
 
-            var result = MessageBox.Show(
-                this, msg, T("WhsWin.DeleteConfirmTitle"),
-                MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-            if (result != MessageBoxResult.Yes) return;
+            
+                if (!DlgSvc.ConfirmDestructive(this, msg, T("WhsWin.DeleteConfirmTitle"))) return;
 
             _isBusy = true;
             try
@@ -899,57 +949,27 @@ namespace ShouTech.App.Views
         // -----------------------------------------------------------------
 
 
-        private void First_Click(object sender, RoutedEventArgs e)
+        private void NavigateWarehouses(int offset)
         {
             if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
+            var currentIndex = _isNew ? _items.Count : _index;
+            var target = ResolveSerialNavigationTarget(currentIndex, _items.Count, offset);
+            if (!_isNew && target == _index) return;
+            if (_dirty && !AskConfirm("WhsWin.DiscardChanges"))
+            {
+                SafeSet(TxtAutoCode, CurrentSerialNumber());
+                return;
+            }
             ClearDirty();
-            ShowAt(0);
+            ShowAt(target);
         }
 
-        private void Last_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-            ShowAt(_items.Count - 1);
-        }
-
-        private void Prev_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-
-            if (_isNew) { ShowAt(_items.Count - 1); return; }
-            ShowAt(Math.Max(0, _index - 1));
-        }
-
-        private void PrevTen_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-            ShowAt(_isNew ? _items.Count - 1 : Math.Max(0, _index - 10));
-        }
-
-        private void Next_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-
-            if (_isNew) { ShowAt(0); return; }
-            ShowAt(Math.Min(_items.Count - 1, _index + 1));
-        }
-
-        private void NextTen_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isBusy || _items.Count == 0) return;
-            if (_dirty && !AskConfirm("WhsWin.DiscardChanges")) return;
-            ClearDirty();
-            ShowAt(_isNew ? 0 : Math.Min(_items.Count - 1, _index + 10));
-        }
+        private void First_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(int.MinValue);
+        private void Last_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(int.MaxValue);
+        private void Prev_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(-1);
+        private void PrevTen_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(-10);
+        private void Next_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(1);
+        private void NextTen_Click(object sender, RoutedEventArgs e) => NavigateWarehouses(10);
 
 
         // -----------------------------------------------------------------
@@ -968,7 +988,6 @@ namespace ShouTech.App.Views
         {
             var has = GetTreeContextWarehouse() != null && !_isNew;
             if (CtxEdit != null)        CtxEdit.IsEnabled = has;
-            if (CtxDelete != null)      CtxDelete.IsEnabled = has && _repoAvailable;
             var canPostStock = has && GetTreeContextWarehouse()?.IsActive == true;
             if (CtxStockCount != null)  CtxStockCount.IsEnabled = canPostStock;
             if (CtxStockAdjust != null) CtxStockAdjust.IsEnabled = canPostStock;
@@ -984,18 +1003,6 @@ namespace ShouTech.App.Views
             ClearDirty();
             ShowAt(idx);
             Edit_Click(sender, e);
-        }
-
-        private void CtxDelete_Click(object sender, RoutedEventArgs e)
-        {
-            var rec = GetTreeContextWarehouse();
-            if (rec == null) return;
-            var idx = _items.FindIndex(x => x.Id == rec.Id);
-            if (idx >= 0)
-            {
-                ShowAt(idx);
-                Delete_Click(sender, e);
-            }
         }
 
         private void CtxStockCount_Click(object sender, RoutedEventArgs e)
@@ -1062,6 +1069,7 @@ namespace ShouTech.App.Views
                     IsReadOnly = false,
                     Margin = new Thickness(0, 8, 0, 8),
                 };
+                GridEngine.ApplyStandard(grid, showRowNumbers: true);
                 grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
                 grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
                 grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
@@ -1213,10 +1221,10 @@ namespace ShouTech.App.Views
 
                 var dialog = new StockCountDialog(owner)
                 {
-                    Width = 980,
-                    Height = 560,
-                    MinWidth = 660,
-                    MinHeight = 360,
+                    Width = 1120,
+                    Height = 680,
+                    MinWidth = 684,
+                    MinHeight = 384,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     ResizeMode = ResizeMode.CanResize
                 };
@@ -1231,13 +1239,8 @@ namespace ShouTech.App.Views
                             !TryDecimal(x.CountedQtyText, out var counted) || counted != x.CurrentQty ||
                             !TryDecimal(x.UnitCostText, out var cost) || cost != x.StartingCost))
                     {
-                        var answer = MessageBox.Show(
-                            dialog,
-                            T("Inventory.StockCountSwitchPrompt"),
-                            T("Common.Warning"),
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Warning);
-                        if (answer != MessageBoxResult.Yes)
+                        
+                    if (!DlgSvc.ConfirmWarning(dialog, T("Inventory.StockCountSwitchPrompt"), T("Common.Warning")))
                         {
                             changingWarehouse = true;
                             picker.SelectedValue = priorWarehouseId;
@@ -1253,11 +1256,9 @@ namespace ShouTech.App.Views
                     }
                     catch (Exception ex)
                     {
-                        AppHost.Logging?.LogError(
-                            "InventoryCount",
-                            $"[INV-CNT-002] Loading stock count rows failed for warehouse {selectedId}.",
-                            ex);
-                        MessageBox.Show(dialog, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002]", T("Common.Error"),
+                        AppHost.Errors.Report(
+                            ErrorCodes.StockCountLoadFailed, ex, $"Warehouse={selectedId}");
+                        MessageBox.Show(dialog, $"{T("Inventory.StockCountLoadFailed")}\n[{ErrorCodes.StockCountLoadFailed}]", T("Common.Error"),
                             MessageBoxButton.OK, MessageBoxImage.Error);
                         changingWarehouse = true;
                         picker.SelectedValue = priorWarehouseId;
@@ -1345,16 +1346,15 @@ namespace ShouTech.App.Views
                 Grid.SetRow(reasonRow, 4);
                 layout.Children.Add(reasonRow);
 
-                var buttons = new StackPanel
+                var buttons = new UniformGrid
                 {
-                    Orientation = Orientation.Horizontal,
+                    Columns = 2,
                     Margin = new Thickness(0, 6, 0, 0)
                 };
                 FlowAlign.End(buttons);
                 var post = new Button
                 {
                     Content = T("Inventory.StockCountPost"),
-                    MinWidth = ShouTech.App.Services.VisuId.PrimaryButtonMinWidth,
                     Margin = new Thickness(0, 0, 4, 0),
                     IsDefault = true
                 };
@@ -1362,7 +1362,6 @@ namespace ShouTech.App.Views
                 var cancel = new Button
                 {
                     Content = T("WhsWin.Close"),
-                    MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
                     IsCancel = true
                 };
                 cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
@@ -1391,16 +1390,26 @@ namespace ShouTech.App.Views
                 grid.CellEditEnding += (_, _) => dialog.Dispatcher.BeginInvoke(
                     new Action(() =>
                     {
-                        grid.Items.Refresh();
-                        UpdateSummary();
+                        try
+                        {
+                            UpdateSummary();
+                        }
+                        catch (Exception ex)
+                        {
+                            AppHost.Errors.Report(
+                                ErrorCodes.WindowOperationFailed,
+                                ex,
+                                "WhsWin.StockCount.CellEditEnding");
+                        }
                     }),
                     DispatcherPriority.Background);
                 void ShowCountValidation(string message)
                 {
-                    AppHost.Logging?.LogError("InventoryCount", $"[INV-CNT-001] {message}");
+                    AppHost.Errors.Report(
+                        ErrorCodes.StockCountValidationFailed, context: message);
                     MessageBox.Show(
                         dialog,
-                        $"{message}\n[INV-CNT-001]",
+                        $"{message}\n[{ErrorCodes.StockCountValidationFailed}]",
                         T("Common.Warning"),
                         MessageBoxButton.OK,
                         MessageBoxImage.Warning);
@@ -1454,11 +1463,10 @@ namespace ShouTech.App.Views
                     }
                     catch (Exception ex)
                     {
-                        AppHost.Logging?.LogError(
-                            "InventoryCount",
-                            "[INV-CNT-003] Posting the stock count failed.",
-                            ex);
-                        MessageBox.Show(dialog, $"{T("Inventory.StockCountPostFailed")}\n[INV-CNT-003]", T("Common.Error"),
+                        AppHost.Errors.Report(
+                            ErrorCodes.StockCountPostFailed, ex,
+                            $"Warehouse={loadedWarehouseId?.ToString(CultureInfo.InvariantCulture) ?? "Unknown"}");
+                        MessageBox.Show(dialog, $"{T("Inventory.StockCountPostFailed")}\n[{ErrorCodes.StockCountPostFailed}]", T("Common.Error"),
                             MessageBoxButton.OK, MessageBoxImage.Error);
                     }
                 };
@@ -1495,18 +1503,22 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Logging?.LogError(
-                    "InventoryCount",
-                    "[INV-CNT-002] Opening the stock count window failed.",
-                    ex);
-                MessageBox.Show(owner, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002]", T("Common.Error"),
+                AppHost.Errors.Report(
+                    ErrorCodes.StockCountLoadFailed, ex,
+                    $"Warehouse={warehouseId?.ToString(CultureInfo.InvariantCulture) ?? "Unknown"}");
+                MessageBox.Show(owner, $"{T("Inventory.StockCountLoadFailed")}\n[{ErrorCodes.StockCountLoadFailed}]", T("Common.Error"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
         }
 
-        private sealed class StockCountRow
+        private sealed class StockCountRow : INotifyPropertyChanged
         {
+            private string _countedQtyText = "";
+            private string _unitCostText = "";
+
+            public event PropertyChangedEventHandler? PropertyChanged;
+
             public long MaterialId { get; init; }
             public string Code { get; init; } = "";
             public string Name { get; init; } = "";
@@ -1514,8 +1526,31 @@ namespace ShouTech.App.Views
             public string Unit { get; init; } = "";
             public decimal CurrentQty { get; init; }
             public string CurrentQtyText => AppFormat.FormatNumber(CurrentQty, "N4");
-            public string CountedQtyText { get; set; } = "";
-            public string UnitCostText { get; set; } = "";
+            public string CountedQtyText
+            {
+                get => _countedQtyText;
+                set
+                {
+                    if (string.Equals(_countedQtyText, value, StringComparison.Ordinal))
+                        return;
+                    _countedQtyText = value;
+                    OnPropertyChanged(nameof(CountedQtyText));
+                    OnPropertyChanged(nameof(DifferenceText));
+                    OnPropertyChanged(nameof(DifferenceValueText));
+                }
+            }
+            public string UnitCostText
+            {
+                get => _unitCostText;
+                set
+                {
+                    if (string.Equals(_unitCostText, value, StringComparison.Ordinal))
+                        return;
+                    _unitCostText = value;
+                    OnPropertyChanged(nameof(UnitCostText));
+                    OnPropertyChanged(nameof(DifferenceValueText));
+                }
+            }
             public decimal StartingCost { get; init; }
             public string DifferenceText
                 => TryParse(CountedQtyText, out var qty)
@@ -1525,6 +1560,9 @@ namespace ShouTech.App.Views
                 => TryParse(CountedQtyText, out var qty) && TryParse(UnitCostText, out var cost)
                     ? AppFormat.FormatNumber((qty - CurrentQty) * cost, "N2")
                     : "";
+
+            private void OnPropertyChanged(string propertyName)
+                => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
             private static bool TryParse(string value, out decimal result)
                 => decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out result);
@@ -1583,6 +1621,16 @@ namespace ShouTech.App.Views
 
         private void RefreshPositionLabel()
         {
+            var currentIndex = _isNew ? _items.Count : _index;
+            var hasRecords = _items.Count > 0;
+            var canPrevious = hasRecords && currentIndex > 0;
+            var canNext = hasRecords && currentIndex < _items.Count - 1;
+            SafeEnable(BtnFirst, hasRecords && (_isNew || currentIndex > 0));
+            SafeEnable(BtnPrevTen, canPrevious);
+            SafeEnable(BtnPrev, canPrevious);
+            SafeEnable(BtnNextTen, canNext);
+            SafeEnable(BtnNext, canNext);
+            SafeEnable(BtnLast, hasRecords && (_isNew || currentIndex < _items.Count - 1));
             if (TxtPosition == null) return;
 
             if (_isNew || _items.Count == 0)
@@ -1773,11 +1821,11 @@ namespace ShouTech.App.Views
                     {
                         Owner = owner ?? System.Windows.Application.Current?.MainWindow;
                         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-                        Width = 440;
-                        Height = 208;
-                        MinWidth = 410;
-                        MinHeight = 190;
-                        ResizeMode = ResizeMode.NoResize;
+                        Width = 900;
+                        Height = 620;
+                        MinWidth = 684;
+                        MinHeight = 384;
+                        ResizeMode = ResizeMode.CanResizeWithGrip;
                         SetResourceReference(FontFamilyProperty, "ApplicationFontFamily");
                         SetResourceReference(FontSizeProperty, "ApplicationFontSize");
                         VisuId.ApplyWindow(this);
@@ -1794,7 +1842,8 @@ namespace ShouTech.App.Views
                         _targetMaterial.ToolTip = T("Inventory.MaterialFilterHint");
                         _sourceLookup.ToolTip = T("Inventory.SearchMaterial");
                         _targetLookup.ToolTip = T("Inventory.SearchMaterial");
-                        _post.Content = T("Common.OK");
+                        _post.Content = T("Inventory.MaterialMoveAction");
+                        _post.IsEnabled = AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate);
                         _cancel.Content = T("Common.Cancel");
                     }
 
@@ -1810,7 +1859,6 @@ namespace ShouTech.App.Views
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
                         AddMaterialPickerRow(root, 0, _sourceMaterialLabel, _sourceMaterial, _sourceLookup,
                             (_, _) => PickMaterial(_sourceMaterial, true));
@@ -1818,18 +1866,16 @@ namespace ShouTech.App.Views
                             (_, _) => PickMaterial(_targetMaterial, false));
                         _sourceMaterial.Margin = new Thickness(0, 0, 0, 6);
 
-                        var buttons = new StackPanel
+                        var buttons = new UniformGrid
                         {
-                            Orientation = Orientation.Horizontal,
+                            Columns = 2,
                             Margin = new Thickness(0, 4, 0, 0)
                         };
                         FlowAlign.End(buttons);
-                        _post.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _post.Margin = new Thickness(0, 0, 4, 0);
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
                         _post.IsDefault = true;
                         _post.Click += MoveHistory_Click;
-                        _cancel.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
                         _cancel.IsCancel = true;
                         _cancel.Click += (_, _) => Close();
@@ -1887,11 +1933,23 @@ namespace ShouTech.App.Views
                     }
 
                     private static string DisplayMaterialName(MatRepo.MatRec material)
-                        => material.Name;
+                    {
+                        var language = App.CurrentLanguageCode ?? "en";
+                        var displayName = language.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
+                            ? material.Name
+                            : material.Name;
+                        if (string.IsNullOrWhiteSpace(displayName))
+                            displayName = material.Name;
+                        return string.IsNullOrWhiteSpace(displayName)
+                            ? material.Name
+                            : displayName;
+                    }
 
                     private void MoveHistory_Click(object sender, RoutedEventArgs e)
                     {
                         if (_isMovingHistory)
+                            return;
+                        if (!AppHost.Permissions.Require(PermCat.Inventory.ItemUpdate, "INVENTORY"))
                             return;
                         long? sourceId;
                         long? targetId;
@@ -1913,6 +1971,13 @@ namespace ShouTech.App.Views
                             ShowFailure("INV-MRG-001");
                             return;
                         }
+
+                        var confirmation = T("Inventory.MaterialMoveConfirm")
+                            .Replace("{0}", _sourceMaterial.Text, StringComparison.Ordinal)
+                            .Replace("{1}", _targetMaterial.Text, StringComparison.Ordinal);
+                        if (MessageBox.Show(this, confirmation, Title,
+                                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                            return;
 
                         _isMovingHistory = true;
                         _post.IsEnabled = false;
@@ -1962,6 +2027,7 @@ namespace ShouTech.App.Views
                         var materials = MatRepo.LoadAll();
                         var matches = materials.Where(material =>
                                 material.Code.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                material.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                 material.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                 material.ShortName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                 material.SearchName.Contains(query, StringComparison.OrdinalIgnoreCase))
@@ -2036,6 +2102,7 @@ namespace ShouTech.App.Views
                         _grid.CanUserAddRows = false;
                         _grid.CanUserDeleteRows = false;
                         _grid.Margin = new Thickness(0, 0, 0, 5);
+                        GridEngine.ApplyStandard(_grid, showRowNumbers: true);
                         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
                         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
                         _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
@@ -2087,18 +2154,15 @@ namespace ShouTech.App.Views
                         Grid.SetRow(reasonRow, 3);
                         root.Children.Add(reasonRow);
 
-                        var buttons = new StackPanel
+                        var buttons = new UniformGrid
                         {
-                            Orientation = Orientation.Horizontal,
-                            
+                            Columns = 2
                         };
                         FlowAlign.End(buttons);
-                        _post.MinWidth = ShouTech.App.Services.VisuId.PrimaryButtonMinWidth;
                         _post.Margin = new Thickness(0, 0, 4, 0);
                         _post.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
                         _post.IsDefault = true;
                         _post.Click += Post_Click;
-                        _cancel.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
                         _cancel.SetResourceReference(StyleProperty, "VisuButtonStyle");
                         _cancel.IsCancel = true;
                         _cancel.Click += (_, _) => Close();

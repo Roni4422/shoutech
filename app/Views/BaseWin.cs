@@ -4,6 +4,7 @@ using System.Linq;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -69,6 +70,9 @@ public abstract class BaseWin : Window
     /// </summary>
     protected virtual bool ButtonMinimumExempt => false;
 
+    /// <summary>Allows tall work windows to use the full available work area.</summary>
+    protected virtual bool WorkAreaCapExempt => false;
+
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
     protected virtual bool PersistGeometry => true;
 
@@ -127,6 +131,7 @@ public abstract class BaseWin : Window
         PreviewKeyDown += OnHelpPreviewKeyDown;
         PreviewKeyDown += OnInfoPreviewKeyDown;
         PreviewKeyDown += OnShortcutPreviewKeyDown;
+        ContextMenuOpening += OnCentralContextMenuOpening;
         Loaded += OnBaseLoaded;
         Closed += OnBaseClosed;
     }
@@ -203,7 +208,25 @@ public abstract class BaseWin : Window
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         try
         {
-            if (alt && key == Key.X)
+            if (ctrl && key == Key.F && !alt)
+            {
+                // Field/table search priority (Microsoft phase
+                // 2026-12-09): Ctrl+F in any window opens the first
+                // schedule's search, or focuses the window's search
+                // field when it has no schedule.
+                e.Handled = true;
+                OpenWindowSearch();
+            }
+            else if (key == Key.F6 && !ctrl && !alt)
+            {
+                // Outlook/Windows region navigation (Microsoft phase
+                // 2026-12-09): F6 cycles the window's major regions,
+                // Shift+F6 reverses. Tab order inside a region is
+                // unchanged.
+                e.Handled = true;
+                FocusNextRegion(shift);
+            }
+            else if (alt && key == Key.X)
             {
                 e.Handled = true;
                 (WpfApp.Current.MainWindow as Window)?.Close();
@@ -223,10 +246,10 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 AppHost.ResolveCompanyService<JrnWin>().Show();
             }
-            else if (shift && key == Key.F5 && this is not MatGroupWin)
+            else if (shift && key == Key.F5 && this is not ItemsGroupWin)
             {
                 e.Handled = true;
-                new MatGroupWin { Owner = this }.Show();
+                new ItemsGroupWin { Owner = this }.Show();
             }
             else if (key == Key.F5 && !shift && !ctrl && this is not CstCard)
             {
@@ -250,8 +273,232 @@ public abstract class BaseWin : Window
         }
     }
 
+    // Phenix-10 right-mouse pattern (2026-12-09): Info Window /
+    // properties on top for the selected item, then actions fitting
+    // the clicked field/list/window. Central menu for ALL BaseWin
+    // windows; own menus preserved, no dead items, RTL/LTR follows
+    // window, ContextMenu key/Shift+F10 same path.
+    private void OnCentralContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        try
+        {
+            FrameworkElement? element = null;
+            for (var node = e.OriginalSource as DependencyObject;
+                 node != null && node != this;
+                 node = VisualTreeHelper.GetParent(node) ?? LogicalTreeHelper.GetParent(node))
+            {
+                if (node is FrameworkElement fe)
+                {
+                    element ??= fe;
+                    if (fe.ContextMenu != null || fe is DataGrid or TreeView)
+                        return;
+                }
+            }
+            element ??= this;
+            var menu = new ContextMenu { FlowDirection = FlowDirection };
+            AutomationProperties.SetName(menu, Title);
+            void Add(string key, Action action, bool enabled = true)
+            {
+                var item = new MenuItem { Header = T(key), IsEnabled = enabled };
+                AutomationProperties.SetName(item, T(key));
+                item.Click += (_, _) =>
+                {
+                    try { action(); }
+                    catch (Exception ex) { AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BaseWin.ContextMenu"); }
+                };
+                menu.Items.Add(item);
+            }
+            void AddSeparator()
+            {
+                if (menu.Items.Count > 0 && menu.Items[^1] is not Separator)
+                    menu.Items.Add(new Separator());
+            }
+            var hasInfo = (this is IInfoContextProvider provider && provider.CurrentInfoRef != null)
+                || InfoContextHub.LastRef != null;
+            if (hasInfo)
+            {
+                Add("Context.Information", () =>
+                {
+                    if (this is IInfoContextProvider p && p.CurrentInfoRef is { } reference)
+                        InfoWin.ShowFor(reference, p.CurrentInfoContext, this);
+                    else
+                        InfoWin.ShowLast(this);
+                });
+                AddSeparator();
+            }
+            var textBox = FindAncestor<TextBox>(e.OriginalSource as DependencyObject);
+            var combo = FindAncestor<ComboBox>(e.OriginalSource as DependencyObject);
+            var list = FindAncestor<ListBox>(e.OriginalSource as DependencyObject);
+            if (textBox != null)
+            {
+                var editable = !textBox.IsReadOnly && textBox.IsEnabled;
+                Add("Context.Cut", () => textBox.Cut(), editable && textBox.SelectionLength > 0);
+                Add("Context.Copy", () => textBox.Copy(), textBox.SelectionLength > 0);
+                Add("Context.Paste", () => textBox.Paste(), editable && Clipboard.ContainsText());
+                Add("Common.SelectAll", () => { textBox.Focus(); textBox.SelectAll(); }, textBox.Text.Length > 0);
+                Add("Context.Clear", () => { textBox.Clear(); textBox.Focus(); }, editable && textBox.Text.Length > 0);
+                AddSeparator();
+            }
+            else if (combo != null)
+            {
+                Add("Context.Copy", () => { if (!string.IsNullOrEmpty(combo.Text)) Clipboard.SetText(combo.Text); },
+                    !string.IsNullOrEmpty(combo.Text));
+                Add("Context.Paste", () => { if (Clipboard.ContainsText()) combo.Text = Clipboard.GetText().Trim(); },
+                    combo.IsEditable && combo.IsEnabled && Clipboard.ContainsText());
+                AddSeparator();
+            }
+            else if (list != null)
+            {
+                Add("Context.Copy", () =>
+                {
+                    var text = list.SelectedItem?.ToString();
+                    if (!string.IsNullOrEmpty(text)) Clipboard.SetText(text);
+                }, list.SelectedItem != null);
+                Add("Common.SelectAll", () => list.SelectAll(),
+                    list.Items.Count > 0 && list.SelectionMode != SelectionMode.Single);
+                AddSeparator();
+            }
+            Add("Common.Search", OpenWindowSearch);
+            if (this is not OptWin)
+                Add("Options.Title", () => new OptWin { Owner = this }.ShowDialog());
+            if (this is not HelpWin && AppHost.Permissions.Has(PermCat.Help.View))
+                Add("Menu.Help", () => new HelpWin(HelpTopicKey) { Owner = this }.ShowDialog());
+            if (menu.Items.Count == 0) return;
+            element.ContextMenu = menu;
+            menu.PlacementTarget = element;
+            menu.IsOpen = true;
+            e.Handled = true;
+            menu.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(element.ContextMenu, menu)) element.ContextMenu = null;
+            };
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BaseWin.ContextMenuOpening");
+        }
+    }
+
+    private static TElement? FindAncestor<TElement>(DependencyObject? node)
+        where TElement : DependencyObject
+    {
+        for (var current = node; current != null;
+             current = VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current))
+        {
+            if (current is TElement match) return match;
+            if (current is Window) return null;
+        }
+        return null;
+    }
+
+    private void OpenWindowSearch()
+    {
+        var grids = new List<DataGrid>();
+        var boxes = new List<TextBox>();
+        void Walk(DependencyObject node)
+        {
+            if (node is DataGrid grid && grid.IsVisible)
+                grids.Add(grid);
+            if (node is TextBox box && box.IsVisible && box.IsEnabled && !box.IsReadOnly)
+                boxes.Add(box);
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                Walk(VisualTreeHelper.GetChild(node, i));
+        }
+        Walk(this);
+        var focusedGrid = grids.FirstOrDefault(g => g.IsKeyboardFocusWithin);
+        if (focusedGrid != null)
+        {
+            GridSearchBehavior.OpenSearch(focusedGrid);
+            return;
+        }
+        var searchBox = boxes.FirstOrDefault(box =>
+            (AutomationProperties.GetName(box)?.Contains(
+                T("Common.Search"), StringComparison.CurrentCultureIgnoreCase) ?? false) ||
+            box.Name.Contains("Search", StringComparison.OrdinalIgnoreCase));
+        if (searchBox != null)
+        {
+            searchBox.Focus();
+            searchBox.SelectAll();
+            return;
+        }
+        if (grids.Count > 0)
+        {
+            grids[0].Focus();
+            GridSearchBehavior.OpenSearch(grids[0]);
+            return;
+        }
+        if (boxes.Count > 0)
+        {
+            boxes[0].Focus();
+            boxes[0].SelectAll();
+        }
+    }
+
+    private void FocusNextRegion(bool reverse)
+    {
+        if (Content is not DependencyObject content)
+            return;
+        var regions = new List<UIElement>();
+        IEnumerable<DependencyObject> roots = content is Panel panel
+            ? panel.Children.OfType<DependencyObject>()
+            : new[] { content };
+        foreach (var root in roots)
+        {
+            var first = FirstFocusable(root);
+            if (first != null && !regions.Contains(first))
+                regions.Add(first);
+        }
+        if (regions.Count == 0)
+            return;
+        var focused = Keyboard.FocusedElement as DependencyObject;
+        var current = -1;
+        for (var i = 0; i < regions.Count; i++)
+        {
+            if (focused != null && IsDescendantOf(focused, regions[i]))
+            {
+                current = i;
+                break;
+            }
+        }
+        var next = current < 0
+            ? 0
+            : (current + (reverse ? -1 : 1) + regions.Count) % regions.Count;
+        regions[next].Focus();
+        Keyboard.Focus(regions[next]);
+    }
+
+    private static UIElement? FirstFocusable(DependencyObject root)
+    {
+        var pending = new Stack<DependencyObject>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            if (current is UIElement element &&
+                element.Focusable && element.IsEnabled && element.IsVisible &&
+                current is not Window)
+                return element;
+            var children = LogicalTreeHelper.GetChildren(current)
+                .OfType<DependencyObject>().ToList();
+            for (var i = children.Count - 1; i >= 0; i--)
+                pending.Push(children[i]);
+        }
+        return null;
+    }
+
+    private static bool IsDescendantOf(DependencyObject node, DependencyObject ancestor)
+    {
+        for (DependencyObject? current = node; current != null;
+             current = LogicalTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, ancestor))
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>
-    /// Publishes this window's current selection to the information
+    /// Publishes this window's current selection's current selection to the information
     /// hub (a visible InfoWin in Follow mode tracks it live). Windows
     /// implementing IInfoContextProvider call this whenever their
     /// selection changes.
@@ -308,10 +555,17 @@ public abstract class BaseWin : Window
             if (!string.IsNullOrWhiteSpace(info.Hint))
                 body += $"{Environment.NewLine}{Environment.NewLine}{info.Hint}";
             body += $"{Environment.NewLine}{Environment.NewLine}(Error {info.Code})";
-            MessageBox.Show(this, body, T("Common.Error"), MessageBoxButton.OK, image);
+            ShowByImage(body, T("Common.Error"), image);
             return;
         }
-        MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, image);
+        ShowByImage(ex.Message, Title, image);
+    }
+
+    private void ShowByImage(string message, string title, MessageBoxImage image)
+    {
+        if (image == MessageBoxImage.Warning) DlgSvc.Warning(this, message, title);
+        else if (image == MessageBoxImage.Information) DlgSvc.Info(this, message, title);
+        else DlgSvc.Error(this, message, title);
     }
 
     /// <summary>Localized caption of the active company (empty before login).</summary>
@@ -352,7 +606,7 @@ public abstract class BaseWin : Window
     // largest number of label+field pairs in any row, then place each
     // field with AddFormField. Fields carry NO Width/Height of their
     // own: height comes from the central field styles (FieldHeight =
-    // 24) and width from the column they sit in.
+    // 22) and width from the column they sit in.
     //
     // Side labels created here carry the central VisuTextBlockLabelStyle
     // (Themes/VisuId.xaml), which owns the label contract: text aligns
@@ -363,11 +617,11 @@ public abstract class BaseWin : Window
     // RTL and pushed Arabic labels to the far edge of their columns.
     // ================================================================
 
-    /// <summary>Two-pixel spacing below every form field.</summary>
-    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 2);
+    /// <summary>One-pixel spacing below every form field.</summary>
+    protected static readonly Thickness FormFieldMargin = new(0, 0, 0, 1);
 
-    /// <summary>Two-pixel row rhythm for labels, aligned with their fields.</summary>
-    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 1);
+    /// <summary>Compact label alignment within each field row.</summary>
+    protected static readonly Thickness FormLabelMargin = new(2, 0, 2, 0);
 
     /// <summary>
     /// Creates the one shared column grid of a form: <paramref name="pairs"/>
@@ -511,11 +765,109 @@ public abstract class BaseWin : Window
     }
 
     /// <summary>
-    /// Builds the shared compact record-number strip for data-entry windows.
-    /// Order is fixed physically: next 10, next 1, number, previous 1, previous 10.
-    /// Navigation is delegated to the owning window; this class owns the UI contract.
+    /// The serial/auto-number field in every entry window is a search
+    /// field only: typing another number fetches the matching saved
+    /// record, while the stored number itself can never be edited
+    /// through this box. Enter and leaving the field both fetch. A
+    /// failed or cancelled fetch restores the current record number,
+    /// or the last-number-plus-one preview on a new record. Digits are
+    /// normalized to Western 0-9 before searching and display.
     /// </summary>
-    protected StackPanel CreateRecordNumberBar(TextBox numberBox, Action<int> navigate)
+    protected void AttachSerialSearch(
+        TextBox numberBox,
+        Func<string, Task<bool>> fetchByNumber,
+        Func<string> currentNumber)
+    {
+        ArgumentNullException.ThrowIfNull(numberBox);
+        ArgumentNullException.ThrowIfNull(fetchByNumber);
+        ArgumentNullException.ThrowIfNull(currentNumber);
+        if (string.Equals(numberBox.Tag as string, "SerialSearch", StringComparison.Ordinal))
+            return;
+
+        numberBox.Tag = "SerialSearch";
+        numberBox.IsReadOnly = false;
+        numberBox.Focusable = true;
+        numberBox.IsTabStop = true;
+        numberBox.TextAlignment = TextAlignment.Center;
+
+        async Task FetchTypedAsync()
+        {
+            var typed = LangDirSv.WesternDigits(numberBox.Text?.Trim());
+            var current = LangDirSv.WesternDigits(currentNumber()?.Trim());
+            if (typed.Length == 0 ||
+                string.Equals(typed, current, StringComparison.OrdinalIgnoreCase))
+            {
+                numberBox.Text = current;
+                return;
+            }
+
+            numberBox.Text = typed;
+            var fetched = false;
+            try
+            {
+                fetched = await fetchByNumber(typed);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.NavigationFailed, ex,
+                    $"{GetType().Name}.SerialSearch");
+            }
+
+            if (!fetched)
+                numberBox.Text = LangDirSv.WesternDigits(currentNumber()?.Trim());
+        }
+
+        numberBox.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is not (Key.Enter or Key.Return))
+                return;
+            e.Handled = true;
+            _ = FetchTypedAsync();
+        };
+        numberBox.LostFocus += (_, _) => _ = FetchTypedAsync();
+    }
+
+    /// <summary>Next serial preview: last saved number plus one.</summary>
+    internal static long ResolveNextSerialNumber(IEnumerable<long> savedNumbers)
+    {
+        ArgumentNullException.ThrowIfNull(savedNumbers);
+        var last = 0L;
+        foreach (var number in savedNumbers)
+            if (number > last)
+                last = number;
+        return last == long.MaxValue ? last : last + 1;
+    }
+
+    /// <summary>
+    /// Shared arrow target. A new record sits one position past the
+    /// last saved record, so Previous reaches the last record and
+    /// Next has nowhere further to go.
+    /// </summary>
+    internal static int ResolveSerialNavigationTarget(
+        int currentIndex, int recordCount, int offset)
+    {
+        if (recordCount <= 0) return -1;
+        if (offset == int.MinValue) return 0;
+        if (offset == int.MaxValue) return recordCount - 1;
+        // The new-record preview occupies the virtual slot immediately
+        // after the last saved record. Moving forward from that slot must
+        // not jump backwards to the last saved record.
+        if (currentIndex >= recordCount && offset > 0) return recordCount;
+        return Math.Clamp(currentIndex + offset, 0, recordCount - 1);
+    }
+
+    /// <summary>
+    /// Builds the shared record-number strip for data-entry windows.
+    /// The number is flanked by first, previous 10, previous 1,
+    /// next 1, next 10, and last controls. Navigation and typed-number
+    /// lookup are delegated to the owning window; this class owns the UI contract.
+    /// </summary>
+    protected StackPanel CreateRecordNumberBar(
+        TextBox numberBox,
+        Action<int> navigate,
+        Func<string, Task<bool>> fetchByNumber,
+        Func<string> currentNumber)
     {
         ArgumentNullException.ThrowIfNull(numberBox);
         ArgumentNullException.ThrowIfNull(navigate);
@@ -524,10 +876,9 @@ public abstract class BaseWin : Window
         numberBox.MinWidth = 80;
         numberBox.SetResourceReference(HeightProperty, "FieldHeight");
         numberBox.Margin = new Thickness(0);
-        numberBox.IsReadOnly = true;
-        numberBox.Focusable = false;
         numberBox.TextAlignment = TextAlignment.Center;
         ApplyFieldStyle(numberBox);
+        AttachSerialSearch(numberBox, fetchByNumber, currentNumber);
 
         var bar = new StackPanel
         {
@@ -537,7 +888,7 @@ public abstract class BaseWin : Window
             Margin = new Thickness(0),
             Tag = "RecordNavigationBar"
         };
-        FlowAlign.Start(bar);
+        FlowAlign.End(bar);
 
         var label = new TextBlock
         {
@@ -549,20 +900,15 @@ public abstract class BaseWin : Window
         label.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
         bar.Children.Add(label);
 
-        static Button MakeButton(string glyph, string key, int delta, Action<int> onNavigate)
+        static Button MakeButton(string key, int delta, Action<int> onNavigate)
         {
             var button = new Button
             {
-                Content = glyph,
                 Tag = key,
-                Width = 23,
-                MinWidth = 23,
-                Padding = new Thickness(0),
-                Margin = new Thickness(0),
                 ToolTip = T(key),
                 Focusable = true
             };
-            button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            button.SetResourceReference(StyleProperty, "RecordNavButtonStyle");
             System.Windows.Automation.AutomationProperties.SetName(button, T(key));
             button.Click += (_, _) => onNavigate(delta);
             return button;
@@ -570,13 +916,13 @@ public abstract class BaseWin : Window
 
         // Each window owns its own numbering source and sequence.
         // Sentinels navigate to the first/last record; +/-1 and +/-10 are relative.
-        bar.Children.Add(MakeButton(this.FlowDirection == FlowDirection.RightToLeft ? "⇥" : "⇤", "Common.First", int.MinValue, navigate));
-        bar.Children.Add(MakeButton("≪", "RecordNavigation.PreviousTen", -10, navigate));
-        bar.Children.Add(MakeButton("‹", "RecordNavigation.PreviousOne", -1, navigate));
+        bar.Children.Add(MakeButton("Common.First", int.MinValue, navigate));
+        bar.Children.Add(MakeButton("RecordNavigation.PreviousTen", -10, navigate));
+        bar.Children.Add(MakeButton("RecordNavigation.PreviousOne", -1, navigate));
         bar.Children.Add(numberBox);
-        bar.Children.Add(MakeButton("›", "RecordNavigation.NextOne", 1, navigate));
-        bar.Children.Add(MakeButton("≫", "RecordNavigation.NextTen", 10, navigate));
-        bar.Children.Add(MakeButton(this.FlowDirection == FlowDirection.RightToLeft ? "⇤" : "⇥", "Common.Last", int.MaxValue, navigate));
+        bar.Children.Add(MakeButton("RecordNavigation.NextOne", 1, navigate));
+        bar.Children.Add(MakeButton("RecordNavigation.NextTen", 10, navigate));
+        bar.Children.Add(MakeButton("Common.Last", int.MaxValue, navigate));
         return bar;
     }
 
@@ -630,30 +976,14 @@ public abstract class BaseWin : Window
 
     private void ApplyRecordNavigationBar(StackPanel panel)
     {
-        var rtl = FlowDirection == FlowDirection.RightToLeft;
         panel.FlowDirection = FlowDirection;
-        FlowAlign.Start(panel);
+        FlowAlign.End(panel);
 
         foreach (UIElement child in panel.Children)
         {
-            if (child is Button button)
-            {
-                button.Content = (button.Tag as string) switch
-                {
-                    "Common.First" => rtl ? "▶|" : "|◀",
-                    "RecordNavigation.PreviousTen" => rtl ? "▶▶" : "◀◀",
-                    "RecordNavigation.PreviousOne" => rtl ? "▶" : "◀",
-                    "RecordNavigation.NextOne" => rtl ? "◀" : "▶",
-                    "RecordNavigation.NextTen" => rtl ? "◀◀" : "▶▶",
-                    "Common.Last" => rtl ? "|◀" : "▶|",
-                    _ => button.Content
-                };
-            }
-            else if (child is TextBlock label &&
-                     string.Equals(label.Tag as string, "RecordNavigation.Number", StringComparison.Ordinal))
-            {
+            if (child is TextBlock label &&
+                string.Equals(label.Tag as string, "RecordNavigation.Number", StringComparison.Ordinal))
                 label.Margin = new Thickness(0);
-            }
         }
     }
 
@@ -998,7 +1328,12 @@ public abstract class BaseWin : Window
             if (!visited.Add(current))
                 continue;
 
-            if (current is ButtonBase or MenuItem)
+            // Windows/VS/Excel accessibility pattern (Microsoft phase
+            // 2026-12-09): every actionable/input control exposes a
+            // localized UI Automation name, not only buttons/menus.
+            if (current is ButtonBase or MenuItem or TextBoxBase or ComboBox
+                or DatePicker or ListBox or TreeView or DataGrid or TabControl
+                or Slider or PasswordBox)
             {
                 var existing = AutomationProperties.GetName(current);
                 var generated = current.GetValue(GeneratedAutomationNameProperty) as string;
@@ -1013,9 +1348,13 @@ public abstract class BaseWin : Window
                         {
                             ButtonBase button => ReadAutomationText(button.Content),
                             MenuItem item => ReadAutomationText(item.Header),
+                            TabControl tabs => ReadAutomationText(
+                                (tabs.SelectedItem as TabItem)?.Header),
                             _ => null
                         };
 
+                    if (string.IsNullOrWhiteSpace(next))
+                        next = NearbyLabelText(current);
                     if (string.IsNullOrWhiteSpace(next))
                         next = ReadAutomationText(ToolTipService.GetToolTip(current));
 
@@ -1024,6 +1363,11 @@ public abstract class BaseWin : Window
                         AutomationProperties.SetName(current, next.Trim());
                         current.SetValue(GeneratedAutomationNameProperty, next.Trim());
                     }
+                    var help = ReadAutomationText(ToolTipService.GetToolTip(current));
+                    if (!string.IsNullOrWhiteSpace(help) &&
+                        string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(current)) &&
+                        !string.Equals(help.Trim(), AutomationProperties.GetName(current), StringComparison.Ordinal))
+                        AutomationProperties.SetHelpText(current, help.Trim());
                 }
             }
 
@@ -1035,6 +1379,35 @@ public abstract class BaseWin : Window
         }
     }
 
+    private static string? NearbyLabelText(DependencyObject current)
+    {
+        if (current is not FrameworkElement element)
+            return null;
+        var parent = LogicalTreeHelper.GetParent(element);
+        if (parent is Grid grid)
+        {
+            var row = Grid.GetRow(element);
+            var column = Grid.GetColumn(element);
+            foreach (var sibling in grid.Children.OfType<TextBlock>())
+            {
+                if (Grid.GetRow(sibling) == row && Grid.GetColumn(sibling) < column &&
+                    !string.IsNullOrWhiteSpace(sibling.Text))
+                    return sibling.Text;
+            }
+        }
+        if (parent is Panel panel)
+        {
+            var index = panel.Children.IndexOf(element);
+            for (var i = index - 1; i >= 0; i--)
+            {
+                if (panel.Children[i] is TextBlock label &&
+                    !string.IsNullOrWhiteSpace(label.Text))
+                    return label.Text;
+            }
+        }
+        return null;
+    }
+
     private static string? ReadAutomationText(object? value) => value switch
     {
         string text => text,
@@ -1042,6 +1415,45 @@ public abstract class BaseWin : Window
         TextBlock block => block.Text,
         _ => null
     };
+
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        OperationStatusContext.ActivateWindow(this);
+    }
+
+    /// <summary>
+    /// Publishes the immutable UTC occurrence time of the record currently
+    /// displayed by this window. Call after loading/navigating a saved record
+    /// and after a successful save. Pass null for a new unsaved record.
+    /// </summary>
+    protected void SetStatusOperationTime(DateTimeOffset? occurredAtUtc, string? eventName = null)
+    {
+        OperationStatusContext.Publish(this, occurredAtUtc, eventName);
+    }
+
+    /// <summary>
+    /// Convenience overload for legacy entity audit fields stored as UTC
+    /// DateTime values. Unspecified database values are interpreted as UTC;
+    /// local values are normalized to UTC before publication.
+    /// </summary>
+    protected void SetStatusOperationTime(DateTime? occurredAtUtc, string? eventName = null)
+    {
+        if (!occurredAtUtc.HasValue)
+        {
+            OperationStatusContext.Publish(this, null, eventName);
+            return;
+        }
+
+        var value = occurredAtUtc.Value;
+        var utc = value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        };
+        OperationStatusContext.Publish(this, new DateTimeOffset(utc), eventName);
+    }
 
     private void OnBaseLoaded(object sender, RoutedEventArgs e)
     {
@@ -1052,9 +1464,12 @@ public abstract class BaseWin : Window
         ApplyCompactFields();
         UiScaleSvc.ApplyWindow(this);
         ApplyScheduleTint();
+        AttachGridSearch(this);
         ApplyLocalizedText();
         ApplyAutomationNames(this);
+        ContextualSearchAutoWire.AttachWindow(this);
         ApplyPrimaryButtonConvention();
+        ApplyMainButtonStates(CollectMainButtons());
         ApplyButtonMinimum();
         HookLanguageChanged();
         // Owner rule (2026-11-24): a saved user geometry WINS — the
@@ -1062,6 +1477,89 @@ public abstract class BaseWin : Window
         // clamp runs solely when no saved geometry was restored.
         if (!_geometryRestored)
             ClampToWorkArea();
+    }
+
+    private void AttachGridSearch(DependencyObject root)
+    {
+        var grids = new List<DataGrid>();
+        var seen = new HashSet<DataGrid>();
+        CollectGrids(root, grids, seen, visual: true);
+        CollectGrids(root, grids, seen, visual: false);
+        for (var ordinal = 0; ordinal < grids.Count; ordinal++)
+            AttachTableGrid(grids[ordinal], ordinal);
+    }
+
+    /// <summary>Applies the shared keyboard, search, layout, and editing
+    /// contract to every grid, including grids on unselected tabs.</summary>
+    protected void AttachTableGrid(DataGrid grid, int ordinal)
+    {
+        if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionUnit = grid.IsReadOnly
+                ? DataGridSelectionUnit.FullRow
+                : DataGridSelectionUnit.CellOrRowHeader;
+        if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionMode = grid.IsReadOnly
+                ? DataGridSelectionMode.Single
+                : DataGridSelectionMode.Extended;
+        if (grid.AlternationCount == 0)
+            grid.AlternationCount = 2;
+
+        GridSearchBehavior.Attach(grid,
+            $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{GetType().Name}-Grid{ordinal}");
+        GridLayoutBehavior.Attach(grid, this, ordinal);
+        ShouTech.App.Interaction.DataGridTableBehavior.SetEnableCellInteraction(grid, true);
+        ShouTech.App.Interaction.DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
+        GridSortBehavior.Attach(grid);
+
+        if (grid.ReadLocalValue(DataGrid.EnableRowVirtualizationProperty) == DependencyProperty.UnsetValue)
+            grid.EnableRowVirtualization = true;
+        if (grid.ReadLocalValue(DataGrid.EnableColumnVirtualizationProperty) == DependencyProperty.UnsetValue)
+            grid.EnableColumnVirtualization = true;
+        VirtualizingPanel.SetIsVirtualizing(grid, true);
+        VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
+        ScrollViewer.SetCanContentScroll(grid, true);
+
+        grid.PreparingCellForEdit -= OnGridPreparingCellForEdit;
+        grid.PreparingCellForEdit += OnGridPreparingCellForEdit;
+    }
+
+    private void OnGridPreparingCellForEdit(
+        object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (sender is not DataGrid grid)
+            return;
+        try
+        {
+            ContextualSearchAutoWire.AttachGridCell(this, grid, e);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                $"{GetType().Name}.ContextualSearchGridCell");
+        }
+    }
+
+    private static void CollectGrids(
+        DependencyObject root, List<DataGrid> grids, HashSet<DataGrid> seen, bool visual)
+    {
+        if (root is DataGrid grid)
+        {
+            if (seen.Add(grid))
+                grids.Add(grid);
+            return;
+        }
+
+        if (visual)
+        {
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+                CollectGrids(VisualTreeHelper.GetChild(root, index), grids, seen, visual: true);
+        }
+        else
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(root))
+                if (child is DependencyObject dependency)
+                    CollectGrids(dependency, grids, seen, visual: false);
+        }
     }
 
     /// <summary>True when WinPref restored a saved geometry for
@@ -1140,6 +1638,62 @@ public abstract class BaseWin : Window
 
     private static readonly string[] PrimaryKeySegments = { "Post", "Save" };
 
+    private readonly HashSet<Button> _stateHookedButtons = new();
+    private readonly HashSet<Button> _stateStyledButtons = new();
+
+    private static string? MainVerbForSegment(string? segment) => segment switch
+    {
+        "New" or "Add" or "Create" => "New",
+        "Edit" or "Open" or "Modify" => "Edit",
+        "Delete" or "Remove" or "Purge" => "Delete",
+        "Preview" or "PrintPreview" => "Preview",
+        "Save" or "Post" or "Apply" => "Save",
+        _ when segment is not null && segment.StartsWith("Edit", StringComparison.Ordinal) => "Edit",
+        _ when segment is not null && segment.StartsWith("Add", StringComparison.Ordinal) => "New",
+        _ => null
+    };
+
+    private List<Button> CollectMainButtons()
+    {
+        var buttons = new List<Button>();
+        CollectButtons(this, buttons);
+        return buttons;
+    }
+
+    private void ApplyMainButtonStates(IEnumerable<Button> buttons)
+    {
+        var list = buttons.ToList();
+        var saveEnabled = list.Any(button =>
+            MainVerbForSegment(PrimarySegment(button)) == "Save" && button.IsEnabled);
+
+        foreach (var button in list)
+        {
+            var verb = MainVerbForSegment(PrimarySegment(button));
+            if (verb is null)
+                continue;
+
+            if (_stateHookedButtons.Add(button))
+                button.IsEnabledChanged += (_, _) => ApplyMainButtonStates(CollectMainButtons());
+
+            var accentStyle = TryFindResource("VisuAccentButtonStyle") as Style;
+            var dangerStyle = TryFindResource("VisuDangerButtonStyle") as Style;
+            if (!_stateStyledButtons.Contains(button) &&
+                ((accentStyle is not null && StyleChainContains(button.Style, accentStyle)) ||
+                 (dangerStyle is not null && StyleChainContains(button.Style, dangerStyle))))
+                continue;
+
+            var styleKey = verb switch
+            {
+                "Save" when button.IsEnabled => "VisuAccentButtonStyle",
+                "Edit" when saveEnabled => "VisuAccentButtonStyle",
+                "Delete" when button.IsEnabled => "VisuDangerButtonStyle",
+                _ => "VisuButtonStyle"
+            };
+            button.SetResourceReference(StyleProperty, styleKey);
+            _stateStyledButtons.Add(button);
+        }
+    }
+
     private void ApplyPrimaryButtonConvention()
     {
         try
@@ -1182,7 +1736,14 @@ public abstract class BaseWin : Window
     {
         var key = LocProps.GetKey(button) ?? button.Tag as string;
         if (string.IsNullOrWhiteSpace(key))
+        {
+            // Buttons named BtnNew/BtnClose must count as existing
+            // main actions even when their text is assigned in code.
+            var name = button.Name;
+            if (name.StartsWith("Btn", StringComparison.Ordinal) && name.Length > 3)
+                return name[3..];
             return null;
+        }
         var dot = key.LastIndexOf('.');
         return dot >= 0 ? key[(dot + 1)..] : key;
     }
@@ -1432,10 +1993,11 @@ public abstract class BaseWin : Window
                 return;
 
             var area = SystemParameters.WorkArea;
-            var maxWidth = Math.Max(MinWidth, area.Width * WorkAreaSizeCapFraction);
+            var fraction = WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction;
+            var maxWidth = Math.Max(MinWidth, area.Width * fraction);
             if (Width > maxWidth)
                 Width = maxWidth;
-            var maxHeight = Math.Max(MinHeight, area.Height * WorkAreaSizeCapFraction);
+            var maxHeight = Math.Max(MinHeight, area.Height * fraction);
             if (Height > maxHeight)
                 Height = maxHeight;
             if (Left < area.Left)
@@ -1543,6 +2105,8 @@ public abstract class BaseWin : Window
 
     private void OnBaseClosed(object? sender, EventArgs e)
     {
+        OperationStatusContext.ReleaseWindow(this);
+
         // Child forms must return activation to the shell instead of leaving
         // the entire ERP window group behind unrelated desktop applications.
         WindowActivator.RestoreOwnerAfterClose(this);
@@ -1554,18 +2118,15 @@ public abstract class BaseWin : Window
 
     /// <summary>Shows a localized information message box owned by this window.</summary>
     protected void ShowInfo(string messageKey)
-        => MessageBox.Show(this, T(messageKey), T("Common.Info"),
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        => DlgSvc.Info(this, T(messageKey), T("Common.Info"));
 
     /// <summary>Shows a localized warning message box owned by this window.</summary>
     protected void ShowWarn(string messageKey)
-        => MessageBox.Show(this, T(messageKey), T("Common.Warning"),
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        => DlgSvc.Warning(this, T(messageKey), T("Common.Warning"));
 
     /// <summary>Shows a localized error message box owned by this window.</summary>
     protected void ShowError(string messageKey)
-        => MessageBox.Show(this, T(messageKey), T("Common.Error"),
-            MessageBoxButton.OK, MessageBoxImage.Error);
+        => DlgSvc.Error(this, T(messageKey), T("Common.Error"));
 
     /// <summary>Asks a localized yes/no question; returns true on Yes.</summary>
     protected bool AskConfirm(string messageKey)
@@ -1576,8 +2137,9 @@ public abstract class BaseWin : Window
         if (!UsrPref.Load().ConfirmOnDelete
             && messageKey.Contains("Delete", StringComparison.OrdinalIgnoreCase))
             return true;
-        return MessageBox.Show(this, T(messageKey), T("Common.Confirm"),
-            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        return messageKey.Contains("Delete", StringComparison.OrdinalIgnoreCase)
+            ? DlgSvc.ConfirmDestructive(this, T(messageKey), T("Common.Confirm"))
+            : DlgSvc.Confirm(this, T(messageKey), T("Common.Confirm"));
     }
 
     /// <summary>Unsaved-input flag for the Options -> Warnings
@@ -1588,8 +2150,8 @@ public abstract class BaseWin : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         if (WarnDirty && UsrPref.Load().ToWarnSettings().ConfirmCancel
-            && MessageBox.Show(this, T("Warn.ConfirmCancel"), T("Common.Confirm"),
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            && !DlgSvc.ConfirmDestructive(this, T("Warn.ConfirmCancel"), T("Common.Confirm"),
+                "Common.Discard", "Discard"))
         {
             e.Cancel = true;
             return;
@@ -1605,10 +2167,9 @@ public abstract class BaseWin : Window
         var settings = UsrPref.Load().ToWarnSettings();
         if (!ShouTech.Domain.WarnEval.ShouldConfirmSave(settings, isEdit))
             return true;
-        return MessageBox.Show(this,
+        return DlgSvc.Confirm(this,
             T(isEdit ? "Warn.ConfirmEdit" : "Warn.ConfirmSave"),
-            T("Common.Confirm"),
-            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+            T("Common.Confirm"));
     }
 
     /// <summary>Shows evaluated warnings (WarnEval hits) as one
@@ -1620,10 +2181,7 @@ public abstract class BaseWin : Window
         if (hits.Count == 0) return true;
         var body = string.Join(Environment.NewLine,
             hits.Select(h => "• " + Tf(h.Kind, h.Args)));
-        return MessageBox.Show(this,
-            body + Environment.NewLine + Environment.NewLine + T("Warn.ContinueAnyway"),
-            T("Common.Warning"),
-            MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        return DlgSvc.ConfirmWarning(this, body + Environment.NewLine + Environment.NewLine + T("Warn.ContinueAnyway"), T("Common.Warning"));
     }
 
     /// <summary>Shows hard requirement hits (company file
@@ -1633,8 +2191,7 @@ public abstract class BaseWin : Window
         if (hits.Count == 0) return;
         var body = string.Join(Environment.NewLine,
             hits.Select(h => "• " + Tf(h.Kind, h.Args)));
-        MessageBox.Show(this, body, T("Common.Warning"),
-            MessageBoxButton.OK, MessageBoxImage.Warning);
+        DlgSvc.Warning(this, body, T("Common.Warning"));
     }
 
     /// <summary>

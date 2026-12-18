@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -145,7 +146,9 @@ public static class DbConv
     private static List<string> ValidateLedger(string provider, IReadOnlyDictionary<string, string> applied)
     {
         var issues = new List<string>();
-        var expected = MigrationBundleReader.Load(ResolveMigrationDirectory(provider));
+        var directory = ResolveMigrationDirectory(provider);
+        var expected = MigrationBundleReader.Load(directory);
+        MigrationBundleReader.ValidateManifest(directory, provider, expected);
         var expectedById = expected.ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
 
         foreach (var migration in expected)
@@ -165,6 +168,9 @@ public static class DbConv
 
     private static string ResolveMigrationDirectory(string provider)
     {
+        // Packed bundle (customer install): no loose folder exists.
+        if (ProtPack.Contains($"dba/mig/{provider}/sys.sql"))
+            return Path.Combine(AppContext.BaseDirectory, "dba", "mig", provider);
         foreach (var start in new[] { AppContext.BaseDirectory, Environment.CurrentDirectory })
         {
             var directory = new DirectoryInfo(start);

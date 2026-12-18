@@ -96,7 +96,7 @@ namespace Kern.Tests
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, Actor);
 
                 var (invoiceId, invoiceDocNo) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor);
+                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor, _ => true);
                 Assert.StartsWith("SAL-", invoiceDocNo);
 
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
@@ -131,7 +131,7 @@ namespace Kern.Tests
                 var progress = await service.GetProgressAsync(CommercialDocSide.Sales, orderId);
                 Assert.Equal(100m, progress.PerBilled);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 3), Actor));
+                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 3), Actor, _ => true));
             }
             finally
             {
@@ -189,9 +189,9 @@ namespace Kern.Tests
                     $"SELECT warehouse_id FROM warehouses WHERE company_id = '{CompanyCode}' AND is_quarantine = 1;");
                 Assert.True(quarantineId > 0);
                 Assert.Equal(100m, Scalar(connectionString,
-                    $"SELECT available_qty FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = 42;"));
+                    $"SELECT available_qty FROM cls_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND cls_id = 42;"));
                 Assert.Equal(2m, Scalar(connectionString,
-                    $"SELECT available_qty FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = {quarantineId} AND material_id = 42;"));
+                    $"SELECT available_qty FROM cls_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = {quarantineId} AND cls_id = 42;"));
 
                 var inspections = await quality.GetInspectionsAsync(CompanyCode, pendingOnly: true);
                 var inspection = Assert.Single(inspections, row => row.RefDocNo == receiptNo);
@@ -384,7 +384,7 @@ namespace Kern.Tests
                 Assert.Equal(1m, Scalar(connectionString,
                     $"SELECT matched_qty FROM purchase_receipt_invoice_matches WHERE invoice_doc_id = {invoiceId};"));
                 Assert.Equal(0m, Scalar(connectionString,
-                    $"SELECT COALESCE(SUM(matched_qty), 0) FROM purchase_receipt_invoice_matches WHERE invoice_doc_id = {invoiceId} AND material_id = 42;"));
+                    $"SELECT COALESCE(SUM(matched_qty), 0) FROM purchase_receipt_invoice_matches WHERE invoice_doc_id = {invoiceId} AND cls_id = 42;"));
 
                 var evaluationSnapshot = ScalarText(connectionString,
                     $"SELECT result_snapshot_json FROM purchase_match_evaluations WHERE company_code = '{CompanyCode}' AND invoice_doc_id = {invoiceId};");
@@ -469,7 +469,7 @@ namespace Kern.Tests
                 Assert.Equal(103m, BalanceQty(connectionString, 42));
                 Assert.Equal(1036m, BalanceValue(connectionString, 42));
                 Assert.Equal(36m, MovementCost(connectionString, firstReceiptNo, 42));
-                Assert.Equal(12m, Scalar(connectionString, "SELECT last_purchase_cost FROM materials WHERE material_id = 42;"));
+                Assert.Equal(12m, Scalar(connectionString, "SELECT last_purchase_cost FROM cls WHERE cls_id = 42;"));
 
                 var receiptGl = GlByAccount(connectionString, "RCV", firstReceiptId);
                 Assert.Equal(36m, receiptGl["1203"].Debit);
@@ -573,7 +573,7 @@ namespace Kern.Tests
                 var (deliveryId, deliveryNo) = await service.CreateSalesDeliveryAsync(
                     orderId,
                     new DateOnly(2026, 11, 10),
-                    Actor,
+                    Actor, _ => true,
                     new Dictionary<int, decimal> { [1] = 2m });
 
                 Assert.StartsWith("DLV-", deliveryNo);
@@ -583,7 +583,7 @@ namespace Kern.Tests
                 Assert.Equal(CommercialDocumentStatus.Draft, draft.Status);
                 Assert.Equal(2m, Assert.Single(draft.Lines).Qty);
 
-                await service.PostSalesDeliveryAsync(deliveryId, Actor);
+                await service.PostSalesDeliveryAsync(deliveryId, Actor, _ => true);
 
                 var posted = await orders.FindByIdAsync(CommercialDocSide.Sales, deliveryId);
                 Assert.NotNull(posted);
@@ -611,20 +611,20 @@ namespace Kern.Tests
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, Actor);
 
                 var (deliveryId, deliveryNo) = await service.CreateSalesDeliveryAsync(
-                    orderId, new DateOnly(2026, 11, 10), Actor,
+                    orderId, new DateOnly(2026, 11, 10), Actor, _ => true,
                     new Dictionary<int, decimal> { [1] = 2m });
-                await service.PostSalesDeliveryAsync(deliveryId, Actor);
+                await service.PostSalesDeliveryAsync(deliveryId, Actor, _ => true);
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     service.ConvertToInvoiceAsync(CommercialDocSide.Sales, orderId,
-                        new DateOnly(2026, 11, 11), Actor));
+                        new DateOnly(2026, 11, 11), Actor, _ => true));
 
                 var (invoiceId, invoiceNo) = await service.CreateSalesInvoiceFromDeliveryAsync(
-                    deliveryId, new DateOnly(2026, 11, 11), Actor);
+                    deliveryId, new DateOnly(2026, 11, 11), Actor, _ => true);
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     service.CreateSalesInvoiceFromDeliveryAsync(
-                        deliveryId, new DateOnly(2026, 11, 12), Actor));
-                await service.PostSalesChainDocumentAsync(invoiceId, Actor);
+                        deliveryId, new DateOnly(2026, 11, 12), Actor, _ => true));
+                await service.PostSalesChainDocumentAsync(invoiceId, Actor, _ => true);
 
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
                 Assert.NotNull(invoice);
@@ -671,7 +671,7 @@ namespace Kern.Tests
                     try
                     {
                         await service.ConvertToInvoiceAsync(
-                            CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 10), Actor);
+                            CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 10), Actor, _ => true);
                         return null;
                     }
                     catch (Exception exception)
@@ -857,7 +857,7 @@ namespace Kern.Tests
                 {
                     connection.Open();
                     using var command = connection.CreateCommand();
-                    command.CommandText = "UPDATE materials SET is_stocked = 0, is_service = 1 WHERE material_id = 43;";
+                    command.CommandText = "UPDATE cls SET is_stocked = 0, is_service = 1 WHERE cls_id = 43;";
                     command.ExecuteNonQuery();
                 }
 
@@ -1075,7 +1075,7 @@ namespace Kern.Tests
                 // Conversion bills ONLY the remaining 6 — and moves
                 // stock for exactly those 6.
                 var (invoiceId, _) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor);
+                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor, _ => true);
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
                 Assert.Equal(6m, invoice!.Lines[0].Qty);
                 Assert.Equal(150m, invoice.GrandTotal);
@@ -1111,7 +1111,7 @@ namespace Kern.Tests
                 Assert.Equal(75m, order.GrandTotal);
 
                 var (invoiceId, _) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor);
+                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), Actor, _ => true);
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
                 Assert.NotNull(invoice);
                 Assert.Equal(invoiceId, invoice!.DocId);
@@ -1165,7 +1165,7 @@ namespace Kern.Tests
                 await chain.PostSalesAsync(quotationId, Actor);
 
                 var orderDocId = await service.ConvertQuotationToOrderAsync(
-                    quotationId, new DateOnly(2026, 11, 2), Actor);
+                    quotationId, new DateOnly(2026, 11, 2), Actor, _ => true);
 
                 var created = await chain.FindSalesByIdAsync(orderDocId);
                 Assert.NotNull(created);
@@ -1282,9 +1282,9 @@ namespace Kern.Tests
             try
             {
                 ExecSql(connectionString, """
-                    INSERT INTO materials (material_id, company_id, code, name, unit1, is_stocked, quality_check_required, is_deleted)
+                    INSERT INTO cls (cls_id, company_id, code, name, unit1, is_stocked, quality_check_required, is_deleted)
                     VALUES (44, 'ORDER-GL', 'MAT-44', 'Item 44', 'PCS', 1, 1, 0);
-                    INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, is_deleted)
+                    INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, is_deleted)
                     VALUES ('ORDER-GL', 1, 44, 0, 0, 10, 10, 0);
                     """);
                 var orderId = await service.CreateOrderAsync(
@@ -1300,8 +1300,8 @@ namespace Kern.Tests
                 // Q1: nothing sellable yet; all 5 sit in quarantine under a Draft inspection.
                 Assert.Equal(0m, BalanceQty(connectionString, 44));
                 Assert.Equal(5m, Scalar(connectionString, """
-                    SELECT COALESCE(available_qty, 0) FROM material_stock_balances
-                    WHERE company_id = 'ORDER-GL' AND material_id = 44
+                    SELECT COALESCE(available_qty, 0) FROM cls_stock_balances
+                    WHERE company_id = 'ORDER-GL' AND cls_id = 44
                       AND warehouse_id = (SELECT warehouse_id FROM warehouses WHERE company_id = 'ORDER-GL' AND is_quarantine = 1);
                     """));
                 var inspectionId = Guid.Parse(ScalarText(connectionString,
@@ -1325,8 +1325,8 @@ namespace Kern.Tests
                 }
                 Assert.Equal(4m, BalanceQty(connectionString, 44));
                 Assert.Equal(1m, Scalar(connectionString, """
-                    SELECT COALESCE(available_qty, 0) FROM material_stock_balances
-                    WHERE company_id = 'ORDER-GL' AND material_id = 44
+                    SELECT COALESCE(available_qty, 0) FROM cls_stock_balances
+                    WHERE company_id = 'ORDER-GL' AND cls_id = 44
                       AND warehouse_id = (SELECT warehouse_id FROM warehouses WHERE company_id = 'ORDER-GL' AND is_quarantine = 1);
                     """));
             }
@@ -1707,15 +1707,15 @@ namespace Kern.Tests
 
         private static decimal BalanceQty(string connectionString, long materialId)
             => Scalar(connectionString,
-                $"SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = {materialId};");
+                $"SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND cls_id = {materialId};");
 
         private static decimal BalanceValue(string connectionString, long materialId)
             => Scalar(connectionString,
-                $"SELECT COALESCE(stock_value, 0) FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = {materialId};");
+                $"SELECT COALESCE(stock_value, 0) FROM cls_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND cls_id = {materialId};");
 
         private static decimal MovementCost(string connectionString, string docNo, long materialId)
             => Scalar(connectionString,
-                $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{docNo}' AND material_id = {materialId};");
+                $"SELECT COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{docNo}' AND cls_id = {materialId};");
 
         private static System.Collections.Generic.Dictionary<string, (decimal Debit, decimal Credit)> GlByAccount(
             string connectionString, string sourceType, long sourceId)
@@ -2174,8 +2174,8 @@ namespace Kern.Tests
                     connection.Open();
                     using var command = connection.CreateCommand();
                     command.CommandText = """
-                        UPDATE materials SET weight_net = 5 WHERE material_id = 42;
-                        UPDATE materials SET weight_net = 30 WHERE material_id = 43;
+                        UPDATE cls SET weight_net = 5 WHERE cls_id = 42;
+                        UPDATE cls SET weight_net = 30 WHERE cls_id = 43;
                         """;
                     command.ExecuteNonQuery();
                 }
@@ -2206,9 +2206,9 @@ namespace Kern.Tests
                     Actor);
                 // Line weights: 42 -> 2 x 5 = 10; 43 -> 1 x 30 = 30 (of 40).
                 Assert.Equal(22.5m, Scalar(connectionString,
-                    $"SELECT allocated_base_amount FROM purchase_landed_cost_allocations WHERE landed_cost_id = '{landedCostId:D}' AND material_id = 42;"));
+                    $"SELECT allocated_base_amount FROM purchase_landed_cost_allocations WHERE landed_cost_id = '{landedCostId:D}' AND cls_id = 42;"));
                 Assert.Equal(67.5m, Scalar(connectionString,
-                    $"SELECT allocated_base_amount FROM purchase_landed_cost_allocations WHERE landed_cost_id = '{landedCostId:D}' AND material_id = 43;"));
+                    $"SELECT allocated_base_amount FROM purchase_landed_cost_allocations WHERE landed_cost_id = '{landedCostId:D}' AND cls_id = 43;"));
                 await landedCosts.PostAsync(companyId, landedCostId, Actor);
                 Assert.Equal(42.5m, MovementCost(connectionString, receiptNo, 42));
                 Assert.Equal(97.5m, MovementCost(connectionString, receiptNo, 43));
@@ -2308,9 +2308,9 @@ namespace Kern.Tests
                     new[] { new CommercialLineDraft(42, "MAT-42", "Item 42", "PCS", 3m, 10m) }, Actor);
 
                 var line42A = (long)Scalar(connectionString,
-                    $"SELECT line_id FROM purchase_document_lines WHERE doc_id = {receiptA} AND material_id = 42;");
+                    $"SELECT line_id FROM purchase_document_lines WHERE doc_id = {receiptA} AND cls_id = 42;");
                 var line42B = (long)Scalar(connectionString,
-                    $"SELECT line_id FROM purchase_document_lines WHERE doc_id = {receiptB} AND material_id = 42;");
+                    $"SELECT line_id FROM purchase_document_lines WHERE doc_id = {receiptB} AND cls_id = 42;");
 
                 var landedCosts = new PurchaseLandedCostService(
                     new PurchaseLandedCostRepository("SQLite", connectionString), _ => true);
@@ -2713,15 +2713,15 @@ namespace Kern.Tests
                 foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
                 cmd.ExecuteNonQuery();
             }
-            Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, $code, 'WH-01', 'Main', 'Main', 1, 0);",
+            Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, $code, 'WH-01', 'Main', 'Main', 1, 0);",
                 ("$code", companyCode));
-            Exec("INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, $code, 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);",
+            Exec("INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, $code, 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);",
                 ("$code", companyCode));
-            Exec("INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (43, $code, 'MAT-43', 'Item 43', 1, 0, 'WeightedAvg', 0, 0);",
+            Exec("INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (43, $code, 'MAT-43', 'Item 43', 1, 0, 'WeightedAvg', 0, 0);",
                 ("$code", companyCode));
-            Exec("INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ($code, 1, 42, 100, 0, 10, 10, 1000, 0);",
+            Exec("INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ($code, 1, 42, 100, 0, 10, 10, 1000, 0);",
                 ("$code", companyCode));
-            Exec("INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ($code, 1, 43, 50, 0, 20, 20, 1000, 0);",
+            Exec("INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ($code, 1, 43, 50, 0, 20, 20, 1000, 0);",
                 ("$code", companyCode));
         }
 
@@ -2736,7 +2736,7 @@ namespace Kern.Tests
                 foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
                 cmd.ExecuteNonQuery();
             }
-            Exec("INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ($id, $code, 'Step9 Test Co', 'Step9 Test Co', 'SAR');",
+            Exec("INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ($id, $code, 'Step9 Test Co', 'Step9 Test Co', 'SAR');",
                 ("$id", companyId.ToString("D")), ("$code", companyCode));
             Exec("INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed) VALUES ($c, 2026, '', '2026-01-01', '2026-12-31', 1, 0);",
                 ("$c", companyId.ToString("D")));

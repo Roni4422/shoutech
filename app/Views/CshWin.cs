@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -56,6 +57,8 @@ public sealed class CshWin : BaseWin, IWindowMode
     private readonly TextBox _txtParty = new();
     private readonly TextBox _txtPartyCode = new();
     private readonly ComboBox _cbPartyKind = new();
+    private LookupSuggest<Party>? _partyNameSuggest;
+    private LookupSuggest<Party>? _partyCodeSuggest;
     private readonly TextBox _txtAmount = new() { Text = "0.00" };
     private readonly TextBox _txtCur = new() { Text = UsrPref.Load().CurrencyCode };
     private readonly TextBox _txtRate = new() { Text = "1.00" };
@@ -91,11 +94,16 @@ public sealed class CshWin : BaseWin, IWindowMode
     private DataGridTextColumn _costCenterColumn = null!;
     private DataGridTextColumn _invoiceRefColumn = null!;
     private DataGridTextColumn _memoColumn = null!;
+    private LookupSuggest<AccRepo.AccRec>? _accountSuggest;
+    private LookupSuggest<AccRepo.AccRec>? _boxAccountSuggest;
+    private IReadOnlyList<AccRepo.AccRec>? _accountLookupCache;
     private readonly Button _btnColumns = new();
 
     private readonly ObservableCollection<CshLineVm> _lines = new();
     private Guid? _currentJournalId;
     private bool _isPosted;
+    private string _storedDocNo = string.Empty;
+    private string _editSnapshot = string.Empty;
 
     public CshWin(CshKind kind, JournalService journal, JournalRepository store)
     {
@@ -114,6 +122,23 @@ public sealed class CshWin : BaseWin, IWindowMode
         Loaded += OnLoaded;
     }
 
+    /// <summary>Loads the exact receipt or payment voucher selected by a report drill-through.</summary>
+    public async Task<bool> OpenVoucherAsync(Guid journalEntryId)
+    {
+        if (journalEntryId == Guid.Empty)
+            return false;
+
+        var (journal, store, _, _) = RequireJournalContext();
+        var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
+        var snapshot = await journal.FindByIdAsync(companyId, journalEntryId);
+        var sourceNumber = snapshot?.SourceDocNo ?? snapshot?.DocumentNumber;
+        if (snapshot is null || string.IsNullOrWhiteSpace(sourceNumber))
+            return false;
+
+        _dtDate.SelectedDate = snapshot.EntryDate.ToDateTime(TimeOnly.MinValue);
+        return await LoadVoucherAsync(sourceNumber, suppressNotFound: true, confirmDiscard: false);
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (!AppHost.Permissions.Has(PermCat.Vouchers.View))
@@ -125,7 +150,7 @@ public sealed class CshWin : BaseWin, IWindowMode
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(10) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var toolbar = new WrapPanel();
         FlowAlign.End(toolbar);
@@ -140,8 +165,12 @@ public sealed class CshWin : BaseWin, IWindowMode
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
         _btnDelete.IsEnabled = false; // Enabled when a voucher is loaded.
 
-        _btnNew.Click += (_, _) => ResetVoucher();
-        _btnLoad.Click += async (_, _) => await LoadVoucherAsync();
+        _btnNew.Click += (_, _) =>
+        {
+            if (ConfirmDiscardEdits()) ResetVoucher();
+        };
+        _btnLoad.Click += async (_, _) => await FetchTypedVoucherNumberAsync(
+            LangDirSv.WesternDigits(_txtDocNo.Text.Trim()));
         _btnSave.Click += async (_, _) => await SaveVoucherAsync();
         _btnPost.Click += async (_, _) => await PostVoucherAsync();
         _btnReverse.Click += async (_, _) => await ReverseVoucherAsync();
@@ -172,16 +201,16 @@ public sealed class CshWin : BaseWin, IWindowMode
         {
             Child = toolbar,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0)
+            Padding = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
         var footer = new Border
         {
-            Margin = new Thickness(0, 8, 0, 0),
-            Padding = new Thickness(8, 6, 8, 6),
+            Margin = new Thickness(0, 4, 0, 0),
+            Padding = new Thickness(6, 4, 6, 4),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6)
         };
@@ -209,10 +238,28 @@ public sealed class CshWin : BaseWin, IWindowMode
         // aligned across rows; the memo spans the last three pairs
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
-        headerForm.Margin = new Thickness(0, 0, 0, 8);
+        headerForm.Margin = new Thickness(0, 0, 0, 3);
         AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
         AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
         AddFormField(headerForm, 0, 2, "Vouchers.Treasury", _txtBox);
+        _boxAccountSuggest = new LookupSuggest<AccRepo.AccRec>(
+            _txtBox,
+            query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                _accountLookupCache ??= AccRepo.LoadAll()
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                return LookupSearch.Rank(
+                    _accountLookupCache,
+                    query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code,
+                    take: 8);
+            }),
+            AccRepo.FormatAccountDisplay,
+            account => _txtBox.Text = account.Code,
+            query => ContextSearch.Account(this, query, account => _txtBox.Text = account.Code));
         AddFormField(headerForm, 0, 3, _kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty);
         AddFormField(headerForm, 1, 0, "Invoice.Total", _txtAmount);
         AddFormField(headerForm, 1, 1, "Vouchers.Currency", _txtCur);
@@ -228,12 +275,60 @@ public sealed class CshWin : BaseWin, IWindowMode
         _cbPartyKind.SelectedIndex = _kind == CshKind.Receipt ? 0 : 1;
         AddFormField(headerForm, 3, 0, "Vouchers.PartyCode", _txtPartyCode);
         AddFormField(headerForm, 3, 1, "Vouchers.PartyKind", _cbPartyKind);
+
+        async Task<IReadOnlyList<Party>> SearchVoucherPartiesAsync(string query)
+        {
+            if (PartyKind == PartyKinds.Customer && !AppHost.Permissions.Has(PermCat.Customers.View))
+                return Array.Empty<Party>();
+            if (PartyKind == PartyKinds.Supplier
+                && !AppHost.Permissions.Has(PermCat.Purchasing.OrderView)
+                && !AppHost.Permissions.Has(PermCat.Purchasing.OrderCreate))
+                return Array.Empty<Party>();
+            var service = AppHost.MasterCards;
+            return service is null
+                ? Array.Empty<Party>()
+                : await service.SearchPartiesAsync(CurrentCompanyCode, PartyKind, query);
+        }
+
+        string PartySuggestionText(Party party)
+        {
+            var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(party.NameAr) ? party.NameAr : party.NameEn;
+            return $"{name}  |  {party.Code}  |  {party.Phone}  |  {party.Mobile}  |  {party.Address}";
+        }
+
+        void WireVoucherPartySuggestions()
+        {
+            _partyNameSuggest?.Detach();
+            _partyCodeSuggest?.Detach();
+            _partyNameSuggest = new LookupSuggest<Party>(_txtParty, SearchVoucherPartiesAsync, PartySuggestionText, ApplyVoucherParty,
+                query => ContextSearch.Party(this, PartyKind, query, ApplyVoucherParty));
+            _partyCodeSuggest = new LookupSuggest<Party>(_txtPartyCode, SearchVoucherPartiesAsync, PartySuggestionText, ApplyVoucherParty,
+                query => ContextSearch.Party(this, PartyKind, query, ApplyVoucherParty));
+        }
+
+        void ApplyVoucherParty(Party party)
+        {
+            var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(party.NameAr) ? party.NameAr : party.NameEn;
+            _partyNameSuggest?.Detach();
+            _partyCodeSuggest?.Detach();
+            _txtPartyCode.Text = party.Code;
+            _txtParty.Text = name;
+            WireVoucherPartySuggestions();
+        }
+
+        WireVoucherPartySuggestions();
         if (_kind == CshKind.Payment)
         {
             AddFormField(headerForm, 4, 0, "Vouchers.AdvanceForPo", _chkAdvance);
             AddFormField(headerForm, 4, 1, "Vouchers.PurchaseOrderNo", _txtPoNo);
         }
-        var recordBar = CreateRecordNumberBar(_txtDocNo, offset => { _ = NavigateVouchersAsync(offset); });
+        var recordBar = CreateRecordNumberBar(
+            _txtDocNo,
+            offset => { _ = NavigateVouchersAsync(offset); },
+            FetchTypedVoucherNumberAsync,
+            CurrentSerialNumber);
         Grid.SetRow(recordBar, 0);
         body.Children.Add(recordBar);
         Grid.SetRow(headerForm, 1);
@@ -279,6 +374,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         ApplySavedColumnLayout();
 
         _grid.CellEditEnding += OnCellEditEnding;
+        _grid.PreparingCellForEdit += AttachAccountSuggestions;
 
         // Column chooser at the END of the grid header strip.
         var chooserStrip = new StackPanel
@@ -308,6 +404,49 @@ public sealed class CshWin : BaseWin, IWindowMode
             _lines[i].LineNo = i + 1;
     }
 
+    private string CurrentSerialNumber() => LangDirSv.WesternDigits(_storedDocNo);
+
+    private string CaptureEditState()
+        => string.Join("\u001f",
+            _txtBox.Text, _txtParty.Text, _txtPartyCode.Text, _txtAmount.Text,
+            _txtRefNo.Text, _txtCc.Text, _txtMemo.Text, _txtPoNo.Text,
+            _chkAdvance.IsChecked?.ToString() ?? string.Empty,
+            string.Join("\u001e", _lines.Select(line =>
+                $"{line.AccountCode}|{line.Amount}|{line.CostCenter}|{line.InvoiceRef}|{line.Memo}")));
+
+    private bool ConfirmDiscardEdits()
+        => string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
+           || DlgSvc.ConfirmDestructive(
+               this, T("RecordNavigation.DiscardChanges"),
+               T("RecordNavigation.Title"), "Common.Discard", "Discard");
+
+    private IEnumerable<string> TypedNumberCandidates(string typed)
+    {
+        yield return typed;
+        if (long.TryParse(typed, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out var number))
+        {
+            var prefix = _kind == CshKind.Receipt ? "RCV" : "PAY";
+            yield return $"{prefix}-{number.ToString(CultureInfo.InvariantCulture)}";
+            yield return $"{prefix}-{number.ToString("D4", CultureInfo.InvariantCulture)}";
+        }
+    }
+
+    private async Task<bool> FetchTypedVoucherNumberAsync(string typed)
+    {
+        foreach (var candidate in TypedNumberCandidates(typed).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (await LoadVoucherAsync(candidate, suppressNotFound: true, confirmDiscard: true))
+                return true;
+        }
+        AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+            new InvalidOperationException($"No voucher record carries number {typed}."),
+            "CshWin.FetchTypedVoucherNumber");
+        MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
+            MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
     /// <summary>The next sequential receipt or payment voucher number from its
     /// independent company-scoped series. A failure is reported through the
     /// error catalog and leaves the field empty rather than falling
@@ -333,9 +472,12 @@ public sealed class CshWin : BaseWin, IWindowMode
     {
         _currentJournalId = null;
         _isPosted = false;
-        _txtDocNo.Text = AllocateVoucherNumber();
-        _txtDocNo.IsReadOnly = true;
+        _storedDocNo = LangDirSv.WesternDigits(AllocateVoucherNumber());
+        _txtDocNo.Text = _storedDocNo;
+        _txtDocNo.IsReadOnly = false;
         _dtDate.SelectedDate = DateTime.Today;
+        var cashDisplay = AccRepo.ResolveCashAccount();
+        _txtBox.Text = AccRepo.MatchAccount(cashDisplay).Account?.Code ?? string.Empty;
         _txtParty.Text = string.Empty;
         _txtPartyCode.Text = string.Empty;
         _chkAdvance.IsChecked = false;
@@ -353,6 +495,8 @@ public sealed class CshWin : BaseWin, IWindowMode
         _btnPost.IsEnabled = true;
         SetReadOnly(false);
         RefreshCalculations();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
     }
 
     private void SetReadOnly(bool readOnly)
@@ -424,7 +568,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             var (journal, store, _, actor) = RequireJournalContext();
             if (_dtDate.SelectedDate is not DateTime selectedDate)
                 throw new InvalidOperationException(T("CashVoucher.DateRequired"));
-            if (string.IsNullOrWhiteSpace(_txtDocNo.Text))
+            if (string.IsNullOrWhiteSpace(_storedDocNo))
                 throw new InvalidOperationException(T("CashVoucher.DocNoRequired"));
             if (string.IsNullOrWhiteSpace(_txtBox.Text))
                 throw new InvalidOperationException(T("CashVoucher.BoxRequired"));
@@ -518,7 +662,7 @@ public sealed class CshWin : BaseWin, IWindowMode
                 }
                 partyLink = new PartyLedgerSvc.VoucherPartyLink(
                     PartyKind, resolved.LedgerId, _txtPartyCode.Text.Trim(),
-                    _kind == CshKind.Receipt ? "RCV" : "PAY", _txtDocNo.Text.Trim(), total, currency,
+                    _kind == CshKind.Receipt ? "RCV" : "PAY", _storedDocNo, total, currency,
                     PoDocId: advancePoId, IsAdvance: advancePoId is not null, PoDocNo: advancePoNo);
                 if (string.IsNullOrWhiteSpace(_txtParty.Text))
                     _txtParty.Text = resolved.Name;
@@ -536,9 +680,17 @@ public sealed class CshWin : BaseWin, IWindowMode
                 referenceNumber: string.IsNullOrWhiteSpace(_txtRefNo.Text) ? null : _txtRefNo.Text.Trim(),
                 currencyCode: currency, exchangeRate: rate,
                 documentNumber: null,
-                partyLink: partyLink?.ToRequest(CurrentCompanyCode));
+                partyLink: partyLink?.ToRequest(CurrentCompanyCode),
+                sourceDocType: _kind == CshKind.Receipt ? "RCV" : "PAY");
             WarnDirty = false;
             _currentJournalId = id;
+            var saved = await journal.FindByIdAsync(companyId, id);
+            if (!string.IsNullOrWhiteSpace(saved?.DocumentNumber))
+            {
+                _storedDocNo = LangDirSv.WesternDigits(saved.DocumentNumber);
+                _txtDocNo.Text = _storedDocNo;
+            }
+            _editSnapshot = CaptureEditState();
             _btnSave.IsEnabled = false;
             SetReadOnly(true);
             RefreshCalculations();
@@ -663,44 +815,58 @@ public sealed class CshWin : BaseWin, IWindowMode
     {
         try
         {
-            if (_currentJournalId is null && _lines.Any(line =>
-                    !string.IsNullOrWhiteSpace(line.AccountCode) || line.Amount != 0m))
-            {
-                if (MessageBox.Show(this, T("RecordNavigation.DiscardChanges"),
-                    T("RecordNavigation.Title"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-                    return;
-            }
-
             var (journal, store, _, _) = RequireJournalContext();
             var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
             var prefix = _kind == CshKind.Receipt ? "RCV" : "PAY";
             var target = await journal.FindAdjacentDocumentNumberAsync(
-                companyId, _txtDocNo.Text, prefix, offset);
-            if (string.IsNullOrWhiteSpace(target)) return;
-            _txtDocNo.Text = target;
-            await LoadVoucherAsync();
+                companyId, _storedDocNo, prefix, offset);
+            if (string.IsNullOrWhiteSpace(target)
+                || string.Equals(target, _storedDocNo, StringComparison.OrdinalIgnoreCase))
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return;
+            }
+            await LoadVoucherAsync(target, suppressNotFound: false, confirmDiscard: true);
         }
         catch (Exception ex)
         {
+            _txtDocNo.Text = CurrentSerialNumber();
             ReportFailure("Navigate", ex);
         }
     }
 
-    private async Task LoadVoucherAsync()
+    private async Task<bool> LoadVoucherAsync(
+        string documentNumber,
+        bool suppressNotFound,
+        bool confirmDiscard)
     {
-        var documentNumber = _txtDocNo.Text.Trim();
+        documentNumber = LangDirSv.WesternDigits(documentNumber.Trim());
         if (string.IsNullOrWhiteSpace(documentNumber))
         {
-            MessageBox.Show(this, T("CashVoucher.DocNoRequired"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            if (!suppressNotFound)
+                MessageBox.Show(this, T("CashVoucher.DocNoRequired"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
         }
         try
         {
             var (journal, store, _, _) = RequireJournalContext();
             var companyId = await store.ResolveCompanyIdAsync(CurrentCompanyCode);
-            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today))
-                ?? throw new InvalidOperationException($"{T("CashVoucher.NotFound")}: {documentNumber}");
+            var snapshot = await journal.FindByDocumentNumberAsync(companyId, documentNumber, DateOnly.FromDateTime(_dtDate.SelectedDate ?? DateTime.Today));
+            if (snapshot is null)
+            {
+                if (suppressNotFound) return false;
+                throw new InvalidOperationException($"{T("CashVoucher.NotFound")}: {documentNumber}");
+            }
+            if (_currentJournalId == snapshot.Id)
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return true;
+            }
+            if (confirmDiscard && !ConfirmDiscardEdits())
+                return false;
             _currentJournalId = snapshot.Id;
+            _storedDocNo = LangDirSv.WesternDigits(snapshot.DocumentNumber ?? documentNumber);
+            _txtDocNo.Text = _storedDocNo;
             _isPosted = snapshot.Status != JournalEntryStatus.Draft;
             var link = PartyLedgerSvc.LoadVoucherLink(snapshot.Id);
             if (link is not null)
@@ -768,16 +934,20 @@ public sealed class CshWin : BaseWin, IWindowMode
                     });
             }
             var partyLinesTotal = _lines.Sum(l => l.Amount);
-            _txtAmount.Text = (partyLinesTotal > 0 ? partyLinesTotal : total / 2).ToString("0.00", CultureInfo.InvariantCulture);
+            _txtAmount.Text = CompanyNumberFormat.FormatMoney(partyLinesTotal > 0 ? partyLinesTotal : total / 2, CultureInfo.CurrentCulture);
             _btnSave.IsEnabled = false;
             _btnPost.IsEnabled = snapshot.Status == JournalEntryStatus.Draft;
-            _txtDocNo.IsReadOnly = true;
+            _txtDocNo.IsReadOnly = false;
             SetReadOnly(true);
             RefreshCalculations();
+            WarnDirty = false;
+            _editSnapshot = CaptureEditState();
+            return true;
         }
         catch (Exception ex)
         {
             ReportFailure("LoadByDocumentNumber", ex);
+            return false;
         }
     }
 
@@ -821,7 +991,7 @@ public sealed class CshWin : BaseWin, IWindowMode
         PrintSetSvc.ApplyDialogSettings(dlg, UsrPref.Load().PrintVoucherCopies);
         PrintSetSvc.ApplyTargetPageSetup(dlg, PrnTgts.CashVoucher.Key);
         if (dlg.ShowDialog() == true)
-            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_txtDocNo.Text) ? Title : _txtDocNo.Text.Trim());
+            dlg.PrintDocument(paginator, string.IsNullOrWhiteSpace(_storedDocNo) ? Title : _storedDocNo);
     }
 
     private Border BuildPrintPage()
@@ -846,7 +1016,7 @@ public sealed class CshWin : BaseWin, IWindowMode
             row.Children.Add(new TextBlock { Text = value, FontSize = 12 });
             stack.Children.Add(row);
         }
-        Meta("Vouchers.VoucherNo", _txtDocNo.Text.Trim());
+        Meta("Vouchers.VoucherNo", _storedDocNo);
         Meta("Vouchers.Date", (_dtDate.SelectedDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Meta("Vouchers.Treasury", _txtBox.Text.Trim());
         Meta(_kind == CshKind.Receipt ? "Vouchers.ReceivedFrom" : "Vouchers.PaidTo", _txtParty.Text.Trim());
@@ -875,14 +1045,14 @@ public sealed class CshWin : BaseWin, IWindowMode
             Cell(rowIndex, 0, line.LineNo.ToString(CultureInfo.InvariantCulture));
             Cell(rowIndex, 1, line.AccountCode);
             Cell(rowIndex, 2, line.AccountName);
-            Cell(rowIndex, 3, line.Amount.ToString("N2", CultureInfo.InvariantCulture));
+            Cell(rowIndex, 3, CompanyNumberFormat.FormatMoney(line.Amount, CultureInfo.CurrentCulture));
             Cell(rowIndex, 4, line.CostCenter);
             Cell(rowIndex, 5, line.Memo);
             rowIndex++;
         }
         table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Cell(rowIndex, 2, T("Invoice.Total"), true);
-        Cell(rowIndex, 3, LinesTotal().ToString("N2", CultureInfo.InvariantCulture), true);
+        Cell(rowIndex, 3, CompanyNumberFormat.FormatMoney(LinesTotal(), CultureInfo.CurrentCulture), true);
         stack.Children.Add(table);
 
         stack.Children.Add(new TextBlock
@@ -936,6 +1106,38 @@ public sealed class CshWin : BaseWin, IWindowMode
     // (partial) name immediately when unambiguous; otherwise the
     // chart of accounts opens as the search window, pre-filtered.
     // ------------------------------------------------------------------
+
+    private void AttachAccountSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (!ReferenceEquals(e.Column, _accountCodeColumn)
+            || e.EditingElement is not TextBox editor
+            || e.Row.Item is not CshLineVm line)
+            return;
+
+        _accountSuggest?.Detach();
+        _accountSuggest = new LookupSuggest<AccRepo.AccRec>(
+            editor,
+            query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                _accountLookupCache ??= AccRepo.LoadAll()
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                return LookupSearch.Rank(
+                    _accountLookupCache,
+                    query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code,
+                    take: 8);
+            }),
+            AccRepo.FormatAccountDisplay,
+            account => ApplyAccount(line, account.Code, AccountDisplayName(account)),
+            query => ContextSearch.Account(this, query, account =>
+            {
+                ApplyAccount(line, account.Code, AccountDisplayName(account));
+                editor.Text = account.Code;
+            }));
+    }
 
     private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
     {
@@ -1120,8 +1322,8 @@ public sealed class CshWin : BaseWin, IWindowMode
         public decimal Amount { get => _amount; set { _amount = value; OnChanged(nameof(AmountText)); } }
         public string AmountText
         {
-            get => _amount == 0 ? "" : _amount.ToString("0.##", CultureInfo.InvariantCulture);
-            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) Amount = v; else Amount = 0; }
+            get => _amount == 0 ? "" : CompanyNumberFormat.FormatMoney(_amount, CultureInfo.CurrentCulture);
+            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out var v) || decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out v)) Amount = v; else Amount = 0; }
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

@@ -113,8 +113,10 @@ def language_switch_scan():
       switches strings without updating the app language code, so
       direction resolves a stale code and windows stay LTR in Arabic.
     * ShellContext.LanguageCode must consult the localization
-      service's live language (GetCurrentLanguage), so direction
-      follows the language the strings actually use.
+      service's live language (GetCurrentLanguage), directly or via
+      LangDirSv.GetEffectiveLanguageCode (which resolves the live
+      language first), so direction follows the language the strings
+      actually use.
     * InvoiceWin's header labels must carry the central label style
       (its triggers align text with the window direction).
     """
@@ -126,7 +128,11 @@ def language_switch_scan():
                     f"{f.relative_to(ROOT)}:{i}: direct Localization.SetLanguage "
                     f"bypasses App.SetApplicationLanguage: {line.strip()[:110]}")
     shell = read(SRC / "SvcApp" / "ShellContext.cs")
-    if "GetCurrentLanguage" not in shell:
+    localization = read(SRC / "SvcApp" / "Localization.cs")
+    delegated = (
+        "LangDirSv.GetEffectiveLanguageCode()" in shell
+        and "AppHost.Localization.GetCurrentLanguage()" in localization)
+    if "GetCurrentLanguage" not in shell and not delegated:
         problems.append(
             "app/SvcApp/ShellContext.cs: LanguageCode does not consult "
             "the live localization language (GetCurrentLanguage)")
@@ -178,9 +184,9 @@ def main():
     out.append("  Window-derived dialogs that build strings once (e.g. SplWin, Lang) show the")
     out.append("  language that was active when they were constructed — they are transient")
     out.append("  startup dialogs; direction and theme still update centrally.")
-    out.append("- Theme: the app ships a Light theme dictionary (app-level). UsrPref.Theme")
-    out.append("  accepts Light/Dark but no Dark dictionary exists yet — pre-existing gap,")
-    out.append("  unrelated to context propagation.")
+    out.append("- Theme: Light/Dark/System/High Contrast resolve centrally in VisuId;")
+    out.append("  an active Windows high-contrast theme always wins, and the choice")
+    out.append("  persists in UsrPref.Theme.")
     out.append("- Company switching closes secondary windows (ComWin flow) and rebinds the")
     out.append("  connection-bound AppHost services, so a window opened after a switch can")
     out.append("  only ever see the new company's database.")

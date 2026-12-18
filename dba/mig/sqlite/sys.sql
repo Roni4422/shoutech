@@ -5,13 +5,13 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
     checksum TEXT NOT NULL,
     applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
--- @shoutech-migration 001_sqlite_core.sql 1FA77C8F0D6B9D437BFAF9DA2029F334957F313D34CC2E7CD3944B6088093E18 55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659 55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659 55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659
+-- @shoutech-migration 001_sqlite_core.sql 1FA77C8F0D6B9D437BFAF9DA2029F334957F313D34CC2E7CD3944B6088093E18 55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659 55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659 13D2F8309DA331D0219E02E705C0C0471F9CF6415F43F05546A6B3DD83F39C17 A96DAE29790EE76EBA89E96144C8B34C390A9305C00199B4D914E441CBD038B9 55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS companies (
     company_id TEXT NOT NULL PRIMARY KEY,
     company_code TEXT NOT NULL UNIQUE,
-    company_name_ar TEXT NOT NULL,
+    company_name TEXT NOT NULL,
     company_name_en TEXT NOT NULL,
     email TEXT,
     phone TEXT,
@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     password_salt TEXT NOT NULL,
     full_name TEXT NOT NULL,
-    full_name_ar TEXT NOT NULL,
+    full_name TEXT NOT NULL,
     full_name_en TEXT NOT NULL,
     email TEXT,
     must_change_password INTEGER NOT NULL DEFAULT 0,
@@ -104,7 +104,7 @@ CREATE TABLE IF NOT EXISTS products (
     product_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL,
     product_code TEXT NOT NULL,
-    product_name_ar TEXT NOT NULL,
+    product_name TEXT NOT NULL,
     product_name_en TEXT,
     category_id INTEGER NOT NULL,
     primary_uom_id INTEGER NOT NULL,
@@ -274,7 +274,7 @@ INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id
 FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1;
--- @shoutech-migration 004_permissions.sql 37601381B00FDF14419574F32F480612090110AB7885BC51131B3038BFBB8DC3 7C9F3CE8342251201CFFB37FDA6D66A44F27665C40176B65D1508D37E8653C06 7C9F3CE8342251201CFFB37FDA6D66A44F27665C40176B65D1508D37E8653C06 7C9F3CE8342251201CFFB37FDA6D66A44F27665C40176B65D1508D37E8653C06
+-- @shoutech-migration 004_permissions.sql 4E4E9487AFC9DDB7FBD6ED0D9F46D0ED16A2BC145E18B8F642B05E0D468E2C29 5C6F0777176ECF85C0D2D1CB0E0FFFCCCE1D430D315609667AE559850D5B2F29 5C6F0777176ECF85C0D2D1CB0E0FFFCCCE1D430D315609667AE559850D5B2F29 5C6F0777176ECF85C0D2D1CB0E0FFFCCCE1D430D315609667AE559850D5B2F29
 -- Enterprise permission catalog v4: tabbed, granular permissions + per-user overrides.
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS permission_groups (
@@ -825,7 +825,7 @@ CREATE TABLE IF NOT EXISTS deletion_audit_log (
 );
 CREATE INDEX IF NOT EXISTS ix_deletion_audit_company_time
     ON deletion_audit_log(company_code, occurred_at);
--- @shoutech-migration 015_permission_extensions.sql 0F57D5B5E7091EC9656059EA8060BE180B0DB9F6A1F34E92AA33C304A18FF77F 7E96C3CF25CC2268F3D55926586DC76EC3937DEFFBD2917762C6AA470D71B74D 7E96C3CF25CC2268F3D55926586DC76EC3937DEFFBD2917762C6AA470D71B74D 7E96C3CF25CC2268F3D55926586DC76EC3937DEFFBD2917762C6AA470D71B74D
+-- @shoutech-migration 015_permission_extensions.sql 42BBEAFC78569F6CE6FC5B45D3B1E6908A93FDDCF38C41BD0270F7D1C65B67CC 0853DA2CE99FD141E9ECAFAF3B852170480012E6453123568154A7125E874E83 0853DA2CE99FD141E9ECAFAF3B852170480012E6453123568154A7125E874E83 0853DA2CE99FD141E9ECAFAF3B852170480012E6453123568154A7125E874E83
 -- Permission extension columns formerly installed by Data.cs.
 -- Conditional directives make the SQLite migration safe for existing company databases.
 -- @if-column-missing permissions.group_code
@@ -844,7 +844,7 @@ ALTER TABLE permissions ADD COLUMN description TEXT;
 ALTER TABLE permissions ADD COLUMN display_order INTEGER NOT NULL DEFAULT 0;
 -- @if-column-missing permissions.is_sensitive
 ALTER TABLE permissions ADD COLUMN is_sensitive INTEGER NOT NULL DEFAULT 0;
--- @shoutech-migration 028_permissions_phase3.sql 3FE5F788FC39D21F3044FD3D67C39D2B1F96D52E31548C783F60DAFC1388F5BD B3EA87CE2F5268A8DDCBA46B61A39FF3E22E0AAB3AF49D613290C92BD279734B B3EA87CE2F5268A8DDCBA46B61A39FF3E22E0AAB3AF49D613290C92BD279734B B3EA87CE2F5268A8DDCBA46B61A39FF3E22E0AAB3AF49D613290C92BD279734B
+-- @shoutech-migration 028_permissions_phase3.sql BE4BC3C2E2D6D03FB2F7B4C912747A23C35C54EF161C34CE1D0080002D1C1869 69DC49518EED4CC6FD22800AC37C5F860052EEFBFFDA21442A7B5B218E7B4952 69DC49518EED4CC6FD22800AC37C5F860052EEFBFFDA21442A7B5B218E7B4952 69DC49518EED4CC6FD22800AC37C5F860052EEFBFFDA21442A7B5B218E7B4952
 -- Phase 3 permissions: Payment Reconciliation, Projects, Fixed Assets.
 -- Insert-or-update follows the 004_permissions.sql pattern; grants follow 003_roles.sql.
 
@@ -923,7 +923,7 @@ CREATE INDEX IF NOT EXISTS ix_journal_entry_lines_account
     ON journal_entry_lines(account_id);
 CREATE INDEX IF NOT EXISTS ix_document_reversals_company_original
     ON document_reversals(company_id, original_doc_kind, original_doc_id);
--- @shoutech-migration 036_definitions.sql 54636C3E4C9029856D3A27DB79DA74B8B913A3D8272420951723FAA8D411424A 7A4F6B28602CA953296DCBD31BDE28EFC8818D94482D5A6D9B3C1527058B82E9 7A4F6B28602CA953296DCBD31BDE28EFC8818D94482D5A6D9B3C1527058B82E9 7A4F6B28602CA953296DCBD31BDE28EFC8818D94482D5A6D9B3C1527058B82E9
+-- @shoutech-migration 036_definitions.sql E34BB38F8112F5DFEF531D31432568C2197E8704DF9C978DFC9211BCDFF2D7AB 8FE26B698ED548CBCE9FA4D7C98357B798E1C32A66CC945D6D660BC3727C2031 8FE26B698ED548CBCE9FA4D7C98357B798E1C32A66CC945D6D660BC3727C2031 8FE26B698ED548CBCE9FA4D7C98357B798E1C32A66CC945D6D660BC3727C2031
 -- Migration 036 (SQLite): Definitions framework tables (ribbon completion F1).
 -- Owns: doc-type definitions, payment methods (+ global seed rows), POS
 -- terminals, areas, targets, discount rules, customer prices, loyalty
@@ -1283,7 +1283,7 @@ CREATE TABLE IF NOT EXISTS installment_schedule (
 );
 CREATE INDEX IF NOT EXISTS ix_installment_schedule_installment
     ON installment_schedule(installment_id);
--- @shoutech-migration 038_permissions_ribbon.sql E19D2109BB61BA542535641F5DFD32E4D24CD24F9C7521F8884886F1AD79102C 5CFA064838F8B444287610713D633B33DEC928FF2E2A37F9C80ED1A5161262EF 5CFA064838F8B444287610713D633B33DEC928FF2E2A37F9C80ED1A5161262EF 5CFA064838F8B444287610713D633B33DEC928FF2E2A37F9C80ED1A5161262EF
+-- @shoutech-migration 038_permissions_ribbon.sql DC4D063A81EC813009F0F630603C9609CAF7DE6FC2FA31021C5E17EA795699B8 6E5D4641919AD1B4824D5B5BF930B198EC125DD16BF8D9E79296098379F32327 6E5D4641919AD1B4824D5B5BF930B198EC125DD16BF8D9E79296098379F32327 6E5D4641919AD1B4824D5B5BF930B198EC125DD16BF8D9E79296098379F32327
 -- Ribbon completion permissions: order conversion, custom fields, and the generic
 -- ACC/INV/PURCH/SALES/SYS codes referenced by PermCat but never seeded.
 -- Insert-or-update follows the 004/028 pattern. name carries the English name
@@ -1611,7 +1611,7 @@ CREATE TABLE maintenance_reports (
 );
 CREATE INDEX ix_maintenance_reports_company_no
     ON maintenance_reports(company_code, report_no DESC);
--- @shoutech-migration 133_permission_templates.sql 79AEC739B60BA7630A01953F62DF0F6CFA8CA8A2541E8A425868F3EBDDCD4A69 F94C72CE6CADF92465E6F661E1AF1B774C6859ACA7C8C2BEBD04FFBA3CECAFE7 F94C72CE6CADF92465E6F661E1AF1B774C6859ACA7C8C2BEBD04FFBA3CECAFE7 F94C72CE6CADF92465E6F661E1AF1B774C6859ACA7C8C2BEBD04FFBA3CECAFE7
+-- @shoutech-migration 133_permission_templates.sql 995DAE95D84D235DEFE1534866E89E3FA5B638FE35FA6E6DF9067DD5EF2D1EC1 D971FE0B64494253D4C73DB2B2FF78C4B1846C6CF3E76C5E1A1CC2BFF306D745 D971FE0B64494253D4C73DB2B2FF78C4B1846C6CF3E76C5E1A1CC2BFF306D745 D971FE0B64494253D4C73DB2B2FF78C4B1846C6CF3E76C5E1A1CC2BFF306D745
 -- ============================================================================
 -- 133 - Permission templates + catalog reconciliation + DOC family (SQLite)
 --
@@ -2191,7 +2191,7 @@ WHERE NOT EXISTS (SELECT 1 FROM permission_templates WHERE company_id IS NULL AN
 INSERT OR IGNORE INTO permission_template_grants (template_id, permission_id)
 SELECT t.template_id, p.permission_id FROM permission_templates t CROSS JOIN permissions p
 WHERE t.company_id IS NULL AND t.template_code = 'SYS_ACCOUNTANT' AND p.is_active = 1 AND (p.group_code IN ('ACCOUNTING','VOUCHERS','BANKING') OR p.permission_code IN ('REPORT.VIEW','REPORT.PRINT','REPORT.EXPORT'));
--- @shoutech-migration 140_migration_variant_convergence.sql 24FF9F02AC4675EFB43231547F71BD777B8EAE72DA79C7B6F8E814C29872485F 2A222F035A816FD4DC354E69729499BDC077EC98F2896D861B9F8673332D6D18 2A222F035A816FD4DC354E69729499BDC077EC98F2896D861B9F8673332D6D18 138258F8D28B315BE3DA6894E6E39F1883092BDEF611A6AF1D1758606647EBF8 D0C4A5C1459997E614E7E21BA6FE9D61C02EAEB244D056DA3BF7FB025CE69246 2A222F035A816FD4DC354E69729499BDC077EC98F2896D861B9F8673332D6D18
+-- @shoutech-migration 140_migration_variant_convergence.sql 32144995FE19AFF757D726139DC7B2871D344D0469A5B844E5787C6284128E38 40828A0F97CC3FF72805332099A148FA5823BBE3DC8BE8AFE0ACD0E3925C4E32 40828A0F97CC3FF72805332099A148FA5823BBE3DC8BE8AFE0ACD0E3925C4E32 DEF64DBD0EDEB63CF8CE767B96B4D6CCF1F9E36F624347F0B438F1B6C9A7D9EC FF6B598B5838EA066AB01FE8DFB5F44ABEC41649295059149E087713298988C5 FF6B598B5838EA066AB01FE8DFB5F44ABEC41649295059149E087713298988C5 40828A0F97CC3FF72805332099A148FA5823BBE3DC8BE8AFE0ACD0E3925C4E32
 -- 140 - Converge databases that applied earlier shipped migration variants.
 -- Earlier variants of 001/013 created language-split name columns, and
 -- earlier variants of 076/082/085/086/128 lacked objects the canonical
@@ -2202,8 +2202,8 @@ WHERE t.company_id IS NULL AND t.template_code = 'SYS_ACCOUNTANT' AND p.is_activ
 -- products: one language-neutral product_name (canonical 001 intent).
 -- @if-column-missing products.product_name
 ALTER TABLE products ADD COLUMN product_name TEXT NOT NULL DEFAULT '';
--- @if-column-exists products.product_name_ar
-UPDATE products SET product_name = product_name_ar WHERE TRIM(COALESCE(product_name, '')) = '' AND TRIM(COALESCE(product_name_ar, '')) <> '';
+-- @if-column-exists products.product_name
+UPDATE products SET product_name = product_name WHERE TRIM(COALESCE(product_name, '')) = '' AND TRIM(COALESCE(product_name, '')) <> '';
 -- @if-column-exists products.product_name_en
 UPDATE products SET product_name = product_name_en WHERE TRIM(COALESCE(product_name, '')) = '' AND TRIM(COALESCE(product_name_en, '')) <> '';
 UPDATE products SET product_name = product_code WHERE TRIM(COALESCE(product_name, '')) = '';
@@ -2212,8 +2212,8 @@ DROP TRIGGER IF EXISTS trg_audit_soft_delete_products;
 DROP TRIGGER IF EXISTS trg_audit_hard_delete_products;
 -- @if-column-exists products.product_name_en
 ALTER TABLE products DROP COLUMN product_name_en;
--- @if-column-exists products.product_name_ar
-ALTER TABLE products DROP COLUMN product_name_ar;
+-- @if-column-exists products.product_name
+ALTER TABLE products DROP COLUMN product_name;
 
 -- materials: one language-neutral name (canonical 013/070/127 intent).
 DROP TRIGGER IF EXISTS trg_materials_name_sync_insert;
@@ -2221,6 +2221,8 @@ DROP TRIGGER IF EXISTS trg_materials_name_sync_from_name;
 DROP TRIGGER IF EXISTS trg_materials_name_sync_from_legacy;
 -- @if-column-missing materials.name
 ALTER TABLE materials ADD COLUMN name TEXT NOT NULL DEFAULT '';
+-- @if-column-exists materials.name
+UPDATE materials SET name = name WHERE TRIM(COALESCE(name, '')) = '' AND TRIM(COALESCE(name, '')) <> '';
 -- @if-column-exists materials.name_en
 UPDATE materials SET name = name_en WHERE TRIM(COALESCE(name, '')) = '' AND TRIM(COALESCE(name_en, '')) <> '';
 UPDATE materials SET name = code WHERE TRIM(COALESCE(name, '')) = '';
@@ -2232,6 +2234,8 @@ ALTER TABLE materials DROP COLUMN name_print_en;
 ALTER TABLE materials DROP COLUMN name_print_ar;
 -- @if-column-exists materials.name_en
 ALTER TABLE materials DROP COLUMN name_en;
+-- @if-column-exists materials.name
+ALTER TABLE materials DROP COLUMN name;
 
 -- 076: durable posting recovery keys on commercial documents.
 -- @if-column-missing sales_documents.posting_operation_key
@@ -2319,3 +2323,148 @@ CREATE TABLE IF NOT EXISTS trial_state (
     envelope   TEXT    NOT NULL,
     updated_at TEXT    NULL
 );
+-- @shoutech-migration 156_ai_assistant_audit.sql B212D342A826CAACDF2ABA81815900C732C5542DF8A12A134D0ACF2896AF5F0D 3F256D6C5B7E040988FF92BAD991D614AC1A247F3B3D16333F933252C0406FBC 3F256D6C5B7E040988FF92BAD991D614AC1A247F3B3D16333F933252C0406FBC 3F256D6C5B7E040988FF92BAD991D614AC1A247F3B3D16333F933252C0406FBC
+-- 156 - Free local AI assistant audit trace: proposal, validation,
+-- user decision and source reference per question (hash only).
+CREATE TABLE IF NOT EXISTS ai_assistant_audit (
+    id INTEGER PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    user_name TEXT NOT NULL,
+    question_hash TEXT NOT NULL,
+    intent TEXT NOT NULL,
+    proposal TEXT NOT NULL,
+    validation TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    source_ref TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_ai_assistant_audit_company
+    ON ai_assistant_audit(company_id, created_at);
+-- @shoutech-migration 157_report_analysis_views.sql D734B209F53E62FB5574B7D6A66E84D71969D7FC2B137B1DB6D3D46F8528C6B6 3AFA3591448B897DD00F97C34A9A42845D1CE130FB36B68AB114010A1BF32A54 3AFA3591448B897DD00F97C34A9A42845D1CE130FB36B68AB114010A1BF32A54 3AFA3591448B897DD00F97C34A9A42845D1CE130FB36B68AB114010A1BF32A54
+-- 157 - Saved report analysis views (SQLite): pivot/chart/slicer
+-- specification per company + report + owner, private or shared,
+-- plus the REPORT.ANALYSIS permission pair gating the Analysis tab.
+CREATE TABLE IF NOT EXISTS report_analysis_views (
+    id TEXT NOT NULL PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    report_key TEXT NOT NULL,
+    view_name TEXT NOT NULL,
+    owner_user TEXT NOT NULL,
+    is_shared INTEGER NOT NULL DEFAULT 0,
+    spec_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    UNIQUE(company_id, report_key, owner_user, view_name)
+);
+CREATE INDEX IF NOT EXISTS ix_report_analysis_views_lookup
+    ON report_analysis_views(company_id, report_key, owner_user);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('REPORT.ANALYSIS.VIEW','Analysis - View','REPORTING','ANALYSIS','VIEW','Analysis - View','Analysis - View','Report analysis pivot and charts',200,0);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('REPORT.ANALYSIS.MANAGE','Analysis - Manage','REPORTING','ANALYSIS','MANAGE','Analysis - Manage','Analysis - Manage','Save and delete report analysis views',201,1);
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('REPORT.ANALYSIS.VIEW','REPORT.ANALYSIS.MANAGE');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('REPORT.ANALYSIS.VIEW','REPORT.ANALYSIS.MANAGE');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code='REPORT.ANALYSIS.VIEW';
+-- @shoutech-migration 158_scheduled_reports_role_center.sql 9B79FDBA18088FABAE583FF129D1B798D3A6CDDE71CB577E26FCA25989CA83D9 73AE21580338751A93C4A4BF9CDCF458E727650C2D7A57242D4058D4C2E7299A 73AE21580338751A93C4A4BF9CDCF458E727650C2D7A57242D4058D4C2E7299A 73AE21580338751A93C4A4BF9CDCF458E727650C2D7A57242D4058D4C2E7299A
+-- 158 - Scheduled reports with a held outbox and Role Center
+-- profiles (SQLite). Generated reports are
+-- held for preview/approval; this schema has no external
+-- transport and creates no outbound_messages rows.
+CREATE TABLE IF NOT EXISTS report_schedules (
+    id TEXT NOT NULL PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    source_key TEXT NOT NULL,
+    period_mode TEXT NOT NULL DEFAULT 'MTD',
+    format TEXT NOT NULL DEFAULT 'PDF',
+    recurrence TEXT NOT NULL DEFAULT 'DAILY',
+    interval_count INTEGER NOT NULL DEFAULT 1,
+    weekdays_mask INTEGER NOT NULL DEFAULT 0,
+    month_day INTEGER NOT NULL DEFAULT 1,
+    run_time TEXT NOT NULL DEFAULT '08:00',
+    status TEXT NOT NULL DEFAULT 'ACTIVE',
+    next_run_at TEXT,
+    last_run_at TEXT,
+    owner_user TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    is_deleted INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ix_report_schedules_due ON report_schedules(company_id, status, next_run_at);
+CREATE TABLE IF NOT EXISTS report_schedule_recipients (
+    id TEXT NOT NULL PRIMARY KEY,
+    schedule_id TEXT NOT NULL,
+    address TEXT NOT NULL,
+    display_name TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_report_schedule_recipients_schedule ON report_schedule_recipients(schedule_id);
+CREATE TABLE IF NOT EXISTS report_runs (
+    id TEXT NOT NULL PRIMARY KEY,
+    schedule_id TEXT NOT NULL,
+    company_id TEXT NOT NULL,
+    trigger_kind TEXT NOT NULL,
+    scheduled_for TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    status TEXT NOT NULL,
+    row_count INTEGER NOT NULL DEFAULT 0,
+    error_text TEXT NOT NULL DEFAULT '',
+    idempotency_key TEXT NOT NULL UNIQUE
+);
+CREATE INDEX IF NOT EXISTS ix_report_runs_schedule ON report_runs(schedule_id, started_at);
+CREATE TABLE IF NOT EXISTS report_outbox (
+    id TEXT NOT NULL PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    schedule_id TEXT NOT NULL,
+    company_id TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body_text TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'HELD',
+    created_at TEXT NOT NULL,
+    approved_by TEXT NOT NULL DEFAULT '',
+    approved_at TEXT,
+    rejected_by TEXT NOT NULL DEFAULT '',
+    rejected_at TEXT,
+    reject_reason TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS ix_report_outbox_company_status ON report_outbox(company_id, status, created_at);
+CREATE TABLE IF NOT EXISTS report_outbox_files (
+    id TEXT NOT NULL PRIMARY KEY,
+    outbox_id TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    format TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    sha256 TEXT NOT NULL,
+    content BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_report_outbox_files_outbox ON report_outbox_files(outbox_id);
+CREATE TABLE IF NOT EXISTS role_center_profiles (
+    profile_code TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS user_role_center (
+    user_name TEXT NOT NULL,
+    company_id TEXT NOT NULL,
+    profile_code TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    PRIMARY KEY(user_name, company_id)
+);
+INSERT OR IGNORE INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_ADMIN','Administrator',1,1);
+INSERT OR IGNORE INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_ACCOUNTANT','Accountant',2,1);
+INSERT OR IGNORE INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_SALES','Sales',3,1);
+INSERT OR IGNORE INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_PURCHASE','Purchasing',4,1);
+INSERT OR IGNORE INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_WAREHOUSE','Warehouse',5,1);
+INSERT OR IGNORE INTO role_center_profiles(profile_code,name,sort_order,is_active) VALUES ('RC_CASHIER','Cashier',6,1);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('REPORT.SCHEDULE.VIEW','Scheduled Reports - View','REPORTING','AUTOMATION','VIEW','Scheduled Reports - View','Scheduled Reports - View','View report schedules and runs',210,0);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('REPORT.SCHEDULE.MANAGE','Scheduled Reports - Manage','REPORTING','AUTOMATION','MANAGE','Scheduled Reports - Manage','Scheduled Reports - Manage','Create and change report schedules',211,1);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('REPORT.SCHEDULE.RUN','Scheduled Reports - Run','REPORTING','AUTOMATION','RUN','Scheduled Reports - Run','Scheduled Reports - Run','Run a report schedule now',212,1);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('REPORT.OUTBOX.VIEW','Report Outbox - View','REPORTING','AUTOMATION','VIEW','Report Outbox - View','Report Outbox - View','View held generated reports',213,0);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('REPORT.OUTBOX.APPROVE','Report Outbox - Approve','REPORTING','AUTOMATION','APPROVE','Report Outbox - Approve','Report Outbox - Approve','Approve or reject held generated reports',214,1);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('REPORT.ROLECENTER.VIEW','Role Center - View','REPORTING','AUTOMATION','VIEW','Role Center - View','Role Center - View','Open the role center',215,0);
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('REPORT.ROLECENTER.MANAGE','Role Center - Manage','REPORTING','AUTOMATION','MANAGE','Role Center - Manage','Role Center - Manage','Assign role center profiles',216,1);
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('REPORT.SCHEDULE.VIEW','REPORT.SCHEDULE.MANAGE','REPORT.SCHEDULE.RUN','REPORT.OUTBOX.VIEW','REPORT.OUTBOX.APPROVE','REPORT.ROLECENTER.VIEW','REPORT.ROLECENTER.MANAGE');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('REPORT.SCHEDULE.VIEW','REPORT.SCHEDULE.MANAGE','REPORT.SCHEDULE.RUN','REPORT.OUTBOX.VIEW','REPORT.OUTBOX.APPROVE','REPORT.ROLECENTER.VIEW');
+INSERT OR IGNORE INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code IN ('REPORT.SCHEDULE.VIEW','REPORT.OUTBOX.VIEW','REPORT.ROLECENTER.VIEW');

@@ -149,6 +149,9 @@ public sealed partial class JournalRepository : IJournalRepository
         string currencyCode;
         decimal exchangeRate;
         string? storedDocumentNumber;
+        string? sourceDocType;
+        string? sourceDocId;
+        string? sourceDocNo;
 
         await using (var header = connection.CreateCommand())
         {
@@ -156,12 +159,29 @@ public sealed partial class JournalRepository : IJournalRepository
             // to the voucher windows — it can only come back through
             // the bin's restore.
             var notDeleted = _provider == "PostgreSQL" ? "is_deleted=false" : "is_deleted=0";
+            var hasVoucherLinks = PartyLedger.TableExists(connection, null, _provider, "voucher_party_links");
+            var voucherJoin = hasVoucherLinks
+                ? "LEFT JOIN voucher_party_links vpl ON vpl.journal_entry_id = e.journal_entry_id"
+                : string.Empty;
+            var sourceTypeExpression = hasVoucherLinks
+                ? "COALESCE(NULLIF(e.source_doc_type, ''), vpl.doc_kind)"
+                : "e.source_doc_type";
+            var sourceIdExpression = hasVoucherLinks
+                ? "COALESCE(CAST(e.source_doc_id AS TEXT), CASE WHEN vpl.doc_kind IS NOT NULL THEN CAST(e.journal_entry_id AS TEXT) END)"
+                : "CAST(e.source_doc_id AS TEXT)";
+            var sourceNoExpression = hasVoucherLinks
+                ? "COALESCE(NULLIF(e.source_doc_no, ''), vpl.doc_no)"
+                : "e.source_doc_no";
             header.CommandText = $"""
-                SELECT journal_entry_id, company_id, entry_date, description, status,
-                       reference_number, currency_code, exchange_rate, document_number, source_doc_no
-                FROM journal_entries
-                WHERE company_id = @company AND (document_number = @documentNumber OR (source_doc_no = @documentNumber AND reversal_of_entry_id IS NULL AND (document_number IS NULL OR document_number NOT LIKE 'BIN-%')))
-                  AND (@period IS NULL OR fiscal_period_id = @period) AND {notDeleted}
+                SELECT e.journal_entry_id, e.company_id, e.entry_date, e.description, e.status,
+                       e.reference_number, e.currency_code, e.exchange_rate, e.document_number, e.source_doc_no,
+                       {sourceTypeExpression} AS resolved_source_type,
+                       {sourceIdExpression} AS resolved_source_id,
+                       {sourceNoExpression} AS resolved_source_no
+                FROM journal_entries e
+                {voucherJoin}
+                WHERE e.company_id = @company AND (e.document_number = @documentNumber OR (e.source_doc_no = @documentNumber AND e.reversal_of_entry_id IS NULL AND (e.document_number IS NULL OR e.document_number NOT LIKE 'BIN-%')))
+                  AND (@period IS NULL OR e.fiscal_period_id = @period) AND e.{notDeleted}
                 """;
             Add(header, "@company", FormatGuid(companyId));
             Add(header, "@documentNumber", documentNumber.Trim());
@@ -190,6 +210,9 @@ public sealed partial class JournalRepository : IJournalRepository
             storedDocumentNumber = documentNumber.Trim().StartsWith("JRN-", StringComparison.OrdinalIgnoreCase)
                 ? centralDocumentNumber
                 : sourceDocumentNumber ?? centralDocumentNumber;
+            sourceDocType = reader.IsDBNull(10) ? null : reader.GetString(10);
+            sourceDocId = reader.IsDBNull(11) ? null : reader.GetString(11);
+            sourceDocNo = reader.IsDBNull(12) ? null : reader.GetString(12);
 
             if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 throw new InvalidOperationException(
@@ -268,7 +291,10 @@ public sealed partial class JournalRepository : IJournalRepository
             currencyCode,
             exchangeRate,
             (JournalEntryStatus)statusValue,
-            linesResult.AsReadOnly());
+            linesResult.AsReadOnly(),
+            sourceDocType,
+            sourceDocId,
+            sourceDocNo);
     }
 
     public async Task<string?> FindAdjacentDocumentNumberAsync(
@@ -340,9 +366,15 @@ public sealed partial class JournalRepository : IJournalRepository
         return ordered[targetIndex];
     }
 
-    public async Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null)
+    public async Task SaveDraftAsync(Guid companyId, JournalEntry entry, string userId, CancellationToken cancellationToken = default, VoucherPartyLinkRequest? partyLink = null, string? sourceDocType = null)
     {
         ArgumentNullException.ThrowIfNull(entry);
+        sourceDocType = string.IsNullOrWhiteSpace(sourceDocType) ? null : sourceDocType.Trim().ToUpperInvariant();
+        if (sourceDocType is not null && sourceDocType is not ("RCV" or "PAY"))
+            throw new ArgumentException("Only receipt and payment source types may be assigned to a journal voucher.", nameof(sourceDocType));
+        if (partyLink is not null && sourceDocType is not null &&
+            !string.Equals(partyLink.DocKind, sourceDocType, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("The source type must match the voucher party link kind.", nameof(sourceDocType));
         if (partyLink is not null)
         {
             // G23: validate the link BEFORE opening the transaction so a
@@ -399,7 +431,7 @@ public sealed partial class JournalRepository : IJournalRepository
             // Allocate the source voucher number only when the draft is
             // actually saved. Opening/resetting a window uses a read-only
             // preview and never reserves a sequence value.
-            var sourceSeries = partyLink?.DocKind ?? "JV";
+            var sourceSeries = partyLink?.DocKind ?? sourceDocType ?? "JV";
             var sourceDocumentNumber = entry.DocumentNumber;
             if (string.IsNullOrWhiteSpace(sourceDocumentNumber))
             {
@@ -424,11 +456,19 @@ public sealed partial class JournalRepository : IJournalRepository
             var hasLineBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "base_debit");
             var hasInvoiceRef = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entry_lines", "invoice_ref");
             var hasHeaderBase = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "base_currency_code");
+            var hasSourceMetadata = PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "source_doc_type")
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "source_doc_id")
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "journal_entries", "source_doc_no");
 
-            await using (var command = CreateCommand(connection, transaction,
-                hasHeaderBase
-                    ? "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number, base_currency_code) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber, @baseCurrency)"
-                    : "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber)"))
+            var insertSql = (hasHeaderBase, hasSourceMetadata) switch
+            {
+                (true, true) => "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number, base_currency_code, source_doc_type, source_doc_id, source_doc_no) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber, @baseCurrency, @sourceType, @sourceId, @sourceNo)",
+                (true, false) => "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number, base_currency_code) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber, @baseCurrency)",
+                (false, true) => "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number, source_doc_type, source_doc_id, source_doc_no) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber, @sourceType, @sourceId, @sourceNo)",
+                _ => "INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, fiscal_period_id, reference_number, currency_code, exchange_rate, document_number) VALUES (@id, @company, @date, @description, @status, @actor, @period, @reference, @currency, @rate, @documentNumber)"
+            };
+
+            await using (var command = CreateCommand(connection, transaction, insertSql))
             {
                 Add(command, "@id", FormatGuid(entry.Id));
                 Add(command, "@company", FormatGuid(companyId));
@@ -443,6 +483,12 @@ public sealed partial class JournalRepository : IJournalRepository
                 Add(command, "@documentNumber", (object?)sourceDocumentNumber ?? DBNull.Value);
                 if (hasHeaderBase)
                     Add(command, "@baseCurrency", (object?)fx.BaseCurrency ?? DBNull.Value);
+                if (hasSourceMetadata)
+                {
+                    Add(command, "@sourceType", (object?)sourceDocType ?? DBNull.Value);
+                    Add(command, "@sourceId", sourceDocType is null ? DBNull.Value : FormatGuid(entry.Id));
+                    Add(command, "@sourceNo", sourceDocType is null ? DBNull.Value : (object?)sourceDocumentNumber ?? DBNull.Value);
+                }
                 await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
@@ -929,9 +975,17 @@ public sealed partial class JournalRepository : IJournalRepository
                                 $"The advance purchase order '{linkPoDocId.Value}' is not a posted purchase order of the linked supplier in this company.", linkPoDocId.Value.ToString(CultureInfo.InvariantCulture));
                     }
 
+                    // Stage 2: a customer receipt voucher must settle
+                    // through the customer's own settlement account when
+                    // configured (SAL-7031 when configured but not
+                    // postable), else the 1201 control account — the
+                    // account their invoices debit.
                     var controlAccount = linkIsAdvance
                         ? GlAccounts.SupplierAdvances
-                        : linkKind == "C" ? GlAccounts.Receivable : GlAccounts.Payable;
+                        : linkKind == "C"
+                            ? GlPosting.ResolveCustomerAccount(connection, transaction, _provider,
+                                companyId, linkCompany, linkParty, null)
+                            : GlAccounts.Payable;
                     decimal totalDebit, totalCredit, controlDebit, controlCredit;
                     await using (var control = CreateCommand(connection, transaction, """
                         SELECT COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0),

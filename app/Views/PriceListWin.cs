@@ -243,6 +243,7 @@ public sealed class PosPerfRptWin : RptBase
             new() { Key = "ReturnsTotal", HeaderTextKey = "POS.PerfCol.ReturnsTotal", Type = RptColType.Money, Width = 120 },
             new() { Key = "Discounts", HeaderTextKey = "POS.PerfCol.Discounts", Type = RptColType.Money, Width = 110 },
             new() { Key = "PaidOuts", HeaderTextKey = "POS.PerfCol.PaidOuts", Type = RptColType.Money, Width = 110 },
+            new() { Key = "PaidIns", HeaderTextKey = "POS.PerfCol.PaidIns", Type = RptColType.Money, Width = 110 },
             new() { Key = "NetSales", HeaderTextKey = "POS.PerfCol.NetSales", Type = RptColType.Money, Width = 120 },
             new() { Key = "AvgBasket", HeaderTextKey = "POS.PerfCol.AvgBasket", Type = RptColType.Money, Width = 110 }
         },
@@ -344,6 +345,7 @@ public sealed class PosZReportWin : RptBase
                         ["Count"] = null, ["Amount"] = method.NetAmount
                     });
                 Row("POS.ZPaidOuts", z.PaidOutsCount, -z.PaidOutsTotal);
+                Row("POS.ZPaidIns", z.PaidInsCount, z.PaidInsTotal);
                 Row("POS.ZTax", null, z.TaxTotal);
                 Row("POS.ZDiscount", null, z.DiscountTotal);
                 Row("POS.ZOpening", null, z.OpeningCash);

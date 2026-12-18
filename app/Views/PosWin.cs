@@ -41,7 +41,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private static readonly Brush Teal = ShouTech.App.Services.VisuId.ResolveBrushResource("PosTealBrush", "#087F8C");
     private static readonly Brush Canvas = ShouTech.App.Services.VisuId.ResolveBrushResource("PosCanvasBrush", "#F3F6F8");
     private static readonly Brush PosBorderBrush = ShouTech.App.Services.VisuId.ResolveBrushResource("PosBorderBrush", "#DCE5EA");
-    private readonly TextBox _scan = new() { MinWidth = 180, FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20), Height = 48, Padding = new Thickness(2, 0, 2, 0), VerticalContentAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.NoWrap };
+    private readonly TextBox _scan = new()
+    {
+        MinWidth = 180,
+        FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(20),
+        Height = 48,
+        Padding = new Thickness(2, 0, 2, 0),
+        VerticalContentAlignment = VerticalAlignment.Center,
+        TextWrapping = TextWrapping.NoWrap,
+        AcceptsReturn = false,
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden
+    };
     private readonly ObservableCollection<PosLine> _cart = new();
     private readonly DataGrid _grid = new() { AutoGenerateColumns = false, CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.Column, SelectionMode = DataGridSelectionMode.Single, SelectionUnit = DataGridSelectionUnit.FullRow };
     private readonly TextBlock _subtotal = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(16), Foreground = Ink };
@@ -62,6 +72,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     // the bill discount, and the touch product strip.
     private ShouTech.Domain.Entities.PosSession? _session;
     private string _terminal = "T1";
+    private readonly string? _definedTerminalCode;
     private int? _activeWarehouseId;
     private string? _productSearchTerm;
     private long? _partyId;
@@ -83,18 +94,31 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private readonly TextBlock _statusClock = new() { FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(12), Foreground = Muted };
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly Dictionary<DataGridColumn, string> _columnOriginalHeaders = new();
+    // Cart draft recovery + sale idempotency (migration 159): one
+    // checkout-attempt key per cart, persisted with the cart draft
+    // on every change and restored on reopen, so a crash mid-sale
+    // neither loses the cart nor can post it twice. _draftReady
+    // stays false until session init + restore have run, so the
+    // build/restore passes never overwrite the saved draft.
+    private string _cartKey = PosPosting.NewIdempotencyKey();
+    private bool _draftReady;
+    private bool _draftSaveFailed;
+    private bool _draftPersisted;
 
 
-    public PosWin(bool standalone = false)
+    public PosWin(bool standalone = false, string? terminalCode = null)
     {
         _standalone = standalone;
-        Title = "ShouTech | Point of Sale";
+        _definedTerminalCode = string.IsNullOrWhiteSpace(terminalCode) ? null : terminalCode.Trim();
+        if (_definedTerminalCode is not null) _terminal = _definedTerminalCode;
+        Title = "ShouTech | " + Local("Subtitle", "Point of Sale");
         Width = 1360; Height = 820; MinWidth = 660; MinHeight = 360;
         Background = Canvas;
         WindowState = WindowState.Maximized;
         if (_standalone)
         {
-            // A standalone till owns the full workspace without a shell owner.
+            // The till IS the session window: always use the full
+            // work area, with no owner and no shell behind it.
             Owner = null;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             Closing += OnStandaloneClosing;
@@ -106,7 +130,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         }
         BuildUi();
         PreviewKeyDown += HandleHotkeys;
-        Loaded += async (_, _) => { RefreshContextStatus(); await InitSessionAsync(); _scan.Focus(); };
+        Loaded += async (_, _) =>
+        {
+            RefreshContextStatus();
+            await InitSessionAsync();
+            RestoreCartDraft();
+            _draftReady = true;
+            _scan.Focus();
+        };
         _clockTimer.Tick += (_, _) => _statusClock.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
         _clockTimer.Start();
         Closed += (_, _) => _clockTimer.Stop();
@@ -117,8 +148,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void OnStandaloneClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (_cart.Count > 0 &&
-            MessageBox.Show(this, Local("StandaloneCloseConfirm", "There is an unfinished sale. Close the POS and return to login?"),
-                Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            !DlgSvc.Confirm(this, Local("StandaloneCloseConfirm", "There is an unfinished sale. Close the POS and return to login?"), Title))
         {
             e.Cancel = true;
             return;
@@ -215,8 +245,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         { _cart.Remove(selected); UpdateTotals(); e.Handled = true; }
         else if (e.Key == Key.Escape && _cart.Count > 0)
         {
-            if (MessageBox.Show(this, "Clear all items from this sale?", "Clear sale", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
-            { _cart.Clear(); UpdateTotals(); }
+            if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
+            { _cart.Clear(); _cartKey = PosPosting.NewIdempotencyKey(); UpdateTotals(); }
             e.Handled = true;
         }
         else if (e.Key == Key.F12) { Checkout(); e.Handled = true; }
@@ -227,6 +257,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void BuildUi()
     {
         var root = new Grid { Margin = new Thickness(18) };
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -243,7 +274,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         brand.Children.Add(new TextBlock { Text = "POINT OF SALE", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal, Margin = new Thickness(1, 1, 0, 0) });
         Grid.SetColumn(brand, 0); headerGrid.Children.Add(brand);
 
-        _scan.ToolTip = "Scan barcode or enter item code, then press Enter (F2 to focus)";
+        _scan.ToolTip = Local("ScanTip", "Scan barcode or enter item code or name, then press Enter (F2 to focus)");
         _scan.KeyDown += (_, e) => { if (e.Key == Key.Enter) { AddScannedItem(); e.Handled = true; } };
         var scanPanel = new Grid { VerticalAlignment = VerticalAlignment.Center };
         scanPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -264,11 +295,42 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         Grid.SetColumn(shortcut, 2); headerGrid.Children.Add(shortcut);
         header.Child = headerGrid; Grid.SetRow(header, 0); root.Children.Add(header);
 
+        var commandBar = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
+        var barcodeButton = MakeButton("Print barcode", ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var drawerButton = MakeButton("Open cash drawer", ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var customerButton = MakeButton("Select customer", ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var returnButton = MakeButton(TaskCaption(ShouTech.Domain.Entities.PosTaskOperations.PosReturn), ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        var invoiceButton = MakeButton("Find POS invoice", ShouTech.App.Services.VisuId.ResolveBrushResource("PosButtonBackgroundBrush", "#F4F7F8"), Ink, double.NaN, 38);
+        foreach (var button in new[] { barcodeButton, drawerButton, customerButton, returnButton, invoiceButton })
+            button.Margin = new Thickness(0, 0, 6, 0);
+        barcodeButton.Click += (_, _) => new BarWin { Owner = this }.ShowDialog();
+        drawerButton.Click += (_, _) =>
+        {
+            var opened = CashDrawerService.TryOpenDrawer(out var message);
+            SetStatus(message, !opened);
+        };
+        customerButton.Click += (_, _) => ContextSearch.Party(
+            this,
+            ShouTech.Domain.Entities.PartyKinds.Customer,
+            _customerCode.Text,
+            party =>
+            {
+                _customerCode.Text = party.Code;
+                ResolveCustomer();
+                PublishInfoSelection();
+            });
+        returnButton.Click += (_, _) => OpenReturn();
+        invoiceButton.Click += (_, _) => new PosInvoiceLookupWin { Owner = this }.ShowDialog();
+        Grid.SetRow(commandBar, 1);
+        foreach (var button in new[] { barcodeButton, drawerButton, customerButton, returnButton, invoiceButton })
+            commandBar.Children.Add(button);
+        root.Children.Add(commandBar);
+
         // Touch product strip (Build POS 066): product buttons built
         // from the materials' own data; shown for browsing and for
         // name-search results, hidden while scanning.
         _productCard.Child = new ScrollViewer { Content = _productStrip, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
-        Grid.SetRow(_productCard, 1); root.Children.Add(_productCard);
+        Grid.SetRow(_productCard, 2); root.Children.Add(_productCard);
 
         // Main work area: fast editable cart on the left, always-visible totals on the right.
         var body = new Grid();
@@ -315,6 +377,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         Grid.SetRow(cartHeader, 0); cartLayout.Children.Add(cartHeader);
 
         _grid.ItemsSource = _cart;
+        _grid.CanUserReorderColumns = false;
         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
         GridEngine.ApplyStandard(_grid);
         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
@@ -332,7 +395,18 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _grid.Columns.Add(new DataGridTextColumn { Header = "DISC %", Binding = new System.Windows.Data.Binding(nameof(PosLine.DiscountPct)) { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged, StringFormat = "N2" }, Width = 70, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "TAX", Binding = new System.Windows.Data.Binding(nameof(PosLine.TaxAmount)) { StringFormat = "N2" }, IsReadOnly = true, Width = 80, ElementStyle = numericStyle });
         _grid.Columns.Add(new DataGridTextColumn { Header = "LINE TOTAL", Binding = new System.Windows.Data.Binding(nameof(PosLine.Total)) { StringFormat = "N2" }, IsReadOnly = true, Width = 100, ElementStyle = numericStyle });
-        _grid.CellEditEnding += (_, _) => Dispatcher.BeginInvoke(new Action(() => { ClampDiscountValues(); UpdateTotals(); }));
+        _grid.CellEditEnding += (_, e) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (e.Row.Item is PosLine edited)
+            {
+                if (e.Column.DisplayIndex == 5)
+                    edited.ManualDiscountPct = edited.DiscountPct;
+                if (e.Column.DisplayIndex is 3 or 5)
+                    ApplyResolvedPricing(edited);
+            }
+            ClampDiscountValues();
+            UpdateTotals();
+        }));
         _grid.CurrentCellChanged += (_, _) => UpdateTotals();
         _grid.SelectionChanged += (_, _) => PublishInfoSelection();
         Grid.SetRow(_grid, 1); cartLayout.Children.Add(_grid);
@@ -369,8 +443,51 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // step-4 credit guard see.
         var customerTitle = new TextBlock { Text = "CUSTOMER", FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(11), FontWeight = FontWeights.Bold, Foreground = Teal, Margin = new Thickness(0, 4, 0, 6) };
         totals.Children.Add(customerTitle);
-        _customerCode.ToolTip = "Customer code (blank = walk-in)";
+        _customerCode.ToolTip = Local("CustomerCodeTip", "Customer code (blank = walk-in)");
         _customerCode.LostFocus += (_, _) => { ResolveCustomer(); PublishInfoSelection(); };
+        _ = new LookupSuggest<ShouTech.Domain.Entities.Party>(
+            _customerCode,
+            async query =>
+            {
+                if (!AppHost.Permissions.Has(PermCat.Customers.View))
+                    return Array.Empty<ShouTech.Domain.Entities.Party>();
+                var service = AppHost.MasterCards;
+                if (service is null)
+                    return Array.Empty<ShouTech.Domain.Entities.Party>();
+                var rows = await service.SearchPartiesAsync(
+                    AppState.CurrentCompanyCode ?? string.Empty,
+                    ShouTech.Domain.Entities.PartyKinds.Customer,
+                    query);
+                var terminal = PosTermRepo.FindByCode(_terminal);
+                if (string.IsNullOrWhiteSpace(terminal?.CustomerGroupCode))
+                    return rows;
+                return rows.Where(p =>
+                    string.Equals(p.Code, terminal.DefaultCustomerCode, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(PosTermRepo.PartyGroupCodeOf(p.Code), terminal.CustomerGroupCode, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            },
+            party =>
+            {
+                var name = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrWhiteSpace(party.NameAr) ? party.NameAr : party.NameEn;
+                return $"{name}  |  {party.Code}  |  {party.Phone}";
+            },
+            party =>
+            {
+                _customerCode.Text = party.Code;
+                ResolveCustomer();
+                PublishInfoSelection();
+            },
+            query => ContextSearch.Party(
+                this,
+                ShouTech.Domain.Entities.PartyKinds.Customer,
+                query,
+                party =>
+                {
+                    _customerCode.Text = party.Code;
+                    ResolveCustomer();
+                    PublishInfoSelection();
+                }));
         totals.Children.Add(_customerCode);
         totals.Children.Add(_customerName);
         var rule = new Border { Height = 1, Background = PosBorderBrush, Margin = new Thickness(0, 13, 0, 13) }; totals.Children.Add(rule);
@@ -399,7 +516,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         Grid.SetRow(_actionsPanel, 3); summaryLayout.Children.Add(_actionsPanel);
         summary.Child = new ScrollViewer { Content = summaryLayout, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled }; Grid.SetColumn(summary, 1); body.Children.Add(summary); // Step 12: rail scrolls at small heights instead of clipping the checkout actions
 
-        Grid.SetRow(body, 2); root.Children.Add(body);
+        Grid.SetRow(body, 3); root.Children.Add(body);
 
         var statusBar = new Border { Background = ShouTech.App.Services.VisuId.ResolveBrushResource("SurfaceBrush", "#FFFFFF"), BorderBrush = PosBorderBrush, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 12, 0, 0) };
         var statusGrid = new Grid();
@@ -411,7 +528,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         Grid.SetColumn(_statusCompany, 1); statusGrid.Children.Add(_statusCompany);
         Grid.SetColumn(_statusDatabase, 2); statusGrid.Children.Add(_statusDatabase);
         Grid.SetColumn(_statusClock, 3); statusGrid.Children.Add(_statusClock);
-        statusBar.Child = statusGrid; Grid.SetRow(statusBar, 3); root.Children.Add(statusBar);
+        statusBar.Child = statusGrid; Grid.SetRow(statusBar, 4); root.Children.Add(statusBar);
         Content = root;
         UpdateTotals();
         ApplyLocalizedText();
@@ -464,6 +581,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         _selectedPaymentMethod = method.Code;
         UpdatePaymentButtons();
+        SaveCartDraft();
         // The drawer opens when a cash sale completes, not when
         // the Cash button is merely selected.
         SetStatus($"Payment method selected: {method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage())}.");
@@ -525,7 +643,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             button.FontSize = ShouTech.App.Services.VisuId.ResolveFontSize(17);
             button.FontWeight = FontWeights.Bold;
-            button.ToolTip = "F12 — review the selected payment method and complete this POS sale.";
+            button.ToolTip = Local("ReviewCheckout", "F12 — review the selected payment method and complete this POS sale.");
         }
         button.HorizontalAlignment = HorizontalAlignment.Stretch;
         button.Margin = new Thickness(0, 0, 0, isCheckout ? 0 : 7);
@@ -628,18 +746,22 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         // after a unit change incremented the old unit's line.
         var existing = _cart.FirstOrDefault(x => x.MaterialId == material.Value.Id
             && string.Equals(x.Unit, material.Value.Unit, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null) existing.Qty += qtyDelta;
+        if (existing is not null)
+        {
+            existing.Qty += qtyDelta;
+            ApplyResolvedPricing(existing);
+        }
         else
         {
             // W7a: the till consults the ONE price resolver too
-            // (walk-in sale: no party, so customer/tier levels fall
+            // (walk-in sale: no party, so customer-specific rules fall
             // through to the price list / material card) — the card
             // price from ResolveMaterial is only the fallback.
-            var resolution = TaxSvc.ResolveSalesPrice(null, material.Value.Id, code, qtyDelta, material.Value.Unit);
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, material.Value.Id, code, qtyDelta, material.Value.Unit);
             var tax = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
                 ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
                 : TaxSvc.ResolveRateForMaterial(material.Value.TaxRate, taxProgram, DateTime.Today);
-            existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
+            existing = new PosLine { MaterialId = material.Value.Id, Code = code, Name = material.Value.Name, Unit = material.Value.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = qtyDelta };
             _cart.Add(existing);
         }
         _scan.Clear(); UpdateTotals(); SetStatus($"Added {material.Value.Name} to the sale."); _scan.Focus();
@@ -688,6 +810,81 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         _count.Text = $"{_cart.Count} line(s)  ·  {_cart.Sum(x => x.Qty):N3} item(s)";
         if (_cart.Count == 0) SetStatus("Scan a barcode or enter an item code or name to begin.");
         PublishInfoSelection();
+        SaveCartDraft();
+    }
+
+    /// <summary>Persists the live cart (migration 159) so reopening
+    /// the till restores this sale with its idempotency key. An
+    /// empty cart clears the draft. A persistence failure is
+    /// reported centrally once per window and never blocks selling:
+    /// the in-memory cart and the posting idempotency key still
+    /// protect this attempt; only crash recovery is degraded.</summary>
+    private void SaveCartDraft()
+    {
+        if (!_draftReady) return;
+        try
+        {
+            if (_cart.Count == 0)
+            {
+                if (!_draftPersisted) return;
+                PosCartDraftStore.Clear(_terminal, CurrentUserId);
+                _draftPersisted = false;
+                return;
+            }
+            PosCartDraftStore.Save(_terminal, CurrentUserId, new PosCartDraft(
+                _cartKey, _partyId, _partyCode, _partyName,
+                UsrPref.Load().CurrencyCode, BillDiscountValue(), _selectedPaymentMethod,
+                _cart.Select(x => new PosCartDraftLine(
+                    x.MaterialId, x.Code, x.Name, x.Unit, x.Qty, x.Price,
+                    x.DiscountPct, x.TaxRate, x.TaxCode, x.TaxCalculationMode)).ToList()));
+            _draftPersisted = true;
+        }
+        catch (Exception ex)
+        {
+            if (_draftSaveFailed) return;
+            _draftSaveFailed = true;
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.SaveCartDraft");
+        }
+    }
+
+    /// <summary>Restores the persisted cart draft (migration 159)
+    /// on open: same lines, customer, bill discount, payment method
+    /// and — critically — the same idempotency key, so completing a
+    /// cart that was interrupted after posting returns the original
+    /// sale instead of posting a second one.</summary>
+    private void RestoreCartDraft()
+    {
+        try
+        {
+            if (_cart.Count > 0) return;
+            var draft = PosCartDraftStore.Load(_terminal, CurrentUserId);
+            if (draft is null) return;
+            _draftPersisted = true;
+            foreach (var line in draft.Lines)
+                _cart.Add(new PosLine
+                {
+                    MaterialId = line.MaterialId, Code = line.MaterialCode, Name = line.Description,
+                    Unit = line.Unit, Qty = line.Qty, Price = line.UnitPrice,
+                    DiscountPct = line.DiscountPct, TaxRate = line.TaxRate,
+                    TaxCode = line.TaxCode, TaxCalculationMode = line.TaxCalculationMode
+                });
+            _cartKey = draft.IdempotencyKey;
+            _partyId = draft.PartyId; _partyCode = draft.PartyCode; _partyName = draft.PartyName;
+            _customerCode.Text = _partyCode; _customerName.Text = _partyName;
+            _billDiscount.Text = draft.BillDiscount.ToString(CultureInfo.InvariantCulture);
+            if (!string.IsNullOrWhiteSpace(draft.PaymentMethodCode)
+                && _paymentMethods.Any(m => string.Equals(m.Code, draft.PaymentMethodCode, StringComparison.OrdinalIgnoreCase)))
+            {
+                _selectedPaymentMethod = draft.PaymentMethodCode;
+                UpdatePaymentButtons();
+            }
+            UpdateTotals();
+            SetStatus(Local("StatusCartRestored", "Unfinished sale restored."));
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.RestoreCartDraft");
+        }
     }
 
     // ---- Global Information Window provider (INFO_WINDOW_STUDY) ----
@@ -769,7 +966,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             var service = AppHost.Pos;
             if (service is null) { _sessionLabel.Text = Local("NoSession", "NO SESSION"); return; }
             var settings = await service.GetSettingsAsync(CurrentCompanyCode);
-            _terminal = settings.DefaultTerminalCode ?? "T1";
+            _terminal = _definedTerminalCode ?? settings.DefaultTerminalCode ?? "T1";
             _session = await service.GetOpenSessionAsync(CurrentCompanyCode, _terminal);
             var terminalWarehouseId = await service.GetTerminalWarehouseIdAsync(CurrentCompanyCode, _terminal);
             _activeWarehouseId = _session?.WarehouseId ?? terminalWarehouseId ?? settings.DefaultWarehouseId;
@@ -817,6 +1014,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         {
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("WalkIn", "Walk-in");
+            RepriceCart();
+            SaveCartDraft();
             return;
         }
         (long? Id, string Name)? found;
@@ -830,12 +1029,14 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             // W1: blacklisted customer — clear rejection at POS too.
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = ex.Message;
+            RepriceCart();
             return;
         }
         if (found is null)
         {
-            _partyId = null; _partyCode = code; _partyName = string.Empty;
+            _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("CustomerNotFoundShort", "Customer not found");
+            RepriceCart();
             return;
         }
         // Terminal customer-group scope (P4): when the terminal
@@ -853,6 +1054,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
                 {
                     _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
                     _customerName.Text = Local("CustomerOutsideTerminalGroup", "This customer is outside the terminal's customer group.");
+                    RepriceCart();
                     return;
                 }
             }
@@ -862,10 +1064,13 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PosWin.ResolveCustomerGroupScope");
             _partyId = null; _partyCode = string.Empty; _partyName = string.Empty;
             _customerName.Text = Local("CustomerOutsideTerminalGroup", "This customer is outside the terminal's customer group.");
+            RepriceCart();
             return;
         }
         _partyId = found.Value.Id; _partyCode = code; _partyName = found.Value.Name;
         _customerName.Text = found.Value.Name;
+        RepriceCart();
+        SaveCartDraft();
     }
 
     /// <summary>Edit-time hygiene only (W9): out-of-range discount
@@ -875,11 +1080,33 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     /// migration 104), so a cashier may enter a discount and have a
     /// supervisor approve it, instead of the value being silently
     /// zeroed (the pre-W9 behaviour).</summary>
+    private void RepriceCart()
+    {
+        foreach (var line in _cart)
+            ApplyResolvedPricing(line);
+        ClampDiscountValues();
+        UpdateTotals();
+    }
+
     private void ClampDiscountValues()
     {
         foreach (var line in _cart)
             if (line.DiscountPct < 0 || line.DiscountPct > 100) line.DiscountPct = 0;
         _grid.Items.Refresh();
+    }
+
+    private void ApplyResolvedPricing(PosLine line)
+    {
+        if (line.MaterialId is not long materialId || materialId <= 0
+            || string.IsNullOrWhiteSpace(line.Code) || line.Qty <= 0)
+            return;
+        // Keep the v3 pricing contract; POS group-channel and mixed-cart
+        // evaluation are handled in the dedicated promotion-engine phase.
+        var resolution = TaxSvc.ResolveSalesPrice(_partyCode, materialId, line.Code, line.Qty, line.Unit);
+        line.AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m;
+        if (resolution is not null && line.Price <= 0 && resolution.Price > 0)
+            line.Price = resolution.Price;
+        line.DiscountPct = Math.Max(line.ManualDiscountPct, line.AutoPromotionDiscountPct);
     }
 
     /// <summary>The W9 discount-authority gate, run at checkout:
@@ -893,7 +1120,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private async System.Threading.Tasks.Task<(PosDiscountApproval? Approval, bool Blocked)> DiscountGateAsync()
     {
         var measurement = ShouTech.Domain.Entities.PosDiscountMath.Measure(
-            _cart.Select(x => (x.Qty, x.Price, x.DiscountPct)), BillDiscountValue());
+            _cart.Select(x => (x.Qty, x.Price,
+                x.ManualDiscountPct > x.AutoPromotionDiscountPct ? x.ManualDiscountPct : 0m)), BillDiscountValue());
         if (!measurement.HasDiscount) return (null, false);
         decimal? limit = null;
         var service = AppHost.Pos;
@@ -1036,13 +1264,18 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     {
         var existing = _cart.FirstOrDefault(x => x.MaterialId == product.MaterialId
             && string.Equals(x.Unit, product.Unit, StringComparison.OrdinalIgnoreCase));
-        if (existing is not null) { existing.Qty += 1; existing.AvailableQty = product.SellableQty; }
+        if (existing is not null)
+        {
+            existing.Qty += 1;
+            existing.AvailableQty = product.SellableQty;
+            ApplyResolvedPricing(existing);
+        }
         else
         {
             // W7a: same resolver consultation as the scan path.
-            var resolution = TaxSvc.ResolveSalesPrice(null, product.MaterialId, product.Code, 1, product.Unit);
+            var resolution = TaxSvc.ResolveSalesPrice(_partyCode, product.MaterialId, product.Code, 1, product.Unit);
             var tax = TaxSvc.ResolveRateForMaterial(product.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
-            _cart.Add(new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty });
+            _cart.Add(new PosLine { MaterialId = product.MaterialId, Code = product.Code, Name = product.Name, Unit = product.Unit, Price = resolution is not null && resolution.Price > 0 ? resolution.Price : product.Price, DiscountPct = resolution?.DiscountPct ?? 0m, AutoPromotionDiscountPct = resolution?.DiscountPct ?? 0m, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode, Qty = 1, AvailableQty = product.SellableQty });
         }
         UpdateTotals();
         SetStatus($"Added {product.Name} to the sale.");
@@ -1071,6 +1304,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             };
             var held = await service.HoldBillAsync(CurrentCompanyCode, bill, CurrentUserId);
             _cart.Clear();
+            _cartKey = PosPosting.NewIdempotencyKey();
             _billDiscount.Text = "0";
             UpdateTotals();
             SetStatus($"{Local("StatusBillHeld", "Bill held")}: {held.HeldNo}");
@@ -1110,18 +1344,17 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             ok.Click += async (_, _) =>
             {
                 if (grid.SelectedItem is not ShouTech.Domain.Entities.PosHeldBill chosen) return;
-                if (_cart.Count > 0 && MessageBox.Show(this,
-                        Local("RecallReplaceCart", "Recalling this bill replaces the current cart. Continue?"),
-                        Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                if (_cart.Count > 0 && !DlgSvc.ConfirmWarning(this, Local("RecallReplaceCart", "Recalling this bill replaces the current cart. Continue?"), Title))
                     return;
                 try
                 {
                     var recalled = await service.RecallHeldBillAsync(CurrentCompanyCode, chosen.Id, CurrentUserId);
                     _cart.Clear();
+                    _cartKey = PosPosting.NewIdempotencyKey();
                     foreach (var line in recalled.Lines)
                     {
                         var tax = TaxSvc.ResolveRateForMaterial(line.TaxRate, TaxSvc.GetDefaultProgramCode(), DateTime.Today);
-                        _cart.Add(new PosLine { MaterialId = line.MaterialId, Code = line.MaterialCode ?? string.Empty, Name = line.Description, Unit = line.Unit ?? string.Empty, Qty = line.Qty, Price = line.UnitPrice, DiscountPct = line.DiscountPct, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode });
+                        _cart.Add(new PosLine { MaterialId = line.MaterialId, Code = line.MaterialCode ?? string.Empty, Name = line.Description, Unit = line.Unit ?? string.Empty, Qty = line.Qty, Price = line.UnitPrice, DiscountPct = line.DiscountPct, ManualDiscountPct = line.DiscountPct, TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode });
                     }
                     _billDiscount.Text = recalled.BillDiscount.ToString(CultureInfo.InvariantCulture);
                     _partyId = recalled.PartyId; _partyCode = recalled.PartyCode ?? string.Empty; _partyName = recalled.PartyName ?? string.Empty;
@@ -1300,6 +1533,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         var map = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["POINT OF SALE"] = Local("Subtitle", "POINT OF SALE"), ["READY TO SCAN"] = Local("Ready", "READY TO SCAN"),
+            ["Print barcode"] = Local("PrintBarcode", "Print barcode"), ["Open cash drawer"] = Local("OpenDrawer", "Open cash drawer"),
+            ["Select customer"] = Local("SelectCustomer", "Select customer"), ["Find POS invoice"] = Local("BrowseInvoices", "Find POS invoice"),
             ["F2 Scan   ·   F12 Checkout"] = Local("Hotkeys", "F2 Scan   ·   F12 Checkout"),
             ["Add item"] = Local("AddItem", "Add item"), ["Current sale"] = Local("CurrentSale", "Current sale"),
             ["Remove selected"] = Local("RemoveSelected", "Remove selected"), ["BARCODE"] = Local("Barcode", "BARCODE"),
@@ -1387,8 +1622,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
     private void ClearSale()
     {
         if (_cart.Count == 0) return;
-        if (MessageBox.Show(this, "Clear all items from this sale?", "Clear sale", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
-        { _cart.Clear(); UpdateTotals(); SetStatus("Sale cleared."); }
+        if (DlgSvc.ConfirmDestructive(this, Local("ClearSaleConfirm", "Clear all items from this sale?"), Local("ClearSale", "Clear sale"), "Common.Clear", "Clear"))
+        { _cart.Clear(); _cartKey = PosPosting.NewIdempotencyKey(); UpdateTotals(); SetStatus("Sale cleared."); }
         _scan.Focus();
     }
 
@@ -1416,6 +1651,9 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         { SetStatus(Local("StatusPostDenied", "Completing a sale needs the POS post permission."), true); return; }
         _grid.CommitEdit(DataGridEditingUnit.Cell, true);
         _grid.CommitEdit(DataGridEditingUnit.Row, true);
+        // Re-evaluate scheduled promotions at checkout, not only when the
+        // cashier last changed a cart line; a held cart may cross expiry.
+        RepriceCart();
         if (_cart.Count == 0) { SetStatus("Add at least one item before continuing.", true); _scan.Focus(); return; }
         var invalid = _cart.FirstOrDefault(x => x.Qty <= 0 || x.Price < 0 || x.TaxRate < 0 || x.DiscountPct < 0 || x.DiscountPct > 100);
         if (invalid is not null)
@@ -1491,6 +1729,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             TaxCode = TaxSvc.GetDefaultCode(taxProgram, DateTime.Today),
             DefaultTaxRate = TaxSvc.GetDefaultRate(taxProgram, DateTime.Today),
             LinesDiscountAmount = BillDiscountValue(),
+            PosIdempotencyKey = _cartKey,
             Notes = $"POS sale {DateTime.Now:yyyy-MM-dd HH:mm:ss}; user: {CurrentUserDisplay}; company: {CurrentCompanyDisplay} ({AppState.CurrentCompanyCode ?? ""}); session: {sessionNo ?? "session-less"}; terminal: {_terminal}.",
             Lines = _cart.Select((x, i) => new InvLine
             {
@@ -1512,6 +1751,7 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
             if (_selectedPaymentMethod.Equals("Cash", StringComparison.OrdinalIgnoreCase))
                 CashDrawerService.TryOpenDrawer(out _);
             _cart.Clear();
+            _cartKey = PosPosting.NewIdempotencyKey();
             _billDiscount.Text = "0";
             UpdateTotals();
             SetStatus(Local("StatusSalePosted", "POS sale posted."));
@@ -1530,6 +1770,8 @@ public sealed class PosWin : BaseWin, IInfoContextProvider
         public decimal Qty { get; set; }
         public decimal Price { get; set; }
         public decimal DiscountPct { get; set; }
+        public decimal ManualDiscountPct { get; set; }
+        public decimal AutoPromotionDiscountPct { get; set; }
         public decimal TaxRate { get; set; }
         public string TaxCode { get; set; } = "";
         public string TaxCalculationMode { get; set; } = "Exclusive";

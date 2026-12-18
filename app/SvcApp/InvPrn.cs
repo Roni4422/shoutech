@@ -21,12 +21,31 @@ namespace ShouTech.App.Services;
 /// </summary>
 public static class InvPrn
 {
+    public static DocumentPaginator CreatePaginator(
+        InvDoc doc,
+        string companyName,
+        DocDesign? design = null,
+        string? companyAddress = null,
+        PageSetup? pageSetupOverride = null)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        var renderDesign = DocDesign.FromJson((design ?? DocDesign.BuiltInDefault()).ToJson())
+                           ?? DocDesign.BuiltInDefault();
+        if (pageSetupOverride is not null)
+            renderDesign.PageSetup = PageSetup.FromJson(pageSetupOverride.ToJson()) ?? PageSetup.Default();
+        var header = PrintSetSvc.ResolveHeader();
+        var extras = ResolveExtras(doc);
+        var setup = renderDesign.PageSetup.Normalized();
+        return new InvDocumentPaginator(() => BuildPage(doc, companyName, renderDesign, companyAddress, header, extras))
+        {
+            PageSize = setup.SizeDip()
+        };
+    }
+
     public static void Print(InvDoc doc, string companyName, DocDesign? design = null, string? companyAddress = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
-        var visual = BuildPage(doc, companyName, design, companyAddress,
-            PrintSetSvc.ResolveHeader(), ResolveExtras(doc));
-        var paginator = new InvDocumentPaginator(visual);
+        var paginator = CreatePaginator(doc, companyName, design, companyAddress);
         var dlg = new PrintDialog();
         int copies = 1;
         try { copies = UsrPref.Load().PrintInvoiceCopies; }
@@ -455,8 +474,8 @@ public static class InvPrn
         // the receipt; without one the Options receipt settings
         // keep their historic behavior.
         var setup = PrintSetSvc.LoadTargetPageSetup(PrnTgts.PosReceipt.Key);
-        var visual = BuildReceiptPage(doc, tenders, change, companyName, sessionNo, cashier, settings, setup);
-        var paginator = new InvDocumentPaginator(visual)
+        var paginator = new InvDocumentPaginator(() =>
+            BuildReceiptPage(doc, tenders, change, companyName, sessionNo, cashier, settings, setup))
         {
             PageSize = setup?.SizeDip() ?? new Size(MmToDip(settings.ReceiptWidthMm), 1123)
         };
@@ -568,18 +587,19 @@ public static class InvPrn
 
     private sealed class InvDocumentPaginator : DocumentPaginator
     {
-        private readonly FrameworkElement _page;
-        public InvDocumentPaginator(FrameworkElement page) => _page = page;
+        private readonly Func<FrameworkElement> _pageFactory;
+        public InvDocumentPaginator(Func<FrameworkElement> pageFactory) => _pageFactory = pageFactory;
         public override bool IsPageCountValid => true;
         public override int PageCount => 1;
         public override Size PageSize { get; set; } = new(794, 1123);
         public override IDocumentPaginatorSource Source => null!;
         public override DocumentPage GetPage(int pageNumber)
         {
-            _page.Measure(PageSize);
-            _page.Arrange(new Rect(PageSize));
-            _page.UpdateLayout();
-            return new DocumentPage(_page);
+            var page = _pageFactory();
+            page.Measure(PageSize);
+            page.Arrange(new Rect(PageSize));
+            page.UpdateLayout();
+            return new DocumentPage(page, PageSize, new Rect(PageSize), new Rect(PageSize));
         }
     }
 }

@@ -561,6 +561,12 @@
     "message": "La fiche de travail '{0}' ne peut pas effectuer cette action dans le statut '{1}'.",
     "hint": "Suivez la sequence de la fiche : En attente, En cours, Terminee."
   },
+  "MFG-1011": {
+    "code": "MFG-1011",
+    "name": "MfgReturnExceedsIssued",
+    "message": "Retourner {1} de '{0}' dépasserait la quantité sortie pour cet ordre.",
+    "hint": "Ne retournez pas plus que la quantité consommée affichée sur la ligne."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",
@@ -644,6 +650,18 @@
     "name": "HrBankFileInvalid",
     "message": "Le fichier de paiement bancaire ne peut pas etre cree : {0}",
     "hint": "Validez d'abord le bulletin de paie et verifiez les coordonnees bancaires des employes payes par banque."
+  },
+  "HR-1015": {
+    "code": "HR-1015",
+    "name": "HrLoanInvalid",
+    "message": "Le pret employe est invalide : {0}",
+    "hint": "Verifiez le numero, l employe, les montants, les dates et les comptes ; un pret avec recuperations ne peut pas etre annule."
+  },
+  "HR-1016": {
+    "code": "HR-1016",
+    "name": "HrLeaveOverlap",
+    "message": "L employe '{0}' a deja un conge approuve chevauchant cette periode.",
+    "hint": "Annulez ou deplacez d abord un des conges chevauchants."
   },
   "POS-1001": {
     "code": "POS-1001",
@@ -753,6 +771,12 @@
     "message": "La configuration des tâches du terminal est invalide : {0}",
     "hint": "Corrigez l'opération, le raccourci, la couleur ou l'ordre de tri sur la définition du terminal."
   },
+  "POS-1019": {
+    "code": "POS-1019",
+    "name": "PosEntryPasswordInvalid",
+    "message": "Le mot de passe d'entrée POS est invalide : {0}",
+    "hint": "Utilisez un mot de passe différent du mot de passe d'application de chaque utilisateur autorisé et des autres terminaux POS."
+  },
   "CRM-9007": {
     "code": "CRM-9007",
     "name": "CrmDuplicateLeadOrParty",
@@ -764,6 +788,12 @@
     "name": "CrmOpportunityItemInvalid",
     "message": "L'article d'opportunité '{0}' doit avoir une quantité supérieure à zéro et un prix non négatif.",
     "hint": "Corrigez la quantité et le prix de l'article, puis enregistrez à nouveau."
+  },
+  "CRM-9009": {
+    "code": "CRM-9009",
+    "name": "CrmServiceRequestInvalid",
+    "message": "La demande de service '{0}' est invalide.",
+    "hint": "Vérifiez le tiers, les dates, les liens et le statut, puis enregistrez à nouveau."
   },
   "SAL-7001": {
     "code": "SAL-7001",
@@ -922,6 +952,12 @@
     "name": "StockReservedByOrder",
     "message": "Le stock de '{0}' est réservé pour des commandes de vente et ne peut pas être sorti ici.",
     "hint": "Sortez uniquement la quantité non réservée, ou livrez contre la commande de vente réservante."
+  },
+  "SAL-7031": {
+    "code": "SAL-7031",
+    "name": "CustomerSettlementAccountInvalid",
+    "message": "Le compte de règlement du client '{0}' n'est pas un compte comptable imputable. Corrigez le compte sur la fiche client avant la comptabilisation.",
+    "hint": "Définissez un compte imputable sur la fiche client, ou effacez-le pour utiliser le compte de contrôle des créances."
   },
   "PUR-1001": {
     "code": "PUR-1001",
@@ -1301,11 +1337,29 @@
     "message": "Comptabilisation refusée : les opérations sont verrouillées avant le {0}.",
     "hint": "Comptabilisez à une date postérieure au verrouillage ou demandez au gestionnaire de déplacer le verrou."
   },
+  "ACC-5032": {
+    "code": "ACC-5032",
+    "name": "Total de facture non positif",
+    "message": "Le total {1} de la facture '{0}' doit être supérieur à zéro. Une facture au comptant ou à crédit ne peut pas être enregistrée ou comptabilisée avec un total nul ou négatif.",
+    "hint": "Augmentez les lignes ou réduisez la remise d’en-tête afin que le total soit supérieur à zéro. Les entrées et sorties de stock sont exemptées."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateMaterialName",
     "message": "Un article portant ce nom existe déjà.",
     "hint": "Utilisez un autre nom d'article ou ouvrez l'article existant."
+  },
+  "INV-6020": {
+    "code": "INV-6020",
+    "name": "ServiceMaterialNotStockable",
+    "message": "Un article de service / hors stock ne peut pas mouvementer le stock.",
+    "hint": "Retirez l'article du document de stock ou passez sa fiche en article stocké."
+  },
+  "INV-6021": {
+    "code": "INV-6021",
+    "name": "MaterialUnitInvalid",
+    "message": "L’unité « {0} » n’est pas définie pour cet article.",
+    "hint": "Choisissez une unité définie sur la fiche article ou ajoutez l’unité et son facteur de conversion avant la comptabilisation."
   },
   "LIC-8002": {
     "code": "LIC-8002",
@@ -1358,7 +1412,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "La période d'essai de 15 jours est terminée.",
+    "message": "L'essai est terminé (15 jours ou 100 pièces comptables).",
     "hint": "Vos données sont conservées. Activez une licence pour continuer à travailler."
   },
   "LIC-8011": {
@@ -1402,5 +1456,29 @@
     "code": "ONL-8506",
     "name": "BackupUploadFailed",
     "message": "Le téléversement quotidien de la sauvegarde n'a pas pu être terminé."
+  },
+  "POS-1020": {
+    "code": "POS-1020",
+    "name": "PosIdempotencyConflict",
+    "message": "La tentative d'encaissement POS entre en conflit avec une tentative antérieure : {0}",
+    "hint": "Réessayez la même vente pour obtenir le document d'origine, ou videz le panier pour commencer une nouvelle vente."
+  },
+  "INV-6022": {
+    "code": "INV-6022",
+    "name": "StockCountValidationFailed",
+    "message": "Les données de l'inventaire sont invalides.",
+    "hint": "Corrigez la quantité ou le coût unitaire, puis réessayez."
+  },
+  "INV-6023": {
+    "code": "INV-6023",
+    "name": "StockCountLoadFailed",
+    "message": "L'inventaire n'a pas pu être chargé.",
+    "hint": "Vérifiez l'état de l'entrepôt et la base de données de stock, puis rechargez l'inventaire."
+  },
+  "INV-6024": {
+    "code": "INV-6024",
+    "name": "StockCountPostFailed",
+    "message": "L'inventaire n'a pas pu être comptabilisé.",
+    "hint": "Consultez le journal des erreurs et vérifiez la période de stock et les soldes avant de réessayer."
   }
 }

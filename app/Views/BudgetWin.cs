@@ -535,7 +535,7 @@ public sealed class BudgetWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Accounting.BudgetEdit))
                 throw new InvalidOperationException(T("Budget.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteAsync(_companyId, _selectedId.Value, CurrentUserId);
             _selectedId = null;

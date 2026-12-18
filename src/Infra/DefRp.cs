@@ -111,19 +111,18 @@ public sealed class DefinitionRepository : IDefinitionRepository
         return result;
     }
 
-    /// <summary>Lookup columns (IsLookup) must reference a real row:
-    /// material_id must exist in the company's materials. Free-typed
-    /// ids that match nothing are refused instead of stored.</summary>
+    /// <summary>Material lookup columns must reference a real material
+    /// in the current company. Free-typed ids that match nothing are refused.</summary>
     private async Task CheckLookupsAsync(DefSet set, DbConnection connection, DbTransaction transaction, string companyId, IReadOnlyDictionary<string, object?> values, CancellationToken cancellationToken)
     {
         foreach (var column in set.Columns.Where(c => c.IsLookup))
         {
             if (!values.TryGetValue(column.Name, out var raw) || raw is null)
                 continue;
-            if (string.Equals(column.Name, "material_id", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(column.Name, "cls_id", StringComparison.OrdinalIgnoreCase))
             {
                 await using var check = CreateCommand(connection, transaction,
-                    "SELECT COUNT(*) FROM materials WHERE company_id = @company AND material_id = @id");
+                    "SELECT COUNT(*) FROM cls WHERE company_id = @company AND cls_id = @id");
                 Add(check, "@company", companyId.Trim());
                 Add(check, "@id", Convert.ToInt64(raw, CultureInfo.InvariantCulture));
                 if (Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)

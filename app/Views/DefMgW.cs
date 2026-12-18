@@ -304,7 +304,7 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
             var row = _rows.FirstOrDefault(r => r.Id == _selectedId);
             if (row is not null && row.CompanyId.Length == 0)
                 throw new InvalidOperationException(T("Definitions.GlobalRowProtected"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.SoftDeleteAsync(_set.Key, CurrentCompanyCode, _selectedId, CurrentUserId);
             _selectedId = null;

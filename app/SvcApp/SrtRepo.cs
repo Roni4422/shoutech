@@ -32,13 +32,13 @@ public static class SrtRepo
     private static bool IsPg => DatabaseRuntime.IsPostgreSql();
 
     public sealed record SrtReason(
-        string Code, string NameEn, string Name, string NameFr, string NameTr, string DefaultCondition)
+        string Code, string NameEn, string NameAr, string NameFr, string NameTr, string DefaultCondition)
     {
         /// <summary>Display name for a UI language code (master-data
         /// pattern: fall back to the English source).</summary>
         public string DisplayName(string? languageCode) => languageCode?.ToLowerInvariant() switch
         {
-            "ar" when !string.IsNullOrWhiteSpace(Name) => Name,
+            "ar" when !string.IsNullOrWhiteSpace(NameAr) => NameAr,
             "fr" when !string.IsNullOrWhiteSpace(NameFr) => NameFr,
             "tr" when !string.IsNullOrWhiteSpace(NameTr) => NameTr,
             _ => NameEn
@@ -333,7 +333,7 @@ public static class SrtRepo
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price,
                        discount_pct, warehouse_id, warehouse_name
                 FROM sales_document_lines WHERE doc_id = $id ORDER BY line_no;
                 """;

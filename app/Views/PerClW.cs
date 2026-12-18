@@ -288,8 +288,7 @@ public sealed class PeriodCloseWin : BaseWin
                 ShowWarn("PeriodClose.PermissionDenied");
                 return;
             }
-            if (MessageBox.Show(this, Tf("PeriodClose.ConfirmClose", period.PeriodName), Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, Tf("PeriodClose.ConfirmClose", period.PeriodName), Title))
                 return;
             await _service.ClosePeriodAsync(CurrentCompanyCode, period.Id, CurrentUserId);
             ShowInfo("PeriodClose.ClosedOk");
@@ -320,8 +319,7 @@ public sealed class PeriodCloseWin : BaseWin
                 ShowWarn("PeriodClose.PermissionDenied");
                 return;
             }
-            if (MessageBox.Show(this, Tf("PeriodClose.ConfirmReopen", period.PeriodName), Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, Tf("PeriodClose.ConfirmReopen", period.PeriodName), Title))
                 return;
             // The reason is gated by the engine (ACC-5025) and recorded in
             // the period event ledger + security audit log.

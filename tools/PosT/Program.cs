@@ -15,7 +15,10 @@
 //   J: X report does not close; denomination close persists rows,
 //      counted cash and variance (Z).
 //   K: invalid payment method / commission config refused
+//   L: drawer paid-in/out (150): expected cash, Z split, perf split.
 //      (POS-1015 / POS-1016).
+//   M: defined-terminal different entry password (155): set,
+//      app-password and duplicate refusals, direct lookup, clear.
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 using ShouTech.App;
@@ -98,7 +101,7 @@ settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Pos Harness Co", "Pos Harness Co");
 AppHost.Permissions.GrantAllCatalogPermissions(Actor);
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'POSH Co', 'POSH Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'POSH Co', 'POSH Co');");
 var structure = new AccountingStructureRepository("SQLite", cs);
 await structure.CreateFiscalYearAsync(companyId, DateTime.Today.Year, Actor);
 
@@ -111,7 +114,7 @@ foreach (var (code, name, type) in new[]
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
 
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
 Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 1000, 0, 40, 40, 40000, 0);");
 
 var master = new MasterCardRepository("SQLite", cs);
@@ -343,6 +346,52 @@ Check("K3 missing required reference refused (POS-1015)",
     {
         new() { TenderType = PosTenderTypes.Card, Amount = 50m, PaymentMethodCode = "VISA" }
     }, Actor, _ => new Dictionary<int, LineBatchSerialCapture>())) == ErrorCodes.PosPaymentMethodInvalid);
+
+// ---------------------------------------------------------------- L: drawer movements (150)
+var paidIn = await pos.RecordSessionDrawerMovementAsync(CompanyCode, session2.Id, PosDrawerMovementKinds.In, 50m, "Float top-up", "TOP-1", Actor);
+await pos.RecordSessionExpenseAsync(CompanyCode, session2.Id, 20m, "Till supplies", null, Actor);
+var xl = await pos.GetXReportAsync(CompanyCode, session2.Id);
+Check("L1 paid-in numbered PIN, kind persisted, X expected = 0 + 50 - 20",
+    paidIn.ExpenseNo.StartsWith("PIN-", StringComparison.Ordinal) && paidIn.MovementKind == "IN"
+    && xl.PaidInsCount == 1 && xl.PaidInsTotal == 50m && xl.PaidOutsCount == 1 && xl.PaidOutsTotal == 20m
+    && xl.ExpectedCash == 30m,
+    $"pin={paidIn.ExpenseNo} in={xl.PaidInsTotal} out={xl.PaidOutsTotal} exp={xl.ExpectedCash}");
+Check("L2 unknown movement kind refused (cataloged)",
+    await CatchCode(() => pos.RecordSessionDrawerMovementAsync(CompanyCode, session2.Id, "SIDE", 5m, "x", null, Actor))
+    == ErrorCodes.PosSessionStateInvalid);
+var perf = await pos.GetPerformanceAsync(CompanyCode, DateTime.Today.AddDays(-1), DateTime.Today.AddDays(1), "T1", null);
+Check("L3 performance splits paid-ins from paid-outs",
+    perf.Sum(r => r.PaidIns) == 50m && perf.Sum(r => r.PaidOuts) == 20m,
+    $"in={perf.Sum(r => r.PaidIns)} out={perf.Sum(r => r.PaidOuts)}");
+
+// ---------------------------------------------------------------- M: direct-entry password (155)
+var appPassword = PwdHash.Create("CashierApp!234");
+Exec($"INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', 'cashier1', '{appPassword.Hash}', '{appPassword.Salt}', 'Cashier One', 'Cashier One', 'Cashier One');");
+var terminalId = PosTermRepo.Save(new PosTermRepo.PosTermRec(
+    string.Empty, "T1", "Till 1", "Till 1", "WH-01", "131", "132", null, null,
+    "CUS-POS", null, "cashier1", true), Actor);
+Check("M1 entry-password columns exist (155)",
+    Scalar("SELECT COUNT(*) FROM pragma_table_info('pos_terminals') WHERE name IN ('entry_password_hash','entry_password_salt')") == 2);
+Check("M2 entry password equal to app password refused (POS-1019)",
+    CatchCodeSync(() => PosTermRepo.SetEntryPassword(terminalId, "CashierApp!234", "cashier1", Actor))
+    == ErrorCodes.PosEntryPasswordInvalid);
+PosTermRepo.SetEntryPassword(terminalId, "TillEntry!987", "cashier1", Actor);
+Check("M3 permitted user + different entry password finds exactly T1",
+    PosTermRepo.FindEntryTerminalCode("cashier1", "TillEntry!987") == "T1"
+    && PosTermRepo.FindByCode("T1")?.HasEntryPassword == true);
+Check("M4 other user and wrong password do not enter",
+    PosTermRepo.FindEntryTerminalCode("other", "TillEntry!987") is null
+    && PosTermRepo.FindEntryTerminalCode("cashier1", "WrongEntry!987") is null);
+var terminal2Id = PosTermRepo.Save(new PosTermRepo.PosTermRec(
+    string.Empty, "T2", "Till 2", "Till 2", "WH-01", "131", "132", null, null,
+    "CUS-POS", null, "cashier1", true), Actor);
+Check("M5 same entry password on another terminal refused (POS-1019)",
+    CatchCodeSync(() => PosTermRepo.SetEntryPassword(terminal2Id, "TillEntry!987", "cashier1", Actor))
+    == ErrorCodes.PosEntryPasswordInvalid);
+PosTermRepo.ClearEntryPassword(terminalId, Actor);
+Check("M6 cleared entry password no longer enters",
+    PosTermRepo.FindEntryTerminalCode("cashier1", "TillEntry!987") is null
+    && PosTermRepo.FindByCode("T1")?.HasEntryPassword == false);
 
 Console.WriteLine($"PosHarness: {pass} passed, {fail} failed");
 return fail == 0 ? 0 : 1;

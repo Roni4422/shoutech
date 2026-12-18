@@ -47,7 +47,7 @@ public sealed class BarWin : BaseWin
         Height = 500;
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         BuildUi();
         ApplyLocalizedText();
@@ -356,10 +356,13 @@ public sealed class BarWin : BaseWin
         _chkIncludePrice.Content = T("BarcodeTool.IncludePrice");
 
         // Only symbologies the engine actually renders are offered —
-        // never show an option that prints something else.
+        // never show an option that prints something else. Code 128
+        // is the single rendered symbology, so the field is a fixed
+        // display, not an editable choice that would be ignored.
         _cbType.Items.Clear();
         _cbType.Items.Add("Code 128");
         _cbType.SelectedIndex = 0;
+        _cbType.IsEnabled = false;
 
         RefreshLocalizedContent(Content as DependencyObject);
         UpdatePreview();

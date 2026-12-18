@@ -561,6 +561,12 @@
     "message": "Job card '{0}' cannot perform this action in status '{1}'.",
     "hint": "Follow the job-card sequence: Pending, In Progress, Completed."
   },
+  "MFG-1011": {
+    "code": "MFG-1011",
+    "name": "MfgReturnExceedsIssued",
+    "message": "Returning {1} of '{0}' would exceed the quantity issued to this order.",
+    "hint": "Return no more than the consumed quantity shown on the line."
+  },
   "HR-1001": {
     "code": "HR-1001",
     "name": "HrEmployeeCodeDuplicate",
@@ -644,6 +650,18 @@
     "name": "HrBankFileInvalid",
     "message": "The bank payment file cannot be created: {0}",
     "hint": "Post the payroll run first and make sure bank-paid employees have bank account details."
+  },
+  "HR-1015": {
+    "code": "HR-1015",
+    "name": "HrLoanInvalid",
+    "message": "The employee loan is invalid: {0}",
+    "hint": "Check the loan number, employee, amounts, dates and accounts; a loan with recoveries cannot be cancelled."
+  },
+  "HR-1016": {
+    "code": "HR-1016",
+    "name": "HrLeaveOverlap",
+    "message": "Employee '{0}' already has approved leave overlapping this period.",
+    "hint": "Cancel or move one of the overlapping leave applications first."
   },
   "POS-1001": {
     "code": "POS-1001",
@@ -753,6 +771,12 @@
     "message": "The terminal task configuration is invalid: {0}",
     "hint": "Correct the task operation, shortcut, colour or sort order on the terminal definition."
   },
+  "POS-1019": {
+    "code": "POS-1019",
+    "name": "PosEntryPasswordInvalid",
+    "message": "The POS entry password is invalid: {0}",
+    "hint": "Use a password different from every permitted user's application password and from other POS terminals."
+  },
   "CRM-9007": {
     "code": "CRM-9007",
     "name": "CrmDuplicateLeadOrParty",
@@ -764,6 +788,12 @@
     "name": "CrmOpportunityItemInvalid",
     "message": "Opportunity item '{0}' must have a quantity greater than zero and a non-negative price.",
     "hint": "Correct the item quantity and price, then save again."
+  },
+  "CRM-9009": {
+    "code": "CRM-9009",
+    "name": "CrmServiceRequestInvalid",
+    "message": "Service request '{0}' is invalid.",
+    "hint": "Check the party, dates, links and status, then save again."
   },
   "SAL-7001": {
     "code": "SAL-7001",
@@ -922,6 +952,12 @@
     "name": "StockReservedByOrder",
     "message": "The stock for '{0}' is reserved for sales orders and cannot be issued here.",
     "hint": "Issue only the unreserved quantity, or deliver against the reserving sales order."
+  },
+  "SAL-7031": {
+    "code": "SAL-7031",
+    "name": "CustomerSettlementAccountInvalid",
+    "message": "The customer's settlement account '{0}' is not a postable chart account. Fix the account on the customer card before posting.",
+    "hint": "Set a postable GL account on the customer card, or clear it to use the receivables control account."
   },
   "PUR-1001": {
     "code": "PUR-1001",
@@ -1301,11 +1337,29 @@
     "message": "Posting is not allowed: operations are locked before {0}.",
     "hint": "Post with a date on or after the lock date, or ask the file manager to move the lock."
   },
+  "ACC-5032": {
+    "code": "ACC-5032",
+    "name": "InvoiceTotalNotPositive",
+    "message": "Invoice '{0}' total {1} must be greater than zero. A cash or credit invoice cannot be saved or posted with a zero or negative account total.",
+    "hint": "Increase the invoice lines or reduce the header discount so the invoice total is greater than zero. Stock entry and exit documents are exempt."
+  },
   "INV-6019": {
     "code": "INV-6019",
     "name": "DuplicateMaterialName",
     "message": "A material with this name already exists.",
     "hint": "Use a different material name or open the existing material."
+  },
+  "INV-6020": {
+    "code": "INV-6020",
+    "name": "ServiceMaterialNotStockable",
+    "message": "A service / non-stock material cannot move stock.",
+    "hint": "Remove the material from the stock document, or change its card to a stocked material."
+  },
+  "INV-6021": {
+    "code": "INV-6021",
+    "name": "MaterialUnitInvalid",
+    "message": "Unit '{0}' is not configured for this material.",
+    "hint": "Choose a unit defined on the material card or add the unit and its conversion factor before posting."
   },
   "LIC-8002": {
     "code": "LIC-8002",
@@ -1358,7 +1412,7 @@
   "LIC-8010": {
     "code": "LIC-8010",
     "name": "TrialExpired",
-    "message": "The 15-day trial has ended.",
+    "message": "The trial has ended (15 days or 100 journal vouchers).",
     "hint": "Your data is preserved. Activate a license to continue working."
   },
   "LIC-8011": {
@@ -1402,5 +1456,29 @@
     "code": "ONL-8506",
     "name": "BackupUploadFailed",
     "message": "The daily backup upload could not be completed."
+  },
+  "POS-1020": {
+    "code": "POS-1020",
+    "name": "PosIdempotencyConflict",
+    "message": "The POS checkout attempt conflicts with an earlier attempt: {0}",
+    "hint": "Retry the same sale to get the original document, or clear the cart to start a new sale with a new attempt."
+  },
+  "INV-6022": {
+    "code": "INV-6022",
+    "name": "StockCountValidationFailed",
+    "message": "Stock count input is invalid.",
+    "hint": "Correct the highlighted quantity or unit cost and try again."
+  },
+  "INV-6023": {
+    "code": "INV-6023",
+    "name": "StockCountLoadFailed",
+    "message": "The stock count could not be loaded.",
+    "hint": "Check the warehouse status and inventory database, then reload the stock count."
+  },
+  "INV-6024": {
+    "code": "INV-6024",
+    "name": "StockCountPostFailed",
+    "message": "The stock count could not be posted.",
+    "hint": "Review the error log and verify the inventory period and stock balances before retrying."
   }
 }

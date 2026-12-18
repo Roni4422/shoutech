@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS product_categories (
     company_id TEXT NOT NULL,
     parent_category_id TEXT,
     category_code TEXT NOT NULL,
-    category_name_ar TEXT NOT NULL,
+    category_name TEXT NOT NULL,
     category_name_en TEXT,
     category_level INTEGER NOT NULL DEFAULT 1,
     icon_path TEXT,
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS brands (
     brand_id TEXT NOT NULL PRIMARY KEY,
     company_id TEXT NOT NULL,
     brand_code TEXT NOT NULL,
-    brand_name_ar TEXT NOT NULL,
+    brand_name TEXT NOT NULL,
     brand_name_en TEXT,
     logo_path TEXT,
     website TEXT,
@@ -77,7 +77,7 @@ INNER JOIN material_groups g
 WHERE COALESCE(m.group_code, '') <> ''
   AND COALESCE(m.is_deleted, 0) = 0
   AND COALESCE(g.is_deleted, 0) = 0;
--- @shoutech-migration 031_master_cards.sql C98BA968DD6709DA852CCB96C8311A2C1A41CB6FB1A775ECE5A4D5DD520D13B8 6F9E3DEF382B0B3A6FF0C351C851438A4B67327C1671506F599CC4A12B538B85 6F9E3DEF382B0B3A6FF0C351C851438A4B67327C1671506F599CC4A12B538B85 6F9E3DEF382B0B3A6FF0C351C851438A4B67327C1671506F599CC4A12B538B85
+-- @shoutech-migration 031_master_cards.sql 1A76052B2D408EE83EE44BA4F87A44DF6F34E1067B4AFB956CEE504CD484ACD8 80AD178CB142636E1AEF0DD7CDFAE9CEAA6E284BF3828F3A82C923732B07D7AC 80AD178CB142636E1AEF0DD7CDFAE9CEAA6E284BF3828F3A82C923732B07D7AC 80AD178CB142636E1AEF0DD7CDFAE9CEAA6E284BF3828F3A82C923732B07D7AC
 -- Owns the Master Cards module (ribbon completion chunk B): cost centers and
 -- their allocations, banks, currencies and dated exchange rates, parties
 -- (customers/suppliers) and their groups, sales reps and their groups.
@@ -296,7 +296,7 @@ CREATE TABLE IF NOT EXISTS customers (
     customer_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL,
     customer_code TEXT NOT NULL,
-    customer_name_ar TEXT NOT NULL,
+    customer_name TEXT NOT NULL,
     customer_name_en TEXT NOT NULL DEFAULT '',
     party_group TEXT NOT NULL DEFAULT '',
     tax_number TEXT NOT NULL DEFAULT '',
@@ -321,13 +321,13 @@ CREATE TABLE IF NOT EXISTS customers (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_customers_company_code
     ON customers(company_id, customer_code) WHERE is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_customers_company_name
-    ON customers(company_id, customer_name_ar);
+    ON customers(company_id, customer_name);
 
 CREATE TABLE IF NOT EXISTS suppliers (
     supplier_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL,
     supplier_code TEXT NOT NULL,
-    supplier_name_ar TEXT NOT NULL,
+    supplier_name TEXT NOT NULL,
     supplier_name_en TEXT NOT NULL DEFAULT '',
     party_group TEXT NOT NULL DEFAULT '',
     tax_number TEXT NOT NULL DEFAULT '',
@@ -352,7 +352,7 @@ CREATE TABLE IF NOT EXISTS suppliers (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_suppliers_company_code
     ON suppliers(company_id, supplier_code) WHERE is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_suppliers_company_name
-    ON suppliers(company_id, supplier_name_ar);
+    ON suppliers(company_id, supplier_name);
 
 CREATE TABLE IF NOT EXISTS bank_accounts (
     bank_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -380,7 +380,7 @@ CREATE TABLE IF NOT EXISTS currencies (
     currency_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL,
     currency_code TEXT NOT NULL,
-    currency_name_ar TEXT NOT NULL DEFAULT '',
+    currency_name TEXT NOT NULL DEFAULT '',
     currency_name_en TEXT NOT NULL DEFAULT '',
     symbol TEXT NOT NULL DEFAULT '',
     fraction_name TEXT NOT NULL DEFAULT '',
@@ -495,11 +495,11 @@ CREATE TABLE IF NOT EXISTS manufacturing_order_lines (
 );
 CREATE INDEX IF NOT EXISTS ix_manufacturing_order_lines_order
     ON manufacturing_order_lines(company_id, order_id, line_no);
--- @shoutech-migration 070_material_language_neutral_name.sql EECC3F40FBD41C6C43AACB26AE25B01F5ABAAD73BA2B462ACCF8A6B098F03561 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579
+-- @shoutech-migration 070_material_language_neutral_name.sql EECC3F40FBD41C6C43AACB26AE25B01F5ABAAD73BA2B462ACCF8A6B098F03561 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 3CA05677FFD4386A5097FF0166DEEB216A11F35076676A095B14D1B1DA109F6E 88C25E26A7A114EA1F344D364DAF804D7636715D93502AFFB174497EB7B88B06 EF0BC6BDD2BE34C1F886366CF545E0ED2FEB6788E18A1868A639C50CBAE4FFC6 EF52AE12ECB6FDBD600A45F692B1A663EAB46709FAE2FA44CAE5639CBEB8FE37 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579
 -- Material names are stored in one language-neutral column (materials.name).
 -- Fresh databases receive this definition from the inventory base schema.
 -- Legacy development databases are intentionally discarded; no compatibility migration is required.
--- @shoutech-migration 095_party_structure.sql B1189B3039BC5056F1C96D58A791032388A01D769D3A2ED40CC73CD62A4EE1FE 81EDFD7C53F0B9C5CD321751BF729BF82E8DFA531785DDF00423B5C5901CE2D9 81EDFD7C53F0B9C5CD321751BF729BF82E8DFA531785DDF00423B5C5901CE2D9 81EDFD7C53F0B9C5CD321751BF729BF82E8DFA531785DDF00423B5C5901CE2D9
+-- @shoutech-migration 095_party_structure.sql 8E67182E9707C7E7F5EE31A49BC5C7C153A9868517C7F363164AFB549B185FFB 885FBDDD3C2D0D6B323149F69A621E294E8C9C69F9537BE20730C45CFC84BA38 885FBDDD3C2D0D6B323149F69A621E294E8C9C69F9537BE20730C45CFC84BA38 885FBDDD3C2D0D6B323149F69A621E294E8C9C69F9537BE20730C45CFC84BA38
 -- ============================================================================
 -- 095 - Customer management completion (SQLite)
 --
@@ -676,7 +676,7 @@ CREATE TABLE IF NOT EXISTS label_designs (
 
 CREATE INDEX IF NOT EXISTS ix_label_designs_company
     ON label_designs(CompanyID, IsDeleted);
--- @shoutech-migration 121_uom_names.sql 58A700B3E36CC70ADD27E8C86B8300846525496081234E54F4A477B73D281920 87C39F23CC8BDD42EA0A8DA5E2524A098AD5F39827C7E05EC1F91FF05928EE88 87C39F23CC8BDD42EA0A8DA5E2524A098AD5F39827C7E05EC1F91FF05928EE88 87C39F23CC8BDD42EA0A8DA5E2524A098AD5F39827C7E05EC1F91FF05928EE88
+-- @shoutech-migration 121_uom_names.sql 066A42679221382580CA7F07C21A1E26718EC056E2448A70A6DFBE36890DE518 FCAD883B8896CDEC4793EFA2F9BF1232131312F699B93FAC488BEE1533FAF981 FCAD883B8896CDEC4793EFA2F9BF1232131312F699B93FAC488BEE1533FAF981 FCAD883B8896CDEC4793EFA2F9BF1232131312F699B93FAC488BEE1533FAF981
 -- 121 - Unit-of-measure names (R4 study outcome). units_of_measure
 -- carried only uom_code since migration 001; every benchmark names
 -- its units, and the definition editor should too. Additive:
@@ -705,14 +705,14 @@ CREATE TABLE IF NOT EXISTS barcode_templates (
     updated_by      TEXT    NULL,
     updated_at      TEXT    NULL
 );
--- @shoutech-migration 127_material_name_is_language_neutral.sql EECC3F40FBD41C6C43AACB26AE25B01F5ABAAD73BA2B462ACCF8A6B098F03561 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579
+-- @shoutech-migration 127_material_name_is_language_neutral.sql EECC3F40FBD41C6C43AACB26AE25B01F5ABAAD73BA2B462ACCF8A6B098F03561 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 4AB13F7F7008A56EB6464C9BF280B630E9EAD8DA3A21C6632B40BD3365AC26D6 7269E2EC731D34D5EDB63D676945038D795F39FC253B858C825CD1ECB3A23ED6 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579
 -- Material names are stored in one language-neutral column (materials.name).
 -- Fresh databases receive this definition from the inventory base schema.
 -- Legacy development databases are intentionally discarded; no compatibility migration is required.
--- @shoutech-migration 129_product_category_language_neutral_name.sql ED99B57B9D5E20A4AC439667A543109B3A0227C223D6059FDD30DC7177BCEC75 53FA2AC37CD8A4EA68F69F4C623EBA59B782DE0B1050EDD2FECF13ADBDB418A4 53FA2AC37CD8A4EA68F69F4C623EBA59B782DE0B1050EDD2FECF13ADBDB418A4 53FA2AC37CD8A4EA68F69F4C623EBA59B782DE0B1050EDD2FECF13ADBDB418A4
+-- @shoutech-migration 129_product_category_language_neutral_name.sql ED99B57B9D5E20A4AC439667A543109B3A0227C223D6059FDD30DC7177BCEC75 53FA2AC37CD8A4EA68F69F4C623EBA59B782DE0B1050EDD2FECF13ADBDB418A4 53FA2AC37CD8A4EA68F69F4C623EBA59B782DE0B1050EDD2FECF13ADBDB418A4 38F4BD654A2D3D193E02BCDA5949821574793D1BB0764A186EF012BADEF8858F 3CC70968CFDEB6F2BCF93A4550C0200225A53A96B0269AFCE4D74B6F96D79613 3CC70968CFDEB6F2BCF93A4550C0200225A53A96B0269AFCE4D74B6F96D79613 53FA2AC37CD8A4EA68F69F4C623EBA59B782DE0B1050EDD2FECF13ADBDB418A4
 -- Product category names are user-language data, not separate Arabic/English fields.
 -- Preserve the existing Arabic value when present; otherwise retain the English value.
-ALTER TABLE product_categories RENAME COLUMN category_name_ar TO name;
+ALTER TABLE product_categories RENAME COLUMN category_name TO name;
 UPDATE product_categories
 SET name = category_name_en
 WHERE TRIM(COALESCE(name, '')) = ''
@@ -729,3 +729,123 @@ ALTER TABLE product_categories DROP COLUMN category_name_en;
 -- district; party_addresses gains both columns.
 ALTER TABLE party_addresses ADD COLUMN building_no TEXT;
 ALTER TABLE party_addresses ADD COLUMN district TEXT;
+-- @shoutech-migration 160_material_class_names.sql C6012C5799C83E2F5FD9D9BF2C7876455093CA963E4B4C4B707DAE10C40C8990 9C0C8237EA1EB2282811D2B20D71DB4642B9C30CBF03A1B4FEF41784CC9D5CEB 9C0C8237EA1EB2282811D2B20D71DB4642B9C30CBF03A1B4FEF41784CC9D5CEB 9C0C8237EA1EB2282811D2B20D71DB4642B9C30CBF03A1B4FEF41784CC9D5CEB
+-- Rename inventory concepts to the approved compact identifiers.
+-- Development schema reset is accepted; these renames establish the canonical schema.
+ALTER TABLE materials RENAME TO cls;
+ALTER TABLE material_attributes RENAME TO cls_attributes;
+ALTER TABLE material_extra_barcodes RENAME TO cls_extra_barcodes;
+ALTER TABLE material_price_list RENAME TO cls_price_list;
+ALTER TABLE material_suppliers RENAME TO cls_suppliers;
+ALTER TABLE material_stock_balances RENAME TO cls_stock_balances;
+ALTER TABLE material_stock_movements RENAME TO cls_stock_movements;
+ALTER TABLE material_groups RENAME TO itm_grp;
+ALTER TABLE material_group_sequences RENAME TO itm_grp_sequences;
+ALTER TABLE material_group_items RENAME TO itm_grp_cls;
+ALTER TABLE group_promotion_rules RENAME TO itm_grp_promo_rule;
+ALTER TABLE product_categories RENAME TO cls_cat;
+
+ALTER TABLE cls RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls RENAME COLUMN group_code TO itm_grp_code;
+ALTER TABLE cls_attributes RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_extra_barcodes RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_price_list RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_suppliers RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_stock_balances RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_stock_movements RENAME COLUMN material_id TO cls_id;
+
+ALTER TABLE itm_grp RENAME COLUMN group_id TO itm_grp_id;
+ALTER TABLE itm_grp RENAME COLUMN group_code TO itm_grp_code;
+ALTER TABLE itm_grp_cls RENAME COLUMN group_id TO itm_grp_id;
+ALTER TABLE itm_grp_cls RENAME COLUMN material_id TO cls_id;
+ALTER TABLE itm_grp_promo_rule RENAME COLUMN group_id TO itm_grp_id;
+ALTER TABLE itm_grp_promo_rule RENAME COLUMN gift_material_code TO gift_cls_code;
+ALTER TABLE cls_cat RENAME COLUMN category_id TO cls_cat_id;
+ALTER TABLE cls_cat RENAME COLUMN parent_category_id TO parent_cls_cat_id;
+ALTER TABLE itm_grp DROP COLUMN parent_code;
+ALTER TABLE customer_prices RENAME COLUMN material_code TO cls_code;
+
+ALTER TABLE stock_cost_layers RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_revaluation_jobs RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_batches RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_serials RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_revaluation_job_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_reservations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE quality_inspections RENAME COLUMN material_id TO cls_id;
+ALTER TABLE quality_alerts RENAME COLUMN material_id TO cls_id;
+ALTER TABLE pos_held_bill_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE pos_cart_draft_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_receipt_invoice_matches RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_return_line_allocations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_receipt_return_line_allocations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_landed_cost_allocations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_landed_cost_stock_adjustments RENAME COLUMN material_id TO cls_id;
+ALTER TABLE crm_opportunity_items RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sales_picking_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sco_commission_policies RENAME COLUMN material_id TO cls_id;
+ALTER TABLE spr_price_overrides RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sct_contract_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE swa_warranties RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sales_document_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_document_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_material_id TO finished_cls_id;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_material_code TO finished_cls_code;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_material_name TO finished_cls_name;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN material_id TO cls_id;
+
+ALTER TABLE stock_reservations RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_boms RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_boms RENAME COLUMN material_name TO cls_name;
+ALTER TABLE mfg_planned_orders RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_planned_orders RENAME COLUMN material_name TO cls_name;
+ALTER TABLE mfg_purchase_suggestions RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_purchase_suggestions RENAME COLUMN material_name TO cls_name;
+ALTER TABLE pos_held_bill_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE pos_cart_draft_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE crm_opportunity_items RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sales_picking_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sco_commission_policies RENAME COLUMN material_group_code TO itm_grp_code;
+ALTER TABLE spr_price_overrides RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sct_contract_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE swa_warranties RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sales_document_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE purchase_document_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN material_name TO cls_name;
+
+DROP INDEX IF EXISTS ux_material_groups_id_company;
+CREATE UNIQUE INDEX ux_itm_grp_id_company ON itm_grp(itm_grp_id, company_id);
+DROP INDEX IF EXISTS ux_materials_id_company;
+CREATE UNIQUE INDEX ux_cls_id_company ON cls(cls_id, company_id);
+DROP INDEX IF EXISTS ix_material_group_items_material;
+CREATE INDEX ix_itm_grp_cls_cls ON itm_grp_cls(company_id, cls_id);
+DROP INDEX IF EXISTS ix_materials_code;
+CREATE INDEX ix_cls_code ON cls(company_id, code);
+DROP INDEX IF EXISTS ix_materials_group;
+CREATE INDEX ix_cls_itm_grp ON cls(company_id, itm_grp_code);
+DROP INDEX IF EXISTS ix_material_stock_balances_wh_mat;
+CREATE INDEX ix_cls_stock_balances_wh_cls ON cls_stock_balances(company_id, warehouse_id, cls_id) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_material_stock_movements_wh_mat_date;
+CREATE INDEX ix_cls_stock_movements_wh_cls_date ON cls_stock_movements(company_id, warehouse_id, cls_id, movement_date);
+DROP INDEX IF EXISTS ux_material_groups_company_card;
+CREATE UNIQUE INDEX ux_itm_grp_company_card ON itm_grp(company_id, card_no);
+DROP INDEX IF EXISTS ix_stock_batches_material;
+CREATE INDEX ix_stock_batches_cls ON stock_batches(company_id, cls_id, is_deleted);
+DROP INDEX IF EXISTS ix_stock_serials_material_status;
+CREATE INDEX ix_stock_serials_cls_status ON stock_serials(company_id, cls_id, status, is_deleted);
+DROP INDEX IF EXISTS ix_sct_lines_material;
+CREATE INDEX ix_sct_lines_cls ON sct_contract_lines(company_id, cls_id) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_group_promotion_rules_match;
+CREATE INDEX ix_itm_grp_promo_rule_match ON itm_grp_promo_rule(company_id, itm_grp_id, is_active, is_deleted, priority, valid_from, valid_to);
+DROP INDEX IF EXISTS ix_group_promotion_rules_customer;
+CREATE INDEX ix_itm_grp_promo_rule_customer ON itm_grp_promo_rule(company_id, customer_code, is_active, is_deleted);
+DROP INDEX IF EXISTS ix_quality_inspections_material;
+CREATE INDEX ix_quality_inspections_cls ON quality_inspections(company_id, cls_id, status) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ux_mfg_boms_company_material_version;
+CREATE UNIQUE INDEX ux_mfg_boms_company_cls_version ON mfg_boms(company_id, cls_code, version) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_mfg_boms_company_material;
+CREATE INDEX ix_mfg_boms_company_cls ON mfg_boms(company_id, cls_code, is_active, is_default) WHERE is_deleted = 0;
+DROP INDEX IF EXISTS ix_lc_stock_adj_material;
+CREATE INDEX ix_lc_stock_adj_cls ON purchase_landed_cost_stock_adjustments(company_id, cls_id, warehouse_id, created_at);
+DROP INDEX IF EXISTS ux_customer_prices_company_party_material;
+CREATE UNIQUE INDEX ux_customer_prices_company_party_cls ON customer_prices(company_id, party_code, cls_code) WHERE is_deleted = 0;

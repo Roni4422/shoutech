@@ -225,8 +225,8 @@ public static class ShellContext
     /// <summary>Preferred date format pattern from the user preferences.</summary>
     public static string DateFormat => UsrPref.Load().DateFormat;
 
-    /// <summary>Preferred decimal places from the user preferences.</summary>
-    public static int DecimalPlaces => UsrPref.Load().DecimalPlaces;
+    /// <summary>Decimal places selected for the active company.</summary>
+    public static int DecimalPlaces => AppState.CurrentDecimalPlaces;
 
     /// <summary>Current accent key from the visual identity service.</summary>
     public static string AccentKey =>
@@ -304,6 +304,10 @@ public static class ShellContext
         // Language is application-wide. Never let a stale attached stamp on
         // the main window override the live localization catalog.
         LangDirSv.ApplyToWindow(window, activeLang);
+        // Keep dense ERP field and row metrics readable in every language.
+        var arabic = activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+        window.Resources["FieldHeight"] = arabic ? 24d : 22d;
+        window.Resources["TableRowHeight"] = arabic ? 22d : 20d;
 
         // Startup windows (ComWin/LogWin) do not derive from BaseWin,
         // so BaseWin's alignment re-run never reaches them. The shell

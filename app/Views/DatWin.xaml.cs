@@ -2,6 +2,7 @@ using Microsoft.Win32;
 using Npgsql;
 using System.Globalization;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Reflection;
 using System.Windows;
@@ -33,6 +34,8 @@ public partial class DatWin : BaseWin, IWindowMode
     private string _structuredExportFormat = "xlsx";
     private const string LogCategory = "DataExchange";
     private List<DataExportOption> _allExportOptions = [];
+    private readonly HashSet<string> _selectedExportKeys = new(StringComparer.OrdinalIgnoreCase);
+    private bool _refreshingExportList;
 
     public DatWin() : this(ExchangeMode.Import)
     {
@@ -70,6 +73,13 @@ public partial class DatWin : BaseWin, IWindowMode
 
     private static string L(string key, string fallback)
         => AppServiceHost.Localization.GetString($"DataExchange.{key}", fallback);
+
+    private static string FormatLocalized(string key, string fallback, params object?[] args)
+    {
+#pragma warning disable CA1863
+        return string.Format(CultureInfo.CurrentCulture, L(key, fallback), args);
+#pragma warning restore CA1863
+    }
 
     private static void LogInfo(string message)
     {
@@ -129,6 +139,11 @@ public partial class DatWin : BaseWin, IWindowMode
         ExportBrowseButton.ToolTip = L("Browse", "Choose destination");
         if (ExportSearchBox != null)
             ExportSearchBox.ToolTip = L("SearchDatasets", "Search datasets");
+        if (SelectAllExportButton != null)
+            SelectAllExportButton.Content = L("SelectAllShown", "Select all shown");
+        if (ClearExportSelectionButton != null)
+            ClearExportSelectionButton.Content = L("ClearSelection", "Clear selection");
+        UpdateExportSelectionCount();
         ImportPasswordLabel.Text = L("Password", "Package password");
         ExportPasswordLabel.Text = L("Password", "Package password");
         ExportPasswordConfirmLabel.Text = L("ConfirmPassword", "Confirm password");
@@ -230,10 +245,11 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         try
         {
-            var selectedKey = (ExportItemsList.SelectedItem as DataExportOption)?.Key;
             var importSelectedKey = (ImportDatasetBox.SelectedItem as DataExportOption)?.Key;
             var options = await DataExportSvc.GetAvailableOptionsAsync();
             _allExportOptions = options.ToList();
+            if (_selectedExportKeys.Count == 0 && _allExportOptions.Count > 0)
+                _selectedExportKeys.Add(_allExportOptions[0].Key);
             ApplyExportFilter();
             var importOptions = new List<DataExportOption>
             {
@@ -245,7 +261,6 @@ public partial class DatWin : BaseWin, IWindowMode
                 ?? importOptions[0];
             if (options.Count > 0)
             {
-                ExportItemsList.SelectedItem = options.FirstOrDefault(x => x.Key == selectedKey) ?? options[0];
                 ResultStatusText.Text = L("Ready", "Ready");
             }
             else
@@ -274,15 +289,178 @@ public partial class DatWin : BaseWin, IWindowMode
     private void ApplyExportFilter()
     {
         var query = ExportSearchBox?.Text?.Trim() ?? string.Empty;
-        var selected = (ExportItemsList.SelectedItem as DataExportOption)?.Key;
+        var previous = ExportItemsList.SelectedItems.Cast<DataExportOption>()
+            .Select(option => option.Key).ToArray();
+        foreach (var key in previous)
+            _selectedExportKeys.Add(key);
+
         IEnumerable<DataExportOption> view = _allExportOptions;
         if (!string.IsNullOrWhiteSpace(query))
             view = view.Where(option =>
                 option.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
                 option.Key.Contains(query, StringComparison.OrdinalIgnoreCase));
         var list = view.ToList();
-        ExportItemsList.ItemsSource = list;
-        ExportItemsList.SelectedItem = list.FirstOrDefault(option => option.Key == selected) ?? (list.Count > 0 ? list[0] : null);
+
+        _refreshingExportList = true;
+        try
+        {
+            ExportItemsList.ItemsSource = list;
+            foreach (var option in list)
+                if (_selectedExportKeys.Contains(option.Key))
+                    ExportItemsList.SelectedItems.Add(option);
+        }
+        finally
+        {
+            _refreshingExportList = false;
+        }
+        UpdateExportSelectionCount();
+    }
+
+    private void ExportItemsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_refreshingExportList)
+            return;
+        foreach (DataExportOption option in e.RemovedItems)
+            _selectedExportKeys.Remove(option.Key);
+        foreach (DataExportOption option in e.AddedItems)
+            _selectedExportKeys.Add(option.Key);
+        UpdateExportSelectionCount();
+    }
+
+    private void SelectAllExportButton_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var option in ExportItemsList.Items.Cast<DataExportOption>())
+            _selectedExportKeys.Add(option.Key);
+        _refreshingExportList = true;
+        try
+        {
+            ExportItemsList.SelectAll();
+        }
+        finally
+        {
+            _refreshingExportList = false;
+        }
+        UpdateExportSelectionCount();
+    }
+
+    private void ClearExportSelectionButton_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedExportKeys.Clear();
+        _refreshingExportList = true;
+        try
+        {
+            ExportItemsList.SelectedItems.Clear();
+        }
+        finally
+        {
+            _refreshingExportList = false;
+        }
+        UpdateExportSelectionCount();
+    }
+
+    private void UpdateExportSelectionCount()
+    {
+        if (ExportSelectionCountText == null)
+            return;
+        var count = _selectedExportKeys.Count;
+        ExportSelectionCountText.Text = FormatLocalized("SelectedCount", "{0} selected", count);
+    }
+
+    private List<DataExportOption> GetSelectedExportOptions()
+        => _allExportOptions.Where(option => _selectedExportKeys.Contains(option.Key)).ToList();
+
+    private async Task ExportSelectedDatasetsToZipAsync(IReadOnlyList<DataExportOption> options)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = L("Export", "Export Data"),
+            Filter = L("DatasetBatchZip", "Excel dataset collection (*.zip)|*.zip"),
+            DefaultExt = ".zip",
+            AddExtension = true,
+            FileName = $"ShouTech_{SanitizeFilePart(GetCurrentCompanyCode())}_Datasets_{DateTime.Now:yyyyMMdd_HHmmss}.zip",
+            OverwritePrompt = true,
+            ValidateNames = true
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        var companyCode = AppState.CurrentCompanyCode ?? string.Empty;
+        var companyName = AppState.CurrentCompanyName ?? GetCurrentCompanyCode();
+        var actor = GetCurrentUserName();
+        var successes = new List<string>();
+        var failures = new List<string>();
+        var exportedRows = 0;
+
+        await using (var file = new FileStream(dialog.FileName, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        using (var archive = new ZipArchive(file, ZipArchiveMode.Create, leaveOpen: false, Encoding.UTF8))
+        {
+            for (var index = 0; index < options.Count; index++)
+            {
+                var option = options[index];
+                OperationProgress.Value = (index * 100d) / Math.Max(1, options.Count);
+                ResultStatusText.Text = FormatLocalized("ExportingDatasetProgress", "Exporting {0} of {1}: {2}", index + 1, options.Count, option.DisplayName);
+                try
+                {
+                    var model = await DataExportSvc.BuildExportModelAsync(
+                        option, companyCode, companyName, actor, CancellationToken.None);
+                    var bytes = XptServ.RenderExcelBytes(model);
+                    var entryName = $"{index + 1:000}_{SanitizeFilePart(option.Key)}.xlsx";
+                    var entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+                    await using (var entryStream = entry.Open())
+                        await entryStream.WriteAsync(bytes);
+
+                    exportedRows += model.Rows.Count;
+                    successes.Add($"{option.Key}	{model.Rows.Count}	{entryName}");
+                    await SecurityAuditLog.WriteAsync(
+                        GetCurrentCompanyCode(), null, actor, SecurityAuditLog.DataExport,
+                        $"format=XLSX | dataset={option.Key} | table={option.TableName} | rows={model.Rows.Count} | batch={Path.GetFileName(dialog.FileName)}");
+                    LogOp("Export.Batch.Dataset",
+                        $"XLSX | {option.Key} | rows={model.Rows.Count} | user={actor} | company={GetCurrentCompanyCode()}");
+                }
+                catch (Exception ex)
+                {
+                    failures.Add($"{option.Key}	{option.DisplayName}	{ex.Message}");
+                    LogWarn($"Batch export skipped | dataset={option.Key} | reason={ex.Message}");
+                }
+            }
+
+            var manifest = archive.CreateEntry("manifest.tsv", CompressionLevel.Optimal);
+            await using (var stream = manifest.Open())
+            await using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+            {
+                await writer.WriteLineAsync("DatasetKey	Rows	File");
+                foreach (var line in successes)
+                    await writer.WriteLineAsync(line);
+                await writer.WriteLineAsync();
+                await writer.WriteLineAsync("FailedDatasetKey	DisplayName	Reason");
+                foreach (var line in failures)
+                    await writer.WriteLineAsync(line);
+            }
+        }
+
+        var succeeded = successes.Count;
+        ResultStatusText.Text = succeeded == options.Count
+            ? L("Success", "Completed successfully")
+            : succeeded > 0
+                ? L("PartialSuccess", "Completed with some datasets skipped")
+                : L("Failed", "Operation failed");
+        ResultTextBox.Text = string.Join(Environment.NewLine,
+            $"{L("SelectedDatasets", "Selected datasets")}: {options.Count}",
+            $"{L("ExportedDatasets", "Exported datasets")}: {succeeded}",
+            $"{L("SkippedDatasets", "Skipped datasets")}: {failures.Count}",
+            $"{L("Rows", "Rows")}: {exportedRows.ToString("N0", CultureInfo.CurrentCulture)}",
+            $"{L("File", "File")}: {dialog.FileName}",
+            string.Empty,
+            string.Join(Environment.NewLine, successes.Select(line => "OK  " + line)),
+            failures.Count == 0 ? string.Empty : string.Join(Environment.NewLine, failures.Select(line => "SKIP  " + line)));
+        _lastDetails = ResultTextBox.Text;
+        DetailsButton.IsEnabled = true;
+        OperationProgress.Value = 100;
+        await SecurityAuditLog.WriteAsync(
+            GetCurrentCompanyCode(), null, actor, SecurityAuditLog.DataExport,
+            $"format=XLSX-ZIP | selected={options.Count} | exported={succeeded} | skipped={failures.Count} | rows={exportedRows} | file={Path.GetFileName(dialog.FileName)}");
+        LogOp("Export.Batch.Completed",
+            $"XLSX-ZIP | selected={options.Count} | exported={succeeded} | skipped={failures.Count} | rows={exportedRows} | file={dialog.FileName}");
     }
 
     private void ImportDatasetBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -299,7 +477,7 @@ public partial class DatWin : BaseWin, IWindowMode
         var dialog = new OpenFileDialog
         {
             Title = L("Import", "Import Data"),
-            Filter = L("OpenPackage", "ShouTech packages and editable Excel (*.stei;*.xlsx)|*.stei;*.xlsx"),
+            Filter = L("OpenPackage", "ShouTech packages, Excel and dataset collections (*.stei;*.xlsx;*.zip)|*.stei;*.xlsx;*.zip"),
             CheckFileExists = true,
             Multiselect = false,
             AddExtension = true
@@ -315,7 +493,8 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         var extension = Path.GetExtension(path);
         return string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -328,20 +507,23 @@ public partial class DatWin : BaseWin, IWindowMode
         var extension = Path.GetExtension(fileName);
         if (!IsSupportedImportFile(fileName))
         {
-            MessageBox.Show(L("InvalidExtension", "Choose a .stei package or an Excel workbook (.xlsx)."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(L("InvalidExtension", "Choose a .stei package, an Excel workbook (.xlsx), or a dataset collection (.zip)."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         ImportPathBox.Text = fileName;
         var extensionNeedsPassword = string.Equals(extension, ".stei", StringComparison.OrdinalIgnoreCase);
+        var isDatasetCollection = string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
         ImportPasswordGrid.Visibility = extensionNeedsPassword ? Visibility.Visible : Visibility.Collapsed;
-        ImportDatasetBox.IsEnabled = true;
+        ImportDatasetBox.IsEnabled = !isDatasetCollection;
         if (!extensionNeedsPassword)
             ImportPasswordBox.Clear();
         ResultStatusText.Text = L("Ready", "Ready");
-        ResultTextBox.Text = string.Empty;
+        ResultTextBox.Text = isDatasetCollection
+            ? L("DatasetZipImportHint", "Dataset collection detected. Each Excel file will be matched to its dataset and imported using safe upsert rules.")
+            : string.Empty;
         DetailsButton.IsEnabled = false;
-        if (!extensionNeedsPassword)
+        if (string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
             _ = PreviewImportAsync(fileName);
     }
 
@@ -358,6 +540,129 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files)
             SetImportFile(files[0]);
+    }
+
+    private async Task ImportDatasetZipAsync(string path)
+    {
+        var actor = GetCurrentUserName();
+        var company = AppState.CurrentCompanyCode ?? string.Empty;
+        var available = _allExportOptions.ToDictionary(option => option.Key, StringComparer.OrdinalIgnoreCase);
+        var imported = new List<string>();
+        var skipped = new List<string>();
+        var writtenRows = 0;
+        var tempFiles = new List<string>();
+
+        try
+        {
+            await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var archive = new ZipArchive(file, ZipArchiveMode.Read, leaveOpen: false, Encoding.UTF8);
+            var manifestEntry = archive.GetEntry("manifest.tsv");
+            if (manifestEntry == null)
+                throw new InvalidDataException("The dataset collection has no manifest.tsv file.");
+
+            var manifestRows = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            await using (var manifestStream = manifestEntry.Open())
+            using (var reader = new StreamReader(manifestStream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+            {
+                var header = await reader.ReadLineAsync();
+                if (!string.Equals(header, "DatasetKey\tRows\tFile", StringComparison.Ordinal))
+                    throw new InvalidDataException("The dataset collection manifest is invalid.");
+                string? line;
+                while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync()))
+                {
+                    var fields = line.Split('\t');
+                    if (fields.Length >= 3 && !string.IsNullOrWhiteSpace(fields[0]) &&
+                        !string.IsNullOrWhiteSpace(fields[2]))
+                        manifestRows[fields[2]] = fields[0];
+                }
+            }
+
+            var dataEntries = archive.Entries
+                .Where(entry => string.Equals(Path.GetExtension(entry.FullName), ".xlsx", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (dataEntries.Count == 0)
+                throw new InvalidDataException("The dataset collection contains no Excel dataset files.");
+            if (dataEntries.Count > 100)
+                throw new InvalidDataException("The dataset collection contains more than 100 workbooks.");
+
+            long expandedBytes = 0;
+            for (var index = 0; index < dataEntries.Count; index++)
+            {
+                var entry = dataEntries[index];
+                if (entry.Length <= 0 || entry.Length > 100L * 1024 * 1024)
+                {
+                    skipped.Add($"{entry.FullName}: invalid or oversized workbook.");
+                    continue;
+                }
+                expandedBytes += entry.Length;
+                if (expandedBytes > 500L * 1024 * 1024)
+                    throw new InvalidDataException("The expanded dataset collection exceeds the 500 MB safety limit.");
+
+                if (!manifestRows.TryGetValue(entry.FullName, out var datasetKey) ||
+                    !available.TryGetValue(datasetKey, out var option))
+                {
+                    skipped.Add($"{entry.FullName}: dataset is not recognized by this version.");
+                    continue;
+                }
+
+                var tempPath = Path.Combine(Path.GetTempPath(), $"ShouTechImport_{Guid.NewGuid():N}.xlsx");
+                tempFiles.Add(tempPath);
+                await using (var source = entry.Open())
+                await using (var target = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    await source.CopyToAsync(target);
+
+                OperationProgress.Value = (index * 100d) / Math.Max(1, dataEntries.Count);
+                ResultStatusText.Text = FormatLocalized("ImportingDatasetProgress", "Importing {0} of {1}: {2}", index + 1, dataEntries.Count, option.DisplayName);
+                try
+                {
+                    var preview = await DataExportSvc.PreviewExcelAsync(tempPath, option);
+                    if (preview.HasIdentityMarker &&
+                        !string.Equals(preview.DatasetKey, datasetKey, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException(
+                            $"Workbook identity '{preview.DatasetKey}' does not match manifest dataset '{datasetKey}'.");
+
+                    var result = await DataExportSvc.ImportExcelAsync(
+                        tempPath, option, company, replaceMode: false, ct: CancellationToken.None);
+                    writtenRows += result.UpsertedRows;
+                    imported.Add($"{option.Key}\t{result.UpsertedRows}");
+                }
+                catch (Exception ex)
+                {
+                    skipped.Add($"{option.Key}: {ex.Message}");
+                    LogWarn($"Dataset collection import skipped | dataset={option.Key} | reason={ex.Message}");
+                }
+            }
+        }
+        finally
+        {
+            foreach (var tempPath in tempFiles)
+            {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); }
+                catch (Exception ex) { LogWarn($"Temporary import cleanup failed | file={Path.GetFileName(tempPath)} | reason={ex.Message}"); }
+            }
+        }
+
+        ResultStatusText.Text = skipped.Count == 0
+            ? L("Success", "Completed successfully")
+            : imported.Count > 0
+                ? L("PartialSuccess", "Completed with some datasets skipped")
+                : L("Failed", "Operation failed");
+        ResultTextBox.Text = string.Join(Environment.NewLine,
+            $"{L("ImportedDatasets", "Imported datasets")}: {imported.Count}",
+            $"{L("SkippedDatasets", "Skipped datasets")}: {skipped.Count}",
+            $"{L("UpsertedRows", "Written rows")}: {writtenRows.ToString("N0", CultureInfo.CurrentCulture)}",
+            $"{L("File", "File")}: {path}",
+            string.Empty,
+            string.Join(Environment.NewLine, imported.Select(line => "OK  " + line)),
+            skipped.Count == 0 ? string.Empty : string.Join(Environment.NewLine, skipped.Select(line => "SKIP  " + line)));
+        _lastDetails = ResultTextBox.Text;
+        DetailsButton.IsEnabled = true;
+        OperationProgress.Value = 100;
+        await SecurityAuditLog.WriteAsync(
+            GetCurrentCompanyCode(), null, actor, SecurityAuditLog.DataImport,
+            $"format=XLSX-ZIP | imported={imported.Count} | skipped={skipped.Count} | rows={writtenRows} | file={Path.GetFileName(path)}");
+        LogOp("Import.Batch.Completed",
+            $"XLSX-ZIP | imported={imported.Count} | skipped={skipped.Count} | rows={writtenRows} | user={actor} | company={GetCurrentCompanyCode()}");
     }
 
     private async Task PreviewImportAsync(string path)
@@ -479,9 +784,10 @@ public partial class DatWin : BaseWin, IWindowMode
         {
             if (_mode == ExchangeMode.StructuredExport)
             {
-                if (ExportItemsList.SelectedItem is not DataExportOption option)
+                var selectedOptions = GetSelectedExportOptions();
+                if (selectedOptions.Count == 0)
                 {
-                    MessageBox.Show(L("SelectDataset", "Select a dataset to export first."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(L("SelectDataset", "Select at least one dataset to export first."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -491,7 +797,20 @@ public partial class DatWin : BaseWin, IWindowMode
                     MessageBox.Show(L("SelectFormat", "Select Excel, PDF or encrypted STEI as the export format."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
+                if (selectedOptions.Count > 1 && format != "xlsx")
+                {
+                    MessageBox.Show(
+                        L("MultiDatasetExcelOnly", "Multiple datasets can currently be exported together as an Excel ZIP collection. Select one dataset for PDF or encrypted STEI."),
+                        Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                if (selectedOptions.Count > 1)
+                {
+                    await ExportSelectedDatasetsToZipAsync(selectedOptions);
+                    return;
+                }
 
+                var option = selectedOptions[0];
                 var model = await DataExportSvc.BuildExportModelAsync(
                     option,
                     AppState.CurrentCompanyCode ?? string.Empty,
@@ -593,6 +912,11 @@ public partial class DatWin : BaseWin, IWindowMode
                     return;
                 }
                 var importExtension = Path.GetExtension(path);
+                if (string.Equals(importExtension, ".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    await ImportDatasetZipAsync(path);
+                    return;
+                }
                 if (string.Equals(importExtension, ".xlsx", StringComparison.OrdinalIgnoreCase))
                 {
                     if (ImportDatasetBox.SelectedItem is not DataExportOption importOption)
@@ -604,13 +928,10 @@ public partial class DatWin : BaseWin, IWindowMode
                     var replaceMode = ImportReplaceRadio?.IsChecked == true;
                     if (replaceMode)
                     {
-                        var confirm = MessageBox.Show(
+                        if (!DlgSvc.ConfirmDestructive(this,
                             L("ReplaceConfirm",
                                 "This will update/insert every row in the file and move existing company rows that are not in the workbook to the recycle bin (soft-delete).\n\nYou can restore them from the Archive Bin on the main window. Continue?"),
-                            Title,
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Warning);
-                        if (confirm != MessageBoxResult.Yes)
+                            Title, "Common.Replace", "Replace"))
                             return;
                     }
 

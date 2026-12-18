@@ -14,7 +14,7 @@
   ],
   "metadata": {
     "nameKey": "COA.Template.JO",
-    "name": "Jordanian Chart of Accounts",
+    "nameAr": "Jordanian Chart of Accounts",
     "nameEn": "Jordanian Chart of Accounts",
     "latinName": "Jordanian Chart of Accounts",
     "framework": "Proposed commercial chart aligned to applicable financial reporting principles; not a statutory unified chart of accounts.",
@@ -50,7 +50,8 @@
       "names": {
         "ar": "الأصول",
         "en": "Assets"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_ASSETS"
     },
     {
       "id": 2,
@@ -68,13 +69,33 @@
       "names": {
         "ar": "الأصول غير المتداولة",
         "en": "Non-current Assets"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_NONCURRENT_ASSETS"
+    },
+    {
+      "id": 99,
+      "number": 110,
+      "code": "110",
+      "parentId": 2,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "الأصول الثابتة",
+        "en": "Property, Plant and Equipment"
+      },
+      "systemRole": "SYSTEM_CLASS_FIXED_ASSETS"
     },
     {
       "id": 3,
       "number": 1101,
       "code": "1101",
-      "parentId": 2,
+      "parentId": 99,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -92,7 +113,7 @@
       "id": 4,
       "number": 1102,
       "code": "1102",
-      "parentId": 2,
+      "parentId": 99,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -110,7 +131,7 @@
       "id": 5,
       "number": 1103,
       "code": "1103",
-      "parentId": 2,
+      "parentId": 99,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -128,7 +149,7 @@
       "id": 6,
       "number": 1104,
       "code": "1104",
-      "parentId": 2,
+      "parentId": 99,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -146,7 +167,7 @@
       "id": 7,
       "number": 1105,
       "code": "1105",
-      "parentId": 2,
+      "parentId": 99,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -164,7 +185,7 @@
       "id": 8,
       "number": 1106,
       "code": "1106",
-      "parentId": 2,
+      "parentId": 99,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -182,7 +203,7 @@
       "id": 9,
       "number": 1107,
       "code": "1107",
-      "parentId": 2,
+      "parentId": 99,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -200,7 +221,7 @@
       "id": 10,
       "number": 1108,
       "code": "1108",
-      "parentId": 2,
+      "parentId": 99,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -215,10 +236,28 @@
       }
     },
     {
+      "id": 102,
+      "number": 1109,
+      "code": "1109",
+      "parentId": 2,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Asset",
+      "names": {
+        "ar": "أصول ضريبية مؤجلة",
+        "en": "Deferred Tax Assets"
+      }
+    },
+    {
       "id": 11,
       "number": 1190,
       "code": "1190",
-      "parentId": 2,
+      "parentId": 99,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -248,7 +287,27 @@
       "names": {
         "ar": "الأصول المتداولة",
         "en": "Current Assets"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_CURRENT_ASSETS"
+    },
+    {
+      "id": 100,
+      "number": 120,
+      "code": "120",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "المخزون",
+        "en": "Inventories"
+      },
+      "systemRole": "SYSTEM_CLASS_INVENTORY"
     },
     {
       "id": 13,
@@ -290,7 +349,7 @@
       "id": 15,
       "number": 1203,
       "code": "1203",
-      "parentId": 12,
+      "parentId": 100,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -302,24 +361,6 @@
       "names": {
         "ar": "مخزون البضاعة",
         "en": "Merchandise Inventory"
-      }
-    },
-    {
-      "id": 89,
-      "number": 1215,
-      "code": "1215",
-      "parentId": 12,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Inventory",
-      "names": {
-        "ar": "بضاعة مسلّمة غير مفوترة",
-        "en": "Stock Delivered But Not Billed"
       }
     },
     {
@@ -351,7 +392,7 @@
       "balSheetId": 0,
       "type": "Asset",
       "balance": "Debit",
-      "posting": true,
+      "posting": false,
       "cardType": null,
       "names": {
         "ar": "ضريبة مبيعات المدخلات القابلة للاسترداد",
@@ -359,10 +400,10 @@
       }
     },
     {
-      "id": 90,
-      "number": 1215,
-      "code": "1215",
-      "parentId": 12,
+      "id": 84,
+      "number": 12051,
+      "code": "12051",
+      "parentId": 17,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -372,8 +413,26 @@
       "posting": true,
       "cardType": "Asset",
       "names": {
-        "ar": "سلف الموردين",
-        "en": "Advances to Suppliers"
+        "ar": "ضريبة المدخلات المحلية القابلة للاسترداد",
+        "en": "Domestic Recoverable Input Tax"
+      }
+    },
+    {
+      "id": 85,
+      "number": 12052,
+      "code": "12052",
+      "parentId": 17,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Asset",
+      "names": {
+        "ar": "ضريبة المدخلات على الواردات القابلة للاسترداد",
+        "en": "Import Recoverable Input Tax"
       }
     },
     {
@@ -449,10 +508,83 @@
       }
     },
     {
+      "id": 103,
+      "number": 1212,
+      "code": "1212",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Asset",
+      "names": {
+        "ar": "أصول العقود",
+        "en": "Contract Assets"
+      }
+    },
+    {
+      "id": 89,
+      "number": 1215,
+      "code": "1215",
+      "parentId": 100,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Inventory",
+      "names": {
+        "ar": "بضاعة مسلّمة غير مفوترة",
+        "en": "Stock Delivered But Not Billed"
+      }
+    },
+    {
+      "id": 90,
+      "number": 1216,
+      "code": "1216",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Asset",
+      "names": {
+        "ar": "سلف الموردين",
+        "en": "Advances to Suppliers"
+      },
+      "accountRole": "SUPPLIER_ADVANCES"
+    },
+    {
+      "id": 104,
+      "number": 1290,
+      "code": "1290",
+      "parentId": 12,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "ContraAsset",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Asset",
+      "names": {
+        "ar": "مخصص خسائر الائتمان المتوقعة",
+        "en": "Allowance for Expected Credit Losses"
+      }
+    },
+    {
       "id": 22,
       "number": 13,
       "code": "13",
-      "parentId": 1,
+      "parentId": 12,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -464,7 +596,8 @@
       "names": {
         "ar": "النقدية وما في حكمها",
         "en": "Cash and Cash Equivalents"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_CASH_EQUIVALENTS"
     },
     {
       "id": 23,
@@ -552,135 +685,10 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "الالتزامات وحقوق الملكية",
-        "en": "Liabilities and Equity"
-      }
-    },
-    {
-      "id": 28,
-      "number": 21,
-      "code": "21",
-      "parentId": 27,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Equity",
-      "balance": "Credit",
-      "posting": false,
-      "cardType": null,
-      "names": {
-        "ar": "حقوق الملكية",
-        "en": "Equity"
-      }
-    },
-    {
-      "id": 29,
-      "number": 2101,
-      "code": "2101",
-      "parentId": 28,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Equity",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Equity",
-      "names": {
-        "ar": "رأس المال",
-        "en": "Share Capital"
-      }
-    },
-    {
-      "id": 30,
-      "number": 2102,
-      "code": "2102",
-      "parentId": 28,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Equity",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Equity",
-      "names": {
-        "ar": "الحساب الجاري للمالك أو الشركاء",
-        "en": "Owner or Partners Current Account"
-      }
-    },
-    {
-      "id": 31,
-      "number": 2103,
-      "code": "2103",
-      "parentId": 28,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Equity",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Equity",
-      "names": {
-        "ar": "الاحتياطيات",
-        "en": "Reserves"
-      }
-    },
-    {
-      "id": 32,
-      "number": 2104,
-      "code": "2104",
-      "parentId": 28,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Equity",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Equity",
-      "names": {
-        "ar": "الأرباح المحتجزة",
-        "en": "Retained Earnings"
-      }
-    },
-    {
-      "id": 33,
-      "number": 2105,
-      "code": "2105",
-      "parentId": 28,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Equity",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Equity",
-      "names": {
-        "ar": "ربح أو خسارة السنة الحالية",
-        "en": "Current Year Profit or Loss"
-      }
-    },
-    {
-      "id": 34,
-      "number": 2106,
-      "code": "2106",
-      "parentId": 28,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Equity",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Equity",
-      "names": {
-        "ar": "توزيعات الأرباح المستحقة",
-        "en": "Dividends Payable"
-      }
+        "ar": "الخصوم",
+        "en": "Liabilities"
+      },
+      "systemRole": "SYSTEM_ROOT_LIABILITIES"
     },
     {
       "id": 35,
@@ -698,7 +706,8 @@
       "names": {
         "ar": "الالتزامات المتداولة",
         "en": "Current Liabilities"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_CURRENT_LIABILITIES"
     },
     {
       "id": 36,
@@ -783,11 +792,47 @@
       "balSheetId": 0,
       "type": "Liability",
       "balance": "Credit",
-      "posting": true,
+      "posting": false,
       "cardType": null,
       "names": {
         "ar": "ضريبة المبيعات المستحقة",
         "en": "Sales Tax Payable"
+      }
+    },
+    {
+      "id": 86,
+      "number": 22051,
+      "code": "22051",
+      "parentId": 40,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "الضريبة المستحقة على المبيعات المحلية",
+        "en": "Tax Payable on Domestic Sales"
+      }
+    },
+    {
+      "id": 87,
+      "number": 22052,
+      "code": "22052",
+      "parentId": 40,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "الضريبة المستحقة على الواردات أو التسويات",
+        "en": "Tax Payable on Imports or Adjustments"
       }
     },
     {
@@ -863,6 +908,60 @@
       }
     },
     {
+      "id": 82,
+      "number": 2211,
+      "code": "2211",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "ضريبة الدخل المستحقة",
+        "en": "Income Tax Payable"
+      }
+    },
+    {
+      "id": 105,
+      "number": 2212,
+      "code": "2212",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "التزامات العقود",
+        "en": "Contract Liabilities"
+      }
+    },
+    {
+      "id": 91,
+      "number": 2215,
+      "code": "2215",
+      "parentId": 35,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "ضريبة الاستقطاع المستحقة",
+        "en": "Withholding Tax Payable"
+      }
+    },
+    {
       "id": 45,
       "number": 23,
       "code": "23",
@@ -878,7 +977,8 @@
       "names": {
         "ar": "الالتزامات غير المتداولة",
         "en": "Non-current Liabilities"
-      }
+      },
+      "systemRole": "SYSTEM_CLASS_NONCURRENT_LIABILITIES"
     },
     {
       "id": 46,
@@ -935,8 +1035,171 @@
       }
     },
     {
-      "id": 49,
+      "id": 106,
+      "number": 2304,
+      "code": "2304",
+      "parentId": 45,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "التزامات ضريبية مؤجلة",
+        "en": "Deferred Tax Liabilities"
+      }
+    },
+    {
+      "id": 107,
+      "number": 2305,
+      "code": "2305",
+      "parentId": 45,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Liability",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Liability",
+      "names": {
+        "ar": "التزامات منافع الموظفين",
+        "en": "Employee Benefit Obligations"
+      }
+    },
+    {
+      "id": 28,
       "number": 3,
+      "code": "29",
+      "parentId": 27,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Equity",
+      "balance": "Credit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "حقوق الملكية",
+        "en": "Equity"
+      },
+      "systemRole": "SYSTEM_CLASS_EQUITY"
+    },
+    {
+      "id": 29,
+      "number": 3101,
+      "code": "2901",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Equity",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Equity",
+      "names": {
+        "ar": "رأس المال",
+        "en": "Share Capital"
+      }
+    },
+    {
+      "id": 30,
+      "number": 3102,
+      "code": "2902",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Equity",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Equity",
+      "names": {
+        "ar": "الحساب الجاري للمالك أو الشركاء",
+        "en": "Owner or Partners Current Account"
+      }
+    },
+    {
+      "id": 31,
+      "number": 3103,
+      "code": "2903",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Equity",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Equity",
+      "names": {
+        "ar": "الاحتياطيات",
+        "en": "Reserves"
+      }
+    },
+    {
+      "id": 32,
+      "number": 3104,
+      "code": "2904",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Equity",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Equity",
+      "names": {
+        "ar": "الأرباح المحتجزة",
+        "en": "Retained Earnings"
+      }
+    },
+    {
+      "id": 33,
+      "number": 3105,
+      "code": "2905",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Equity",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Equity",
+      "names": {
+        "ar": "ربح أو خسارة السنة الحالية",
+        "en": "Current Year Profit or Loss"
+      }
+    },
+    {
+      "id": 34,
+      "number": 3106,
+      "code": "2906",
+      "parentId": 28,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Equity",
+      "balance": "Credit",
+      "posting": true,
+      "cardType": "Equity",
+      "names": {
+        "ar": "توزيعات الأرباح المستحقة",
+        "en": "Dividends Payable"
+      }
+    },
+    {
+      "id": 49,
+      "number": 4,
       "code": "3",
       "parentId": null,
       "finalAccountId": 0,
@@ -948,14 +1211,15 @@
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "الإيرادات",
-        "en": "Revenue"
-      }
+        "ar": "صافي الإيرادات",
+        "en": "Net Revenue"
+      },
+      "systemRole": "SYSTEM_ROOT_NET_REVENUE"
     },
     {
       "id": 50,
-      "number": 301,
-      "code": "301",
+      "number": 4101,
+      "code": "3101",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -968,12 +1232,13 @@
       "names": {
         "ar": "مبيعات البضاعة",
         "en": "Goods Sales"
-      }
+      },
+      "accountRole": "SALES_REVENUE"
     },
     {
       "id": 51,
-      "number": 302,
-      "code": "302",
+      "number": 4102,
+      "code": "3102",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -986,12 +1251,13 @@
       "names": {
         "ar": "مردودات ومسموحات المبيعات",
         "en": "Sales Returns and Allowances"
-      }
+      },
+      "accountRole": "SALES_RETURNS"
     },
     {
       "id": 52,
-      "number": 303,
-      "code": "303",
+      "number": 4103,
+      "code": "3103",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1008,8 +1274,8 @@
     },
     {
       "id": 53,
-      "number": 304,
-      "code": "304",
+      "number": 4104,
+      "code": "3104",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1026,8 +1292,8 @@
     },
     {
       "id": 54,
-      "number": 305,
-      "code": "305",
+      "number": 4105,
+      "code": "3105",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1040,12 +1306,13 @@
       "names": {
         "ar": "خصومات المبيعات",
         "en": "Sales Discounts"
-      }
+      },
+      "accountRole": "SALES_DISCOUNTS"
     },
     {
       "id": 55,
-      "number": 306,
-      "code": "306",
+      "number": 4106,
+      "code": "3106",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1058,12 +1325,13 @@
       "names": {
         "ar": "إيرادات أخرى",
         "en": "Other Income"
-      }
+      },
+      "accountRole": "OTHER_INCOME"
     },
     {
       "id": 56,
-      "number": 307,
-      "code": "307",
+      "number": 4107,
+      "code": "3107",
       "parentId": 49,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1079,46 +1347,47 @@
       }
     },
     {
-      "id": 57,
-      "number": 4,
+      "id": 94,
+      "number": 94,
       "code": "4",
       "parentId": null,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
       "balSheetId": 0,
-      "type": "Purchase",
+      "type": "Expense",
       "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
-        "ar": "المشتريات وتكلفة المبيعات",
-        "en": "Purchases and Cost of Sales"
-      }
+        "ar": "صافي المشتريات",
+        "en": "Net Purchases"
+      },
+      "systemRole": "SYSTEM_ROOT_NET_PURCHASES"
     },
     {
-      "id": 58,
-      "number": 401,
-      "code": "401",
-      "parentId": 57,
+      "id": 93,
+      "number": 51,
+      "code": "41",
+      "parentId": 94,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
       "balSheetId": 0,
       "type": "Expense",
       "balance": "Debit",
-      "posting": true,
-      "cardType": "Expense",
+      "posting": false,
+      "cardType": null,
       "names": {
-        "ar": "تكلفة البضاعة المباعة",
-        "en": "Cost of Goods Sold"
+        "ar": "المشتريات ومسوّياتها",
+        "en": "Purchases and Purchase Adjustments"
       }
     },
     {
       "id": 59,
-      "number": 402,
-      "code": "402",
-      "parentId": 57,
+      "number": 5102,
+      "code": "4102",
+      "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1130,13 +1399,14 @@
       "names": {
         "ar": "مشتريات البضاعة",
         "en": "Merchandise Purchases"
-      }
+      },
+      "accountRole": "PURCHASES"
     },
     {
       "id": 60,
-      "number": 403,
-      "code": "403",
-      "parentId": 57,
+      "number": 5103,
+      "code": "4103",
+      "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1148,13 +1418,14 @@
       "names": {
         "ar": "مردودات المشتريات",
         "en": "Purchase Returns"
-      }
+      },
+      "accountRole": "PURCHASE_RETURNS"
     },
     {
       "id": 61,
-      "number": 404,
-      "code": "404",
-      "parentId": 57,
+      "number": 5104,
+      "code": "4104",
+      "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1170,9 +1441,9 @@
     },
     {
       "id": 62,
-      "number": 405,
-      "code": "405",
-      "parentId": 57,
+      "number": 5105,
+      "code": "4105",
+      "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1184,13 +1455,14 @@
       "names": {
         "ar": "خصومات المشتريات",
         "en": "Purchase Discounts"
-      }
+      },
+      "accountRole": "PURCHASE_DISCOUNTS"
     },
     {
       "id": 63,
-      "number": 406,
-      "code": "406",
-      "parentId": 57,
+      "number": 5106,
+      "code": "4106",
+      "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1205,10 +1477,10 @@
       }
     },
     {
-      "id": 89,
-      "number": 415,
-      "code": "415",
-      "parentId": 57,
+      "id": 92,
+      "number": 5107,
+      "code": "4107",
+      "parentId": 93,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1220,13 +1492,71 @@
       "names": {
         "ar": "فروقات أسعار الشراء",
         "en": "Purchase Price Variance"
-      }
+      },
+      "accountRole": "PURCHASE_PRICE_VARIANCE"
     },
     {
-      "id": 64,
+      "id": 57,
       "number": 5,
       "code": "5",
       "parentId": null,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "المصروفات العامة",
+        "en": "General Expenses"
+      },
+      "systemRole": "SYSTEM_ROOT_GENERAL_EXPENSES"
+    },
+    {
+      "id": 96,
+      "number": 96,
+      "code": "51",
+      "parentId": 57,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "تكلفة المبيعات",
+        "en": "Cost of Sales"
+      },
+      "systemRole": "SYSTEM_CLASS_COST_OF_SALES"
+    },
+    {
+      "id": 58,
+      "number": 5101,
+      "code": "5101",
+      "parentId": 96,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": true,
+      "cardType": "Expense",
+      "names": {
+        "ar": "تكلفة البضاعة المباعة",
+        "en": "Cost of Goods Sold"
+      },
+      "accountRole": "COGS"
+    },
+    {
+      "id": 64,
+      "number": 5108,
+      "code": "52",
+      "parentId": 57,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
@@ -1242,8 +1572,8 @@
     },
     {
       "id": 65,
-      "number": 501,
-      "code": "501",
+      "number": 5201,
+      "code": "5201",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1260,8 +1590,8 @@
     },
     {
       "id": 66,
-      "number": 502,
-      "code": "502",
+      "number": 5202,
+      "code": "5202",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1278,8 +1608,8 @@
     },
     {
       "id": 67,
-      "number": 503,
-      "code": "503",
+      "number": 5203,
+      "code": "5203",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1296,8 +1626,8 @@
     },
     {
       "id": 68,
-      "number": 504,
-      "code": "504",
+      "number": 5204,
+      "code": "5204",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1314,8 +1644,8 @@
     },
     {
       "id": 69,
-      "number": 505,
-      "code": "505",
+      "number": 5205,
+      "code": "5205",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1328,12 +1658,13 @@
       "names": {
         "ar": "الإهلاك والاستهلاك",
         "en": "Depreciation and Amortization"
-      }
+      },
+      "accountRole": "DEPRECIATION_EXPENSE"
     },
     {
       "id": 70,
-      "number": 506,
-      "code": "506",
+      "number": 5206,
+      "code": "5206",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1350,8 +1681,8 @@
     },
     {
       "id": 71,
-      "number": 507,
-      "code": "507",
+      "number": 5207,
+      "code": "5207",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1368,8 +1699,8 @@
     },
     {
       "id": 72,
-      "number": 508,
-      "code": "508",
+      "number": 5208,
+      "code": "5208",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1386,8 +1717,8 @@
     },
     {
       "id": 73,
-      "number": 509,
-      "code": "509",
+      "number": 5209,
+      "code": "5209",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1400,12 +1731,13 @@
       "names": {
         "ar": "خسائر فروق العملات الأجنبية",
         "en": "Foreign Exchange Losses"
-      }
+      },
+      "accountRole": "FOREIGN_EXCHANGE_LOSSES"
     },
     {
       "id": 74,
-      "number": 510,
-      "code": "510",
+      "number": 5210,
+      "code": "5210",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1422,8 +1754,8 @@
     },
     {
       "id": 75,
-      "number": 511,
-      "code": "511",
+      "number": 5211,
+      "code": "5211",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1440,8 +1772,8 @@
     },
     {
       "id": 76,
-      "number": 512,
-      "code": "512",
+      "number": 5212,
+      "code": "5212",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1458,8 +1790,8 @@
     },
     {
       "id": 77,
-      "number": 513,
-      "code": "513",
+      "number": 5213,
+      "code": "5213",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1476,8 +1808,8 @@
     },
     {
       "id": 78,
-      "number": 514,
-      "code": "514",
+      "number": 5214,
+      "code": "5214",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1494,8 +1826,8 @@
     },
     {
       "id": 79,
-      "number": 515,
-      "code": "515",
+      "number": 5215,
+      "code": "5215",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1512,8 +1844,8 @@
     },
     {
       "id": 80,
-      "number": 516,
-      "code": "516",
+      "number": 5216,
+      "code": "5216",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1530,8 +1862,8 @@
     },
     {
       "id": 81,
-      "number": 518,
-      "code": "518",
+      "number": 5217,
+      "code": "5217",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1547,27 +1879,9 @@
       }
     },
     {
-      "id": 82,
-      "number": 2211,
-      "code": "2211",
-      "parentId": 35,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "ضريبة الدخل المستحقة",
-        "en": "Income Tax Payable"
-      }
-    },
-    {
       "id": 83,
-      "number": 517,
-      "code": "517",
+      "number": 5218,
+      "code": "5218",
       "parentId": 64,
       "finalAccountId": 0,
       "cashFlowType": 0,
@@ -1578,126 +1892,94 @@
       "posting": true,
       "cardType": "Expense",
       "names": {
-        "ar": "مصروف ضريبة الدخل",
-        "en": "Income Tax Expense"
+        "ar": "مصروف ضريبة الدخل المؤجلة",
+        "en": "Deferred Income Tax Expense"
       }
     },
     {
-      "id": 84,
-      "number": 12051,
-      "code": "12051",
-      "parentId": 17,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Asset",
-      "names": {
-        "ar": "ضريبة المدخلات المحلية القابلة للاسترداد",
-        "en": "Domestic Recoverable Input Tax"
-      }
-    },
-    {
-      "id": 85,
-      "number": 12052,
-      "code": "12052",
-      "parentId": 17,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Asset",
-      "balance": "Debit",
-      "posting": true,
-      "cardType": "Asset",
-      "names": {
-        "ar": "ضريبة المدخلات على الواردات القابلة للاسترداد",
-        "en": "Import Recoverable Input Tax"
-      }
-    },
-    {
-      "id": 86,
-      "number": 22051,
-      "code": "22051",
-      "parentId": 40,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "الضريبة المستحقة على المبيعات المحلية",
-        "en": "Tax Payable on Domestic Sales"
-      }
-    },
-    {
-      "id": 87,
-      "number": 22052,
-      "code": "22052",
-      "parentId": 40,
-      "finalAccountId": 0,
-      "cashFlowType": 0,
-      "incomeType": 0,
-      "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
-      "names": {
-        "ar": "الضريبة المستحقة على الواردات أو التسويات",
-        "en": "Tax Payable on Imports or Adjustments"
-      }
-    },
-    {
-      "id": 88,
-      "number": 6,
+      "id": 95,
+      "number": 95,
       "code": "6",
       "parentId": null,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
       "balSheetId": 0,
-      "type": "Equity",
-      "balance": "Credit",
+      "type": "Expense",
+      "balance": "Debit",
       "posting": false,
       "cardType": null,
       "names": {
         "ar": "الحسابات الختامية",
         "en": "Closing Accounts"
-      }
+      },
+      "systemRole": "SYSTEM_ROOT_CLOSING"
     },
     {
-      "id": 91,
-      "number": 2215,
-      "code": "2215",
-      "parentId": 35,
+      "id": 97,
+      "number": 97,
+      "code": "61",
+      "parentId": 95,
       "finalAccountId": 0,
       "cashFlowType": 0,
       "incomeType": 0,
       "balSheetId": 0,
-      "type": "Liability",
-      "balance": "Credit",
-      "posting": true,
-      "cardType": "Liability",
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
       "names": {
-        "ar": "ضريبة الاستقطاع المستحقة",
-        "en": "Withholding Tax Payable"
-      }
+        "ar": "حساب المتاجرة",
+        "en": "Trading Account"
+      },
+      "systemRole": "SYSTEM_CLOSING_TRADING"
+    },
+    {
+      "id": 98,
+      "number": 98,
+      "code": "62",
+      "parentId": 95,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Expense",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "حساب الأرباح والخسائر",
+        "en": "Profit and Loss Account"
+      },
+      "systemRole": "SYSTEM_CLOSING_PROFIT_AND_LOSS"
+    },
+    {
+      "id": 101,
+      "number": 63,
+      "code": "63",
+      "parentId": 95,
+      "finalAccountId": 0,
+      "cashFlowType": 0,
+      "incomeType": 0,
+      "balSheetId": 0,
+      "type": "Asset",
+      "balance": "Debit",
+      "posting": false,
+      "cardType": null,
+      "names": {
+        "ar": "قائمة المركز المالي",
+        "en": "Statement of Financial Position"
+      },
+      "systemRole": "SYSTEM_CLOSING_BALANCE_SHEET"
     }
   ],
   "closingAccounts": [],
   "defaultAccounts": {
-    "cash": "111",
-    "customer": "113",
+    "cash": "131",
+    "customer": "1201",
     "balance": null,
-    "profitAndLoss": "314",
-    "trading": "511"
+    "profitAndLoss": "2905",
+    "trading": "5101"
   },
   "balSheets": [],
   "bills": [],

@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS mfg_order_lines (
 
 CREATE INDEX IF NOT EXISTS ix_mfg_order_lines_order
     ON mfg_order_lines(order_id);
--- @shoutech-migration 056_quality.sql 06BCE4C95C1A6B1ADACAD99DAF100E77E829B9BFD9B2D02822240D17F7D336A1 30725D4C09FF113E1999AB6F5DE315B88C64260372BAAF01A5671225BA781E81 30725D4C09FF113E1999AB6F5DE315B88C64260372BAAF01A5671225BA781E81 30725D4C09FF113E1999AB6F5DE315B88C64260372BAAF01A5671225BA781E81
+-- @shoutech-migration 056_quality.sql B8D6044C64D43DFDBE7FCA8CC3C9481AD61715B303D88FDA2A6B4E21B30E1897 1B5036818BB91E5D23CAC3D408F36AF60F40118550CEBD2E2099794ED98E723F 1B5036818BB91E5D23CAC3D408F36AF60F40118550CEBD2E2099794ED98E723F 1B5036818BB91E5D23CAC3D408F36AF60F40118550CEBD2E2099794ED98E723F
 -- ============================================================================
 -- 056 - Quality management (SQLite)
 --
@@ -326,7 +326,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('QUALITY.PARAM.VIEW','QUALITY.TEMPLATE.VIEW','QUALITY.INSPECT.VIEW','QUALITY.ALERT.VIEW');
--- @shoutech-migration 058_manufacturing_bom_planning.sql B15182B7663FEE7CEC393DD26E1611C6B1AE7FEF9CF4C5239536CA99F8EB2863 26BD37842DF60EFC76833A776CD943AF82E3459D68009AB7BA0AD7C1D29065F5 26BD37842DF60EFC76833A776CD943AF82E3459D68009AB7BA0AD7C1D29065F5 26BD37842DF60EFC76833A776CD943AF82E3459D68009AB7BA0AD7C1D29065F5
+-- @shoutech-migration 058_manufacturing_bom_planning.sql 08F304D5D4229C7B32143E51126182AEABC304E9519A81A855D012A3A54F0FC8 D9C7541351D944F6B5A478456EB01303CA0D6AAC7142A03B6ABE8FB2D9B972C8 D9C7541351D944F6B5A478456EB01303CA0D6AAC7142A03B6ABE8FB2D9B972C8 D9C7541351D944F6B5A478456EB01303CA0D6AAC7142A03B6ABE8FB2D9B972C8
 -- ============================================================================
 -- 058 - Manufacturing build-out: BOM master, staged workflow, WIP/variance
 --       GL support and MRP-lite planning (SQLite)
@@ -600,7 +600,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('MFG.PLANNING.VIEW');
--- @shoutech-migration 147_mfg_operations.sql FC3EB0E23C349B9111C2E0EF02CC919E1C3B5364334320BD7847ED9BE232BA24 226CF2E94CC25610A012AEC476086B8A6EA7EEBDB0F75DD5641247AF77FBB3EE 226CF2E94CC25610A012AEC476086B8A6EA7EEBDB0F75DD5641247AF77FBB3EE 226CF2E94CC25610A012AEC476086B8A6EA7EEBDB0F75DD5641247AF77FBB3EE
+-- @shoutech-migration 147_mfg_operations.sql A8EE46C68995978AE7E2ACC1F8BC8014594F572B9861F432AF96DF4404DDE972 676B4D080C5414CFDAECBE332A98F5A4B4B358F3F6F539191D947F6731288DB1 676B4D080C5414CFDAECBE332A98F5A4B4B358F3F6F539191D947F6731288DB1 676B4D080C5414CFDAECBE332A98F5A4B4B358F3F6F539191D947F6731288DB1
 -- 147 - Manufacturing operations: work centers, BOM routing steps,
 -- job cards and time tracking (docs/MFG_OPS_STUDY.md).
 -- Work centers carry the hourly rate; BOM operations are the routing;
@@ -701,6 +701,32 @@ CREATE TABLE mfg_production_events_new (
     company_id TEXT NOT NULL,
     order_id TEXT NOT NULL REFERENCES mfg_orders(id),
     event_type TEXT NOT NULL CHECK (event_type IN ('Confirm','Issue','Finish','Close','Cancel','Operation')),
+    event_date TEXT NOT NULL,
+    seq INTEGER NOT NULL DEFAULT 0,
+    qty REAL NOT NULL DEFAULT 0,
+    amount REAL NOT NULL DEFAULT 0,
+    journal_doc_no TEXT,
+    notes TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+INSERT INTO mfg_production_events_new (id, company_id, order_id, event_type, event_date, seq, qty, amount, journal_doc_no, notes, created_by, created_at)
+    SELECT id, company_id, order_id, event_type, event_date, seq, qty, amount, journal_doc_no, notes, created_by, created_at FROM mfg_production_events;
+DROP TABLE mfg_production_events;
+ALTER TABLE mfg_production_events_new RENAME TO mfg_production_events;
+CREATE INDEX IF NOT EXISTS ix_mfg_production_events_order
+    ON mfg_production_events(company_id, order_id, seq);
+-- @shoutech-migration 151_mfg_material_return.sql 4809E8515D3A626CA9D1157468FCE7B0004C502C6D4D43CA6A543D30CEF93F8A BA6F921020247CF0ADE094B05D5351BBB7F86406FADD0C10C377BDBDFF5C1D34 BA6F921020247CF0ADE094B05D5351BBB7F86406FADD0C10C377BDBDFF5C1D34 BA6F921020247CF0ADE094B05D5351BBB7F86406FADD0C10C377BDBDFF5C1D34
+-- 151 - Manufacturing material return (stage 6, SQLite): widen the
+-- production-event type CHECK for 'Return' events (de-issue of
+-- issued-but-unused raw material back to stock). SQLite cannot alter
+-- a CHECK in place, so the table is rebuilt exactly as migration 147
+-- did for 'Operation'; existing rows are copied unchanged.
+CREATE TABLE mfg_production_events_new (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    order_id TEXT NOT NULL REFERENCES mfg_orders(id),
+    event_type TEXT NOT NULL CHECK (event_type IN ('Confirm','Issue','Return','Finish','Close','Cancel','Operation')),
     event_date TEXT NOT NULL,
     seq INTEGER NOT NULL DEFAULT 0,
     qty REAL NOT NULL DEFAULT 0,

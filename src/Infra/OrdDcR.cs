@@ -182,7 +182,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         var lineList = new List<CommercialLineSnapshot>();
         await using (var lineCommand = CreateCommand(connection, transaction, $"""
-            SELECT line_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+            SELECT line_id, line_no, cls_id, cls_code, description, unit, qty, unit_price,
                    discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id,
                    uom_factor, line_required_by, rejected_qty, reject_reason, tax_code
             FROM {lines}
@@ -375,6 +375,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
             var computed = ComputeTotals(draft.Lines, out var subtotal, out var taxAmount, out _);
             var grandTotal = decimal.Round(subtotal - draft.DiscountAmount + taxAmount + draft.ExtraAmount, 2);
+            InvoiceTotalGuard.RequirePositiveTotal(draft.DocKind, grandTotal, draft.DocNo);
 
             // delivery_cost exists only on sales_documents (migration 096);
             // contract_id likewise (migration 101).
@@ -620,7 +621,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 // override is audited in spr_price_overrides.
                 var priceLines = new List<PriceGuardLine>();
                 await using (var lineCmd = CreateCommand(connection, transaction,
-                    "SELECT line_no, material_id, material_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
+                    "SELECT line_no, cls_id, cls_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
                 {
                     Add(lineCmd, "@doc", docId);
                     await using var lineReader = await lineCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1120,7 +1121,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     {
         var (docs, lines) = Tables(side);
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT l.material_id, l.line_no,
+            SELECT l.cls_id, l.line_no,
                    SUM(l.qty) - CASE WHEN @targetKind = @receiptKind THEN COALESCE((
                        SELECT SUM(a.returned_qty)
                        FROM purchase_receipt_return_line_allocations a
@@ -1146,7 +1147,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.material_id, l.line_no, l.line_id, d.doc_id, dl.company_id
+            GROUP BY l.cls_id, l.line_no, l.line_id, d.doc_id, dl.company_id
             """);
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1197,7 +1198,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
               """
             : ", NULL, NULL, 1";
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT l.line_no, l.material_id,
+            SELECT l.line_no, l.cls_id,
                    SUM(l.qty) - CASE WHEN @targetKind = @receiptKind THEN COALESCE((
                        SELECT SUM(a.returned_qty)
                        FROM purchase_receipt_return_line_allocations a
@@ -1241,7 +1242,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.line_no, l.material_id, l.line_id, d.doc_id, dl.company_id
+            GROUP BY l.line_no, l.cls_id, l.line_id, d.doc_id, dl.company_id
             """);
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1811,7 +1812,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 await using var allocation = CreateCommand(connection, transaction, """
                     INSERT INTO purchase_receipt_return_line_allocations
                         (allocation_id, company_id, return_doc_id, return_line_id, original_doc_id,
-                         original_line_id, material_id, returned_qty, created_by)
+                         original_line_id, cls_id, returned_qty, created_by)
                     VALUES (@id, @company, @returnDoc, @returnLine, @sourceDoc,
                             @sourceLine, @material, @qty, @actor)
                     """);
@@ -2259,6 +2260,16 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 side == CommercialDocSide.Sales ? "C" : "S", order.PartyId.Value,
                 order.PartyCode, FxRates.ToBase(grandTotal, fx.Rate), "@", cancellationToken).ConfigureAwait(false);
 
+            // Stage 2: resolve the customer's settlement account up
+            // front (their configured gl_account_code, else 1201;
+            // SAL-7031 when configured but not postable) so an invalid
+            // account refuses before stock or ledger writes.
+            var customerAccount = side == CommercialDocSide.Sales
+                ? GlPosting.ResolveCustomerAccount(
+                    connection, transaction, _provider, order.CompanyId, null,
+                    order.PartyId, order.PartyCode)
+                : GlAccounts.Receivable;
+
             // Step 9 (sweep ORD-01 / I-4): the converted invoice is born
             // Posted, so its STOCK effect must happen HERE, in this same
             // transaction — before this fix the conversion wrote the
@@ -2398,7 +2409,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                 var glLines = new List<GlLineRequest>();
                 if (side == CommercialDocSide.Sales)
                 {
-                    glLines.Add(new GlLineRequest(GlAccounts.Receivable, grandTotal, 0m));
+                    glLines.Add(new GlLineRequest(customerAccount, grandTotal, 0m));
                     glLines.Add(new GlLineRequest(GlAccounts.SalesRevenue, 0m, grandTotal - taxLeg, order.CostCenter));
                     foreach (var group in chainTaxGroups)
                         glLines.Add(new GlLineRequest(group.Account, 0m, group.Amount));
@@ -2450,6 +2461,18 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                         order.CurrencyCode, fx.Rate, glLines),
                     userId);
                 chainJournalNo = glResult.DocumentNumber;
+            }
+
+            // Stage 2 parity: stamp the real journal number on the
+            // converted invoice header, like the native/chain posts.
+            if (side == CommercialDocSide.Sales
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "sales_documents", "journal_doc_no"))
+            {
+                await using var stamp = CreateCommand(connection, transaction,
+                    "UPDATE sales_documents SET journal_doc_no = @journal WHERE doc_id = @doc");
+                Add(stamp, "@journal", chainJournalNo);
+                Add(stamp, "@doc", invoiceId);
+                await stamp.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
             // The prepared register rows go in now, carrying the
@@ -3011,7 +3034,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         var persistedInvoiceLines = new List<(long LineId, int LineNo, long MaterialId, decimal Qty, decimal UnitPrice, decimal DiscountPct)>();
         await using (var invoiceReaderCommand = CreateCommand(connection, transaction, """
-            SELECT line_id, line_no, material_id, qty, unit_price, discount_pct
+            SELECT line_id, line_no, cls_id, qty, unit_price, discount_pct
             FROM purchase_document_lines
             WHERE doc_id = @invoice
             ORDER BY line_no
@@ -3061,7 +3084,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     await using var insert = CreateCommand(connection, transaction, """
                         INSERT INTO purchase_receipt_invoice_matches
                             (match_id, company_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                             invoice_doc_id, invoice_line_id, material_id, matched_qty,
+                             invoice_doc_id, invoice_line_id, cls_id, matched_qty,
                              receipt_unit_cost, receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                              receipt_base_amount, invoice_base_amount, variance_base_amount, created_by)
                         VALUES
@@ -3316,8 +3339,8 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     {
         await using var command = CreateCommand(connection, transaction, """
             SELECT is_stocked, is_service, item_type
-            FROM materials
-            WHERE material_id = @material
+            FROM cls
+            WHERE cls_id = @material
             """);
         Add(command, "@material", materialId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -3341,7 +3364,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         CancellationToken cancellationToken)
         // Step 11: the rule lives ONCE in UnitEquivalents (shared with
         // MfgOrderRepository and CommercialDocumentRepository); this
-        // wrapper keeps the order repository's material_id-only scoping.
+        // wrapper keeps the order repository's cls_id-only scoping.
         => UnitEquivalents.ResolveAsync(connection, transaction, null, materialId, unitName, cancellationToken);
 
     /// <summary>The company's default stock warehouse for a conversion
@@ -3367,11 +3390,11 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         await using var insert = CreateCommand(connection, transaction, isPg
             ? """
-              INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
+              INSERT INTO warehouses (company_id, warehouse_code, warehouse_name, is_active)
               VALUES (@company, 'MAIN', 'Main Warehouse', TRUE) RETURNING warehouse_id
               """
             : """
-              INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
+              INSERT INTO warehouses (company_id, warehouse_code, warehouse_name, is_active)
               VALUES (@company, 'MAIN', 'Main Warehouse', 1);
               SELECT last_insert_rowid();
               """);
@@ -3520,7 +3543,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         var matchDetails = new List<object>();
         await using (var matchCommand = CreateCommand(connection, transaction, """
             SELECT match_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                   invoice_line_id, material_id, matched_qty, receipt_unit_cost,
+                   invoice_line_id, cls_id, matched_qty, receipt_unit_cost,
                    receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                    receipt_base_amount, invoice_base_amount, variance_base_amount
             FROM purchase_receipt_invoice_matches
@@ -3784,6 +3807,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         // header discount + tax + header extra charges. The draft carries
         // the header money; it is never silently zeroed.
         var grandTotal = decimal.Round(subtotal - draft.DiscountAmount + taxAmount + draft.ExtraAmount, 2);
+        InvoiceTotalGuard.RequirePositiveTotal(draft.DocKind, grandTotal, draft.DocNo);
         long docId;
         // delivery_cost exists only on sales_documents (migration 096);
         // contract_id likewise (migration 101, W7c draw-down link).
@@ -3924,7 +3948,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
             if (persistedLineNumber <= 0 || !usedLineNumbers.Add(persistedLineNumber))
                 throw new InvalidOperationException("Document line numbers must be positive and unique within a document.");
             await using var insertLine = CreateCommand(connection, transaction,
-                $"INSERT INTO {lineTable} (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, uom_factor, line_required_by, rejected_qty, reject_reason, tax_code) " +
+                $"INSERT INTO {lineTable} (doc_id, line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, uom_factor, line_required_by, rejected_qty, reject_reason, tax_code) " +
                 "VALUES (@doc, @line, @material, @materialCode, @description, @unit, @qty, @price, @discount, @taxRate, @subtotal, @tax, @total, @warehouse, @uomFactor, @lineRequiredBy, @rejectedQty, @rejectReason, @taxCode)");
             Add(insertLine, "@doc", docId);
             Add(insertLine, "@line", persistedLineNumber);
@@ -3956,8 +3980,9 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
     // in SalesDeliveryWin. Remaining quantities always come from the one
     // progress computation, inside the caller's transaction.
 
-    public async Task<long> CreatePickingFromOrderAsync(long salesOrderId, string userId, CancellationToken cancellationToken = default)
+    public async Task<long> CreatePickingFromOrderAsync(Guid companyId, long salesOrderId, string userId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (salesOrderId <= 0) throw new ArgumentOutOfRangeException(nameof(salesOrderId));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         await using var connection = CreateConnection();
@@ -3965,7 +3990,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var order = await ReadSnapshotAsync(connection, transaction, CommercialDocSide.Sales, salesOrderId, null, null, null, cancellationToken).ConfigureAwait(false)
+            var order = await ReadSnapshotAsync(connection, transaction, CommercialDocSide.Sales, salesOrderId, companyId, null, null, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Sales order was not found.");
             if (order.DocKind != CommercialDocKinds.SalesOrder)
                 throw new AppError(ErrorCodes.ChainTransitionNotAllowed,
@@ -4001,7 +4026,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
                     continue;
                 await using var insertLine = CreateCommand(connection, transaction, """
                     INSERT INTO sales_picking_lines
-                        (picking_id, source_line_no, material_id, material_code, description, unit, ordered_qty, picked_qty, warehouse_id)
+                        (picking_id, source_line_no, cls_id, cls_code, description, unit, ordered_qty, picked_qty, warehouse_id)
                     VALUES (@picking, @lineNo, @material, @materialCode, @description, @unit, @ordered, @picked, @warehouse)
                     """);
                 Add(insertLine, "@picking", pickingId);
@@ -4031,12 +4056,13 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         }
     }
 
-    public async Task<SalesPickingSnapshot?> GetPickingAsync(long pickingId, CancellationToken cancellationToken = default)
+    public async Task<SalesPickingSnapshot?> GetPickingAsync(Guid companyId, long pickingId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (pickingId <= 0) throw new ArgumentOutOfRangeException(nameof(pickingId));
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        return await ReadPickingAsync(connection, null, pickingId, null, null, cancellationToken).ConfigureAwait(false);
+        return await ReadPickingAsync(connection, null, pickingId, companyId, null, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<SalesPickingSnapshot?> FindConfirmedPickingAsync(Guid companyId, long salesOrderId, CancellationToken cancellationToken = default)
@@ -4061,11 +4087,12 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         }
         if (pickingId is null)
             return null;
-        return await ReadPickingAsync(connection, null, pickingId.Value, null, null, cancellationToken).ConfigureAwait(false);
+        return await ReadPickingAsync(connection, null, pickingId.Value, companyId, null, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task ConfirmPickingAsync(long pickingId, IReadOnlyDictionary<int, decimal> pickedBySourceLine, string userId, CancellationToken cancellationToken = default)
+    public async Task ConfirmPickingAsync(Guid companyId, long pickingId, IReadOnlyDictionary<int, decimal> pickedBySourceLine, string userId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (pickingId <= 0) throw new ArgumentOutOfRangeException(nameof(pickingId));
         ArgumentNullException.ThrowIfNull(pickedBySourceLine);
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
@@ -4074,10 +4101,17 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var picking = await ReadPickingAsync(connection, transaction, pickingId, null, null, cancellationToken).ConfigureAwait(false)
+            var picking = await ReadPickingAsync(connection, transaction, pickingId, companyId, null, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Picking was not found.");
             if (picking.Status != SalesPickingStatus.Draft)
                 throw new InvalidOperationException($"Only a draft picking can be confirmed; picking '{pickingId}' is '{picking.Status}'.");
+
+            var validSourceLines = picking.Lines.Select(line => line.SourceLineNo).ToHashSet();
+            var unknownSourceLine = pickedBySourceLine.Keys.FirstOrDefault(lineNo => !validSourceLines.Contains(lineNo));
+            if (pickedBySourceLine.Keys.Any(lineNo => !validSourceLines.Contains(lineNo)))
+                throw new ArgumentException(
+                    $"Picking '{pickingId}' does not contain source line '{unknownSourceLine}'.",
+                    nameof(pickedBySourceLine));
 
             // Over-pick guard (SAL-7012): the picked quantity of a line
             // may never exceed what the order still has to deliver,
@@ -4127,22 +4161,50 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
         }
     }
 
-    public async Task CancelPickingAsync(long pickingId, string userId, CancellationToken cancellationToken = default)
+    public async Task CancelPickingAsync(Guid companyId, long pickingId, string userId, CancellationToken cancellationToken = default)
     {
+        if (companyId == Guid.Empty) throw new ArgumentException("Company is required.", nameof(companyId));
         if (pickingId <= 0) throw new ArgumentOutOfRangeException(nameof(pickingId));
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("User is required.", nameof(userId));
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var update = CreateCommand(connection, null, """
-            UPDATE sales_picking SET status = @cancelled
-            WHERE picking_id = @id AND status IN (@draft, @confirmed)
-            """);
-        Add(update, "@cancelled", SalesPickingStatus.Cancelled);
-        Add(update, "@draft", SalesPickingStatus.Draft);
-        Add(update, "@confirmed", SalesPickingStatus.Confirmed);
-        Add(update, "@id", pickingId);
-        if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Picking was not found or is already cancelled.");
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var picking = await ReadPickingAsync(connection, transaction, pickingId, companyId, null, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("Picking was not found.");
+            if (picking.Status is not (SalesPickingStatus.Draft or SalesPickingStatus.Confirmed))
+                throw new InvalidOperationException("Only a draft or confirmed picking can be cancelled.");
+
+            var order = await ReadSnapshotAsync(connection, transaction, CommercialDocSide.Sales,
+                picking.SalesOrderId, companyId, null, null, cancellationToken).ConfigureAwait(false);
+            await using (var update = CreateCommand(connection, transaction, """
+                UPDATE sales_picking SET status = @cancelled
+                WHERE picking_id = @id AND company_id = @company AND status IN (@draft, @confirmed)
+                """))
+            {
+                Add(update, "@cancelled", SalesPickingStatus.Cancelled);
+                Add(update, "@draft", SalesPickingStatus.Draft);
+                Add(update, "@confirmed", SalesPickingStatus.Confirmed);
+                Add(update, "@id", pickingId);
+                Add(update, "@company", companyId.ToString("D"));
+                if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
+                    throw new InvalidOperationException("Picking was not found or is already cancelled.");
+            }
+
+            // Keep the actor and timestamp in the shared immutable document-event ledger.
+            // The detail records the workflow reason without adding a second audit mechanism.
+            DocEvents.Write(connection, transaction, _provider, companyId.ToString("D"),
+                "SALES", "PICKING", pickingId, order?.DocNo, "Cancelled", userId,
+                $"Cancelled from the Sales Delivery workflow for order {order?.DocNo ?? picking.SalesOrderId.ToString(CultureInfo.InvariantCulture)}.");
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            throw;
+        }
     }
 
     private async Task<SalesPickingSnapshot?> ReadPickingAsync(
@@ -4180,7 +4242,7 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         var lines = new List<SalesPickingLineSnapshot>();
         await using (var lineCommand = CreateCommand(connection, transaction, """
-            SELECT picking_line_id, source_line_no, material_id, material_code, description, unit,
+            SELECT picking_line_id, source_line_no, cls_id, cls_code, description, unit,
                    ordered_qty, picked_qty, warehouse_id
             FROM sales_picking_lines
             WHERE picking_id = @id

@@ -1,6 +1,13 @@
 # Tax Engine Implementation Status
 
-Branch: `work/full-app-stabilization-2026-11-18`
+Branch: `v3`
+
+## Kuwait tax and XBRL scope (research baseline 2026-12-17)
+
+- Added the detailed requirements and delivery specification in `docs/KUWAIT_TAX_XBRL_SPEC.md`.
+- Kuwait remains `LocalConfigurationRequired`; no VAT rate is seeded. Kuwait direct-tax applicability (income tax, NLST, Zakat, designated-area tax and DMTT) is not yet implemented as a complete filing engine.
+- Qayd and CMA IFSAH 2 are separate XBRL filing tracks. No Qayd taxonomy/exporter, authority validation suite, submission connector or filing-receipt workflow was found in the inspected v3 tree.
+- Do not advertise Kuwait tax compliance, Qayd acceptance, MOCI certification or direct portal integration until the specification gates are implemented and tested.
 
 ## Implemented in the current foundation increment
 

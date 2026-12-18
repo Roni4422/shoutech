@@ -6,27 +6,41 @@ using ShouTech.App.Services;
 namespace ShouTech.App.Views;
 
 /// <summary>
-/// The unlicensed startup message (owner directive 2026-12-02):
-/// after the splash, an unlicensed program says so and offers
-/// License or Continue to trial; an expired trial offers License
-/// or Close with the data preserved. Plain single-surface window,
-/// central styling, full RTL mirroring.
+/// The unlicensed startup message: the gate supplies the ACTUAL
+/// failure reason (expired/tampered/mismatched/no license — no
+/// generic dongle claim). Buttons: Contact us first (license
+/// window: activation request / license import), Trial second
+/// when a trial can still start, and Open read-only when an
+/// existing company can be viewed/exported/backed up without
+/// create/edit/post. Plain single-surface window, central
+/// styling, full RTL mirroring.
 /// </summary>
 public sealed class UnlicensedWin : Window
 {
     public enum GateChoice
     {
         None,
-        License,
-        ContinueTrial
+        ContactUs,
+        ContinueTrial,
+        OpenReadOnly
     }
 
     public GateChoice Choice { get; private set; } = GateChoice.None;
 
     public UnlicensedWin(bool trialExpired)
+        : this(
+            trialExpired
+                ? Loc.Get("License.TrialExpiredMessage", "The trial has ended (15 days or 100 journal vouchers). Your data is preserved. Contact us to activate the program.")
+                : Loc.Get("License.UnlicensedMessage", "No usable license was found for this installation. It will run a trial of 15 days or 100 journal vouchers."),
+            canStartTrial: !trialExpired,
+            canOpenReadOnly: trialExpired)
     {
-        Width = 440;
-        Height = 220;
+    }
+
+    public UnlicensedWin(string message, bool canStartTrial, bool canOpenReadOnly)
+    {
+        Width = 480;
+        Height = 260;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         ResizeMode = ResizeMode.NoResize;
         Title = Loc.Get("License.UnlicensedTitle", "Program unlicensed");
@@ -43,38 +57,28 @@ public sealed class UnlicensedWin : Window
         };
         DockPanel.SetDock(buttons, Dock.Bottom);
 
-        var licenseButton = new Button
+        var contactButton = new Button
         {
-            Content = Loc.Get("License.Activate", "License"),
+            Content = Loc.Get("License.ContactUs", "Contact us"),
             MinWidth = 110,
             Margin = new Thickness(0, 0, 8, 0),
             IsDefault = true
         };
-        licenseButton.SetResourceReference(StyleProperty, "PrimaryButtonStyle");
-        licenseButton.Click += (_, _) =>
+        contactButton.SetResourceReference(StyleProperty, "PrimaryButtonStyle");
+        contactButton.Click += (_, _) =>
         {
-            Choice = GateChoice.License;
+            Choice = GateChoice.ContactUs;
             DialogResult = true;
         };
-        buttons.Children.Add(licenseButton);
+        buttons.Children.Add(contactButton);
 
-        if (trialExpired)
-        {
-            var closeButton = new Button
-            {
-                Content = Loc.Get("Buttons.Cancel", "Cancel"),
-                MinWidth = 110,
-                IsCancel = true
-            };
-            closeButton.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
-            buttons.Children.Add(closeButton);
-        }
-        else
+        if (canStartTrial)
         {
             var trialButton = new Button
             {
-                Content = Loc.Get("License.ContinueTrial", "Continue to trial"),
-                MinWidth = 150
+                Content = Loc.Get("License.TrialButton", "Trial"),
+                MinWidth = 110,
+                Margin = new Thickness(0, 0, 8, 0)
             };
             trialButton.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
             trialButton.Click += (_, _) =>
@@ -85,18 +89,42 @@ public sealed class UnlicensedWin : Window
             buttons.Children.Add(trialButton);
         }
 
+        if (canOpenReadOnly)
+        {
+            var readOnlyButton = new Button
+            {
+                Content = Loc.Get("License.OpenReadOnly", "Open read-only"),
+                MinWidth = 110,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            readOnlyButton.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
+            readOnlyButton.Click += (_, _) =>
+            {
+                Choice = GateChoice.OpenReadOnly;
+                DialogResult = true;
+            };
+            buttons.Children.Add(readOnlyButton);
+        }
+
+        var closeButton = new Button
+        {
+            Content = Loc.Get("Buttons.Cancel", "Cancel"),
+            MinWidth = 110,
+            IsCancel = true
+        };
+        closeButton.SetResourceReference(StyleProperty, "SecondaryButtonStyle");
+        buttons.Children.Add(closeButton);
+
         root.Children.Add(buttons);
 
-        var message = new TextBlock
+        var messageBlock = new TextBlock
         {
-            Text = trialExpired
-                ? Loc.Get("License.TrialExpiredMessage", "The trial period has ended. Your data is preserved. Choose License to activate the program.")
-                : Loc.Get("License.UnlicensedMessage", "This program is not licensed. Choose License to activate it, or continue with the 15-day trial."),
+            Text = message,
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = 13
         };
-        root.Children.Add(message);
+        root.Children.Add(messageBlock);
 
         Content = root;
         VisuId.ApplyWindow(this);

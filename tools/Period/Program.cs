@@ -46,6 +46,7 @@ var cs = $"Data Source={dbPath};";
 var companyA = Guid.NewGuid();
 var companyB = Guid.NewGuid();
 var companyC = Guid.NewGuid();
+var companyD = Guid.NewGuid();
 
 var pass = 0;
 var fail = 0;
@@ -99,9 +100,10 @@ settings.ConnectionStrings["Default"] = new ConnectionStringSettings { Provider 
 settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyA:D}', 'PERA', 'Period Co A', 'Period Co A');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyB:D}', 'PERB', 'Period Co B', 'Period Co B');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyC:D}', 'PERC', 'Period Co C', 'Period Co C');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyA:D}', 'PERA', 'Period Co A', 'Period Co A', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyB:D}', 'PERB', 'Period Co B', 'Period Co B', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyC:D}', 'PERC', 'Period Co C', 'Period Co C', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyD:D}', 'PERD', 'Period Co D', 'Period Co D', 'KWD');");
 
 var ops = new OperationsService(new OperationsRepository("SQLite", cs));
 var engine = new AccountingStructureRepository("SQLite", cs);
@@ -110,6 +112,7 @@ var engine = new AccountingStructureRepository("SQLite", cs);
 await engine.CreateFiscalYearAsync(companyA, 2026, Actor);
 await engine.CreateFiscalYearAsync(companyB, 2026, Actor);
 await engine.CreateFiscalYearAsync(companyC, 2026, Actor);
+await engine.CreateFiscalYearAsync(companyD, 2026, Actor);
 
 var yearsA = await ops.GetFiscalYearsAsync("PERA");
 var periodsA = await ops.GetFiscalPeriodsAsync("PERA", yearsA[0].Id);
@@ -128,6 +131,13 @@ var acctCash = Guid.Parse("11111111-1111-1111-1111-111111111111");
 var acctSales = Guid.Parse("22222222-2222-2222-2222-222222222222");
 Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted, created_at, risk, cost_center_mode, allow_reconcile, taxable, foreign_currency, cost_required, budget, is_default, tax_rate, description, warning_side, account_side, estimated_budget, exchange_parity) VALUES ('{acctCash:D}', '{companyA:D}', '131', 'Cash', 'ASSET', 1, 1, 0, '2026-01-01T00:00:00', 'NONE', 'NONE', 0, 0, 0, 0, 0, 0, 0, '', 'NONE', 'DEBIT', 0, 1);");
 Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted, created_at, risk, cost_center_mode, allow_reconcile, taxable, foreign_currency, cost_required, budget, is_default, tax_rate, description, warning_side, account_side, estimated_budget, exchange_parity) VALUES ('{acctSales:D}', '{companyA:D}', '411', 'Sales', 'REVENUE', 1, 1, 0, '2026-01-01T00:00:00', 'NONE', 'NONE', 0, 0, 0, 0, 0, 0, 0, '', 'NONE', 'CREDIT', 0, 1);");
+var acctRevenueParent = Guid.NewGuid();
+var acctIncomeSummary = Guid.NewGuid();
+var acctRetainedEarnings = Guid.NewGuid();
+Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{acctRevenueParent:D}', '{companyA:D}', '400', 'Revenue', 'REVENUE', 0, 1, 0);");
+Exec($"UPDATE chart_of_accounts SET parent_account_id = '{acctRevenueParent:D}' WHERE account_id = '{acctSales:D}';");
+Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{acctIncomeSummary:D}', '{companyA:D}', '399', 'Income Summary', 'EQUITY', 1, 1, 0);");
+Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{acctRetainedEarnings:D}', '{companyA:D}', '320', 'Retained Earnings', 'EQUITY', 1, 1, 0);");
 
 // One draft journal assigned to January + one draft sales document
 // dated inside January: the two unposted items.
@@ -137,9 +147,9 @@ Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_i
 Exec($"INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, grand_total, paid_amount, status, is_deleted) VALUES (700, '{companyA:D}', 'SAL', 'SAL-DRAFT-1', '2026-01-15', 1, 'Seed Customer', 1, 250, 0, 'Draft', 0);");
 // One posted BALANCED journal in February (trial-balance status proof).
 var febEntry = Guid.NewGuid();
-Exec($"INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, created_at, fiscal_period_id, document_number, currency_code, exchange_rate, is_deleted) VALUES ('{febEntry:D}', '{companyA:D}', '2026-02-10', 'Posted February journal', 0, '{Actor}', '2026-02-10T00:00:00', '{feb.Id:D}', 'JV-FEB-1', 'KWD', 1, 0);");
-Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit) VALUES ('{febEntry:D}', 1, '{acctCash:D}', 100, 0);");
-Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit) VALUES ('{febEntry:D}', 2, '{acctSales:D}', 0, 100);");
+Exec($"INSERT INTO journal_entries (journal_entry_id, company_id, entry_date, description, status, created_by, created_at, fiscal_period_id, document_number, currency_code, base_currency_code, exchange_rate, is_deleted) VALUES ('{febEntry:D}', '{companyA:D}', '2026-02-10', 'Posted February journal', 0, '{Actor}', '2026-02-10T00:00:00', '{feb.Id:D}', 'JV-FEB-1', 'USD', 'KWD', 3.75, 0);");
+Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, base_debit, base_credit) VALUES ('{febEntry:D}', 1, '{acctCash:D}', 100, 0, 375, 0);");
+Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, base_debit, base_credit) VALUES ('{febEntry:D}', 2, '{acctSales:D}', 0, 100, 0, 375);");
 Exec($"UPDATE journal_entries SET status = 1 WHERE journal_entry_id = '{febEntry:D}';");
 // One posted UNBALANCED journal in March (ACC-5026 proof).
 var marEntry = Guid.NewGuid();
@@ -148,9 +158,9 @@ Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_i
 Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit) VALUES ('{marEntry:D}', 2, '{acctSales:D}', 0, 40);");
 Exec($"UPDATE journal_entries SET status = 1 WHERE journal_entry_id = '{marEntry:D}';");
 // Stock seeds for the stock-engine guard proofs (keyed by company code).
-Exec("INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, 'PERA', 'MAT-42', 'Item', 1, 0, 10, 10, 20, 18, 0);");
-Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, 'PERA', 1, 'Main', 'Main', 1, 0);");
-Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (2, 'PERA', 2, 'Second', 'Second', 1, 0);");
+Exec("INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, 'PERA', 'MAT-42', 'Item', 1, 0, 10, 10, 20, 18, 0);");
+Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, 'PERA', 1, 'Main', 'Main', 1, 0);");
+Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (2, 'PERA', 2, 'Second', 'Second', 1, 0);");
 
 // ------------------------------------------------------------- listing
 var unposted = await ops.GetPeriodUnpostedItemsAsync("PERA", jan.Id);
@@ -167,6 +177,32 @@ Check("PermServ.Require refuses the permission-less user (window's gate)",
     !denied.Require(PermCat.System.PeriodClose, docKind: "PERIOD", docNo: "2026-01"));
 Check("the refusal is audited (AccessDenied event naming the permission)",
     ScalarLong("SELECT COUNT(*) FROM sau_document_events WHERE event_type = 'AccessDenied' AND details LIKE '%ACC.PERIOD.CLOSE%'") >= 1);
+await FinStmtRepo.SaveClosingMappingAsync(acctRevenueParent.ToString("D"), "REVENUE");
+await FinStmtRepo.SaveClosingMappingAsync(acctIncomeSummary.ToString("D"), "INCOME_SUMMARY");
+await FinStmtRepo.SaveClosingMappingAsync(acctRetainedEarnings.ToString("D"), "RETAINED_EARNINGS");
+
+var accountChoices = await FinStmtRepo.ListAccountsAsync();
+Check("financial account choices materialize SQLite boolean fields",
+    accountChoices.Any(account => account.AccountCode == "131" && account.IsPostable));
+var reportCatalog = await FinStmtRepo.ListCatalogAsync();
+Check("financial report catalog materializes SQLite boolean fields",
+    reportCatalog.Count > 0 && reportCatalog.All(report => report.IsActive));
+var profitLines = await FinStmtRepo.ListLinesAsync("PL");
+Check("financial statement lines materialize SQLite boolean fields",
+    profitLines.Count > 0 && profitLines.All(line => line.IsActive));
+await FinStmtRepo.SaveAccountMappingAsync(acctSales.ToString("D"), "PL", "REVENUE");
+var profitMappings = await FinStmtRepo.ListAccountMappingsAsync("PL");
+Check("statement account mappings materialize SQLite boolean fields",
+    profitMappings.Any(mapping => mapping.AccountId == acctSales.ToString("D") &&
+        mapping.IncludeDescendants && mapping.IsActive));
+await FinStmtRepo.SaveCashFlowMappingAsync(acctCash.ToString("D"), "OPERATING", "OPERATING");
+var cashFlowMappings = await FinStmtRepo.ListCashFlowMappingsAsync();
+Check("cash flow mappings materialize SQLite boolean fields",
+    cashFlowMappings.Any(mapping => mapping.AccountId == acctCash.ToString("D") && mapping.IsActive));
+var closingMappings = await FinStmtRepo.ListClosingMappingsAsync();
+Check("closing mappings materialize SQLite boolean fields",
+    closingMappings.Count == 3 && closingMappings.All(mapping => mapping.IsActive));
+
 var granted = new PermServ();
 granted.GrantAllCatalogPermissions(Actor);
 Check("catalog carries ACC.PERIOD.CLOSE + ACC.PERIOD.REOPEN",
@@ -291,6 +327,46 @@ await ops.ClosePeriodAsync("PERA", mar.Id, Actor);
 var marFresh = (await ops.GetFiscalPeriodsAsync("PERA", yearsA[0].Id))[2];
 Check("March closes once the unbalanced journal is removed", marFresh.Status == "CLOSED", marFresh.Status);
 
+// ------------------------------------------------------- year-end close proof
+var yearsBForClose = await ops.GetFiscalYearsAsync("PERB");
+var yearOpenBlocked = false;
+try
+{
+    await ops.CloseFiscalYearAsync("PERB", yearsBForClose[0].Id, Actor);
+}
+catch (InvalidOperationException)
+{
+    yearOpenBlocked = true;
+}
+Check("year close is blocked while its 12 periods remain open", yearOpenBlocked);
+var yearsD = await ops.GetFiscalYearsAsync("PERD");
+Check("company D has a fiscal year for the positive close proof", yearsD.Count == 1);
+await ops.CreateNextFiscalYearAsync("PERD", Actor);
+var crossCompanyBlocked = false;
+try
+{
+    await ops.CloseFiscalYearAsync("PERD", yearsBForClose[0].Id, Actor);
+}
+catch (InvalidOperationException)
+{
+    crossCompanyBlocked = true;
+}
+Check("year close refuses a fiscal year owned by another company", crossCompanyBlocked);
+var periodsD = await ops.GetFiscalPeriodsAsync("PERD", yearsD[0].Id);
+foreach (var periodD in periodsD)
+    await ops.ClosePeriodAsync("PERD", periodD.Id, Actor);
+await ops.CloseFiscalYearAsync("PERD", yearsD[0].Id, Actor);
+var yearsDAfterClose = await ops.GetFiscalYearsAsync("PERD");
+var yearDAfterClose = yearsDAfterClose.Single(x => x.Id == yearsD[0].Id);
+var nextYearD = yearsDAfterClose.Single(x => x.FiscalYear == 2027);
+Check("year close succeeds only after all periods close", yearDAfterClose.IsClosed);
+Check("closed year loses current flag and next prepared year becomes current",
+    !yearDAfterClose.IsCurrent && nextYearD.IsCurrent &&
+    yearDAfterClose.ClosedBy == Actor && !string.IsNullOrWhiteSpace(yearDAfterClose.ClosedAt),
+    $"oldCurrent={yearDAfterClose.IsCurrent} nextCurrent={nextYearD.IsCurrent} by={yearDAfterClose.ClosedBy}");
+Check("year close is recorded in the security audit log",
+    ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_CLOSED'") == 1);
+
 // ------------------------------------------------------------- activation
 var yearsC = await ops.GetFiscalYearsAsync("PERC");
 Check("fresh company's fiscal year starts with period-end activation ON (default)",
@@ -308,12 +384,71 @@ Check("roll-forward is audited (FISCAL_YEAR_ROLL_FORWARD)",
 var cResolved = CatchSync(() => Resolve(companyC, new DateOnly(2027, 3, 15)));
 Check("posting resolves inside the rolled-forward year", cResolved is null, cResolved?.Code ?? "");
 
+// ------------------------------------------------------ year-end closing
+var periodsAForClosing = await ops.GetFiscalPeriodsAsync("PERA", yearsA[0].Id);
+foreach (var period in periodsAForClosing.Where(x => x.PeriodNumber >= 4 && x.PeriodNumber < periodsAForClosing.Max(y => y.PeriodNumber)))
+    await ops.ClosePeriodAsync("PERA", period.Id, Actor);
+var closingResult = await ClsSrv.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
+Check("year-end closing journal is created with a JV source number and posted in the final open period",
+    closingResult.Created && closingResult.DocumentNumber is { } closingSource &&
+        closingSource.StartsWith("JV-", StringComparison.Ordinal) && closingResult.NetProfit == 375m,
+    $"created={closingResult.Created} source={closingResult.DocumentNumber} profit={closingResult.NetProfit}");
+Check("closing journal is posted exactly once under its stable reference",
+    ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE company_id = '" + companyA.ToString("D") + "' AND reference_number = 'YE-CLOSE-2026' AND source_doc_type = 'JV' AND source_doc_no = '" + closingResult.DocumentNumber + "' AND status = 1") == 1);
+Check("revenue account is cleared and profit transferred to retained earnings",
+    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.reference_number='YE-CLOSE-2026' AND l.account_id='{acctSales:D}' AND l.debit=375 AND l.credit=0") == 1 &&
+    ScalarLong($"SELECT COUNT(*) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id WHERE e.reference_number='YE-CLOSE-2026' AND l.account_id='{acctRetainedEarnings:D}' AND l.credit=375 AND l.debit=0") == 1);
+var duplicateClosingBlocked = false;
+try
+{
+    await ClsSrv.CreateClosingEntryAsync(ops, "PERA", yearsA[0].Id, Actor);
+}
+catch (InvalidOperationException)
+{
+    duplicateClosingBlocked = true;
+}
+Check("duplicate year-end closing journals are refused", duplicateClosingBlocked);
+var finalPeriodA = periodsAForClosing[^1];
+await ops.ClosePeriodAsync("PERA", finalPeriodA.Id, Actor);
+await ops.CloseFiscalYearAsync("PERA", yearsA[0].Id, Actor);
+var yearAClosed = (await ops.GetFiscalYearsAsync("PERA")).Single(x => x.Id == yearsA[0].Id);
+Check("year closes after the closing journal and all periods are closed",
+    yearAClosed.IsClosed && !yearAClosed.IsCurrent && yearAClosed.ClosedBy == Actor,
+    $"closed={yearAClosed.IsClosed} current={yearAClosed.IsCurrent}");
+await ops.CreateNextFiscalYearAsync("PERA", Actor);
+var yearsAAfterCreate = await ops.GetFiscalYearsAsync("PERA");
+var nextYearA = yearsAAfterCreate.Single(x => x.FiscalYear == 2027);
+Check("creating a new year after close makes it current immediately", nextYearA.IsCurrent);
+
+// The ledger stays continuous: the new-year trial balance must show
+// prior-year balance-sheet balances as opening balances in base currency,
+// without duplicating them into a second opening journal.
+AppState.SetCompany("PERA", "Period Co A", "Period Co A");
+var nextYearTrial = await RptQuery.TrialBalanceAsync(
+    new DateTime(2027, 1, 1), new DateTime(2027, 12, 31), CancellationToken.None);
+var cashOpening = nextYearTrial
+    .Where(row => Convert.ToString(row["Code"], CultureInfo.InvariantCulture) == "131")
+    .Select(row => Convert.ToDecimal(row["Opening"], CultureInfo.InvariantCulture))
+    .SingleOrDefault();
+var retainedOpening = nextYearTrial
+    .Where(row => Convert.ToString(row["Code"], CultureInfo.InvariantCulture) == "320")
+    .Select(row => Convert.ToDecimal(row["Opening"], CultureInfo.InvariantCulture))
+    .SingleOrDefault();
+Check("new-year trial balance carries forward cash and retained earnings in base currency",
+    cashOpening == 375m && retainedOpening == -375m,
+    $"cashOpening={cashOpening} retainedOpening={retainedOpening}");
+Check("roll-forward does not duplicate prior-year balances as opening journals",
+    ScalarLong("SELECT COUNT(*) FROM journal_entries WHERE company_id = '" + companyA.ToString("D") +
+        "' AND entry_date >= '2027-01-01' AND entry_date < '2028-01-01' AND status IN (1,2)") == 0);
+
 // RolloverWin's own path (CreateNextFiscalYearAsync) now creates periods.
 await ops.CreateNextFiscalYearAsync("PERB", Actor);
 var yearsBAfter = await ops.GetFiscalYearsAsync("PERB");
 var periodsB2 = await ops.GetFiscalPeriodsAsync("PERB", yearsBAfter[1].Id);
 Check("CreateNextFiscalYearAsync (RolloverWin) now creates the 12 periods too",
     yearsBAfter.Count == 2 && periodsB2.Count == 12, $"years={yearsBAfter.Count} periods={periodsB2.Count}");
+Check("CreateNextFiscalYearAsync writes a fiscal year creation audit event",
+    ScalarLong("SELECT COUNT(*) FROM security_audit_log WHERE event_type = 'FISCAL_YEAR_CREATED'") == 3);
 
 Console.WriteLine($"== PeriodHarness: {pass} PASS, {fail} FAIL ==");
 return fail == 0 ? 0 : 1;

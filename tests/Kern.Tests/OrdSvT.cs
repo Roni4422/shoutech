@@ -310,7 +310,7 @@ namespace Kern.Tests
                 await service.PostOrderAsync(CommercialDocSide.Sales, docId, "order-test");
 
                 var (invoiceId, invoiceDocNo) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test");
+                    CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test", _ => true);
                 Assert.StartsWith("SAL-", invoiceDocNo);
 
                 var invoice = await orders.FindByIdAsync(CommercialDocSide.Sales, invoiceId);
@@ -325,7 +325,7 @@ namespace Kern.Tests
                 Assert.Equal(0m, progress.PerFulfilled);
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 3), "order-test"));
+                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 3), "order-test", _ => true));
 
                 await using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
@@ -389,7 +389,7 @@ namespace Kern.Tests
                     Order(companyId, CommercialDocKinds.SalesOrder, "SO-9010", 2m, 25m), "order-test");
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
                 var (invoiceId, _) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), "order-test");
+                    CommercialDocSide.Sales, orderId, new DateOnly(2026, 11, 2), "order-test", _ => true);
 
                 var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
                     orders.SetStatusAsync(CommercialDocSide.Sales, invoiceId,
@@ -422,7 +422,7 @@ namespace Kern.Tests
                 Assert.Equal(CommercialDocumentStatus.Closed, closed!.Status);
 
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test"));
+                    service.ConvertToInvoiceAsync(CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test", _ => true));
             }
             finally
             {
@@ -462,7 +462,7 @@ namespace Kern.Tests
                 await repo.PostSalesAsync(quotationId, "order-test");
 
                 var expiredError = await Assert.ThrowsAsync<ShouTech.Domain.AppError>(() =>
-                    service.ConvertQuotationToOrderAsync(quotationId, DateOnly.FromDateTime(DateTime.Today), "order-test"));
+                    service.ConvertQuotationToOrderAsync(quotationId, DateOnly.FromDateTime(DateTime.Today), "order-test", _ => true));
                 Assert.Equal(ShouTech.Domain.ErrorCodes.QuotationExpired, expiredError.Code);
             }
             finally
@@ -697,7 +697,7 @@ namespace Kern.Tests
                         partyId: party.LedgerId, partyCode: "CUST-DD"), "order-test");
                 await service.PostOrderAsync(CommercialDocSide.Sales, docId, "order-test");
                 var (invoiceId, _) = await service.ConvertToInvoiceAsync(
-                    CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test");
+                    CommercialDocSide.Sales, docId, new DateOnly(2026, 11, 2), "order-test", _ => true);
 
                 using var connection = new SqliteConnection(connectionString);
                 connection.Open();
@@ -725,8 +725,8 @@ namespace Kern.Tests
                     Order(companyId, CommercialDocKinds.SalesOrder, "SO-PICK-1", 10m, 25m), "order-test");
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
 
-                var pickingId = await service.CreatePickingFromOrderAsync(orderId, "picker-1");
-                var picking = await service.GetPickingAsync(pickingId);
+                var pickingId = await service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1");
+                var picking = await service.GetPickingAsync(companyId, pickingId);
                 Assert.NotNull(picking);
                 Assert.Equal(SalesPickingStatus.Draft, picking!.Status);
                 Assert.Equal(orderId, picking.SalesOrderId);
@@ -736,9 +736,9 @@ namespace Kern.Tests
                 Assert.Equal(10m, line.PickedQty); // pre-filled with remaining-to-deliver
                 Assert.Equal(42, line.MaterialId);
 
-                await service.ConfirmPickingAsync(pickingId,
+                await service.ConfirmPickingAsync(companyId, pickingId,
                     new Dictionary<int, decimal> { [1] = 7m }, "picker-2");
-                var confirmed = await service.GetPickingAsync(pickingId);
+                var confirmed = await service.GetPickingAsync(companyId, pickingId);
                 Assert.Equal(SalesPickingStatus.Confirmed, confirmed!.Status);
                 Assert.Equal("picker-2", confirmed.ConfirmedBy);
                 Assert.False(string.IsNullOrWhiteSpace(confirmed.ConfirmedAt));
@@ -754,7 +754,7 @@ namespace Kern.Tests
                 foreach (var pickingLine in found.Lines)
                     picked[pickingLine.SourceLineNo] = pickingLine.PickedQty;
                 var (deliveryId, _) = await service.CreateSalesDeliveryAsync(
-                    orderId, new DateOnly(2026, 11, 5), "order-test", picked, null, deliveryCost: 12.5m);
+                    orderId, new DateOnly(2026, 11, 5), "order-test", _ => true, picked, null, deliveryCost: 12.5m);
                 var delivery = await orders.FindByIdAsync(CommercialDocSide.Sales, deliveryId);
                 Assert.NotNull(delivery);
                 Assert.Equal(CommercialDocKinds.DeliveryNote, delivery!.DocKind);
@@ -778,25 +778,25 @@ namespace Kern.Tests
 
                 // Draft orders cannot be picked.
                 var notPosted = await Assert.ThrowsAsync<AppError>(() =>
-                    service.CreatePickingFromOrderAsync(orderId, "picker-1"));
+                    service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1"));
                 Assert.Equal(ErrorCodes.ChainSourceNotPosted, notPosted.Code);
 
                 await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
-                var pickingId = await service.CreatePickingFromOrderAsync(orderId, "picker-1");
+                var pickingId = await service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1");
 
                 var overPick = await Assert.ThrowsAsync<AppError>(() =>
-                    service.ConfirmPickingAsync(pickingId,
+                    service.ConfirmPickingAsync(companyId, pickingId,
                         new Dictionary<int, decimal> { [1] = 5m }, "picker-1"));
                 Assert.Equal(ErrorCodes.PickingExceedsRemaining, overPick.Code);
                 Assert.Equal("SAL-7012", overPick.Code);
 
                 // The failed confirmation left the picking in Draft.
                 Assert.Equal(SalesPickingStatus.Draft,
-                    (await service.GetPickingAsync(pickingId))!.Status);
+                    (await service.GetPickingAsync(companyId, pickingId))!.Status);
 
-                await service.CancelPickingAsync(pickingId, "picker-1");
+                await service.CancelPickingAsync(companyId, pickingId, "picker-1");
                 Assert.Equal(SalesPickingStatus.Cancelled,
-                    (await service.GetPickingAsync(pickingId))!.Status);
+                    (await service.GetPickingAsync(companyId, pickingId))!.Status);
                 Assert.Null(await service.FindConfirmedPickingAsync(companyId, orderId));
             }
             finally
@@ -804,6 +804,84 @@ namespace Kern.Tests
                 cleanup();
             }
         }
+        [Fact]
+        public async Task Picking_UnknownSourceLineIsRejected_AndDraftRemainsUnchanged()
+        {
+            var (service, _, companyId, _, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.SalesOrder, "SO-PICK-UNKNOWN", 4m, 25m), "order-test");
+                await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
+                var pickingId = await service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1");
+
+                await Assert.ThrowsAsync<ArgumentException>(() =>
+                    service.ConfirmPickingAsync(companyId, pickingId,
+                        new Dictionary<int, decimal> { [999] = 1m }, "picker-1"));
+
+                var unchanged = await service.GetPickingAsync(companyId, pickingId);
+                Assert.NotNull(unchanged);
+                Assert.Equal(SalesPickingStatus.Draft, unchanged!.Status);
+                Assert.Equal(4m, Assert.Single(unchanged.Lines).PickedQty);
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task Picking_OperationsAreCompanyScoped()
+        {
+            var (service, _, companyId, _, cleanup) = await CreateAsync();
+            try
+            {
+                var orderId = await service.CreateOrderAsync(
+                    Order(companyId, CommercialDocKinds.SalesOrder, "SO-PICK-COMPANY", 3m, 25m), "order-test");
+                await service.PostOrderAsync(CommercialDocSide.Sales, orderId, "order-test");
+                var pickingId = await service.CreatePickingFromOrderAsync(companyId, orderId, "picker-1");
+                var otherCompanyId = Guid.NewGuid();
+
+                Assert.Null(await service.GetPickingAsync(otherCompanyId, pickingId));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    service.CreatePickingFromOrderAsync(otherCompanyId, orderId, "picker-2"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    service.ConfirmPickingAsync(otherCompanyId, pickingId,
+                        new Dictionary<int, decimal> { [1] = 2m }, "picker-2"));
+                await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                    service.CancelPickingAsync(otherCompanyId, pickingId, "picker-2"));
+
+                var unchanged = await service.GetPickingAsync(companyId, pickingId);
+                Assert.NotNull(unchanged);
+                Assert.Equal(SalesPickingStatus.Draft, unchanged!.Status);
+                Assert.Equal(3m, Assert.Single(unchanged.Lines).PickedQty);
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
+        [Fact]
+        public async Task SalesApprovalPolicy_WrapperRoundTrips()
+        {
+            // Stage 2 sales: the Options-window toggles ride these
+            // OrderService wrappers over sau_sales_settings.
+            var (service, _, companyId, _, cleanup) = await CreateAsync();
+            try
+            {
+                Assert.False(await service.IsSalesApprovalRequiredAsync(companyId));
+                await service.SetSalesApprovalRequiredAsync(companyId, true, "opt-test");
+                Assert.True(await service.IsSalesApprovalRequiredAsync(companyId));
+                await service.SetSalesApprovalRequiredAsync(companyId, false, "opt-test");
+                Assert.False(await service.IsSalesApprovalRequiredAsync(companyId));
+            }
+            finally
+            {
+                cleanup();
+            }
+        }
+
         private static CommercialDocumentDraft Order(
             Guid companyId, string kind, string docNo, decimal qty, decimal price,
             long partyId = 7, string partyCode = "CUST-1", DateOnly? delivery = null, DateOnly? validTill = null)
@@ -867,11 +945,11 @@ namespace Kern.Tests
                 foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
                 cmd.ExecuteNonQuery();
             }
-            Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, $code, 'WH-01', 'Main', 'Main', 1, 0);",
+            Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, $code, 'WH-01', 'Main', 'Main', 1, 0);",
                 ("$code", companyCode));
-            Exec("INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, $code, 'MAT-42', 'Order test item', 1, 0, 'WeightedAvg', 0, 0);",
+            Exec("INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, $code, 'MAT-42', 'Order test item', 1, 0, 'WeightedAvg', 0, 0);",
                 ("$code", companyCode));
-            Exec("INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ($code, 1, 42, 1000, 0, 10, 10, 10000, 0);",
+            Exec("INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ($code, 1, 42, 1000, 0, 10, 10, 10000, 0);",
                 ("$code", companyCode));
         }
 
@@ -889,7 +967,7 @@ namespace Kern.Tests
                 foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
                 cmd.ExecuteNonQuery();
             }
-            Exec("INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'GL Test Co', 'GL Test Co');",
+            Exec("INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'GL Test Co', 'GL Test Co');",
                 ("$id", companyId.ToString("D")), ("$code", companyCode));
             Exec("INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed) VALUES ($c, 2026, '', '2026-01-01', '2026-12-31', 1, 0);",
                 ("$c", companyId.ToString("D")));

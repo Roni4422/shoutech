@@ -142,7 +142,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         await using (var lineCommand = connection.CreateCommand())
         {
             lineCommand.CommandText = """
-                SELECT line_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_id, line_no, cls_id, cls_code, description, unit, qty, unit_price,
                        discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id,
                        source_doc_id, source_line_no, COALESCE(tax_code, '')
                 FROM sales_document_lines
@@ -426,6 +426,17 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         string userId,
         CancellationToken cancellationToken)
     {
+        var decimalPlaces = await GetCompanyDecimalPlacesAsync(
+            connection, transaction, draft.CompanyId.ToString("D"), cancellationToken).ConfigureAwait(false);
+        decimal RoundMoney(decimal value) => decimal.Round(value, decimalPlaces, MidpointRounding.AwayFromZero);
+        draft = draft with
+        {
+            DiscountAmount = RoundMoney(draft.DiscountAmount),
+            ExtraAmount = RoundMoney(draft.ExtraAmount),
+            DeliveryCost = RoundMoney(draft.DeliveryCost),
+            Lines = draft.Lines.Select(line => line with { UnitPrice = RoundMoney(line.UnitPrice) }).ToArray()
+        };
+
         // W7a pricing: a SALES INVOICE draft earns its BXGY free lines
         // at save (zero-price companions), and the price/margin/discount
         // guard hard-blocks below-limit lines at save (SAL-7018/7019/
@@ -464,18 +475,19 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         foreach (var line in draft.Lines)
         {
             if (line.Qty <= 0m) throw new InvalidOperationException("Document line quantities must be greater than zero.");
-            var lineSubtotal = decimal.Round(line.Qty * line.UnitPrice * (1m - line.DiscountPct / 100m), 2);
-            var lineTax = decimal.Round(lineSubtotal * line.TaxRate / 100m, 2);
+            var lineSubtotal = RoundMoney(line.Qty * line.UnitPrice * (1m - line.DiscountPct / 100m));
+            var lineTax = RoundMoney(lineSubtotal * line.TaxRate / 100m);
             var lineTotal = lineSubtotal + lineTax;
             computed.Add((lineSubtotal, lineTax, lineTotal));
-            subtotal += lineSubtotal;
-            taxAmount += lineTax;
+            subtotal = RoundMoney(subtotal + lineSubtotal);
+            taxAmount = RoundMoney(taxAmount + lineTax);
         }
         // Stored-total rule (native invoice family): grand = subtotal -
         // header discount + tax + header extra charges. The draft carries
         // the header money (chain conversions carry it from the source,
         // pro-rata to the copied lines); it is never silently zeroed.
-        var grandTotal = decimal.Round(subtotal - draft.DiscountAmount + taxAmount + draft.ExtraAmount, 2);
+        var grandTotal = RoundMoney(subtotal - draft.DiscountAmount + taxAmount + draft.ExtraAmount);
+        InvoiceTotalGuard.RequirePositiveTotal(draft.DocKind, grandTotal, draft.DocNo);
 
         long docId;
         var insertHeader = CreateCommand(connection, transaction,
@@ -496,12 +508,12 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         // pre-Step-7 coercion to 1 fabricated a rate that was never
         // entered and made the master table unreachable.
         Add(insertHeader, "@rate", draft.ExchangeRate < 0m ? 0m : draft.ExchangeRate);
-        Add(insertHeader, "@subtotal", decimal.Round(subtotal, 2));
+        Add(insertHeader, "@subtotal", RoundMoney(subtotal));
         Add(insertHeader, "@discount", draft.DiscountAmount);
         Add(insertHeader, "@extra", draft.ExtraAmount);
         Add(insertHeader, "@deliveryCost", draft.DeliveryCost);
         Add(insertHeader, "@contractId", (object?)draft.ContractId ?? DBNull.Value);
-        Add(insertHeader, "@tax", decimal.Round(taxAmount, 2));
+        Add(insertHeader, "@tax", RoundMoney(taxAmount));
         Add(insertHeader, "@total", grandTotal);
         Add(insertHeader, "@status", CommercialDocumentStatus.Draft);
         Add(insertHeader, "@notes", (object?)draft.Notes ?? DBNull.Value);
@@ -559,7 +571,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             if (persistedLineNumber <= 0 || !usedLineNumbers.Add(persistedLineNumber))
                 throw new InvalidOperationException("Document line numbers must be positive and unique within a document.");
             await using var insertLine = CreateCommand(connection, transaction,
-                "INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, source_doc_id, source_line_no, tax_code) " +
+                "INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, source_doc_id, source_line_no, tax_code) " +
                 "VALUES (@doc, @line, @material, @materialCode, @description, @unit, @qty, @price, @discount, @taxRate, @subtotal, @tax, @total, @warehouse, @sourceDoc, @sourceLine, @taxCode)");
             Add(insertLine, "@doc", docId);
             Add(insertLine, "@line", persistedLineNumber);
@@ -568,7 +580,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             Add(insertLine, "@description", string.IsNullOrWhiteSpace(line.Description) ? line.MaterialCode ?? "Item" : line.Description.Trim());
             Add(insertLine, "@unit", (object?)line.Unit ?? DBNull.Value);
             Add(insertLine, "@qty", line.Qty);
-            Add(insertLine, "@price", line.UnitPrice);
+            Add(insertLine, "@price", RoundMoney(line.UnitPrice));
             Add(insertLine, "@discount", line.DiscountPct);
             Add(insertLine, "@taxRate", line.TaxRate);
             Add(insertLine, "@subtotal", totals.Subtotal);
@@ -596,9 +608,14 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
 
     /// <summary>
     /// Posts a sales document and writes its accounting side effects atomically:
-    /// - DLV (delivery note): one material_stock_movements row per stock line and a
-    ///   matching decrement (or initialization) of material_stock_balances.
-    /// - SAL (sales invoice): a party_ledger debit for the customer grand total.
+    /// - DLV (delivery note): one cls_stock_movements row per stock line and a
+    ///   matching decrement (or initialization) of cls_stock_balances.
+    /// - SAL (sales invoice): a party_ledger debit for the customer grand
+    ///   total, the GL split honoring paid_amount / payment_method /
+    ///   header accounts and the customer's settlement account, an RCV
+    ///   settlement entry pre-allocated for any amount collected at
+    ///   posting, and the journal_doc_no stamp (Stage 2 parity with the
+    ///   native InvRepo post).
     /// - QUO / SO: no side effects.
     /// </summary>
     public async Task PostSalesAsync(long docId, string userId, CancellationToken cancellationToken = default, PriceOverrideContext? priceOverride = null)
@@ -619,10 +636,23 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             decimal subtotal = 0m, taxAmount = 0m, exchangeRate = 1m;
             string? costCenter = null;
             string taxProgramCode = string.Empty;
+            // Stage 2 sales parity: a delivery-linked invoice edited in
+            // InvoiceWin carries paid_amount / payment_method / header
+            // accounts; the chain post must honor them exactly like the
+            // native InvRepo post instead of debiting the full total to
+            // the receivable control account. Column-guarded so a
+            // pre-023 fixture posts with the historical defaults.
+            decimal paidAmount = 0m;
+            string? paymentMethod = null, partyAccountName = null, goodsAccountName = null;
+            string Col(string name, string fallback) =>
+                PartyLedger.ColumnExists(connection, transaction, _provider, "sales_documents", name)
+                    ? name : fallback;
 
             string approvalState = SalesApprovalState.NotRequired;
-            await using (var header = CreateCommand(connection, transaction, """
-                SELECT company_id, doc_kind, doc_no, doc_date, party_id, warehouse_id, currency_code, grand_total, status, party_code, subtotal, tax_amount, cost_center, exchange_rate, approval_state, COALESCE(tax_program_code, '')
+            await using (var header = CreateCommand(connection, transaction, $"""
+                SELECT company_id, doc_kind, doc_no, doc_date, party_id, warehouse_id, currency_code, grand_total, status, party_code, subtotal, tax_amount, cost_center, exchange_rate, approval_state, COALESCE(tax_program_code, ''),
+                       {Col("paid_amount", "0")}, {Col("payment_method", "NULL")},
+                       {Col("party_account_name", "NULL")}, {Col("goods_account_name", "NULL")}
                 FROM sales_documents
                 WHERE doc_id = @doc AND is_deleted = 0
                 """))
@@ -651,10 +681,16 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 // currency_rates master, else ACC-5015).
                 exchangeRate = reader.IsDBNull(13) ? 0m : Convert.ToDecimal(reader.GetValue(13), CultureInfo.InvariantCulture);
                 taxProgramCode = reader.IsDBNull(15) ? string.Empty : reader.GetString(15);
+                paidAmount = reader.IsDBNull(16) ? 0m : Convert.ToDecimal(reader.GetValue(16), CultureInfo.InvariantCulture);
+                paymentMethod = reader.IsDBNull(17) ? null : Convert.ToString(reader.GetValue(17), CultureInfo.InvariantCulture);
+                partyAccountName = reader.IsDBNull(18) ? null : Convert.ToString(reader.GetValue(18), CultureInfo.InvariantCulture);
+                goodsAccountName = reader.IsDBNull(19) ? null : Convert.ToString(reader.GetValue(19), CultureInfo.InvariantCulture);
             }
 
             if (status != CommercialDocumentStatus.Draft)
                 throw new InvalidOperationException("Sales document was not found or is not in draft status.");
+
+            InvoiceTotalGuard.RequirePositiveTotal(docKind, grandTotal, docNo);
 
             // Central tax-system governance: a legacy draft stored
             // without a system resolves to the company's chosen system
@@ -680,7 +716,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             {
                 var guardLines = new List<PriceGuardLine>();
                 await using (var lineCmd = CreateCommand(connection, transaction,
-                    "SELECT line_no, material_id, material_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
+                    "SELECT line_no, cls_id, cls_code, qty, unit_price, discount_pct FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
                 {
                     Add(lineCmd, "@doc", docId);
                     await using var lineReader = await lineCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -700,6 +736,53 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     priceOverride is null ? null : priceOverride with { DocKind = docKind, DocNo = docNo, DocId = docId });
             }
 
+            // Stage 2 sales parity (native InvRepo.BuildGlLines rules):
+            // resolve the customer's settlement account (their configured
+            // gl_account_code, else 1201; SAL-7031 when configured but not
+            // postable), the header settlement account for cash/checks
+            // documents, and the header goods account — all BEFORE any
+            // ledger/GL write, inside this transaction.
+            var customerAccount = GlAccounts.Receivable;
+            var settleAccount = GlAccounts.Cash;
+            var goodsAccount = GlAccounts.SalesRevenue;
+            var settledAmount = 0m;
+            var journalDocNo = string.Empty;
+            if (docKind == CommercialDocKinds.SalesInvoice)
+            {
+                var companyGuid = Guid.Parse(companyId);
+                customerAccount = GlPosting.ResolveCustomerAccount(
+                    connection, transaction, _provider, companyGuid, null, partyId, partyCode);
+                var method = (paymentMethod ?? string.Empty).Trim();
+                var isChecks = string.Equals(method, "Checks", StringComparison.OrdinalIgnoreCase);
+                var isCard = string.Equals(method, "Card", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(method, "K-Net", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(method, "Visa", StringComparison.OrdinalIgnoreCase);
+                var isCredit = string.Equals(method, "Credit", StringComparison.OrdinalIgnoreCase);
+                var usesHeaderSettlement = !isCard && !isCredit;
+                var headerSettleAccount = usesHeaderSettlement
+                    ? GlPosting.ResolveHeaderAccount(connection, transaction, _provider, companyGuid, partyAccountName)
+                    : null;
+                var headerGoodsAccount = GlPosting.ResolveHeaderAccount(
+                    connection, transaction, _provider, companyGuid, goodsAccountName);
+                // Cash and cheque documents carry a chart account in the
+                // party-account field; credit documents carry the party
+                // name instead and are never resolved as an account.
+                if (usesHeaderSettlement && !string.IsNullOrWhiteSpace(partyAccountName) && headerSettleAccount is null)
+                    throw new InvalidOperationException(
+                        $"The party account '{partyAccountName.Trim()}' does not match exactly one postable chart account.");
+                if (!string.IsNullOrWhiteSpace(goodsAccountName) && headerGoodsAccount is null)
+                    throw new InvalidOperationException(
+                        $"The goods account '{goodsAccountName.Trim()}' does not match exactly one postable chart account.");
+                settledAmount = Math.Min(Math.Max(paidAmount, 0m), Math.Max(grandTotal, 0m));
+                if (settledAmount > 0m && usesHeaderSettlement && headerSettleAccount is null)
+                    throw new InvalidOperationException(
+                        "Select a valid cash or bank account from the chart of accounts before posting the paid amount.");
+                settleAccount = isChecks ? headerSettleAccount ?? GlAccounts.Bank
+                    : isCard ? GlAccounts.Bank
+                    : headerSettleAccount ?? GlAccounts.Cash;
+                goodsAccount = headerGoodsAccount ?? GlAccounts.SalesRevenue;
+            }
+
             long? deliverySourceOrderId = null;
             if (docKind == CommercialDocKinds.DeliveryNote)
             {
@@ -710,7 +793,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
 
                 var pending = new List<(long MaterialId, decimal Qty, long WarehouseId, string? Unit, int LineNo)>();
                 await using (var lines = CreateCommand(connection, transaction,
-                    "SELECT material_id, qty, warehouse_id, unit, line_no FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
+                    "SELECT cls_id, qty, warehouse_id, unit, line_no FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no"))
                 {
                     Add(lines, "@doc", docId);
                     await using var reader = await lines.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -811,7 +894,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 decimal deliveryMovementCost;
                 await using (var cost = CreateCommand(connection, transaction, """
                     SELECT COALESCE(SUM(cost_amount), 0)
-                    FROM material_stock_movements
+                    FROM cls_stock_movements
                     WHERE company_id = @companyCode AND document_no = @deliveryNo
                     """))
                 {
@@ -878,6 +961,54 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     grandTotal, 0m, currencyCode,
                     $"Sales invoice {docNo} posting",
                     exchangeRate: fx.Rate);
+
+                // Settlement at posting (Stage 2 parity with the native
+                // path): money collected on the document itself is a real
+                // RCV party-ledger credit in this same transaction,
+                // pre-allocated to this invoice, so the party balance and
+                // the open amount fall by exactly the collected amount and
+                // PayRecWin never sees it as an unallocated payment. The
+                // GL cash/bank leg below is driven by the same amount.
+                if (settledAmount > 0m)
+                {
+                    var (payDebit, payCredit) = PartyLedger.SettlementSides("C", settledAmount);
+                    var paymentLedgerId = PartyLedger.WriteEntry(connection, transaction, _provider,
+                        ledgerCompany, "C", partyId.Value,
+                        "RCV", docId, docNo, docDate,
+                        payDebit, payCredit, currencyCode,
+                        "Collected at document posting",
+                        exchangeRate: fx.Rate);
+                    if (PartyLedger.TableExists(connection, transaction, _provider, "payment_allocations"))
+                    {
+                        var hasDocumentCompany = PartyLedger.ColumnExists(
+                            connection, transaction, _provider, "payment_allocations", "document_company_id");
+                        await using var alloc = CreateCommand(connection, transaction, hasDocumentCompany
+                            ? """
+                              INSERT INTO payment_allocations
+                                  (allocation_id, company_id, document_company_id, party_kind, party_id, payment_ledger_id, doc_table, doc_id, doc_no, amount, allocated_by, note)
+                              VALUES
+                                  (@id, @company, @documentCompany, 'C', @party, @payment, 'SALES', @doc, @docNo, @amount, @user, @note)
+                              """
+                            : """
+                              INSERT INTO payment_allocations
+                                  (allocation_id, company_id, party_kind, party_id, payment_ledger_id, doc_table, doc_id, doc_no, amount, allocated_by, note)
+                              VALUES
+                                  (@id, @company, 'C', @party, @payment, 'SALES', @doc, @docNo, @amount, @user, @note)
+                              """);
+                        Add(alloc, "@id", Guid.NewGuid().ToString("D"));
+                        Add(alloc, "@company", ledgerCompany);
+                        if (hasDocumentCompany)
+                            Add(alloc, "@documentCompany", companyId);
+                        Add(alloc, "@party", partyId.Value);
+                        Add(alloc, "@payment", paymentLedgerId);
+                        Add(alloc, "@doc", docId);
+                        Add(alloc, "@docNo", docNo);
+                        Add(alloc, "@amount", settledAmount);
+                        Add(alloc, "@user", userId.Trim());
+                        Add(alloc, "@note", "Collected at document posting");
+                        await alloc.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+                    }
+                }
             }
 
             // Real GL posting (Step 3, J-2): a posted chain SALES INVOICE
@@ -926,8 +1057,15 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     var glLines = new List<GlLineRequest>();
                     if (grandTotal > 0m)
                     {
-                        glLines.Add(new GlLineRequest(GlAccounts.Receivable, grandTotal, 0m));
-                        glLines.Add(new GlLineRequest(GlAccounts.SalesRevenue, 0m, grandTotal - taxLeg, costCenter));
+                        // Stage 2 parity: the collected part debits the
+                        // settlement (cash/bank/header) account, only the
+                        // unpaid remainder rides on the customer's own
+                        // settlement account, and revenue credits the
+                        // header goods account when one is named.
+                        if (settledAmount > 0m)
+                            glLines.Add(new GlLineRequest(settleAccount, settledAmount, 0m));
+                        glLines.Add(new GlLineRequest(customerAccount, grandTotal - settledAmount, 0m));
+                        glLines.Add(new GlLineRequest(goodsAccount, 0m, grandTotal - taxLeg, costCenter));
                         foreach (var group in taxGroups)
                             glLines.Add(new GlLineRequest(group.Account, 0m, group.Amount));
                     }
@@ -945,6 +1083,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                             docId.ToString(CultureInfo.InvariantCulture), docNo,
                             currencyCode, exchangeRate, glLines),
                         userId);
+                    journalDocNo = glResult.DocumentNumber;
                     await InsertSalesTaxRowsAsync(
                         connection, transaction, taxRows,
                         glResult.DocumentNumber.Length > 0 ? glResult.DocumentNumber : docNo,
@@ -952,8 +1091,17 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 }
             }
 
+            // Stage 2 parity: stamp the real journal number on the
+            // invoice header (journal_doc_no), exactly like the native
+            // post; other chain kinds keep whatever the header carries.
+            var stampJournal = docKind == CommercialDocKinds.SalesInvoice
+                && PartyLedger.ColumnExists(connection, transaction, _provider, "sales_documents", "journal_doc_no");
             await using var update = CreateCommand(connection, transaction,
-                "UPDATE sales_documents SET status = @posted, posted_by = @actor, posted_at = CURRENT_TIMESTAMP, tax_program_code = @taxProgram WHERE doc_id = @doc AND status = @draft AND is_deleted = 0");
+                "UPDATE sales_documents SET status = @posted, posted_by = @actor, posted_at = CURRENT_TIMESTAMP, tax_program_code = @taxProgram"
+                + (stampJournal ? ", journal_doc_no = @journal" : string.Empty)
+                + " WHERE doc_id = @doc AND status = @draft AND is_deleted = 0");
+            if (stampJournal)
+                Add(update, "@journal", journalDocNo);
             Add(update, "@posted", CommercialDocumentStatus.Posted);
             Add(update, "@actor", userId.Trim());
             Add(update, "@taxProgram", taxProgramCode);
@@ -1125,10 +1273,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                     connection, transaction, _provider, companyText);
                 var originalMovements = new List<(long MaterialId, long WarehouseId, decimal Qty, decimal Cost)>();
                 await using (var movements = CreateCommand(connection, transaction, """
-                    SELECT material_id, warehouse_id, SUM(qty_out), SUM(-cost_amount)
-                    FROM material_stock_movements
+                    SELECT cls_id, warehouse_id, SUM(qty_out), SUM(-cost_amount)
+                    FROM cls_stock_movements
                     WHERE company_id = @companyCode AND document_no = @deliveryNo AND qty_out > 0
-                    GROUP BY material_id, warehouse_id
+                    GROUP BY cls_id, warehouse_id
                     """))
                 {
                     Add(movements, "@companyCode", stockCompany);
@@ -1216,10 +1364,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                         connection, transaction, _provider, companyText);
                     var originalMovements = new List<(long MaterialId, long WarehouseId, decimal Qty, decimal Cost)>();
                     await using (var movements = CreateCommand(connection, transaction, """
-                        SELECT material_id, warehouse_id, SUM(qty_out), SUM(-cost_amount)
-                        FROM material_stock_movements
+                        SELECT cls_id, warehouse_id, SUM(qty_out), SUM(-cost_amount)
+                        FROM cls_stock_movements
                         WHERE company_id = @companyCode AND document_no = @invoiceNo AND qty_out > 0
-                        GROUP BY material_id, warehouse_id
+                        GROUP BY cls_id, warehouse_id
                         """))
                     {
                         Add(movements, "@companyCode", stockCompany);
@@ -1562,7 +1710,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT l.material_id, SUM(l.qty)
+            SELECT l.cls_id, SUM(l.qty)
             FROM document_links dl
             JOIN sales_documents d
               ON d.company_id = dl.company_id
@@ -1575,7 +1723,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.material_id
+            GROUP BY l.cls_id
             """;
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1608,7 +1756,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT l.line_no, l.material_id, SUM(l.qty), l.source_doc_id, l.source_line_no
+            SELECT l.line_no, l.cls_id, SUM(l.qty), l.source_doc_id, l.source_line_no
             FROM document_links dl
             JOIN sales_documents d
               ON d.company_id = dl.company_id
@@ -1621,7 +1769,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
               AND dl.target_doc_kind = @targetKind
               AND d.status = @posted
               AND d.is_deleted = 0
-            GROUP BY l.line_no, l.material_id, l.source_doc_id, l.source_line_no
+            GROUP BY l.line_no, l.cls_id, l.source_doc_id, l.source_line_no
             """;
         Add(command, "@company", companyId.ToString("D"));
         Add(command, "@sourceId", sourceDocId);
@@ -1696,14 +1844,14 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
     /// applies to invoice documents: no unit chosen, the base unit itself, an
     /// unknown or free-typed unit, or a stored equivalent of 0 or less all
     /// resolve to 1. The connection is already scoped to one company's
-    /// database, so the lookup keys on material_id alone.
+    /// database, so the lookup keys on cls_id alone.
     /// </summary>
     private static Task<decimal> ResolveUnitEquivalentAsync(
         DbConnection connection, DbTransaction transaction, long materialId, string? unitName,
         CancellationToken cancellationToken)
         // Step 11: the rule lives ONCE in UnitEquivalents (shared with
         // MfgOrderRepository and OrderDocumentRepository); this wrapper
-        // keeps the chain repository's material_id-only scoping.
+        // keeps the chain repository's cls_id-only scoping.
         => UnitEquivalents.ResolveAsync(connection, transaction, null, materialId, unitName, cancellationToken);
 
     /// <summary>
@@ -1719,8 +1867,8 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
     {
         await using var cmd = CreateCommand(connection, transaction, """
             SELECT is_stocked, is_service, item_type
-            FROM materials
-            WHERE material_id = @material
+            FROM cls
+            WHERE cls_id = @material
             """);
         Add(cmd, "@material", materialId);
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1835,16 +1983,16 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         }
 
         const string groupByMaterialAndUnit = """
-            SELECT COALESCE(material_id, -1), COALESCE(unit, ''), SUM(qty)
+            SELECT COALESCE(cls_id, -1), COALESCE(unit, ''), SUM(qty)
             FROM sales_document_lines
             WHERE doc_id = @docId
-            GROUP BY material_id, unit
+            GROUP BY cls_id, unit
             """;
 
         var ordered = await ReadQuantitiesAsync(groupByMaterialAndUnit, ("@docId", sourceOrderId.Value)).ConfigureAwait(false);
         var current = await ReadQuantitiesAsync(groupByMaterialAndUnit, ("@docId", deliveryDocId)).ConfigureAwait(false);
         var previouslyDelivered = await ReadQuantitiesAsync("""
-            SELECT COALESCE(line.material_id, -1), COALESCE(line.unit, ''), SUM(line.qty)
+            SELECT COALESCE(line.cls_id, -1), COALESCE(line.unit, ''), SUM(line.qty)
             FROM document_links link
             INNER JOIN sales_documents delivery
                 ON delivery.company_id = link.company_id
@@ -1858,7 +2006,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
               AND delivery.status = @posted
               AND CAST(delivery.is_deleted AS TEXT) IN ('0', 'false')
               AND delivery.doc_id <> @currentId
-            GROUP BY line.material_id, line.unit
+            GROUP BY line.cls_id, line.unit
             """,
             ("@company", companyId),
             ("@orderKind", CommercialDocKinds.SalesOrder),
@@ -1983,7 +2131,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             var linkIds = await GetDeliveryLinkIdsAsync(docId).ConfigureAwait(false);
             var rows = new List<(long MaterialId, string? Unit, decimal Qty, long? SourceDocId)>();
             await using (var lines = CreateCommand(connection, transaction,
-                "SELECT material_id, unit, qty, source_doc_id FROM sales_document_lines WHERE doc_id = @doc AND material_id IS NOT NULL"))
+                "SELECT cls_id, unit, qty, source_doc_id FROM sales_document_lines WHERE doc_id = @doc AND cls_id IS NOT NULL"))
             {
                 Add(lines, "@doc", docId);
                 await using var reader = await lines.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -2084,10 +2232,10 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         // release no COGS.
         var deliveredByMaterial = new Dictionary<long, (decimal BaseQty, decimal Cost)>();
         await using (var movements = CreateCommand(connection, transaction, """
-            SELECT material_id, SUM(qty_out), SUM(-cost_amount)
-            FROM material_stock_movements
+            SELECT cls_id, SUM(qty_out), SUM(-cost_amount)
+            FROM cls_stock_movements
             WHERE company_id = @companyCode AND document_no = @deliveryNo AND qty_out > 0
-            GROUP BY material_id
+            GROUP BY cls_id
             """))
         {
             Add(movements, "@companyCode", companyCode);
@@ -2605,6 +2753,16 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             var currentTaxProgram = headerRow.TryGetValue("tax_program_code", out var taxProgramValue)
                 ? Convert.ToString(taxProgramValue, CultureInfo.InvariantCulture)
                 : null;
+            var decimalPlaces = await GetCompanyDecimalPlacesAsync(
+                connection, transaction, companyId, cancellationToken).ConfigureAwait(false);
+            decimal RoundMoney(decimal value) => decimal.Round(value, decimalPlaces, MidpointRounding.AwayFromZero);
+            amended = amended with
+            {
+                DiscountAmount = RoundMoney(amended.DiscountAmount),
+                ExtraAmount = RoundMoney(amended.ExtraAmount),
+                DeliveryCost = RoundMoney(amended.DeliveryCost),
+                Lines = amended.Lines.Select(line => line with { UnitPrice = RoundMoney(line.UnitPrice) }).ToArray()
+            };
             amended = await NormalizeSalesDraftTaxAsync(connection, transaction, amended, currentTaxProgram, cancellationToken).ConfigureAwait(false);
             if (amended.DiscountAmount < 0m) throw new InvalidOperationException("Header discount cannot be negative.");
             if (amended.ExtraAmount < 0m) throw new InvalidOperationException("Header extra charges cannot be negative.");
@@ -2613,13 +2771,13 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
             foreach (var line in amended.Lines)
             {
                 if (line.Qty <= 0m) throw new InvalidOperationException("Document line quantities must be greater than zero.");
-                var lineSubtotal = decimal.Round(line.Qty * line.UnitPrice * (1m - line.DiscountPct / 100m), 2);
-                var lineTax = decimal.Round(lineSubtotal * line.TaxRate / 100m, 2);
+                var lineSubtotal = RoundMoney(line.Qty * line.UnitPrice * (1m - line.DiscountPct / 100m));
+                var lineTax = RoundMoney(lineSubtotal * line.TaxRate / 100m);
                 computed.Add((lineSubtotal, lineTax, lineSubtotal + lineTax));
-                subtotal += lineSubtotal;
-                taxAmount += lineTax;
+                subtotal = RoundMoney(subtotal + lineSubtotal);
+                taxAmount = RoundMoney(taxAmount + lineTax);
             }
-            var grandTotal = decimal.Round(subtotal - amended.DiscountAmount + taxAmount + amended.ExtraAmount, 2);
+            var grandTotal = RoundMoney(subtotal - amended.DiscountAmount + taxAmount + amended.ExtraAmount);
             var newRevision = currentRevision + 1;
 
             await using (var update = CreateCommand(connection, transaction, """
@@ -2643,9 +2801,9 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 Add(update, "@warehouse", (object?)amended.WarehouseId ?? DBNull.Value);
                 Add(update, "@currency", string.IsNullOrWhiteSpace(amended.CurrencyCode) ? "SAR" : amended.CurrencyCode.Trim());
                 Add(update, "@rate", amended.ExchangeRate < 0m ? 0m : amended.ExchangeRate);
-                Add(update, "@subtotal", decimal.Round(subtotal, 2));
+                Add(update, "@subtotal", RoundMoney(subtotal));
                 Add(update, "@discount", amended.DiscountAmount);
-                Add(update, "@tax", decimal.Round(taxAmount, 2));
+                Add(update, "@tax", RoundMoney(taxAmount));
                 Add(update, "@total", grandTotal);
                 Add(update, "@draft", CommercialDocumentStatus.Draft);
                 Add(update, "@notes", (object?)amended.Notes ?? DBNull.Value);
@@ -2686,7 +2844,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 if (persistedLineNumber <= 0 || !usedLineNumbers.Add(persistedLineNumber))
                     throw new InvalidOperationException("Document line numbers must be positive and unique within a document.");
                 await using var insertLine = CreateCommand(connection, transaction,
-                    "INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, tax_code) " +
+                    "INSERT INTO sales_document_lines (doc_id, line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id, tax_code) " +
                     "VALUES (@doc, @line, @material, @materialCode, @description, @unit, @qty, @price, @discount, @taxRate, @subtotal, @tax, @total, @warehouse, @taxCode)");
                 Add(insertLine, "@doc", docId);
                 Add(insertLine, "@line", persistedLineNumber);
@@ -2695,7 +2853,7 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
                 Add(insertLine, "@description", string.IsNullOrWhiteSpace(line.Description) ? line.MaterialCode ?? "Item" : line.Description.Trim());
                 Add(insertLine, "@unit", (object?)line.Unit ?? DBNull.Value);
                 Add(insertLine, "@qty", line.Qty);
-                Add(insertLine, "@price", line.UnitPrice);
+                Add(insertLine, "@price", RoundMoney(line.UnitPrice));
                 Add(insertLine, "@discount", line.DiscountPct);
                 Add(insertLine, "@taxRate", line.TaxRate);
                 Add(insertLine, "@subtotal", totals.Subtotal);
@@ -3082,6 +3240,24 @@ public sealed class CommercialDocumentRepository : ICommercialDocumentRepository
         command.Transaction = transaction;
         command.CommandText = sql;
         return command;
+    }
+
+    private async Task<int> GetCompanyDecimalPlacesAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        string companyId,
+        CancellationToken cancellationToken)
+    {
+        await using var command = CreateCommand(connection, transaction,
+            "SELECT COALESCE(decimal_places, 2) FROM companies WHERE company_id = @company AND is_deleted = 0");
+        Add(command, "@company", companyId);
+        var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        if (value is null or DBNull)
+            throw new InvalidOperationException("The company decimal precision could not be loaded.");
+        var decimalPlaces = Convert.ToInt32(value, CultureInfo.InvariantCulture);
+        if (decimalPlaces is < 0 or > 6)
+            throw new InvalidOperationException("Company decimal precision must be between 0 and 6.");
+        return decimalPlaces;
     }
 
     private static void Add(DbCommand command, string name, object value)

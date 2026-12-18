@@ -26,7 +26,33 @@ public sealed record PriceResolution(
     decimal DiscountPct,
     decimal BonusFreeQty,
     string? BonusMaterialCode,
-    string? PriceTier);
+    string? PriceTier,
+    string? PromotionId = null,
+    string? PromotionTitle = null);
+
+/// <summary>Deterministic quantity-to-gift calculation shared by promotion resolution and tests.</summary>
+public static class GroupPromotionMath
+{
+    public static decimal GiftQuantity(decimal qualifyingQuantity, decimal minimumQuantity, decimal giftQuantity)
+    {
+        if (minimumQuantity < 0m)
+            throw new ArgumentOutOfRangeException(nameof(minimumQuantity), "Promotion quantities cannot be negative.");
+        if (giftQuantity < 0m)
+            throw new ArgumentOutOfRangeException(nameof(giftQuantity), "Promotion quantities cannot be negative.");
+        if (qualifyingQuantity <= 0m || giftQuantity == 0m)
+            return 0m;
+        if (minimumQuantity == 0m)
+            return giftQuantity;
+        if (qualifyingQuantity < minimumQuantity)
+            return 0m;
+        return decimal.Floor(qualifyingQuantity / minimumQuantity) * giftQuantity;
+    }
+
+    public static bool IsGeneratedGiftDescription(string? description)
+        => !string.IsNullOrWhiteSpace(description)
+           && (description.EndsWith("(Bonus)", System.StringComparison.OrdinalIgnoreCase)
+               || description.Contains("(Promotion:", System.StringComparison.OrdinalIgnoreCase));
+}
 
 /// <summary>One document line as the price guard sees it.</summary>
 public sealed record PriceGuardLine(

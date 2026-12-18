@@ -17,6 +17,19 @@ belong to the owner.
   `Demo@1234`). Proven headlessly by `tools/DemoHarness`.
 - **Quick-start guide**: `docs/QUICK_START.md` (install, first
   company, first invoice, backup/restore, licensing, error codes).
+- **Sale-readiness phase (2026-12-09)**: migration manifest/checksum
+  validation, migration concurrency lock, and unknown-applied
+  migration rejection in app and standalone migrator; bilingual
+  installer EULA template with the telemetry/daily-backup condition
+  (lawyer review still required; customer builds fail while
+  bracketed items remain); `StDevId` excluded from the customer
+  package by default until a receiving server exists; central
+  dialogs for every Yes/No confirmation with safe defaults;
+  Light/Dark/System/High Contrast appearance; AI assistant amount,
+  period, intent, and localization fixes; scheduled reports with a
+  held outbox (migration 158, no external sending); a separate
+  Role Center window; and F1 help sections for the new windows.
+  Comparison and evidence: `docs/SALE_PHASE_2026-12-09.md`.
 
 ## Benchmark comparison (power + ease)
 
@@ -66,10 +79,13 @@ patterns; the strongest pattern for the user was chosen.
    button and the installer on a clean machine), and a live
    PostgreSQL migration run. Headless gates cannot replace this;
    readiness must not be claimed before it passes.
-2. **Licensing landing.** The licensing build (signed license files,
-   module entitlements, demo gate) exists on its own branch and is
-   waiting for the owner's approval to process and merge. Until it
-   lands, shipped builds run without activation.
+2. **Licensing is landed; its commercial side is not.** Signed,
+   encrypted license files, module entitlements and the 15-day /
+   100-journal-voucher trial are in the shipped tree
+   (`app/SvcApp/Entitlements.cs`, `docs/QUICK_START.md` section 6),
+   so builds no longer run without activation. What remains is
+   owner-side: issuing real customer licenses, the vendor signing
+   key custody below, and the receiving server decision.
 3. **Authenticode signing certificate.** The owner must purchase an
    OV or EV code-signing certificate in the vendor's name. Without
    it, Windows SmartScreen warns on every install. The build script

@@ -156,7 +156,7 @@ public sealed class CompressInvoicesWin : BaseWin
             if (_total <= 0)
                 throw new InvalidOperationException(T("Compress.NothingToCompress"));
             var confirm = FormatLocalized(T("Compress.Confirm"), _total);
-            if (MessageBox.Show(this, confirm, Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, confirm, Title))
                 return;
             var deleted = await _service.CompressDeletedDraftsAsync(CurrentCompanyCode, CurrentUserId);
             MessageBox.Show(this,

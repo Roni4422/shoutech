@@ -513,7 +513,24 @@ public sealed class PurchaseRequisitionWorkflowService
         return _repository.DecideAsync(companyId,id,approvalId,RequireActor(approver),approve,reason,ct);
     }
 
-    public async Task<PurchaseRequisitionConversion> ConvertToPurchaseOrderDraftAsync(Guid companyId,long requisitionId,long supplierId,string supplierName,string currencyCode,decimal exchangeRate,long? warehouseId,string actor,CancellationToken ct=default)
+    public Task<PurchaseRequisitionConversion> ConvertToPurchaseOrderDraftAsync(Guid companyId,long requisitionId,long supplierId,string supplierName,string currencyCode,decimal exchangeRate,long? warehouseId,string actor,CancellationToken ct=default)
+        => ConvertCoreAsync(companyId,requisitionId,supplierId,supplierName,currencyCode,exchangeRate,warehouseId,null,actor,ct);
+
+    /// <summary>Partial (per-line) requisition conversion: creates a
+    /// purchase-order draft for the selected line quantities only. The
+    /// requisition stays Approved until cumulative converted quantities
+    /// cover every approved line, so several purchase orders (possibly
+    /// to different suppliers) can be raised from one requisition.
+    /// Converted quantities are derived from the linked purchase-order
+    /// lines, which preserve the requisition line numbers.</summary>
+    public Task<PurchaseRequisitionConversion> ConvertPartialToPurchaseOrderDraftAsync(Guid companyId,long requisitionId,long supplierId,string supplierName,string currencyCode,decimal exchangeRate,long? warehouseId,IReadOnlyList<PurchaseRequisitionLineSelection> selections,string actor,CancellationToken ct=default)
+    {
+        ArgumentNullException.ThrowIfNull(selections);
+        if(selections.Count==0)throw new InvalidOperationException("Select at least one requisition line quantity to convert.");
+        return ConvertCoreAsync(companyId,requisitionId,supplierId,supplierName,currencyCode,exchangeRate,warehouseId,selections,actor,ct);
+    }
+
+    private async Task<PurchaseRequisitionConversion> ConvertCoreAsync(Guid companyId,long requisitionId,long supplierId,string supplierName,string currencyCode,decimal exchangeRate,long? warehouseId,IReadOnlyList<PurchaseRequisitionLineSelection>? selections,string actor,CancellationToken ct)
     {
         RequirePermission("PUR.REQ.CONVERT");
         RequireCompany(companyId);ArgumentOutOfRangeException.ThrowIfNegativeOrZero(requisitionId);ArgumentOutOfRangeException.ThrowIfNegativeOrZero(supplierId);
@@ -524,20 +541,61 @@ public sealed class PurchaseRequisitionWorkflowService
             var existing=await _orders.FindByIdAsync(CommercialDocSide.Purchase,existingId,ct).ConfigureAwait(false)??throw new InvalidOperationException("Linked purchase order is missing.");
             return new(existing.DocId,existing.DocNo);
         }
-        var link=(await _orders.Orders.GetLinksFromAsync(companyId,requisitionId,ct).ConfigureAwait(false))
-            .FirstOrDefault(x=>x.SourceDocKind==CommercialDocKinds.PurchaseRequisition&&x.TargetDocKind==CommercialDocKinds.PurchaseOrder);
-        if(link is not null)
-        {
-            var existing=await _orders.FindByIdAsync(CommercialDocSide.Purchase,link.TargetDocId,ct).ConfigureAwait(false)??throw new InvalidOperationException("Linked purchase order is missing.");
-            await _repository.MarkConvertedAsync(companyId,requisitionId,existing.DocId,RequireActor(actor),ct).ConfigureAwait(false);
-            return new(existing.DocId,existing.DocNo);
-        }
         if(workflow.Status!="Approved")throw new InvalidOperationException("Only an approved requisition that is not already converting can be converted.");
         var requisition=await _orders.FindByIdAsync(CommercialDocSide.Purchase,requisitionId,ct).ConfigureAwait(false)
             ??throw new InvalidOperationException("Purchase requisition document was not found.");
         if(requisition.DocKind!=CommercialDocKinds.PurchaseRequisition)throw new InvalidOperationException("Source document is not a purchase requisition.");
+
+        // Cumulative converted quantity per requisition line, from every
+        // purchase order already linked to this requisition.
+        var converted=new Dictionary<int,decimal>();
+        var links=(await _orders.Orders.GetLinksFromAsync(companyId,requisitionId,ct).ConfigureAwait(false))
+            .Where(x=>x.SourceDocKind==CommercialDocKinds.PurchaseRequisition&&x.TargetDocKind==CommercialDocKinds.PurchaseOrder).ToArray();
+        foreach(var link in links)
+        {
+            var po=await _orders.FindByIdAsync(CommercialDocSide.Purchase,link.TargetDocId,ct).ConfigureAwait(false);
+            if(po is null)continue;
+            foreach(var poLine in po.Lines)
+                converted[poLine.LineNo]=converted.GetValueOrDefault(poLine.LineNo)+poLine.Qty;
+        }
+        var remaining=requisition.Lines.ToDictionary(
+            x=>x.LineNo,x=>x.Qty-converted.GetValueOrDefault(x.LineNo));
+        if(remaining.Values.Any(x=>x<0))
+            throw new InvalidOperationException("Converted quantities exceed the approved requisition quantities; reconcile before converting further.");
+
+        var wanted=new Dictionary<int,decimal>();
+        if(selections is null)
+        {
+            foreach(var line in requisition.Lines)
+                if(remaining[line.LineNo]>0)wanted[line.LineNo]=remaining[line.LineNo];
+        }
+        else
+        {
+            foreach(var selection in selections)
+            {
+                if(selection.Quantity<=0)throw new InvalidOperationException("Converted quantity must be greater than zero.");
+                if(!remaining.TryGetValue(selection.LineNo,out var left))
+                    throw new InvalidOperationException($"Requisition line {selection.LineNo} was not found.");
+                wanted[selection.LineNo]=wanted.GetValueOrDefault(selection.LineNo)+selection.Quantity;
+                if(wanted[selection.LineNo]>left)
+                    throw new InvalidOperationException($"Converted quantity for requisition line {selection.LineNo} exceeds the remaining approved quantity.");
+            }
+        }
+        if(wanted.Count==0)
+        {
+            // Everything is already converted; heal the workflow state.
+            var last=links.Length>0
+                ? await _orders.FindByIdAsync(CommercialDocSide.Purchase,links[^1].TargetDocId,ct).ConfigureAwait(false)
+                : null;
+            if(last is null)throw new InvalidOperationException("The requisition has no remaining quantity to convert.");
+            await _repository.MarkConvertedAsync(companyId,requisitionId,last.DocId,RequireActor(actor),ct).ConfigureAwait(false);
+            return new(last.DocId,last.DocNo);
+        }
+        var fullyConverted=requisition.Lines.All(x=>converted.GetValueOrDefault(x.LineNo)+wanted.GetValueOrDefault(x.LineNo)>=x.Qty);
+
         var number=await _orders.NextDocNoAsync(CommercialDocSide.Purchase,companyId,CommercialDocKinds.PurchaseOrder,ct).ConfigureAwait(false);
-        var lines=requisition.Lines.Select(x=>new CommercialLineDraft(x.MaterialId,x.MaterialCode,x.Description,x.Unit,x.Qty,x.UnitPrice,x.DiscountPct,0m,x.WarehouseId??warehouseId,x.LineNo)).ToArray();
+        var lines=requisition.Lines.Where(x=>wanted.ContainsKey(x.LineNo))
+            .Select(x=>new CommercialLineDraft(x.MaterialId,x.MaterialCode,x.Description,x.Unit,wanted[x.LineNo],x.UnitPrice,x.DiscountPct,0m,x.WarehouseId??warehouseId,x.LineNo)).ToArray();
         var draft=new CommercialDocumentDraft(companyId,CommercialDocKinds.PurchaseOrder,number,DateOnly.FromDateTime(DateTime.Today),supplierId,supplierName.Trim(),warehouseId,currencyCode.Trim().ToUpperInvariant(),exchangeRate,$"Created from requisition {requisition.DocNo}",lines);
         var conversionActor=RequireActor(actor);
         await _repository.BeginConversionAsync(companyId,requisitionId,conversionActor,ct).ConfigureAwait(false);
@@ -546,8 +604,11 @@ public sealed class PurchaseRequisitionWorkflowService
             var poId=await _orders.Orders.CreateLinkedDraftAsync(
                 CommercialDocSide.Purchase,draft,CommercialDocKinds.PurchaseRequisition,
                 requisitionId,conversionActor,ct).ConfigureAwait(false);
-            await _repository.MarkConvertedAsync(companyId,requisitionId,poId,conversionActor,ct).ConfigureAwait(false);
-            return new(poId,number);
+            if(fullyConverted)
+                await _repository.MarkConvertedAsync(companyId,requisitionId,poId,conversionActor,ct).ConfigureAwait(false);
+            else
+                await _repository.MarkPartiallyConvertedAsync(companyId,requisitionId,poId,conversionActor,ct).ConfigureAwait(false);
+            return new(poId,number,fullyConverted);
         }
         catch(Exception conversionError)
         {

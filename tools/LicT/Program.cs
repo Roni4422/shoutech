@@ -652,6 +652,45 @@ await checkIn.RunPostLoginCycleAsync(force: true);
         $"{revived.Status}/{revived.Source}");
 }
 
+
+// ------------------------------------------------------------------
+// Leg 10b: 100-journal-voucher trial limit (Stage 10) — 99 used
+// stays active with 1 left; 100 expires with LIC-8010 even inside
+// the 15 days; the signed count is monotonic, so the live count
+// dropping back to 0 (entries deleted) buys nothing back.
+// ------------------------------------------------------------------
+{
+    var dir = Path.Combine(root, "trial-vouchers");
+    Directory.CreateDirectory(dir);
+    var keyStore = new InstallationKeyStore(Path.Combine(dir, "installation-key.dat"));
+    var t0 = new DateTime(2026, 12, 8, 6, 0, 0, DateTimeKind.Utc);
+    var store = new TrialStore(keyStore, Fp(rawA),
+        Path.Combine(dir, "trial.dat"), Path.Combine(dir, "trial.json"), () => t0);
+
+    var at99 = store.Evaluate(createIfMissing: true, journalVouchersUsed: 99);
+    Check("leg10b 99 vouchers still active, 1 left",
+        at99.State == TrialState.Active && at99.JournalVouchersRemaining == 1,
+        $"{at99.State}/{at99.JournalVouchersUsed}");
+
+    var at100 = store.Evaluate(journalVouchersUsed: 100);
+    Check("leg10b 100th voucher expires the trial (LIC-8010)",
+        at100.State == TrialState.Expired && at100.FailureCode == ErrorCodes.TrialExpired
+        && at100.JournalVouchersRemaining == 0,
+        $"{at100.State}/{at100.JournalVouchersUsed}");
+
+    var afterDelete = store.Evaluate(journalVouchersUsed: 0);
+    Check("leg10b signed voucher count is monotonic (deleting entries buys nothing)",
+        afterDelete.State == TrialState.Expired && afterDelete.JournalVouchersUsed == 100,
+        $"{afterDelete.State}/{afterDelete.JournalVouchersUsed}");
+
+    var provider = new TrialProvider(store, log,
+        () => Task.FromResult<string?>(null), _ => Task.CompletedTask,
+        () => Task.FromResult(0L));
+    var snap = await provider.TryLoadAsync();
+    Check("leg10b voucher-expired snapshot cannot write",
+        snap is { Status: EntitlementStatus.Expired, Source: EntitlementSource.Trial } && !snap.CanWrite);
+}
+
 // ------------------------------------------------------------------
 // Leg 11: activation-file flow — request (allowlist only) ->
 // vendor issue-from-request -> verified import activates; a

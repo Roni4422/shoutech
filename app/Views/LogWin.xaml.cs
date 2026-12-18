@@ -132,14 +132,14 @@ namespace ShouTech.App.Views
 
 			WpfApp.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
-			// POS standalone (Man, 2026-12-01): a POS-only user's
-			// correct password opens PosWin directly — no MWin in
-			// between. The route is the permission set (SYS_CASHIER
-			// shape); full-app users keep the shell route below and
-			// a wrong password never reaches this handler.
-			if (PosStandaloneRoute.IsPosOnly(UsrSession.IsAdministrator, AppHost.Permissions.GetCurrentPermissions()))
+			// POS standalone: the defined terminal's different entry
+			// password (Man, 2026-12-09) opens only that POS; a
+			// POS-only user's application password also opens PosWin
+			// directly. No MWin is reachable on either route.
+			if (!string.IsNullOrWhiteSpace(_viewModel.PosTerminalCode)
+				|| PosStandaloneRoute.IsPosOnly(UsrSession.IsAdministrator, AppHost.Permissions.GetCurrentPermissions()))
 			{
-				OpenPosStandalone();
+				OpenPosStandalone(_viewModel.PosTerminalCode);
 				Close();
 				return;
 			}
@@ -170,7 +170,7 @@ namespace ShouTech.App.Views
 			Close();
 		}
 
-        private static void OpenPosStandalone()
+        private static void OpenPosStandalone(string? terminalCode = null)
         {
             // A frozen shell from a company switch must never be
             // reachable from a POS-only session: discard it instead
@@ -188,7 +188,7 @@ namespace ShouTech.App.Views
                 }
             }
 
-            var pos = new PosWin(standalone: true) { Owner = null };
+            var pos = new PosWin(standalone: true, terminalCode: terminalCode) { Owner = null };
             WpfApp.Current.MainWindow = pos;
             WpfApp.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
             pos.Show();

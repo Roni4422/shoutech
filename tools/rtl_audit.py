@@ -63,16 +63,16 @@ VIEWS = ROOT / "app" / "Views"
 ALLOW = {
     # Print visual (793x1122 document panel), not a window surface.
     ("OrdWin.cs", "HorizontalAlignment.Right"): "print total, not window layout",
-    # Recycle-bin layer spans content and dock rows; its bottom edge stays
-    # six DIPs above the status bar and its corner mirrors for RTL.
-    ("MWin.xaml", 'Canvas.Left="24"'): "recycle-bin default mirrors in code",
-    ("MWin.xaml.cs", "Canvas.SetLeft"): "status-bar-anchored recycle bin position",
-    ("MWin.xaml.cs", "Canvas.GetLeft"): "status-bar-anchored recycle bin bounds check",
-    # Caption buttons and title sit inside WindowChromeBar (FlowDirection=LeftToRight):
-    # caption buttons stay on visual right, window title stays on visual left.
-    ("MWin.xaml", 'HorizontalAlignment="Right"'): "caption cluster in LeftToRight titlebar chrome",
-    ("MWin.xaml", 'HorizontalAlignment="Left"'): "title text in LeftToRight titlebar chrome",
-    ("MWin.xaml", 'TextAlignment="Left"'): "title text alignment in LeftToRight titlebar chrome",
+    # Floating recycle-bin shortcut stays inside the workspace; code clamps
+    # its position and mirrors only its default location for RTL.
+    ("MWin.xaml", 'Canvas.Left="24"'): "recycle-bin default position is resolved in code",
+    ("MWin.xaml.cs", "Canvas.SetLeft"): "draggable recycle-bin position",
+    ("MWin.xaml.cs", "Canvas.GetLeft"): "draggable recycle-bin bounds check",
+    # Financial trend bars and month labels are plotted in chronological order; the chart surface is intentionally LTR in every UI language.
+    ("FinAnW.cs", "Canvas.SetLeft"): "chronological financial time-series coordinates, intentionally LTR",
+    ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
+    ("DashVw.xaml", 'HorizontalAlignment="Left"'): "flip clock initial side; ApplyClockSide mirrors opposite language direction (owner correction 2026-12-10)",
+    ("DashVw.xaml", 'HorizontalAlignment="Right"'): "daily information initial Arabic side; ApplyClockSide keeps language-direction side, only clock moves opposite (owner correction 2026-12-10)",
     # Toggle knob: an RTL DataTrigger in the same template mirrors
     # alignment, margin and travel direction.
     ("WhsWin.xaml", 'HorizontalAlignment="Left"'): "knob mirrored by RTL trigger",
@@ -240,19 +240,18 @@ def central_style_failures():
     if numeric_editor is None or 'TextAlignment" Value="Center"' not in numeric_editor.group(0):
         failures.append("numeric DataGrid editor is not centered")
 
-    # Owner Arabic UI contract: the caption strip is physically LTR so
-    # title remains left and caption buttons remain right in every language.
+    # Stage 11 owner contract: native Windows caption only. No
+    # custom-drawn title bar or caption buttons anywhere in MWin or
+    # the central theme; Windows draws title/buttons, buttons sit
+    # opposite the language direction via WS_EX_LAYOUTRTL
+    # (LangDirSv, owner correction 2026-12-08), title on the
+    # opposite side from the buttons. Startup windows close-only, normal
+    # windows minimize/maximize/close (VisuId.ApplyNativeCaption).
     mwin_xaml = (VIEWS / "MWin.xaml").read_text(encoding="utf-8", errors="ignore")
     mwin_cs = (VIEWS / "MWin.xaml.cs").read_text(encoding="utf-8", errors="ignore")
     user_pref = (ROOT / "app" / "UsrPref.cs").read_text(encoding="utf-8", errors="ignore")
     for needle, label in (
-        ('x:Name="WindowChromeBar"', "main caption bar"),
-        ('FlowDirection="LeftToRight"', "main caption fixed direction"),
-        ('x:Name="WindowChromeTitleText"', "main caption title"),
-        ('Grid.Column="0"', "main caption title left column"),
-        ('x:Name="MinimizeButton"', "main minimize button"),
-        ('x:Name="MaximizeButton"', "main maximize button"),
-        ('x:Name="CloseButton"', "main close button"),
+        ('WindowStyle="SingleBorderWindow"', "main native window style"),
         ('x:Name="QuickAccessRow" Height="0"', "zero-height default quick-access row"),
         ('x:Name="QuickAccessBar" Grid.Row="2" Visibility="Collapsed"', "hidden quick-access strip"),
         ('IsMinimized="True"', "collapsed ribbon default"),
@@ -260,12 +259,30 @@ def central_style_failures():
     ):
         if needle not in mwin_xaml:
             failures.append(f"MWin shell contract missing: {label}")
+    for banned in ('x:Name="WindowChromeBar"', 'x:Name="MinimizeButton"',
+                   'x:Name="MaximizeButton"', 'x:Name="CloseButton"',
+                   'WindowChrome.WindowChrome', 'WindowStyle="None"'):
+        if banned in mwin_xaml:
+            failures.append(f"MWin custom chrome must stay deleted: {banned}")
+    if 'PART_TitleBarChrome' in visu or 'VisuChromeButtonStyle' in visu:
+        failures.append("central theme still carries a custom-drawn title bar")
+    if '<Setter Property="WindowStyle" Value="SingleBorderWindow"/>' not in visu:
+        failures.append("central window style is not the native caption style")
+    visu_cs = (ROOT / "app" / "SvcApp" / "VisuId.cs").read_text(encoding="utf-8", errors="ignore")
+    for needle in ("ApplyNativeCaption", "IsStartupCloseOnlyWindow",
+                   "ResizeMode.NoResize", "ResizeMode.CanResize",
+                   "WindowChrome.SetWindowChrome(window, null)", '"AbtWin"'):
+        if needle not in visu_cs:
+            failures.append(f"native caption mechanism missing: {needle}")
+    loc_cs = (ROOT / "app" / "SvcApp" / "Localization.cs").read_text(encoding="utf-8", errors="ignore")
+    if "ApplyNativeCaptionDirection" not in loc_cs or "WsExLayoutRtl" not in loc_cs:
+        failures.append("caption direction mechanism missing (WS_EX_LAYOUTRTL)")
+    if "current & ~WsExLayoutRtl" not in loc_cs or "opposite the language direction" not in loc_cs:
+        failures.append("caption buttons are not opposite the language direction")
     if 'QuickAccessRow.Height = pref.ShowToolBar ? GridLength.Auto : new GridLength(0);' not in mwin_cs:
         failures.append("MWin does not remove quick-access row height when hidden")
     if 'public bool ShowToolBar { get; set; }' not in user_pref or 'public bool ShowToolBar { get; set; } = true;' in user_pref:
         failures.append("ShowToolBar is not opt-in by default")
-    if 'FlowDirection="LeftToRight"' not in visu or 'x:Name="PART_TitleBarChrome"' not in visu:
-        failures.append("secondary window caption chrome is not fixed LTR")
     basewin_spacing = (VIEWS / "BaseWin.cs").read_text(encoding="utf-8", errors="ignore")
     if 'new Thickness(0, 0, 0, 2)' not in basewin_spacing or 'm.Left > 0 ? 2 : 0' not in basewin_spacing:
         failures.append("BaseWin form spacing is not centrally normalized to 2px")
@@ -375,7 +392,8 @@ def material_search_failures():
         ("_multiSelection = new()", "persistent selected-row collection"),
         ("row.IsSelected = !row.IsSelected", "click-to-toggle selection behavior"),
         ("_multiSelection.ToList()", "multi-selection acceptance"),
-        ("terms.All(term =>", "all-terms search behavior"),
+        ("LookupSearch.Rank(", "shared relevance-ranked material search"),
+        ("item.Values.Values.Select", "search across visible and hidden material fields"),
         ("BuildMaterialSearchText(material)", "full material search text"),
         ("BindingFlags.Instance | System.Reflection.BindingFlags.Public",
          "search across material properties"),
@@ -403,7 +421,12 @@ def material_search_failures():
             failures.append(f"TaxSvc {label} is missing")
 
     legacy_name_column = "name" + "_" + "ar"
-    if legacy_name_column in tax:
+    # The parties table still carries name_en/name; only the retired
+    # material name column is banned. Exclude the party lookup query.
+    tax_material = "\n".join(
+        line for line in tax.splitlines() if "FROM parties" not in line
+        and "ledger_id, COALESCE" not in line)
+    if legacy_name_column in tax_material:
         failures.append("TaxSvc still references the retired locale-specific material name column")
     if "OR name=$code" not in tax:
         failures.append("TaxSvc does not match the canonical material name exactly")
@@ -563,6 +586,20 @@ def classify_pin(path, lines, i, line):
         return "calculator numeric display"
     if name in ("F2WinUi.cs", "RptBase.cs"):
         return "central FlowAlign implementation"
+    if name == "DashVw.xaml" and 'FlowDirection="LeftToRight"' in line:
+        return "digital clock digits keep chronological order"
+    if name == "DashVw.xaml" and 'HorizontalAlignment="Left"' in line:
+        return "flip clock opposite language direction (owner correction 2026-12-10)"
+    if name == "DashVw.xaml" and 'HorizontalAlignment="Right"' in line:
+        return "daily information language-direction side; only clock opposite (owner correction 2026-12-10)"
+    if name == "DashVw.xaml.cs" and "HorizontalAlignment.Left" in line:
+        return "flip clock opposite / daily information language-direction side (owner correction 2026-12-10)"
+    if name == "DashVw.xaml.cs" and "HorizontalAlignment.Right" in line:
+        return "flip clock opposite / daily information language-direction side (owner correction 2026-12-10)"
+    if name == "DashVw.xaml.cs" and "FlowDirection.LeftToRight" in line:
+        return "digital clock digits keep chronological order"
+    if name == "FinAnW.cs" and "FlowDirection.LeftToRight" in line:
+        return "financial time-series chart preserves chronological axis order"
     if name in ("MWin.xaml", "MWin.xaml.cs"):
         return "caption cluster / recycle-bin coordinate canvas"
     if "PART_" in window or "SortArrow" in window or "Knob" in window \
@@ -614,16 +651,36 @@ def recycle_bin_layout_failures():
     code = (VIEWS / "MWin.xaml.cs").read_text(encoding="utf-8")
     failures = []
     layer = xaml.split('<Canvas x:Name="RecycleBinLayer"', 1)
-    if len(layer) != 2 or 'Grid.RowSpan="2"' not in layer[1].split("</Canvas>", 1)[0]:
-        failures.append("recycle bin layer must span content and dock rows")
-    if 'Canvas.Bottom="6"' not in xaml:
-        failures.append("recycle bin XAML fallback gap must be six DIPs")
-    if "height - buttonHeight - 6" not in code:
-        failures.append("recycle bin must be positioned six DIPs above the status bar")
-    if "RecycleBin_MouseLeftButton" in xaml or "RecycleBin_MouseMove" in xaml:
-        failures.append("recycle bin must not use stale draggable coordinates")
-    if "RecycleBinLeft" in code or "RecycleBinTop" in code:
-        failures.append("obsolete saved recycle-bin coordinates must not override status-bar anchoring")
+    layer_xaml = layer[1].split("</Canvas>", 1)[0] if len(layer) == 2 else ""
+    if 'Grid.Row="3"' not in layer_xaml or 'Grid.RowSpan="2"' not in layer_xaml:
+        failures.append("recycle bin layer must overlay content+dock, ending above the status bar")
+    if 'x:Name="RibbonEngravedLine"' not in xaml or 'Grid.Row="1"' not in xaml:
+        failures.append("fixed engraved line under the ribbon is missing")
+    if 'Background="Transparent"' in xaml.split('x:Name="RibbonControl"',1)[1].split('>',1)[0]:
+        failures.append("ribbon must use the one unified window color")
+    if "FlattenRibbonChrome" not in code or "LinearGradientBrush" not in code:
+        failures.append("hard-coded ribbon gloss gradient must be flattened to the window color")
+    if 'Canvas.Bottom=' in layer_xaml:
+        failures.append("recycle bin must not be anchored beyond the workspace bottom")
+    handlers = (
+        "RecycleBin_PreviewMouseLeftButtonDown",
+        "RecycleBin_PreviewMouseMove",
+        "RecycleBin_PreviewMouseLeftButtonUp",
+    )
+    if not all(name in xaml and name in code for name in handlers):
+        failures.append("recycle bin must support pointer dragging")
+    if "WinPref.LoadValue" not in code or "WinPref.SaveValue" not in code:
+        failures.append("recycle bin position must load and save in user preferences")
+    if "RecycleBinPreferenceScope" not in code or "AppState.CurrentUser?.Username" not in code:
+        failures.append("recycle bin position must be scoped to the active company and user")
+    if "Math.Clamp(oldLeft" not in code or "Math.Clamp(oldTop" not in code:
+        failures.append("recycle bin position must be clamped to the visible workspace")
+    if "WindowState == WindowState.Minimized" not in code:
+        failures.append("minimizing the main window must not change the recycle-bin position")
+    if "_recycleBinPreferredLeft" not in code or "_recycleBinPreferredTop" not in code:
+        failures.append("recycle bin preferred position must survive window resize/minimize")
+    if "height - buttonHeight - 8" not in code:
+        failures.append("recycle bin default must sit above the status bar with a small gap")
     return failures
 
 

@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Globalization;
+using System.Text;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using ShouTech.Domain;
@@ -379,39 +380,90 @@ public sealed class PosRepository : IPosRepository
         RequireCompany(companyId);
         if (limit <= 0) limit = 60;
         if (limit > 500) limit = 500;
-        var text = (term ?? string.Empty).Trim();
+        var text = NormalizeSearchTerm(term ?? string.Empty);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var deleted = _provider == "PostgreSQL" ? "COALESCE(is_deleted, false) = false" : "COALESCE(is_deleted, 0) = 0";
+        var deleted = _provider == "PostgreSQL" ? "COALESCE(materials.is_deleted, false) = false" : "COALESCE(materials.is_deleted, 0) = 0";
         var activeStockBalance = _provider == "PostgreSQL" ? "sb.is_deleted = FALSE" : "COALESCE(sb.is_deleted, 0) = 0";
+
+        static string NormalizeSearchTerm(string value)
+        {
+            var source = value.Trim().Normalize(NormalizationForm.FormD);
+            var result = new StringBuilder(source.Length);
+            foreach (var character in source)
+            {
+                var category = CharUnicodeInfo.GetUnicodeCategory(character);
+                if (category is UnicodeCategory.NonSpacingMark
+                    or UnicodeCategory.SpacingCombiningMark
+                    or UnicodeCategory.EnclosingMark
+                    || character == '\u0640')
+                    continue;
+
+                var normalized = character switch
+                {
+                    '\u0622' or '\u0623' or '\u0625' or '\u0671' => '\u0627',
+                    '\u0649' => '\u064A',
+                    _ => char.ToLowerInvariant(character)
+                };
+                result.Append(normalized);
+            }
+            return result.ToString().Normalize(NormalizationForm.FormC);
+        }
+
+        static string SearchColumn(string column)
+        {
+            var expression = $"LOWER(COALESCE({column}, ''))";
+            var alef = '\u0627';
+            foreach (var variant in new[] { '\u0622', '\u0623', '\u0625', '\u0671' })
+                expression = $"REPLACE({expression}, '{variant}', '{alef}')";
+            expression = $"REPLACE({expression}, '\u0649', '\u064A')";
+            for (var mark = '\u064B'; mark <= '\u065F'; mark++)
+                expression = $"REPLACE({expression}, '{mark}', '')";
+            expression = $"REPLACE(REPLACE({expression}, '\u0670', ''), '\u0640', '')";
+            return expression;
+        }
+
+        var searchColumns = new[]
+        {
+            "code", "name", "pos_name", "short_name", "search_name",
+            "alt_code", "old_code", "supplier_code", "customer_code",
+            "manufacturer_code", "hs_code", "gtin", "sku_external",
+            "unit1_barcode", "unit2_barcode", "unit3_barcode", "unit4_barcode", "unit5_barcode",
+            "itm_grp_code", "category", "sub_category", "brand", "model", "color",
+            "size_spec", "grade", "class1", "class2", "class3", "class4", "class5",
+            "product_line", "abc_class", "season", "item_type", "manufacturer",
+            "brand_owner", "catalogue_ref", "origin_country", "tags"
+        };
+        var predicates = string.Join(" OR ", searchColumns.Select(column => $"{SearchColumn(column)} LIKE @like"));
+        var exactColumns = new[]
+        {
+            "code", "alt_code", "old_code", "gtin", "sku_external",
+            "unit1_barcode", "unit2_barcode", "unit3_barcode", "unit4_barcode", "unit5_barcode"
+        };
+        var exactPredicates = string.Join(" OR ", exactColumns.Select(column => $"{SearchColumn(column)} = @term"));
+        var orderBy = text.Length == 0
+            ? "code"
+            : $"CASE WHEN ({exactPredicates}) THEN 0 ELSE 1 END, code";
+
         var sql = $"""
-            SELECT material_id, code,
+            SELECT cls_id, code,
                    COALESCE(NULLIF(pos_name,''), NULLIF(name,''), code),
                    COALESCE(price_retail, price_list, 0),
                    COALESCE(default_unit, unit1, ''),
                    COALESCE(tax_rate, 0), image_path,
                    COALESCE(has_batch, 0), COALESCE(has_serial, 0),
-                   COALESCE((SELECT SUM(sb.available_qty) FROM material_stock_balances sb
-                       WHERE sb.company_id = materials.company_id AND sb.material_id = materials.material_id
+                   COALESCE((SELECT SUM(sb.available_qty) FROM cls_stock_balances sb
+                       WHERE sb.company_id = materials.company_id AND sb.cls_id = materials.cls_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
                          AND {activeStockBalance}), 0),
-                   COALESCE((SELECT SUM(sb.reserved_qty) FROM material_stock_balances sb
-                       WHERE sb.company_id = materials.company_id AND sb.material_id = materials.material_id
+                   COALESCE((SELECT SUM(sb.reserved_qty) FROM cls_stock_balances sb
+                       WHERE sb.company_id = materials.company_id AND sb.cls_id = materials.cls_id
                          AND (@warehouse IS NULL OR sb.warehouse_id = @warehouse)
                          AND {activeStockBalance}), 0)
-            FROM materials
-            WHERE company_id = @company AND {deleted}
-            """ + (text.Length == 0 ? "" : """
-              AND (code LIKE @like OR alt_code LIKE @like OR gtin LIKE @like
-                   OR unit1_barcode LIKE @like OR unit2_barcode LIKE @like OR unit3_barcode LIKE @like
-                   OR name LIKE @like OR pos_name LIKE @like
-                   OR short_name LIKE @like OR search_name LIKE @like)
-            """) + $"""
-            ORDER BY {(text.Length == 0 ? "code" : """
-                CASE WHEN code = @term OR alt_code = @term OR gtin = @term
-                      OR unit1_barcode = @term OR unit2_barcode = @term OR unit3_barcode = @term
-                     THEN 0 ELSE 1 END, code
-                """)}
+            FROM cls materials
+            WHERE materials.company_id = @company AND {deleted}
+            """ + (text.Length == 0 ? string.Empty : $" AND ({predicates})") + $"""
+            ORDER BY {orderBy}
             LIMIT {limit}
             """;
         await using var command = CreateCommand(connection, null, sql);
@@ -419,7 +471,7 @@ public sealed class PosRepository : IPosRepository
         Add(command, "@warehouse", warehouseId.HasValue ? warehouseId.Value : DBNull.Value);
         if (text.Length > 0)
         {
-            Add(command, "@like", "%" + text + "%");
+            Add(command, "@like", $"%{text}%");
             Add(command, "@term", text);
         }
         var result = new List<PosProduct>();
@@ -599,7 +651,7 @@ public sealed class PosRepository : IPosRepository
                 line.LineNo = ++lineNo;
                 await ExecAsync(connection, transaction, """
                     INSERT INTO pos_held_bill_lines
-                        (id, held_id, line_no, material_id, material_code, description, unit,
+                        (id, held_id, line_no, cls_id, cls_code, description, unit,
                          qty, unit_price, discount_pct, tax_rate, warehouse_id)
                     VALUES (@id, @held, @no, @mid, @mcode, @desc, @unit, @qty, @price, @disc, @tax, @wh)
                     """,
@@ -667,7 +719,7 @@ public sealed class PosRepository : IPosRepository
             };
         }
         await using (var command = CreateCommand(connection, null, """
-            SELECT line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id
+            SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id
             FROM pos_held_bill_lines WHERE held_id = @held ORDER BY line_no
             """))
         {
@@ -794,7 +846,7 @@ public sealed class PosRepository : IPosRepository
                 returned[Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture)] = ReadDecimal(reader, 1);
         }
         await using (var command = CreateCommand(connection, null, """
-            SELECT line_no, material_id, material_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id, tax_calculation_mode, COALESCE(tax_code, '')
+            SELECT line_no, cls_id, cls_code, description, unit, qty, unit_price, discount_pct, tax_rate, warehouse_id, tax_calculation_mode, COALESCE(tax_code, '')
             FROM sales_document_lines WHERE doc_id = @doc ORDER BY line_no
             """))
         {
@@ -914,7 +966,7 @@ public sealed class PosRepository : IPosRepository
             {
                 Code = ReadString(reader, 0) ?? string.Empty,
                 NameEn = ReadString(reader, 1) ?? string.Empty,
-                Name = ReadString(reader, 2),
+                NameAr = ReadString(reader, 2),
                 Kind = ReadString(reader, 3) ?? "Other",
                 GlAccountCode = ReadString(reader, 4),
                 SettlementBankCode = ReadString(reader, 5),
@@ -1178,9 +1230,11 @@ public sealed class PosRepository : IPosRepository
         // Paid-outs (migration 104): cash that left the drawer for
         // till expenses reduces the expectation exactly like a refund.
         var expenses = await ReadSessionExpensesAsync(connection, transaction, companyId, sessionId).ConfigureAwait(false);
-        z.PaidOutsCount = expenses.Count;
-        z.PaidOutsTotal = expenses.Sum(e => e.Amount);
-        z.ExpectedCash = PosTenderMath.ExpectedCash(session.OpeningCash, tenders, z.PaidOutsTotal);
+        z.PaidOutsCount = expenses.Count(e => e.MovementKind == PosDrawerMovementKinds.Out);
+        z.PaidOutsTotal = expenses.Where(e => e.MovementKind == PosDrawerMovementKinds.Out).Sum(e => e.Amount);
+        z.PaidInsCount = expenses.Count(e => e.MovementKind == PosDrawerMovementKinds.In);
+        z.PaidInsTotal = expenses.Where(e => e.MovementKind == PosDrawerMovementKinds.In).Sum(e => e.Amount);
+        z.ExpectedCash = PosTenderMath.ExpectedCash(session.OpeningCash, tenders, z.PaidOutsTotal, z.PaidInsTotal);
         z.Variance = session.CountedCash is decimal counted ? counted - z.ExpectedCash : null;
         return z;
     }
@@ -1205,11 +1259,17 @@ public sealed class PosRepository : IPosRepository
     // Session paid-outs (migration 104)
     // ==================================================================
 
-    public async Task<PosSessionExpense> RecordSessionExpenseAsync(string companyId, Guid sessionId, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
+    public Task<PosSessionExpense> RecordSessionExpenseAsync(string companyId, Guid sessionId, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
+        => RecordSessionDrawerMovementAsync(companyId, sessionId, PosDrawerMovementKinds.Out, amount, reason, referenceNo, userId, cancellationToken);
+
+    public async Task<PosSessionExpense> RecordSessionDrawerMovementAsync(string companyId, Guid sessionId, string movementKind, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
-        if (amount <= 0) throw new AppError(ErrorCodes.PosSessionStateInvalid, "A paid-out amount must be positive.");
-        if (string.IsNullOrWhiteSpace(reason)) throw new AppError(ErrorCodes.PosSessionStateInvalid, "A paid-out needs a reason.");
+        var kind = (movementKind ?? string.Empty).Trim().ToUpperInvariant();
+        if (!PosDrawerMovementKinds.IsValid(kind))
+            throw new AppError(ErrorCodes.PosSessionStateInvalid, $"Unknown drawer movement kind '{movementKind}'.", movementKind ?? string.Empty);
+        if (amount <= 0) throw new AppError(ErrorCodes.PosSessionStateInvalid, "A drawer movement amount must be positive.");
+        if (string.IsNullOrWhiteSpace(reason)) throw new AppError(ErrorCodes.PosSessionStateInvalid, "A drawer movement needs a reason.");
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -1220,15 +1280,17 @@ public sealed class PosRepository : IPosRepository
                 ("@company", companyId.Trim()), ("@id", FormatGuid(sessionId))).ConfigureAwait(false)
                 ?? throw new AppError(ErrorCodes.PosSessionStateInvalid, "The POS session was not found for this company.");
             if (!string.Equals(status, PosSessionStatuses.Open, StringComparison.Ordinal))
-                throw new AppError(ErrorCodes.PosSessionStateInvalid, "Paid-outs can only be recorded against an open session.", status);
+                throw new AppError(ErrorCodes.PosSessionStateInvalid, "Drawer movements can only be recorded against an open session.", status);
             var year = DateTime.Today.Year;
+            var prefix = kind == PosDrawerMovementKinds.In ? "PIN" : "EXP";
             var count = await CountAsync(connection, transaction,
                 "SELECT COUNT(*) FROM pos_session_expenses WHERE company_id = @company AND expense_no LIKE @pattern",
-                ("@company", companyId.Trim()), ("@pattern", $"EXP-{year}-%")).ConfigureAwait(false);
+                ("@company", companyId.Trim()), ("@pattern", $"{prefix}-{year}-%")).ConfigureAwait(false);
             var expense = new PosSessionExpense
             {
                 SessionId = sessionId,
-                ExpenseNo = $"EXP-{year}-{(count + 1).ToString("D4", CultureInfo.InvariantCulture)}",
+                ExpenseNo = $"{prefix}-{year}-{(count + 1).ToString("D4", CultureInfo.InvariantCulture)}",
+                MovementKind = kind,
                 Amount = amount,
                 Reason = reason.Trim(),
                 ReferenceNo = NullIfBlank(referenceNo),
@@ -1236,11 +1298,11 @@ public sealed class PosRepository : IPosRepository
             };
             await ExecAsync(connection, transaction, """
                 INSERT INTO pos_session_expenses
-                    (id, company_id, session_id, expense_no, amount, reason, reference_no, created_by)
-                VALUES (@id, @company, @session, @no, @amount, @reason, @ref, @user)
+                    (id, company_id, session_id, expense_no, movement_kind, amount, reason, reference_no, created_by)
+                VALUES (@id, @company, @session, @no, @kind, @amount, @reason, @ref, @user)
                 """,
                 ("@id", (object)FormatGuid(expense.Id)), ("@company", companyId.Trim()),
-                ("@session", FormatGuid(sessionId)), ("@no", expense.ExpenseNo),
+                ("@session", FormatGuid(sessionId)), ("@no", expense.ExpenseNo), ("@kind", kind),
                 ("@amount", expense.Amount), ("@reason", expense.Reason),
                 ("@ref", (object?)expense.ReferenceNo ?? DBNull.Value), ("@user", userId)).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -1260,7 +1322,7 @@ public sealed class PosRepository : IPosRepository
     private async Task<List<PosSessionExpense>> ReadSessionExpensesAsync(DbConnection connection, DbTransaction? transaction, string companyId, Guid sessionId)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT id, session_id, expense_no, amount, reason, reference_no, created_by, CAST(created_at AS TEXT)
+            SELECT id, session_id, expense_no, amount, reason, reference_no, created_by, CAST(created_at AS TEXT), movement_kind
             FROM pos_session_expenses
             WHERE company_id = @company AND session_id = @session AND {NotDeleted}
             ORDER BY created_at, expense_no
@@ -1275,7 +1337,8 @@ public sealed class PosRepository : IPosRepository
                 Id = ReadGuid(reader, 0), SessionId = ReadGuid(reader, 1),
                 ExpenseNo = ReadString(reader, 2) ?? string.Empty, Amount = ReadDecimal(reader, 3),
                 Reason = ReadString(reader, 4) ?? string.Empty, ReferenceNo = ReadString(reader, 5),
-                CreatedBy = ReadString(reader, 6), CreatedAt = ReadString(reader, 7)
+                CreatedBy = ReadString(reader, 6), CreatedAt = ReadString(reader, 7),
+                MovementKind = ReadString(reader, 8) ?? PosDrawerMovementKinds.Out
             });
         return result;
     }
@@ -1363,6 +1426,11 @@ public sealed class PosRepository : IPosRepository
                    - COALESCE(SUM(CASE WHEN d.doc_kind = 'SRT' THEN d.discount_amount ELSE 0 END), 0),
                    COALESCE((SELECT SUM(e.amount) FROM pos_session_expenses e
                              WHERE e.company_id = @company AND e.session_id = s.id AND e.{NotDeleted}
+                               AND e.movement_kind = 'OUT'
+                               AND {expenseDate} >= @efrom AND {expenseDate} <= @eto), 0),
+                   COALESCE((SELECT SUM(e.amount) FROM pos_session_expenses e
+                             WHERE e.company_id = @company AND e.session_id = s.id AND e.{NotDeleted}
+                               AND e.movement_kind = 'IN'
                                AND {expenseDate} >= @efrom AND {expenseDate} <= @eto), 0)
             FROM pos_sessions s
             JOIN sales_documents d ON d.company_id = @company AND d.pos_session_id = s.id
@@ -1374,7 +1442,8 @@ public sealed class PosRepository : IPosRepository
             GROUP BY s.id, s.terminal_code, s.cashier
             UNION ALL
             SELECT s.terminal_code, s.cashier, 0, 0, 0, 0, 0,
-                   COALESCE(SUM(e.amount), 0)
+                   COALESCE(SUM(CASE WHEN e.movement_kind = 'OUT' THEN e.amount ELSE 0 END), 0),
+                   COALESCE(SUM(CASE WHEN e.movement_kind = 'IN' THEN e.amount ELSE 0 END), 0)
             FROM pos_sessions s
             JOIN pos_session_expenses e ON e.company_id = @company AND e.session_id = s.id AND e.{NotDeleted}
             WHERE s.company_id = @company AND s.{NotDeleted}
@@ -1414,6 +1483,7 @@ public sealed class PosRepository : IPosRepository
             row.ReturnsTotal += ReadDecimal(reader, 5);
             row.DiscountsGiven += ReadDecimal(reader, 6);
             row.PaidOuts += ReadDecimal(reader, 7);
+            row.PaidIns += ReadDecimal(reader, 8);
         }
         return byKey.Values.OrderBy(r => r.TerminalCode).ThenBy(r => r.Cashier).ToList();
     }

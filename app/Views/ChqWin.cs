@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
@@ -14,6 +15,7 @@ using System.Windows.Media;
 using ShouTech.App.Configuration;
 using ShouTech.App.Interaction;
 using ShouTech.App.Services;
+using ShouTech.Domain;
 using ShouTech.Domain.Entities;
 
 namespace ShouTech.App.Views;
@@ -80,8 +82,14 @@ public sealed class ChqWin : BaseWin, IWindowMode
     private DataGridTextColumn _accountColumn = null!;
     private DataGridTextColumn _statusColumn = null!;
     private DataGridTextColumn _memoColumn = null!;
+    private LookupSuggest<AccRepo.AccRec>? _accountSuggest;
+    private LookupSuggest<AccRepo.AccRec>? _boxAccountSuggest;
+    private LookupSuggest<AccRepo.AccRec>? _depositBankSuggest;
+    private IReadOnlyList<AccRepo.AccRec>? _accountLookupCache;
     private readonly ObservableCollection<ChqVm> _cheques = new();
     private bool _saved;
+    private string _storedDocNo = string.Empty;
+    private string _editSnapshot = string.Empty;
 
     public ChqWin() : this(ChqKind.Incoming) { }
 
@@ -130,7 +138,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(10) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var toolbar = new WrapPanel();
         FlowAlign.End(toolbar);
@@ -145,7 +153,10 @@ public sealed class ChqWin : BaseWin, IWindowMode
         StyleButton(_btnCancelChq, "Cheques.CancelCheque");
         StyleButton(_btnPrint, "Invoice.Print");
 
-        _btnNew.Click += (_, _) => ResetBatch();
+        _btnNew.Click += (_, _) =>
+        {
+            if (ConfirmDiscardEdits()) ResetBatch();
+        };
         _btnSave.Click += async (_, _) => await SaveBatchAsync();
         _btnPrint.Click += (_, _) => PrintRegister();
         _btnDeposit.Click += async (_, _) => await LifecycleAsync("Deposit");
@@ -179,16 +190,16 @@ public sealed class ChqWin : BaseWin, IWindowMode
         {
             Child = toolbar,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Padding = new Thickness(0, 8, 0, 0),
-            Margin = new Thickness(0, 8, 0, 0)
+            Padding = new Thickness(0, 4, 0, 0),
+            Margin = new Thickness(0, 4, 0, 0)
         };
         actionBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
         DockPanel.SetDock(actionBar, Dock.Bottom);
 
         var footer = new Border
         {
-            Margin = new Thickness(0, 8, 0, 0),
-            Padding = new Thickness(8, 6, 8, 6),
+            Margin = new Thickness(0, 4, 0, 0),
+            Padding = new Thickness(6, 4, 6, 4),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6)
         };
@@ -216,12 +227,54 @@ public sealed class ChqWin : BaseWin, IWindowMode
         // (Phenix rule).
         var headerForm = CreateFormGrid(4);
         headerForm.Margin = new Thickness(0, 0, 0, 2);
-        AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", _txtDocNo);
+        var recordNumberBar = CreateRecordNumberBar(
+            _txtDocNo,
+            delta => _ = NavigateBatchesAsync(delta),
+            FetchTypedBatchNumberAsync,
+            CurrentSerialNumber);
+        AddFormField(headerForm, 0, 0, "Vouchers.VoucherNo", recordNumberBar);
         AddFormField(headerForm, 0, 1, "Vouchers.Date", _dtDate);
         AddFormField(headerForm, 0, 2, "Vouchers.Treasury", _txtBox);
+        _boxAccountSuggest = new LookupSuggest<AccRepo.AccRec>(
+            _txtBox,
+            query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                _accountLookupCache ??= AccRepo.LoadAll()
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                return LookupSearch.Rank(
+                    _accountLookupCache,
+                    query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code,
+                    take: 8);
+            }),
+            AccRepo.FormatAccountDisplay,
+            account => _txtBox.Text = account.Code,
+            query => ContextSearch.Account(this, query, account => _txtBox.Text = account.Code));
         AddFormField(headerForm, 0, 3, "Vouchers.Currency", _txtCur);
         AddFormField(headerForm, 1, 0, "Vouchers.Memo", _txtMemo, spanPairs: 2);
         AddFormField(headerForm, 1, 2, "Cheques.DepositBankAccount", _txtDepositBank);
+        _depositBankSuggest = new LookupSuggest<AccRepo.AccRec>(
+            _txtDepositBank,
+            query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                _accountLookupCache ??= AccRepo.LoadAll()
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                return LookupSearch.Rank(
+                    _accountLookupCache,
+                    query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code,
+                    take: 8);
+            }),
+            AccRepo.FormatAccountDisplay,
+            account => _txtDepositBank.Text = account.Code,
+            query => ContextSearch.Account(this, query, account => _txtDepositBank.Text = account.Code));
+        _txtDepositBank.LostFocus += (_, _) => ResolveDepositBank();
         AddFormField(headerForm, 1, 3, "Cheques.EndorsedToAccount", _txtEndorseTo);
         AddFormField(headerForm, 2, 0, "Cheques.BounceFee", _txtBounceFee);
         Grid.SetRow(headerForm, 0);
@@ -272,6 +325,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _grid.Columns.Add(_statusColumn);
         _grid.Columns.Add(_memoColumn);
         _grid.CellEditEnding += OnCellEditEnding;
+        _grid.PreparingCellForEdit += AttachAccountSuggestions;
         Grid.SetRow(_grid, 1);
         body.Children.Add(_grid);
 
@@ -285,14 +339,141 @@ public sealed class ChqWin : BaseWin, IWindowMode
             _cheques[i].LineNo = i + 1;
     }
 
+    private string CurrentSerialNumber() => LangDirSv.WesternDigits(_storedDocNo);
+
+    private string CaptureEditState()
+        => string.Join("\u001f",
+            _txtBox.Text, _txtMemo.Text, _txtDepositBank.Text,
+            _txtEndorseTo.Text, _txtBounceFee.Text,
+            string.Join("\u001e", _cheques.Select(row =>
+                $"{row.ChequeNo}|{row.BankName}|{row.Branch}|{row.Drawer}|{row.AccountCode}|{row.Amount}|{row.DueDate:yyyy-MM-dd}|{row.Memo}")));
+
+    private bool ConfirmDiscardEdits()
+        => _saved
+           || string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal)
+           || DlgSvc.ConfirmDestructive(
+               this, T("RecordNavigation.DiscardChanges"),
+               T("RecordNavigation.Title"), "Common.Discard", "Discard");
+
+    private async Task NavigateBatchesAsync(int delta)
+    {
+        try
+        {
+            if (AppHost.Cheques is not { } service ||
+                string.IsNullOrWhiteSpace(CurrentCompanyCode))
+                return;
+
+            var direction = _kind == ChqKind.Incoming ? ChequeDirections.In : ChequeDirections.Out;
+            var numbers = (await service.GetAllAsync(CurrentCompanyCode, direction: direction))
+                .Select(cheque => cheque.BatchDocNo)
+                .Where(number => !string.IsNullOrWhiteSpace(number))
+                .Select(number => LangDirSv.WesternDigits(number!.Trim()))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(number => number, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (numbers.Count == 0)
+                return;
+
+            var currentIndex = _saved
+                ? numbers.FindIndex(number => string.Equals(number, _storedDocNo, StringComparison.OrdinalIgnoreCase))
+                : numbers.Count;
+            if (currentIndex < 0)
+                currentIndex = numbers.Count;
+            if (currentIndex == numbers.Count && delta > 0)
+                return;
+
+            var targetIndex = ResolveSerialNavigationTarget(currentIndex, numbers.Count, delta);
+            if (targetIndex < 0 || targetIndex == currentIndex || targetIndex >= numbers.Count)
+                return;
+
+            await FetchTypedBatchNumberAsync(numbers[targetIndex]);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "ChqWin.NavigateBatches");
+            ReportFailure("NavigateBatches", ex);
+        }
+    }
+
+    private async Task<bool> FetchTypedBatchNumberAsync(string typed)
+    {
+        try
+        {
+            if (AppHost.Cheques is not { } service)
+                throw new InvalidOperationException(T("Cheques.ServiceUnavailable"));
+            var direction = _kind == ChqKind.Incoming ? ChequeDirections.In : ChequeDirections.Out;
+            var batch = (await service.GetAllAsync(CurrentCompanyCode, direction: direction))
+                .Where(x => string.Equals(
+                    LangDirSv.WesternDigits(x.BatchDocNo), typed,
+                    StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (batch.Count == 0)
+            {
+                AppHost.Errors.Report(ErrorCodes.NavigationFailed,
+                    new InvalidOperationException($"No cheque batch carries number {typed}."),
+                    "ChqWin.FetchTypedBatchNumber");
+                MessageBox.Show(this, T("RecordNavigation.NotFound"), T("RecordNavigation.Title"),
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+            if (_saved && string.Equals(_storedDocNo, typed, StringComparison.OrdinalIgnoreCase))
+            {
+                _txtDocNo.Text = CurrentSerialNumber();
+                return true;
+            }
+            if (!ConfirmDiscardEdits()) return false;
+
+            var first = batch[0];
+            _storedDocNo = LangDirSv.WesternDigits(first.BatchDocNo ?? typed);
+            _txtDocNo.Text = _storedDocNo;
+            _dtDate.SelectedDate = first.IssueDate?.ToDateTime(TimeOnly.MinValue) ?? DateTime.Today;
+            _txtBox.Text = first.PortfolioAccountCode ?? string.Empty;
+            _txtCur.Text = first.CurrencyCode;
+            _txtMemo.Text = first.Notes ?? string.Empty;
+            _cheques.Clear();
+            var lineNo = 0;
+            foreach (var cheque in batch)
+            {
+                _cheques.Add(new ChqVm
+                {
+                    EntityId = cheque.Id,
+                    LineNo = ++lineNo,
+                    ChequeNo = cheque.ChequeNo,
+                    BankName = cheque.BankName,
+                    Branch = cheque.BranchName ?? string.Empty,
+                    Drawer = cheque.DrawerName ?? cheque.PartyName ?? string.Empty,
+                    AccountCode = cheque.PartyAccountCode ?? string.Empty,
+                    Amount = cheque.Amount,
+                    DueDate = cheque.DueDate.ToDateTime(TimeOnly.MinValue),
+                    Status = cheque.Status,
+                    Memo = cheque.Notes ?? string.Empty
+                });
+            }
+            _saved = true;
+            _btnSave.IsEnabled = false;
+            _grid.IsReadOnly = true;
+            RefreshSummary();
+            WarnDirty = false;
+            _editSnapshot = CaptureEditState();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "ChqWin.FetchTypedBatchNumber");
+            ReportFailure("FetchTypedBatchNumber", ex);
+            return false;
+        }
+    }
+
     private void ResetBatch()
     {
         _saved = false;
-        _txtDocNo.Text = "CHQ-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+        _storedDocNo = "CHQ-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant();
+        _txtDocNo.Text = _storedDocNo;
         _dtDate.SelectedDate = DateTime.Today;
         _txtBox.Text = string.Empty;
         _txtMemo.Text = string.Empty;
-        _txtDepositBank.Text = string.Empty;
+        _txtDepositBank.Text = AccRepo.MatchAccount(AccRepo.ResolveBankAccount()).Account?.Code ?? string.Empty;
         _txtEndorseTo.Text = string.Empty;
         _txtBounceFee.Text = string.Empty;
         _cheques.Clear();
@@ -300,6 +481,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
         _btnSave.IsEnabled = true;
         _grid.IsReadOnly = false;
         RefreshSummary();
+        WarnDirty = false;
+        _editSnapshot = CaptureEditState();
     }
 
     private void RefreshSummary()
@@ -376,7 +559,7 @@ public sealed class ChqWin : BaseWin, IWindowMode
                     IssueDate = DateOnly.FromDateTime(issueDate),
                     DueDate = DateOnly.FromDateTime(row.DueDate),
                     PortfolioAccountCode = _txtBox.Text.Trim(),
-                    BatchDocNo = string.IsNullOrWhiteSpace(_txtDocNo.Text) ? null : _txtDocNo.Text.Trim(),
+                    BatchDocNo = string.IsNullOrWhiteSpace(_storedDocNo) ? null : _storedDocNo,
                     Notes = string.IsNullOrWhiteSpace(row.Memo) ? (string.IsNullOrWhiteSpace(_txtMemo.Text) ? null : _txtMemo.Text.Trim()) : row.Memo.Trim()
                 };
                 row.EntityId = entity.Id;
@@ -393,6 +576,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
                 if (row.EntityId.HasValue && ids.Contains(row.EntityId.Value))
                     row.Status = _kind == ChqKind.Incoming ? ChequeStatuses.InPortfolio : ChequeStatuses.Issued;
             RefreshSummary();
+            WarnDirty = false;
+            _editSnapshot = CaptureEditState();
             MessageBox.Show(this, T("Cheques.BatchSaved"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -527,13 +712,13 @@ public sealed class ChqWin : BaseWin, IWindowMode
         {
             table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Cell(rowIndex, 0, c.ChequeNo); Cell(rowIndex, 1, c.BankName); Cell(rowIndex, 2, c.Drawer);
-            Cell(rowIndex, 3, c.DueDateText); Cell(rowIndex, 4, c.Amount.ToString("N2", CultureInfo.InvariantCulture));
+            Cell(rowIndex, 3, c.DueDateText); Cell(rowIndex, 4, CompanyNumberFormat.FormatMoney(c.Amount, CultureInfo.CurrentCulture));
             Cell(rowIndex, 5, c.AccountCode); Cell(rowIndex, 6, c.Status);
             rowIndex++;
         }
         table.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Cell(rowIndex, 3, T("Invoice.Total"), true);
-        Cell(rowIndex, 4, _cheques.Sum(c => c.Amount).ToString("N2", CultureInfo.InvariantCulture), true);
+        Cell(rowIndex, 4, CompanyNumberFormat.FormatMoney(_cheques.Sum(c => c.Amount), CultureInfo.CurrentCulture), true);
         stack.Children.Add(table);
         return root;
     }
@@ -578,6 +763,43 @@ public sealed class ChqWin : BaseWin, IWindowMode
     // opens as the search window, pre-filtered. The cheque row
     // carries no account-name field, so a match canonicalizes the
     // code; an unresolved code is caught by save-time resolution.
+    private void AttachAccountSuggestions(object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (!ReferenceEquals(e.Column, _accountColumn)
+            || e.EditingElement is not TextBox editor
+            || e.Row.Item is not ChqVm row)
+            return;
+
+        _accountSuggest?.Detach();
+        _accountSuggest = new LookupSuggest<AccRepo.AccRec>(
+            editor,
+            query => Task.Run<IReadOnlyList<AccRepo.AccRec>>(() =>
+            {
+                _accountLookupCache ??= AccRepo.LoadAll()
+                    .Where(account => string.Equals(account.PostingMode, "Postable", StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(account.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+                return LookupSearch.Rank(
+                    _accountLookupCache,
+                    query,
+                    account => $"{account.Code} {account.Name} {account.NameEn}",
+                    account => account.Code,
+                    take: 8);
+            }),
+            account => $"{account.Name}  |  {account.Code}",
+            account =>
+            {
+                row.AccountCode = account.Code;
+                row.LastAccountText = account.Code;
+            },
+            query => ContextSearch.Account(this, query, account =>
+            {
+                row.AccountCode = account.Code;
+                row.LastAccountText = account.Code;
+                editor.Text = account.Code;
+            }));
+    }
+
     private void OnCellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
     {
         if (e.EditAction != DataGridEditAction.Commit) return;
@@ -587,6 +809,24 @@ public sealed class ChqWin : BaseWin, IWindowMode
                 ResolveAccountEntry(row);
             RefreshSummary();
         }));
+    }
+
+    private void ResolveDepositBank()
+    {
+        var text = _txtDepositBank.Text.Trim();
+        if (text.Length == 0)
+            return;
+
+        var match = AccRepo.MatchAccount(text);
+        if (match is { Kind: AccRepo.AccountMatchKind.Exact or AccRepo.AccountMatchKind.UniquePartial, Account: not null })
+        {
+            _txtDepositBank.Text = match.Account.Code;
+            return;
+        }
+
+        var pick = CoaWin.ShowPicker(this, text);
+        if (pick is not null)
+            _txtDepositBank.Text = pick.Code;
     }
 
     private void ResolveAccountEntry(ChqVm row)
@@ -679,8 +919,8 @@ public sealed class ChqWin : BaseWin, IWindowMode
         public decimal Amount { get => _amount; set { _amount = value; OnChanged(nameof(AmountText)); } }
         public string AmountText
         {
-            get => _amount == 0 ? "" : _amount.ToString("0.##", CultureInfo.InvariantCulture);
-            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var v)) Amount = v; else Amount = 0; }
+            get => _amount == 0 ? "" : CompanyNumberFormat.FormatMoney(_amount, CultureInfo.CurrentCulture);
+            set { if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.CurrentCulture, out var v) || decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out v)) Amount = v; else Amount = 0; }
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

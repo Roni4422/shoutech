@@ -47,10 +47,10 @@ public sealed class PurchaseAttachmentsWin : BaseWin
     private bool IsPurchase => _ownerKind==ShouTech.Domain.Entities.AttachmentOwnerKind.PurchaseDocument;
     private void BuildUi()
     {
-        var root=new DockPanel{Margin=new Thickness(12)};
+        var root=new DockPanel{Margin=new Thickness(8)};
         // Bottom-buttons rule (owner, restated 2026-11-24): the
         // command bar lives at the BOTTOM of the window, exclusively.
-        var bar=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,8,0,0)};
+        var bar=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,4,0,0)};
         FlowAlign.End(bar);
         StyleButton(_upload,"PurchaseAttachments.Upload");StyleButton(_open,"PurchaseAttachments.OpenFile");StyleButton(_delete,"PurchaseAttachments.Delete");StyleButton(_refresh,"PurchaseAttachments.Refresh");StyleButton(_close,"PurchaseAttachments.Close");
         _upload.Click+=async(_,_)=>await UploadAsync();_open.Click+=async(_,_)=>await OpenAsync();_delete.Click+=async(_,_)=>await DeleteAsync();_refresh.Click+=async(_,_)=>await RefreshAsync();_close.Click+=(_,_)=>Close();
@@ -108,7 +108,7 @@ public sealed class PurchaseAttachmentsWin : BaseWin
     private async Task DeleteAsync()
     {
         if(_grid.SelectedItem is not AttachmentRow row){MessageBox.Show(this,T("PurchaseAttachments.NoSelection"),Title);return;}
-        if(MessageBox.Show(this,T("PurchaseAttachments.ConfirmDelete"),Title,MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+        if(!DlgSvc.ConfirmDestructive(this, T("PurchaseAttachments.ConfirmDelete"), Title))return;
         var service=AppHost.PurchaseAttachments;if(service is null)return;
         try{await service.DeleteAsync(_companyId,row.Id,_actor);await RefreshAsync();}
         catch(Exception ex){ReportWindowError(ex, MessageBoxImage.Warning);}

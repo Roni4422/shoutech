@@ -150,10 +150,28 @@ public interface ICrmRepository
     /// whose stage type is Won.</summary>
     Task<IReadOnlyList<CrmCampaignOutcome>> GetCampaignOutcomesAsync(string companyId, CancellationToken cancellationToken = default);
 
+    // ---- Service requests (stage 8, migration 153) ---------------------------
+    /// <summary>Service requests in worklist order (open first, then due
+    /// date and priority). openOnly keeps Open/InProgress/WaitingCustomer.</summary>
+    Task<IReadOnlyList<CrmServiceRequest>> GetServiceRequestsAsync(string companyId, bool openOnly = false, CancellationToken cancellationToken = default);
+
+    /// <summary>Creates or updates a service request in ONE transaction:
+    /// party (customer or supplier), warranty and contract links are
+    /// verified for the company, a blank request number is allocated
+    /// from the document-number sequence, duplicate numbers and
+    /// reopening a Closed/Cancelled request are CRM-9009, and the linked
+    /// follow-up activity is kept in step.</summary>
+    Task SaveServiceRequestAsync(string companyId, CrmServiceRequest request, string userId, CancellationToken cancellationToken = default);
+    Task SoftDeleteServiceRequestAsync(string companyId, Guid requestId, string userId, CancellationToken cancellationToken = default);
+    Task<CrmServiceSummary> GetServiceSummaryAsync(string companyId, string asOfDate, CancellationToken cancellationToken = default);
+
     // ---- Lookups the windows offer ----------------------------------------------
     /// <summary>Live parties of the company (the unified master) for
     /// opportunity / activity pickers: Guid id, code, name, ledger id.</summary>
     Task<IReadOnlyList<CrmPartyOption>> GetPartyOptionsAsync(string companyId, CancellationToken cancellationToken = default);
+
+    /// <summary>Customers AND suppliers for the service-request picker.</summary>
+    Task<IReadOnlyList<CrmPartyOption>> GetAllPartyOptionsAsync(string companyId, CancellationToken cancellationToken = default);
 
     /// <summary>Active CORE sales reps (code + name) for assignment
     /// pickers. Reps stay core data; CRM never writes them.</summary>

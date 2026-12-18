@@ -364,8 +364,8 @@ public static class StkPost
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT available_qty FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE LIMIT 1;"
-            : "SELECT available_qty FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0 LIMIT 1;";
+            ? "SELECT available_qty FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=FALSE LIMIT 1;"
+            : "SELECT available_qty FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=0 LIMIT 1;";
         Add(cmd, "$c", company);
         Add(cmd, "$w", warehouseId);
         Add(cmd, "$m", materialId);
@@ -396,9 +396,9 @@ public static class StkPost
     /// the material's first (base) unit, from the unit rows saved on the
     /// material card (units_json carries the complete list; the
     /// unit1..unit5 column pairs are the fallback for legacy rows).
-    /// Rules: no unit chosen, the base unit itself, an unknown or free-typed
-    /// unit, or a stored equivalent of 0 or less all resolve to 1 — the
-    /// quantity is then already expressed in base units.
+    /// Rules: no unit chosen, the base unit itself, and legacy cards with
+    /// no unit metadata retain the base-unit factor 1. Once unit metadata
+    /// exists, unknown/free-typed units and non-positive factors are rejected.
     /// </summary>
     private static decimal ResolveUnitEquivalent(
         DbConnection connection, DbTransaction tx, string company, long materialId, string? unitName)
@@ -413,8 +413,8 @@ public static class StkPost
             cmd.CommandText = """
                 SELECT unit1, unit1_factor, unit2, unit2_factor, unit3, unit3_factor,
                        unit4, unit4_factor, unit5, unit5_factor, units_json
-                FROM materials
-                WHERE company_id=$c AND material_id=$m;
+                FROM cls
+                WHERE company_id=$c AND cls_id=$m;
                 """;
             Add(cmd, "$c", company);
             Add(cmd, "$m", materialId);
@@ -429,8 +429,16 @@ public static class StkPost
                     var rows = System.Text.Json.JsonSerializer.Deserialize<List<UnitFactorRow>>(json)
                                ?? new List<UnitFactorRow>();
                     foreach (var row in rows)
-                        if (!string.IsNullOrWhiteSpace(row.UnitName))
-                            units.Add((row.UnitName.Trim(), row.Factor ?? 0m));
+                    {
+                        if (string.IsNullOrWhiteSpace(row.UnitName))
+                            continue;
+
+                        // The first configured unit is the base unit by
+                        // definition. Its equivalent is always one, even
+                        // when older records stored NULL or zero.
+                        var factor = units.Count == 0 ? 1m : row.Factor ?? 0m;
+                        units.Add((row.UnitName.Trim(), factor));
+                    }
                 }
                 catch (Exception exJson)
                 {
@@ -448,24 +456,17 @@ public static class StkPost
                 {
                     var name = reader.IsDBNull(i * 2) ? null : reader.GetValue(i * 2)?.ToString();
                     if (string.IsNullOrWhiteSpace(name)) continue;
-                    var factor = reader.IsDBNull(i * 2 + 1)
-                        ? 0m
-                        : Convert.ToDecimal(reader.GetValue(i * 2 + 1), CultureInfo.InvariantCulture);
+                    var factor = units.Count == 0
+                        ? 1m
+                        : reader.IsDBNull(i * 2 + 1)
+                            ? 0m
+                            : Convert.ToDecimal(reader.GetValue(i * 2 + 1), CultureInfo.InvariantCulture);
                     units.Add((name.Trim(), factor));
                 }
             }
         }
 
-        if (units.Count == 0) return 1m;
-
-        // The first unit is the base unit: its equivalent is 1 by definition.
-        if (string.Equals(wanted, units[0].Name, StringComparison.OrdinalIgnoreCase)) return 1m;
-
-        foreach (var (name, factor) in units)
-            if (string.Equals(wanted, name, StringComparison.OrdinalIgnoreCase))
-                return factor > 0 ? factor : 1m;
-
-        return 1m;
+        return UnitEquivalents.ResolveFactor(units, wanted);
     }
 
     /// <summary>One unit row as serialized into materials.units_json by the material card.</summary>
@@ -549,15 +550,15 @@ public static class StkPost
                 read.CommandText = DatabaseRuntime.IsPostgreSql()
                     ? """
                       SELECT available_qty, average_cost
-                      FROM material_stock_balances
-                      WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE
+                      FROM cls_stock_balances
+                      WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=FALSE
                       LIMIT 1
                       FOR UPDATE;
                       """
                     : """
                       SELECT available_qty, average_cost
-                      FROM material_stock_balances
-                      WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0
+                      FROM cls_stock_balances
+                      WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=0
                       LIMIT 1;
                       """;
                 Add(read, "$c", company);
@@ -640,23 +641,23 @@ public static class StkPost
                 command.Transaction = tx;
                 command.CommandText = DatabaseRuntime.IsPostgreSql()
                     ? """
-                      SELECT material_id, code, name,
+                      SELECT cls_id, code, name,
                              COALESCE(NULLIF(TRIM(default_unit), ''),
                                       NULLIF(TRIM(sales_unit), ''),
                                       NULLIF(TRIM(purchase_unit), ''), '')
-                      FROM materials
-                      WHERE company_id=$c AND is_deleted=FALSE AND material_id IN ($source, $target)
-                      ORDER BY material_id
+                      FROM cls
+                      WHERE company_id=$c AND is_deleted=FALSE AND cls_id IN ($source, $target)
+                      ORDER BY cls_id
                       FOR UPDATE;
                       """
                     : """
-                      SELECT material_id, code, name,
+                      SELECT cls_id, code, name,
                              COALESCE(NULLIF(TRIM(default_unit), ''),
                                       NULLIF(TRIM(sales_unit), ''),
                                       NULLIF(TRIM(purchase_unit), ''), '')
-                      FROM materials
-                      WHERE company_id=$c AND is_deleted=0 AND material_id IN ($source, $target)
-                      ORDER BY material_id;
+                      FROM cls
+                      WHERE company_id=$c AND is_deleted=0 AND cls_id IN ($source, $target)
+                      ORDER BY cls_id;
                       """;
                 Add(command, "$c", company);
                 Add(command, "$source", sourceMaterialId);
@@ -686,13 +687,13 @@ public static class StkPost
                 command.Transaction = tx;
                 command.CommandText = $"""
                     UPDATE {lineTable}
-                    SET material_id=$target, material_code=$targetCode,
+                    SET cls_id=$target, cls_code=$targetCode,
                         description=CASE
                             WHEN description=$sourceName THEN $targetName
                             WHEN description=$sourceCode THEN $targetCode
                             ELSE description
                         END
-                    WHERE material_id=$source
+                    WHERE cls_id=$source
                       AND doc_id IN (
                           SELECT doc_id FROM {(lineTable == "sales_document_lines" ? "sales_documents" : "purchase_documents")}
                           WHERE company_id=$c);
@@ -712,9 +713,9 @@ public static class StkPost
             {
                 command.Transaction = tx;
                 command.CommandText = """
-                    UPDATE material_stock_movements
-                    SET material_id=$target
-                    WHERE company_id=$c AND material_id=$source;
+                    UPDATE cls_stock_movements
+                    SET cls_id=$target
+                    WHERE company_id=$c AND cls_id=$source;
                     """;
                 Add(command, "$target", targetMaterialId);
                 Add(command, "$source", sourceMaterialId);
@@ -729,8 +730,8 @@ public static class StkPost
                 command.Transaction = tx;
                 command.CommandText = """
                     UPDATE stock_reservations
-                    SET material_id=$target, material_code=$targetCode
-                    WHERE company_code=$c AND material_id=$source;
+                    SET cls_id=$target, cls_code=$targetCode
+                    WHERE company_code=$c AND cls_id=$source;
                     """;
                 Add(command, "$target", targetMaterialId);
                 Add(command, "$targetCode", target.Code);
@@ -772,17 +773,17 @@ public static class StkPost
             command.Transaction = tx;
             command.CommandText = DatabaseRuntime.IsPostgreSql()
                 ? """
-                  SELECT stock_balance_id, warehouse_id, material_id, available_qty, reserved_qty,
+                  SELECT stock_balance_id, warehouse_id, cls_id, available_qty, reserved_qty,
                          average_cost, last_cost, is_deleted, stock_value
-                  FROM material_stock_balances
-                  WHERE company_id=$c AND material_id IN ($source, $target)
+                  FROM cls_stock_balances
+                  WHERE company_id=$c AND cls_id IN ($source, $target)
                   FOR UPDATE;
                   """
                 : """
-                  SELECT stock_balance_id, warehouse_id, material_id, available_qty, reserved_qty,
+                  SELECT stock_balance_id, warehouse_id, cls_id, available_qty, reserved_qty,
                          average_cost, last_cost, is_deleted, stock_value
-                  FROM material_stock_balances
-                  WHERE company_id=$c AND material_id IN ($source, $target);
+                  FROM cls_stock_balances
+                  WHERE company_id=$c AND cls_id IN ($source, $target);
                   """;
             Add(command, "$c", company);
             Add(command, "$source", sourceMaterialId);
@@ -814,8 +815,8 @@ public static class StkPost
             layers.Transaction = tx;
             layers.CommandText = """
                 UPDATE stock_cost_layers
-                SET material_id=$target
-                WHERE company_id=$c AND material_id=$source;
+                SET cls_id=$target
+                WHERE company_id=$c AND cls_id=$source;
                 """;
             Add(layers, "$target", targetMaterialId);
             Add(layers, "$source", sourceMaterialId);
@@ -847,8 +848,8 @@ public static class StkPost
                 using var insert = connection.CreateCommand();
                 insert.Transaction = tx;
                 insert.CommandText = $"""
-                    INSERT INTO material_stock_balances
-                    (company_id, warehouse_id, material_id, available_qty, reserved_qty,
+                    INSERT INTO cls_stock_balances
+                    (company_id, warehouse_id, cls_id, available_qty, reserved_qty,
                      average_cost, last_cost, stock_value, last_updated, is_deleted)
                     VALUES ($c, $w, $target, $available, $reserved, $average, $last, $value, {now},
                             {(DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0")});
@@ -868,7 +869,7 @@ public static class StkPost
                 using var updateTarget = connection.CreateCommand();
                 updateTarget.Transaction = tx;
                 updateTarget.CommandText = $"""
-                    UPDATE material_stock_balances
+                    UPDATE cls_stock_balances
                     SET available_qty=$available, reserved_qty=$reserved,
                         average_cost=$average, last_cost=$last, stock_value=$value, last_updated={now},
                         is_deleted={(DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0")}
@@ -886,7 +887,7 @@ public static class StkPost
             using var clearSource = connection.CreateCommand();
             clearSource.Transaction = tx;
             clearSource.CommandText = $"""
-                UPDATE material_stock_balances
+                UPDATE cls_stock_balances
                 SET available_qty=0, reserved_qty=0, stock_value=0, last_updated={now},
                     is_deleted={(DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1")}
                 WHERE stock_balance_id=$id;
@@ -1151,14 +1152,14 @@ public static class StkPost
         command.CommandText = DatabaseRuntime.IsPostgreSql()
             ? """
               SELECT stock_balance_id, available_qty, average_cost, last_cost
-              FROM material_stock_balances
-              WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE
+              FROM cls_stock_balances
+              WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=FALSE
               LIMIT 1 FOR UPDATE;
               """
             : """
               SELECT stock_balance_id, available_qty, average_cost, last_cost
-              FROM material_stock_balances
-              WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0
+              FROM cls_stock_balances
+              WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=0
               LIMIT 1;
               """;
         Add(command, "$c", company);
@@ -1211,12 +1212,12 @@ public static class StkPost
         command.Transaction = tx;
         var postgres = DatabaseRuntime.IsPostgreSql();
         var stockable = postgres
-            ? "is_deleted=FALSE AND is_stocked=TRUE AND is_service=FALSE"
-            : "is_deleted=0 AND is_stocked=1 AND is_service=0";
+            ? "is_deleted=FALSE AND is_stocked=TRUE AND is_service=FALSE AND LOWER(COALESCE(item_type, '')) <> 'service'"
+            : "is_deleted=0 AND is_stocked=1 AND is_service=0 AND LOWER(COALESCE(item_type, '')) <> 'service'";
         var codeFilter = string.IsNullOrWhiteSpace(materialCode) ? "" : "AND code=$code";
         command.CommandText = $"""
-            SELECT allow_negative FROM materials
-            WHERE company_id=$c AND material_id=$m AND {stockable}
+            SELECT allow_negative FROM cls
+            WHERE company_id=$c AND cls_id=$m AND {stockable}
               {codeFilter};
             """;
         Add(command, "$c", company);
@@ -1247,8 +1248,8 @@ public static class StkPost
         var codeFilter = string.IsNullOrWhiteSpace(materialCode) ? "" : "AND code=$code";
         command.CommandText = $"""
             SELECT is_stocked, is_service, allow_negative, item_type
-            FROM materials
-            WHERE company_id=$c AND material_id=$m AND {active}
+            FROM cls
+            WHERE company_id=$c AND cls_id=$m AND {active}
               {codeFilter};
             """;
         Add(command, "$c", company);
@@ -1286,11 +1287,11 @@ public static class StkPost
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
             ? """
-              SELECT material_id FROM materials
+              SELECT cls_id FROM cls
               WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;
               """
             : """
-              SELECT material_id FROM materials
+              SELECT cls_id FROM cls
               WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;
               """;
         Add(cmd, "$c", company);
@@ -1327,14 +1328,14 @@ public static class StkPost
             if (DatabaseRuntime.IsPostgreSql())
             {
                 ins.CommandText = """
-                    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
+                    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name, is_active)
                     VALUES ($c, 'MAIN', 'Main Warehouse', TRUE) RETURNING warehouse_id;
                     """;
             }
             else
             {
                 ins.CommandText = """
-                    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
+                    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name, is_active)
                     VALUES ($c, 'MAIN', 'Main Warehouse', 1);
                     SELECT last_insert_rowid();
                     """;

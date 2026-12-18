@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Globalization;
+using ShouTech.Domain;
 
 namespace ShouTech.Infrastructure;
 
@@ -20,9 +21,10 @@ namespace ShouTech.Infrastructure;
 ///
 /// Rules: the equivalence comes from the unit rows saved on the material
 /// card (units_json carries the complete list; the unit1..unit5 column
-/// pairs are the fallback for legacy rows). No unit chosen, the base unit
-/// itself, an unknown or free-typed unit, or a stored equivalent of 0 or
-/// less all resolve to 1 — the quantity is then already in base units.
+/// pairs are the fallback for legacy rows). No unit chosen and the base unit
+/// itself resolve to 1. Legacy materials with no unit metadata retain the
+/// base-unit fallback; once unit metadata exists, unknown/free-typed units
+/// and non-positive configured factors are rejected.
 /// </summary>
 public static class UnitEquivalents
 {
@@ -31,7 +33,7 @@ public static class UnitEquivalents
     /// first (base) unit. <paramref name="companyId"/> scopes the material
     /// lookup when the caller keys materials by company (MfgOrderRepository
     /// does); pass null when the connection is already scoped to one
-    /// company's database and the lookup keys on material_id alone (the
+    /// company's database and the lookup keys on cls_id alone (the
     /// delivery-note / order-chain convention).
     /// </summary>
     public static async Task<decimal> ResolveAsync(
@@ -46,14 +48,14 @@ public static class UnitEquivalents
             ? """
               SELECT unit1, unit1_factor, unit2, unit2_factor, unit3, unit3_factor,
                      unit4, unit4_factor, unit5, unit5_factor, units_json
-              FROM materials
-              WHERE material_id = @material
+              FROM cls
+              WHERE cls_id = @material
               """
             : """
               SELECT unit1, unit1_factor, unit2, unit2_factor, unit3, unit3_factor,
                      unit4, unit4_factor, unit5, unit5_factor, units_json
-              FROM materials
-              WHERE company_id = @company AND material_id = @material
+              FROM cls
+              WHERE company_id = @company AND cls_id = @material
               """;
         await using (var command = CreateCommand(connection, transaction, sql))
         {
@@ -109,11 +111,20 @@ public static class UnitEquivalents
         if (string.Equals(wanted, units[0].Name, StringComparison.OrdinalIgnoreCase)) return 1m;
 
         foreach (var (name, factor) in units)
-            if (string.Equals(wanted, name, StringComparison.OrdinalIgnoreCase))
-                return factor > 0 ? factor : 1m;
+        {
+            if (!string.Equals(wanted, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (factor <= 0m)
+                throw InvalidMaterialUnit(wanted);
+            return factor;
+        }
 
-        return 1m;
+        throw InvalidMaterialUnit(wanted);
     }
+
+    private static AppError InvalidMaterialUnit(string unitName)
+        => new(ErrorCodes.MaterialUnitInvalid,
+            $"Unit '{unitName}' is not configured for this material.", unitName);
 
     /// <summary>Restates a display-unit quantity and its per-display-unit
     /// price in base units: base_qty = qty × equivalent, and the price is

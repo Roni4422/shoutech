@@ -463,13 +463,7 @@ public partial class BkpWin : BaseWin
                 secondary);
         }
 
-        var result = MessageBox.Show(
-            body,
-            Title,
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-
-        return result == MessageBoxResult.Yes;
+        return DlgSvc.ConfirmWarning(this, body, Title);
     }
 
     private static int CountSecondaryWindows()
@@ -701,13 +695,8 @@ public partial class BkpWin : BaseWin
     {
         if (_busy)
         {
-            var confirm = MessageBox.Show(
-                L("CloseWhileBusy", "An operation is running. Close anyway?"),
-                Title,
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning);
-
-            if (confirm != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmWarning(this,
+                L("CloseWhileBusy", "An operation is running. Close anyway?"), Title))
                 return;
         }
 

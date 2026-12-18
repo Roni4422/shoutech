@@ -1,0 +1,916 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using ShouTech.App.Localization;
+using ShouTech.App.Reporting;
+using ShouTech.App.Services;
+using ShouTech.Domain;
+
+namespace ShouTech.App.Views;
+
+/// <summary>
+/// Analysis tab hosted inside the existing report viewers (RptBase
+/// filtered dataset and the custom-report designer dataset): pivot
+/// matrix with row/column dimensions, measures, date buckets,
+/// slicer, sorting, conditional formatting, column/bar/line chart,
+/// drillthrough to source rows, saved views and export. All styling
+/// comes from the central VisuId resources, so language direction,
+/// theme and accent follow the shell; no local theme is defined.
+/// </summary>
+public sealed class RptAnV : UserControl
+{
+    public sealed record Field(string Key, string Header, bool Numeric, bool Date);
+    public sealed record Context(
+        string ReportKey, string Title, string CompanyDisplay,
+        string UserDisplay, string CurrencyCode, Window? Owner);
+
+    private sealed record Opt(string Value, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
+    private readonly ComboBox _rowField = new();
+    private readonly ComboBox _colField = new();
+    private readonly ComboBox _measure = new();
+    private readonly ComboBox _aggregate = new();
+    private readonly ComboBox _bucket = new();
+    private readonly ComboBox _sort = new();
+    private readonly ComboBox _chartKind = new();
+    private readonly ComboBox _conditional = new();
+    private readonly ComboBox _slicerField = new();
+    private readonly ListBox _slicerValues = new();
+    private readonly ComboBox _savedViews = new();
+    private readonly TextBox _viewName = new();
+    private readonly CheckBox _shared = new();
+    private readonly Button _flip = new();
+    private readonly Button _saveView = new();
+    private readonly Button _deleteView = new();
+    private readonly Button _exportExcel = new();
+    private readonly Button _exportPdf = new();
+    private readonly DataGrid _pivotGrid = new();
+    private readonly DataGrid _drillGrid = new();
+    private readonly Canvas _chart = new();
+    private readonly TextBlock _status = new();
+    private readonly TextBlock _drillTitle = new();
+    private readonly List<(TextBlock Label, string Key)> _labels = new();
+    private readonly List<(Button Button, string Key)> _buttons = new();
+
+    private IReadOnlyList<Field> _fields = Array.Empty<Field>();
+    private IReadOnlyList<IReadOnlyDictionary<string, object?>> _rows =
+        Array.Empty<IReadOnlyDictionary<string, object?>>();
+    private Context? _context;
+    private PivotResult? _result;
+    private List<AnalysisView> _views = new();
+    private string _viewsScope = string.Empty;
+    private bool _binding;
+
+    private static string T(string key) => Loc.Get(key, key);
+
+    public RptAnV()
+    {
+        BuildUi();
+        _chart.SizeChanged += (_, _) => DrawChart();
+    }
+
+    // ------------------------------------------------------------------
+    // Host binding
+    // ------------------------------------------------------------------
+
+    public void Bind(Context context, IReadOnlyList<Field> fields,
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
+    {
+        _context = context;
+        _fields = fields;
+        _rows = rows;
+        _binding = true;
+        try
+        {
+            FillFieldCombos();
+            ApplyDefaults();
+            RefreshSlicerValues(Array.Empty<string>());
+        }
+        finally { _binding = false; }
+        Recompute();
+        var scope = $"{CompanyId}|{context.ReportKey}|{UserName}";
+        if (scope != _viewsScope)
+        {
+            _viewsScope = scope;
+            _ = LoadViewsAsync();
+        }
+    }
+
+    public void RefreshLocalization()
+    {
+        foreach (var (label, key) in _labels)
+            label.Text = T(key);
+        foreach (var (button, key) in _buttons)
+            button.Content = T(key);
+        _shared.Content = T("Analysis.Shared");
+        if (_context is not null && _fields.Count > 0)
+        {
+            var spec = CurrentSpec();
+            _binding = true;
+            try
+            {
+                FillFieldCombos();
+                FillOptionCombos();
+                ApplySpec(spec);
+                RefreshSlicerValues(spec.SlicerValues);
+            }
+            finally { _binding = false; }
+            Recompute();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Layout
+    // ------------------------------------------------------------------
+
+    private void BuildUi()
+    {
+        var root = new Grid { Margin = new Thickness(4) };
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition
+            { Height = new GridLength(1, GridUnitType.Star), MinHeight = 120 });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(150) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        var controls = new WrapPanel();
+        AddLabeled(controls, "Analysis.Rows", _rowField, 150);
+        AddLabeled(controls, "Analysis.Columns", _colField, 150);
+        AddLabeled(controls, "Analysis.Measure", _measure, 150);
+        AddLabeled(controls, "Analysis.Aggregate", _aggregate, 110);
+        AddLabeled(controls, "Analysis.DateBucket", _bucket, 110);
+        AddLabeled(controls, "Analysis.Sort", _sort, 130);
+        AddLabeled(controls, "Analysis.Chart", _chartKind, 110);
+        AddLabeled(controls, "Analysis.Conditional", _conditional, 130);
+        AddLabeled(controls, "Analysis.Slicer", _slicerField, 150);
+        _slicerValues.SelectionMode = SelectionMode.Multiple;
+        _slicerValues.Height = 58;
+        AddLabeled(controls, "Analysis.SlicerValues", _slicerValues, 170);
+        StyleButton(_flip, "Analysis.FlipAxes");
+        _flip.Click += (_, _) => FlipAxes();
+        controls.Children.Add(_flip);
+        var controlsScroll = new ScrollViewer
+        {
+            Content = controls,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        Grid.SetRow(controlsScroll, 0);
+        root.Children.Add(controlsScroll);
+
+        var views = new WrapPanel { Margin = new Thickness(0, 4, 0, 4) };
+        AddLabeled(views, "Analysis.SavedView", _savedViews, 180);
+        AddLabeled(views, "Analysis.ViewName", _viewName, 160);
+        _shared.VerticalAlignment = VerticalAlignment.Bottom;
+        _shared.Margin = new Thickness(0, 0, 8, 4);
+        views.Children.Add(_shared);
+        StyleButton(_saveView, "Common.Save");
+        _saveView.Click += async (_, _) => await SaveViewAsync();
+        views.Children.Add(_saveView);
+        StyleButton(_deleteView, "Common.Delete");
+        _deleteView.Click += async (_, _) => await DeleteViewAsync();
+        views.Children.Add(_deleteView);
+        StyleButton(_exportExcel, "Export.Excel");
+        _exportExcel.Click += (_, _) => Export(pdf: false);
+        views.Children.Add(_exportExcel);
+        StyleButton(_exportPdf, "Export.Pdf");
+        _exportPdf.Click += (_, _) => Export(pdf: true);
+        views.Children.Add(_exportPdf);
+        Grid.SetRow(views, 1);
+        root.Children.Add(views);
+
+        var split = new Grid();
+        split.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(3, GridUnitType.Star) });
+        split.ColumnDefinitions.Add(new ColumnDefinition
+            { Width = new GridLength(2, GridUnitType.Star), MinWidth = 220 });
+        F2Ui.ConfigureGrid(_pivotGrid);
+        _pivotGrid.SelectionUnit = DataGridSelectionUnit.Cell;
+        _pivotGrid.SelectionMode = DataGridSelectionMode.Single;
+        _pivotGrid.SelectedCellsChanged += (_, _) => DrillSelected();
+        split.Children.Add(_pivotGrid);
+        var chartHost = new Border
+        {
+            Child = _chart,
+            Margin = new Thickness(6, 0, 0, 0),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6)
+        };
+        chartHost.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+        chartHost.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        Grid.SetColumn(chartHost, 1);
+        split.Children.Add(chartHost);
+        Grid.SetRow(split, 2);
+        root.Children.Add(split);
+
+        _drillTitle.FontWeight = FontWeights.SemiBold;
+        _drillTitle.Margin = new Thickness(0, 6, 0, 2);
+        Grid.SetRow(_drillTitle, 3);
+        root.Children.Add(_drillTitle);
+
+        F2Ui.ConfigureGrid(_drillGrid);
+        Grid.SetRow(_drillGrid, 4);
+        root.Children.Add(_drillGrid);
+
+        _status.Margin = new Thickness(0, 4, 0, 0);
+        _status.Opacity = 0.8;
+        Grid.SetRow(_status, 5);
+        root.Children.Add(_status);
+
+        Content = root;
+        FillOptionCombos();
+        _rowField.SelectionChanged += (_, _) => { if (!_binding) Recompute(); };
+        _colField.SelectionChanged += (_, _) => { if (!_binding) Recompute(); };
+        _measure.SelectionChanged += (_, _) => { if (!_binding) Recompute(); };
+        _aggregate.SelectionChanged += (_, _) => { if (!_binding) Recompute(); };
+        _bucket.SelectionChanged += (_, _) => { if (!_binding) Recompute(); };
+        _sort.SelectionChanged += (_, _) => { if (!_binding) Recompute(); };
+        _chartKind.SelectionChanged += (_, _) => { if (!_binding) Recompute(); };
+        _conditional.SelectionChanged += (_, _) => { if (!_binding) Recompute(); };
+        _slicerField.SelectionChanged += (_, _) =>
+        {
+            if (_binding) return;
+            RefreshSlicerValues(Array.Empty<string>());
+            Recompute();
+        };
+        _slicerValues.SelectionChanged += (_, _) =>
+        {
+            if (!_binding) Recompute();
+        };
+        _savedViews.SelectionChanged += (_, _) =>
+        {
+            if (_binding || _savedViews.SelectedItem is not Opt opt)
+                return;
+            var view = _views.FirstOrDefault(v => v.Id == opt.Value);
+            if (view is null) return;
+            _viewName.Text = view.Name;
+            _shared.IsChecked = view.IsShared;
+            _binding = true;
+            try
+            {
+                ApplySpec(view.Spec);
+                RefreshSlicerValues(view.Spec.SlicerValues);
+            }
+            finally { _binding = false; }
+            Recompute();
+        };
+        RefreshLocalization();
+    }
+
+    private void AddLabeled(Panel host, string key, Control control, double width)
+    {
+        var stack = new StackPanel { Margin = new Thickness(0, 0, 8, 2) };
+        var label = new TextBlock { Text = T(key) };
+        label.SetResourceReference(FrameworkElement.StyleProperty,
+            "VisuTextBlockLabelStyle");
+        label.SetResourceReference(TextBlock.ForegroundProperty,
+            "TextSecondaryBrush");
+        _labels.Add((label, key));
+        stack.Children.Add(label);
+        control.Width = width;
+        F2Ui.ApplyFieldStyle(control);
+        stack.Children.Add(control);
+        host.Children.Add(stack);
+    }
+
+    private void StyleButton(Button button, string key)
+    {
+        F2Ui.StyleButton(button, key);
+        button.VerticalAlignment = VerticalAlignment.Bottom;
+        button.Margin = new Thickness(0, 0, 8, 2);
+        button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        _buttons.Add((button, key));
+    }
+
+    // ------------------------------------------------------------------
+    // Options / spec
+    // ------------------------------------------------------------------
+
+    private void FillFieldCombos()
+    {
+        var all = _fields.Select(f => new Opt(f.Key, f.Header)).ToList();
+        var none = new Opt(string.Empty, T("Analysis.None"));
+        SetItems(_rowField, all);
+        SetItems(_colField, new[] { none }.Concat(all));
+        SetItems(_measure, all);
+        SetItems(_slicerField, new[] { none }.Concat(all));
+    }
+
+    private void FillOptionCombos()
+    {
+        SetItems(_aggregate, new[]
+        {
+            new Opt(nameof(PivotAgg.Sum), T("Analysis.Sum")),
+            new Opt(nameof(PivotAgg.Count), T("Analysis.Count")),
+            new Opt(nameof(PivotAgg.Average), T("Analysis.Average")),
+            new Opt(nameof(PivotAgg.Min), T("Analysis.Min")),
+            new Opt(nameof(PivotAgg.Max), T("Analysis.Max"))
+        });
+        SetItems(_bucket, new[]
+        {
+            new Opt(nameof(PivotBucket.None), T("Analysis.None")),
+            new Opt(nameof(PivotBucket.Day), T("Analysis.Day")),
+            new Opt(nameof(PivotBucket.Week), T("Analysis.Week")),
+            new Opt(nameof(PivotBucket.Month), T("Analysis.Month")),
+            new Opt(nameof(PivotBucket.Quarter), T("Analysis.Quarter")),
+            new Opt(nameof(PivotBucket.Year), T("Analysis.Year"))
+        });
+        SetItems(_sort, new[]
+        {
+            new Opt(nameof(PivotSort.LabelAscending), T("Analysis.SortLabelAsc")),
+            new Opt(nameof(PivotSort.LabelDescending), T("Analysis.SortLabelDesc")),
+            new Opt(nameof(PivotSort.ValueDescending), T("Analysis.SortValueDesc")),
+            new Opt(nameof(PivotSort.ValueAscending), T("Analysis.SortValueAsc"))
+        });
+        SetItems(_chartKind, new[]
+        {
+            new Opt(nameof(PivotChart.Column), T("Analysis.ColumnChart")),
+            new Opt(nameof(PivotChart.Bar), T("Analysis.BarChart")),
+            new Opt(nameof(PivotChart.Line), T("Analysis.LineChart"))
+        });
+        SetItems(_conditional, new[]
+        {
+            new Opt(nameof(PivotCond.None), T("Analysis.None")),
+            new Opt(nameof(PivotCond.DataBars), T("Analysis.DataBars")),
+            new Opt(nameof(PivotCond.ColorScale), T("Analysis.ColorScale")),
+            new Opt(nameof(PivotCond.NegativeRed), T("Analysis.NegativeRed"))
+        });
+    }
+
+    private static void SetItems(ComboBox combo, IEnumerable<Opt> items)
+    {
+        var selected = (combo.SelectedItem as Opt)?.Value;
+        combo.ItemsSource = items.ToList();
+        combo.SelectedItem = combo.Items.Cast<Opt>()
+            .FirstOrDefault(o => o.Value == selected) ?? combo.Items.Cast<Opt>().FirstOrDefault();
+    }
+
+    private static void Select(ComboBox combo, string value)
+        => combo.SelectedItem = combo.Items.Cast<Opt>()
+            .FirstOrDefault(o => o.Value == value) ?? combo.SelectedItem;
+
+    private static string Selected(ComboBox combo)
+        => (combo.SelectedItem as Opt)?.Value ?? string.Empty;
+
+    private void ApplyDefaults()
+    {
+        var dimension = _fields.FirstOrDefault(f => !f.Numeric) ?? (_fields.Count > 0 ? _fields[0] : null);
+        var measure = _fields.FirstOrDefault(f => f.Numeric) ?? (_fields.Count > 0 ? _fields[0] : null);
+        if (dimension is not null) Select(_rowField, dimension.Key);
+        Select(_colField, string.Empty);
+        if (measure is not null) Select(_measure, measure.Key);
+        Select(_aggregate, nameof(PivotAgg.Sum));
+        Select(_bucket, dimension is { Date: true }
+            ? nameof(PivotBucket.Month) : nameof(PivotBucket.None));
+        Select(_sort, nameof(PivotSort.LabelAscending));
+        Select(_chartKind, nameof(PivotChart.Column));
+        Select(_conditional, nameof(PivotCond.DataBars));
+        Select(_slicerField, string.Empty);
+    }
+
+    private void ApplySpec(PivotSpec spec)
+    {
+        Select(_rowField, spec.RowField);
+        Select(_colField, spec.ColField);
+        Select(_measure, spec.MeasureField);
+        Select(_aggregate, spec.Aggregate.ToString());
+        Select(_bucket, spec.Bucket.ToString());
+        Select(_sort, spec.Sort.ToString());
+        Select(_chartKind, spec.Chart.ToString());
+        Select(_conditional, spec.Conditional.ToString());
+        Select(_slicerField, spec.SlicerField);
+    }
+
+    private PivotSpec CurrentSpec() => new()
+    {
+        RowField = Selected(_rowField),
+        ColField = Selected(_colField),
+        MeasureField = Selected(_measure),
+        Aggregate = Enum.TryParse<PivotAgg>(Selected(_aggregate), out var a) ? a : PivotAgg.Sum,
+        Bucket = Enum.TryParse<PivotBucket>(Selected(_bucket), out var b) ? b : PivotBucket.None,
+        Sort = Enum.TryParse<PivotSort>(Selected(_sort), out var s) ? s : PivotSort.LabelAscending,
+        Chart = Enum.TryParse<PivotChart>(Selected(_chartKind), out var c) ? c : PivotChart.Column,
+        Conditional = Enum.TryParse<PivotCond>(Selected(_conditional), out var k) ? k : PivotCond.None,
+        SlicerField = Selected(_slicerField),
+        SlicerValues = _slicerValues.SelectedItems.Cast<Opt>()
+            .Select(o => o.Value).ToList()
+    };
+
+    private void RefreshSlicerValues(IReadOnlyList<string> selected)
+    {
+        var field = Selected(_slicerField);
+        _binding = true;
+        try
+        {
+            _slicerValues.ItemsSource = string.IsNullOrEmpty(field)
+                ? Array.Empty<Opt>()
+                : Pivot.DistinctValues(_rows, field)
+                    .Select(v => new Opt(v, DisplayLabel(v))).ToList();
+            foreach (var item in _slicerValues.Items.Cast<Opt>()
+                         .Where(o => selected.Contains(o.Value)))
+                _slicerValues.SelectedItems.Add(item);
+        }
+        finally { _binding = false; }
+    }
+
+    private void FlipAxes()
+    {
+        var row = Selected(_rowField);
+        var col = Selected(_colField);
+        if (string.IsNullOrEmpty(col))
+        {
+            _status.Text = T("Analysis.FlipNeedsColumn");
+            return;
+        }
+        _binding = true;
+        try
+        {
+            Select(_rowField, col);
+            Select(_colField, row);
+        }
+        finally { _binding = false; }
+        Recompute();
+    }
+
+    // ------------------------------------------------------------------
+    // Compute + render
+    // ------------------------------------------------------------------
+
+    private string DisplayLabel(string label)
+        => label == Pivot.Blank ? T("Analysis.Blank")
+            : label.Length == 0 ? HeaderOf(Selected(_measure)) : label;
+
+    private string HeaderOf(string fieldKey)
+        => _fields.FirstOrDefault(f => f.Key == fieldKey)?.Header ?? fieldKey;
+
+    private void Recompute()
+    {
+        if (_context is null || _fields.Count == 0)
+            return;
+        try
+        {
+            var spec = CurrentSpec();
+            _result = Pivot.Build(_rows, spec);
+            RenderPivot(spec);
+            DrawChart();
+            _drillGrid.ItemsSource = null;
+            _drillTitle.Text = T("Analysis.DrillHint");
+            _status.Text = string.Format(CultureInfo.CurrentCulture,
+                Composite(T("Analysis.Status")), _result.FilteredRowCount,
+                _context.CompanyDisplay, _context.CurrencyCode);
+            var canManage = AppHost.Permissions.Has(PermCat.Reporting.AnalysisManage);
+            _saveView.IsEnabled = canManage;
+            _deleteView.IsEnabled = canManage;
+            var canExport = AppHost.Permissions.Has(PermCat.Reporting.Export);
+            _exportExcel.IsEnabled = canExport;
+            _exportPdf.IsEnabled = canExport;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(
+                ex is AppError coded ? coded.Code : ErrorCodes.WindowOperationFailed,
+                ex, "RptAnV.Recompute");
+            _status.Text = ex.Message;
+        }
+    }
+
+    private static CompositeFormat Composite(string pattern)
+        => CompositeFormat.Parse(pattern);
+
+    private void RenderPivot(PivotSpec spec)
+    {
+        var result = _result!;
+        var values = result.Cells.Values.Where(v => v.HasValue)
+            .Select(v => v!.Value).ToList();
+        var min = values.Count > 0 ? values.Min() : 0m;
+        var max = values.Count > 0 ? values.Max() : 0m;
+
+        var table = new List<Dictionary<string, object?>>();
+        foreach (var rowLabel in result.RowLabels)
+        {
+            var row = new Dictionary<string, object?>
+                { ["__row"] = DisplayLabel(rowLabel) };
+            foreach (var colLabel in result.ColLabels)
+                row[ColKey(colLabel)] = result.Cell(rowLabel, colLabel);
+            row["__total"] = result.RowTotals.GetValueOrDefault(rowLabel);
+            table.Add(row);
+        }
+        var totalRow = new Dictionary<string, object?>
+            { ["__row"] = T("Reports.Totals") };
+        foreach (var colLabel in result.ColLabels)
+            totalRow[ColKey(colLabel)] = result.ColTotals.GetValueOrDefault(colLabel);
+        totalRow["__total"] = result.GrandTotal;
+        table.Add(totalRow);
+
+        _pivotGrid.Columns.Clear();
+        _pivotGrid.Columns.Add(new DataGridTextColumn
+        {
+            Header = HeaderOf(spec.RowField),
+            Binding = new Binding("[__row]"),
+            Width = 180,
+            ElementStyle = F2Ui.StartAlignStyle
+        });
+        foreach (var colLabel in result.ColLabels)
+            _pivotGrid.Columns.Add(ValueColumn(
+                DisplayLabel(colLabel), ColKey(colLabel), spec, min, max));
+        _pivotGrid.Columns.Add(ValueColumn(
+            T("Reports.Totals"), "__total", spec, min, max));
+        _pivotGrid.ItemsSource = table;
+    }
+
+    private static string ColKey(string colLabel) => "__c:" + colLabel;
+
+    private static DataGridTemplateColumn ValueColumn(
+        string header, string key, PivotSpec spec, decimal min, decimal max)
+    {
+        var border = new FrameworkElementFactory(typeof(Border));
+        border.SetBinding(Border.BackgroundProperty, new Binding($"[{key}]")
+        {
+            Converter = new CondBrush(spec.Conditional, min, max)
+        });
+        var text = new FrameworkElementFactory(typeof(TextBlock));
+        text.SetBinding(TextBlock.TextProperty, new Binding($"[{key}]")
+        {
+            Converter = new ValueText()
+        });
+        text.SetBinding(TextBlock.ForegroundProperty, new Binding($"[{key}]")
+        {
+            Converter = new CondForeground(spec.Conditional)
+        });
+        text.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Center);
+        text.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 0, 4, 0));
+        border.AppendChild(text);
+        return new DataGridTemplateColumn
+        {
+            Header = header,
+            Width = 130,
+            CellTemplate = new DataTemplate { VisualTree = border }
+        };
+    }
+
+    private sealed class ValueText : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter,
+            CultureInfo culture)
+            => value is decimal d ? d.ToString("N2", CultureInfo.CurrentCulture)
+                : string.Empty;
+        public object ConvertBack(object value, Type targetType, object parameter,
+            CultureInfo culture) => Binding.DoNothing;
+    }
+
+    private sealed class CondBrush(PivotCond mode, decimal min, decimal max)
+        : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter,
+            CultureInfo culture)
+        {
+            if (value is not decimal d || mode is PivotCond.None or PivotCond.NegativeRed)
+                return Brushes.Transparent;
+            var ratio = max == min ? 0.5
+                : (double)((d - min) / (max - min));
+            ratio = Math.Clamp(ratio, 0, 1);
+            var accent = VisuId.ResolveBrushResource("AccentBrush", "#51708E")
+                as SolidColorBrush;
+            var color = accent?.Color ?? Color.FromRgb(0x51, 0x70, 0x8E);
+            var alpha = mode == PivotCond.DataBars
+                ? (byte)(30 + 170 * Math.Abs(ratio))
+                : (byte)(25 + 200 * ratio);
+            return new SolidColorBrush(
+                Color.FromArgb(alpha, color.R, color.G, color.B));
+        }
+        public object ConvertBack(object value, Type targetType, object parameter,
+            CultureInfo culture) => Binding.DoNothing;
+    }
+
+    private sealed class CondForeground(PivotCond mode) : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter,
+            CultureInfo culture)
+            => mode == PivotCond.NegativeRed && value is decimal d && d < 0
+                ? Brushes.Red
+                : DependencyProperty.UnsetValue;
+        public object ConvertBack(object value, Type targetType, object parameter,
+            CultureInfo culture) => Binding.DoNothing;
+    }
+
+    // ------------------------------------------------------------------
+    // Chart (native shapes over row totals, central accent)
+    // ------------------------------------------------------------------
+
+    private void DrawChart()
+    {
+        _chart.Children.Clear();
+        if (_result is null || _chart.ActualWidth < 60 || _chart.ActualHeight < 60)
+            return;
+        var spec = CurrentSpec();
+        var points = _result.RowLabels
+            .Select(l => (Label: DisplayLabel(l),
+                Value: _result.RowTotals.GetValueOrDefault(l) ?? 0m))
+            .Take(24).ToList();
+        if (points.Count == 0)
+            return;
+        var width = _chart.ActualWidth;
+        var height = _chart.ActualHeight;
+        var accent = VisuId.ResolveBrushResource("AccentBrush", "#51708E");
+        var max = Math.Max(1m, points.Max(p => Math.Abs(p.Value)));
+        const double pad = 28;
+        var plotW = width - pad * 2;
+        var plotH = height - pad * 2;
+
+        var title = new TextBlock
+        {
+            Text = $"{HeaderOf(spec.MeasureField)} · {_context?.CurrencyCode}",
+            FontWeight = FontWeights.SemiBold
+        };
+        Canvas.SetLeft(title, pad);
+        Canvas.SetTop(title, 4);
+        _chart.Children.Add(title);
+
+        if (spec.Chart == PivotChart.Bar)
+        {
+            var slot = plotH / points.Count;
+            for (var i = 0; i < points.Count; i++)
+            {
+                var w = plotW * (double)(Math.Abs(points[i].Value) / max);
+                var bar = new Rectangle
+                {
+                    Width = Math.Max(1, w), Height = Math.Max(2, slot - 4),
+                    Fill = accent, ToolTip = Tip(points[i])
+                };
+                Canvas.SetLeft(bar, pad);
+                Canvas.SetTop(bar, pad + i * slot + 2);
+                _chart.Children.Add(bar);
+                AddChartLabel(points[i].Label, pad, pad + i * slot + 2);
+            }
+            return;
+        }
+
+        var slotW = plotW / points.Count;
+        if (spec.Chart == PivotChart.Line)
+        {
+            var line = new Polyline
+            {
+                Stroke = accent, StrokeThickness = 2,
+                Points = new PointCollection(points.Select((p, i) => new Point(
+                    pad + slotW * (i + 0.5),
+                    pad + plotH - plotH * (double)(Math.Abs(p.Value) / max))))
+            };
+            _chart.Children.Add(line);
+            for (var i = 0; i < points.Count; i++)
+            {
+                var dot = new Ellipse
+                {
+                    Width = 6, Height = 6, Fill = accent,
+                    ToolTip = Tip(points[i])
+                };
+                Canvas.SetLeft(dot, pad + slotW * (i + 0.5) - 3);
+                Canvas.SetTop(dot,
+                    pad + plotH - plotH * (double)(Math.Abs(points[i].Value) / max) - 3);
+                _chart.Children.Add(dot);
+                AddChartLabel(points[i].Label, pad + slotW * i, height - pad + 4);
+            }
+            return;
+        }
+
+        for (var i = 0; i < points.Count; i++)
+        {
+            var h = plotH * (double)(Math.Abs(points[i].Value) / max);
+            var bar = new Rectangle
+            {
+                Width = Math.Max(2, slotW - 6), Height = Math.Max(1, h),
+                Fill = accent, ToolTip = Tip(points[i])
+            };
+            Canvas.SetLeft(bar, pad + slotW * i + 3);
+            Canvas.SetTop(bar, pad + plotH - h);
+            _chart.Children.Add(bar);
+            AddChartLabel(points[i].Label, pad + slotW * i, height - pad + 4);
+        }
+    }
+
+    private string Tip((string Label, decimal Value) point)
+        => $"{point.Label}: {point.Value.ToString("N2", CultureInfo.CurrentCulture)} {_context?.CurrencyCode}";
+
+    private void AddChartLabel(string text, double left, double top)
+    {
+        var label = new TextBlock
+        {
+            Text = text, FontSize = 9,
+            TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 90
+        };
+        Canvas.SetLeft(label, left);
+        Canvas.SetTop(label, top);
+        _chart.Children.Add(label);
+    }
+
+    // ------------------------------------------------------------------
+    // Drillthrough
+    // ------------------------------------------------------------------
+
+    private void DrillSelected()
+    {
+        if (_result is null || _pivotGrid.SelectedCells.Count == 0)
+            return;
+        var cell = _pivotGrid.SelectedCells[0];
+        if (cell.Item is not Dictionary<string, object?> row)
+            return;
+        var rowIndex = _pivotGrid.Items.IndexOf(row);
+        var colIndex = cell.Column.DisplayIndex;
+        var isTotalRow = rowIndex == _result.RowLabels.Count;
+        var isTotalCol = colIndex == _result.ColLabels.Count + 1;
+        if (colIndex == 0)
+            return;
+        IEnumerable<IReadOnlyDictionary<string, object?>> source;
+        string caption;
+        if (!isTotalRow && !isTotalCol)
+        {
+            var key = (_result.RowLabels[rowIndex], _result.ColLabels[colIndex - 1]);
+            source = _result.SourceRows.GetValueOrDefault(key)
+                ?? Array.Empty<IReadOnlyDictionary<string, object?>>();
+            caption = $"{DisplayLabel(key.Item1)} · {DisplayLabel(key.Item2)}";
+        }
+        else if (!isTotalRow)
+        {
+            var label = _result.RowLabels[rowIndex];
+            source = _result.SourceRows
+                .Where(kv => kv.Key.Row == label).SelectMany(kv => kv.Value);
+            caption = DisplayLabel(label);
+        }
+        else if (!isTotalCol)
+        {
+            var label = _result.ColLabels[colIndex - 1];
+            source = _result.SourceRows
+                .Where(kv => kv.Key.Col == label).SelectMany(kv => kv.Value);
+            caption = DisplayLabel(label);
+        }
+        else
+        {
+            source = _result.SourceRows.SelectMany(kv => kv.Value);
+            caption = T("Reports.Totals");
+        }
+        var rows = source.ToList();
+        _drillTitle.Text = string.Format(CultureInfo.CurrentCulture,
+            Composite(T("Analysis.DrillTitle")), caption, rows.Count);
+        _drillGrid.Columns.Clear();
+        foreach (var field in _fields)
+            _drillGrid.Columns.Add(new DataGridTextColumn
+            {
+                Header = field.Header,
+                Binding = new Binding($"[{field.Key}]"),
+                Width = 130,
+                ElementStyle = field.Numeric
+                    ? F2Ui.CenterAlignStyle : F2Ui.StartAlignStyle
+            });
+        _drillGrid.ItemsSource = rows;
+    }
+
+    // ------------------------------------------------------------------
+    // Saved views + export
+    // ------------------------------------------------------------------
+
+    private static string CompanyId => AppState.CurrentCompanyCode ?? string.Empty;
+    private static string UserName => AppState.CurrentUser?.Username ?? string.Empty;
+
+    private async Task LoadViewsAsync()
+    {
+        if (_context is null)
+            return;
+        try
+        {
+            _views = (await AnalysisRepo.ListAsync(
+                CompanyId, _context.ReportKey, UserName)).ToList();
+            _binding = true;
+            try
+            {
+                _savedViews.ItemsSource = _views
+                    .Select(v => new Opt(v.Id,
+                        v.IsShared ? $"{v.Name} ({v.OwnerUser})" : v.Name))
+                    .ToList();
+                _savedViews.SelectedItem = null;
+            }
+            finally { _binding = false; }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex,
+                "RptAnV.LoadViewsAsync");
+            _status.Text = T("Analysis.ViewsLoadFailed");
+        }
+    }
+
+    private async Task SaveViewAsync()
+    {
+        if (_context is null)
+            return;
+        try
+        {
+            if (!AppHost.Permissions.Has(PermCat.Reporting.AnalysisManage))
+                throw new AppError(ErrorCodes.WindowOperationFailed,
+                    T("Analysis.PermissionDenied"));
+            await AnalysisRepo.SaveAsync(CompanyId, _context.ReportKey,
+                UserName, _viewName.Text.Trim(), _shared.IsChecked == true,
+                CurrentSpec());
+            _status.Text = T("Analysis.ViewSaved");
+            await LoadViewsAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(
+                ex is AppError coded ? coded.Code : ErrorCodes.DatabaseQueryFailed,
+                ex, "RptAnV.SaveViewAsync");
+            _status.Text = ex.Message;
+        }
+    }
+
+    private async Task DeleteViewAsync()
+    {
+        if (_context is null || _savedViews.SelectedItem is not Opt opt)
+        {
+            _status.Text = T("Analysis.SelectViewFirst");
+            return;
+        }
+        try
+        {
+            if (!AppHost.Permissions.Has(PermCat.Reporting.AnalysisManage))
+                throw new AppError(ErrorCodes.WindowOperationFailed,
+                    T("Analysis.PermissionDenied"));
+            var deleted = await AnalysisRepo.DeleteAsync(
+                CompanyId, _context.ReportKey, UserName, opt.Value);
+            _status.Text = deleted
+                ? T("Analysis.ViewDeleted") : T("Analysis.ViewNotOwned");
+            await LoadViewsAsync();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.DatabaseQueryFailed, ex,
+                "RptAnV.DeleteViewAsync");
+            _status.Text = ex.Message;
+        }
+    }
+
+    private void Export(bool pdf)
+    {
+        if (_context is null || _result is null || _context.Owner is null)
+            return;
+        try
+        {
+            if (!AppHost.Permissions.Has(PermCat.Reporting.Export))
+                throw new AppError(ErrorCodes.WindowOperationFailed,
+                    T("Analysis.PermissionDenied"));
+            var spec = CurrentSpec();
+            var columns = new List<RptCol>
+            {
+                new() { Key = "__row", HeaderTextKey = HeaderOf(spec.RowField),
+                        Type = RptColType.Text, Width = 180 }
+            };
+            columns.AddRange(_result.ColLabels.Select(l => new RptCol
+            {
+                Key = ColKey(l), HeaderTextKey = DisplayLabel(l),
+                Type = RptColType.Money, Width = 130
+            }));
+            columns.Add(new RptCol
+            {
+                Key = "__total", HeaderTextKey = T("Reports.Totals"),
+                Type = RptColType.Money, Width = 130
+            });
+            var rows = _pivotGrid.Items.Cast<Dictionary<string, object?>>()
+                .Select(r => (IReadOnlyDictionary<string, object?>)r).ToList();
+            var model = new XptServ.ExportModel
+            {
+                ReportKey = _context.ReportKey + ".Analysis",
+                Title = $"{_context.Title} · {T("Analysis.Title")}",
+                CompanyName = _context.CompanyDisplay,
+                GeneratedBy = _context.UserDisplay,
+                FilterSummary = $"{HeaderOf(spec.RowField)} x " +
+                    $"{HeaderOf(spec.ColField)} · {HeaderOf(spec.MeasureField)} " +
+                    $"({_context.CurrencyCode})",
+                Columns = columns,
+                Rows = rows,
+                Rtl = FlowDirection == FlowDirection.RightToLeft,
+                Translate = key => key
+            };
+            if (pdf)
+                XptServ.ExportPdf(_context.Owner, model);
+            else
+                XptServ.ExportExcel(_context.Owner, model);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(
+                ex is AppError coded ? coded.Code : ErrorCodes.WindowOperationFailed,
+                ex, "RptAnV.Export");
+            _status.Text = ex.Message;
+        }
+    }
+}

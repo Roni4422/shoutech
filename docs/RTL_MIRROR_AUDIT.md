@@ -542,27 +542,3 @@ control-level pin, and 0 language-switch direction problems.
 Runtime Arabic/English visual proof remains Windows-owed.
 
 Legacy preference migration note: older ribbon language switches saved a non-default Lang value without setting LangSet. UsrPref.Normalize now promotes such a value to an explicit choice, and RibbonNav sets LangSet for all new switches.
-
-
-## Owner UI alignment contract — 2026-12-05
-
-The current acceptance rule supersedes older numeric-alignment notes in this historical audit:
-
-- Arabic is whole-window RTL; English and other LTR languages remain LTR. All labels, fields, captions, menus and ordinary text align to the reading-start edge (visual right in Arabic), including Latin codes typed into fields.
-- Numeric values are centered **only inside DataGrid cells**, including the inline TextBox editor. Grid headers and all non-grid labels/fields remain reading-start aligned. The central `VisuDataGridNumericCellStyle` is the required numeric style.
-- Main and secondary caption chrome remain physically LTR regardless of content direction: title on the visual left; minimize, maximize/restore and close controls on the visual right. The main shell's caption cluster is ordered left-to-right as title then controls.
-- The main-shell Quick Access strip is opt-in and hidden on first run. Its hidden Grid row is explicitly zero-height; only an explicit `ShowToolBar` preference expands it. The Ribbon Quick Access Toolbar remains collapsed and the Ribbon starts minimized.
-- Form-field spacing is normalized centrally to 2px by BaseWin; this is a form-layout rule, not a change to the separate 4px design-token scale used by cards and other surfaces.
-- Ribbon navigation tabs remain text-only. The existing tab header template binds the localized header as text and does not add an icon slot.
-
-The RTL audit now checks these shell/caption, quick-access, numeric-editor and 2px spacing contracts in addition to the existing window-pin census. Static checks do not replace Windows visual acceptance at 100/125/150/200% DPI, keyboard navigation, Snap Layouts and multi-monitor layouts.
-
-## Invoice header fit hardening — 2026-12-05
-
-The invoice grid header strip now gives the localized F3 quick-search caption an explicit measured column, a 128px minimum caption width, and no-wrap/no-trimming behavior. The strip reserves enough width for the caption and 220px search field, preventing the F3 label from being silently clipped in Arabic.
-
-The currency/equivalence compound field now reserves a 212px minimum layout width and separate minimum widths for the currency lookup, equivalence label, and equivalence input. The equivalence caption is no-wrap and right-aligned. This prevents the label from being painted over the exchange-rate field when the invoice header is constrained.
-
-The RTL audit now checks these invoice-specific layout invariants and verifies that quantity, unit price, discount percentage and tax rate use NumericTextCol, while line total and margin use VisuDataGridNumericCellStyle. The numeric style itself continues to center both the cell content and its inline editor. The all-files pin census is not a substitute for this semantic column check.
-
-Static audit and Windows visual verification of these changes are pending the next CI run. Runtime confirmation must include Arabic and English at 100%, 125%, 150% and 200% DPI, plus a narrow invoice window.

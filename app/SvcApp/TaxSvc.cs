@@ -1511,7 +1511,7 @@ public static class TaxSvc
     /// </summary>
     public static PriceResolution? ResolveSalesPrice(
         string? partyCode, long? materialId, string? materialCode,
-        decimal qty, string? unit = null, string? currency = null)
+        decimal qty, string? unit = null, string? currency = null, DateTime? asOfDate = null)
     {
         if (materialId is not > 0 && string.IsNullOrWhiteSpace(materialCode))
             return null;
@@ -1528,7 +1528,8 @@ public static class TaxSvc
             var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
             return SalesPriceResolver.Default.Resolve(
                 connection, tx, provider, company, partyCode,
-                materialId ?? 0, materialCode, qty <= 0 ? 1m : qty, unit, currency);
+                materialId ?? 0, materialCode, qty <= 0 ? 1m : qty, unit, currency,
+                (asOfDate ?? DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         }
         catch (Exception ex)
         {

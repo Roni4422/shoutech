@@ -117,7 +117,7 @@ public sealed class ContractRepository : IContractRepository
         Guid contractId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT line_id, line_no, material_id, material_code, description, unit,
+            SELECT line_id, line_no, cls_id, cls_code, description, unit,
                    contracted_qty, unit_price, delivered_qty, invoiced_qty,
                    next_delivery_date, interval_days, scheduled_qty
             FROM sct_contract_lines
@@ -226,7 +226,7 @@ public sealed class ContractRepository : IContractRepository
                 if (line.Id == Guid.Empty) line.Id = Guid.NewGuid();
                 await using var insertLine = CreateCommand(connection, transaction, """
                     INSERT INTO sct_contract_lines
-                        (line_id, company_id, contract_id, line_no, material_id, material_code, description,
+                        (line_id, company_id, contract_id, line_no, cls_id, cls_code, description,
                          unit, contracted_qty, unit_price, next_delivery_date, interval_days, scheduled_qty, created_by)
                     VALUES (@id, @c, @contract, @lineNo, @material, @matCode, @desc,
                             @unit, @qty, @price, @next, @interval, @schedQty, @user)
@@ -386,7 +386,7 @@ public sealed class ContractRepository : IContractRepository
                 lineNo++;
                 await using var insertLine = CreateCommand(connection, transaction, """
                     INSERT INTO sct_contract_lines
-                        (line_id, company_id, contract_id, line_no, material_id, material_code, description,
+                        (line_id, company_id, contract_id, line_no, cls_id, cls_code, description,
                          unit, contracted_qty, unit_price, next_delivery_date, interval_days, scheduled_qty, created_by)
                     VALUES (@id, @c, @contract, @lineNo, @material, @matCode, @desc,
                             @unit, @qty, @price, @next, @interval, @schedQty, @user)
@@ -553,7 +553,7 @@ public sealed class ContractRepository : IContractRepository
                  AND source.doc_id = dl.source_doc_id
                  AND source.doc_kind = dl.source_doc_kind
             )
-            SELECT l.material_id, SUM(l.qty)
+            SELECT l.cls_id, SUM(l.qty)
             FROM contract_docs chain
             JOIN sales_documents t
               ON t.doc_id = chain.doc_id AND t.company_id = chain.company_id
@@ -561,8 +561,8 @@ public sealed class ContractRepository : IContractRepository
              AND t.doc_kind = @kind AND t.status = 'Posted' AND t.is_deleted = 0
             JOIN sales_document_lines l
               ON l.doc_id = t.doc_id
-            WHERE l.material_id IS NOT NULL
-            GROUP BY l.material_id
+            WHERE l.cls_id IS NOT NULL
+            GROUP BY l.cls_id
             """);
         for (var i = 0; i < keys.Count; i++) Add(command, $"@co{i}", keys[i]);
         Add(command, "@kind", targetKind);
@@ -665,7 +665,7 @@ public sealed class ContractRepository : IContractRepository
         foreach (var docNo in docNos.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             await using var movements = CreateCommand(connection, null, """
-                SELECT COALESCE(SUM(-cost_amount), 0) FROM material_stock_movements
+                SELECT COALESCE(SUM(-cost_amount), 0) FROM cls_stock_movements
                 WHERE company_id = @c AND document_no = @no AND qty_out > 0 AND cost_amount IS NOT NULL
                 """);
             Add(movements, "@c", company);
@@ -807,7 +807,7 @@ public sealed class ContractRepository : IContractRepository
                         var lineTotal = decimal.Round(x.Qty * x.Line.UnitPrice, 2);
                         await using var insertLine = CreateCommand(connection, transaction, """
                             INSERT INTO sales_document_lines
-                                (doc_id, line_no, material_id, material_code, description, unit, qty,
+                                (doc_id, line_no, cls_id, cls_code, description, unit, qty,
                                  unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total)
                             VALUES (@doc, @lineNo, @material, @matCode, @desc, @unit, @qty,
                                     @price, 0, 0, @total, 0, @total)
@@ -1071,7 +1071,7 @@ public sealed class ContractPriceSource : IContractPriceSource
             SELECT l.unit_price FROM sct_contract_lines l
             JOIN sct_contracts c ON c.contract_id = l.contract_id AND c.company_id = l.company_id
             WHERE c.company_id IN ({inList}) AND c.status = 'Active' AND c.{notDeleted} AND l.{notDeleted}
-              AND l.material_id = @mat AND l.unit_price > 0
+              AND l.cls_id = @mat AND l.unit_price > 0
               AND c.start_date <= @date AND c.end_date >= @date
               AND ({partyMatch})
               AND (@currency = '' OR c.currency_code = @currency)
@@ -1170,12 +1170,12 @@ public static class ContractGuard
         {
             ordered.Transaction = transaction;
             ordered.CommandText = $"""
-                SELECT l.material_id, SUM(l.qty) FROM sales_documents o
+                SELECT l.cls_id, SUM(l.qty) FROM sales_documents o
                 JOIN sales_document_lines l ON l.doc_id = o.doc_id
                 WHERE o.company_id IN ({inList}) AND o.doc_kind = 'SO' AND o.is_deleted = 0
                   AND o.status <> 'Cancelled' AND o.contract_id = @contract
-                  AND (@exclude IS NULL OR o.doc_id <> @exclude) AND l.material_id IS NOT NULL
-                GROUP BY l.material_id
+                  AND (@exclude IS NULL OR o.doc_id <> @exclude) AND l.cls_id IS NOT NULL
+                GROUP BY l.cls_id
                 """;
             for (var i = 0; i < keys.Count; i++) Add(ordered, $"@co{i}", keys[i]);
             Add(ordered, "@contract", contractId.Trim());
@@ -1191,7 +1191,7 @@ public static class ContractGuard
         {
             linesRead.Transaction = transaction;
             linesRead.CommandText = $"""
-                SELECT material_id, contracted_qty FROM sct_contract_lines
+                SELECT cls_id, contracted_qty FROM sct_contract_lines
                 WHERE company_id = @c AND contract_id = @contract AND {notDeleted}
                 """;
             Add(linesRead, "@c", companyCode);

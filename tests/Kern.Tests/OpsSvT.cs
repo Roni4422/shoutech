@@ -149,6 +149,43 @@ public class OperationsServiceTests : IDisposable
         Assert.Empty(lines);
     }
 
+    [Fact]
+    public async Task Outbox_ListAndRetry_AreScopedToCompany()
+    {
+        Exec("""
+            INSERT INTO companies (company_id, company_code)
+            VALUES
+                ('11111111-1111-1111-1111-111111111111', 'C1'),
+                ('22222222-2222-2222-2222-222222222222', 'C2');
+            INSERT INTO outbound_messages
+                (outbound_message_id, company_id, channel, recipient_address, subject, body, status)
+            VALUES
+                (1, '11111111-1111-1111-1111-111111111111', 'WEBHOOK', 'https://c1.example', 'C1', '{}', 'FAILED'),
+                (2, '22222222-2222-2222-2222-222222222222', 'WEBHOOK', 'https://c2.example', 'C2', '{}', 'FAILED');
+            """);
+
+        var rows = await _service.GetOutboundMessagesAsync("C1");
+        Assert.Contains(rows, row => row.Id == 1);
+        Assert.DoesNotContain(rows, row => row.Id == 2);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _service.RetryOutboundMessageAsync("C1", 2));
+        Assert.Equal("FAILED", ReadOutboundStatus(2));
+
+        await _service.RetryOutboundMessageAsync("C1", 1);
+        Assert.Equal("QUEUED", ReadOutboundStatus(1));
+    }
+
+    private string ReadOutboundStatus(long messageId)
+    {
+        using var connection = new SqliteConnection($"Data Source={_path}");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT status FROM outbound_messages WHERE outbound_message_id = $id";
+        command.Parameters.AddWithValue("$id", messageId);
+        return command.ExecuteScalar()?.ToString() ?? string.Empty;
+    }
+
     // ------------------------------------------------------------ POS closing
 
     [Fact]
@@ -265,6 +302,17 @@ public class OperationsServiceTests : IDisposable
     private void CreateSchema()
     {
         Exec("""
+            CREATE TABLE companies (
+                company_id TEXT PRIMARY KEY, company_code TEXT NOT NULL UNIQUE);
+            CREATE TABLE outbound_messages (
+                outbound_message_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                company_id TEXT, channel TEXT NOT NULL, recipient_address TEXT NOT NULL,
+                subject TEXT, body TEXT NOT NULL, body_format TEXT NOT NULL DEFAULT 'TEXT',
+                status TEXT NOT NULL DEFAULT 'QUEUED', attempt_count INTEGER NOT NULL DEFAULT 0,
+                max_attempts INTEGER NOT NULL DEFAULT 6,
+                next_attempt_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, last_error TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, sent_at TEXT);
             CREATE TABLE chart_of_accounts (
                 account_id TEXT PRIMARY KEY, company_id TEXT NOT NULL, account_code TEXT NOT NULL,
                 account_name TEXT NOT NULL, account_type TEXT NOT NULL, is_postable INTEGER NOT NULL DEFAULT 1,

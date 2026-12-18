@@ -45,6 +45,14 @@ public static class RptNav
             // (CustStmtWin), not the GL account statement it used to open.
             case "Accounts.CustomerStatement":
                 OpenCustomerStatement(owner); return true;
+            case "Accounts.CashJournal":
+            case "Bonds.CashJournal":
+            case "Reports.CashJournal":
+                OpenCashJournal(owner); return true;
+            case "Accounts.BankJournal":
+            case "Banks.BankJournal":
+            case "Reports.BankJournal":
+                OpenBankJournal(owner); return true;
             case "Accounts.GeneralJournal":
             case "Reports.JournalList":
                 OpenJournalList(owner); return true;
@@ -212,6 +220,8 @@ public static class RptNav
                 Show(new SalByCustWin(), owner); return true;
             case "Reports.SalesByWarehouse":
                 Show(new SalByWhWin(), owner); return true;
+            case "Reports.SalesByGroup":
+                OpenSalesByGroup(owner); return true;
             case "Reports.SalesReturns":
                 Show(new SalReturnsWin(), owner); return true;
             case "Reports.ContractFulfillment":
@@ -242,6 +252,8 @@ public static class RptNav
     public static void OpenIncomeStatement(Window? owner = null) => Show(new IncStmtWin(), owner);
     public static void OpenAccountStatement(Window? owner = null) => Show(new AccStmtWin(), owner);
     public static void OpenJournalList(Window? owner = null) => Show(new JrnListWin(), owner);
+    public static void OpenCashJournal(Window? owner = null) => Show(new CashJournalWin(), owner);
+    public static void OpenBankJournal(Window? owner = null) => Show(new BankJournalWin(), owner);
     public static void OpenStockBalances(Window? owner = null) => Show(new StkBalWin(), owner);
     public static void OpenMaterialMoves(Window? owner = null) => Show(new MatMoveWin(), owner);
     public static void OpenGroupMoves(Window? owner = null) => Show(new GroupMoveWin(), owner);
@@ -292,6 +304,7 @@ public static class RptNav
     public static void OpenHrLeave(Window? owner = null) => Show(new HrLeaveWin(), owner);
     public static void OpenHrStructures(Window? owner = null) => Show(new HrStructureWin(), owner);
     public static void OpenHrPayroll(Window? owner = null) => Show(new HrPayrollWin(), owner);
+    public static void OpenHrLoans(Window? owner = null) => Show(new HrLoanWin(), owner);
     public static void OpenSalesOrder(Window? owner = null) => Show(new OrdWin(OrdKind.Sales), owner);
     public static void OpenPurchaseOrder(Window? owner = null) => Show(new OrdWin(OrdKind.Purchase), owner);
     public static void OpenPurchaseMatchPolicy(Window? owner = null) => Show(new PurchaseMatchPolicyWin(), owner);
@@ -320,6 +333,20 @@ public static class RptNav
             return;
         }
         Show(new CrmFunnelWin(), owner);
+    }
+
+    // Sales by material group (S2-R1) gates on SALES.REPORTS.VIEW,
+    // checked here so a denied user never sees the window flash open.
+    public static void OpenSalesByGroup(Window? owner = null)
+    {
+        if (!AppHost.Permissions.Has(PermCat.Sales.ReportsView))
+        {
+            MessageBox.Show(owner,
+                AppServiceHost.Localization.GetString("OrderDoc.PermissionDenied") ?? "OrderDoc.PermissionDenied",
+                "ShouTech ERP", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Show(new SalByGroupWin(), owner);
     }
 
     public static void OpenSalesChainExceptions(Window? owner = null)

@@ -279,10 +279,8 @@ public partial class BinWin : BaseWin
             return;
         }
 
-        var confirm = MessageBox.Show(this,
-            Loc.Get("RecycleBin.ConfirmPurge", "Selected items will be permanently deleted and cannot be restored.\n\nContinue?"),
-            Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (confirm != MessageBoxResult.Yes)
+        
+        if (!DlgSvc.ConfirmDestructive(this, Loc.Get("RecycleBin.ConfirmPurge", "Selected items will be permanently deleted and cannot be restored.\n\nContinue?"), Title, "Common.Purge", "Purge"))
             return;
 
         SetBusy(true);

@@ -36,7 +36,15 @@ public enum RptFltKind
     Choice,
     Warehouse,
     MaterialGroup,
-    Material
+    MaterialClass,
+    Material,
+    // Sales report filters (S2-R1): choice combos over the company
+    // masters; the collected value is the master code (customer /
+    // rep / cost center / currency), empty means all.
+    Customer,
+    Rep,
+    CostCenter,
+    Currency
 }
 
 /// <summary>
@@ -68,6 +76,8 @@ public sealed class RptFlt
 
     /// <summary>Default value applied when the report opens.</summary>
     public object? DefaultValue { get; init; }
+
+    public string? TabTextKey { get; init; }
 }
 
 /// <summary>Filter values collected from the filter bar at run time.</summary>

@@ -37,50 +37,42 @@ public static class GlAccounts
     public const string OutputVat = "2205";
     public const string FixedAssets = "1102";
     public const string AccumulatedDepreciation = "1190";
-    public const string SalesRevenue = "301";
-    public const string SalesReturns = "302";
-    // W8 (migration 103): settlement discounts + realized FX at payment
-    // allocation. Every seeded template carries all four codes as
-    // postable accounts (verified across cod/app/src/Resources/COA/*.shc):
-    // 305 Sales Discounts (debit-balance contra revenue), 405 Purchase
-    // Discounts (credit-balance), 509 Foreign Exchange Losses (expense),
-    // 306 Other Income (revenue). No template carries a dedicated
-    // FX-gain account, so realized FX gains credit Other Income.
-    public const string SalesDiscounts = "305";
-    public const string OtherIncome = "306";
-    public const string PurchaseDiscounts = "405";
-    public const string ForeignExchangeLosses = "509";
-    public const string Cogs = "401";
-    public const string Purchases = "402";
-    public const string PurchaseReturns = "403";
-    // Landed-cost completion (migration 108): invoice-vs-receipt price
-    // variance posts here instead of Purchases (402) so PPV is separately
-    // reportable. Seeded by migration 108 into existing companies and by
-    // the COA templates (cod/app/src/Resources/COA/*.shc) for new ones.
-    public const string PurchasePriceVariance = "415";
+    // Operational posting defaults are role references, not universal account
+    // numbers. The role is resolved against chart_of_accounts.account_role;
+    // the legacy code is used only when its account type and English name match.
+    public const string SalesRevenue = "@ROLE|SALES_REVENUE|301|REVENUE|sales";
+    public const string SalesReturns = "@ROLE|SALES_RETURNS|302|REVENUE|sales return";
+    public const string SalesDiscounts = "@ROLE|SALES_DISCOUNTS|305|REVENUE|sales discount";
+    public const string OtherIncome = "@ROLE|OTHER_INCOME|306|REVENUE|other income";
+    public const string Cogs = "@ROLE|COGS|401|EXPENSE|cost of goods sold";
+    public const string Purchases = "@ROLE|PURCHASES|402|EXPENSE|purchase";
+    public const string PurchaseReturns = "@ROLE|PURCHASE_RETURNS|403|EXPENSE|purchase return";
+    public const string PurchaseDiscounts = "@ROLE|PURCHASE_DISCOUNTS|405|EXPENSE|purchase discount";
+    public const string ForeignExchangeLosses = "@ROLE|FOREIGN_EXCHANGE_LOSSES|509|EXPENSE|foreign exchange loss";
+    public const string PurchasePriceVariance = "@ROLE|PURCHASE_PRICE_VARIANCE|415|EXPENSE|purchase price variance";
     // Supplier advances (migration 110): a PAY- voucher flagged as an
     // advance against a PO debits this current-asset account instead of
     // AP control (2201); allocation of the advance to that PO's invoice
     // clears it (Dr 2201 / Cr 1215). Seeded by migration 110 into
     // existing companies and by the COA templates for new ones.
-    public const string SupplierAdvances = "1215";
+    public const string SupplierAdvances = "@ROLE|SUPPLIER_ADVANCES|1215|ASSET|supplier advances";
     // Withholding tax (migration 114): the DEFAULT withholding payable
     // (liability) account a withholding tax rule may point at; the rule's
     // configured withholding_account_code is authoritative when set.
     // Seeded by migration 114 into existing companies and by the COA
     // templates for new ones.
     public const string WithholdingPayable = "2215";
-    public const string DepreciationExpense = "505";
+    public const string DepreciationExpense = "@ROLE|DEPRECIATION_EXPENSE|505|EXPENSE|depreciation";
     // Manufacturing (Build 058): carried by the industrial / job-orders /
     // continuous-inventory templates. The staged manufacturing posting
     // resolves each with TryResolveAccount and falls back to Inventory
     // (WIP / finished) or COGS (variance / applied overhead) on charts
     // that carry no postable account under the manufacturing code —
     // the same optional-leg pattern as the tax legs.
-    public const string WorkInProgress = "1211";
-    public const string FinishedGoods = "1212";
-    public const string ManufacturingVariance = "406";
-    public const string AppliedManufacturingOverhead = "409";
+    public const string WorkInProgress = "@ROLE|WORK_IN_PROGRESS|1211|ASSET|work in progress";
+    public const string FinishedGoods = "@ROLE|FINISHED_GOODS|1212|ASSET|finished goods";
+    public const string ManufacturingVariance = "@ROLE|MANUFACTURING_VARIANCE|406|EXPENSE|manufacturing variance";
+    public const string AppliedManufacturingOverhead = "@ROLE|APPLIED_MANUFACTURING_OVERHEAD|409|EXPENSE|manufacturing overhead";
     // W1 (migration 095): party opening balances post against Retained
     // Earnings — account 32 in every seeded template (CoaWin seed:
     // 31 Capital / 32 Retained Earnings, both postable). There is no
@@ -682,6 +674,17 @@ public static class GlPosting
         DbConnection connection, DbTransaction transaction, string provider,
         Guid companyId, string accountCode)
     {
+        var trimmedCode = accountCode.Trim();
+        if (trimmedCode.StartsWith("@ROLE|", StringComparison.OrdinalIgnoreCase))
+        {
+            var parts = trimmedCode.Split('|');
+            if (parts.Length != 5)
+                throw new ArgumentException("Invalid operational account reference.", nameof(accountCode));
+            var resolvedCode = ResolveAccountCodeByRole(connection, transaction, provider, companyId,
+                parts[1], parts[2], parts[3], parts[4]);
+            return ResolveAccount(connection, transaction, provider, companyId, resolvedCode);
+        }
+
         var prov = NormalizeProvider(provider);
         var activePredicate = prov == "PostgreSQL"
             ? "is_active=true AND is_deleted=false AND is_postable=true"
@@ -710,6 +713,251 @@ public static class GlPosting
     {
         try { return ResolveAccount(connection, transaction, provider, companyId, accountCode).AccountId; }
         catch (AppError ex) when (ex.Code == ErrorCodes.DocumentPostingAccountMissing) { return null; }
+    }
+
+    /// <summary>
+    /// Resolves a company's configured operational account role. New chart templates
+    /// use account_role so posting does not depend on one universal account number.
+    /// A legacy code is accepted only when its account type and name still match.
+    /// </summary>
+    public static string? TryResolveAccountCodeByRole(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string accountRole, string fallbackCode,
+        string expectedAccountType, string legacyNameContains)
+    {
+        if (string.IsNullOrWhiteSpace(accountRole))
+            throw new ArgumentException("An operational account role is required.", nameof(accountRole));
+
+        var prov = NormalizeProvider(provider);
+        var role = accountRole.Trim().ToUpperInvariant();
+        var type = expectedAccountType.Trim().ToUpperInvariant();
+
+        using (var roleCommand = CreateCommand(connection, transaction, """
+            SELECT account_code
+            FROM chart_of_accounts
+            WHERE company_id = @company
+              AND UPPER(COALESCE(account_role, '')) = @role
+              AND UPPER(COALESCE(account_type, '')) = @type
+              AND is_postable = TRUE
+              AND is_active = TRUE
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+            ORDER BY account_code;
+            """))
+        {
+            Add(roleCommand, "@company", FormatGuid(prov, companyId));
+            Add(roleCommand, "@role", role);
+            Add(roleCommand, "@type", type);
+            using var reader = roleCommand.ExecuteReader();
+            if (reader.Read())
+            {
+                var code = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty;
+                if (reader.Read())
+                    throw new InvalidOperationException(
+                        $"Operational account role '{role}' is assigned to more than one active posting account.");
+                return code;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(fallbackCode) || string.IsNullOrWhiteSpace(legacyNameContains))
+            return null;
+
+        using var fallbackCommand = CreateCommand(connection, transaction, """
+            SELECT account_code
+            FROM chart_of_accounts
+            WHERE company_id = @company
+              AND account_code = @code
+              AND UPPER(COALESCE(account_type, '')) = @type
+              AND (COALESCE(account_role, '') = '' OR UPPER(account_role) = @role)
+              AND (
+                    LOWER(COALESCE(account_name, '')) LIKE @name
+                    OR UPPER(TRIM(COALESCE(account_name, ''))) = @legacy_alias
+                  )
+              AND is_postable = TRUE
+              AND is_active = TRUE
+              AND CAST(is_deleted AS TEXT) IN ('0', 'false')
+            LIMIT 1;
+            """);
+        Add(fallbackCommand, "@company", FormatGuid(prov, companyId));
+        Add(fallbackCommand, "@code", fallbackCode.Trim());
+        Add(fallbackCommand, "@type", type);
+        Add(fallbackCommand, "@role", role);
+        Add(fallbackCommand, "@name", "%" + legacyNameContains.Trim().ToLowerInvariant() + "%");
+        // Older charts and test fixtures commonly label the COGS control
+        // simply "COGS". Accept the exact operational role label as a
+        // guarded legacy alias while retaining the code, type, status,
+        // and postability checks above.
+        Add(fallbackCommand, "@legacy_alias", role);
+        var fallback = fallbackCommand.ExecuteScalar();
+        return fallback is null or DBNull
+            ? null
+            : Convert.ToString(fallback, CultureInfo.InvariantCulture);
+    }
+
+    public static string ResolveAccountCodeByRole(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string accountRole, string fallbackCode,
+        string expectedAccountType, string legacyNameContains)
+    {
+        var code = TryResolveAccountCodeByRole(connection, transaction, provider, companyId,
+            accountRole, fallbackCode, expectedAccountType, legacyNameContains);
+        if (!string.IsNullOrWhiteSpace(code))
+            return code;
+
+        throw new AppError(ErrorCodes.DocumentPostingAccountMissing,
+            $"No active postable account is assigned the operational role '{accountRole}', and no compatible legacy account '{fallbackCode}' exists.",
+            accountRole, fallbackCode);
+    }
+
+    /// <summary>
+    /// The ONE per-customer settlement-account resolver (Stage 2 sales):
+    /// the customer's configured <c>parties.gl_account_code</c> when it
+    /// resolves to a postable chart account, otherwise the receivables
+    /// control account (1201) when no account is configured. A configured
+    /// code that is missing / inactive / deleted / not postable — or
+    /// ambiguous across duplicate party rows — refuses with SAL-7031
+    /// instead of silently posting to 1201, so a customer whose card
+    /// names its own account can never drift onto the control account.
+    /// Party identity is the stable ledger id (falling back to the party
+    /// code only when no ledger id is carried); a document whose party
+    /// has no card row keeps the historical 1201 behavior. Runs inside
+    /// the caller's transaction on both providers.
+    /// </summary>
+    public static string ResolveCustomerAccount(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string? companyCode, long? partyLedgerId, string? partyCode)
+    {
+        var prov = NormalizeProvider(provider);
+        if ((partyLedgerId is null or <= 0) && string.IsNullOrWhiteSpace(partyCode))
+            return GlAccounts.Receivable;
+        if (!PartyLedger.TableExists(connection, transaction, prov, "parties")
+            || !PartyLedger.ColumnExists(connection, transaction, prov, "parties", "gl_account_code"))
+            return GlAccounts.Receivable;
+
+        var code = string.IsNullOrWhiteSpace(companyCode)
+            ? PartyLedger.ResolveCompanyCode(connection, transaction, prov, companyId.ToString("D"))
+            : companyCode.Trim();
+        var hasLedgerId = PartyLedger.ColumnExists(connection, transaction, prov, "parties", "ledger_id");
+        var identity = partyLedgerId is > 0 && hasLedgerId
+            ? "ledger_id = @party"
+            : "code = @partyCode";
+        var configured = new List<string>();
+        using (var command = CreateCommand(connection, transaction,
+            $"""
+            SELECT gl_account_code FROM parties
+            WHERE kind = 'C' AND {PartyLedger.NotDeleted(prov)}
+              AND (company_id = @companyCode OR CAST(company_id AS TEXT) = @companyGuid)
+              AND {identity}
+            """))
+        {
+            Add(command, "@companyCode", code);
+            Add(command, "@companyGuid", companyId.ToString("D"));
+            if (partyLedgerId is > 0 && hasLedgerId)
+                Add(command, "@party", partyLedgerId.Value);
+            else
+                Add(command, "@partyCode", (partyCode ?? string.Empty).Trim());
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (!reader.IsDBNull(0))
+                {
+                    var value = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)?.Trim();
+                    if (!string.IsNullOrWhiteSpace(value))
+                        configured.Add(value);
+                }
+            }
+        }
+        if (configured.Count == 0)
+            return GlAccounts.Receivable;
+        var distinct = configured.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (distinct.Count != 1
+            || TryResolveAccount(connection, transaction, prov, companyId, distinct[0]) is null)
+            throw new AppError(ErrorCodes.CustomerSettlementAccountInvalid,
+                $"The customer's settlement account '{distinct[0]}' is not a postable chart account. Fix the account on the customer card before posting.",
+                distinct[0]);
+        return distinct[0];
+    }
+
+    /// <summary>
+    /// Resolves a free-text header account field (party_account_name /
+    /// goods_account_name) to exactly one postable chart account code, or
+    /// null when the text is blank or does not match exactly one account.
+    /// Accepts the "code - name" display form, a bare code, an exact
+    /// account name (either language), a unique partial match, and the
+    /// legacy "Cash Account" / "Bank Account" labels. This is the shared
+    /// form of the resolver the native invoice path always used, so the
+    /// chain path honors header accounts identically.
+    /// </summary>
+    public static string? ResolveHeaderAccount(
+        DbConnection connection, DbTransaction transaction, string provider,
+        Guid companyId, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+        var prov = NormalizeProvider(provider);
+        var needle = text.Trim();
+        var separatorIndex = needle.IndexOf(" - ", StringComparison.Ordinal);
+        var isLegacyCashLabel = string.Equals(needle, "Cash Account", StringComparison.OrdinalIgnoreCase);
+        var isLegacyBankLabel = string.Equals(needle, "Bank Account", StringComparison.OrdinalIgnoreCase);
+        var displayCode = isLegacyCashLabel ? GlAccounts.Cash
+            : isLegacyBankLabel ? GlAccounts.Bank
+            : separatorIndex >= 0 ? needle[..separatorIndex].Trim() : needle;
+        var postable = prov == "PostgreSQL" ? "is_postable = TRUE" : "is_postable = 1";
+        var active = prov == "PostgreSQL" ? "is_active = TRUE" : "is_active = 1";
+        var notDeleted = prov == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
+        var candidates = new List<(string Code, string Name, string NameAr)>();
+        using (var command = CreateCommand(connection, transaction,
+            $"""
+            SELECT account_code, account_name, COALESCE(name, '')
+            FROM chart_of_accounts
+            WHERE CAST(company_id AS TEXT) = @company AND {postable} AND {active} AND {notDeleted}
+            ORDER BY account_code
+            """))
+        {
+            Add(command, "@company", companyId.ToString("D"));
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                candidates.Add((
+                    Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                    Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
+                    Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty));
+            }
+        }
+        var exactByDisplayCode = candidates.Where(a =>
+            string.Equals(a.Code, displayCode, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (exactByDisplayCode.Count == 1)
+            return exactByDisplayCode[0].Code;
+        if (exactByDisplayCode.Count > 1)
+            return null;
+
+        if (isLegacyCashLabel || isLegacyBankLabel)
+        {
+            var term = isLegacyCashLabel ? "cash" : "bank";
+            var arabicTerms = isLegacyCashLabel
+                ? new[] { "\u0635\u0646\u062F\u0648\u0642", "\u0646\u0642\u062F\u064A\u0629" }
+                : new[] { "\u0628\u0646\u0643", "\u0645\u0635\u0631\u0641" };
+            var legacyMatches = candidates.Where(a =>
+                a.NameAr.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                a.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                arabicTerms.Any(arabicTerm =>
+                    a.NameAr.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase) ||
+                    a.Name.Contains(arabicTerm, StringComparison.OrdinalIgnoreCase))).ToList();
+            return legacyMatches.Count == 1 ? legacyMatches[0].Code : null;
+        }
+
+        var exact = candidates.Where(a =>
+            string.Equals(a.Code, needle, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a.Name, needle, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(a.NameAr, needle, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (exact.Count == 1)
+            return exact[0].Code;
+        if (exact.Count > 1)
+            return null;
+        var partial = candidates.Where(a =>
+            a.Code.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+            a.Name.Contains(needle, StringComparison.OrdinalIgnoreCase) ||
+            a.NameAr.Contains(needle, StringComparison.OrdinalIgnoreCase)).ToList();
+        return partial.Count == 1 ? partial[0].Code : null;
     }
 
     // ------------------------------------------------------------------

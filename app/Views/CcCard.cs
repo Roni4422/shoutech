@@ -23,7 +23,7 @@ public sealed class CcCard : BaseWin
     protected override string? ScheduleTintName => "Flint";
     private readonly TextBox _txtCode = new();
     private readonly ComboBox _cbParent = new();
-    private readonly TextBox _txtName = new();
+    private readonly TextBox _txtNameAr = new();
     private readonly TextBox _txtNameEn = new();
     private readonly TextBox _txtLevel = new() { Text = "1", IsReadOnly = true };
     private readonly TextBox _txtNotes = new();
@@ -162,7 +162,7 @@ public sealed class CcCard : BaseWin
         AddFormField(form, 0, 0, "CostCenter.Code", _txtCode);
         AddFormField(form, 0, 1, "CostCenter.ParentCode", _cbParent);
         AddFormField(form, 0, 2, "CostCenter.Level", _txtLevel);
-        AddFormField(form, 1, 0, "CostCenter.Name", _txtName);
+        AddFormField(form, 1, 0, "CostCenter.NameAr", _txtNameAr);
         AddFormField(form, 1, 1, "CostCenter.NameEn", _txtNameEn, spanPairs: 2);
         _chkGroup.Content = T("MasterCards.IsGroup");
         _chkGroup.Tag = "MasterCards.IsGroup";
@@ -209,7 +209,7 @@ public sealed class CcCard : BaseWin
         _loadedId = center.Id;
         _txtCode.Text = center.Code;
         _txtNameEn.Text = center.NameEn;
-        _txtName.Text = center.Name ?? string.Empty;
+        _txtNameAr.Text = center.NameAr ?? string.Empty;
         _txtLevel.Text = center.Level.ToString(CultureInfo.InvariantCulture);
         _txtNotes.Text = center.Notes ?? string.Empty;
         _chkGroup.IsChecked = center.IsGroup;
@@ -244,7 +244,7 @@ public sealed class CcCard : BaseWin
                 Id = _loadedId ?? Guid.NewGuid(),
                 Code = _txtCode.Text.Trim(),
                 NameEn = _txtNameEn.Text.Trim(),
-                Name = string.IsNullOrWhiteSpace(_txtName.Text) ? null : _txtName.Text.Trim(),
+                NameAr = string.IsNullOrWhiteSpace(_txtNameAr.Text) ? null : _txtNameAr.Text.Trim(),
                 ParentId = (_cbParent.SelectedItem as CostCenter)?.Id,
                 IsGroup = _chkGroup.IsChecked == true,
                 IsActive = _chkActive.IsChecked == true,
@@ -273,7 +273,7 @@ public sealed class CcCard : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Accounting.CostCenterManage))
                 throw new InvalidOperationException(T("MasterCards.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteCostCenterAsync(CurrentCompanyCode, _loadedId.Value, CurrentUserId);
             MessageBox.Show(this, T("MasterCards.Deleted"), Title, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -290,7 +290,7 @@ public sealed class CcCard : BaseWin
     {
         _loadedId = null;
         _txtCode.Text = string.Empty;
-        _txtName.Text = string.Empty;
+        _txtNameAr.Text = string.Empty;
         _txtNameEn.Text = string.Empty;
         _txtLevel.Text = "1";
         _txtNotes.Text = string.Empty;

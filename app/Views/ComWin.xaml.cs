@@ -61,6 +61,7 @@ namespace ShouTech.App.Views
         public ComWin(ComWinMode mode)
         {
             _mode = mode;
+            InfoWin.SuspendForExclusiveWindow(this);
             InitializeComponent();
             VisuId.ApplyWindow(this);
             ConfigureWindowChromeForMode();
@@ -104,7 +105,7 @@ namespace ShouTech.App.Views
                 ResizeMode = ResizeMode.NoResize;
                 AllowsTransparency = false;
 
-                if (TryFindResource("SurfaceBrush") is System.Windows.Media.Brush surface)
+                if (TryFindResource("BackgroundBrush") is System.Windows.Media.Brush surface)
                 {
                     Background = surface;
                     rootSurfaceGrid.Background = surface;
@@ -118,7 +119,7 @@ namespace ShouTech.App.Views
             Width = 980;
             Height = 680;
 
-            if (TryFindResource("SurfaceBrush") is System.Windows.Media.Brush surfaceMgmt)
+            if (TryFindResource("BackgroundBrush") is System.Windows.Media.Brush surfaceMgmt)
             {
                 Background = surfaceMgmt;
                 rootSurfaceGrid.Background = surfaceMgmt;
@@ -470,6 +471,7 @@ namespace ShouTech.App.Views
         private void OpenSetupWizard()
         {
             var wizard = new StpWiz(StpWizMode.NewCompany, this);
+            InfoWin.SuspendForExclusiveWindow(wizard);
             var accepted = wizard.ShowDialog() == true && wizard.CompletedSuccessfully;
             if (!accepted)
             {
@@ -585,15 +587,10 @@ namespace ShouTech.App.Views
 
             if (shell != null)
             {
-                var answer = MessageBox.Show(
+                if (!DlgSvc.ConfirmWarning(this,
                     Loc.Get("CompanySelection.SwitchConfirm",
                         "The current company session will be ended and all open company windows and operations will be closed. A new login will then be required for the selected company. The main window will remain open but disabled until sign-in succeeds. Do you want to continue?"),
-                    Loc.Get("CompanySelection.SwitchTitle", "Switch Company"),
-                    MessageBoxButton.YesNo,
-                    MessageBoxImage.Warning,
-                    MessageBoxResult.No);
-
-                if (answer != MessageBoxResult.Yes)
+                    Loc.Get("CompanySelection.SwitchTitle", "Switch Company")))
                     return;
             }
 
@@ -631,7 +628,7 @@ namespace ShouTech.App.Views
                     SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
-                    AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                    AppState.SetCompany(record.Code, record.Name, record.NameEn, record.DecimalPlaces);
                     var app = WpfApp.Current;
                     if (app != null)
                         app.Properties["SelectedCompany"] = BuildCompanyItem(record);
@@ -640,10 +637,13 @@ namespace ShouTech.App.Views
                     // company (the trial's database copy joins
                     // here): an expired trial stops at the
                     // license message, never at a dead shell.
-                    if (!await LicenseGate.EnsureAccessAsync(this))
-                        throw new AppError(ErrorCodes.TrialExpired, Loc.Get(
-                            "License.TrialExpiredMessage",
-                            "The trial period has ended. Your data is preserved. Choose License to activate the program."));
+                    // Existing company: the gate may return true
+                    // for read-only access (expired trial/license);
+                    // false means the user declined every path.
+                    if (!await LicenseGate.EnsureAccessAsync(this, hasExistingCompany: true))
+                        throw new AppError(ErrorCodes.LicenseReadOnly, Loc.Get(
+                            "License.ViewOnly",
+                            "View-only mode: existing data can be viewed, printed and exported; creating, editing and posting are disabled."));
 
                     await ShowCompanyLoginAsync(shell);
                 }
@@ -666,12 +666,12 @@ namespace ShouTech.App.Views
                 SchemaBootstrapper.EnsureSchema(target.Provider, target.ConnectionString);
                 AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
-                AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                AppState.SetCompany(record.Code, record.Name, record.NameEn, record.DecimalPlaces);
                 var app = WpfApp.Current;
                 if (app != null)
                     app.Properties["SelectedCompany"] = BuildCompanyItem(record);
 
-                if (!await LicenseGate.EnsureAccessAsync(this))
+                if (!await LicenseGate.EnsureAccessAsync(this, hasExistingCompany: true))
                     return;
 
                 await ContinueToLoginAsync();
@@ -693,7 +693,7 @@ namespace ShouTech.App.Views
                     AppHost.RebindDatabaseContext();
                     AppHost.RequireCompanyScope();
                     AppState.SetCompany(
-                        previousRecord.Code, previousRecord.Name, previousRecord.NameEn);
+                        previousRecord.Code, previousRecord.Name, previousRecord.NameEn, previousRecord.DecimalPlaces);
                     var app = WpfApp.Current;
                     if (app != null)
                         app.Properties["SelectedCompany"] = BuildCompanyItem(previousRecord);
@@ -1223,7 +1223,7 @@ namespace ShouTech.App.Views
                     AppHost.RequireCompanyScope();
 
                 WpfApp.Current.Properties["SelectedCompany"] = SelectedCompany;
-                AppState.SetCompany(record.Code, record.Name, record.NameEn);
+                AppState.SetCompany(record.Code, record.Name, record.NameEn, record.DecimalPlaces);
                 WpfApp.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
                 var loginWindow = new LogWin();

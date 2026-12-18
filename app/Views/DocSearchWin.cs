@@ -425,7 +425,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
         try
         {
             var orderId = await AppHost.Orders.ConvertQuotationToOrderAsync(
-                row.DocId, DateOnly.FromDateTime(DateTime.Today), CurrentUserId);
+                row.DocId, DateOnly.FromDateTime(DateTime.Today), CurrentUserId,
+                AppHost.Permissions.Has);
             _lblStatus.Text = $"{T("DocSearch.ConvertedToOrder")}: {orderId}";
             await SearchAsync();
         }
@@ -553,8 +554,8 @@ public sealed class DocSearchWin : BaseWin, IWindowMode, IInfoContextProvider
             MessageBox.Show(this, T("OrderDoc.PermissionDenied"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var confirm = MessageBox.Show(this, T("DocSearch.ConfirmLost"), Title, MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (confirm != MessageBoxResult.Yes) return;
+        
+        if (!DlgSvc.ConfirmDestructive(this, T("DocSearch.ConfirmLost"), Title)) return;
         try
         {
             await AppHost.Orders.MarkQuotationLostAsync(row.DocId, CurrentUserId);

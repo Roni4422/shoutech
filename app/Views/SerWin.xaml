@@ -55,14 +55,12 @@
                   SelectionChanged="DgResults_SelectionChanged"
                   KeyDown="DgResults_KeyDown">
             <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                <!-- Keep central row behavior and make selection visible. -->
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource VisuDataGridRowStyle}">
                     <Style.Triggers>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource AccentLight}"/>
+                            <Setter Property="Background" Value="{DynamicResource TableSelectedBrush}"/>
                             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-                            <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
                         </Trigger>
                     </Style.Triggers>
                 </Style>

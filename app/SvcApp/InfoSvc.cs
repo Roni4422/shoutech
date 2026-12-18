@@ -128,7 +128,7 @@ public static class InfoContextHub
 /// The Information Window's resolver (INFO_WINDOW_STUDY): turns an
 /// entity reference into an ordered fact sheet. Every value comes
 /// from the system's own stores — the engine-maintained
-/// material_stock_balances snapshot, party_ledger BASE amounts (the
+/// cls_stock_balances snapshot, party_ledger BASE amounts (the
 /// Rpt convention), posted journal lines (the Accounting convention),
 /// the document tables, and the entities' own card records. No
 /// parallel computation paths and no cached copies.
@@ -161,8 +161,11 @@ public static class InfoSvc
                 "StockValue", "AvgCost",
                 "SalePrice", "WholesalePrice", "SpecialPrice", "ExportPrice",
                 "DistributorPrice", "OnlinePrice", "MinPrice",
-                "LastPurchasePrice", "LastPurchaseDate", "LastPurchaseSupplier",
-                "LastSalePrice", "LastSaleDate", "LastSalePriceToCustomer",
+                "CustomerPrice",
+                "LastPurchasePrice", "LastPurchaseDate", "LastPurchaseSupplier", "LastPurchaseDoc",
+                "LastPurchasePriceToSupplier", "LastPurchaseDateToSupplier", "LastPurchaseDocToSupplier",
+                "LastSalePrice", "LastSaleDate", "LastSaleDoc",
+                "LastSalePriceToCustomer", "LastSaleDateToCustomer", "LastSaleDocToCustomer",
                 "MinSalePrice", "MaxSalePrice", "MinPurchasePrice", "MaxPurchasePrice",
                 "AvgSalePrice", "AvgPurchasePrice",
                 "CardCost", "StandardCost", "CostMethod",
@@ -211,8 +214,16 @@ public static class InfoSvc
             [InfoKind.Material] =
             [
                 "TotalBalance", "ProjectedBalance", "WarehouseBalances",
-                "SalePrice", "AvgCost", "LastPurchasePrice", "LastPurchaseDate",
-                "LastSalePriceToCustomer"
+                "SalePrice", "WholesalePrice", "SpecialPrice", "ExportPrice",
+                "DistributorPrice", "OnlinePrice", "MinPrice",
+                "AvgCost", "CardCost", "StandardCost", "CostMethod",
+                "CustomerPrice",
+                "LastPurchasePrice", "LastPurchaseDate", "LastPurchaseSupplier", "LastPurchaseDoc",
+                "LastPurchasePriceToSupplier", "LastPurchaseDateToSupplier", "LastPurchaseDocToSupplier",
+                "MinPurchasePrice", "MaxPurchasePrice", "AvgPurchasePrice",
+                "LastSalePrice", "LastSaleDate", "LastSaleDoc",
+                "LastSalePriceToCustomer", "LastSaleDateToCustomer", "LastSaleDocToCustomer",
+                "MinSalePrice", "MaxSalePrice", "AvgSalePrice"
             ],
             [InfoKind.Account] =
                 ["Balance", "DebitTotal", "CreditTotal", "MovementsCount", "LastMovementDate"],
@@ -248,21 +259,25 @@ public static class InfoSvc
     public static List<string> LoadVisibleKeys(InfoKind kind)
     {
         var saved = WinPref.LoadValue(PrefScope(), "Props." + kind);
+        if (saved is null)
+            return new List<string>(Defaults[kind]);
+        if (saved == "!none!")
+            return new List<string>();
         if (string.IsNullOrWhiteSpace(saved))
             return new List<string>(Defaults[kind]);
         var known = new HashSet<string>(Registry[kind], StringComparer.Ordinal);
-        var keys = saved.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        return saved.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(known.Contains)
             .Distinct(StringComparer.Ordinal)
             .ToList();
-        return keys.Count > 0 ? keys : new List<string>(Defaults[kind]);
     }
 
     public static void SaveVisibleKeys(InfoKind kind, IEnumerable<string> keys)
     {
         var known = new HashSet<string>(Registry[kind], StringComparer.Ordinal);
-        var clean = keys.Where(known.Contains).Distinct(StringComparer.Ordinal);
-        WinPref.SaveValue(PrefScope(), "Props." + kind, string.Join(",", clean));
+        var clean = keys.Where(known.Contains).Distinct(StringComparer.Ordinal).ToList();
+        WinPref.SaveValue(PrefScope(), "Props." + kind,
+            clean.Count == 0 ? "!none!" : string.Join(",", clean));
     }
 
     // ------------------------------------------------------------------
@@ -335,11 +350,11 @@ public static class InfoSvc
         var balanceRows = Query(connection,
             $"""
             SELECT b.warehouse_id, b.available_qty, b.reserved_qty, b.average_cost,
-                   COALESCE(w.warehouse_name_ar, ''), COALESCE(w.warehouse_name_en, '')
-            FROM material_stock_balances b
+                   COALESCE(w.warehouse_name, ''), COALESCE(w.warehouse_name_en, '')
+            FROM cls_stock_balances b
             LEFT JOIN warehouses w
               ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
-            WHERE b.company_id = @company AND b.material_id = @material AND b.is_deleted = {NotDeleted}
+            WHERE b.company_id = @company AND b.cls_id = @material AND b.is_deleted = {NotDeleted}
             ORDER BY b.warehouse_id;
             """,
             ("@company", company), ("@material", materialId));
@@ -385,11 +400,11 @@ public static class InfoSvc
         // Purchase facts from posted purchase lines.
         var lastPurchase = Query(connection,
             $"""
-            SELECT l.unit_price, d.doc_date, COALESCE(d.party_name, '')
+            SELECT l.unit_price, d.doc_date, COALESCE(d.party_name, ''), COALESCE(d.doc_no, '')
             FROM purchase_document_lines l
             JOIN purchase_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND l.material_id = @material
+              AND d.status = 'Posted' AND l.cls_id = @material
             ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
             """,
             ("@company", company), ("@material", materialId));
@@ -398,17 +413,40 @@ public static class InfoSvc
             props.Add(new InfoProperty("LastPurchasePrice", InfoFormat.Money, Dec(lastPurchase[0][0])));
             if (Date(lastPurchase[0][1]) is { } date) props.Add(new InfoProperty("LastPurchaseDate", InfoFormat.Date, null, date));
             if (!string.IsNullOrWhiteSpace(Str(lastPurchase[0][2]))) props.Add(Text("LastPurchaseSupplier", Str(lastPurchase[0][2])));
+            if (!string.IsNullOrWhiteSpace(Str(lastPurchase[0][3]))) props.Add(Text("LastPurchaseDoc", Str(lastPurchase[0][3])));
+        }
+
+        if (context?.PartyLedgerId is long supplierLedgerId && context.PartyKind == "S")
+        {
+            var supplierPurchase = Query(connection,
+                $"""
+                SELECT l.unit_price, d.doc_date, COALESCE(d.doc_no, '')
+                FROM purchase_document_lines l
+                JOIN purchase_documents d ON d.doc_id = l.doc_id
+                WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
+                  AND d.status = 'Posted' AND l.cls_id = @material AND d.party_id = @party
+                ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
+                """,
+                ("@company", company), ("@material", materialId), ("@party", supplierLedgerId));
+            if (supplierPurchase.Count > 0)
+            {
+                props.Add(new InfoProperty("LastPurchasePriceToSupplier", InfoFormat.Money, Dec(supplierPurchase[0][0])));
+                if (Date(supplierPurchase[0][1]) is { } supplierDate)
+                    props.Add(new InfoProperty("LastPurchaseDateToSupplier", InfoFormat.Date, null, supplierDate));
+                if (!string.IsNullOrWhiteSpace(Str(supplierPurchase[0][2])))
+                    props.Add(Text("LastPurchaseDocToSupplier", Str(supplierPurchase[0][2])));
+            }
         }
 
         // Sale facts from posted sales lines (sale kinds only — returns
         // never pollute price statistics).
         var lastSale = Query(connection,
             $"""
-            SELECT l.unit_price, d.doc_date
+            SELECT l.unit_price, d.doc_date, COALESCE(d.doc_no, '')
             FROM sales_document_lines l
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.material_id = @material
+              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.cls_id = @material
             ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
             """,
             ("@company", company), ("@material", materialId));
@@ -416,23 +454,45 @@ public static class InfoSvc
         {
             props.Add(new InfoProperty("LastSalePrice", InfoFormat.Money, Dec(lastSale[0][0])));
             if (Date(lastSale[0][1]) is { } date) props.Add(new InfoProperty("LastSaleDate", InfoFormat.Date, null, date));
+            if (!string.IsNullOrWhiteSpace(Str(lastSale[0][2]))) props.Add(Text("LastSaleDoc", Str(lastSale[0][2])));
         }
 
         if (context?.PartyLedgerId is long partyLedgerId && context.PartyKind == "C")
         {
+            var customerPrice = Query(connection,
+                $"""
+                SELECT cp.price
+                FROM customer_prices cp
+                JOIN parties p ON p.company_id = cp.company_id AND p.code = cp.party_code
+                WHERE cp.company_id = @company AND p.ledger_id = @party AND p.kind = 'C'
+                  AND p.is_deleted = {NotDeleted} AND cp.cls_code = @materialCode
+                  AND cp.is_active = {(DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1")}
+                  AND cp.is_deleted = {NotDeleted}
+                LIMIT 1;
+                """,
+                ("@company", company), ("@party", partyLedgerId), ("@materialCode", rec.Code));
+            if (customerPrice.Count > 0)
+                props.Add(new InfoProperty("CustomerPrice", InfoFormat.Money, Dec(customerPrice[0][0])));
+
             var toCustomer = Query(connection,
                 $"""
-                SELECT l.unit_price
+                SELECT l.unit_price, d.doc_date, COALESCE(d.doc_no, '')
                 FROM sales_document_lines l
                 JOIN sales_documents d ON d.doc_id = l.doc_id
                 WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
                   AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
-                  AND l.material_id = @material AND d.party_id = @party
+                  AND l.cls_id = @material AND d.party_id = @party
                 ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
                 """,
                 ("@company", company), ("@material", materialId), ("@party", partyLedgerId));
             if (toCustomer.Count > 0)
+            {
                 props.Add(new InfoProperty("LastSalePriceToCustomer", InfoFormat.Money, Dec(toCustomer[0][0])));
+                if (Date(toCustomer[0][1]) is { } customerDate)
+                    props.Add(new InfoProperty("LastSaleDateToCustomer", InfoFormat.Date, null, customerDate));
+                if (!string.IsNullOrWhiteSpace(Str(toCustomer[0][2])))
+                    props.Add(Text("LastSaleDocToCustomer", Str(toCustomer[0][2])));
+            }
         }
 
         var saleStats = Query(connection,
@@ -441,7 +501,7 @@ public static class InfoSvc
             FROM sales_document_lines l
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.material_id = @material;
+              AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS') AND l.cls_id = @material;
             """,
             ("@company", company), ("@material", materialId));
         if (saleStats.Count > 0 && saleStats[0][0] is not null)
@@ -457,7 +517,7 @@ public static class InfoSvc
             FROM purchase_document_lines l
             JOIN purchase_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-              AND d.status = 'Posted' AND l.material_id = @material;
+              AND d.status = 'Posted' AND l.cls_id = @material;
             """,
             ("@company", company), ("@material", materialId));
         if (purchaseStats.Count > 0 && purchaseStats[0][0] is not null)
@@ -488,7 +548,7 @@ public static class InfoSvc
             JOIN sales_documents d ON d.doc_id = l.doc_id
             WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
               AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'POS')
-              AND l.material_id = @material AND d.doc_date >= @from;
+              AND l.cls_id = @material AND d.doc_date >= @from;
             """,
             ("@company", company), ("@material", materialId),
             ("@from", monthStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
@@ -544,11 +604,11 @@ public static class InfoSvc
         // Posted-entry sums — the same convention CoaWin displays.
         var sums = Query(connection,
             """
-            SELECT COALESCE(SUM(l.debit), 0), COALESCE(SUM(l.credit), 0),
+            SELECT COALESCE(SUM(COALESCE(l.base_debit, l.debit)), 0), COALESCE(SUM(COALESCE(l.base_credit, l.credit)), 0),
                    COUNT(*), MAX(j.entry_date)
             FROM journal_entry_lines l
             JOIN journal_entries j ON j.journal_entry_id = l.journal_entry_id
-            WHERE j.company_id = @company AND j.status = 1 AND l.account_id = @account;
+            WHERE j.company_id = @company AND j.status IN (1, 2) AND l.account_id = @account;
             """,
             ("@company", companyGuid), ("@account", accountId));
         var debit = Dec(sums[0][0]);
@@ -677,7 +737,7 @@ public static class InfoSvc
                 FROM {lineTable} l
                 JOIN {docTable} d ON d.doc_id = l.doc_id
                 WHERE d.company_id = @company AND d.is_deleted = {NotDeleted}
-                  AND d.status = 'Posted' AND d.party_id = @party AND l.material_id = @material
+                  AND d.status = 'Posted' AND d.party_id = @party AND l.cls_id = @material
                 ORDER BY d.doc_date DESC, d.doc_id DESC LIMIT 1;
                 """,
                 ("@company", company), ("@party", ledgerId), ("@material", contextMaterialId));
@@ -806,7 +866,7 @@ public static class InfoSvc
 
         var rows = Query(connection,
             $"""
-            SELECT w.warehouse_code, w.warehouse_name_ar, w.warehouse_name_en,
+            SELECT w.warehouse_code, w.warehouse_name, w.warehouse_name_en,
                    w.is_default, w.is_active, w.address_line1, w.city, w.phone,
                    w.parent_code, w.notes
             FROM warehouses w
@@ -831,7 +891,7 @@ public static class InfoSvc
             $"""
             SELECT COUNT(*), COALESCE(SUM(available_qty), 0),
                    COALESCE(SUM(available_qty * average_cost), 0)
-            FROM material_stock_balances
+            FROM cls_stock_balances
             WHERE company_id = @company AND warehouse_id = @id AND is_deleted = {NotDeleted};
             """,
             ("@company", company), ("@id", warehouseId));
@@ -846,7 +906,7 @@ public static class InfoSvc
         {
             var parent = Query(connection,
                 $"""
-                SELECT warehouse_name_ar, warehouse_name_en FROM warehouses
+                SELECT warehouse_name, warehouse_name_en FROM warehouses
                 WHERE company_id = @company AND warehouse_code = @code AND is_deleted = {NotDeleted} LIMIT 1;
                 """,
                 ("@company", company), ("@code", Dec(row[8])));
@@ -912,7 +972,7 @@ public static class InfoSvc
         {
             var warehouse = Query(connection,
                 $"""
-                SELECT warehouse_name_ar, warehouse_name_en FROM warehouses
+                SELECT warehouse_name, warehouse_name_en FROM warehouses
                 WHERE company_id = @company AND warehouse_id = @id AND is_deleted = {NotDeleted} LIMIT 1;
                 """,
                 ("@company", company), ("@id", Dec(row[11])));

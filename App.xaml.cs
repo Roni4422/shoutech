@@ -25,6 +25,7 @@ using ShouTech.App.Services;
 using ShouTech.App.Views;
 
 using ShouTech.Domain;
+using ShouTech.Infrastructure;
 namespace ShouTech.App
 {
     // ========================================================================
@@ -376,6 +377,10 @@ namespace ShouTech.App
             StartupTiming.Mark("OnStartup.Begin");
             base.OnStartup(e);
 
+            // Establish a quorum-based UTC reference before time-sensitive operations.
+            // The service continues from a monotonic timestamp if connectivity is lost.
+            TrustedTimeService.Shared.StartAutoRefresh();
+
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
             // ---------- Global Western-digit policy ----------
@@ -387,6 +392,11 @@ namespace ShouTech.App
                     typeof(TextBox),
                     TextCompositionManager.PreviewTextInputEvent,
                     new TextCompositionEventHandler(GlobalWesternDigitTextInput),
+                    handledEventsToo: true);
+                EventManager.RegisterClassHandler(
+                    typeof(TextBox),
+                    DataObject.PastingEvent,
+                    new DataObjectPastingEventHandler(GlobalWesternDigitPasting),
                     handledEventsToo: true);
             }
             catch (Exception exL312)
@@ -749,7 +759,6 @@ namespace ShouTech.App
             try
             {
                 if (sender is not TextBox textBox ||
-                    Window.GetWindow(textBox) is MatCard ||
                     string.IsNullOrEmpty(e.Text))
                     return;
 
@@ -764,6 +773,31 @@ namespace ShouTech.App
             catch (Exception exL545)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL545, "App.xaml.GlobalWesternDigitTextInput");
+            }
+        }
+
+        private static void GlobalWesternDigitPasting(
+            object sender, DataObjectPastingEventArgs e)
+        {
+            try
+            {
+                if (sender is not TextBox textBox
+                    || !e.DataObject.GetDataPresent(DataFormats.UnicodeText))
+                    return;
+                var text = e.DataObject.GetData(DataFormats.UnicodeText) as string;
+                if (string.IsNullOrEmpty(text))
+                    return;
+                var western = ConvertToWesternDigits(text);
+                if (string.Equals(western, text, StringComparison.Ordinal))
+                    return;
+                e.CancelCommand();
+                var start = textBox.SelectionStart;
+                textBox.SelectedText = western;
+                textBox.CaretIndex = start + western.Length;
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "App.xaml.GlobalWesternDigitPasting");
             }
         }
 
@@ -784,6 +818,13 @@ namespace ShouTech.App
                     // shell's CURRENT language/direction + context stamps
                     // and runtime RTL subtree sense-and-flip pass.
                     EnforceCommandedWindowAlignment(window, "GlobalWindowLoaded");
+
+                    // One activation owner for the shared shell status time.
+                    // This covers both BaseWin-derived and direct Window forms.
+                    window.Activated -= GlobalWindowActivated;
+                    window.Activated += GlobalWindowActivated;
+                    window.Closed -= GlobalWindowClosed;
+                    window.Closed += GlobalWindowClosed;
 
                     AppHost.Logging.LogLifecycle(
                         "Window loaded",
@@ -821,6 +862,18 @@ namespace ShouTech.App
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL589, "App.xaml.GlobalWindowLoaded");
             }
+        }
+
+        private static void GlobalWindowActivated(object? sender, EventArgs e)
+        {
+            if (sender is Window window)
+                OperationStatusContext.ActivateWindow(window);
+        }
+
+        private static void GlobalWindowClosed(object? sender, EventArgs e)
+        {
+            if (sender is Window window)
+                OperationStatusContext.ReleaseWindow(window);
         }
 
         /// <summary>
@@ -1361,6 +1414,15 @@ namespace ShouTech.App
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL1002, "App.xaml.OnExit.ServiceProvider");
                 // Shutdown must never be interrupted by container disposal errors.
+            }
+
+            try
+            {
+                TrustedTimeService.Shared.StopAutoRefresh();
+            }
+            catch (Exception exTime)
+            {
+                AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exTime, "App.xaml.OnExit.TrustedTime");
             }
 
             try

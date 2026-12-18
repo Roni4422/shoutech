@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using Microsoft.Win32;
 using ShouTech.App.Reporting;
 using ShouTech.App.Reporting.Invoices;
@@ -552,3 +553,202 @@ public sealed class PrnDesWin : BaseWin
             $"target={target.Key};action={action}");
     }
 }
+
+/// <summary>
+/// Shared print preview surface for printable business documents and reports.
+/// The source paginator is retained; page setup scales its real pages onto the
+/// selected paper without capturing the application window as an image.
+/// </summary>
+public sealed class PrintPreviewWin : BaseWin
+{
+    private readonly Func<PageSetup, DocumentPaginator> _paginatorFactory;
+    private readonly string _documentName;
+    private readonly string _documentTitle;
+    private readonly DocumentViewer _viewer = new();
+    private readonly ComboBox _paper = new();
+    private readonly ComboBox _orientation = new();
+    private readonly TextBox _margin = new() { Width = 54 };
+    private readonly TextBox _scale = new() { Width = 54 };
+    private readonly TextBlock _paperLabel = new();
+    private readonly TextBlock _orientationLabel = new();
+    private readonly TextBlock _marginLabel = new();
+    private readonly TextBlock _scaleLabel = new();
+    private readonly Button _apply = new();
+    private readonly Button _print = new();
+    private readonly Button _close = new();
+    private PageSetup _setup;
+    private DocumentPaginator _displayPaginator;
+
+    public PrintPreviewWin(
+        Window owner,
+        string documentTitle,
+        string documentName,
+        Func<PageSetup, DocumentPaginator> paginatorFactory,
+        PageSetup? pageSetup = null)
+    {
+        _paginatorFactory = paginatorFactory ?? throw new ArgumentNullException(nameof(paginatorFactory));
+        _documentTitle = string.IsNullOrWhiteSpace(documentTitle) ? T("PrintPreview.Title") : documentTitle;
+        _documentName = string.IsNullOrWhiteSpace(documentName) ? _documentTitle : documentName;
+        _setup = PageSetup.FromJson(pageSetup?.ToJson()) ?? PageSetup.Default();
+        _displayPaginator = _paginatorFactory(_setup);
+
+        Owner = owner;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Width = 1120;
+        Height = 780;
+        MinWidth = 684;
+        MinHeight = 384;
+        BuildUi();
+        ApplyLocalizedText();
+        Loaded += (_, _) => RefreshDocument();
+    }
+
+    private void BuildUi()
+    {
+        var root = new DockPanel { Margin = new Thickness(8) };
+        var toolbar = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Margin = new Thickness(0, 0, 0, 8),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+
+        _paper.ItemsSource = new[]
+        {
+            PageSetup.PaperA4, PageSetup.PaperA5, PageSetup.PaperA3,
+            PageSetup.PaperLetter, PageSetup.PaperLegal, PageSetup.PaperCustom,
+            PageSetup.PaperThermal58, PageSetup.PaperThermal80
+        };
+        _paper.MinWidth = 92;
+        _orientation.ItemsSource = new[] { T("PrintPreview.Portrait"), T("PrintPreview.Landscape") };
+        _orientation.MinWidth = 104;
+        _margin.Text = _setup.MarginTopMm.ToString(CultureInfo.InvariantCulture);
+        _scale.Text = _setup.ScalePercent.ToString(CultureInfo.InvariantCulture);
+
+        foreach (var control in new Control[] { _paper, _orientation, _margin, _scale, _apply, _print, _close })
+            control.Margin = new Thickness(3, 0, 3, 0);
+        _paperLabel.VerticalAlignment = VerticalAlignment.Center;
+        _orientationLabel.VerticalAlignment = VerticalAlignment.Center;
+        _marginLabel.VerticalAlignment = VerticalAlignment.Center;
+        _scaleLabel.VerticalAlignment = VerticalAlignment.Center;
+        foreach (var label in new[] { _paperLabel, _orientationLabel, _marginLabel, _scaleLabel })
+            label.Margin = new Thickness(8, 0, 2, 0);
+
+        _apply.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        _print.SetResourceReference(StyleProperty, "VisuAccentButtonStyle");
+        _close.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        _apply.Click += (_, _) => ApplyPageOptions();
+        _print.Click += (_, _) => PrintCurrentDocument();
+        _close.Click += (_, _) => Close();
+
+        toolbar.Children.Add(_paperLabel);
+        toolbar.Children.Add(_paper);
+        toolbar.Children.Add(_orientationLabel);
+        toolbar.Children.Add(_orientation);
+        toolbar.Children.Add(_marginLabel);
+        toolbar.Children.Add(_margin);
+        toolbar.Children.Add(_scaleLabel);
+        toolbar.Children.Add(_scale);
+        toolbar.Children.Add(_apply);
+        toolbar.Children.Add(_print);
+        toolbar.Children.Add(_close);
+        DockPanel.SetDock(toolbar, Dock.Top);
+        root.Children.Add(toolbar);
+
+        _viewer.SetResourceReference(BackgroundProperty, "WorkspaceBrush");
+        _viewer.Document = new PaginatorDocumentSource(_displayPaginator);
+        root.Children.Add(_viewer);
+        Content = root;
+    }
+
+    private void ApplyPageOptions()
+    {
+        try
+        {
+            var next = PageSetup.FromJson(_setup.ToJson()) ?? PageSetup.Default();
+            if (_paper.SelectedItem is string paperKey && paperKey != next.PaperKey)
+            {
+                var preset = PageSetup.ForPaper(paperKey);
+                next.PaperKey = preset.PaperKey;
+                if (paperKey != PageSetup.PaperCustom)
+                {
+                    next.WidthMm = preset.WidthMm;
+                    next.HeightMm = preset.HeightMm;
+                }
+            }
+
+            next.Landscape = _orientation.SelectedIndex == 1;
+            if (TryReadNumber(_margin.Text, out var margin))
+            {
+                next.MarginTopMm = margin;
+                next.MarginBottomMm = margin;
+                next.MarginLeftMm = margin;
+                next.MarginRightMm = margin;
+            }
+            if (TryReadNumber(_scale.Text, out var scale))
+                next.ScalePercent = scale;
+
+            _setup = next.Normalized();
+            _displayPaginator = _paginatorFactory(_setup);
+            RefreshDocument();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PrintPreviewWin.ApplyPageOptions");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private static bool TryReadNumber(string? value, out double number)
+        => double.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out number)
+           || double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
+
+    private void RefreshDocument()
+    {
+        _paper.SelectedItem = _setup.PaperKey;
+        _orientation.SelectedIndex = _setup.Landscape ? 1 : 0;
+        _margin.Text = _setup.MarginTopMm.ToString(CultureInfo.CurrentCulture);
+        _scale.Text = _setup.ScalePercent.ToString(CultureInfo.CurrentCulture);
+        _viewer.Document = new PaginatorDocumentSource(_displayPaginator);
+    }
+
+    private void PrintCurrentDocument()
+    {
+        try
+        {
+            var dialog = new PrintDialog();
+            PrintSetSvc.ApplyDialogSettings(dialog, _setup.Copies);
+            PrintSetSvc.ApplyPageSetup(dialog, _setup);
+            if (dialog.ShowDialog() == true)
+                dialog.PrintDocument(_displayPaginator, _documentName);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "PrintPreviewWin.Print");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    protected override void ApplyLocalizedText()
+    {
+        Title = $"{T("PrintPreview.Title")} - {_documentTitle}";
+        _paperLabel.Text = T("PrintPreview.Paper");
+        _orientationLabel.Text = T("PrintPreview.Orientation");
+        _marginLabel.Text = T("PrintPreview.MarginMm");
+        _scaleLabel.Text = T("PrintPreview.ScalePercent");
+        _apply.Content = T("PrintPreview.Apply");
+        _print.Content = T("Common.Print");
+        _close.Content = T("Common.Close");
+        var selectedOrientation = _orientation.SelectedIndex;
+        _orientation.ItemsSource = new[] { T("PrintPreview.Portrait"), T("PrintPreview.Landscape") };
+        _orientation.SelectedIndex = selectedOrientation < 0 ? (_setup.Landscape ? 1 : 0) : selectedOrientation;
+    }
+
+    private sealed class PaginatorDocumentSource : IDocumentPaginatorSource
+    {
+        public PaginatorDocumentSource(DocumentPaginator paginator) => DocumentPaginator = paginator;
+        public DocumentPaginator DocumentPaginator { get; }
+    }
+
+}
+

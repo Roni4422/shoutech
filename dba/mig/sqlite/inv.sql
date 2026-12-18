@@ -18,7 +18,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_balances_company_warehouse_active
 
 -- SQLite NUMERIC affinity does not enforce scale, but this documents the canonical precision.
 -- Application validation remains responsible for limiting quantities to six decimal places.
--- @shoutech-migration 013_inventory_schema.sql 27474291A75F56FE68D43712689589FE211561A5A31E2808B94D2DDA4688D676 FC0C015B6D9C515EC999C49A801A16E9C5790B507AD760460FDA471943D15AF0 FC0C015B6D9C515EC999C49A801A16E9C5790B507AD760460FDA471943D15AF0 FC0C015B6D9C515EC999C49A801A16E9C5790B507AD760460FDA471943D15AF0
+-- @shoutech-migration 013_inventory_schema.sql 8E422C2A69DCE2E07D232D7332148F722F02AE8268BD3D7A393347851B2ABD45 42B11DC8F3E221536E6958CEA65E152BFB492BDE04EF83CB9941954144140F6F 42B11DC8F3E221536E6958CEA65E152BFB492BDE04EF83CB9941954144140F6F 363506DFD3BA941BBF186374C6334E2C859E5DF6D7BD2EE0E9919A9CCE74D5CA 6BDBC151DD9B58899A3FFCA3E64CCCCE933A2A350C5C3774CC7684431E6E6297 799B667DE17FF1B878E9DFA3A1D1581C9630F238CA8E9DE877D309D1BDF6309C DA882FD10581100C102C273B05ABF903F6D6FB76DCDC8202B6636C28173DB832 42B11DC8F3E221536E6958CEA65E152BFB492BDE04EF83CB9941954144140F6F
 -- Inventory schema is owned by DBA migrations. Service code must not create tables.
         CREATE TABLE IF NOT EXISTS materials (
             material_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -299,7 +299,7 @@ CREATE TABLE IF NOT EXISTS warehouses (
     company_id TEXT NOT NULL DEFAULT '',
     card_no INTEGER NOT NULL DEFAULT 0,
     warehouse_code INTEGER NOT NULL DEFAULT 0,
-    warehouse_name_ar TEXT NOT NULL DEFAULT '',
+    warehouse_name TEXT NOT NULL DEFAULT '',
     warehouse_name_en TEXT,
     parent_code INTEGER,
     address_line1 TEXT,
@@ -325,8 +325,8 @@ ALTER TABLE warehouses ADD COLUMN deleted_by TEXT;
 ALTER TABLE warehouses ADD COLUMN card_no INTEGER NOT NULL DEFAULT 0;
 -- @if-column-missing warehouses.warehouse_code
 ALTER TABLE warehouses ADD COLUMN warehouse_code INTEGER NOT NULL DEFAULT 0;
--- @if-column-missing warehouses.warehouse_name_ar
-ALTER TABLE warehouses ADD COLUMN warehouse_name_ar TEXT NOT NULL DEFAULT '';
+-- @if-column-missing warehouses.warehouse_name
+ALTER TABLE warehouses ADD COLUMN warehouse_name TEXT NOT NULL DEFAULT '';
 -- @if-column-missing warehouses.warehouse_name_en
 ALTER TABLE warehouses ADD COLUMN warehouse_name_en TEXT;
 -- @if-column-missing warehouses.parent_code
@@ -367,7 +367,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_warehouses_company_cardno
     ON warehouses(company_id, card_no) WHERE card_no > 0 AND is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_warehouses_company
     ON warehouses(company_id, is_active) WHERE is_deleted = 0;
--- @shoutech-migration 053_valuation_engine.sql 907BE7FFD3B1AB42C43C2F90A3E9CAF2A866A931B6A9DBFA8948EE7BA8C14FF0 6FC39A1AF51E9DF2962135846B1869586C73B74948F366D3804DBBD9D000B031 6FC39A1AF51E9DF2962135846B1869586C73B74948F366D3804DBBD9D000B031 6FC39A1AF51E9DF2962135846B1869586C73B74948F366D3804DBBD9D000B031
+-- @shoutech-migration 053_valuation_engine.sql A05D7BF20ECD795649421AA5DE63711BE5D89658A9C7A74D5679111633171651 1934698311C37E803072FB813E80A5074EFF7C9DC8A07E1F562E3C14DE06395C 1934698311C37E803072FB813E80A5074EFF7C9DC8A07E1F562E3C14DE06395C 1934698311C37E803072FB813E80A5074EFF7C9DC8A07E1F562E3C14DE06395C
 -- ============================================================================
 -- 053 - Stock valuation engine (SQLite)
 --
@@ -520,7 +520,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('INV.VALUATION.VIEW');
--- @shoutech-migration 054_batch_serial.sql 6BB6DD27970B6054195C9AE2BD0FE013AEEDACB9F963BBF785AAE7CC6DC5DB66 39213E936B403F66EB860D1F29C3670A68BBFD03B87A0AAD2731EBEF456B89E8 39213E936B403F66EB860D1F29C3670A68BBFD03B87A0AAD2731EBEF456B89E8 39213E936B403F66EB860D1F29C3670A68BBFD03B87A0AAD2731EBEF456B89E8
+-- @shoutech-migration 054_batch_serial.sql 5948DDA323C245300895EF52C37A3BE16D6C4E155CC87927774F23385CD9A7C7 7DE09ABAFF0791B46D984696432DD5FABDC940C9F84866D090A5A4431E8D88E9 7DE09ABAFF0791B46D984696432DD5FABDC940C9F84866D090A5A4431E8D88E9 7DE09ABAFF0791B46D984696432DD5FABDC940C9F84866D090A5A4431E8D88E9
 -- ============================================================================
 -- 054 - Batch / serial tracking (SQLite)
 --
@@ -699,7 +699,7 @@ ALTER TABLE sales_documents ADD COLUMN target_warehouse_name TEXT;
 ALTER TABLE purchase_documents ADD COLUMN target_warehouse_id INTEGER;
 -- @if-column-missing purchase_documents.target_warehouse_name
 ALTER TABLE purchase_documents ADD COLUMN target_warehouse_name TEXT;
--- @shoutech-migration 076_stock_posting_operations.sql EC12AD07AFEBC96DEFECA940564FA2ED84A2761D59C4A2BC63BF568EC555F676 C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E
+-- @shoutech-migration 076_stock_posting_operations.sql EC12AD07AFEBC96DEFECA940564FA2ED84A2761D59C4A2BC63BF568EC555F676 C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E 1F237BE1A4C72BDCD973024D2092DCB9A8BD97EEEBD0E5B11EB3B78DE168065B 9D439577FCDEB9F0BA286386BB099B02AD13ACC5BBE2B7D3DFE61C715589AA6E C3318AB20B2FB7A11DAE7999ABC784BFC122433F0EA5D1EC274BA8AFEADDD32E
 -- Durable idempotency receipts for dedicated stock posting engines.
 -- The receipt is committed in the same transaction as all stock movements.
 CREATE TABLE IF NOT EXISTS stock_posting_operations (
@@ -737,7 +737,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_movements_source_line
 ALTER TABLE material_stock_movements ADD COLUMN original_source_document_line_id INTEGER;
 CREATE INDEX IF NOT EXISTS ix_stock_movements_original_line
     ON material_stock_movements(company_id, original_source_document_line_id, stock_movement_id);
--- @shoutech-migration 094_stock_delivered_not_billed.sql 0B1AE34B8440DD913EB04017620988680FCAB0D076C4ABCE99DF2A4485F5E9EE 40F8E4779B9359B35F17F65E75AD2859BDB419D14F0CD6A89B0E017FBD2E0CE5 40F8E4779B9359B35F17F65E75AD2859BDB419D14F0CD6A89B0E017FBD2E0CE5 40F8E4779B9359B35F17F65E75AD2859BDB419D14F0CD6A89B0E017FBD2E0CE5
+-- @shoutech-migration 094_stock_delivered_not_billed.sql 8B1D9F114C21AA233711448EC0FD96E5B38A4ACB1A45E4602106DC7D435BE799 D2A8918A3FCC6D43513DDBE77D0E1C929828347E5EFA06785183EB01A1A36DD8 D2A8918A3FCC6D43513DDBE77D0E1C929828347E5EFA06785183EB01A1A36DD8 D2A8918A3FCC6D43513DDBE77D0E1C929828347E5EFA06785183EB01A1A36DD8
 -- ============================================================================
 -- 094 - Stock Delivered But Not Billed account (SQLite)
 --
@@ -871,3 +871,165 @@ CREATE INDEX IF NOT EXISTS ix_stock_reservation_events_reservation
     ON stock_reservation_events (reservation_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_stock_reservation_events_source
     ON stock_reservation_events (company_id, source_doc_kind, source_doc_id);
+-- @shoutech-migration 161_inventory_schema_compatibility.sql 436580716D829ED27C71B22D68CB9C96EE87A271EDACEF67AB087C3BA6969B9F 73880BDCA3E4130646E6D1584A7FF95F297C0EB05A13A394113FA38BC9D7D597 73880BDCA3E4130646E6D1584A7FF95F297C0EB05A13A394113FA38BC9D7D597 73880BDCA3E4130646E6D1584A7FF95F297C0EB05A13A394113FA38BC9D7D597
+-- Restore the legacy inventory identifiers until all application SQL is migrated.
+-- This forward-only compatibility step preserves existing rows and keeps older builds operational.
+ALTER TABLE itm_grp ADD COLUMN parent_code TEXT;
+ALTER TABLE cls RENAME COLUMN cls_id TO material_id;
+ALTER TABLE cls RENAME COLUMN itm_grp_code TO group_code;
+ALTER TABLE cls_attributes RENAME COLUMN cls_id TO material_id;
+ALTER TABLE cls_extra_barcodes RENAME COLUMN cls_id TO material_id;
+ALTER TABLE cls_price_list RENAME COLUMN cls_id TO material_id;
+ALTER TABLE cls_suppliers RENAME COLUMN cls_id TO material_id;
+ALTER TABLE cls_stock_balances RENAME COLUMN cls_id TO material_id;
+ALTER TABLE cls_stock_movements RENAME COLUMN cls_id TO material_id;
+ALTER TABLE itm_grp RENAME COLUMN itm_grp_id TO group_id;
+ALTER TABLE itm_grp RENAME COLUMN itm_grp_code TO group_code;
+ALTER TABLE itm_grp_cls RENAME COLUMN itm_grp_id TO group_id;
+ALTER TABLE itm_grp_cls RENAME COLUMN cls_id TO material_id;
+ALTER TABLE itm_grp_promo_rule RENAME COLUMN itm_grp_id TO group_id;
+ALTER TABLE itm_grp_promo_rule RENAME COLUMN gift_cls_code TO gift_material_code;
+ALTER TABLE cls_cat RENAME COLUMN cls_cat_id TO category_id;
+ALTER TABLE cls_cat RENAME COLUMN parent_cls_cat_id TO parent_category_id;
+ALTER TABLE customer_prices RENAME COLUMN cls_code TO material_code;
+ALTER TABLE stock_cost_layers RENAME COLUMN cls_id TO material_id;
+ALTER TABLE stock_revaluation_jobs RENAME COLUMN cls_id TO material_id;
+ALTER TABLE stock_batches RENAME COLUMN cls_id TO material_id;
+ALTER TABLE stock_serials RENAME COLUMN cls_id TO material_id;
+ALTER TABLE stock_revaluation_job_lines RENAME COLUMN cls_id TO material_id;
+ALTER TABLE stock_reservations RENAME COLUMN cls_id TO material_id;
+ALTER TABLE stock_reservations RENAME COLUMN cls_code TO material_code;
+ALTER TABLE quality_inspections RENAME COLUMN cls_id TO material_id;
+ALTER TABLE quality_alerts RENAME COLUMN cls_id TO material_id;
+ALTER TABLE pos_held_bill_lines RENAME COLUMN cls_id TO material_id;
+ALTER TABLE pos_held_bill_lines RENAME COLUMN cls_code TO material_code;
+ALTER TABLE pos_cart_draft_lines RENAME COLUMN cls_id TO material_id;
+ALTER TABLE pos_cart_draft_lines RENAME COLUMN cls_code TO material_code;
+ALTER TABLE purchase_receipt_invoice_matches RENAME COLUMN cls_id TO material_id;
+ALTER TABLE purchase_return_line_allocations RENAME COLUMN cls_id TO material_id;
+ALTER TABLE purchase_receipt_return_line_allocations RENAME COLUMN cls_id TO material_id;
+ALTER TABLE purchase_landed_cost_allocations RENAME COLUMN cls_id TO material_id;
+ALTER TABLE purchase_landed_cost_stock_adjustments RENAME COLUMN cls_id TO material_id;
+ALTER TABLE crm_opportunity_items RENAME COLUMN cls_id TO material_id;
+ALTER TABLE crm_opportunity_items RENAME COLUMN cls_code TO material_code;
+ALTER TABLE sales_picking_lines RENAME COLUMN cls_id TO material_id;
+ALTER TABLE sales_picking_lines RENAME COLUMN cls_code TO material_code;
+ALTER TABLE sco_commission_policies RENAME COLUMN cls_id TO material_id;
+ALTER TABLE sco_commission_policies RENAME COLUMN itm_grp_code TO material_group_code;
+ALTER TABLE spr_price_overrides RENAME COLUMN cls_id TO material_id;
+ALTER TABLE spr_price_overrides RENAME COLUMN cls_code TO material_code;
+ALTER TABLE sct_contract_lines RENAME COLUMN cls_id TO material_id;
+ALTER TABLE sct_contract_lines RENAME COLUMN cls_code TO material_code;
+ALTER TABLE swa_warranties RENAME COLUMN cls_id TO material_id;
+ALTER TABLE swa_warranties RENAME COLUMN cls_code TO material_code;
+ALTER TABLE sales_document_lines RENAME COLUMN cls_id TO material_id;
+ALTER TABLE sales_document_lines RENAME COLUMN cls_code TO material_code;
+ALTER TABLE purchase_document_lines RENAME COLUMN cls_id TO material_id;
+ALTER TABLE purchase_document_lines RENAME COLUMN cls_code TO material_code;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_cls_id TO finished_material_id;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_cls_code TO finished_material_code;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_cls_name TO finished_material_name;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN cls_id TO material_id;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN cls_code TO material_code;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN cls_name TO material_name;
+ALTER TABLE mfg_boms RENAME COLUMN cls_code TO material_code;
+ALTER TABLE mfg_boms RENAME COLUMN cls_name TO material_name;
+ALTER TABLE mfg_planned_orders RENAME COLUMN cls_code TO material_code;
+ALTER TABLE mfg_planned_orders RENAME COLUMN cls_name TO material_name;
+ALTER TABLE mfg_purchase_suggestions RENAME COLUMN cls_code TO material_code;
+ALTER TABLE mfg_purchase_suggestions RENAME COLUMN cls_name TO material_name;
+ALTER TABLE cls RENAME TO materials;
+ALTER TABLE cls_attributes RENAME TO material_attributes;
+ALTER TABLE cls_extra_barcodes RENAME TO material_extra_barcodes;
+ALTER TABLE cls_price_list RENAME TO material_price_list;
+ALTER TABLE cls_suppliers RENAME TO material_suppliers;
+ALTER TABLE cls_stock_balances RENAME TO material_stock_balances;
+ALTER TABLE cls_stock_movements RENAME TO material_stock_movements;
+ALTER TABLE itm_grp RENAME TO material_groups;
+ALTER TABLE itm_grp_sequences RENAME TO material_group_sequences;
+ALTER TABLE itm_grp_cls RENAME TO material_group_items;
+ALTER TABLE itm_grp_promo_rule RENAME TO group_promotion_rules;
+ALTER TABLE cls_cat RENAME TO product_categories;
+-- @shoutech-migration 162_inventory_compact_schema.sql 8A3186A4613016C1F70A3AE052BD8A7495B0179A74CB288D8E712B39F7FF865D C93088E85A0E361429155F2E6F1506F07E995535F0F674BFEE0195DDDD2C98CC C93088E85A0E361429155F2E6F1506F07E995535F0F674BFEE0195DDDD2C98CC C93088E85A0E361429155F2E6F1506F07E995535F0F674BFEE0195DDDD2C98CC
+-- Complete the compact inventory schema cutover after migration 161.
+-- Preserve data and existing compact index names while restoring canonical table and column identifiers.
+ALTER TABLE materials RENAME TO cls;
+ALTER TABLE material_attributes RENAME TO cls_attributes;
+ALTER TABLE material_extra_barcodes RENAME TO cls_extra_barcodes;
+ALTER TABLE material_price_list RENAME TO cls_price_list;
+ALTER TABLE material_suppliers RENAME TO cls_suppliers;
+ALTER TABLE material_stock_balances RENAME TO cls_stock_balances;
+ALTER TABLE material_stock_movements RENAME TO cls_stock_movements;
+ALTER TABLE material_groups RENAME TO itm_grp;
+ALTER TABLE material_group_sequences RENAME TO itm_grp_sequences;
+ALTER TABLE material_group_items RENAME TO itm_grp_cls;
+ALTER TABLE group_promotion_rules RENAME TO itm_grp_promo_rule;
+ALTER TABLE product_categories RENAME TO cls_cat;
+
+ALTER TABLE cls RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls RENAME COLUMN group_code TO itm_grp_code;
+ALTER TABLE cls_attributes RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_extra_barcodes RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_price_list RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_suppliers RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_stock_balances RENAME COLUMN material_id TO cls_id;
+ALTER TABLE cls_stock_movements RENAME COLUMN material_id TO cls_id;
+
+ALTER TABLE itm_grp RENAME COLUMN group_id TO itm_grp_id;
+ALTER TABLE itm_grp RENAME COLUMN group_code TO itm_grp_code;
+ALTER TABLE itm_grp_cls RENAME COLUMN group_id TO itm_grp_id;
+ALTER TABLE itm_grp_cls RENAME COLUMN material_id TO cls_id;
+ALTER TABLE itm_grp_promo_rule RENAME COLUMN group_id TO itm_grp_id;
+ALTER TABLE itm_grp_promo_rule RENAME COLUMN gift_material_code TO gift_cls_code;
+ALTER TABLE cls_cat RENAME COLUMN category_id TO cls_cat_id;
+ALTER TABLE cls_cat RENAME COLUMN parent_category_id TO parent_cls_cat_id;
+ALTER TABLE itm_grp DROP COLUMN parent_code;
+ALTER TABLE customer_prices RENAME COLUMN material_code TO cls_code;
+
+ALTER TABLE stock_cost_layers RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_revaluation_jobs RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_batches RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_serials RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_revaluation_job_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE stock_reservations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE quality_inspections RENAME COLUMN material_id TO cls_id;
+ALTER TABLE quality_alerts RENAME COLUMN material_id TO cls_id;
+ALTER TABLE pos_held_bill_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE pos_cart_draft_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_receipt_invoice_matches RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_return_line_allocations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_receipt_return_line_allocations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_landed_cost_allocations RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_landed_cost_stock_adjustments RENAME COLUMN material_id TO cls_id;
+ALTER TABLE crm_opportunity_items RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sales_picking_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sco_commission_policies RENAME COLUMN material_id TO cls_id;
+ALTER TABLE spr_price_overrides RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sct_contract_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE swa_warranties RENAME COLUMN material_id TO cls_id;
+ALTER TABLE sales_document_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE purchase_document_lines RENAME COLUMN material_id TO cls_id;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_material_id TO finished_cls_id;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_material_code TO finished_cls_code;
+ALTER TABLE manufacturing_orders RENAME COLUMN finished_material_name TO finished_cls_name;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN material_id TO cls_id;
+
+ALTER TABLE stock_reservations RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_boms RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_boms RENAME COLUMN material_name TO cls_name;
+ALTER TABLE mfg_planned_orders RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_planned_orders RENAME COLUMN material_name TO cls_name;
+ALTER TABLE mfg_purchase_suggestions RENAME COLUMN material_code TO cls_code;
+ALTER TABLE mfg_purchase_suggestions RENAME COLUMN material_name TO cls_name;
+ALTER TABLE pos_held_bill_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE pos_cart_draft_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE crm_opportunity_items RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sales_picking_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sco_commission_policies RENAME COLUMN material_group_code TO itm_grp_code;
+ALTER TABLE spr_price_overrides RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sct_contract_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE swa_warranties RENAME COLUMN material_code TO cls_code;
+ALTER TABLE sales_document_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE purchase_document_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN material_code TO cls_code;
+ALTER TABLE manufacturing_order_lines RENAME COLUMN material_name TO cls_name;

@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 
 CREATE INDEX IF NOT EXISTS ix_support_tickets_company_kind
     ON support_tickets(company_id, kind, status);
--- @shoutech-migration 066_pos_sessions.sql 1D77F8780F534E39EE7B93335F4A4428CCC006A249D637A906A22C0749680F77 AAAE4E3B01F0D78177F513B87C76BD6BC679D3596389F71DE61D7BF61DB9B249 AAAE4E3B01F0D78177F513B87C76BD6BC679D3596389F71DE61D7BF61DB9B249 AAAE4E3B01F0D78177F513B87C76BD6BC679D3596389F71DE61D7BF61DB9B249
+-- @shoutech-migration 066_pos_sessions.sql 2755724BF71D4E1CE28BEA7D86BA3AD48442BC0BF26863F0473FE1EAC08B83A6 D639E2995D73C4F8DCDF089BD0047B3EDE0B508F7188B9A8F78F25D019760AFF D639E2995D73C4F8DCDF089BD0047B3EDE0B508F7188B9A8F78F25D019760AFF 454D1B77BFDA06BCE8716DE1FB97EC4C8C47D847921B04EEDB67C80AC57145E3 F4C67C9078B058FB1456160E5A89D0060F2E19A3E350C0A3229913BE2B0093C9 D639E2995D73C4F8DCDF089BD0047B3EDE0B508F7188B9A8F78F25D019760AFF
 -- ============================================================================
 -- 066 - POS full build (PostgreSQL)
 --
@@ -269,7 +269,7 @@ ALTER TABLE company_tax_rules ADD COLUMN IF NOT EXISTS data_status varchar(40) N
 
 CREATE INDEX IF NOT EXISTS ix_company_tax_rules_status
     ON company_tax_rules(company_code, country_code, data_status, is_active);
--- @shoutech-migration 071_tax_permissions.sql E8FF14D979E34248360EDF8D84C47AD0A9D8722DDBC25542C82478FAE8EFF69B 6C19B17C63F6DF3557E26F3BE6EAF271A2DB701F29F0C8B71F0DE4E647497522 6C19B17C63F6DF3557E26F3BE6EAF271A2DB701F29F0C8B71F0DE4E647497522 6C19B17C63F6DF3557E26F3BE6EAF271A2DB701F29F0C8B71F0DE4E647497522
+-- @shoutech-migration 071_tax_permissions.sql ED79B2135D371BFB5EF793BFB9855229966BCC355527413171BC817CA65FE7E0 32C2BBB56D539E13562CE0B05E954037E55323B330768C080ED2DE9C703459B9 32C2BBB56D539E13562CE0B05E954037E55323B330768C080ED2DE9C703459B9 83A6ACD774363E10EAC47D9C468918AF0293CF0BB5C78C7BF0AAF1F0FFCD5833 9ECC469D5947E4A70AD83909048B50C8DAF692140AE93E21B35DB8B5C5985443 32C2BBB56D539E13562CE0B05E954037E55323B330768C080ED2DE9C703459B9
 -- 071 - Tax configuration and reporting permissions.
 INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive)
 VALUES ('ACC.TAX.VIEW','Tax Configuration - View','ACCOUNTING','TAX','VIEW','Tax configuration access','Tax Configuration - View','View the company tax jurisdiction, rates, and tax accounts.',351,false)
@@ -342,7 +342,7 @@ BEGIN
     END IF;
 END;
 $tax_mode$;
--- @shoutech-migration 104_pos_remainder.sql C65A9BD48A0A507BE3386D4763F645CD5C2FE4CB4D9B157883EB6FA9115D97F2 869E5B46DB5AB1A7E183D54D048E70CB4EC4CE7AC4FDC7D9CEB16B3581F0C0C5 869E5B46DB5AB1A7E183D54D048E70CB4EC4CE7AC4FDC7D9CEB16B3581F0C0C5 869E5B46DB5AB1A7E183D54D048E70CB4EC4CE7AC4FDC7D9CEB16B3581F0C0C5
+-- @shoutech-migration 104_pos_remainder.sql 2C2501E12803A60617A806D2BC0F4ABA8636E0472C121CE7BD8C410F2D4DE568 B38C76E1B7267F184899F6B9658AEC7A6532729554561595D1BFBBF5241B6B48 B38C76E1B7267F184899F6B9658AEC7A6532729554561595D1BFBBF5241B6B48 1AD106299306C1BB96C6501BA83158DD1605F4293CBA5DD964578F14095AE885 FF7324A15C176FAB67EF633D6779BF517C204AF55F7DAD8EA6DE87DC044C8D23 B38C76E1B7267F184899F6B9658AEC7A6532729554561595D1BFBBF5241B6B48
 -- ============================================================================
 -- 104 - POS remainder (PostgreSQL)
 --
@@ -415,7 +415,7 @@ INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('POS.EXPENSE.MANAGE') ON CONFLICT DO NOTHING;
--- @shoutech-migration 114_withholding_tax.sql EE1588171BA7E9FCE3B0201C94DC68C0C3960433E839CBF89716FE69E76901E2 786A1E43800165624C61BE88AC01B03EDAC7D6BD437E6ECBC447662AF02061A5 786A1E43800165624C61BE88AC01B03EDAC7D6BD437E6ECBC447662AF02061A5 786A1E43800165624C61BE88AC01B03EDAC7D6BD437E6ECBC447662AF02061A5
+-- @shoutech-migration 114_withholding_tax.sql 6E533AB28D197A1FDE999E5385E3AB804F607D832CFD65A1746F06A4BFBBAF02 7AA701BE7BABA75B5959D167D2F0D4C075FD7FB88F69CAA8BEF64B59A7A1B944 7AA701BE7BABA75B5959D167D2F0D4C075FD7FB88F69CAA8BEF64B59A7A1B944 7AA701BE7BABA75B5959D167D2F0D4C075FD7FB88F69CAA8BEF64B59A7A1B944
 -- 114 - Withholding tax / TDS (PostgreSQL, W1). See the SQLite
 -- companion for the design note: withholding as a category of the
 -- existing tax engine, deducted at supplier-invoice posting, AP gross
@@ -626,7 +626,7 @@ SET tax_program_code = COALESCE((
     WHERE r.tax_code = d.tax_code
     ORDER BY r.effective_from DESC LIMIT 1), 'DEFAULT')
 WHERE COALESCE(d.tax_code, '') <> '';
--- @shoutech-migration 136_pos_optwin_behaviours.sql F550E1ACD9A74611159972654640120CF5C84BBC1DF0A213A26F60B7378914BC D9AF159BFA4817A8216BF8F5E18299D25602E5F88056476856BD5F32D6F2EEB4 D9AF159BFA4817A8216BF8F5E18299D25602E5F88056476856BD5F32D6F2EEB4 D9AF159BFA4817A8216BF8F5E18299D25602E5F88056476856BD5F32D6F2EEB4
+-- @shoutech-migration 136_pos_optwin_behaviours.sql 7643E903E3FCD699D51A1EF707346661DB055E49A223D836795581512F7E08A6 3674023CBF2975CE0A334E82476C4D56B7F127C66D3D01245B6C746FC794E70E 3674023CBF2975CE0A334E82476C4D56B7F127C66D3D01245B6C746FC794E70E 3674023CBF2975CE0A334E82476C4D56B7F127C66D3D01245B6C746FC794E70E
 -- 136 - OptWin L4 POS behaviours + L5 loyalty + L7 payment-method tenders (PostgreSQL).
 -- pos_settings gains the governed POS behaviours; pos_sale_tenders gains
 -- the Points tender type plus payment-method / GL / commission / points
@@ -805,3 +805,84 @@ CREATE INDEX IF NOT EXISTS ix_einvoice_submissions_doc
     ON einvoice_submissions (company_id, doc_kind, doc_id, submission_id);
 CREATE INDEX IF NOT EXISTS ix_einvoice_submissions_status
     ON einvoice_submissions (company_id, status);
+-- @shoutech-migration 150_pos_drawer_paid_in.sql F2BE1760E358C71FADC6360A62070EDBFCFF01461BD5A61948884FD42AAC62C7 F5C93C2E33DB1B31B424CF9AEBAFB33681168D7ED473A4F15B7FE0A7F0871A92 F5C93C2E33DB1B31B424CF9AEBAFB33681168D7ED473A4F15B7FE0A7F0871A92 F5C93C2E33DB1B31B424CF9AEBAFB33681168D7ED473A4F15B7FE0A7F0871A92
+-- 150 - POS drawer paid-ins (PostgreSQL): pos_session_expenses
+-- gains movement_kind. Existing rows are paid-outs (OUT, the
+-- default); IN rows are cash paid into the drawer during an open
+-- session (float top-up) and ADD to expected cash in X/Z and at
+-- close, where OUT subtracts. Same reconciliation model as
+-- migration 104: a session record, no parallel GL posting.
+-- @if-column-missing pos_session_expenses.movement_kind
+ALTER TABLE pos_session_expenses
+    ADD COLUMN movement_kind TEXT NOT NULL DEFAULT 'OUT'
+    CHECK (movement_kind IN ('IN', 'OUT'));
+-- @shoutech-migration 155_pos_entry_password.sql 2116A4D1739C807D5AE35239A17CC69166BB2E8AD36DB1ADD341488185779B95 9672E5CA87CCF4A8DA22BC4E3ACAB93DC794B28526652DB6ED669F149692C743 9672E5CA87CCF4A8DA22BC4E3ACAB93DC794B28526652DB6ED669F149692C743 9672E5CA87CCF4A8DA22BC4E3ACAB93DC794B28526652DB6ED669F149692C743
+-- 155 - POS direct-entry password (PostgreSQL): a defined terminal
+-- may carry its own entry password, different from every permitted
+-- user's application password. Only the PBKDF2 hash and salt are
+-- stored; entering username + this password at login opens that
+-- terminal's POS directly, without the main window.
+-- @if-column-missing pos_terminals.entry_password_hash
+ALTER TABLE pos_terminals ADD COLUMN entry_password_hash TEXT;
+-- @if-column-missing pos_terminals.entry_password_salt
+ALTER TABLE pos_terminals ADD COLUMN entry_password_salt TEXT;
+-- @shoutech-migration 159_pos_idempotency_cart_draft.sql 7FCB4136B7AB2042FBB12E8FEBD671E8CDF8F4DD613171AF3FD9E87433F252C3 E8659F2617E0979B4B6D29A4D03667BAAA73A60BA870F049CAC48EB2A5557CF1 E8659F2617E0979B4B6D29A4D03667BAAA73A60BA870F049CAC48EB2A5557CF1 E8659F2617E0979B4B6D29A4D03667BAAA73A60BA870F049CAC48EB2A5557CF1
+-- 159 - POS sale idempotency + cart draft recovery (PostgreSQL).
+-- sales_documents.pos_idempotency_key: one checkout attempt carries
+-- one client-generated key for its whole life (cart draft -> draft
+-- document -> posted sale). The partial unique index makes a retry
+-- of the same attempt resolve to the SAME document instead of
+-- posting a second sale; NULL keys (every non-POS document and all
+-- pre-159 rows) never collide.
+-- pos_cart_drafts(+lines): the till's unfinished cart, persisted
+-- per company/terminal/cashier so a crash, power cut or window
+-- close restores the sale in progress on reopen. Distinct from
+-- pos_held_bills (a deliberate park): exactly one live draft per
+-- till+cashier, overwritten as the cart changes, deleted when the
+-- sale posts, is held, or is cleared.
+-- @if-column-missing sales_documents.pos_idempotency_key
+ALTER TABLE sales_documents ADD COLUMN IF NOT EXISTS pos_idempotency_key TEXT;
+-- sales_documents.is_deleted is a legacy integer flag in the
+-- canonical commercial-document schema; cast through text.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_sales_documents_pos_idempotency
+    ON sales_documents(company_id, pos_idempotency_key)
+    WHERE pos_idempotency_key IS NOT NULL AND is_deleted::text IN ('0', 'false');
+
+CREATE TABLE IF NOT EXISTS pos_cart_drafts (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    terminal_code TEXT NOT NULL,
+    cashier TEXT NOT NULL DEFAULT '',
+    idempotency_key TEXT NOT NULL,
+    party_id BIGINT,
+    party_code TEXT,
+    party_name TEXT,
+    currency_code TEXT NOT NULL DEFAULT 'SAR',
+    bill_discount NUMERIC NOT NULL DEFAULT 0,
+    payment_method_code TEXT,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_pos_cart_drafts_till
+    ON pos_cart_drafts(company_id, terminal_code, cashier) WHERE is_deleted = FALSE;
+
+CREATE TABLE IF NOT EXISTS pos_cart_draft_lines (
+    id TEXT PRIMARY KEY,
+    draft_id TEXT NOT NULL REFERENCES pos_cart_drafts(id),
+    line_no INTEGER NOT NULL,
+    material_id BIGINT,
+    material_code TEXT,
+    description TEXT NOT NULL DEFAULT '',
+    unit TEXT,
+    qty NUMERIC NOT NULL DEFAULT 0,
+    unit_price NUMERIC NOT NULL DEFAULT 0,
+    discount_pct NUMERIC NOT NULL DEFAULT 0,
+    tax_rate NUMERIC NOT NULL DEFAULT 0,
+    tax_code TEXT,
+    tax_calculation_mode TEXT NOT NULL DEFAULT 'Exclusive'
+);
+CREATE INDEX IF NOT EXISTS ix_pos_cart_draft_lines_draft
+    ON pos_cart_draft_lines(draft_id, line_no);

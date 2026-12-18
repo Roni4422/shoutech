@@ -2,10 +2,6 @@
 
 ShouTech supports SQLite and PostgreSQL. A company selects exactly one provider; migrations for the other provider are never executed against that company database.
 
-## Development schema reset: language-neutral names
-
-The repository-wide name normalization is an intentional development-stage schema reset. The historical migration bundle segments and their checksums are regenerated so fresh SQLite and PostgreSQL databases use the neutral `name` identifier instead of a locale-specific database identifier. Existing demo databases created before this reset are not compatible with the regenerated migration checksums and must be recreated from the current bundles. This exception is limited to the current demo-data phase; subsequent schema changes remain append-only and must use new migrations.
-
 ## Canonical layout
 
 - SQLite bundles: `dba/mig/sqlite/`
@@ -22,6 +18,9 @@ A bundle is a compact container, not one indivisible migration. Every embedded m
 - A marker may also carry historical variant checksums (between the raw checksum and the segment content checksum). A database that applied an earlier shipped variant of a migration records that variant's checksum; accepting it keeps such databases startable without editing the segment. Migration `140_migration_variant_convergence.sql` brings the schema of those older databases to the canonical shape.
 - `dba/mig/checksums.json` pins every migration's segment content checksum and accepted checksum set. `python3 tools/audit_migration_checksums.py` fails when a segment or marker changes without a deliberate manifest regeneration (`--write`), which is only for appending a new migration or adding a historical variant checksum.
 - New migrations are append-only. Never edit an already-applied migration or rewrite a bundle by hand.
+- Migration `160_material_class_names.sql` is the canonical inventory-name transition: material tables use `cls*`, material groups use `itm_grp*`, and category records use `cls_cat`. Application SQL, reporting, posting, recycle-bin paths and test fixtures must use the post-migration names. In PostgreSQL, existing unique indexes referenced by foreign keys are renamed rather than dropped.
+- Migration `161_inventory_schema_compatibility.sql` is a temporary compatibility bridge for older application SQL. Migration `162_inventory_compact_schema.sql` completes the cutover by restoring the compact `cls*`, `itm_grp*`, and `cls_cat` schema after that bridge. The final application schema is compact; the bridge must not be treated as the final schema.
+- Migration `164_chart_account_roles.sql` adds the canonical `chart_of_accounts.account_role` and `system_role` columns on both providers. These columns are required by the operational posting-account resolver and the COA template seeder; existing accounts receive empty/null defaults so legacy account-code fallback remains safe. CI verifies both columns on fresh SQLite and PostgreSQL databases and re-runs migrations to prove idempotence.
 - Existing databases without migration history are not modified automatically. Take a backup, inspect the schema and migration list, then use `--baseline-existing` only when the existing schema is verified to match the baseline.
 
 ## Add a migration

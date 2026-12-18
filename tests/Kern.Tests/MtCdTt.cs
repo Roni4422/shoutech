@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Microsoft.Data.Sqlite;
 using ShouTech.App;
@@ -43,13 +44,13 @@ namespace Kern.Tests
             {
                 verify.Open();
                 using var command = verify.CreateCommand();
-                command.CommandText = "SELECT name FROM materials WHERE material_id = $id";
+                command.CommandText = "SELECT name FROM cls WHERE cls_id = $id";
                 command.Parameters.AddWithValue("$id", saved.Id);
                 using var reader = command.ExecuteReader();
                 Assert.True(reader.Read());
                 Assert.Equal("Round trip material", reader.GetString(0));
                 using var schema = verify.CreateCommand();
-                schema.CommandText = "PRAGMA table_info(materials)";
+                schema.CommandText = "PRAGMA table_info(cls)";
                 using var schemaReader = schema.ExecuteReader();
                 var names = new List<string>();
                 while (schemaReader.Read()) names.Add(schemaReader.GetString(1));
@@ -144,7 +145,7 @@ namespace Kern.Tests
             Assert.Contains(m.Attributes, a => a.Key == "ColorTemp" && a.Value == "3000K" && a.Group == "Electrical" && a.SortOrder == 1);
             Assert.Contains(m.Attributes, a => a.Key == "Voltage" && a.Value == "220V" && a.Group == "Electrical" && a.SortOrder == 2);
             Assert.Single(m.ExtraBarcodes);
-            Assert.Equal("EXTRA-1", m.ExtraBarcodes[0].Barcode);
+            Assert.Equal("EXTRA-RT-001", m.ExtraBarcodes[0].Barcode);
             Assert.Single(m.PriceLines);
             Assert.Equal(77m, m.PriceLines[0].Price);
             Assert.Single(m.Suppliers);
@@ -173,6 +174,123 @@ namespace Kern.Tests
             var saved = MatRepo.Save(FullyPopulated(firstPreview), isNew: true);
             Assert.Equal("0001", saved.Code);
             Assert.Equal("0002", MatRepo.PreviewCode());
+        }
+
+        [Fact]
+        public void MaterialGroupMembership_CardChangesPreserveOtherGroupsWhenUnset()
+        {
+            using var ctx = CreateContext();
+
+            var material = MatRepo.Save(FullyPopulated("MG-MEM-001"), isNew: true);
+            var groups = MatRepo.LoadGroups();
+            var secondaryGroup = groups.Single(group => group.Code == "02");
+            var nextPrimaryGroup = groups.Single(group => group.Code == "01");
+            var originalPrimaryGroup = groups.Single(group => group.Code == "GRP-1");
+
+            // The group manager may add an additional membership independently.
+            MatGroupRepo.SaveMembers(secondaryGroup.Id, new[] { material.Id });
+
+            var changed = MatRepo.LoadById(material.Id)!;
+            changed.GroupCode = nextPrimaryGroup.Code;
+            MatRepo.Save(changed, isNew: false);
+
+            var memberships = MatGroupRepo.LoadMembership()
+                .Where(item => item.MaterialId == material.Id)
+                .Select(item => item.GroupId)
+                .OrderBy(id => id)
+                .ToArray();
+
+            Assert.Contains(nextPrimaryGroup.Id, memberships);
+            Assert.Contains(secondaryGroup.Id, memberships);
+            Assert.DoesNotContain(originalPrimaryGroup.Id, memberships);
+            Assert.Equal(memberships.Length, memberships.Distinct().Count());
+
+            // An empty card group is an explicit request to ungroup the material.
+            changed = MatRepo.LoadById(material.Id)!;
+            changed.GroupCode = null;
+            MatRepo.Save(changed, isNew: false);
+
+            var remainingMemberships = MatGroupRepo.LoadMembership()
+                .Where(item => item.MaterialId == material.Id)
+                .Select(item => item.GroupId)
+                .ToArray();
+            Assert.Contains(secondaryGroup.Id, remainingMemberships);
+            Assert.DoesNotContain(nextPrimaryGroup.Id, remainingMemberships);
+            Assert.DoesNotContain(originalPrimaryGroup.Id, remainingMemberships);
+        }
+
+        [Fact]
+        public void SoftDeletedMaterial_KeepsItsGroupLinkAndPreventsGroupDeletion()
+        {
+            using var ctx = CreateContext();
+
+            var material = MatRepo.Save(FullyPopulated("MG-DELETED-001"), isNew: true);
+            var group = MatRepo.LoadGroups().Single(item => item.Code == "GRP-1");
+            MatRepo.SoftDelete(material.Id);
+
+            // The group editor only shows active cls. Saving its visible
+            // selection must not erase links belonging to items in the recycle bin.
+            MatGroupRepo.SaveMembers(group.Id, Array.Empty<long>());
+            Assert.DoesNotContain(MatGroupRepo.LoadMembership(), item => item.MaterialId == material.Id);
+
+            using (var connection = new SqliteConnection($"Data Source={ctx.DatabasePath};"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = """
+                    SELECT COUNT(*)
+                    FROM itm_grp_cls
+                    WHERE company_id = $company AND itm_grp_id = $group AND cls_id = $material;
+                    """;
+                command.Parameters.AddWithValue("$company", Company);
+                command.Parameters.AddWithValue("$group", group.Id);
+                command.Parameters.AddWithValue("$material", material.Id);
+                Assert.Equal(1L, Convert.ToInt64(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            Assert.Throws<InvalidOperationException>(() => MatRepo.SoftDeleteGroup(group.Id));
+        }
+
+        [Fact]
+        public void CategoryCodePreview_UsesOnlyTheSelectedCategoryAndAllocatesWithinIt()
+        {
+            using var ctx = CreateContext();
+
+            var first = FullyPopulated("010001");
+            first.Category = "01";
+            MatRepo.Save(first, isNew: true);
+
+            var other = FullyPopulated("020009");
+            other.Category = "02";
+            MatRepo.Save(other, isNew: true);
+
+            Assert.Equal("010002", MatRepo.PreviewCodeForCategory("01"));
+            Assert.Equal("020010", MatRepo.PreviewCodeForCategory("02"));
+
+            var next = FullyPopulated(MatRepo.PreviewCodeForCategory("01"));
+            next.Category = "01";
+            var saved = MatRepo.Save(next, isNew: true);
+
+            Assert.Equal("010002", saved.Code);
+            Assert.Equal("010003", MatRepo.PreviewCodeForCategory("01"));
+            Assert.Equal("020010", MatRepo.PreviewCodeForCategory("02"));
+        }
+
+        [Fact]
+        public void CategoryCodePreview_DoesNotConfuseCategoriesWithOverlappingPrefixes()
+        {
+            using var ctx = CreateContext();
+
+            var shortCategory = FullyPopulated("10001");
+            shortCategory.Category = "1";
+            MatRepo.Save(shortCategory, isNew: true);
+
+            var longCategory = FullyPopulated("100002");
+            longCategory.Category = "10";
+            MatRepo.Save(longCategory, isNew: true);
+
+            Assert.Equal("10002", MatRepo.PreviewCodeForCategory("1"));
+            Assert.Equal("100003", MatRepo.PreviewCodeForCategory("10"));
         }
 
         [Fact]
@@ -294,7 +412,7 @@ namespace Kern.Tests
             },
             ExtraBarcodes = new List<MatRepo.MatBarcode>
             {
-                new() { Barcode = "EXTRA-1", BarcodeType = "EAN", UnitName = "kg" }
+                new() { Barcode = $"EXTRA-{code}", BarcodeType = "EAN", UnitName = "kg" }
             },
             PriceLines = new List<MatRepo.MatPriceLine>
             {
@@ -365,6 +483,28 @@ namespace Kern.Tests
                     .GetMethod("EnsureSchema", BindingFlags.Public | BindingFlags.Static)!
                     .Invoke(null, null);
 
+                foreach (var categoryCode in new[] { "CAT-9", "GRP-1", "01", "02", "1", "10" })
+                {
+                    // Material categories and promotional material groups are
+                    // separate masters. Card.Category references cls_cat;
+                    // SaveGroup creates itm_grp for promotions and membership.
+                    MatRepo.SaveProductCategory(new MatRepo.ProductCategoryRec
+                    {
+                        Code = categoryCode,
+                        Name = categoryCode,
+                        NameEn = categoryCode,
+                        IsActive = true
+                    }, isNew: true);
+
+                    MatRepo.SaveGroup(new MatRepo.MatGroupRec
+                    {
+                        Code = categoryCode,
+                        Name = categoryCode,
+                        NameEn = categoryCode,
+                        Status = "Active"
+                    }, isNew: true);
+                }
+
                 return new RoundTripContext(databasePath, settingsField, oldSettings, oldCompany);
             }
             catch
@@ -382,7 +522,7 @@ namespace Kern.Tests
             connection.Open();
             using (var company = connection.CreateCommand())
             {
-                company.CommandText = "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'Round Trip Company', 'Round Trip Company');";
+                company.CommandText = "INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'Round Trip Company', 'Round Trip Company');";
                 company.Parameters.AddWithValue("$id", companyId);
                 company.Parameters.AddWithValue("$code", Company);
                 company.ExecuteNonQuery();

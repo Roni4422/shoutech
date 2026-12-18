@@ -318,7 +318,7 @@ internal static class BatchSerialAllocator
             SELECT b.batch_id, b.batch_no, b.expiry_date, bb.qty_on_hand
             FROM stock_batch_balances bb
             JOIN stock_batches b ON b.batch_id = bb.batch_id
-            WHERE bb.company_id = @c AND bb.warehouse_id = @w AND b.material_id = @m
+            WHERE bb.company_id = @c AND bb.warehouse_id = @w AND b.cls_id = @m
               AND bb.qty_on_hand > 0 AND b.status = 'Active'
               AND b.is_deleted = {(isPg ? "FALSE" : "0")}
             ORDER BY {order}
@@ -443,7 +443,7 @@ internal static class BatchSerialAllocator
         var picked = new List<SerialSelection>();
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT serial_no FROM stock_serials
-            WHERE company_id = @c AND material_id = @m AND status = 'InStock'
+            WHERE company_id = @c AND cls_id = @m AND status = 'InStock'
               AND current_warehouse_id = @w AND is_deleted = {(isPg ? "FALSE" : "0")}
             ORDER BY serial_id
             """);
@@ -477,11 +477,11 @@ internal static class BatchSerialAllocator
         using (var cmd = CreateCommand(connection, transaction, """
             SELECT a.batch_id, b.batch_no, a.expiry_date, a.serial_id, s.serial_no, a.qty
             FROM stock_movement_allocations a
-            JOIN material_stock_movements m
+            JOIN cls_stock_movements m
               ON m.stock_movement_id = a.stock_movement_id
             LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
             LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
-            WHERE m.company_id = @c AND m.document_no = @doc AND m.material_id = @mat
+            WHERE m.company_id = @c AND m.document_no = @doc AND m.cls_id = @mat
               AND (@sourceLine IS NULL OR m.source_document_line_id = @sourceLine)
             ORDER BY a.allocation_id
             """))
@@ -757,14 +757,14 @@ internal static class BatchSerialAllocator
         var sql = isPg
             ? """
               INSERT INTO stock_batches
-                  (company_id, material_id, batch_no, supplier_batch_no, mfg_date, expiry_date,
+                  (company_id, cls_id, batch_no, supplier_batch_no, mfg_date, expiry_date,
                    source_doc_kind, source_doc_no, supplier_party_id, status, created_by)
               VALUES (@c, @m, @no, @sup, @mfg, @exp, @kind, @doc, @party, 'Active', @actor)
               RETURNING batch_id
               """
             : """
               INSERT INTO stock_batches
-                  (company_id, material_id, batch_no, supplier_batch_no, mfg_date, expiry_date,
+                  (company_id, cls_id, batch_no, supplier_batch_no, mfg_date, expiry_date,
                    source_doc_kind, source_doc_no, supplier_party_id, status, created_by)
               VALUES (@c, @m, @no, @sup, @mfg, @exp, @kind, @doc, @party, 'Active', @actor);
               SELECT last_insert_rowid();
@@ -790,7 +790,7 @@ internal static class BatchSerialAllocator
     {
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT batch_id, batch_no, expiry_date FROM stock_batches
-            WHERE company_id = @c AND material_id = @m AND batch_no = @no
+            WHERE company_id = @c AND cls_id = @m AND batch_no = @no
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """);
         Add(cmd, "@c", request.CompanyId.Trim());
@@ -873,7 +873,7 @@ internal static class BatchSerialAllocator
     {
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT serial_id, status, current_warehouse_id, batch_id FROM stock_serials
-            WHERE company_id = @c AND material_id = @m AND serial_no = @no
+            WHERE company_id = @c AND cls_id = @m AND serial_no = @no
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """);
         Add(cmd, "@c", request.CompanyId.Trim());
@@ -912,14 +912,14 @@ internal static class BatchSerialAllocator
         var sql = isPg
             ? """
               INSERT INTO stock_serials
-                  (company_id, material_id, serial_no, batch_id, status, current_warehouse_id,
+                  (company_id, cls_id, serial_no, batch_id, status, current_warehouse_id,
                    warranty_expiry, source_doc_kind, source_doc_no, created_by)
               VALUES (@c, @m, @no, @b, 'InStock', @w, @warranty, @kind, @doc, @actor)
               RETURNING serial_id
               """
             : """
               INSERT INTO stock_serials
-                  (company_id, material_id, serial_no, batch_id, status, current_warehouse_id,
+                  (company_id, cls_id, serial_no, batch_id, status, current_warehouse_id,
                    warranty_expiry, source_doc_kind, source_doc_no, created_by)
               VALUES (@c, @m, @no, @b, 'InStock', @w, @warranty, @kind, @doc, @actor);
               SELECT last_insert_rowid();
@@ -1014,7 +1014,7 @@ public static class BatchSerialCapture
             SELECT COALESCE(has_batch, 0), COALESCE(has_lot, 0), COALESCE(has_serial, 0),
                    COALESCE(has_expiry, 0), COALESCE(removal_strategy, 'FIFO'),
                    COALESCE(shelf_life_days, 0), COALESCE(alert_before_expiry_days, 0)
-            FROM materials WHERE company_id = @c AND material_id = @m
+            FROM cls WHERE company_id = @c AND cls_id = @m
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """;
         var p1 = cmd.CreateParameter(); p1.ParameterName = "@c"; p1.Value = companyId.Trim(); cmd.Parameters.Add(p1);
@@ -1115,12 +1115,12 @@ public sealed class BatchSerialService
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT s.serial_id, s.material_id, m.code, m.name, s.serial_no,
+            SELECT s.serial_id, s.cls_id, m.code, m.name, s.serial_no,
                    s.status, s.current_warehouse_id, s.party_id, b.batch_no,
                    s.warranty_expiry, s.source_doc_no
             FROM stock_serials s
-            JOIN materials m
-              ON m.company_id = s.company_id AND m.material_id = s.material_id
+            JOIN cls m
+              ON m.company_id = s.company_id AND m.cls_id = s.cls_id
             LEFT JOIN stock_batches b
               ON b.company_id = s.company_id AND b.batch_id = s.batch_id
             WHERE s.company_id = @c
@@ -1180,7 +1180,7 @@ public sealed class BatchSerialService
         using var read = connection.CreateCommand();
         read.Transaction = tx;
         read.CommandText = $"""
-            SELECT material_id, serial_no
+            SELECT cls_id, serial_no
             FROM stock_serials
             WHERE company_id = @c AND serial_id = @id
               AND is_deleted = {(IsPg ? "FALSE" : "0")}
@@ -1210,7 +1210,7 @@ public sealed class BatchSerialService
             duplicate.Transaction = tx;
             duplicate.CommandText = $"""
                 SELECT COUNT(*) FROM stock_serials
-                WHERE company_id = @c AND material_id = @m AND serial_no = @new
+                WHERE company_id = @c AND cls_id = @m AND serial_no = @new
                   AND serial_id <> @id
                   AND is_deleted = {(IsPg ? "FALSE" : "0")}
                 """;
@@ -1254,7 +1254,7 @@ public sealed class BatchSerialService
             SELECT COALESCE(has_batch, 0), COALESCE(has_lot, 0), COALESCE(has_serial, 0),
                    COALESCE(has_expiry, 0), COALESCE(removal_strategy, 'FIFO'),
                    COALESCE(shelf_life_days, 0), COALESCE(alert_before_expiry_days, 0)
-            FROM materials WHERE company_id = @c AND material_id = @m AND {NotDeleted} LIMIT 1
+            FROM cls WHERE company_id = @c AND cls_id = @m AND {NotDeleted} LIMIT 1
             """;
         Add(cmd, "@c", companyId.Trim());
         Add(cmd, "@m", materialId);
@@ -1322,7 +1322,7 @@ public sealed class BatchSerialService
                        b.status, bb.warehouse_id, bb.qty_on_hand
                 FROM stock_batch_balances bb
                 JOIN stock_batches b ON b.batch_id = bb.batch_id
-                WHERE bb.company_id = @c AND b.material_id = @m AND bb.warehouse_id = @w
+                WHERE bb.company_id = @c AND b.cls_id = @m AND bb.warehouse_id = @w
                   AND b.is_deleted = {(IsPg ? "FALSE" : "0")}
                 ORDER BY b.batch_id, bb.warehouse_id
                 """;
@@ -1335,7 +1335,7 @@ public sealed class BatchSerialService
                        b.status, bb.warehouse_id, bb.qty_on_hand
                 FROM stock_batch_balances bb
                 JOIN stock_batches b ON b.batch_id = bb.batch_id
-                WHERE bb.company_id = @c AND b.material_id = @m
+                WHERE bb.company_id = @c AND b.cls_id = @m
                   AND b.is_deleted = {(IsPg ? "FALSE" : "0")}
                 ORDER BY b.batch_id, bb.warehouse_id
                 """;
@@ -1368,12 +1368,12 @@ public sealed class BatchSerialService
         using var connection = OpenConnection();
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT m.material_id, m.code, m.name, COALESCE(m.default_unit, ''),
+            SELECT m.cls_id, m.code, m.name, COALESCE(m.default_unit, ''),
                    b.batch_id, b.batch_no, bb.warehouse_id, b.expiry_date,
                    bb.qty_on_hand, COALESCE(m.alert_before_expiry_days, 0)
             FROM stock_batch_balances bb
             JOIN stock_batches b ON b.batch_id = bb.batch_id
-            JOIN materials m ON m.company_id = b.company_id AND m.material_id = b.material_id
+            JOIN cls m ON m.company_id = b.company_id AND m.cls_id = b.cls_id
             WHERE bb.company_id = @c AND bb.qty_on_hand > 0
               AND b.is_deleted = {(IsPg ? "FALSE" : "0")} AND m.is_deleted = {(IsPg ? "FALSE" : "0")}
               AND b.expiry_date IS NOT NULL AND b.expiry_date <> ''
@@ -1426,7 +1426,7 @@ public sealed class BatchSerialService
                    m.warehouse_id, m.qty_in, m.qty_out,
                    a.batch_id, b.batch_no, a.serial_id, s.serial_no, a.expiry_date
             FROM stock_movement_allocations a
-            JOIN material_stock_movements m ON m.stock_movement_id = a.stock_movement_id
+            JOIN cls_stock_movements m ON m.stock_movement_id = a.stock_movement_id
             LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
             LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
             WHERE m.company_id = @c AND {filter}
@@ -1496,7 +1496,7 @@ public sealed class BatchSerialService
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
             SELECT status, current_warehouse_id, party_id FROM stock_serials
-            WHERE company_id = @c AND material_id = @m AND serial_no = @no
+            WHERE company_id = @c AND cls_id = @m AND serial_no = @no
               AND is_deleted = {(IsPg ? "FALSE" : "0")} LIMIT 1
             """;
         Add(cmd, "@c", companyId.Trim());

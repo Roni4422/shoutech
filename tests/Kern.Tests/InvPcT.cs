@@ -75,6 +75,205 @@ public sealed class InvPostCorrectnessTests
     }
 
     [Fact]
+    public async Task CreditSalesInvoice_RequiresResolvedCustomerBeforeSaving()
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        doc.PartyId = null;
+        doc.PartyCode = string.Empty;
+        doc.PartyName = string.Empty;
+
+        var error = Assert.Throws<InvalidOperationException>(() => InvRepo.SaveDraft(doc));
+        Assert.Contains("customer", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, doc.DocId);
+    }
+
+    [Fact]
+    public void InvoiceTotalGuard_AppliesOnlyToFinancialInvoices()
+    {
+        foreach (var kind in new[] { "SAL", "PUR", "POS" })
+        {
+            Assert.True(InvoiceTotalGuard.RequiresPositiveTotal(kind));
+            var error = Assert.Throws<AppError>(() =>
+                InvoiceTotalGuard.RequirePositiveTotal(kind, 0m, "INV-1"));
+            Assert.Equal(ErrorCodes.InvoiceTotalNotPositive, error.Code);
+            InvoiceTotalGuard.RequirePositiveTotal(kind, 0.01m, "INV-1");
+        }
+
+        foreach (var kind in new[] { "ENT", "EXT", "TRN", "OPN", "CNT", "QUO", "SO", "DLV", "RCV", "SRT", "PRT" })
+        {
+            Assert.False(InvoiceTotalGuard.RequiresPositiveTotal(kind));
+            InvoiceTotalGuard.RequirePositiveTotal(kind, 0m, "DOC-1");
+        }
+    }
+
+    [Theory]
+    [InlineData(InvDocKind.SalesInvoice, InvPaymentMethod.Cash, 0, 0)]
+    [InlineData(InvDocKind.SalesInvoice, InvPaymentMethod.Credit, 10, 20)]
+    [InlineData(InvDocKind.PurchaseInvoice, InvPaymentMethod.Checks, 0, 0)]
+    [InlineData(InvDocKind.PurchaseInvoice, InvPaymentMethod.Card, 10, 20)]
+    public async Task FinancialInvoice_ZeroOrNegativeTotal_IsRejectedBeforeSaving(
+        InvDocKind kind, InvPaymentMethod method, decimal price, decimal discount)
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(
+            db, kind == InvDocKind.SalesInvoice ? "C" : "S",
+            $"TOTAL-GUARD-{kind}-{method}", 100000m);
+        var doc = BuildDoc(kind, party.LedgerId, party.Code,
+            qty: 1m, price: price, taxRate: 0m, discount: discount,
+            extra: 0m, paid: 0m, method: method);
+
+        var error = Assert.Throws<AppError>(() => InvRepo.SaveDraft(doc));
+
+        Assert.Equal(ErrorCodes.InvoiceTotalNotPositive, error.Code);
+        Assert.Equal(0, doc.DocId);
+    }
+
+    [Fact]
+    public async Task FinancialInvoice_PositiveCashTotal_SavesAndPosts()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "TOTAL-GUARD-POSITIVE", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m,
+            paid: 10m, method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = "131 - Cash";
+
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, doc.Kind)!.Status);
+    }
+
+    [Fact]
+    public async Task FinancialInvoice_LegacyZeroTotalDraft_IsRejectedBeforePosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "TOTAL-GUARD-LEGACY", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m,
+            paid: 0m, method: InvPaymentMethod.Credit);
+        InvRepo.SaveDraft(doc);
+        using (var connection = new SqliteConnection(db.ConnectionString))
+        {
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = $"UPDATE sales_documents SET grand_total = 0 WHERE doc_id = {doc.DocId};";
+            cmd.ExecuteNonQuery();
+        }
+
+        var error = Assert.Throws<AppError>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+
+        Assert.Equal(ErrorCodes.InvoiceTotalNotPositive, error.Code);
+        Assert.Equal(InvDocStatus.Draft, InvRepo.Load(doc.DocId, doc.Kind)!.Status);
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_id = '{doc.DocId}';"));
+    }
+
+    [Theory]
+    [InlineData(InvDocKind.StockIn, 1005)]
+    [InlineData(InvDocKind.StockOut, 995)]
+    public async Task StockEntryExit_ZeroTotal_IsExemptAndPostsWithoutJournal(
+        InvDocKind kind, decimal expectedStock)
+    {
+        using var db = await SeededAsync();
+        var doc = BuildDoc(kind, null, string.Empty,
+            qty: 5m, price: 0m, taxRate: 0m, discount: 0m, extra: 0m,
+            paid: 0m, method: InvPaymentMethod.Cash);
+
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        Assert.Equal(expectedStock, StockQty(db));
+        Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, kind)!.Status);
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_id = '{doc.DocId}';"));
+        Assert.Equal(0m, Scalar(db,
+            $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};"));
+    }
+
+    [Fact]
+    public async Task SalesInvoice_FormattedCashAccountResolvesToChartCodeDuringPosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-CASH-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = "131 - Cash";
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var cashLine = SingleEntry(db, "SAL", doc.DocId).Lines.Single(x => x.Code == "131");
+        Assert.Equal(40m, cashLine.Debit);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_WithPaidCashAndNoChartAccount_IsRejectedAtPosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-NO-CASH-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = string.Empty;
+        InvRepo.SaveDraft(doc);
+
+        var error = Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+        Assert.Contains("cash or bank account", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_WithPaidChequeAndNoBankAccount_IsRejectedAtPosting()
+    {
+        using var db = await SeededAsync();
+        AccRepo.Delete(AccRepo.LoadAll().Single(account => account.Code == "132"));
+        var party = await SavePartyAsync(db, "C", "CUST-NO-BANK-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Checks);
+        doc.PartyAccountName = string.Empty;
+        InvRepo.SaveDraft(doc);
+
+        var error = Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
+        Assert.Contains("cash or bank account", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SalesInvoice_FormattedBankAccountResolvesToChartCodeDuringPosting()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-BANK-ACCOUNT", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 40m,
+            method: InvPaymentMethod.Checks);
+        doc.PartyAccountName = "132 - Banks";
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var bankLine = SingleEntry(db, "SAL", doc.DocId).Lines.Single(x => x.Code == "132");
+        Assert.Equal(40m, bankLine.Debit);
+    }
+
+    [Fact]
+    public async Task CreditSalesInvoice_PartyNameIsNotResolvedAsSettlementAccount()
+    {
+        using var db = await SeededAsync();
+        var party = await SavePartyAsync(db, "C", "CUST-CREDIT-PARTY-NAME", 100000m);
+        var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Credit);
+        doc.PartyAccountName = party.NameEn;
+        InvRepo.SaveDraft(doc);
+        InvRepo.Post(doc.DocId, doc.Kind, Actor);
+
+        var entry = SingleEntry(db, "SAL", doc.DocId);
+        Assert.Contains(entry.Lines, line => line.Code == "1201" && line.Debit == 100m);
+        Assert.DoesNotContain(entry.Lines, line => line.Code == "131" && line.Debit > 0m);
+    }
+
+    [Fact]
     public async Task SupplierInvoice_ExternalReferenceIsUniquePerCompanyAndSupplier()
     {
         using var db = await SeededAsync();
@@ -173,6 +372,73 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(998m, StockQty(db));
         Assert.Equal(1m, Scalar(db,
             "SELECT COUNT(*) FROM sales_documents WHERE doc_kind = 'SRT' AND status = 'Posted' AND original_doc_id = " + original.DocId.ToString(CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
+    public async Task CreditInvoiceAndReturn_CustomCustomerAccount_UseCustomNotControl()
+    {
+        using var db = await SeededAsync();
+        // Stage 2: the customer's configured settlement account
+        // (parties.gl_account_code) carries the invoice debit and the
+        // return credit; the 1201 control account stays untouched.
+        AccRepo.Save(null, new AccRepo.AccRec(
+            string.Empty, "1209", null, "Customer Settlement", "Customer Settlement",
+            "Postable", "Active", "Low", "Unspecified",
+            false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+            renumberDescendants: false);
+        var repo = new MasterCardRepository("SQLite", db.ConnectionString);
+        var party = new Party
+        {
+            Kind = "C", Code = "CUST-ST2-ACC", NameEn = "Posting Party",
+            CreditLimit = 100000m, GlAccountCode = "1209"
+        };
+        await repo.SavePartyAsync(CompanyCode, party, Actor);
+        Assert.True(party.LedgerId > 0);
+
+        var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
+            qty: 5m, price: 30m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+        InvRepo.SaveDraft(original);
+        InvRepo.Post(original.DocId, original.Kind, Actor);
+        var invoiceEntry = SingleEntry(db, "SAL", original.DocId);
+        Assert.Contains(invoiceEntry.Lines, line => line.Code == "1209" && line.Debit == 150m);
+        Assert.DoesNotContain(invoiceEntry.Lines, line => line.Code == "1201");
+
+        var salesReturn = new InvDoc
+        {
+            Kind = InvDocKind.SalesReturn,
+            DocNo = InvRepo.NextDocNo(InvDocKind.SalesReturn),
+            DocDate = new DateTime(2026, 11, 12),
+            PartyId = party.LedgerId,
+            PartyCode = party.Code,
+            PartyName = party.NameEn,
+            WarehouseId = 1,
+            CurrencyCode = original.CurrencyCode,
+            ExchangeRate = original.ExchangeRate,
+            PaymentMethod = InvPaymentMethod.Credit,
+            OriginalDocId = original.DocId,
+            OriginalDocKind = InvDocKind.SalesInvoice,
+            OriginalDocNo = original.DocNo,
+            Notes = "Customer return",
+            Lines =
+            {
+                new InvLine
+                {
+                    LineNo = 1,
+                    MaterialId = original.Lines[0].MaterialId,
+                    MaterialCode = original.Lines[0].MaterialCode,
+                    Description = original.Lines[0].Description,
+                    Unit = original.Lines[0].Unit,
+                    Qty = 2m,
+                    UnitPrice = original.Lines[0].UnitPrice,
+                    WarehouseId = original.Lines[0].WarehouseId
+                }
+            }
+        };
+        InvRepo.SaveDraft(salesReturn);
+        InvRepo.Post(salesReturn.DocId, InvDocKind.SalesReturn, Actor);
+        var returnEntry = SingleEntry(db, "SRT", salesReturn.DocId);
+        Assert.Contains(returnEntry.Lines, line => line.Code == "1209" && line.Credit == 60m);
+        Assert.DoesNotContain(returnEntry.Lines, line => line.Code == "1201");
     }
 
     // ------------------------------------------------------------------
@@ -328,7 +594,7 @@ public sealed class InvPostCorrectnessTests
         // stands as the write-off loss (migration 100 treatment).
         Assert.Equal(995m, StockQty(db));
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{damaged.DocNo}';"));
+            $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{damaged.DocNo}';"));
         var gl = SingleEntry(db, "SRT", damaged.DocId).Lines;
         Assert.Equal(60m, gl.Single(l => l.Code == "302").Debit);
         Assert.Equal(60m, gl.Single(l => l.Code == "1201").Credit);
@@ -357,8 +623,8 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(995m, StockQty(db));
         var quarantineQty = Scalar(db, $"""
             SELECT COALESCE(b.available_qty, 0) FROM warehouses w
-            LEFT JOIN material_stock_balances b
-              ON b.warehouse_id = w.warehouse_id AND b.company_id = '{CompanyCode}' AND b.material_id = 42
+            LEFT JOIN cls_stock_balances b
+              ON b.warehouse_id = w.warehouse_id AND b.company_id = '{CompanyCode}' AND b.cls_id = 42
             WHERE w.company_id = '{CompanyCode}' AND w.is_quarantine = 1;
             """);
         Assert.Equal(2m, quarantineQty);
@@ -472,8 +738,8 @@ public sealed class InvPostCorrectnessTests
             Actor);
         await service.PostOrderAsync(CommercialDocSide.Sales, orderId, Actor);
         var (deliveryId, deliveryNo) = await service.CreateSalesDeliveryAsync(
-            orderId, new DateOnly(2026, 11, 11), Actor, new Dictionary<int, decimal> { [1] = 3m }, 1);
-        await service.PostSalesDeliveryAsync(deliveryId, Actor);
+            orderId, new DateOnly(2026, 11, 11), Actor, _ => true, new Dictionary<int, decimal> { [1] = 3m }, 1);
+        await service.PostSalesDeliveryAsync(deliveryId, Actor, _ => true);
         Assert.Equal(997m, StockQty(db));
 
         InvDoc BuildDeliveryReturn(decimal qty) => new()
@@ -719,22 +985,22 @@ public sealed class InvPostCorrectnessTests
         await service.PostOrderAsync(CommercialDocSide.Sales, orderId, Actor);
 
         var (deliveryId, deliveryNo) = await service.CreateSalesDeliveryAsync(
-            orderId, new DateOnly(2026, 11, 11), Actor,
+            orderId, new DateOnly(2026, 11, 11), Actor, _ => true,
             new Dictionary<int, decimal> { [1] = 2m }, 1);
-        await service.PostSalesDeliveryAsync(deliveryId, Actor);
+        await service.PostSalesDeliveryAsync(deliveryId, Actor, _ => true);
         var stockAfterDelivery = StockQty(db);
         Assert.Equal(998m, stockAfterDelivery);
 
         var (invoiceId, invoiceNo) = await service.CreateSalesInvoiceFromDeliveryAsync(
-            deliveryId, new DateOnly(2026, 11, 12), Actor);
+            deliveryId, new DateOnly(2026, 11, 12), Actor, _ => true);
         // Exercise the same repository entry point used by InvoiceWin.
         InvRepo.Post(invoiceId, InvDocKind.SalesInvoice, Actor);
 
         Assert.Equal(998m, StockQty(db));
         Assert.Equal(-80m, Scalar(db,
-            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{deliveryNo}' AND material_id = 42;"));
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{deliveryNo}' AND cls_id = 42;"));
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{invoiceNo}' AND material_id = 42;"));
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{invoiceNo}' AND cls_id = 42;"));
 
         var gl = SingleEntry(db, "SAL", invoiceId).Lines.ToDictionary(
             line => line.Code, line => (line.Debit, line.Credit), StringComparer.OrdinalIgnoreCase);
@@ -750,7 +1016,8 @@ public sealed class InvPostCorrectnessTests
         using var db = await SeededAsync();
         var beforeStock = StockQty(db);
         var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
-            qty: 2m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 2m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Cash);
         InvRepo.SaveDraft(doc);
 
         Assert.Throws<InvalidOperationException>(
@@ -771,7 +1038,8 @@ public sealed class InvPostCorrectnessTests
     {
         using var db = await SeededAsync();
         var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
-            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 1m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Cash);
         doc.Lines[0].WarehouseName = "Line Warehouse";
         InvRepo.SaveDraft(doc);
 
@@ -828,7 +1096,8 @@ public sealed class InvPostCorrectnessTests
     {
         using var db = await SeededAsync();
         var doc = BuildDoc(InvDocKind.SalesInvoice, null, string.Empty,
-            qty: 1m, price: 25m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
+            qty: 1m, price: 25m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m,
+            method: InvPaymentMethod.Cash);
         doc.DocNo = string.Empty;
 
         InvRepo.SaveDraft(doc);
@@ -879,7 +1148,7 @@ public sealed class InvPostCorrectnessTests
         var ledgerCount = Scalar(db,
             $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};");
         var movementCount = Scalar(db,
-            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{doc.DocNo}';");
+            $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{doc.DocNo}';");
 
         Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
 
@@ -891,7 +1160,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(ledgerCount, Scalar(db,
             $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};"));
         Assert.Equal(movementCount, Scalar(db,
-            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{doc.DocNo}';"));
+            $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{doc.DocNo}';"));
     }
 
     [Fact]
@@ -1042,7 +1311,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(string.Empty, loaded.JournalDocNo);
         Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};"));
         Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'QUO' AND source_doc_id = '{doc.DocId}';"));
-        Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE document_no = '{doc.DocNo}';"));
+        Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM cls_stock_movements WHERE document_no = '{doc.DocNo}';"));
         Assert.Equal(stockBefore, StockQty(db));
     }
 
@@ -1058,6 +1327,7 @@ public sealed class InvPostCorrectnessTests
         var doc = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, "CUST-1",
             qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 100m,
             method: InvPaymentMethod.Cash);
+        doc.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
@@ -1151,7 +1421,7 @@ public sealed class InvPostCorrectnessTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 0);";
+            cmd.CommandText = $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 0);";
             cmd.ExecuteNonQuery();
         }
         var doc = BuildDoc(InvDocKind.StockTransfer, null, "", qty: 3m, price: 10m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
@@ -1166,9 +1436,9 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         Assert.Equal(997m, StockQty(db));
-        Assert.Equal(3m, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND material_id = 42;"));
+        Assert.Equal(3m, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND cls_id = 42;"));
         // Value is conserved: 1,000 @ 40 = 40,000 before and after.
-        Assert.Equal(40000m, Scalar(db, "SELECT COALESCE(SUM(stock_value), 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND material_id = 42;"));
+        Assert.Equal(40000m, Scalar(db, "SELECT COALESCE(SUM(stock_value), 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND cls_id = 42;"));
         var posted = InvRepo.Load(doc.DocId, InvDocKind.StockTransfer);
         Assert.Equal(InvDocStatus.Posted, posted!.Status);
         Assert.StartsWith("TRF-", posted.JournalDocNo);
@@ -1185,7 +1455,7 @@ public sealed class InvPostCorrectnessTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 0);";
+            cmd.CommandText = $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 0);";
             cmd.ExecuteNonQuery();
         }
 
@@ -1197,14 +1467,14 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         var sourceAfterPost = StockQty(db);
-        var destinationAfterPost = Scalar(db, "SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND material_id = 42;");
-        var movementCountAfterPost = Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');");
+        var destinationAfterPost = Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND cls_id = 42;");
+        var movementCountAfterPost = Scalar(db, $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');");
 
         Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
 
         Assert.Equal(sourceAfterPost, StockQty(db));
-        Assert.Equal(destinationAfterPost, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND material_id = 42;"));
-        Assert.Equal(movementCountAfterPost, Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
+        Assert.Equal(destinationAfterPost, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND cls_id = 42;"));
+        Assert.Equal(movementCountAfterPost, Scalar(db, $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
         Assert.Equal(2m, movementCountAfterPost);
         Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, InvDocKind.StockTransfer)!.Status);
     }
@@ -1217,7 +1487,7 @@ public sealed class InvPostCorrectnessTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 0);";
+            cmd.CommandText = $"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 0);";
             cmd.ExecuteNonQuery();
         }
 
@@ -1231,7 +1501,7 @@ public sealed class InvPostCorrectnessTests
 
         Assert.Equal(InvDocStatus.Draft, InvRepo.Load(doc.DocId, doc.Kind)!.Status);
         Assert.Equal(1000m, StockQty(db));
-        Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
+        Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
     }
 
     [Fact]
@@ -1247,7 +1517,7 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         Assert.Equal(1003m, StockQty(db));
-        Assert.Equal(3m, Scalar(db, $"SELECT COALESCE(SUM(qty_in), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND material_id = 42 AND movement_type = 'COUNT_CLOSE';"));
+        Assert.Equal(3m, Scalar(db, $"SELECT COALESCE(SUM(qty_in), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND cls_id = 42 AND movement_type = 'COUNT_CLOSE';"));
         var posted = InvRepo.Load(doc.DocId, InvDocKind.InventoryCount);
         Assert.Equal(InvDocStatus.Posted, posted!.Status);
     }
@@ -1262,12 +1532,12 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         var stockAfterPost = StockQty(db);
-        var movementCountAfterPost = Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';");
+        var movementCountAfterPost = Scalar(db, $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';");
 
         Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
 
         Assert.Equal(stockAfterPost, StockQty(db));
-        Assert.Equal(movementCountAfterPost, Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
+        Assert.Equal(movementCountAfterPost, Scalar(db, $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
         Assert.Equal(1m, movementCountAfterPost);
         Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, InvDocKind.InventoryCount)!.Status);
     }
@@ -1381,6 +1651,7 @@ public sealed class InvPostCorrectnessTests
         var first = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
             qty: 5m, price: 20m, taxRate: 0m, discount: 0m, extra: 0m, paid: 100m,
             method: InvPaymentMethod.Cash);
+        first.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(first);
         InvRepo.Post(first.DocId, first.Kind, Actor);
 
@@ -1419,11 +1690,13 @@ public sealed class InvPostCorrectnessTests
         var original = BuildDoc(InvDocKind.SalesInvoice, party.LedgerId, party.Code,
             qty: 5m, price: 40m, taxRate: 0m, discount: 0m, extra: 0m, paid: 120m,
             method: InvPaymentMethod.Cash);
+        original.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(original);
         InvRepo.Post(original.DocId, original.Kind, Actor);
 
         // Return total 80, of which 30 is handed back in cash.
         var creditNote = BuildReturn(original, party, qty: 2m, refund: 30m, InvPaymentMethod.Cash);
+        creditNote.PartyAccountName = "131 - Cash";
         InvRepo.SaveDraft(creditNote);
         InvRepo.Post(creditNote.DocId, InvDocKind.SalesReturn, Actor);
 
@@ -1642,7 +1915,7 @@ public sealed class InvPostCorrectnessTests
         => Scalar(db, $"SELECT COALESCE(SUM({(debit ? "debit" : "credit")}), 0) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {partyId} AND doc_kind = '{docKind}';");
 
     private static decimal StockQty(TestDb db)
-        => Scalar(db, "SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 1 AND material_id = 42;");
+        => Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 1 AND cls_id = 42;");
 
     private static string ScalarText(TestDb db, string sql)
     {
@@ -1705,7 +1978,7 @@ public sealed class InvPostCorrectnessTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'InvPost Test Co', 'InvPost Test Co');";
+            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'InvPost Test Co', 'InvPost Test Co');";
             cmd.Parameters.AddWithValue("$id", companyId.ToString("D"));
             cmd.Parameters.AddWithValue("$code", CompanyCode);
             cmd.ExecuteNonQuery();
@@ -1749,9 +2022,9 @@ public sealed class InvPostCorrectnessTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
-            Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
+            Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };

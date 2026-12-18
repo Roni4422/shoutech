@@ -106,7 +106,7 @@ public sealed class QualityParameter
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public string ParamType { get; set; } = QualityParamTypes.Numeric;
     public string? Unit { get; set; }
     public string? GroupName { get; set; }
@@ -137,7 +137,7 @@ public sealed class QualityTemplate
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public string InspectionType { get; set; } = QualityInspectionTypes.Incoming;
     public bool IsActive { get; set; } = true;
     public List<QualityTemplateLine> Lines { get; set; } = new();

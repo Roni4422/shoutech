@@ -70,6 +70,12 @@ public class GlPostingTests
             db, InvDocKind.SalesInvoice, qty: 1m, price: 100m, taxRate: 15m, taxCode: "VAT15");
 
         var entry = SingleEntry(db, "SAL", doc.DocId);
+        var sourceSnapshot = await new JournalRepository("SQLite", db.ConnectionString)
+            .FindByIdAsync(db.CompanyId, Guid.Parse(entry.Id));
+        Assert.NotNull(sourceSnapshot);
+        Assert.Equal("SAL", sourceSnapshot.SourceDocType);
+        Assert.Equal(doc.DocId.ToString(CultureInfo.InvariantCulture), sourceSnapshot.SourceDocId);
+        Assert.Equal(doc.DocNo, sourceSnapshot.SourceDocNo);
         AssertBalanced(entry);
         Assert.Equal(15m, Line(entry, "2205").Credit);
 
@@ -537,6 +543,159 @@ public class GlPostingTests
         Assert.Equal(600m, Line(entry2, "505").Debit);
     }
 
+    [Fact]
+    public async Task MoneyJournals_SeparateCashAndBank_AndAggregateEachOperationOnce()
+    {
+        using var db = await SeededAsync();
+
+        foreach (var (code, parent, name) in new[]
+        {
+            ("13101", "131", "Front Till"),
+            ("13102", "131", "Petty Till"),
+            ("13201", "132", "Operating Current")
+        })
+        {
+            AccRepo.Save(null, new AccRepo.AccRec(
+                string.Empty, code, parent, name, name, "Postable", "Active", "Low", "Unspecified",
+                false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+                renumberDescendants: false);
+        }
+
+        var store = new JournalRepository("SQLite", db.ConnectionString);
+        var service = new JournalService(store);
+        var cash1 = await store.ResolveAccountIdAsync(db.CompanyId, "13101");
+        var cash2 = await store.ResolveAccountIdAsync(db.CompanyId, "13102");
+        var bank = await store.ResolveAccountIdAsync(db.CompanyId, "13201");
+        var receivable = await store.ResolveAccountIdAsync(db.CompanyId, "1201");
+        var sales = await store.ResolveAccountIdAsync(db.CompanyId, "301");
+        var expense = await store.ResolveAccountIdAsync(db.CompanyId, "505");
+        AccRepo.Save(null, new AccRepo.AccRec(
+            string.Empty, "1202", "1201", "Cash Clearing", "Cash Clearing", "Postable", "Active", "Low", "Unspecified",
+            false, false, false, false, false, false, 0m, string.Empty, 0m, 0m, 0m),
+            renumberDescendants: false);
+        var cashClearing = await store.ResolveAccountIdAsync(db.CompanyId, "1202");
+
+        async Task Post(string number, string description, params JournalLineRequest[] lines)
+        {
+            var id = await service.CreateDraftAsync(
+                db.CompanyId, new DateOnly(2026, 3, 10), description, Actor, lines,
+                documentNumber: number);
+            await service.PostAsync(id, Actor);
+        }
+
+        async Task PostWithSource(string number, string description, string sourceDocType, params JournalLineRequest[] lines)
+        {
+            var id = await service.CreateDraftAsync(
+                db.CompanyId, new DateOnly(2026, 3, 10), description, Actor, lines,
+                documentNumber: number, sourceDocType: sourceDocType);
+            await service.PostAsync(id, Actor);
+        }
+
+        await Post("JV-CASH-1", "Cash receipt",
+            new JournalLineRequest(cash1, 100m, 0m),
+            new JournalLineRequest(receivable, 0m, 100m));
+        await Post("JV-CASH-2", "Cash payment",
+            new JournalLineRequest(expense, 0m, 40m),
+            new JournalLineRequest(cash2, 40m, 0m));
+        await Post("JV-CASH-3", "Cash multi counterparty",
+            new JournalLineRequest(cash1, 150m, 0m),
+            new JournalLineRequest(sales, 0m, 100m),
+            new JournalLineRequest(receivable, 0m, 50m));
+        await Post("JV-MULTI-CASHBOX", "One operation across two cashboxes",
+            new JournalLineRequest(cash1, 30m, 0m),
+            new JournalLineRequest(cash2, 20m, 0m),
+            new JournalLineRequest(sales, 0m, 50m));
+        await Post("JV-BOX-TRANSFER", "Cashbox to cashbox transfer",
+            new JournalLineRequest(cash1, 0m, 12m),
+            new JournalLineRequest(cash2, 12m, 0m));
+        await Post("JV-BANK-1", "Bank receipt",
+            new JournalLineRequest(bank, 200m, 0m),
+            new JournalLineRequest(receivable, 0m, 200m));
+        await Post("JV-NONCASH", "Cash clearing account only",
+            new JournalLineRequest(cashClearing, 20m, 0m),
+            new JournalLineRequest(receivable, 0m, 20m));
+        await Post("JV-TRANSFER", "Cash to bank transfer",
+            new JournalLineRequest(bank, 60m, 0m),
+            new JournalLineRequest(cash2, 0m, 60m));
+        await PostWithSource("RCV-TEST", "Receipt without party link", "RCV",
+            new JournalLineRequest(cash1, 25m, 0m),
+            new JournalLineRequest(receivable, 0m, 25m));
+
+        var from = new DateTime(2026, 3, 10);
+        var to = new DateTime(2026, 3, 10);
+        var cashRows = await RptQuery.CashJournalAsync(from, to, CancellationToken.None);
+        var bankRows = await RptQuery.BankJournalAsync(from, to, CancellationToken.None);
+
+        Assert.Equal(7, cashRows.Count);
+        Assert.Equal(2, bankRows.Count);
+        Assert.All(cashRows, row =>
+        {
+            var accountNames = Convert.ToString(row["MoneyAccountName"], CultureInfo.InvariantCulture)!;
+            Assert.True(accountNames.Contains("Till", StringComparison.Ordinal));
+            Assert.False(accountNames.Contains("Operating Current", StringComparison.Ordinal));
+        });
+        Assert.Contains("Operating Current",
+            Convert.ToString(bankRows[0]["MoneyAccountName"], CultureInfo.InvariantCulture));
+
+        var multiCashbox = cashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "One operation across two cashboxes");
+        Assert.Contains("Front Till", Convert.ToString(multiCashbox["MoneyAccountName"], CultureInfo.InvariantCulture));
+        Assert.Contains("Petty Till", Convert.ToString(multiCashbox["MoneyAccountName"], CultureInfo.InvariantCulture));
+        Assert.Equal(50m, Convert.ToDecimal(multiCashbox["Debit"], CultureInfo.InvariantCulture));
+
+        var receiptWithoutParty = cashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Receipt without party link");
+        Assert.Equal("RCV", Convert.ToString(receiptWithoutParty["SourceType"], CultureInfo.InvariantCulture));
+        Assert.Equal(
+            Convert.ToString(receiptWithoutParty["JournalEntryId"], CultureInfo.InvariantCulture),
+            Convert.ToString(receiptWithoutParty["SourceId"], CultureInfo.InvariantCulture));
+
+        var transferCashRow = cashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash to bank transfer");
+        Assert.Contains("Operating Current",
+            Convert.ToString(transferCashRow["Counterparty"], CultureInfo.InvariantCulture));
+
+        var transferBankRow = bankRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash to bank transfer");
+        Assert.Contains("Petty Till",
+            Convert.ToString(transferBankRow["Counterparty"], CultureInfo.InvariantCulture));
+
+        var multi = cashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cash multi counterparty");
+        Assert.Contains("Sales", Convert.ToString(multi["Counterparty"], CultureInfo.InvariantCulture));
+        Assert.Contains("Receivable", Convert.ToString(multi["Counterparty"], CultureInfo.InvariantCulture));
+        Assert.Equal(150m, Convert.ToDecimal(multi["Debit"], CultureInfo.InvariantCulture));
+        Assert.Equal(0m, Convert.ToDecimal(multi["Credit"], CultureInfo.InvariantCulture));
+
+        var mainCashRows = await RptQuery.CashJournalAsync(
+            from, to, CancellationToken.None, "13101");
+        Assert.Equal(5, mainCashRows.Count);
+        var mainBoxTransfer = mainCashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cashbox to cashbox transfer");
+        Assert.Contains("Petty Till", Convert.ToString(mainBoxTransfer["Counterparty"], CultureInfo.InvariantCulture));
+        Assert.Equal(12m, Convert.ToDecimal(mainBoxTransfer["Credit"], CultureInfo.InvariantCulture));
+        var selectedMainCash = mainCashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "One operation across two cashboxes");
+        Assert.Equal(30m, Convert.ToDecimal(selectedMainCash["Debit"], CultureInfo.InvariantCulture));
+        var pettyCashRows = await RptQuery.CashJournalAsync(
+            from, to, CancellationToken.None, "13102");
+        Assert.Equal(4, pettyCashRows.Count);
+        var selectedPettyCash = pettyCashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "One operation across two cashboxes");
+        Assert.Equal(20m, Convert.ToDecimal(selectedPettyCash["Debit"], CultureInfo.InvariantCulture));
+        var pettyBoxTransfer = pettyCashRows.Single(row =>
+            Convert.ToString(row["Description"], CultureInfo.InvariantCulture) == "Cashbox to cashbox transfer");
+        Assert.Contains("Front Till", Convert.ToString(pettyBoxTransfer["Counterparty"], CultureInfo.InvariantCulture));
+        Assert.Equal(12m, Convert.ToDecimal(pettyBoxTransfer["Debit"], CultureInfo.InvariantCulture));
+        var cashChoices = RptQuery.CashboxChoices();
+        Assert.Contains(cashChoices, choice => choice.Key == "13101");
+        Assert.Contains(cashChoices, choice => choice.Key == "13102");
+        Assert.DoesNotContain(cashChoices, choice => choice.Key == "131");
+        var bankChoices = RptQuery.BankAccountChoices();
+        Assert.Contains(bankChoices, choice => choice.Key == "13201");
+        Assert.DoesNotContain(bankChoices, choice => choice.Key == "13101");
+    }
+
     // ------------------------------------------------------------ helpers
 
     private sealed record EntryRow(string Id, string DocumentNumber, string SourceNo,
@@ -618,11 +777,11 @@ public class GlPostingTests
             cmd.CommandText = sql;
             cmd.ExecuteNonQuery();
         }
-        Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_deleted) VALUES (1, '{CompanyCode}', 'RM-1', 'Raw', 1, 0);");
-        Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_deleted) VALUES (2, '{CompanyCode}', 'FG-1', 'Finished', 1, 0);");
-        Exec($"UPDATE warehouses SET company_id = '{CompanyCode}', warehouse_code = 1, warehouse_name_ar = 'Main', warehouse_name_en = 'Main', is_deleted = 0 WHERE warehouse_id = 1;");
-        Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note) VALUES ('{CompanyCode}', 1, 1, '2026-03-01', 'OPN', 'OPEN-RM-1', 100, 0, 2, 'Opening stock fixture');");
-        Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost, stock_value) VALUES ('{CompanyCode}', 1, 1, 100, 2, 2, 200);");
+        Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_deleted) VALUES (1, '{CompanyCode}', 'RM-1', 'Raw', 1, 0);");
+        Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_deleted) VALUES (2, '{CompanyCode}', 'FG-1', 'Finished', 1, 0);");
+        Exec($"UPDATE warehouses SET company_id = '{CompanyCode}', warehouse_code = 1, warehouse_name = 'Main', warehouse_name_en = 'Main', is_deleted = 0 WHERE warehouse_id = 1;");
+        Exec($"INSERT INTO cls_stock_movements (company_id, warehouse_id, cls_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note) VALUES ('{CompanyCode}', 1, 1, '2026-03-01', 'OPN', 'OPEN-RM-1', 100, 0, 2, 'Opening stock fixture');");
+        Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost, stock_value) VALUES ('{CompanyCode}', 1, 1, 100, 2, 2, 200);");
     }
 
     private sealed class TestDb : IDisposable
@@ -668,7 +827,7 @@ public class GlPostingTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'GL Test Co', 'GL Test Co');";
+            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'GL Test Co', 'GL Test Co');";
             cmd.Parameters.AddWithValue("$id", companyId.ToString("D"));
             cmd.Parameters.AddWithValue("$code", CompanyCode);
             cmd.ExecuteNonQuery();
@@ -701,9 +860,9 @@ public class GlPostingTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
-            Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
+            Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };

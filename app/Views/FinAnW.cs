@@ -6,6 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using ShouTech.App.Services;
 
 namespace ShouTech.App.Views;
@@ -13,10 +15,12 @@ namespace ShouTech.App.Views;
 /// <summary>
 /// Financial analysis window: ratios are
 /// computed live and deterministically from the same RptQuery data the
-/// standard reports use — trial balance (accounts table balances),
-/// income statement (journal lines by account-code prefix: 1 assets,
-/// 2 liabilities, 3 equity, 4 cost of sales, 5 revenue, 6 expenses) and
-/// customer balances (receivables). Every ratio row shows its inputs, so
+/// standard reports use — trial balance and income statement classified
+/// by account types and inherited system roles from the chart of accounts.
+/// Inventory turnover uses the period opening/closing average. Receivables
+/// days are withheld until historical average balances and credit-sales-only
+/// totals can be queried. Current ratios require explicit
+/// current-asset and current-liability roles. Every ratio row shows its inputs, so
 /// no number is a black box. This is deterministic analysis, labeled as
 /// such — it is not a machine-learning model.
 /// </summary>
@@ -37,6 +41,9 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly DatePicker _from = new();
     private readonly DatePicker _to = new();
     private readonly DataGrid _grid = new();
+    private readonly Canvas _trendCanvas = new() { Height = 156, MinWidth = 420, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
+    private readonly TextBlock _trendTitle = new();
+    private IReadOnlyList<IReadOnlyDictionary<string, object?>> _trendRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
     private readonly TextBlock _note = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _refreshButton = new();
@@ -91,6 +98,25 @@ public sealed class FinancialAnalysisWin : BaseWin
         DockPanel.SetDock(_note, Dock.Top);
         content.Children.Add(_note);
 
+        _trendTitle.FontWeight = FontWeights.SemiBold;
+        _trendTitle.Margin = new Thickness(0, 0, 0, 4);
+        _trendTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        var trendPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+        trendPanel.Children.Add(_trendTitle);
+        var trendFrame = new Border
+        {
+            Padding = new Thickness(8, 6, 8, 2),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            Child = _trendCanvas
+        };
+        trendFrame.SetResourceReference(Border.BackgroundProperty, "ShellContentBackgroundBrush");
+        trendFrame.SetResourceReference(Border.BorderBrushProperty, "ShellContentBorderBrush");
+        trendPanel.Children.Add(trendFrame);
+        _trendCanvas.SizeChanged += (_, _) => DrawSalesTrend();
+        DockPanel.SetDock(trendPanel, Dock.Top);
+        content.Children.Add(trendPanel);
+
         F2Ui.ConfigureGrid(_grid);
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Ratio", nameof(RatioRow.Ratio), 210));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Value", nameof(RatioRow.Value), 120, numeric: true));
@@ -105,7 +131,8 @@ public sealed class FinancialAnalysisWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("FinAnalysis.Title");
-        _note.Text = T("FinAnalysis.DeterministicNote");
+        _note.Text = T("FinAnalysis.DeterministicNote") + " " + T("FinAnalysis.ReceivablesMetricUnavailable");
+        _trendTitle.Text = T("FinAnalysis.SalesTrend");
         F2Ui.ApplyTexts(_labels, _headers, new[] { _refreshButton, _closeButton }, T);
     }
 
@@ -119,39 +146,47 @@ public sealed class FinancialAnalysisWin : BaseWin
 
             var trial = await RptQuery.TrialBalanceAsync(from, to, cts.Token);
             var income = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
-            var customers = await RptQuery.CustomerBalancesAsync(cts.Token);
+            var statementTotals = RptQuery.CalculateIncomeStatementTotals(income);
+            _trendRows = await RptQuery.SalesByPeriodAsync(from, to, "Month", null, cts.Token);
+            DrawSalesTrend();
 
-            decimal SumTrial(char prefix) => trial
-                .Where(r => Code(r).StartsWith(prefix))
+            string AccountType(IReadOnlyDictionary<string, object?> row)
+                => Convert.ToString(row.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? string.Empty;
+            string SystemRole(IReadOnlyDictionary<string, object?> row)
+                => Convert.ToString(row.GetValueOrDefault("SystemRole"), CultureInfo.InvariantCulture) ?? string.Empty;
+            decimal SumTrialType(string type) => trial
+                .Where(r => string.Equals(AccountType(r), type, StringComparison.OrdinalIgnoreCase))
                 .Sum(r => Dec(r, "Balance"));
-            decimal SumIncome(char prefix) => income
-                .Where(r => Code(r).StartsWith(prefix))
-                .Sum(r => Dec(r, "Amount"));
-
-            var assets = SumTrial('1');
-            var liabilities = SumTrial('2');
-            // Liability/equity balances are credit-natured in the trial balance
-            // (stored balance may be negative); use magnitudes for ratios.
-            liabilities = Math.Abs(liabilities);
-            var equity = Math.Abs(SumTrial('3'));
-            var revenue = SumIncome('5');
-            var cogs = SumIncome('4');
-            var otherExpenses = SumIncome('6');
-            var receivables = customers.Sum(r => Math.Max(0m, Dec(r, "Balance")));
-            var inventory = trial
-                .Where(r => Code(r).StartsWith("13", StringComparison.Ordinal) ||
-                            (NameEn(r).Contains("invent", StringComparison.OrdinalIgnoreCase) ||
-                             NameEn(r).Contains("stock", StringComparison.OrdinalIgnoreCase)))
+            decimal SumTrialRole(string role) => trial
+                .Where(r => string.Equals(SystemRole(r), role, StringComparison.Ordinal))
                 .Sum(r => Dec(r, "Balance"));
-            var periodDays = Math.Max(1, (to.Date - from.Date).Days + 1);
-            var netIncome = revenue - cogs - otherExpenses;
+            var liabilities = Math.Abs(SumTrialType("LIABILITY"));
+            var equity = Math.Abs(SumTrialType("EQUITY"));
+            var revenue = statementTotals.Revenue;
+            var cogs = statementTotals.CostOfSales;
+            var otherExpenses = statementTotals.OperatingExpenses
+                + statementTotals.InvestingExpenses
+                + statementTotals.FinancingExpenses
+                + statementTotals.IncomeTaxExpense;
+            var inventoryOpening = trial
+                .Where(r => string.Equals(SystemRole(r), "SYSTEM_CLASS_INVENTORY", StringComparison.Ordinal))
+                .Sum(r => Dec(r, "Opening"));
+            var inventoryClosing = SumTrialRole("SYSTEM_CLASS_INVENTORY");
+            var averageInventory = (Math.Abs(inventoryOpening) + Math.Abs(inventoryClosing)) / 2m;
+            var currentAssets = SumTrialRole("SYSTEM_CLASS_CURRENT_ASSETS") + SumTrialRole("SYSTEM_CLASS_CASH_EQUIVALENTS") + SumTrialRole("SYSTEM_CLASS_INVENTORY");
+            var currentLiabilities = SumTrialRole("SYSTEM_CLASS_CURRENT_LIABILITIES");
+            var hasCurrentAssets = trial.Any(r => SystemRole(r) is
+                "SYSTEM_CLASS_CURRENT_ASSETS" or "SYSTEM_CLASS_CASH_EQUIVALENTS" or "SYSTEM_CLASS_INVENTORY");
+            var hasCurrentLiabilities = trial.Any(r => SystemRole(r) == "SYSTEM_CLASS_CURRENT_LIABILITIES");
+            var netIncome = statementTotals.ProfitForPeriod;
 
             _rows.Clear();
             _rows.Add(new RatioRow
             {
                 Ratio = T("FinAnalysis.CurrentRatio"),
-                Value = liabilities == 0 ? "n/a" : F2Ui.Fmt(assets / liabilities),
-                Inputs = $"{T("FinAnalysis.Assets")} (1*) = {F2Ui.Fmt(assets)}; {T("FinAnalysis.Liabilities")} (2*) = {F2Ui.Fmt(liabilities)}; {T("FinAnalysis.NoCurrentSplit")}"
+                Value = !hasCurrentAssets || !hasCurrentLiabilities || currentLiabilities == 0
+                    ? "n/a" : F2Ui.Fmt(currentAssets / Math.Abs(currentLiabilities)),
+                Inputs = $"{T("FinAnalysis.CurrentAssets")} = {F2Ui.Fmt(currentAssets)}; {T("FinAnalysis.CurrentLiabilities")} = {F2Ui.Fmt(currentLiabilities)}; {(hasCurrentAssets && hasCurrentLiabilities ? string.Empty : T("FinAnalysis.NoCurrentSplit"))}"
             });
             _rows.Add(new RatioRow
             {
@@ -162,7 +197,7 @@ public sealed class FinancialAnalysisWin : BaseWin
             _rows.Add(new RatioRow
             {
                 Ratio = T("FinAnalysis.GrossMargin"),
-                Value = revenue == 0 ? "n/a" : Percent((revenue - cogs) / revenue),
+                Value = revenue == 0 ? "n/a" : Percent(statementTotals.GrossProfit / revenue),
                 Inputs = $"{T("FinAnalysis.Revenue")} (5*) = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.Cogs")} (4*) = {F2Ui.Fmt(cogs)}"
             });
             _rows.Add(new RatioRow
@@ -173,15 +208,9 @@ public sealed class FinancialAnalysisWin : BaseWin
             });
             _rows.Add(new RatioRow
             {
-                Ratio = T("FinAnalysis.ReceivablesDays"),
-                Value = revenue == 0 ? "n/a" : F2Ui.Fmt(receivables / revenue * periodDays),
-                Inputs = $"{T("FinAnalysis.Receivables")} = {F2Ui.Fmt(receivables)}; {T("FinAnalysis.Revenue")} = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.PeriodDays")} = {periodDays}"
-            });
-            _rows.Add(new RatioRow
-            {
                 Ratio = T("FinAnalysis.InventoryTurnover"),
-                Value = inventory == 0 ? "n/a" : F2Ui.Fmt(cogs / inventory),
-                Inputs = $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.Inventory")} = {F2Ui.Fmt(inventory)}"
+                Value = averageInventory == 0 ? "n/a" : F2Ui.Fmt(cogs / averageInventory),
+                Inputs = $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.Inventory")} (average opening/closing) = {F2Ui.Fmt(averageInventory)}"
             });
 
             _grid.ItemsSource = null;
@@ -194,11 +223,75 @@ public sealed class FinancialAnalysisWin : BaseWin
         }
     }
 
-    private static string Code(IReadOnlyDictionary<string, object?> row)
-        => Convert.ToString(row.GetValueOrDefault("Code"), CultureInfo.InvariantCulture) ?? string.Empty;
 
-    private static string NameEn(IReadOnlyDictionary<string, object?> row)
-        => Convert.ToString(row.GetValueOrDefault("NameEn"), CultureInfo.InvariantCulture) ?? string.Empty;
+    private void DrawSalesTrend()
+    {
+        _trendCanvas.Children.Clear();
+        var width = _trendCanvas.ActualWidth;
+        if (width < 80 || _trendRows.Count == 0)
+            return;
+
+        var values = _trendRows.Select(row => new
+        {
+            Period = Convert.ToString(row.GetValueOrDefault("Period"), CultureInfo.InvariantCulture) ?? string.Empty,
+            Net = Dec(row, "Net")
+        }).ToArray();
+        if (values.Length == 0)
+            return;
+
+        const double top = 8;
+        const double bottom = 126;
+        const double labelTop = 132;
+        var maxAbs = Math.Max(1m, values.Max(item => Math.Abs(item.Net)));
+        var slot = width / values.Length;
+        var barWidth = Math.Max(3, Math.Min(28, slot * 0.58));
+        var zeroY = top + (bottom - top) / 2;
+        var scaleHeight = (bottom - top) / 2 - 4;
+
+        var zeroLine = new System.Windows.Shapes.Line
+        {
+            X1 = 0, X2 = width, Y1 = zeroY, Y2 = zeroY,
+            StrokeThickness = 1,
+            Opacity = 0.55
+        };
+        zeroLine.SetResourceReference(Shape.StrokeProperty, "TextTertiaryBrush");
+        _trendCanvas.Children.Add(zeroLine);
+
+        for (var i = 0; i < values.Length; i++)
+        {
+            var item = values[i];
+            var magnitude = (double)(Math.Abs(item.Net) / maxAbs) * scaleHeight;
+            var height = Math.Max(1, magnitude);
+            var x = i * slot + (slot - barWidth) / 2;
+            var y = item.Net >= 0 ? zeroY - height : zeroY;
+            var bar = new Rectangle
+            {
+                Width = barWidth,
+                Height = height,
+                RadiusX = 1,
+                RadiusY = 1,
+                ToolTip = $"{item.Period}: {F2Ui.Fmt(item.Net)}"
+            };
+            bar.SetResourceReference(Shape.FillProperty,
+                item.Net >= 0 ? "PrimaryBrush" : "ErrorBrush");
+            Canvas.SetLeft(bar, x);
+            Canvas.SetTop(bar, y);
+            _trendCanvas.Children.Add(bar);
+
+            var label = new TextBlock
+            {
+                Text = item.Period.Length >= 7 ? item.Period.Substring(5, 2) : item.Period,
+                FontSize = 10,
+                Width = slot,
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
+            Canvas.SetLeft(label, i * slot);
+            Canvas.SetTop(label, labelTop);
+            _trendCanvas.Children.Add(label);
+        }
+    }
 
     private static decimal Dec(IReadOnlyDictionary<string, object?> row, string key)
         => row.GetValueOrDefault(key) is { } v ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0m;

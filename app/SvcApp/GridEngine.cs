@@ -17,9 +17,16 @@ public static class GridEngine
         ArgumentNullException.ThrowIfNull(grid);
         grid.AutoGenerateColumns = false;
         grid.AlternationCount = 2;
-        // Tables behave like spreadsheets: cells, not entire rows, are active.
-        grid.SelectionUnit = DataGridSelectionUnit.CellOrRowHeader;
-        grid.SelectionMode = DataGridSelectionMode.Extended;
+        // Preserve a window's explicit selection contract. Otherwise,
+        // editable tables select cells while read-only tables select rows.
+        if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionUnit = grid.IsReadOnly
+                ? DataGridSelectionUnit.FullRow
+                : DataGridSelectionUnit.CellOrRowHeader;
+        if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionMode = grid.IsReadOnly
+                ? DataGridSelectionMode.Single
+                : DataGridSelectionMode.Extended;
         grid.EnableRowVirtualization = true;
         grid.EnableColumnVirtualization = true;
         VirtualizingPanel.SetIsVirtualizing(grid, true);
@@ -40,5 +47,7 @@ public static class GridEngine
         DataGridTableBehavior.SetEnableCellInteraction(grid, true);
         if (enableContextMenu)
             DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
+        GridSortBehavior.Attach(grid);
+        GridSearchBehavior.Attach(grid);
     }
 }

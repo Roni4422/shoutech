@@ -201,7 +201,7 @@ public sealed class CcListWin : BaseWin
             {
                 Id = center.Id,
                 Code = center.Code,
-                DisplayName = new string(' ', depth * 3) + (string.IsNullOrWhiteSpace(center.NameEn) ? center.Name ?? center.Code : center.NameEn),
+                DisplayName = new string(' ', depth * 3) + (string.IsNullOrWhiteSpace(center.NameEn) ? center.NameAr ?? center.Code : center.NameEn),
                 ParentCode = center.ParentId.HasValue && byId.TryGetValue(center.ParentId.Value, out var parent) ? parent.Code : string.Empty,
                 IsGroup = center.IsGroup,
                 IsActive = center.IsActive,
@@ -263,7 +263,7 @@ public sealed class CcListWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Accounting.CostCenterManage))
                 throw new InvalidOperationException(T("MasterCards.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await service.DeleteCostCenterAsync(CurrentCompanyCode, row.Id, CurrentUserId);
             await RefreshAsync();

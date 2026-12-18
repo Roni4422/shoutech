@@ -31,7 +31,7 @@ namespace ShouTech.App.Reporting;
 /// persisted). Color fields carry the designer's palette names.</summary>
 public sealed class LabelDesign
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 4;
 
     public const string SymbologyCode128 = "CODE128";
     public const string SymbologyCode39 = "CODE39";
@@ -42,10 +42,27 @@ public sealed class LabelDesign
     /// <summary>CODE128 or CODE39.</summary>
     public string Symbology { get; set; } = SymbologyCode128;
 
-    public double Width { get; set; } = 240;
-    public double Height { get; set; } = 150;
-    public double ModuleWidth { get; set; } = 2;
-    public double BarHeight { get; set; } = 44;
+    /// <summary>Legacy label width in WPF device-independent units.
+    /// Kept in sync with WidthMm so older readers still open a
+    /// design written by the millimetre-first designer.</summary>
+    public double Width { get; set; } = 144;
+
+    /// <summary>Legacy label height in WPF device-independent units.</summary>
+    public double Height { get; set; } = 189;
+
+    /// <summary>Roll-label width in millimetres. This is the
+    /// user-facing size: roll paper is bought and loaded by its
+    /// millimetre size (for example 25 x 38 or 38 x 50), never by
+    /// screen pixels. Zero means an older payload that only carried
+    /// the legacy size; Normalized() recovers it.</summary>
+    public double WidthMm { get; set; }
+
+    /// <summary>Roll-label height in millimetres.</summary>
+    public double HeightMm { get; set; }
+    /// <summary>Barcode narrow-module width in millimetres.</summary>
+    public double ModuleWidth { get; set; } = 0.53;
+    /// <summary>Barcode bar height in millimetres.</summary>
+    public double BarHeight { get; set; } = 11.64;
     public string Font { get; set; } = "Segoe UI";
     public double FontSize { get; set; } = 13;
     public bool Bold { get; set; } = true;
@@ -59,14 +76,88 @@ public sealed class LabelDesign
     /// <summary>Adhesive-roll layout (unified print designer):
     /// labels across the roll, gap between labels, and whether
     /// the printer cuts after each label.</summary>
-    public int RollColumns { get; set; } = 3;
+    public int RollColumns { get; set; } = 1;
+    /// <summary>Stock layout: ROLL for continuous media, A4 for die-cut sheet stock.</summary>
+    public string StockKind { get; set; } = "ROLL";
+    public int SheetRows { get; set; } = 1;
+    public double PitchXmm { get; set; }
+    public double PitchYmm { get; set; }
+    /// <summary>Displayed measurement unit. Stored geometry remains millimetres.</summary>
+    public string BarcodeUnit { get; set; } = "MM";
+    /// <summary>Quiet-zone width around linear barcode symbols, in millimetres.</summary>
+    public double QuietZoneMm { get; set; } = 2;
     public double GapMm { get; set; }
+    public double PageMarginLeftMm { get; set; } = 3;
+    public double PageMarginTopMm { get; set; } = 3;
+    public double PageMarginRightMm { get; set; } = 3;
+    public double PageMarginBottomMm { get; set; } = 3;
     public bool CutAfterLabel { get; set; }
 
-    /// <summary>Projects the design onto the sheet printer's style.</summary>
-    public LabelStyle ToStyle() => new()
+    /// <summary>Free-form label elements, positioned in millimetres from the label's top-left corner.</summary>
+    public List<LabelDesignElement> Elements { get; set; } = new();
+
+    /// <summary>Common adhesive-roll label sizes in millimetres,
+    /// offered first in the designer. Custom sizes remain editable
+    /// in the width/height millimetre fields beside the preset.</summary>
+    public static IReadOnlyList<(double WidthMm, double HeightMm)> RollPresets { get; } =
+        new[]
+        {
+            (25d, 38d), (38d, 25d), (38d, 50d), (50d, 30d),
+            (50d, 50d), (58d, 40d), (80d, 50d), (100d, 50d),
+            (100d, 100d), (50.8d, 25.4d), (50.8d, 76.2d), (76.2d, 50.8d),
+            (101.6d, 101.6d), (101.6d, 152.4d)
+        };
+
+    /// <summary>Normalizes the millimetre size and keeps the legacy
+    /// device-independent size in sync. Designs saved before the
+    /// millimetre fields existed carry only Width/Height, so their
+    /// physical size is recovered from those values instead of
+    /// silently resizing the label.</summary>
+    public LabelDesign Normalized()
     {
+        if (!double.IsFinite(WidthMm) || WidthMm <= 0)
+            WidthMm = PageSetup.DipToMm(Width);
+        if (!double.IsFinite(HeightMm) || HeightMm <= 0)
+            HeightMm = PageSetup.DipToMm(Height);
+        WidthMm = Math.Clamp(WidthMm, 10, 200);
+        HeightMm = Math.Clamp(HeightMm, 10, 300);
+        Width = PageSetup.MmToDip(WidthMm);
+        Height = PageSetup.MmToDip(HeightMm);
+        ModuleWidth = double.IsFinite(ModuleWidth) ? Math.Clamp(ModuleWidth, 0.1, 3) : 0.53;
+        BarHeight = double.IsFinite(BarHeight) ? Math.Clamp(BarHeight, 1, 100) : 11.64;
+        RollColumns = Math.Clamp(RollColumns, 1, 12);
+        SheetRows = Math.Clamp(SheetRows, 1, 30);
+        StockKind = string.Equals(StockKind, "A4", StringComparison.OrdinalIgnoreCase) ? "A4" : "ROLL";
+        BarcodeUnit = BarcodeUnit?.ToUpperInvariant() switch { "IN" => "IN", "MIL" => "MIL", _ => "MM" };
+        QuietZoneMm = double.IsFinite(QuietZoneMm) ? Math.Clamp(QuietZoneMm, 0, 20) : 2;
+        GapMm = double.IsFinite(GapMm) ? Math.Clamp(GapMm, 0, 50) : 0;
+        PitchXmm = double.IsFinite(PitchXmm) && PitchXmm >= WidthMm ? Math.Clamp(PitchXmm, WidthMm, 250) : WidthMm + GapMm;
+        PitchYmm = double.IsFinite(PitchYmm) && PitchYmm >= HeightMm ? Math.Clamp(PitchYmm, HeightMm, 300) : HeightMm + GapMm;
+        PageMarginLeftMm = double.IsFinite(PageMarginLeftMm) ? Math.Clamp(PageMarginLeftMm, 0, 50) : 3;
+        PageMarginTopMm = double.IsFinite(PageMarginTopMm) ? Math.Clamp(PageMarginTopMm, 0, 50) : 3;
+        PageMarginRightMm = double.IsFinite(PageMarginRightMm) ? Math.Clamp(PageMarginRightMm, 0, 50) : 3;
+        PageMarginBottomMm = double.IsFinite(PageMarginBottomMm) ? Math.Clamp(PageMarginBottomMm, 0, 50) : 3;
+        Elements ??= new List<LabelDesignElement>();
+        foreach (var element in Elements)
+        {
+            element.Normalize();
+            element.WidthMm = Math.Min(element.WidthMm, Math.Max(1, WidthMm - element.Xmm));
+            element.HeightMm = Math.Min(element.HeightMm, Math.Max(1, HeightMm - element.Ymm));
+            element.Xmm = Math.Clamp(element.Xmm, 0, Math.Max(0, WidthMm - element.WidthMm));
+            element.Ymm = Math.Clamp(element.Ymm, 0, Math.Max(0, HeightMm - element.HeightMm));
+        }
+        return this;
+    }
+
+    /// <summary>Projects the design onto the sheet printer's style.</summary>
+    public LabelStyle ToStyle()
+    {
+        Normalized();
+        return new()
+        {
         Symbology = Symbology,
+        WidthMm = WidthMm,
+        HeightMm = HeightMm,
         ModuleWidth = ModuleWidth,
         BarHeight = BarHeight,
         BarColorName = BarColor,
@@ -76,12 +167,15 @@ public sealed class LabelDesign
         Bold = Bold,
         ShowName = ShowName,
         ShowPrice = ShowPrice,
-        ShowCode = ShowCode
-    };
+        ShowCode = ShowCode,
+        Elements = Elements.ToList(),
+        QuietZoneMm = QuietZoneMm
+        };
+    }
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
 
-    public string ToJson() => JsonSerializer.Serialize(this, JsonOptions);
+    public string ToJson() => JsonSerializer.Serialize(Normalized(), JsonOptions);
 
     /// <summary>Parses a design payload; null when unsupported
     /// (callers surface DSG-8103).</summary>
@@ -97,15 +191,131 @@ public sealed class LabelDesign
             return null;
         }
 
-        if (design is null || design.Version != CurrentVersion)
+        if (design is null || design.Version is < 1 or > CurrentVersion)
             return null;
+        // Versions 1-2 stored barcode dimensions in WPF device-independent
+        // units. Convert them once to physical millimetres while preserving
+        // the existing printed size.
+        if (design.Version <= 2)
+        {
+            design.ModuleWidth = PageSetup.DipToMm(design.ModuleWidth);
+            design.BarHeight = PageSetup.DipToMm(design.BarHeight);
+        }
+        design.Version = CurrentVersion;
+        design.Elements ??= new List<LabelDesignElement>();
+        foreach (var element in design.Elements)
+            element.Normalize();
         design.Symbology = string.Equals(design.Symbology, SymbologyCode39, StringComparison.OrdinalIgnoreCase)
             ? SymbologyCode39
             : SymbologyCode128;
+        design.Normalized();
         design.RollColumns = Math.Clamp(design.RollColumns, 1, 12);
         design.GapMm = double.IsFinite(design.GapMm) ? Math.Clamp(design.GapMm, 0, 50) : 0;
         return design;
     }
+}
+
+
+/// <summary>One movable object on a barcode label design surface.</summary>
+public sealed class LabelDesignElement
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Kind { get; set; } = "FIELD";
+    public string FieldKey { get; set; } = string.Empty;
+    public string Text { get; set; } = string.Empty;
+    public double Xmm { get; set; }
+    public double Ymm { get; set; }
+    public double WidthMm { get; set; } = 20;
+    public double HeightMm { get; set; } = 6;
+    public string Font { get; set; } = "Segoe UI";
+    public double FontSize { get; set; } = 10;
+    public bool Bold { get; set; }
+    public string Color { get; set; } = "Black";
+    public string Alignment { get; set; } = "Center";
+    public bool Visible { get; set; } = true;
+
+    public void Normalize()
+    {
+        if (string.IsNullOrWhiteSpace(Id)) Id = Guid.NewGuid().ToString("N");
+        Kind = Kind?.Trim().ToUpperInvariant() switch
+        {
+            "TEXT" => "TEXT",
+            "BARCODE" => "BARCODE",
+            "IMAGE" => "IMAGE",
+            "LINE" => "LINE",
+            "RECTANGLE" => "RECTANGLE",
+            _ => "FIELD"
+        };
+        Xmm = double.IsFinite(Xmm) ? Math.Clamp(Xmm, 0, 200) : 0;
+        Ymm = double.IsFinite(Ymm) ? Math.Clamp(Ymm, 0, 300) : 0;
+        WidthMm = double.IsFinite(WidthMm) ? Math.Clamp(WidthMm, 1, 200) : 20;
+        HeightMm = double.IsFinite(HeightMm) ? Math.Clamp(HeightMm, 1, 300) : 6;
+        FontSize = double.IsFinite(FontSize) ? Math.Clamp(FontSize, 5, 72) : 10;
+        Font = string.IsNullOrWhiteSpace(Font) ? "Segoe UI" : Font;
+        Color = string.IsNullOrWhiteSpace(Color) ? "Black" : Color;
+        Alignment = Alignment?.Trim() switch
+        {
+            "Left" => "Left",
+            "Right" => "Right",
+            _ => "Center"
+        };
+    }
+}
+
+
+/// <summary>
+/// Common commercial label-stock formats. Label dimensions are market stock formats,
+/// not a single ISO-mandated label-size catalogue; the A4 sheet itself follows ISO 216.
+/// </summary>
+public sealed record LabelStockPreset(
+    string Key, string DisplayName, string StockKind,
+    double WidthMm, double HeightMm, int Columns, int Rows,
+    double PitchXmm, double PitchYmm,
+    double MarginLeftMm, double MarginTopMm);
+
+public static class LabelStockCatalog
+{
+    public static IReadOnlyList<LabelStockPreset> All { get; } = new[]
+    {
+        new LabelStockPreset("ROLL_25X38", "Roll · 25 × 38 mm", "ROLL", 25, 38, 1, 1, 25, 38, 0, 0),
+        new LabelStockPreset("ROLL_38X25", "Roll · 38 × 25 mm", "ROLL", 38, 25, 1, 1, 38, 25, 0, 0),
+        new LabelStockPreset("ROLL_38X50", "Roll · 38 × 50 mm", "ROLL", 38, 50, 1, 1, 38, 50, 0, 0),
+        new LabelStockPreset("ROLL_50X30", "Roll · 50 × 30 mm", "ROLL", 50, 30, 1, 1, 50, 30, 0, 0),
+        new LabelStockPreset("ROLL_50X50", "Roll · 50 × 50 mm", "ROLL", 50, 50, 1, 1, 50, 50, 0, 0),
+        new LabelStockPreset("ROLL_58X40", "Roll · 58 × 40 mm", "ROLL", 58, 40, 1, 1, 58, 40, 0, 0),
+        new LabelStockPreset("ROLL_80X50", "Roll · 80 × 50 mm", "ROLL", 80, 50, 1, 1, 80, 50, 0, 0),
+        new LabelStockPreset("ROLL_100X50", "Roll · 100 × 50 mm", "ROLL", 100, 50, 1, 1, 100, 50, 0, 0),
+        new LabelStockPreset("ROLL_100X150", "Shipping · 100 × 150 mm", "ROLL", 100, 150, 1, 1, 100, 150, 0, 0),
+        new LabelStockPreset("ROLL_2X1_IN", "Roll · 2 × 1 in · 50.8 × 25.4 mm", "ROLL", 50.8, 25.4, 1, 1, 50.8, 25.4, 0, 0),
+        new LabelStockPreset("ROLL_2X3_IN", "Roll · 2 × 3 in · 50.8 × 76.2 mm", "ROLL", 50.8, 76.2, 1, 1, 50.8, 76.2, 0, 0),
+        new LabelStockPreset("ROLL_3X2_IN", "Roll · 3 × 2 in · 76.2 × 50.8 mm", "ROLL", 76.2, 50.8, 1, 1, 76.2, 50.8, 0, 0),
+        new LabelStockPreset("ROLL_4X4_IN", "Roll · 4 × 4 in · 101.6 × 101.6 mm", "ROLL", 101.6, 101.6, 1, 1, 101.6, 101.6, 0, 0),
+        new LabelStockPreset("ROLL_4X6_IN", "Shipping · 4 × 6 in · 101.6 × 152.4 mm", "ROLL", 101.6, 152.4, 1, 1, 101.6, 152.4, 0, 0),
+        new LabelStockPreset("A4_3X8_635X339", "A4 sheet · 3 × 8 · 63.5 × 33.9 mm", "A4", 63.5, 33.9, 3, 8, 66, 35, 6, 8.5),
+        new LabelStockPreset("A4_2X7_991X381", "A4 sheet · 2 × 7 · 99.1 × 38.1 mm", "A4", 99.1, 38.1, 2, 7, 102, 40, 3, 8.5),
+        new LabelStockPreset("A4_4X11_485X254", "A4 sheet · 4 × 11 · 48.5 × 25.4 mm", "A4", 48.5, 25.4, 4, 11, 51, 26, 3, 5.5)
+    };
+}
+
+/// <summary>Barcode dimensions are entered in the selected unit and normalized to millimetres.</summary>
+public static class BarcodeMeasurement
+{
+    public static double ToMillimetres(double value, string? unit) => unit?.ToUpperInvariant() switch
+    {
+        "IN" => value * 25.4,
+        "MIL" => value * 0.0254,
+        _ => value
+    };
+
+    public static double FromMillimetres(double value, string? unit) => unit?.ToUpperInvariant() switch
+    {
+        "IN" => value / 25.4,
+        "MIL" => value / 0.0254,
+        _ => value
+    };
+
+    public static string Format(double millimetres, string? unit)
+        => FromMillimetres(millimetres, unit).ToString("0.####", CultureInfo.InvariantCulture);
 }
 
 /// <summary>One row of the label_designs list (designer window).</summary>

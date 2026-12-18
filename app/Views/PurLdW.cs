@@ -145,14 +145,14 @@ public sealed class PurchaseLandedCostWin : BaseWin
 
     private void BuildUi()
     {
-        var root = new DockPanel { Margin = new Thickness(12) };
+        var root = new DockPanel { Margin = new Thickness(8) };
 
         var status = new Border { Child = _status, Padding = new Thickness(6), BorderThickness = new Thickness(0, 1, 0, 0) };
         DockPanel.SetDock(status, Dock.Bottom);
         root.Children.Add(status);
 
         // Action buttons live at the BOTTOM of the window (layout rule).
-        var toolbar = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var toolbar = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
         FlowAlign.End(toolbar);
         StyleButton(_add, "PurchaseLandedCost.AddCharge");
         StyleButton(_remove, "PurchaseLandedCost.RemoveCharge");

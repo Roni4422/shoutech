@@ -1,4 +1,5 @@
 window	base	verdict	pins
+AbtWin	BaseWin	central	
 AccBalWin	RptBase	central	
 AccCard	BaseWin	central	
 AccCompareWin	RptBase	central	
@@ -6,6 +7,7 @@ AccMoveChartWin	RptBase	central
 AccStmtWin	RptBase	central	
 ActivityLogWin	BaseWin	central	
 AddonsWin	BaseWin	central	
+AiWin	BaseWin	central	
 AssetWin	BaseWin	central	
 AvgRateWin	RptBase	central	
 BalSheetWin	RptBase	central	
@@ -19,6 +21,7 @@ BatchBalWin	RptBase	central
 BatchSerialPickerWin	BaseWin	central	
 BcdDesWin	BaseWin	central	
 BcdGenWin	BaseWin	central	
+BcdPreviewWin	BaseWin	central	
 BinWin	BaseWin	central	
 BkpWin	BaseWin	central	
 BnkCard	BaseWin	central	
@@ -55,6 +58,7 @@ CrmFunnelWin	RptBase	central
 CrmLeadWin	BaseWin	central	
 CrmOppWin	BaseWin	central	
 CrmPipelineWin	BaseWin	central	
+CrmSvcWin	BaseWin	central	
 CshWin	BaseWin	central	
 CstCard	BaseWin	central	
 CurCard	BaseWin	central	
@@ -70,6 +74,7 @@ DeliveryDeskWin	BaseWin	central
 DocSearchWin	BaseWin	central	
 DormantWin	RptBase	central	
 EndOfPeriodWin	RptBase	central	
+EulaWin	BaseWin	central	
 ExchangeDiffWin	RptBase	central	
 ExpiredWin	RptBase	central	
 FinancialAnalysisWin	BaseWin	central	
@@ -84,6 +89,7 @@ HrDesigWin	BaseWin	central
 HrEmployeeWin	BaseWin	central	
 HrLeaveBalanceWin	RptBase	central	
 HrLeaveWin	BaseWin	central	
+HrLoanWin	BaseWin	central	
 HrPayrollSummaryWin	RptBase	central	
 HrPayrollWin	BaseWin	central	
 HrPayslipWin	RptBase	central	
@@ -172,9 +178,12 @@ RepMovementWin	RptBase	central
 RepostWin	BaseWin	central	
 RestoreCoWin	BaseWin	central	
 RmaWin	BaseWin	central	
+RoleWin	BaseWin	central	
 RolloverWin	BaseWin	central	
 RptBase	BaseWin	central	
+RptSchWin	BaseWin	central	
 SalByCustWin	RptBase	central	
+SalByGroupWin	RptBase	central	
 SalByWhWin	RptBase	central	
 SalExceptWin	RptBase	central	
 SalListWin	RptBase	central	

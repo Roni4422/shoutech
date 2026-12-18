@@ -367,7 +367,7 @@ public sealed class DeliveryDeskWin : BaseWin
                 return;
             if (!AppHost.Permissions.Has(PermCat.Delivery.OrderCancel))
                 throw new InvalidOperationException(T("Delivery.PermissionDenied"));
-            if (MessageBox.Show(this, T("Common.ConfirmDelete"), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!DlgSvc.ConfirmDestructive(this, T("Common.ConfirmDelete"), Title))
                 return;
             await _service.DeleteDeliveryRequestAsync(CurrentCompanyCode, _selectedRequestId, CurrentUserId);
             _selectedRequestId = null;
@@ -504,9 +504,8 @@ public sealed class DeliveryDeskWin : BaseWin
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
-                var reverse = MessageBox.Show(this, T("Delivery.ReturnReversePrompt"), Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (reverse == MessageBoxResult.Yes)
+                
+                if (DlgSvc.Confirm(this, T("Delivery.ReturnReversePrompt"), Title))
                     await AppHost.Orders.ReverseSalesChainDocumentAsync(deliveryId, "Delivery returned", CurrentUserId);
             }
 

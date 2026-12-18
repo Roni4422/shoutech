@@ -48,7 +48,7 @@ public sealed class QualityService
         ArgumentNullException.ThrowIfNull(parameter);
         if (string.IsNullOrWhiteSpace(parameter.Code))
             throw new InvalidOperationException("Parameter code is required.");
-        if (string.IsNullOrWhiteSpace(parameter.NameEn) && string.IsNullOrWhiteSpace(parameter.Name))
+        if (string.IsNullOrWhiteSpace(parameter.NameEn) && string.IsNullOrWhiteSpace(parameter.NameAr))
             throw new InvalidOperationException("Parameter name is required.");
         if (!QualityParamTypes.All.Contains(parameter.ParamType))
             throw new InvalidOperationException($"Unknown parameter type '{parameter.ParamType}'.");
@@ -199,7 +199,7 @@ public sealed class QualityService
         if (alert.Status == QualityAlertStatuses.Closed
             && (string.IsNullOrWhiteSpace(alert.RootCause) || string.IsNullOrWhiteSpace(alert.CorrectiveAction)))
             throw new InvalidOperationException(
-                "A quality alert can only be closed with a root cause and a corrective action (the Odoo rule).");
+                "A quality alert can only be closed with a root cause and a corrective action (the ShouTech rule).");
         await _repository.SaveAlertAsync(RequireCompany(companyId), alert, RequireUser(userId), cancellationToken).ConfigureAwait(false);
     }
 

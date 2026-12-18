@@ -62,6 +62,32 @@ public class Phase4SecurityTests
     }
 
 
+    [Fact]
+    public void BackupPath_NeverOverwritesAnExistingPackage()
+    {
+        var directory = System.IO.Path.Combine(
+            System.IO.Path.GetTempPath(), "shoutech-backup-path-" + Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(directory);
+        try
+        {
+            const string fileName = "shouteck_backup_08-12-2026_16-05-11_001_manual.stb";
+            var first = BkpServ.ResolveUniqueBackupPath(directory, fileName);
+            Assert.Equal(System.IO.Path.Combine(directory, fileName), first);
+
+            System.IO.File.WriteAllBytes(first, [1]);
+            var second = BkpServ.ResolveUniqueBackupPath(directory, fileName);
+            Assert.EndsWith("_2.stb", second, StringComparison.Ordinal);
+
+            System.IO.File.WriteAllBytes(second, [2]);
+            var third = BkpServ.ResolveUniqueBackupPath(directory, fileName);
+            Assert.EndsWith("_3.stb", third, StringComparison.Ordinal);
+        }
+        finally
+        {
+            System.IO.Directory.Delete(directory, recursive: true);
+        }
+    }
+
     // ------------------------------------------------------------ PwdPolicy
 
     [Theory]

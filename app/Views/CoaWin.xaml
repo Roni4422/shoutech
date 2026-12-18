@@ -5,7 +5,7 @@
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         loc:LocProps.WindowKey="CoaWin.Title"
         Title="Chart of accounts"
-        Width="1400" Height="760" MinWidth="660" MinHeight="360" SizeToContent="Manual"
+        Width="1280" Height="780" MinWidth="660" MinHeight="360" SizeToContent="Manual"
         WindowStartupLocation="Manual"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
@@ -186,7 +186,6 @@
                              so it must never be pinned to one language here. -->
                         <ContextMenu Opened="TreeContextMenu_Opened">
                             <MenuItem Header="Account card" loc:LocProps.Key="CoaWin.MenuAccountCard" loc:LocProps.ToolTipKey="CoaWin.TipAccountCard" Click="OpenAccount_Click"/>
-                            <MenuItem Header="Add child account" loc:LocProps.Key="CoaWin.MenuAddChild" loc:LocProps.ToolTipKey="CoaWin.TipAddChild" Click="AddChild_Click"/>
                             <Separator/>
                             <MenuItem Header="Account statement" loc:LocProps.Key="CoaWin.MenuStatement" loc:LocProps.ToolTipKey="CoaWin.TipStatement" Click="Statement_Click"/>
                             <Separator/>
@@ -218,7 +217,12 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <Border Grid.Row="0" Padding="12,9" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
-                    <TextBlock Text="Account card" FontWeight="SemiBold" loc:LocProps.Key="AccountCard" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" local:FlowAlign.AlignEnd="True">
+                        <Button Content="Financial classification" Click="FinancialClassification_Click"
+                                MinWidth="{StaticResource ButtonMinWidth}" Padding="8,3" Margin="0,0,8,0"
+                                loc:LocProps.Key="FinStmt.Open" loc:LocProps.ToolTipKey="FinStmt.OpenToolTip"/>
+                        <TextBlock Text="Account card" FontWeight="SemiBold" loc:LocProps.Key="AccountCard" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </Border>
                 <local:AccCardPanel x:Name="CardPanel" Grid.Row="1" Margin="8"/>
             </Grid>

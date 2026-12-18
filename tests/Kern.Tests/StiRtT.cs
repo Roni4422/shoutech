@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -89,7 +90,7 @@ public class SteiRoundTripTests
 
             SeedSource(srcPath);
             using (var dst = Open(dstPath))
-                Exec(dst, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+                Exec(dst, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                           "VALUES ('C1','C1','شركة الشام التجارية','Sham Trading Co','SAR','en',1,0,'2026-01-01T00:00:00')");
 
             AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1" };
@@ -144,7 +145,7 @@ public class SteiRoundTripTests
             // A company restore must not erase another company's child rows.
             using (var dst = Open(dstPath))
             {
-                Exec(dst, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+                Exec(dst, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                           "VALUES ('C2','C2','شركة أخرى','Other Co','SAR','en',1,0,'2026-01-01T00:00:00')");
                 Exec(dst, "INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, currency_code, exchange_rate, subtotal, discount_amount, tax_amount, grand_total, paid_amount, status, created_at, is_deleted, payment_method) " +
                           "VALUES (2,'C2','INV','C2-INV-001','2026-01-16','SAR',1.0,20.00,0.00,3.00,23.00,0.00,'Posted','2026-01-16T10:30:00',0,'Cash')");
@@ -167,6 +168,81 @@ public class SteiRoundTripTests
             AppState.CurrentUser = previousUser;
             AppState.CurrentCompanyCode = previousCompany;
             try { Directory.Delete(root, recursive: true); } catch (Exception cleanupEx) { Console.WriteLine($"Temp cleanup failed: {cleanupEx.Message}"); }
+        }
+    }
+
+    [Fact]
+    public async Task CreateBackup_LegacyZeroTotalInvoice_AppearsInBackupList()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "backup-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var dbPath = Path.Combine(root, "company.db");
+        var companyCode = "BKP" + Guid.NewGuid().ToString("N")[..8];
+        var backupDirectory = AppPaths.CompanyBackup(companyCode);
+
+        var previousUser = AppState.CurrentUser;
+        var previousCompany = AppState.CurrentCompanyCode;
+        var previousName = AppState.CurrentCompanyName;
+        var previousNameEn = AppState.CurrentCompanyNameEn;
+        var settings = AppCfgSvc.Current;
+        var previousProvider = settings.Database?.DefaultProvider;
+        var hadConnection = settings.ConnectionStrings.TryGetValue("Default", out var previousConnection);
+        try
+        {
+            Assert.True((await SchemaMigrator.ApplyAllAsync("SQLite", dbPath)).Success);
+            SeedSource(dbPath);
+            using (var db = Open(dbPath))
+            {
+                // History that predates the positive-total entry rule.
+                // It must not make the company's own backup impossible.
+                Exec(db, "UPDATE sales_documents SET doc_kind='SAL', grand_total=0 WHERE doc_id=1");
+            }
+
+            AppState.CurrentUser = new UserInfo
+            {
+                Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1"
+            };
+            AppState.SetCompany(companyCode, "Backup Test", "Backup Test");
+            AppHost.Permissions.GrantAllCatalogPermissions("u1");
+            PointAppAt(dbPath);
+
+            var backup = new BkpServ(AppHost.Logging, null!, null!, AppHost.Permissions);
+            var createdPath = await backup.CreateBackupAsync(companyCode, "regression");
+
+            Assert.EndsWith(".stb", createdPath, StringComparison.OrdinalIgnoreCase);
+            Assert.True(File.Exists(createdPath));
+            var listed = backup.ListBackups(companyCode);
+            Assert.Single(listed);
+            Assert.Equal(createdPath, listed[0].FilePath);
+            Assert.True(await backup.ValidateBackupAsync(createdPath));
+
+            // The same legacy row is still rejected by an ordinary
+            // import; only the backup/restore mirror preserves it.
+            var packagePath = Path.Combine(root, "ordinary-import.stei");
+            var export = await SteiSvc.ExportAsync(packagePath, "password123");
+            Assert.True(export.Success, export.Message);
+            var simulation = await SteiSvc.ImportAsync(
+                packagePath, "password123", simulation: true);
+            Assert.False(simulation.Success);
+            Assert.Contains(simulation.Errors, error =>
+                error.Contains("greater than zero", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+            AppState.CurrentUser = previousUser;
+            AppState.SetCompany(previousCompany, previousName, previousNameEn);
+            if (settings.Database is not null)
+                settings.Database.DefaultProvider = previousProvider ?? "SQLite";
+            if (hadConnection && previousConnection is not null)
+                settings.ConnectionStrings["Default"] = previousConnection;
+            else
+                settings.ConnectionStrings.Remove("Default");
+            SqliteConnection.ClearAllPools();
+            try { Directory.Delete(backupDirectory, recursive: true); }
+            catch (Exception cleanupEx) { Console.WriteLine($"Backup cleanup failed: {cleanupEx.Message}"); }
+            try { Directory.Delete(root, recursive: true); }
+            catch (Exception cleanupEx) { Console.WriteLine($"Temp cleanup failed: {cleanupEx.Message}"); }
         }
     }
 
@@ -213,7 +289,7 @@ public class SteiRoundTripTests
     private static void SeedSource(string srcPath)
     {
         using var db = Open(srcPath);
-        Exec(db, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+        Exec(db, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                  "VALUES ('C1','C1','شركة الشام التجارية','Sham Trading Co','SAR','en',1,0,'2026-01-01T00:00:00')");
         Exec(db, "INSERT INTO fiscal_years (fiscal_year_id, company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed) " +
                  "VALUES (1,'C1',2026,'src','2026-01-01','2026-12-31',1,0)");
@@ -226,11 +302,11 @@ public class SteiRoundTripTests
         // The C2 company itself is seeded so the brands.company_id foreign key
         // (migration 014) holds with ForeignKeys=true; the scenario under test
         // is the export company filter, not an orphaned row.
-        Exec(db, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+        Exec(db, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                  "VALUES ('C2','C2','شركة أخرى','Other Co','SAR','en',1,0,'2026-01-01T00:00:00')");
-        Exec(db, "INSERT INTO brands (brand_id, company_id, brand_code, brand_name_ar, brand_name_en) " +
+        Exec(db, "INSERT INTO brands (brand_id, company_id, brand_code, brand_name, brand_name_en) " +
                  "VALUES (1,'C2','BR-C2','علامة شركة أخرى','OtherCo Brand')");
-        Exec(db, "INSERT INTO warehouses (warehouse_id, company_id, card_no, warehouse_code, warehouse_name_ar, warehouse_name_en, is_default, is_active, is_deleted) " +
+        Exec(db, "INSERT INTO warehouses (warehouse_id, company_id, card_no, warehouse_code, warehouse_name, warehouse_name_en, is_default, is_active, is_deleted) " +
                  "VALUES (1,'C1',1,100,'المستودع الرئيسي','Main Warehouse',1,1,0)");
         // Child table that sorts BEFORE its parent alphabetically
         // (sales_document_lines < sales_documents): the FK-order case.

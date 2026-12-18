@@ -145,6 +145,11 @@ public sealed class MfgOrderLine
 /// issued in this call — partial issues are the norm.</summary>
 public sealed record MfgIssueLine(Guid LineId, decimal Qty);
 
+/// <summary>One return instruction inside a staged Return call: how much
+/// of one issued RAW line goes back to stock (line unit). Returning more
+/// than the line's consumed quantity is refused with MFG-1011.</summary>
+public sealed record MfgReturnLine(Guid LineId, decimal Qty);
+
 /// <summary>One receipt instruction inside a staged Finish call for a
 /// BYPRODUCT or SCRAP line: how much of that line to receive now.</summary>
 public sealed record MfgReceiptLine(Guid LineId, decimal Qty);

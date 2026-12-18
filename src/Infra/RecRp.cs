@@ -692,13 +692,20 @@ public sealed class ReconciliationRepository : IReconciliationRepository
                 // cash; these legs credit it for the discount/FX part of
                 // the settlement, so control == settled total exactly.
                 var lines = new List<GlLineRequest>();
-                var controlAccount = partyKind == "C" ? GlAccounts.Receivable : GlAccounts.Payable;
+                // Stage 2: discount/FX legs clear the customer's own
+                // settlement account when configured (SAL-7031 when
+                // configured but not postable), else 1201 — the same
+                // account the invoice debited.
+                var controlAccount = partyKind == "C"
+                    ? GlPosting.ResolveCustomerAccount(connection, transaction, _provider,
+                        Guid.Parse(documentCompanyKey), companyId.Trim(), paymentParty, null)
+                    : GlAccounts.Payable;
                 if (discountBase > 0)
                 {
                     if (partyKind == "C")
                     {
                         lines.Add(new GlLineRequest(GlAccounts.SalesDiscounts, discountBase, 0m));
-                        lines.Add(new GlLineRequest(GlAccounts.Receivable, 0m, discountBase));
+                        lines.Add(new GlLineRequest(controlAccount, 0m, discountBase));
                     }
                     else
                     {

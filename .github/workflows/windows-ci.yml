@@ -7,9 +7,9 @@ on:
       - work/full-app-stabilization-2026-11-18
       - reduce
       - reduce-latest-2026-12-04
-      - reduce-v2
+      - v3
   pull_request:
-    branches: [main, reduce, reduce-latest-2026-12-04, reduce-v2]
+    branches: [main, reduce, reduce-latest-2026-12-04, v3 ]
   workflow_dispatch:
 
 concurrency:
@@ -20,46 +20,18 @@ permissions:
   contents: read
 
 jobs:
-  normalize_name_fields:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/reduce'
-    runs-on: windows-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event_name == 'push' && github.ref == 'refs/heads/reduce' && 'reduce' || github.sha }}
-
-      - name: Normalize locale-specific name fields
-        shell: pwsh
-        run: |
-          python tools/normalize_name_fields.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python tools/gen_index.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet
-          if ($LASTEXITCODE -ne 0) {
-            git commit -m "refactor: normalize name fields across project"
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            git push origin HEAD:reduce
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-
   build-and-test:
-    needs: normalize_name_fields
-    if: always() && (needs.normalize_name_fields.result == 'success' || needs.normalize_name_fields.result == 'skipped')
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-        with:
-          ref: ${{ github.event_name == 'push' && github.ref == 'refs/heads/reduce' && 'reduce' || github.sha }}
+
+      - name: Validate error catalog and localized index
+        run: python tools/erridx.py
+
+      - name: Audit centralized error reporting coverage
+        run: python tools/errcheck.py
 
       - name: Validate repository index generator
         shell: pwsh
@@ -79,6 +51,9 @@ jobs:
 
       - name: Verify window screen-fit constraints
         run: python tools/verify_screenfit.py
+
+      - name: Audit main dashboard layout and personalization
+        run: python tools/main_dashboard_audit.py
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v5
@@ -114,6 +89,24 @@ jobs:
       - name: Build full solution and tests
         run: dotnet build tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-restore -warnaserror
 
+      - name: Build finance integration harness
+        run: dotnet build tools/FinT/FinHarness.csproj --configuration Release -warnaserror
+
+      - name: Run finance integration harness
+        run: dotnet run --project tools/FinT/FinHarness.csproj --configuration Release --no-build
+
+      - name: Build period close integration harness
+        run: dotnet build tools/Period/PeriodHarness.csproj --configuration Release -warnaserror
+
+      - name: Run period close integration harness
+        run: dotnet run --project tools/Period/PeriodHarness.csproj --configuration Release --no-build
+
+      - name: Build information window integration harness
+        run: dotnet build tools/Info/InfoHarness.csproj --configuration Release -warnaserror
+
+      - name: Run information window integration harness
+        run: dotnet run --project tools/Info/InfoHarness.csproj --configuration Release --no-build
+
       - name: Build license issuer
         run: dotnet build dev/LicCr/LicCr.csproj --configuration Release -warnaserror
 
@@ -133,8 +126,14 @@ jobs:
           ctest --test-dir build/sec -C Release --output-on-failure
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Run focused regression tests
+        run: >-
+          dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-build
+          --filter "FullyQualifiedName~UnitEquivalents_Resolve_TheInvoiceRule|FullyQualifiedName~CodeComparerSortsCategoriesAndMaterialsAscending|FullyQualifiedName~Startup_theme_dictionaries_load_and_header_template_applies|FullyQualifiedName~SerialNavigation_FromNewLastPlusOneFetchesExisting|FullyQualifiedName~MaterialCardArrowsRefreshAfterCacheLoadAndNumberStaysInSync|FullyQualifiedName~SerialFieldsEverywhereAreSearchOnlyAndOpeningIsNew|FullyQualifiedName~ProductClassExport_UsesOneLanguageNeutralNameColumn|FullyQualifiedName~Mfg_Post_ConsumesRaw_ProducesFinished_AndComputesCosts|FullyQualifiedName~Mfg_Post_InsufficientStock_RollsBackEverything|FullyQualifiedName~Mfg_CancelPosted_ReversesMovements_AndRestoresBalances"
+          --results-directory artifacts/test-results --logger "trx;LogFileName=focused-tests.trx"
+
       - name: Run tests
-        run: dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=tests.trx"
+        run: dotnet test tests/Kern.Tests/Kern.Tests.csproj --configuration Release --no-build --results-directory artifacts/test-results --logger "trx;LogFileName=tests.trx" --blame-hang-timeout 15m --blame-hang-dump-type mini
 
       - name: Report failed tests
         if: failure()
@@ -162,5 +161,5 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: windows-test-results
-          path: "**/TestResults/*.trx"
+          path: "artifacts/test-results/*.trx"
           if-no-files-found: warn

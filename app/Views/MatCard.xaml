@@ -6,10 +6,10 @@
         xmlns:interaction="clr-namespace:ShouTech.App.Interaction"
         loc:LocProps.WindowKey="Inventory.MaterialCard"
         Title="Material Card"
-        Width="830"
-        Height="560"
-        MinWidth="660"
-        MinHeight="360"
+        Width="1100"
+        Height="720"
+        MinWidth="684"
+        MinHeight="384"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BackgroundBrush}"
         Foreground="{DynamicResource TextPrimary}"
@@ -38,7 +38,7 @@
                TargetType="TextBox"
                BasedOn="{StaticResource AppTextBoxStyle}">
 
-            <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
+            <Setter Property="Height" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="Padding" Value="8,0"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -70,7 +70,7 @@
                TargetType="ComboBox"
                BasedOn="{StaticResource AppComboBoxStyle}">
 
-            <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
+            <Setter Property="Height" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
 
             <Setter Property="Margin" Value="0,2,0,2"/>
@@ -237,8 +237,10 @@
         </Style>
 
 
+        
+
         <Style x:Key="FooterActions"
-               TargetType="StackPanel">
+               TargetType="Panel">
             <Setter Property="local:FlowAlign.AlignEnd" Value="True"/>
         </Style>
 
@@ -642,9 +644,9 @@
 
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="4*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="1.2*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
@@ -695,17 +697,25 @@
 
                             <TextBlock Grid.Row="1"
                                        Grid.Column="0"
-                                       Text="Group"
-                                       loc:LocProps.Key="MatCard.Group"
+                                       Text="ItemsGroup"
+                                       loc:LocProps.Key="MatCard.ItemsGroup"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
-                            <ComboBox x:Name="CmbGroup"
+                            <ComboBox x:Name="CmbItemsGroup"
                                       Grid.Row="1"
                                       Grid.Column="1"
                                       Style="{StaticResource FieldCombo}"
-                                      IsEditable="True"
                                       Margin="0,3,12,3"
-                                      SelectionChanged="Group_SelectionChanged"/>
+                                      IsEditable="True"
+                                      IsTextSearchEnabled="False"
+                                      IsTextSearchCaseSensitive="False"
+                                      StaysOpenOnEdit="True"
+                                      DisplayMemberPath="Display"
+                                      SelectedValuePath="Key"
+                                      SelectionChanged="ItemsGroup_SelectionChanged"
+                                      Loaded="ItemsGroup_Loaded"
+                                      DropDownOpened="ItemsGroup_DropDownOpened"
+                                      loc:LocProps.ToolTipKey="MatCard.ItemsGroupSearchHint"/>
 
 
                             <!-- Type -->
@@ -713,6 +723,8 @@
                             <TextBlock Grid.Row="1"
                                        Grid.Column="2"
                                        Text="Type"
+                                       Margin="4,0,4,0"
+                                       VerticalAlignment="Center"
                                        loc:LocProps.Key="MatCard.Type"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
@@ -752,42 +764,14 @@
                         <StackPanel Grid.Column="1"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Top"
-                                    local:FlowAlign.AlignStart="True"
                                     Tag="RecordNavigationBar"
                                     Margin="9,1,0,0">
 
-                            <Button x:Name="BtnNavFirst"
-                                    Tag="Common.First"
-                                    Content="|◀"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
-                                    Margin="1"
-                                    Click="NavFirst_Click"
-                                    Cursor="Hand"
-                                    Style="{StaticResource FootBtn}"
-                                    MinWidth="28"/>
+                            <Button x:Name="BtnNavFirst" Tag="Common.First" Style="{StaticResource RecordNavButtonStyle}" Click="NavFirst_Click"/>
 
-                            <Button x:Name="BtnNavPrevTen"
-                                    Tag="RecordNavigation.PreviousTen"
-                                    Content="◀◀"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
-                                    Margin="1"
-                                    Click="NavPrevTen_Click"
-                                    Cursor="Hand"
-                                    Style="{StaticResource FootBtn}"
-                                    MinWidth="28"/>
+                            <Button x:Name="BtnNavPrevTen" Tag="RecordNavigation.PreviousTen" Style="{StaticResource RecordNavButtonStyle}" Click="NavPrevTen_Click"/>
 
-                            <Button x:Name="BtnNavPrev"
-                                    Tag="RecordNavigation.PreviousOne"
-                                    Content="◀"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
-                                    Margin="1"
-                                    Click="NavPrev_Click"
-                                    Cursor="Hand"
-                                    Style="{StaticResource FootBtn}"
-                                    MinWidth="28"/>
+                            <Button x:Name="BtnNavPrev" Tag="RecordNavigation.PreviousOne" Style="{StaticResource RecordNavButtonStyle}" Click="NavPrev_Click"/>
 
                             <!-- Item number (moved from the header form, owner
                                  directive 2026-11-17): shows the current record's
@@ -801,41 +785,13 @@
                                      Style="{StaticResource CodeBox}"
                                      TextAlignment="Center"
                                      VerticalContentAlignment="Center"
-                                     KeyDown="TxtItemNo_KeyDown"
                                      loc:LocProps.ToolTipKey="MatCard.ItemNo"/>
 
-                            <Button x:Name="BtnNavNext"
-                                    Tag="RecordNavigation.NextOne"
-                                    Content="▶"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
-                                    Margin="1"
-                                    Click="NavNext_Click"
-                                    Cursor="Hand"
-                                    Style="{StaticResource FootBtn}"
-                                    MinWidth="28"/>
+                            <Button x:Name="BtnNavNext" Tag="RecordNavigation.NextOne" Style="{StaticResource RecordNavButtonStyle}" Click="NavNext_Click"/>
 
-                            <Button x:Name="BtnNavNextTen"
-                                    Tag="RecordNavigation.NextTen"
-                                    Content="▶▶"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
-                                    Margin="1"
-                                    Click="NavNextTen_Click"
-                                    Cursor="Hand"
-                                    Style="{StaticResource FootBtn}"
-                                    MinWidth="28"/>
+                            <Button x:Name="BtnNavNextTen" Tag="RecordNavigation.NextTen" Style="{StaticResource RecordNavButtonStyle}" Click="NavNextTen_Click"/>
 
-                            <Button x:Name="BtnNavLast"
-                                    Tag="Common.Last"
-                                    Content="▶|"
-                                    Width="{StaticResource ControlHeight}"
-                                    Height="{StaticResource ControlHeight}"
-                                    Margin="1"
-                                    Click="NavLast_Click"
-                                    Cursor="Hand"
-                                    Style="{StaticResource FootBtn}"
-                                    MinWidth="28"/>
+                            <Button x:Name="BtnNavLast" Tag="Common.Last" Style="{StaticResource RecordNavButtonStyle}" Click="NavLast_Click"/>
 
                         </StackPanel>
 
@@ -860,6 +816,11 @@
                              ================================================= -->
 
                         <Grid x:Name="PanelDesc">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          CanContentScroll="False"
+                                          Padding="0,0,0,10">
+                                <Grid Margin="0,0,0,4">
 
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
@@ -877,7 +838,7 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
 
@@ -897,7 +858,7 @@
 
                             <TextBlock Grid.Row="1"
                                        Grid.Column="0"
-                                       Text="Category"
+                                       Text="Class"
                                        loc:LocProps.Key="MatCard.Category"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
@@ -910,7 +871,8 @@
                                       IsEditable="False"
                                       IsTextSearchEnabled="True"
                                       MaxDropDownHeight="260"
-                                      Margin="0,2,12,2"/>
+                                      Margin="0,2,12,2"
+                                      SelectionChanged="Category_SelectionChanged"/>
 
                             <TextBlock Grid.Row="1"
                                        Grid.Column="2"
@@ -1125,6 +1087,8 @@
                                      BorderThickness="1"
                                      Padding="5"/>
 
+                                </Grid>
+                            </ScrollViewer>
                         </Grid>
 
 
@@ -1350,8 +1314,11 @@
                                       CanUserDeleteRows="False"
                                       EnableRowVirtualization="True"
                                       HeadersVisibility="Column"
-                                      SelectionUnit="FullRow"
+                                      SelectionUnit="CellOrRowHeader"
                                       SelectionMode="Extended"
+                                      IsReadOnly="False"
+                                      RowHeight="{DynamicResource TableRowHeight}"
+                                      ColumnHeaderHeight="{DynamicResource TableHeaderHeight}"
                                       Language="en-US"
                                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                       ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -1374,11 +1341,11 @@
 
 
                                     <!-- Unit name with autocomplete (owner directive
-                                         2026-11-17): the editing cell is an editable
-                                         ComboBox fed from the saved units; typing
-                                         filters by CONTAINS, selecting fills the
-                                         cell, and a genuinely new name still types
-                                         and saves exactly like the old text cell. -->
+                                         2026-11-17): the editing cell is a plain text cell with
+                                         contextual search (owner 2026-12-10: not a
+                                         combo): typing a partial existing unit shows
+                                         matches to select, and a genuinely new unit
+                                         types and saves as typed. -->
 
                                     <DataGridTemplateColumn
                                         Width="130">
@@ -1397,10 +1364,7 @@
 
                                         <DataGridTemplateColumn.CellEditingTemplate>
                                             <DataTemplate>
-                                                <ComboBox IsEditable="True"
-                                                          IsTextSearchEnabled="False"
-                                                          StaysOpenOnEdit="True"
-                                                          Text="{Binding UnitName, UpdateSourceTrigger=LostFocus}"/>
+                                                <TextBox Text="{Binding UnitName, UpdateSourceTrigger=PropertyChanged}"/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellEditingTemplate>
 
@@ -1422,7 +1386,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceSale, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceSale, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1436,7 +1400,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PricePurchase, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PricePurchase, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="100"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1450,7 +1414,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceWholesale, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceWholesale, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="105"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1464,7 +1428,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceRetail, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceRetail, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1478,7 +1442,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceSpecial, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceSpecial, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1492,7 +1456,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceExport, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceExport, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="95"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1506,7 +1470,7 @@
 
 
                                     <DataGridTextColumn
-                                        Binding="{Binding PriceDistributor, UpdateSourceTrigger=LostFocus, ConverterCulture=en-US}"
+                                        Binding="{Binding PriceDistributor, UpdateSourceTrigger=LostFocus, Converter={StaticResource CompanyMoneyConverter}, ConverterCulture=en-US}"
                                         Width="110"
                                         ElementStyle="{StaticResource UnitNumberTextStyle}"
                                         EditingElementStyle="{StaticResource UnitNumberEditStyle}">
@@ -1906,6 +1870,8 @@
                                       Grid.Row="1"
                                       CanUserAddRows="True"
                                       CanUserDeleteRows="True"
+                                      RowHeight="{DynamicResource TableRowHeight}"
+                                      ColumnHeaderHeight="{DynamicResource TableHeaderHeight}"
                                       Language="en-US"
                                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                       ScrollViewer.VerticalScrollBarVisibility="Auto">
@@ -1981,19 +1947,7 @@
                 </Grid.ColumnDefinitions>
 
 
-                <!-- Primary material action -->
-
-                <StackPanel Grid.Column="0"
-                            Orientation="Horizontal"
-                            VerticalAlignment="Center">
-
-                    <Button x:Name="BtnEdit"
-                            Content="Edit Material"
-                            loc:LocProps.Key="MatCard.EditMaterial"
-                            Style="{StaticResource FootBtn}"
-                            Click="Edit_Click"/>
-
-                </StackPanel>
+                <!-- The material actions are kept together on the right. -->
 
 
                 <!-- Status -->
@@ -2035,16 +1989,22 @@
 
                 <!-- Actions -->
 
-                <StackPanel Grid.Column="2"
-                            Orientation="Horizontal"
-                            Style="{StaticResource FooterActions}"
-                            VerticalAlignment="Center">
+                <UniformGrid Grid.Column="2"
+                             Columns="6"
+                             Style="{StaticResource FooterActions}"
+                             VerticalAlignment="Center">
 
                     <Button x:Name="BtnNew"
                             Content="New"
                             loc:LocProps.Key="Buttons.Add"
                             Style="{StaticResource FootBtn}"
                             Click="New_Click"/>
+
+                    <Button x:Name="BtnEdit"
+                            Content="Edit Material"
+                            loc:LocProps.Key="MatCard.EditMaterial"
+                            Style="{StaticResource FootBtn}"
+                            Click="Edit_Click"/>
 
                     <Button x:Name="BtnSave"
                             Content="Save"
@@ -2065,23 +2025,13 @@
                             Style="{StaticResource FootBtn}"
                             Click="Delete_Click"/>
 
-                    <Button x:Name="BtnExcelExport"
-                            Content="Excel Export"
-                            Style="{StaticResource FootBtn}"
-                            Click="ExcelExport_Click"/>
-
-                    <Button x:Name="BtnExcelImport"
-                            Content="Excel Import"
-                            Style="{StaticResource FootBtn}"
-                            Click="ExcelImport_Click"/>
-
                     <Button x:Name="BtnClose"
                             Content="Close"
                             loc:LocProps.Key="Buttons.Close"
                             Style="{StaticResource FootBtn}"
                             Click="Close_Click"/>
 
-                </StackPanel>
+                </UniformGrid>
 
             </Grid>
 

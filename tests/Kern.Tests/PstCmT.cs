@@ -369,7 +369,7 @@ namespace Kern.Tests
                 ApplySqliteMigrations(databasePath);
 
                 await ExecAsync(connectionString,
-                    $"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Posting Test Company', 'Posting Test Company')");
+                    $"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Posting Test Company', 'Posting Test Company')");
 
                 var structure = new ShouTech.Infrastructure.AccountingStructureRepository("SQLite", connectionString);
                 await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
@@ -397,19 +397,19 @@ namespace Kern.Tests
                 connection.Open();
                 using var seed = connection.CreateCommand();
                 seed.CommandText = """
-                    INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
+                    INSERT INTO companies (company_id, company_code, company_name, company_name_en)
                     VALUES ($companyId, $companyCode, 'Posting test company', 'Posting test company');
 
                     INSERT INTO warehouses
-                        (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)
+                        (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted)
                     VALUES (1, $companyCode, 1, 'Main', 'Main', 1, 0);
 
-                    INSERT INTO materials
-                        (material_id, company_id, code, name, is_stocked, is_deleted, allow_negative)
+                    INSERT INTO cls
+                        (cls_id, company_id, code, name, is_stocked, is_deleted, allow_negative)
                     VALUES (42, $companyCode, 'MAT-42', 'Posting test item', 1, 0, 0);
 
-                    INSERT INTO material_stock_balances
-                        (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost)
+                    INSERT INTO cls_stock_balances
+                        (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost)
                     VALUES ($companyCode, 1, 42, 1000, 40, 40);
 
                     INSERT INTO chart_of_accounts

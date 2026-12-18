@@ -36,10 +36,27 @@ public static class PosPosting
 {
     private static string Company => AppState.CurrentCompanyCode ?? string.Empty;
 
+    /// <summary>Mints the idempotency key for one checkout attempt
+    /// (migration 159). The till mints it when a cart starts, the
+    /// persisted cart draft carries it across a crash/close, and the
+    /// posted sale keeps it — so every retry of that attempt names
+    /// the same document.</summary>
+    public static string NewIdempotencyKey() => "POS-" + Guid.NewGuid().ToString("N");
+
     /// <summary>Completes a POS sale: validates the tenders against
     /// the cart total (pure math, POS-1004), saves the draft, captures
     /// batch/serial, and posts with the POS context. Returns the
-    /// posted document (with its journal number).</summary>
+    /// posted document (with its journal number).
+    ///
+    /// Idempotent per checkout attempt (migration 159): the attempt's
+    /// key (doc.PosIdempotencyKey, minted here when absent) is
+    /// stamped on the draft document under a partial unique index.
+    /// A retry with the same key returns the already-posted sale
+    /// instead of posting a second one, and a retry after a crash
+    /// between SaveDraft and Post adopts that same draft document
+    /// (same doc id/number) and posts it. A key naming a cancelled
+    /// or still-posting document is refused POS-1020 rather than
+    /// guessed at.</summary>
     public static InvDoc CompleteSale(
         InvDoc doc, Guid? sessionId, IReadOnlyList<PosTender> tenders,
         string userId, Func<InvDoc, IReadOnlyDictionary<int, LineBatchSerialCapture>?> captureBatchSerial,
@@ -49,6 +66,37 @@ public static class PosPosting
         ArgumentNullException.ThrowIfNull(tenders);
         if (doc.Kind is not (InvDocKind.PosSale or InvDocKind.SalesInvoice))
             throw new InvalidOperationException("CompleteSale only posts POS sales (or sales invoices for terminals bound to SAL).");
+
+        var key = string.IsNullOrWhiteSpace(doc.PosIdempotencyKey)
+            ? NewIdempotencyKey()
+            : doc.PosIdempotencyKey.Trim();
+        if (key.Length > 128)
+            throw new AppError(ErrorCodes.PosIdempotencyConflict,
+                "The checkout attempt key is too long.", key[..32]);
+        doc.PosIdempotencyKey = key;
+
+        // Retry resolution BEFORE tender validation: a posted sale
+        // is returned as-is even if the retry's tender split was
+        // re-entered differently — the original posting is the truth.
+        var existing = FindByIdempotencyKey(key);
+        if (existing is not null)
+        {
+            if (existing.Value.Status == InvDocStatus.Posted)
+                return LoadExisting(existing.Value, key);
+            if (existing.Value.Status != InvDocStatus.Draft)
+                throw new AppError(ErrorCodes.PosIdempotencyConflict,
+                    $"Checkout attempt {key} already produced document {existing.Value.DocNo} in status {existing.Value.Status}; it cannot be completed again. Clear the cart to start a new sale.",
+                    existing.Value.DocNo);
+            // Crash/cancel between SaveDraft and Post: adopt the
+            // same draft document so the retry posts THAT document,
+            // never a twin. The stored kind wins (a terminal rebound
+            // POS<->SAL since the crash must not fork the document).
+            doc.DocId = existing.Value.DocId;
+            doc.DocNo = existing.Value.DocNo;
+            doc.Kind = existing.Value.Kind;
+            doc.Status = InvDocStatus.Draft;
+        }
+
         PosTenderMath.ValidateSaleTenders(doc.GrandTotal, tenders, doc.PartyId is not null, exchangeCredit);
         doc.PaidAmount = PosTenderMath.CollectedAmount(tenders);
         // The document's single PaymentMethod stays meaningful for the
@@ -59,13 +107,137 @@ public static class PosPosting
             : doc.PaidAmount == 0 ? InvPaymentMethod.Credit
             : InvPaymentMethod.Cash;
         InvRepo.SaveDraft(doc);
+        var stamped = StampIdempotencyKey(doc, key);
+        if (stamped is not null) return stamped; // a concurrent twin won; its posted sale is the result
         var captures = captureBatchSerial(doc);
-        if (captures is null) return doc; // capture cancelled by the cashier
-        InvRepo.Post(doc.DocId, doc.Kind, userId, captures,
-            new PosPostingContext(sessionId, tenders, exchangeCredit));
+        if (captures is null) return doc; // capture cancelled by the cashier; draft + key stand for the retry
+        try
+        {
+            InvRepo.Post(doc.DocId, doc.Kind, userId, captures,
+                new PosPostingContext(sessionId, tenders, exchangeCredit));
+        }
+        catch (Exception)
+        {
+            // Ambiguous failure: if the posting actually committed,
+            // the retry contract is to return that sale, not to
+            // surface an error that invites a duplicate re-entry.
+            var after = FindByIdempotencyKey(key);
+            if (after is { Status: InvDocStatus.Posted })
+                return LoadExisting(after.Value, key);
+            throw;
+        }
         var posted = InvRepo.Load(doc.DocId, doc.Kind) ?? doc;
+        posted.PosIdempotencyKey = key;
         return posted;
     }
+
+    private readonly record struct IdempotentDoc(long DocId, InvDocKind Kind, string DocNo, InvDocStatus Status);
+
+    private static InvDoc LoadExisting(IdempotentDoc existing, string key)
+    {
+        var loaded = InvRepo.Load(existing.DocId, existing.Kind)
+            ?? throw new AppError(ErrorCodes.PosIdempotencyConflict,
+                $"Checkout attempt {key} produced document {existing.DocNo}, which could not be reloaded.",
+                existing.DocNo);
+        loaded.PosIdempotencyKey = key;
+        return loaded;
+    }
+
+    /// <summary>The document a checkout-attempt key already names in
+    /// the current company, or null. Null also on a pre-159 database
+    /// (column absent): posting then behaves exactly as before, and
+    /// the shipped migration is what turns idempotency on.</summary>
+    private static IdempotentDoc? FindByIdempotencyKey(string key)
+    {
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("No database connection.");
+        using var connection = Open(cs);
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        if (!PartyLedger.ColumnExists(connection, null, provider, "sales_documents", "pos_idempotency_key"))
+            return null;
+        using var cmd = connection.CreateCommand();
+        // Dual company key (code or GUID), the InvRepo pattern.
+        cmd.CommandText = """
+            SELECT doc_id, doc_kind, doc_no, status FROM sales_documents
+            WHERE pos_idempotency_key=$key AND is_deleted=0
+              AND company_id IN ($company, (SELECT company_id FROM companies WHERE company_code=$company));
+            """;
+        Add(cmd, "$key", key);
+        Add(cmd, "$company", Company);
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read()) return null;
+        var kind = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) switch
+        {
+            "SAL" => InvDocKind.SalesInvoice,
+            _ => InvDocKind.PosSale
+        };
+        var status = (Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? string.Empty)
+            .ToUpperInvariant() switch
+        {
+            "POSTED" => InvDocStatus.Posted,
+            "POSTING" => InvDocStatus.Posting,
+            "CANCELLED" => InvDocStatus.Cancelled,
+            _ => InvDocStatus.Draft
+        };
+        return new IdempotentDoc(
+            Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture), kind,
+            Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty, status);
+    }
+
+    /// <summary>Stamps the attempt key on the saved draft under the
+    /// partial unique index. Returns the winner's posted sale when a
+    /// concurrent twin attempt stamped first (this attempt's orphan
+    /// draft is soft-deleted so no stray draft survives), or null
+    /// when this document owns the key and posting may proceed.</summary>
+    private static InvDoc? StampIdempotencyKey(InvDoc doc, string key)
+    {
+        var cs = DatabaseRuntime.GetConnectionString()
+            ?? throw new InvalidOperationException("No database connection.");
+        using var connection = Open(cs);
+        var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
+        if (!PartyLedger.ColumnExists(connection, null, provider, "sales_documents", "pos_idempotency_key"))
+            return null; // pre-159 database: legacy behaviour, see FindByIdempotencyKey
+        try
+        {
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = """
+                UPDATE sales_documents SET pos_idempotency_key=$key
+                WHERE doc_id=$id AND is_deleted=0
+                  AND (pos_idempotency_key IS NULL OR pos_idempotency_key=$key);
+                """;
+            Add(cmd, "$key", key);
+            Add(cmd, "$id", doc.DocId);
+            if (cmd.ExecuteNonQuery() == 1) return null;
+        }
+        catch (Exception ex) when (IsUniqueViolation(ex))
+        {
+            // The unique index refused: another document owns the key.
+        }
+        var winner = FindByIdempotencyKey(key);
+        if (winner is null || winner.Value.DocId == doc.DocId)
+            throw new AppError(ErrorCodes.PosIdempotencyConflict,
+                $"Checkout attempt {key} could not be stamped on document {doc.DocNo}.", doc.DocNo);
+        // This attempt's draft is an orphan twin: remove it from the
+        // live documents so it can never be posted by hand later.
+        using (var del = connection.CreateCommand())
+        {
+            del.CommandText = "UPDATE sales_documents SET is_deleted=1 WHERE doc_id=$id AND status='Draft';";
+            Add(del, "$id", doc.DocId);
+            del.ExecuteNonQuery();
+        }
+        if (winner.Value.Status == InvDocStatus.Posted)
+            return LoadExisting(winner.Value, key);
+        throw new AppError(ErrorCodes.PosIdempotencyConflict,
+            $"Checkout attempt {key} is already in progress as document {winner.Value.DocNo} ({winner.Value.Status}); retry to receive that sale.",
+            winner.Value.DocNo);
+    }
+
+    private static bool IsUniqueViolation(Exception ex) => ex switch
+    {
+        SqliteException sqlite => sqlite.SqliteErrorCode == 19, // SQLITE_CONSTRAINT
+        PostgresException pg => pg.SqlState == "23505",          // unique_violation
+        _ => false
+    };
 
     /// <summary>The two posted documents of one POS exchange (W9).</summary>
     public sealed record PosExchangeResult(InvDoc ReturnDoc, InvDoc SaleDoc, string ExchangeRef, decimal Net);

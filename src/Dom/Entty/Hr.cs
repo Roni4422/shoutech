@@ -117,6 +117,64 @@ public static class HrGlAccounts
     public const string SalariesPayable = "2204";
     public const string Cash = "131";
     public const string Bank = "132";
+    /// <summary>Advances and Imprests (postable in most chart
+    /// templates; a loan may name another receivable account).</summary>
+    public const string EmployeeAdvances = "1206";
+}
+
+/// <summary>Employee loan/advance kinds (migration 152, stage 7).
+/// Both disburse to a receivable and recover through payroll; an
+/// Advance is the short salary-advance form of the same document.</summary>
+public static class HrLoanKinds
+{
+    public const string Loan = "Loan";
+    public const string Advance = "Advance";
+    public static readonly IReadOnlyList<string> All = new[] { Loan, Advance };
+}
+
+/// <summary>Employee loan lifecycle: Active while money is owed,
+/// Settled when posted recoveries reach the principal, Cancelled
+/// when the disbursement is reversed before any recovery.</summary>
+public static class HrLoanStatuses
+{
+    public const string Active = "Active";
+    public const string Settled = "Settled";
+    public const string Cancelled = "Cancelled";
+    public static readonly IReadOnlyList<string> All = new[] { Active, Settled, Cancelled };
+}
+
+/// <summary>One employee loan/advance (migration 152). RecoveredAmount
+/// is the POSTED recovery total resolved by the repository; draft-run
+/// recoveries never reduce the outstanding balance until posting.</summary>
+public sealed class HrEmployeeLoan
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string LoanNo { get; set; } = string.Empty;
+    public Guid EmployeeId { get; set; }
+    public string? EmployeeCode { get; set; }
+    public string? EmployeeName { get; set; }
+    public string Kind { get; set; } = HrLoanKinds.Loan;
+    public decimal Principal { get; set; }
+    public decimal InstallmentAmount { get; set; }
+    public decimal RecoveredAmount { get; set; }
+    public decimal Outstanding => Principal - RecoveredAmount;
+    public string DisbursementDate { get; set; } = string.Empty;
+    public string FirstRecoveryDate { get; set; } = string.Empty;
+    public string ReceivableAccount { get; set; } = HrGlAccounts.EmployeeAdvances;
+    public string PaymentAccount { get; set; } = HrGlAccounts.Cash;
+    public string CurrencyCode { get; set; } = "SAR";
+    public string Status { get; set; } = HrLoanStatuses.Active;
+    public string? JournalDocNo { get; set; }
+    public string? Notes { get; set; }
+
+    /// <summary>The recovery due in one run: the installment, capped
+    /// at what is still owed, never negative (pure; stage 7).</summary>
+    public static decimal RecoveryDue(decimal principal, decimal alreadyRecovered, decimal installment)
+    {
+        var outstanding = principal - alreadyRecovered;
+        if (outstanding <= 0 || installment <= 0) return 0m;
+        return PayrollCalculator.Round(Math.Min(installment, outstanding));
+    }
 }
 
 /// <summary>A department (tree master, design section 3.1).</summary>
@@ -125,7 +183,7 @@ public sealed class HrDepartment
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public Guid? ParentId { get; set; }
     public Guid? ManagerEmployeeId { get; set; }
     public string? CostCenter { get; set; }
@@ -139,7 +197,7 @@ public sealed class HrDesignation
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public Guid? DepartmentId { get; set; }
     public string? Description { get; set; }
     public bool IsActive { get; set; } = true;
@@ -156,7 +214,7 @@ public sealed class HrEmployee
     public string FirstName { get; set; } = string.Empty;
     public string? MiddleName { get; set; }
     public string? LastName { get; set; }
-    public string? Name { get; set; }
+    public string? NameAr { get; set; }
     public string? Gender { get; set; }
     public string? DateOfBirth { get; set; }
     public string? NationalId { get; set; }
@@ -229,7 +287,7 @@ public sealed class HrLeaveType
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public decimal AnnualDays { get; set; }
     public bool IsPaid { get; set; } = true;
     public bool IsCarryForward { get; set; }
@@ -293,7 +351,7 @@ public sealed class HrSalaryComponent
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public string Kind { get; set; } = HrComponentKinds.Earning;
     public string DefaultCalcType { get; set; } = HrCalcTypes.Fixed;
     public decimal DefaultAmount { get; set; }
@@ -333,7 +391,7 @@ public sealed class HrSalaryStructure
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public string AppliesTo { get; set; } = "Employee";
     public bool IsActive { get; set; } = true;
     public List<HrStructureLine> Lines { get; set; } = new();
@@ -444,7 +502,7 @@ public sealed class HrTaxSlabTable
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Code { get; set; } = string.Empty;
     public string NameEn { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
+    public string NameAr { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
     public List<HrTaxSlabBand> Bands { get; set; } = new();
     public string DisplayName => string.IsNullOrWhiteSpace(NameEn) ? Code : $"{Code} — {NameEn}";
@@ -814,6 +872,7 @@ public static class PayrollCalculator
     public const string BaseComponentCode = "BASIC";
     public const string UnpaidLeaveComponentCode = "UNPAID_LEAVE";
     public const string AbsenceComponentCode = "ABSENCE";
+    public const string LoanRecoveryComponentCode = "LOAN_RECOVERY";
 
     public static decimal Round(decimal value)
         => decimal.Round(value, 2, MidpointRounding.AwayFromZero);

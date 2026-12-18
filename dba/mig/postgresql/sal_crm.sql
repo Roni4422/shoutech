@@ -1,4 +1,4 @@
--- @shoutech-migration 057_crm.sql 799AE1698FF0EDD740532CE478D8192F761802D2C22789DAFB56BB81F2305EA5 B190B9BB219F48E2A5DA47920918C1A22FA84E8975407E88D98BB632A2168283 B190B9BB219F48E2A5DA47920918C1A22FA84E8975407E88D98BB632A2168283 B190B9BB219F48E2A5DA47920918C1A22FA84E8975407E88D98BB632A2168283
+-- @shoutech-migration 057_crm.sql 5830A12DC02FA82DA9AB55188B3BFEB8ED71DA82BBC19D32041ED8D85DD37BD9 3D3DA921F994566037CFD1B0C65D8DD99B441B079341139C1D1C3C16B300E941 3D3DA921F994566037CFD1B0C65D8DD99B441B079341139C1D1C3C16B300E941 3D3DA921F994566037CFD1B0C65D8DD99B441B079341139C1D1C3C16B300E941
 -- ============================================================================
 -- 057 - CRM pipeline (PostgreSQL)
 -- PostgreSQL counterpart of sqlite/057_crm.sql (Phase B design section 4).
@@ -298,7 +298,7 @@ ALTER TABLE delivery_requests ADD COLUMN IF NOT EXISTS signature_image BYTEA;
 
 ALTER TABLE sales_documents
     ADD COLUMN IF NOT EXISTS delivery_cost NUMERIC NOT NULL DEFAULT 0;
--- @shoutech-migration 097_sales_commissions.sql D8AE70015C147173FB228CCD88E9A6D6096FDFE7F9FF3BAC88F6BFC8C166613E 6C92B6B0481311F06F4C041DAAB2BD2F36AFE4D9F7A922B64FD2CB89DB7A8A45 6C92B6B0481311F06F4C041DAAB2BD2F36AFE4D9F7A922B64FD2CB89DB7A8A45 6C92B6B0481311F06F4C041DAAB2BD2F36AFE4D9F7A922B64FD2CB89DB7A8A45
+-- @shoutech-migration 097_sales_commissions.sql 53080FE96E27D354304C24DB163972B4994CAE9FD7DDBED9E1B3A242DA696E17 BD3BDFEE3FE6EA062DD3666A0636C7966285E4EB70CBE2FE3B8C61309A626C88 BD3BDFEE3FE6EA062DD3666A0636C7966285E4EB70CBE2FE3B8C61309A626C88 BD3BDFEE3FE6EA062DD3666A0636C7966285E4EB70CBE2FE3B8C61309A626C88
 -- ============================================================================
 -- 097 - Sales commissions (PostgreSQL)
 --
@@ -466,7 +466,7 @@ WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = true AND p.is_active 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_USER' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('SALES.COMMISSION.VIEW') ON CONFLICT DO NOTHING;
--- @shoutech-migration 098_sales_document_lifecycle.sql 90E5529F2071D5BF56F3D41DF8E3332D5120591D782D8E3CC2775EE366E1116C 87781B9FB17E94763BE2F6F2D123391BDB08EB2E29D550EB001A5BC2D923F329 87781B9FB17E94763BE2F6F2D123391BDB08EB2E29D550EB001A5BC2D923F329 87781B9FB17E94763BE2F6F2D123391BDB08EB2E29D550EB001A5BC2D923F329
+-- @shoutech-migration 098_sales_document_lifecycle.sql 94DFD4B5DBEE2BA3746ACCDD53105E0F87BA7C5BC8C475B2161778825BFF1CC4 3522148326F97D5EA0868C5FF9EB25EA3EAF15864A62157E23960B24F3F7D14E 3522148326F97D5EA0868C5FF9EB25EA3EAF15864A62157E23960B24F3F7D14E 3522148326F97D5EA0868C5FF9EB25EA3EAF15864A62157E23960B24F3F7D14E
 -- ============================================================================
 -- 098 - Sales document lifecycle: revisions, approval workflow, generalized
 -- attachments (PostgreSQL). Sales cycle W23 (Sales_Cycle.txt sections 2, 3,
@@ -610,7 +610,7 @@ CREATE TABLE IF NOT EXISTS spr_price_history (
 
 CREATE INDEX IF NOT EXISTS ix_spr_price_history_source
     ON spr_price_history(company_id, source_kind, source_key);
--- @shoutech-migration 100_srt_returns_completion.sql 15F149DC9B3E2D7B5432F791A4C0F330049FC5F1FD096FDB0A1FC7F055B23EE1 B3D44F503B7C215765DF91E5383809BA298E445086FCE3D3AD2896E4F131E6FD B3D44F503B7C215765DF91E5383809BA298E445086FCE3D3AD2896E4F131E6FD B3D44F503B7C215765DF91E5383809BA298E445086FCE3D3AD2896E4F131E6FD
+-- @shoutech-migration 100_srt_returns_completion.sql C93E72643235F6F846357A272A826ED5F0D63ECD148315920C42942285E3717C D56CDA651C9A7B6889621950CEA824E3267FE1C4BE679BEEC6E3EF040E4E8E17 D56CDA651C9A7B6889621950CEA824E3267FE1C4BE679BEEC6E3EF040E4E8E17 D56CDA651C9A7B6889621950CEA824E3267FE1C4BE679BEEC6E3EF040E4E8E17
 -- ============================================================================
 -- 100 - Sales returns completion (PostgreSQL)
 --
@@ -698,7 +698,7 @@ INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('SALES.RETURN.APPROVE') ON CONFLICT DO NOTHING;
--- @shoutech-migration 101_sales_contracts.sql 063E0D5C79BF8732D512745E828BAB57C091265F8BC4C46650C38354F14EA3C5 2524077EDA5568389E283FDF3942E131F541927B32B246BF2FCE6B9EA187DC01 2524077EDA5568389E283FDF3942E131F541927B32B246BF2FCE6B9EA187DC01 2524077EDA5568389E283FDF3942E131F541927B32B246BF2FCE6B9EA187DC01
+-- @shoutech-migration 101_sales_contracts.sql BD045B9945D219FE46FA7613D307C171512FD624460B7562C52214C4D43A8C4B 0E9E6BFA3CA233481EFEAEFB8EDE495D55CBE35BF64D84C699DC5F6D78B60E6D 0E9E6BFA3CA233481EFEAEFB8EDE495D55CBE35BF64D84C699DC5F6D78B60E6D 0E9E6BFA3CA233481EFEAEFB8EDE495D55CBE35BF64D84C699DC5F6D78B60E6D
 -- ============================================================================
 -- 101 - Sales contracts (PostgreSQL)
 --
@@ -873,7 +873,7 @@ ALTER TABLE sales_documents ADD COLUMN IF NOT EXISTS customs_ref TEXT;
 ALTER TABLE sales_documents ADD COLUMN IF NOT EXISTS vessel_flight TEXT;
 ALTER TABLE sales_documents ADD COLUMN IF NOT EXISTS gross_weight NUMERIC;
 ALTER TABLE sales_documents ADD COLUMN IF NOT EXISTS net_weight NUMERIC;
--- @shoutech-migration 105_sales_level3_crm_warranty_rma.sql 00F82B242963218DC4540BD1200C5A0D9D7CB2955A38FC6D5A3197A1AB0E58BF 709353517FF693D6F2BFAB8EB69CD1CAF5374769A5F41DEAF8D3919AF032D3EE 709353517FF693D6F2BFAB8EB69CD1CAF5374769A5F41DEAF8D3919AF032D3EE 709353517FF693D6F2BFAB8EB69CD1CAF5374769A5F41DEAF8D3919AF032D3EE
+-- @shoutech-migration 105_sales_level3_crm_warranty_rma.sql B5D2A5813B799B88E9346789D57E5B4B39EFC4438B4FA23665D12CC52A2C9AFA 92630145DD7D3CAA7F6EB98B878A8D2F6BCADB8D3768927BFA78B50F0CAEBB53 92630145DD7D3CAA7F6EB98B878A8D2F6BCADB8D3768927BFA78B50F0CAEBB53 92630145DD7D3CAA7F6EB98B878A8D2F6BCADB8D3768927BFA78B50F0CAEBB53
 -- ============================================================================
 -- 105 - Sales cycle Level 3 (PostgreSQL)
 --
@@ -1024,7 +1024,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = true AND p.is_active = true AN
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('CRM.CAMPAIGN.VIEW','SALES.WARRANTY.VIEW') ON CONFLICT DO NOTHING;
--- @shoutech-migration 106_sre_recurring_schedules.sql B48CB3FDC950FD297A27ABE82F9622F8442A72138CBCA39BE85992E546B496EA 0CA1C28B2C5D8351F3C0E51C1718890EB0180B909A69B2DAE0A8068CE52BA016 0CA1C28B2C5D8351F3C0E51C1718890EB0180B909A69B2DAE0A8068CE52BA016 0CA1C28B2C5D8351F3C0E51C1718890EB0180B909A69B2DAE0A8068CE52BA016
+-- @shoutech-migration 106_sre_recurring_schedules.sql 9CA52EC0FACADB8A46F86B89A7FB12D9EE0AF3F52603B349B26E17D0DEFE7403 AA8974547D458B2FDD8BBF506BF719FFA63729342F70C31E994E2C60E3BD5E7F AA8974547D458B2FDD8BBF506BF719FFA63729342F70C31E994E2C60E3BD5E7F AA8974547D458B2FDD8BBF506BF719FFA63729342F70C31E994E2C60E3BD5E7F
 -- ============================================================================
 -- 106 - Recurring sales schedules (PostgreSQL)
 --
@@ -1100,3 +1100,124 @@ INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('SALES.RECURRING.VIEW','SALES.RECURRING.MANAGE') ON CONFLICT DO NOTHING;
+-- @shoutech-migration 153_crm_service_requests.sql 5B1B83A884B016BD8C8BE82019288CBCD68E1D3418754601EDC9E97ED6250F00 268E075A2183D572DEAA64E3E5A51A8A1D3CB4CF13B91179C880E46103DC303A 268E075A2183D572DEAA64E3E5A51A8A1D3CB4CF13B91179C880E46103DC303A 268E075A2183D572DEAA64E3E5A51A8A1D3CB4CF13B91179C880E46103DC303A
+-- 153 - CRM service requests (stage 8, PostgreSQL): counterpart of the
+-- SQLite file. uuid ids, BOOLEAN flags, TIMESTAMPTZ audit stamps; same
+-- table, checks, follow-up link column and permission seeds.
+CREATE TABLE IF NOT EXISTS crm_service_requests (
+    request_id uuid NOT NULL PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    request_no TEXT NOT NULL,
+    party_id uuid NOT NULL,
+    subject TEXT NOT NULL DEFAULT '',
+    description TEXT,
+    kind TEXT NOT NULL DEFAULT 'Support'
+        CHECK (kind IN ('Repair','Maintenance','Installation','Inspection','Support','Other')),
+    priority TEXT NOT NULL DEFAULT 'Normal'
+        CHECK (priority IN ('Low','Normal','High','Urgent')),
+    status TEXT NOT NULL DEFAULT 'Open'
+        CHECK (status IN ('Open','InProgress','WaitingCustomer','Resolved','Closed','Cancelled')),
+    contact_name TEXT,
+    contact_phone TEXT,
+    assigned_to TEXT,
+    opened_date TEXT NOT NULL,
+    due_date TEXT NOT NULL,
+    resolved_date TEXT,
+    resolution_notes TEXT,
+    warranty_id BIGINT,
+    contract_id TEXT,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ,
+    created_by TEXT,
+    updated_by TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_crm_service_requests_company_no
+    ON crm_service_requests(company_id, request_no) WHERE is_deleted = FALSE;
+CREATE INDEX IF NOT EXISTS ix_crm_service_requests_company_status_due
+    ON crm_service_requests(company_id, status, due_date) WHERE is_deleted = FALSE;
+CREATE INDEX IF NOT EXISTS ix_crm_service_requests_party
+    ON crm_service_requests(company_id, party_id) WHERE is_deleted = FALSE;
+
+ALTER TABLE crm_activities ADD COLUMN IF NOT EXISTS service_request_id uuid;
+CREATE INDEX IF NOT EXISTS ix_crm_activities_service_request
+    ON crm_activities(company_id, service_request_id)
+    WHERE service_request_id IS NOT NULL AND is_deleted = FALSE;
+
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.SERVICE.VIEW','CRM Service Requests - View','CRM','SERVICE','VIEW','CRM Service Requests - View','CRM Service Requests - View','View CRM service requests and their follow-ups (stage 8)',386,false) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('CRM.SERVICE.EDIT','CRM Service Requests - Edit','CRM','SERVICE','EDIT','CRM Service Requests - Edit','CRM Service Requests - Edit','Create, update, resolve and delete CRM service requests (stage 8)',387,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code IN ('CRM.SERVICE.VIEW','CRM.SERVICE.EDIT')
+ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
+WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = TRUE AND p.is_active = TRUE AND p.permission_code = 'CRM.SERVICE.VIEW'
+ON CONFLICT DO NOTHING;
+-- @shoutech-migration 159_group_promotions.sql B81C01B96999899DCC9F09FC907027A033EF2E04CB2FB134FA5454CA5DB342A5 7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20 7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20 7E6B03265F80F3588E5B0FE7199D20AE9FBE15D3C2BD3268B2203236375E1F20
+-- Group-scoped sales promotions. Rules are independent of material card prices.
+CREATE TABLE IF NOT EXISTS group_promotion_rules (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    group_id BIGINT NOT NULL,
+    title TEXT NOT NULL,
+    offer_type TEXT NOT NULL CHECK (offer_type IN ('DISCOUNT','GIFT')),
+    discount_pct NUMERIC NOT NULL DEFAULT 0 CHECK (discount_pct >= 0 AND discount_pct <= 100),
+    min_qty NUMERIC NOT NULL DEFAULT 0 CHECK (min_qty >= 0),
+    gift_material_code TEXT,
+    gift_qty NUMERIC NOT NULL DEFAULT 0 CHECK (gift_qty >= 0),
+    customer_code TEXT,
+    valid_from TEXT,
+    valid_to TEXT,
+    priority INTEGER NOT NULL DEFAULT 100,
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ,
+    CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_from <= valid_to),
+    CHECK ((offer_type = 'DISCOUNT' AND discount_pct > 0 AND gift_qty = 0)
+        OR (offer_type = 'GIFT' AND gift_material_code IS NOT NULL AND gift_material_code <> '' AND gift_qty > 0 AND discount_pct = 0))
+);
+CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_match
+    ON group_promotion_rules(company_id, group_id, is_active, is_deleted, priority, valid_from, valid_to);
+CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_customer
+    ON group_promotion_rules(company_id, customer_code, is_active, is_deleted);
+
+INSERT INTO permissions (permission_code, permission_name, is_active)
+VALUES ('SALES.PROMOTION.MANAGE', 'Manage sales promotions', TRUE)
+ON CONFLICT (permission_code) DO UPDATE SET permission_name = EXCLUDED.permission_name, is_active = EXCLUDED.is_active;
+-- @shoutech-migration 165_group_promotion_exact_time.sql FF0E5D48FF6E3FDB32CC2788F9B9E675FC4E8576A2E5B942BE8B0B74744CCE 8CB1A2C7C5392A794F9CAF61FB3A7DC661EA6B78226FFBA3079B31320B4FEDBE 8CB1A2C7C5392A794F9CAF61FB3A7DC661EA6B78226FFBA3079B31320B4FEDBE 8CB1A2C7C5392A794F9CAF61FB3A7DC661EA6B78226FFBA3079B31320B4FEDBE
+-- Exact-time group promotion rules. Base material prices are never modified.
+CREATE TABLE IF NOT EXISTS itm_grp_promo_rule (
+    id TEXT PRIMARY KEY,
+    company_id TEXT NOT NULL,
+    itm_grp_id BIGINT NOT NULL,
+    title TEXT NOT NULL,
+    offer_type TEXT NOT NULL CHECK (offer_type IN ('DISCOUNT','GIFT')),
+    discount_pct NUMERIC NOT NULL DEFAULT 0 CHECK (discount_pct >= 0 AND discount_pct <= 100),
+    min_qty NUMERIC NOT NULL DEFAULT 0 CHECK (min_qty >= 0),
+    gift_cls_code TEXT,
+    gift_qty NUMERIC NOT NULL DEFAULT 0 CHECK (gift_qty >= 0),
+    customer_code TEXT,
+    valid_from TEXT NOT NULL,
+    valid_to TEXT NOT NULL,
+    priority INTEGER NOT NULL DEFAULT 100,
+    is_active BOOLEAN NOT NULL DEFAULT FALSE,
+    is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
+    created_by TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_by TEXT,
+    updated_at TIMESTAMPTZ,
+    CHECK (valid_from ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$'),
+    CHECK (valid_to ~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$'),
+    CHECK (valid_to > valid_from),
+    CHECK ((offer_type = 'DISCOUNT' AND discount_pct > 0 AND gift_qty = 0)
+        OR (offer_type = 'GIFT' AND gift_cls_code IS NOT NULL AND gift_cls_code <> '' AND gift_qty > 0 AND discount_pct = 0))
+);
+CREATE INDEX IF NOT EXISTS ix_itm_grp_promo_rule_match
+    ON itm_grp_promo_rule(company_id, itm_grp_id, is_active, is_deleted, priority, valid_from, valid_to);
+CREATE INDEX IF NOT EXISTS ix_itm_grp_promo_rule_customer
+    ON itm_grp_promo_rule(company_id, customer_code, is_active, is_deleted);
+

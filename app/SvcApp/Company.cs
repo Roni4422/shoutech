@@ -9,6 +9,7 @@
 
 using System.Collections.Generic;
 using System.Data;
+using System.Data.Common;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -31,7 +32,7 @@ namespace ShouTech.App.Services
     // ========== CoModels.cs ==========
 public sealed class NewCoReq
     {
-        public string CompanyName { get; set; } = string.Empty;
+        public string CompanyNameAr { get; set; } = string.Empty;
         public string CompanyNameEn { get; set; } = string.Empty;
         public string TaxNumber { get; set; } = string.Empty;
         public string License { get; set; } = string.Empty;
@@ -88,7 +89,7 @@ public sealed class NewCoReq
         /// <summary>Catalog error code (AUTH-2xxx) when creation is refused.</summary>
         public string? ErrorCode { get; init; }
         public string CompanyCode { get; init; } = string.Empty;
-        public string CompanyName { get; init; } = string.Empty;
+        public string CompanyNameAr { get; init; } = string.Empty;
         public bool SavedToDatabase { get; init; }
         public bool SavedLocally { get; init; }
     }
@@ -1359,10 +1360,10 @@ public static class CoLocalStore
                         await using var connection = new SqliteConnection(connectionString);
                         await connection.OpenAsync();
                         await using var command = new SqliteCommand("""
-                            SELECT company_code, company_name_ar, company_name_en
+                            SELECT company_code, company_name, company_name_en
                             FROM companies
                             WHERE is_deleted=1
-                            ORDER BY company_name_ar
+                            ORDER BY company_name
                             """, connection);
                         await using var reader = await command.ExecuteReaderAsync();
                         while (await reader.ReadAsync())
@@ -1372,7 +1373,7 @@ public static class CoLocalStore
                             merged[code] = new CompanyInfo
                             {
                                 Code = code,
-                                Name = reader["company_name_ar"]?.ToString() ?? string.Empty,
+                                Name = reader["company_name"]?.ToString() ?? string.Empty,
                                 NameEn = reader["company_name_en"]?.ToString() ?? string.Empty,
                                 Enabled = false,
                                 IsDefault = false
@@ -1384,10 +1385,10 @@ public static class CoLocalStore
                         await using var connection = new NpgsqlConnection(connectionString);
                         await connection.OpenAsync();
                         await using var command = new NpgsqlCommand("""
-                            SELECT company_code, company_name_ar, company_name_en
+                            SELECT company_code, company_name, company_name_en
                             FROM public.companies
                             WHERE COALESCE(is_deleted, FALSE) = TRUE
-                            ORDER BY company_name_ar;
+                            ORDER BY company_name;
                             """, connection);
                         await using var reader = await command.ExecuteReaderAsync();
                         while (await reader.ReadAsync())
@@ -1397,7 +1398,7 @@ public static class CoLocalStore
                             merged[code] = new CompanyInfo
                             {
                                 Code = code,
-                                Name = reader["company_name_ar"]?.ToString() ?? string.Empty,
+                                Name = reader["company_name"]?.ToString() ?? string.Empty,
                                 NameEn = reader["company_name_en"]?.ToString() ?? string.Empty,
                                 Enabled = false,
                                 IsDefault = false
@@ -1682,7 +1683,7 @@ public static class CoLocalStore
         {
             await using var cmd = new SqliteCommand("""
                 UPDATE companies SET
-                    company_name_ar = @name,
+                    company_name = @nameAr,
                     company_name_en = @nameEn,
                     email = @email,
                     phone = @phone,
@@ -1709,13 +1710,13 @@ public static class CoLocalStore
 
             await using var insert = new SqliteCommand("""
                 INSERT INTO companies
-                    (company_id, company_code, company_name_ar, company_name_en,
+                    (company_id, company_code, company_name, company_name_en,
                      email, phone, mobile, address_line1, address_line2, city, country,
                      commercial_registration, tax_number, website, notes,
                      currency_code, language_code, decimal_places, calendar_type,
                      number_grouping, coa_template_code)
                 VALUES
-                    (@id, @code, @name, @nameEn, @email, @phone, @mobile,
+                    (@id, @code, @nameAr, @nameEn, @email, @phone, @mobile,
                      @address, @address2, @city, @country, @license, @tax, @website,
                      @notes, @currency, @language, @decimals, @calendar, @grouping, @coa)
                 ON CONFLICT(company_code) DO NOTHING
@@ -1732,7 +1733,7 @@ public static class CoLocalStore
 
         private static void BindCompanyProfileSqlite(SqliteCommand cmd, StoredCoRec profile)
         {
-            cmd.Parameters.AddWithValue("@name", profile.Name ?? "");
+            cmd.Parameters.AddWithValue("@nameAr", profile.Name ?? "");
             cmd.Parameters.AddWithValue("@nameEn", profile.NameEn ?? profile.Name ?? "");
             cmd.Parameters.AddWithValue("@email", (object?)profile.Email ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@phone", (object?)profile.Phone ?? DBNull.Value);
@@ -1759,7 +1760,7 @@ public static class CoLocalStore
         {
             await using var cmd = new NpgsqlCommand("""
                 UPDATE public.companies SET
-                    company_name_ar = @name,
+                    company_name = @nameAr,
                     company_name_en = @nameEn,
                     email = @email,
                     phone = @phone,
@@ -1786,13 +1787,13 @@ public static class CoLocalStore
 
             await using var insert = new NpgsqlCommand("""
                 INSERT INTO public.companies
-                    (company_id, company_code, company_name_ar, company_name_en,
+                    (company_id, company_code, company_name, company_name_en,
                      email, phone, mobile, address_line1, address_line2, city, country,
                      commercial_registration, tax_number, website, notes,
                      currency_code, language_code, decimal_places, calendar_type,
                      number_grouping, coa_template_code)
                 VALUES
-                    (@id, @code, @name, @nameEn, @email, @phone, @mobile,
+                    (@id, @code, @nameAr, @nameEn, @email, @phone, @mobile,
                      @address, @address2, @city, @country, @license, @tax, @website,
                      @notes, @currency, @language, @decimals, @calendar, @grouping, @coa)
                 ON CONFLICT(company_code) DO NOTHING
@@ -1809,7 +1810,7 @@ public static class CoLocalStore
 
         private static void BindCompanyProfilePostgreSql(NpgsqlCommand cmd, StoredCoRec profile)
         {
-            cmd.Parameters.AddWithValue("name", profile.Name ?? "");
+            cmd.Parameters.AddWithValue("nameAr", profile.Name ?? "");
             cmd.Parameters.AddWithValue("nameEn", profile.NameEn ?? profile.Name ?? "");
             cmd.Parameters.AddWithValue("email", (object?)profile.Email ?? DBNull.Value);
             cmd.Parameters.AddWithValue("phone", (object?)profile.Phone ?? DBNull.Value);
@@ -2007,10 +2008,10 @@ private static string? ResolveConnectionString()
                 await using var connection = new NpgsqlConnection(connectionString);
                 await connection.OpenAsync();
                 await using var command = new NpgsqlCommand("""
-                    SELECT company_code, company_name_ar, company_name_en
+                    SELECT company_code, company_name, company_name_en
                     FROM public.companies
                     WHERE COALESCE(is_deleted, FALSE) = FALSE AND COALESCE(is_active, TRUE) = TRUE
-                    ORDER BY company_name_ar;
+                    ORDER BY company_name;
                     """, connection);
                 await using var reader = await command.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
@@ -2019,7 +2020,7 @@ private static string? ResolveConnectionString()
                     result.Add(new CompanyInfo
                     {
                         Code = code,
-                        Name = reader["company_name_ar"]?.ToString() ?? string.Empty,
+                        Name = reader["company_name"]?.ToString() ?? string.Empty,
                         NameEn = reader["company_name_en"]?.ToString() ?? string.Empty,
                         Database = connection.Database,
                         Enabled = true,
@@ -2043,9 +2044,9 @@ private static string? ResolveConnectionString()
                 await using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
                 await using var command = new SqliteCommand("""
-                    SELECT company_code, company_name_ar, company_name_en
+                    SELECT company_code, company_name, company_name_en
                     FROM companies WHERE is_deleted=0 AND is_active=1
-                    ORDER BY company_name_ar
+                    ORDER BY company_name
                     """, connection);
                 await using var reader = await command.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
@@ -2054,7 +2055,7 @@ private static string? ResolveConnectionString()
                     result.Add(new CompanyInfo
                     {
                         Code = code,
-                        Name = reader["company_name_ar"]?.ToString() ?? string.Empty,
+                        Name = reader["company_name"]?.ToString() ?? string.Empty,
                         NameEn = reader["company_name_en"]?.ToString() ?? string.Empty,
                         Database = connection.DataSource,
                         Enabled = true,
@@ -2284,7 +2285,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             {
                 CompanyId = companyId,
                 Code = code,
-                Name = request.CompanyName.Trim(),
+                Name = request.CompanyNameAr.Trim(),
                 NameEn = request.CompanyNameEn.Trim(),
                 TaxNumber = request.TaxNumber.Trim(),
                 TaxCountryCode = request.EnableTaxSystem
@@ -2447,7 +2448,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             {
                 Success = success,
                 CompanyCode = success ? code : string.Empty,
-                CompanyName = record.Name,
+                CompanyNameAr = record.Name,
                 SavedToDatabase = savedToDb,
                 SavedLocally = savedLocally,
                 Message = message
@@ -2494,13 +2495,13 @@ public sealed class CoCreateSvc : ICoCreateSvc
 				ins.CommandText = @"
 					INSERT INTO warehouses
 					  (company_id, card_no, warehouse_code,
-					   warehouse_name_ar, warehouse_name_en,
+					   warehouse_name, warehouse_name_en,
 					   is_default, is_active, is_deleted, created_at)
 					VALUES
-					  ($c, 0, 1, $name, 'Main', 1, 1, 0, CURRENT_TIMESTAMP);";
+					  ($c, 0, 1, $nameAr, 'Main', 1, 1, 0, CURRENT_TIMESTAMP);";
 
 				ins.Parameters.AddWithValue("$c", companyId);
-				ins.Parameters.AddWithValue("$name", name);
+				ins.Parameters.AddWithValue("$nameAr", name);
 
 				await ins.ExecuteNonQueryAsync();
 			}
@@ -2576,7 +2577,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     const string insertCompany = """
                         INSERT INTO public.companies
                         (
-                            company_id, company_code, company_name_ar, company_name_en,
+                            company_id, company_code, company_name, company_name_en,
                             email, phone, mobile, address_line1, address_line2, city, country,
                             commercial_registration, tax_number, website, notes,
                             currency_code, language_code, decimal_places, calendar_type,
@@ -2621,6 +2622,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                             string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim();
                         await cmd.ExecuteNonQueryAsync();
                     }
+
+                    await FinStmtRepo.SeedCompanyDefaultsAsync(
+                        connection, transaction, record.CompanyId.ToString("D"), true);
 
                     if (record.TaxEnabled)
                     {
@@ -2715,7 +2719,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         INSERT INTO public.users
                         (
                             company_id, username, password_hash, password_salt,
-                            full_name_ar, full_name_en, email, must_change_password, is_active, is_deleted
+                            full_name, full_name_en, email, must_change_password, is_active, is_deleted
                         )
                         VALUES
                         (
@@ -2786,6 +2790,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     // ONE canonical store (chart_of_accounts, migration 059),
                     // keyed by the company Guid — the key the journal uses.
                     await SeedCoaAccountsPostgreSqlAsync(connection, transaction, record, template);
+                    await SeedFinancialStatementDefaultsAsync(connection, transaction, record.CompanyId, isPostgreSql: true);
 
                     await transaction.CommitAsync();
                     return true;
@@ -2836,7 +2841,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             {
                 await ExecuteSqliteAsync(connection, transaction, """
                     INSERT INTO companies
-                        (company_id, company_code, company_name_ar, company_name_en, email, phone, mobile, address_line1,
+                        (company_id, company_code, company_name, company_name_en, email, phone, mobile, address_line1,
                          address_line2, city, country, commercial_registration, tax_number, website, notes,
                          currency_code, language_code, decimal_places, calendar_type, number_grouping, coa_template_code)
                     VALUES (@id, @code, @name, @nameEn, @email, @phone, @mobile, @address,
@@ -2854,6 +2859,9 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     ("calendar", string.IsNullOrWhiteSpace(record.CalendarType) ? "Gregorian" : record.CalendarType.Trim()),
                     ("grouping", string.IsNullOrWhiteSpace(record.NumberGrouping) ? "3-3-3" : record.NumberGrouping.Trim()),
                     ("coa", string.IsNullOrWhiteSpace(record.CoaTemplateCode) ? "SIMPLE" : record.CoaTemplateCode.Trim()));
+
+                await FinStmtRepo.SeedCompanyDefaultsAsync(
+                    connection, transaction, record.CompanyId.ToString("D"), false);
 
                 if (record.TaxEnabled)
                 {
@@ -2919,7 +2927,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 var adminUserId = Guid.NewGuid().ToString();
                 await ExecuteSqliteAsync(connection, transaction, """
                     INSERT INTO users
-                        (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en, email)
+                        (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en, email)
                     VALUES (@userId, @companyId, @username, @hash, @salt, @fullName, @fullName, @fullName, @email)
                     """, ("userId", adminUserId), ("companyId", record.CompanyId.ToString()),
                     ("username", record.AdminUsername), ("hash", record.AdminPasswordHash), ("salt", record.AdminPasswordSalt),
@@ -2944,6 +2952,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 // (see the PostgreSQL path): the ONE canonical store is
                 // chart_of_accounts (migration 059), keyed by company Guid.
                 // Two passes so template order cannot break the parent FK.
+                await EnsureCoaAccountRoleColumnSqliteAsync(connection, transaction);
                 var seedRows = BuildCoaSeedRows(template);
                 var seedIdByCode = seedRows.ToDictionary(
                     r => r.Code, _ => Guid.NewGuid().ToString(), StringComparer.OrdinalIgnoreCase);
@@ -2951,16 +2960,17 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 {
                     await ExecuteSqliteAsync(connection, transaction, """
                         INSERT INTO chart_of_accounts
-                            (account_id, company_id, account_code, account_name, name, account_type,
-                             parent_account_id, is_postable, is_active, is_deleted,
+                            (account_id, company_id, account_code, account_name, name, account_type, account_role, system_role,
+                             parent_account_id, is_postable, is_active, is_deleted, is_default,
                              risk, cost_center_mode)
-                        VALUES (@id, @company, @code, @nameEn, @name, @type,
-                                NULL, @postable, 1, 0, 'Low', 'Unspecified')
+                        VALUES (@id, @company, @code, @nameEn, @nameAr, @type, @role, @systemRole,
+                                NULL, @postable, 1, 0, @isDefault, 'Low', 'Unspecified')
                         ON CONFLICT(company_id, account_code) DO NOTHING
                         """, ("id", seedIdByCode[row.Code]), ("company", record.CompanyId.ToString()),
-                        ("code", row.Code), ("name", row.Name), ("nameEn", row.NameEn),
-                        ("type", AccRepo.AccountTypeForCode(row.Code)),
-                        ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1));
+                        ("code", row.Code), ("nameAr", row.NameAr), ("nameEn", row.NameEn),
+                        ("type", row.AccountType), ("role", row.AccountRole), ("systemRole", (object?)row.SystemRole ?? DBNull.Value),
+                        ("postable", string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase) ? 0 : 1),
+                        ("isDefault", row.IsDefault ? 1 : 0));
                 }
                 foreach (var row in seedRows)
                 {
@@ -2971,6 +2981,16 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         UPDATE chart_of_accounts SET parent_account_id = @parent WHERE account_id = @id
                         """, ("parent", parentId), ("id", seedIdByCode[row.Code]));
                 }
+                foreach (var row in seedRows)
+                {
+                    if (string.IsNullOrWhiteSpace(row.ClosingCode)
+                        || !seedIdByCode.TryGetValue(row.ClosingCode, out var closingId))
+                        continue;
+                    await ExecuteSqliteAsync(connection, transaction, """
+                        UPDATE chart_of_accounts SET closing_account_id = @closing WHERE account_id = @id
+                        """, ("closing", closingId), ("id", seedIdByCode[row.Code]));
+                }
+                await SeedFinancialStatementDefaultsAsync(connection, transaction, record.CompanyId, isPostgreSql: false);
                 await transaction.CommitAsync();
                 return true;
             }
@@ -2986,44 +3006,525 @@ public sealed class CoCreateSvc : ICoCreateSvc
         /// resolved through the template's id map; names fall back across
         /// languages so the NOT NULL name columns are always satisfied;
         /// posting_mode uses the canonical English tokens ('Postable' /
-        /// 'Summary') the application reads. Duplicate template codes are
-        /// seeded once.
+        /// 'Summary') the application reads. Duplicate account codes and IDs
+        /// are rejected before any company data is written.
         /// </summary>
-        private static List<(string Code, string? ParentCode, string Name, string NameEn, string PostingMode)>
+        internal static List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, string? ClosingCode, bool IsDefault)>
             BuildCoaSeedRows(CoaTemplateV5 template)
         {
             var codeById = new Dictionary<int, string>();
             foreach (var account in template.Accounts)
             {
                 var code = (account.Code ?? string.Empty).Trim();
-                if (code.Length > 0)
-                    codeById[account.Id] = code;
+                if (code.Length == 0)
+                    throw new InvalidOperationException("COA template contains an account with an empty code.");
+                if (!codeById.TryAdd(account.Id, code))
+                    throw new InvalidOperationException($"COA template contains duplicate account ID '{account.Id}'.");
             }
 
-            var rows = new List<(string Code, string? ParentCode, string Name, string NameEn, string PostingMode)>();
+            var rows = new List<(string Code, string? ParentCode, string NameAr, string NameEn, string AccountType, string AccountRole, string? SystemRole, string PostingMode, string? ClosingCode, bool IsDefault)>();
+            var defaultCodes = new[]
+            {
+                template.DefaultAccounts.Cash,
+                template.DefaultAccounts.Customer,
+                template.DefaultAccounts.Balance,
+                template.DefaultAccounts.ProfitAndLoss,
+                template.DefaultAccounts.Trading
+            }.Where(value => !string.IsNullOrWhiteSpace(value))
+             .Select(value => value!.Trim())
+             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var defaultBankCode = template.Accounts
+                .Select(account => new
+                {
+                    Account = account,
+                    NameEn = TemplateAccountName(account, "en")
+                        ?? TemplateAccountName(account, "ar")
+                        ?? account.Code
+                })
+                .Where(item => string.Equals(
+                    (string.IsNullOrWhiteSpace(item.Account.AccountRole)
+                        ? TemplateAccountRole(item.Account.CardType, item.NameEn, item.Account.Type)
+                        : item.Account.AccountRole.Trim()),
+                    "BANK", StringComparison.OrdinalIgnoreCase))
+                .Select(item => item.Account.Code.Trim())
+                .FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(defaultBankCode))
+                defaultCodes.Add(defaultBankCode);
+
+            var accountsById = template.Accounts.ToDictionary(account => account.Id);
+            string? RoleFor(CoaAccount account)
+            {
+                if (!string.IsNullOrWhiteSpace(account.SystemRole))
+                    return account.SystemRole.Trim();
+                if (account.ParentId is not null)
+                    return null;
+                return account.Code.Trim() switch
+                {
+                    "1" => "SYSTEM_ROOT_ASSETS",
+                    "2" => "SYSTEM_ROOT_LIABILITIES",
+                    "3" => "SYSTEM_ROOT_NET_REVENUE",
+                    "4" => "SYSTEM_ROOT_NET_PURCHASES",
+                    "5" => "SYSTEM_ROOT_GENERAL_EXPENSES",
+                    "6" => "SYSTEM_ROOT_CLOSING",
+                    _ => null
+                };
+            }
+
+            HashSet<string> AncestorRoles(CoaAccount account)
+            {
+                var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var visited = new HashSet<int>();
+                var current = account;
+                while (visited.Add(current.Id))
+                {
+                    var role = RoleFor(current);
+                    if (!string.IsNullOrWhiteSpace(role))
+                        roles.Add(role);
+                    if (current.ParentId is null || !accountsById.TryGetValue(current.ParentId.Value, out current!))
+                        break;
+                }
+                return roles;
+            }
+
+            string? ResolveClosingCode(CoaAccount account)
+            {
+                var role = RoleFor(account);
+                if (string.Equals(role, "SYSTEM_CLOSING_TRADING", StringComparison.OrdinalIgnoreCase))
+                    return "62";
+                if (string.Equals(role, "SYSTEM_ROOT_CLOSING", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(role, "SYSTEM_CLOSING_PROFIT_AND_LOSS", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(role, "SYSTEM_CLOSING_BALANCE_SHEET", StringComparison.OrdinalIgnoreCase))
+                    return null;
+
+                var accountType = TemplateAccountType(account.Type);
+                if (accountType is "ASSET" or "LIABILITY" or "EQUITY")
+                    return "63";
+                if (accountType == "REVENUE")
+                    return "61";
+                if (accountType == "EXPENSE")
+                {
+                    var roles = AncestorRoles(account);
+                    if (roles.Contains("SYSTEM_ROOT_NET_PURCHASES")
+                        || roles.Contains("SYSTEM_CLASS_COST_OF_SALES"))
+                        return "61";
+                    if (roles.Contains("SYSTEM_ROOT_GENERAL_EXPENSES"))
+                        return "62";
+                }
+                return null;
+            }
+
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var account in template.Accounts)
             {
                 var code = (account.Code ?? string.Empty).Trim();
-                if (code.Length == 0 || !seen.Add(code))
+                if (code.Length == 0)
                     continue;
+                if (!seen.Add(code))
+                    throw new InvalidOperationException($"COA template contains duplicate account code '{code}'.");
 
                 string? parentCode = null;
-                if (account.ParentId.HasValue &&
-                    codeById.TryGetValue(account.ParentId.Value, out var mapped) &&
-                    !string.Equals(mapped, code, StringComparison.OrdinalIgnoreCase))
+                if (account.ParentId.HasValue)
+                {
+                    if (!codeById.TryGetValue(account.ParentId.Value, out var mapped))
+                        throw new InvalidOperationException(
+                            $"COA account '{code}' refers to missing parent ID '{account.ParentId.Value}'.");
+                    if (string.Equals(mapped, code, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException($"COA account '{code}' cannot be its own parent.");
                     parentCode = mapped;
+                }
 
                 var nameEn = TemplateAccountName(account, "en")
                              ?? TemplateAccountName(account, "ar") ?? code;
-                var name = TemplateAccountName(account, "ar")
+                var nameAr = TemplateAccountName(account, "ar")
                              ?? TemplateAccountName(account, "en") ?? code;
 
-                rows.Add((code, parentCode, name, nameEn,
-                    account.Posting ? "Postable" : "Summary"));
+                var systemRole = account.SystemRole;
+                if (string.IsNullOrWhiteSpace(systemRole) && account.ParentId is null)
+                {
+                    systemRole = code switch
+                    {
+                        "1" => "SYSTEM_ROOT_ASSETS",
+                        "2" => "SYSTEM_ROOT_LIABILITIES",
+                        "3" => "SYSTEM_ROOT_NET_REVENUE",
+                        "4" => "SYSTEM_ROOT_NET_PURCHASES",
+                        "5" => "SYSTEM_ROOT_GENERAL_EXPENSES",
+                        "6" => "SYSTEM_ROOT_CLOSING",
+                        _ => null
+                    };
+                }
+
+                rows.Add((code, parentCode, nameAr, nameEn,
+                    TemplateAccountType(account.Type),
+                    string.IsNullOrWhiteSpace(account.AccountRole)
+                        ? TemplateAccountRole(account.CardType, nameEn, account.Type)
+                        : account.AccountRole.Trim(),
+                    string.IsNullOrWhiteSpace(systemRole) ? null : systemRole.Trim(),
+                    account.Posting ? "Postable" : "Summary",
+                    ResolveClosingCode(account),
+                    defaultCodes.Contains(code)));
             }
 
             return rows;
+        }
+
+
+        private sealed record CoaFinancialSeedAccount(
+            string Id, string Code, string AccountName, string AccountType, string AccountRole,
+            string SystemRole, string? ParentId, bool IsPostable);
+
+        internal static async Task SeedFinancialStatementDefaultsAsync(
+            DbConnection connection, DbTransaction transaction, Guid companyId, bool isPostgreSql)
+        {
+            var companyValue = isPostgreSql ? (object)companyId : companyId.ToString("D");
+            object AccountValue(string id) => isPostgreSql ? Guid.Parse(id) : id;
+
+            async Task ExecuteAsync(string sql, params (string Name, object? Value)[] values)
+            {
+                await using var command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = sql;
+                foreach (var (name, value) in values)
+                {
+                    var parameter = command.CreateParameter();
+                    parameter.ParameterName = "@" + name;
+                    parameter.Value = value ?? DBNull.Value;
+                    command.Parameters.Add(parameter);
+                }
+                await command.ExecuteNonQueryAsync();
+            }
+
+            var statementLines = new (string Statement, string Code, string? Parent, string Label, string Standard, int Sort, string Normal, bool Total)[]
+            {
+                ("SFP", "ASSETS", null, "FinancialStatements.Assets", "IAS 1", 10, "DEBIT", true),
+                ("SFP", "CURRENT_ASSETS", "ASSETS", "FinancialStatements.CurrentAssets", "IAS 1", 20, "DEBIT", false),
+                ("SFP", "NONCURRENT_ASSETS", "ASSETS", "FinancialStatements.NonCurrentAssets", "IAS 1", 30, "DEBIT", false),
+                ("SFP", "LIABILITIES", null, "FinancialStatements.Liabilities", "IAS 1", 40, "CREDIT", true),
+                ("SFP", "CURRENT_LIABILITIES", "LIABILITIES", "FinancialStatements.CurrentLiabilities", "IAS 1", 50, "CREDIT", false),
+                ("SFP", "NONCURRENT_LIABILITIES", "LIABILITIES", "FinancialStatements.NonCurrentLiabilities", "IAS 1", 60, "CREDIT", false),
+                ("SFP", "EQUITY", null, "FinancialStatements.Equity", "IAS 1", 70, "CREDIT", true),
+                ("PL", "REVENUE", null, "FinancialStatements.Revenue", "IFRS 15 / IFRS 18 (effective 2027)", 10, "CREDIT", false),
+                ("PL", "COST_OF_SALES", null, "FinancialStatements.CostOfSales", "IAS 2 / IFRS 18 (effective 2027)", 20, "DEBIT", false),
+                ("PL", "PURCHASES", null, "FinancialStatements.Purchases", "IAS 2 / IFRS 18 (effective 2027)", 35, "DEBIT", false),
+                ("PL", "GROSS_PROFIT", null, "FinancialStatements.GrossProfit", "IFRS 18 (effective 2027)", 30, "MIXED", true),
+                ("PL", "OPERATING", null, "FinancialStatements.OperatingCategory", "IFRS 18 (effective 2027)", 40, "MIXED", true),
+                ("PL", "OPERATING_PROFIT", null, "FinancialStatements.OperatingProfit", "IFRS 18 (effective 2027)", 45, "MIXED", true),
+                ("PL", "INVESTING", null, "FinancialStatements.InvestingCategory", "IFRS 18 (effective 2027)", 50, "MIXED", true),
+                ("PL", "PROFIT_BEFORE_FINANCING_AND_TAX", null, "FinancialStatements.ProfitBeforeFinancingAndTax", "IFRS 18 (effective 2027)", 55, "MIXED", true),
+                ("PL", "FINANCING", null, "FinancialStatements.FinancingCategory", "IFRS 18 (effective 2027)", 60, "MIXED", true),
+                ("PL", "INCOME_TAX", null, "FinancialStatements.IncomeTax", "IAS 12 / IFRS 18 (effective 2027)", 80, "DEBIT", false),
+                ("PL", "DISCONTINUED_OPERATIONS", null, "FinancialStatements.DiscontinuedOperations", "IFRS 5 / IFRS 18 (effective 2027)", 90, "MIXED", false),
+                ("PL", "PROFIT", null, "FinancialStatements.ProfitForPeriod", "IAS 1 / IFRS 18 (effective 2027)", 100, "MIXED", true),
+                ("CF", "OPERATING", null, "FinancialStatements.CashOperating", "IAS 7", 10, "MIXED", true),
+                ("CF", "INVESTING", null, "FinancialStatements.CashInvesting", "IAS 7", 20, "MIXED", true),
+                ("CF", "FINANCING", null, "FinancialStatements.CashFinancing", "IAS 7", 30, "MIXED", true),
+                ("CF", "NET_CHANGE", null, "FinancialStatements.NetChangeInCash", "IAS 7", 40, "MIXED", true),
+                ("CF", "OPENING_CASH", null, "FinancialStatements.OpeningCash", "IAS 7", 50, "DEBIT", false),
+                ("CF", "CLOSING_CASH", null, "FinancialStatements.ClosingCash", "IAS 7", 60, "DEBIT", true),
+                ("SOCE", "OPENING_EQUITY", null, "FinancialStatements.OpeningEquity", "IAS 1", 10, "CREDIT", false),
+                ("SOCE", "PROFIT_LOSS", null, "FinancialStatements.ProfitLossForPeriod", "IAS 1", 20, "CREDIT", false),
+                ("SOCE", "OTHER_COMPREHENSIVE_INCOME", null, "FinancialStatements.OtherComprehensiveIncome", "IAS 1", 30, "MIXED", false),
+                ("SOCE", "OWNER_CONTRIBUTIONS", null, "FinancialStatements.OwnerContributions", "IAS 1", 40, "CREDIT", false),
+                ("SOCE", "DISTRIBUTIONS", null, "FinancialStatements.Distributions", "IAS 1", 50, "DEBIT", false),
+                ("SOCE", "OTHER_CHANGES", null, "FinancialStatements.OtherChangesInEquity", "IAS 1", 60, "MIXED", false),
+                ("SOCE", "CLOSING_EQUITY", null, "FinancialStatements.ClosingEquity", "IAS 1", 70, "CREDIT", true)
+            };
+
+            foreach (var line in statementLines)
+            {
+                await ExecuteAsync("""
+                    INSERT INTO financial_statement_lines
+                        (company_id, statement_code, line_code, parent_line_code, label_key,
+                         standard_reference, sort_order, normal_balance, is_total, is_system, is_active)
+                    VALUES
+                        (@companyId, @statement, @code, @parent, @label, @standard,
+                         @sort, @normal, @total, TRUE, TRUE)
+                    ON CONFLICT(company_id, statement_code, line_code) DO NOTHING
+                    """,
+                    ("companyId", companyValue), ("statement", line.Statement), ("code", line.Code),
+                    ("parent", line.Parent), ("label", line.Label), ("standard", line.Standard),
+                    ("sort", line.Sort), ("normal", line.Normal), ("total", line.Total));
+            }
+
+            var reports = new (string Code, string Key, string Title, string Standard, string Source)[]
+            {
+                ("9001", "Accounts.TrialBalance", "Accounts.TrialBalance", "General Ledger", "GL.TRIAL_BALANCE"),
+                ("9002", "Accounts.StatementOfFinancialPosition", "Accounts.BalanceSheet", "IAS 1", "GL.STATEMENT_OF_FINANCIAL_POSITION"),
+                ("9003", "Accounts.ProfitOrLoss", "Accounts.IncomeStatement", "IAS 1 / IFRS 18 (effective 2027)", "GL.PROFIT_OR_LOSS"),
+                ("9004", "Accounts.CashFlow", "Accounts.CashFlowStatement", "IAS 7", "GL.CASH_FLOW"),
+                ("9005", "Accounts.ChangesInEquity", "Accounts.ChangesInEquity", "IAS 1", "GL.CHANGES_IN_EQUITY"),
+                ("9006", "Accounts.FiscalClosing", "Accounts.ClosingAccounts", "IAS 1 / Local requirements", "GL.FISCAL_CLOSING"),
+                ("TB-CLASSIFIED", "Accounts.ClassifiedTrialBalance", "Accounts.ClassifiedTrialBalance", "IAS 1 / IFRS 18 / IAS 7", "GL.CLASSIFIED_TRIAL_BALANCE")
+            };
+            foreach (var report in reports)
+            {
+                await ExecuteAsync("""
+                    INSERT INTO system_report_catalog
+                        (company_id, report_code, report_key, title_key, standard_reference,
+                         data_source_key, is_system, is_postable, is_active)
+                    VALUES
+                        (@companyId, @code, @key, @title, @standard, @source, TRUE, FALSE, TRUE)
+                    ON CONFLICT(company_id, report_code) DO NOTHING
+                    """,
+                    ("companyId", companyValue), ("code", report.Code), ("key", report.Key),
+                    ("title", report.Title), ("standard", report.Standard), ("source", report.Source));
+            }
+
+            var accounts = new List<CoaFinancialSeedAccount>();
+            await using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+                command.CommandText = """
+                    SELECT CAST(account_id AS TEXT), account_code, COALESCE(account_name, ''),
+                           COALESCE(account_type, ''), COALESCE(account_role, ''), COALESCE(system_role, ''),
+                           CAST(parent_account_id AS TEXT), is_postable
+                    FROM chart_of_accounts
+                    WHERE company_id = @companyId AND is_deleted = FALSE
+                    ORDER BY account_code
+                    """;
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = "@companyId";
+                parameter.Value = companyValue;
+                command.Parameters.Add(parameter);
+                await using var reader = await command.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    accounts.Add(new CoaFinancialSeedAccount(
+                        Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
+                        reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetString(5),
+                        reader.IsDBNull(6) ? null : Convert.ToString(reader.GetValue(6), CultureInfo.InvariantCulture),
+                        Convert.ToBoolean(reader.GetValue(7), CultureInfo.InvariantCulture)));
+                }
+            }
+
+            var byId = accounts.ToDictionary(account => account.Id, StringComparer.OrdinalIgnoreCase);
+            HashSet<string> AncestorRoles(CoaFinancialSeedAccount account)
+            {
+                var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var current = account;
+                while (seen.Add(current.Id))
+                {
+                    if (!string.IsNullOrWhiteSpace(current.SystemRole))
+                        result.Add(current.SystemRole);
+                    if (string.IsNullOrWhiteSpace(current.ParentId) || !byId.TryGetValue(current.ParentId, out current!))
+                        break;
+                }
+                return result;
+            }
+
+            async Task AddStatementMapAsync(CoaFinancialSeedAccount account, string statement, string line)
+            {
+                await ExecuteAsync("""
+                    INSERT INTO financial_statement_account_map
+                        (company_id, account_id, statement_code, line_code, sign_multiplier,
+                         include_descendants, is_active)
+                    VALUES (@companyId, @accountId, @statement, @line, 1, FALSE, TRUE)
+                    ON CONFLICT(company_id, account_id, statement_code) DO NOTHING
+                    """,
+                    ("companyId", companyValue), ("accountId", AccountValue(account.Id)),
+                    ("statement", statement), ("line", line));
+            }
+
+            static bool NameContainsAny(string name, params string[] terms)
+                => terms.Any(term => name.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+            static string? DefaultProfitLossLine(CoaFinancialSeedAccount account, HashSet<string> roles)
+            {
+                if (account.AccountType == "REVENUE")
+                {
+                    if (NameContainsAny(account.AccountName, "interest income", "investment income",
+                        "dividend income", "gain on disposal of investment"))
+                        return "INVESTING";
+                    if (NameContainsAny(account.AccountName, "finance income", "financing income"))
+                        return "FINANCING";
+                    if (NameContainsAny(account.AccountName, "other income", "gain on disposal of asset",
+                        "gain on disposal of fixed asset"))
+                        return "OPERATING";
+                    return "REVENUE";
+                }
+
+                if (account.AccountType != "EXPENSE")
+                    return null;
+
+                if (roles.Contains("SYSTEM_CLASS_COST_OF_SALES"))
+                    return "COST_OF_SALES";
+                if (roles.Contains("SYSTEM_ROOT_NET_PURCHASES"))
+                    return "PURCHASES";
+                if (NameContainsAny(account.AccountName, "income tax"))
+                    return "INCOME_TAX";
+                if (NameContainsAny(account.AccountName, "zakat"))
+                    return "OPERATING";
+                if (NameContainsAny(account.AccountName, "finance cost", "financing cost",
+                    "interest expense", "borrowing cost", "lease interest"))
+                    return "FINANCING";
+                if (NameContainsAny(account.AccountName, "loss on disposal of fixed asset",
+                    "impairment loss on investment", "investment expense"))
+                    return "INVESTING";
+                return "OPERATING";
+            }
+
+            static string? DefaultCashFlowActivity(
+                CoaFinancialSeedAccount account, HashSet<string> roles, string? profitLossLine)
+            {
+                var name = account.AccountName;
+                if (account.AccountType == "ASSET" && NameContainsAny(name,
+                    "short-term investment", "short term investment", "investment securities", "loan receivable"))
+                    return "INVESTING";
+
+                if (account.AccountType == "LIABILITY" && NameContainsAny(name,
+                    "short-term loan", "short term loan", "current portion of long-term loan",
+                    "current portion of long-term debt", "lease liability", "lease liabilities",
+                    "lease obligation", "short-term borrowing", "short term borrowing", "current borrowings"))
+                    return "FINANCING";
+
+                if (NameContainsAny(name, "deferred tax", "employee benefit"))
+                    return "OPERATING";
+
+                return account.AccountType switch
+                {
+                    "ASSET" => roles.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS") ? "INVESTING" : "OPERATING",
+                    "LIABILITY" => roles.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES") ? "FINANCING" : "OPERATING",
+                    "EQUITY" => "FINANCING",
+                    "REVENUE" or "EXPENSE" when profitLossLine == "INVESTING" => "INVESTING",
+                    "REVENUE" or "EXPENSE" when profitLossLine == "FINANCING" => "FINANCING",
+                    "REVENUE" or "EXPENSE" => "OPERATING",
+                    _ => null
+                };
+            }
+
+            foreach (var account in accounts)
+            {
+                var roles = AncestorRoles(account);
+                if (account.IsPostable)
+                {
+                    string? balanceLine = account.AccountType switch
+                    {
+                        "ASSET" => roles.Contains("SYSTEM_CLASS_NONCURRENT_ASSETS") ? "NONCURRENT_ASSETS" : "CURRENT_ASSETS",
+                        "LIABILITY" => roles.Contains("SYSTEM_CLASS_NONCURRENT_LIABILITIES") ? "NONCURRENT_LIABILITIES" : "CURRENT_LIABILITIES",
+                        "EQUITY" => "EQUITY",
+                        _ => null
+                    };
+                    if (balanceLine is not null)
+                    {
+                        await AddStatementMapAsync(account, "SFP", balanceLine);
+                    }
+
+                    var profitLossLine = DefaultProfitLossLine(account, roles);
+                    if (profitLossLine is not null)
+                        await AddStatementMapAsync(account, "PL", profitLossLine);
+
+                    var isCashEquivalent = roles.Contains("SYSTEM_CLASS_CASH_EQUIVALENTS")
+                        || account.AccountRole is "CASH" or "BANK" or "PAYMENT_PROVIDER";
+                    if (!isCashEquivalent)
+                    {
+                        var activity = DefaultCashFlowActivity(account, roles, profitLossLine);
+                        if (activity is not null)
+                        {
+                            await ExecuteAsync("""
+                                INSERT INTO cash_flow_account_map
+                                    (company_id, account_id, statement_code, activity_code, line_code,
+                                     method_code, sign_multiplier, is_active)
+                                VALUES (@companyId, @accountId, 'CF', @activity, @line, 'DIRECT', 1, TRUE)
+                                ON CONFLICT(company_id, account_id) DO NOTHING
+                                """,
+                                ("companyId", companyValue), ("accountId", AccountValue(account.Id)),
+                                ("activity", activity), ("line", activity));
+                        }
+                    }
+
+                    var equityLine = account.AccountRole switch
+                    {
+                        "SHARE_CAPITAL" => "OWNER_CONTRIBUTIONS",
+                        "OWNER_DISTRIBUTION" => "DISTRIBUTIONS",
+                        "OWNER_CURRENT" or "RESERVES" or "RETAINED_EARNINGS" => "OTHER_CHANGES",
+                        _ => "OTHER_CHANGES"
+                    };
+                    if (account.AccountType == "EQUITY")
+                        await AddStatementMapAsync(account, "SOCE", equityLine);
+
+                    string? closingRole = account.AccountRole switch
+                    {
+                        "RETAINED_EARNINGS" => "RETAINED_EARNINGS",
+                        "OWNER_DISTRIBUTION" => "OWNER_DISTRIBUTION",
+                        _ => account.AccountType switch
+                        {
+                            "REVENUE" => "REVENUE",
+                            "EXPENSE" => "EXPENSE",
+                            _ => null
+                        }
+                    };
+                    if (closingRole is not null)
+                    {
+                        await ExecuteAsync("""
+                            INSERT INTO closing_account_map(company_id, account_id, closing_role, is_active)
+                            VALUES (@companyId, @accountId, @closingRole, TRUE)
+                            ON CONFLICT(company_id, account_id) DO NOTHING
+                            """,
+                            ("companyId", companyValue), ("accountId", AccountValue(account.Id)),
+                            ("closingRole", closingRole));
+                    }
+                }
+
+                if (account.SystemRole == "SYSTEM_CLOSING_PROFIT_AND_LOSS")
+                {
+                    await ExecuteAsync("""
+                        INSERT INTO closing_account_map(company_id, account_id, closing_role, is_active)
+                        VALUES (@companyId, @accountId, 'INCOME_SUMMARY', TRUE)
+                        ON CONFLICT(company_id, account_id) DO NOTHING
+                        """,
+                        ("companyId", companyValue), ("accountId", AccountValue(account.Id)));
+                }
+            }
+        }
+
+        private static string TemplateAccountType(string? templateType)
+        {
+            return (templateType ?? string.Empty).Trim() switch
+            {
+                "Asset" or "ContraAsset" => "ASSET",
+                "Liability" => "LIABILITY",
+                "Equity" => "EQUITY",
+                "Revenue" => "REVENUE",
+                "Expense" or "Purchase" or "CostOfSales" => "EXPENSE",
+                _ => throw new InvalidOperationException(
+                    $"COA template contains unsupported account type '{templateType}'.")
+            };
+        }
+
+        private static string TemplateAccountRole(string? cardType, string? accountName, string? accountType)
+        {
+            var card = (cardType ?? string.Empty).Trim();
+            if (string.Equals(card, "Equity", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(accountType, "Equity", StringComparison.OrdinalIgnoreCase))
+            {
+                var name = accountName ?? string.Empty;
+                if (name.Contains("Share Capital", StringComparison.OrdinalIgnoreCase))
+                    return "SHARE_CAPITAL";
+                if (name.Contains("Retained Earnings", StringComparison.OrdinalIgnoreCase))
+                    return "RETAINED_EARNINGS";
+                if (name.Contains("Current Year Profit", StringComparison.OrdinalIgnoreCase))
+                    return "CURRENT_YEAR_RESULT";
+                if (name.Contains("Reserves", StringComparison.OrdinalIgnoreCase))
+                    return "RESERVES";
+                if (name.Contains("Dividends Payable", StringComparison.OrdinalIgnoreCase))
+                    return "OWNER_DISTRIBUTION";
+                if (name.Contains("Owner or Partners Current Account", StringComparison.OrdinalIgnoreCase))
+                    return "OWNER_CURRENT";
+                return "EQUITY";
+            }
+
+            return card switch
+            {
+                "Cash" => "CASH",
+                "Bank" when (accountName ?? string.Empty).Contains("Payment Service Provider", StringComparison.OrdinalIgnoreCase)
+                    => "PAYMENT_PROVIDER",
+                "Bank" => "BANK",
+                "Customer" => "CUSTOMER",
+                "Supplier" => "SUPPLIER",
+                "Inventory" => "INVENTORY",
+                "Asset" => "ASSET",
+                _ => string.Empty
+            };
         }
 
         private static string? TemplateAccountName(CoaAccount account, string language)
@@ -3038,6 +3539,60 @@ public sealed class CoCreateSvc : ICoCreateSvc
             return null;
         }
 
+        private static async Task EnsureCoaAccountRoleColumnSqliteAsync(
+            SqliteConnection connection, SqliteTransaction transaction)
+        {
+            var hasColumn = false;
+            await using (var check = new SqliteCommand("PRAGMA table_info(chart_of_accounts);", connection, transaction))
+            await using (var reader = await check.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                {
+                    if (string.Equals(reader.GetString(1), "account_role", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasColumn = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!hasColumn)
+            {
+                await using var alter = new SqliteCommand(
+                    "ALTER TABLE chart_of_accounts ADD COLUMN account_role TEXT NOT NULL DEFAULT '';",
+                    connection, transaction);
+                await alter.ExecuteNonQueryAsync();
+            }
+            var hasSystemRole = false;
+            await using (var check = new SqliteCommand("PRAGMA table_info(chart_of_accounts);", connection, transaction))
+            await using (var reader = await check.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                    if (string.Equals(reader.GetString(1), "system_role", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasSystemRole = true;
+                        break;
+                    }
+            }
+            if (!hasSystemRole)
+            {
+                await using var alter = new SqliteCommand(
+                    "ALTER TABLE chart_of_accounts ADD COLUMN system_role TEXT NULL;", connection, transaction);
+                await alter.ExecuteNonQueryAsync();
+            }
+        }
+
+        private static async Task EnsureCoaAccountRoleColumnPostgreSqlAsync(
+            NpgsqlConnection connection, NpgsqlTransaction transaction)
+        {
+            await using var alter = new NpgsqlCommand(
+                """
+                ALTER TABLE public.chart_of_accounts ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';
+                ALTER TABLE public.chart_of_accounts ADD COLUMN IF NOT EXISTS system_role VARCHAR(80);
+                """, connection, transaction);
+            await alter.ExecuteNonQueryAsync();
+        }
+
         private static async Task SeedCoaAccountsPostgreSqlAsync(
             NpgsqlConnection connection, NpgsqlTransaction transaction,
             StoredCoRec record, CoaTemplateV5 template)
@@ -3046,16 +3601,17 @@ public sealed class CoCreateSvc : ICoCreateSvc
             // the only chart store. Two passes — insert every account with a
             // fresh Guid and no parent, then resolve parent_account_id by
             // code — so template row order can never break the parent FK.
+            await EnsureCoaAccountRoleColumnPostgreSqlAsync(connection, transaction);
             var rows = BuildCoaSeedRows(template);
             var idByCode = rows.ToDictionary(r => r.Code, _ => Guid.NewGuid(), StringComparer.OrdinalIgnoreCase);
 
             const string insertAccount = """
                 INSERT INTO public.chart_of_accounts
-                    (account_id, company_id, account_code, account_name, name, account_type,
-                     parent_account_id, is_postable, is_active, is_deleted,
+                    (account_id, company_id, account_code, account_name, name, account_type, account_role, system_role,
+                     parent_account_id, is_postable, is_active, is_deleted, is_default,
                      risk, cost_center_mode)
-                VALUES (@Id, @Company, @Code, @NameEn, @Name, @Type,
-                        NULL, @Postable, TRUE, FALSE, 'Low', 'Unspecified')
+                VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type, @Role, @SystemRole,
+                        NULL, @Postable, TRUE, FALSE, @IsDefault, 'Low', 'Unspecified')
                 ON CONFLICT (company_id, account_code) DO NOTHING;
                 """;
 
@@ -3065,11 +3621,14 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 cmd.Parameters.Add("@Id", NpgsqlDbType.Uuid).Value = idByCode[row.Code];
                 cmd.Parameters.Add("@Company", NpgsqlDbType.Uuid).Value = record.CompanyId;
                 cmd.Parameters.Add("@Code", NpgsqlDbType.Varchar).Value = row.Code;
-                cmd.Parameters.Add("@Name", NpgsqlDbType.Varchar).Value = row.Name;
+                cmd.Parameters.Add("@NameAr", NpgsqlDbType.Varchar).Value = row.NameAr;
                 cmd.Parameters.Add("@NameEn", NpgsqlDbType.Varchar).Value = row.NameEn;
-                cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = AccRepo.AccountTypeForCode(row.Code);
+                cmd.Parameters.Add("@Type", NpgsqlDbType.Varchar).Value = row.AccountType;
+                cmd.Parameters.Add("@Role", NpgsqlDbType.Varchar).Value = row.AccountRole;
+                cmd.Parameters.Add("@SystemRole", NpgsqlDbType.Varchar).Value = (object?)row.SystemRole ?? DBNull.Value;
                 cmd.Parameters.Add("@Postable", NpgsqlDbType.Boolean).Value =
                     !string.Equals(row.PostingMode, "Summary", StringComparison.OrdinalIgnoreCase);
+                cmd.Parameters.Add("@IsDefault", NpgsqlDbType.Boolean).Value = row.IsDefault;
                 await cmd.ExecuteNonQueryAsync();
             }
 
@@ -3085,6 +3644,22 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     continue;
                 await using var cmd = new NpgsqlCommand(linkParent, connection, transaction);
                 cmd.Parameters.Add("@ParentId", NpgsqlDbType.Uuid).Value = parentId;
+                cmd.Parameters.Add("@Id", NpgsqlDbType.Uuid).Value = idByCode[row.Code];
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            const string linkClosing = """
+                UPDATE public.chart_of_accounts
+                SET closing_account_id = @ClosingId
+                WHERE account_id = @Id;
+                """;
+            foreach (var row in rows)
+            {
+                if (string.IsNullOrWhiteSpace(row.ClosingCode)
+                    || !idByCode.TryGetValue(row.ClosingCode, out var closingId))
+                    continue;
+                await using var cmd = new NpgsqlCommand(linkClosing, connection, transaction);
+                cmd.Parameters.Add("@ClosingId", NpgsqlDbType.Uuid).Value = closingId;
                 cmd.Parameters.Add("@Id", NpgsqlDbType.Uuid).Value = idByCode[row.Code];
                 await cmd.ExecuteNonQueryAsync();
             }

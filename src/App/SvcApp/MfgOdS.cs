@@ -65,6 +65,16 @@ public sealed class MfgOrderService
         return _repository.IssueAsync(RequireCompany(companyId), orderId, issues, RequireUser(userId), cancellationToken);
     }
 
+    public Task<MfgStageResult> ReturnAsync(string companyId, Guid orderId, IReadOnlyList<MfgReturnLine> returns, string userId, CancellationToken cancellationToken = default)
+    {
+        if (orderId == Guid.Empty) throw new ArgumentException("Order is required.", nameof(orderId));
+        ArgumentNullException.ThrowIfNull(returns);
+        foreach (var line in returns)
+            if (line.Qty <= 0)
+                throw new InvalidOperationException("Return quantities must be greater than zero.");
+        return _repository.ReturnAsync(RequireCompany(companyId), orderId, returns, RequireUser(userId), cancellationToken);
+    }
+
     public Task<MfgStageResult> FinishAsync(string companyId, Guid orderId, decimal finishedQty, IReadOnlyList<MfgReceiptLine> receipts, string userId, CancellationToken cancellationToken = default)
     {
         if (orderId == Guid.Empty) throw new ArgumentException("Order is required.", nameof(orderId));

@@ -141,7 +141,7 @@ ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS exchange_rate numeric(19,8)
 -- @shoutech-migration 013_journal_document_number.sql FDFDFF29C29206D95CCF88179609E0BD9468EC5DC24E244BF84EC4DBDD10E64B 883FE749CF66D9C9D368E9EBD100C91008C8599ACB21CCEF2B32CB1DC4F923F7 883FE749CF66D9C9D368E9EBD100C91008C8599ACB21CCEF2B32CB1DC4F923F7 883FE749CF66D9C9D368E9EBD100C91008C8599ACB21CCEF2B32CB1DC4F923F7
 -- Preserve the visible journal document number separately from the external reference.
 ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS document_number varchar(100);
--- @shoutech-migration 014_accounting_accounts.sql BB83B38B2F884BD3B33A699932DF3F40D7B354D1AEDA05F9A5936A582DDD906D 80DBF40E8346BF9F1ADD83C332F2841C53705E471E1474114E979A744D9C2837 80DBF40E8346BF9F1ADD83C332F2841C53705E471E1474114E979A744D9C2837 80DBF40E8346BF9F1ADD83C332F2841C53705E471E1474114E979A744D9C2837
+-- @shoutech-migration 014_accounting_accounts.sql 84547E78E2D61E1812F3BD320596828D2A0A985EBF67A9D5D7625629179D3C4A 6E2069706B66D2ABE5C1D278FCC7CC8F3EC357A5F0EF19CE9E6D6DD96261CFFA 6E2069706B66D2ABE5C1D278FCC7CC8F3EC357A5F0EF19CE9E6D6DD96261CFFA 6E2069706B66D2ABE5C1D278FCC7CC8F3EC357A5F0EF19CE9E6D6DD96261CFFA
 -- Chart of accounts schema is owned by DBA migrations.
         CREATE TABLE IF NOT EXISTS accounts (
             account_id BIGSERIAL PRIMARY KEY,
@@ -258,7 +258,7 @@ CREATE TABLE IF NOT EXISTS fixed_assets (
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_fixed_assets_company_code
     ON fixed_assets(company_id, asset_code) WHERE is_deleted = FALSE;
--- @shoutech-migration 030_english_only_seed_cleanup.sql 3654E3CB87C8A2B823D64305C30B4D23BB5A4DB809550EA148489AAEB404E02B 0A22657D4213BD5EA8A9D31E314D95046A71055361B583E825EAD557EB383EAD 0A22657D4213BD5EA8A9D31E314D95046A71055361B583E825EAD557EB383EAD 0A22657D4213BD5EA8A9D31E314D95046A71055361B583E825EAD557EB383EAD
+-- @shoutech-migration 030_english_only_seed_cleanup.sql D9733BCF2FFF060747D91DC5B2138F5144BCE1FCFCBF675392D61DAC28D63E30 6250B724A2F90639C5950AD8CEA95BD7A69F0C84731CC164E6A146F6435AE525 6250B724A2F90639C5950AD8CEA95BD7A69F0C84731CC164E6A146F6435AE525 6250B724A2F90639C5950AD8CEA95BD7A69F0C84731CC164E6A146F6435AE525
 -- ============================================================================
 -- 030 - English-only seed cleanup (PostgreSQL)
 --
@@ -348,7 +348,7 @@ ALTER TABLE journal_audit_events DROP CONSTRAINT IF EXISTS journal_audit_events_
 
 ALTER TABLE journal_audit_events
     ADD CONSTRAINT journal_audit_events_event_type_check CHECK (event_type IN (1, 2, 3, 4));
--- @shoutech-migration 055_budgets.sql 7EDF47DC0C3ACA9D15557A19489B3D86EEAB4FB64D89DF56EFA9898937ED20F4 02E9DFC5DED86709CEDBD65713B72CBADBA88793E050DAC09B60528B65AAB124 02E9DFC5DED86709CEDBD65713B72CBADBA88793E050DAC09B60528B65AAB124 02E9DFC5DED86709CEDBD65713B72CBADBA88793E050DAC09B60528B65AAB124
+-- @shoutech-migration 055_budgets.sql FC68D12243DC6D495F8493253475AFB141B48B98841209D03594CC88FC89E1AB 2A0386B08EE9D3CD9529759BDDA7A1E9691851D495AEF9AF35CF7616E4B11AF2 2A0386B08EE9D3CD9529759BDDA7A1E9691851D495AEF9AF35CF7616E4B11AF2 2A0386B08EE9D3CD9529759BDDA7A1E9691851D495AEF9AF35CF7616E4B11AF2
 -- ============================================================================
 -- 055 - Budgets (PostgreSQL)
 -- PostgreSQL counterpart of sqlite/055_budgets.sql (Phase B design
@@ -447,7 +447,7 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = true AND p.is_active = true AN
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = true AND p.is_active = true AND p.permission_code IN ('ACC.BUDGET.VIEW') ON CONFLICT DO NOTHING;
--- @shoutech-migration 059_coa_unification.sql 970742C51B28FAA8EA3DF2E1FE98CC65B72EBDB8DEC4019A30B908A35AE1ADC2 8E76149E3E7632CBC356348FB7AE1DDED858E964F60AB4E365E859A14528B96F 8E76149E3E7632CBC356348FB7AE1DDED858E964F60AB4E365E859A14528B96F 8E76149E3E7632CBC356348FB7AE1DDED858E964F60AB4E365E859A14528B96F
+-- @shoutech-migration 059_coa_unification.sql 26E9F1DBE655606E087A1AC75B445EFE2572D295C9B1AD60A83F9883BA862015 98A134B59C0CDF470FF371CF361DB3E97EFB7E68F326F954303451ADDC01FD45 98A134B59C0CDF470FF371CF361DB3E97EFB7E68F326F954303451ADDC01FD45 98A134B59C0CDF470FF371CF361DB3E97EFB7E68F326F954303451ADDC01FD45
 -- ============================================================================
 -- 059 - Chart-of-accounts unification (PostgreSQL)
 --
@@ -593,7 +593,7 @@ ALTER TABLE journal_entries ADD COLUMN IF NOT EXISTS source_doc_no TEXT NULL;
 
 CREATE INDEX IF NOT EXISTS ix_journal_entries_source_doc
     ON journal_entries(company_id, source_doc_type, source_doc_id);
--- @shoutech-migration 061_party_unification.sql 212B88E7435756BB658DCBE4BF9052F1C184B263414747441B0C7DDDD6F82F7E 7EF881A5AE91689D6B1617E0BBBEBDE6EC3DE61447CFD92EA6612F124DD9FC87 7EF881A5AE91689D6B1617E0BBBEBDE6EC3DE61447CFD92EA6612F124DD9FC87 7EF881A5AE91689D6B1617E0BBBEBDE6EC3DE61447CFD92EA6612F124DD9FC87
+-- @shoutech-migration 061_party_unification.sql F94DD53DC73B7EA7B89F13E4F403B0E3A86DAE6D10477DC7D3D3C263DDE441C2 625787EF06081099618546CC68133E9AE06F07B38E478CDB7A3A8C9513ECFB94 625787EF06081099618546CC68133E9AE06F07B38E478CDB7A3A8C9513ECFB94 24DA0327CD1C4E45B838638A8D1552577E6337C5EBFFE1B59240114029C09168 4681448BFA2CC26B22AB3469CD8A7D6F050E1028AD84C4C51593C41005E6155E 4D3E8AEE87988ECEFA50A75D610DDE87A7B8CADAD2ED2AE55C88BA51C0C98183 F0D04F5CD82434B154A3BE4B48060A96278FD84A5A790205852F3BDFD7E27F50 625787EF06081099618546CC68133E9AE06F07B38E478CDB7A3A8C9513ECFB94
 -- ============================================================================
 -- 061 - Party master unification + settlement link (PostgreSQL)
 --
@@ -651,8 +651,8 @@ INSERT INTO parties
 SELECT
     md5(c.company_id || ':061:C:' || c.customer_code)::uuid,
     c.company_id, 'C', c.customer_code,
-    CASE WHEN c.customer_name_en <> '' THEN c.customer_name_en ELSE c.customer_name_ar END,
-    c.customer_name_ar, c.tax_number, c.commercial_reg,
+    CASE WHEN c.customer_name_en <> '' THEN c.customer_name_en ELSE c.customer_name END,
+    c.customer_name, c.tax_number, c.commercial_reg,
     c.credit_limit, c.credit_days, NULLIF(c.price_tier, ''), NULLIF(c.gl_account_code, ''),
     NULLIF(c.phone, ''), NULLIF(c.mobile, ''), NULLIF(c.email, ''), NULLIF(c.address, ''),
     (c.is_active <> 0), NULL, (c.is_deleted <> 0), c.created_by, c.created_at,
@@ -672,8 +672,8 @@ INSERT INTO parties
 SELECT
     md5(s.company_id || ':061:S:' || s.supplier_code)::uuid,
     s.company_id, 'S', s.supplier_code,
-    CASE WHEN s.supplier_name_en <> '' THEN s.supplier_name_en ELSE s.supplier_name_ar END,
-    s.supplier_name_ar, s.tax_number, s.commercial_reg,
+    CASE WHEN s.supplier_name_en <> '' THEN s.supplier_name_en ELSE s.supplier_name END,
+    s.supplier_name, s.tax_number, s.commercial_reg,
     s.credit_limit, s.credit_days, NULLIF(s.price_tier, ''), NULLIF(s.gl_account_code, ''),
     NULLIF(s.phone, ''), NULLIF(s.mobile, ''), NULLIF(s.email, ''), NULLIF(s.address, ''),
     (s.is_active <> 0), NULL, (s.is_deleted <> 0), s.created_by, s.created_at,
@@ -837,7 +837,7 @@ ALTER TABLE chart_of_accounts ADD COLUMN currency_code VARCHAR(10);
 ALTER TABLE chart_of_accounts ADD COLUMN exchange_parity NUMERIC(20,6) NOT NULL DEFAULT 1;
 -- @if-column-missing chart_of_accounts.reconciliation_date
 ALTER TABLE chart_of_accounts ADD COLUMN reconciliation_date DATE;
--- @shoutech-migration 128_fiscal_period_jrn_sequences.sql 81EA05FF96C9AC294465897D40EE7D80B879EF822B6AA6AB5FCF4A4A4D9B4CBB 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9
+-- @shoutech-migration 128_fiscal_period_jrn_sequences.sql 81EA05FF96C9AC294465897D40EE7D80B879EF822B6AA6AB5FCF4A4A4D9B4CBB 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9 3D2D91CA63C76796BDDD3BC8A43A59C65235E614D379A81E0A4B8A9509262981 DCD211EE2061637339E1B96FC7D3022A5FD55F4279784562FC6337E4C2D54107 5A713D8EE2CD63081E627CC8D9249FF93DCB153C20FD02E7A315BB6FBA3813D9
 -- Central journal numbers restart at 1 for each actual fiscal period.
 -- Keep the legacy document_number_sequences table for non-JRN families.
 CREATE TABLE IF NOT EXISTS fiscal_period_number_sequences (
@@ -894,7 +894,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END; $$ LANGUAGE plpgsql;
--- @shoutech-migration 149_coa_arabic_names.sql B30C480DFECFD4493AF2A7C35D387238A3014FB5EAFA81D4EBA370BF70CAD444 074E5E190603AF146C702565AA08692AC5F68B73DF0A8C84926CDC6582652321 074E5E190603AF146C702565AA08692AC5F68B73DF0A8C84926CDC6582652321 074E5E190603AF146C702565AA08692AC5F68B73DF0A8C84926CDC6582652321
+-- @shoutech-migration 149_coa_arabic_names.sql F42DDCB0558134AD48F77B6F13349B2206D4D9B025651CD27F188FA0A94BA5FE D5BD0A8302BDD1FD1D2BE5E5F46A91D564109ABA6E4F43CFBE973B3FEC79B7B8 D5BD0A8302BDD1FD1D2BE5E5F46A91D564109ABA6E4F43CFBE973B3FEC79B7B8 D5BD0A8302BDD1FD1D2BE5E5F46A91D564109ABA6E4F43CFBE973B3FEC79B7B8
 -- 149 - Arabic names for the seeded chart of accounts.
 -- The .shc templates stored the English name in the Arabic name
 -- slot, so seeded companies showed English account names in the
@@ -1037,3 +1037,96 @@ UPDATE chart_of_accounts SET name = 'عمالة الإشراف بالمصنع' W
 UPDATE chart_of_accounts SET name = 'مرافق وطاقة المصنع' WHERE account_code = '522' AND account_name = 'Factory Utilities and Energy' AND (name IS NULL OR name = '' OR name = account_name);
 UPDATE chart_of_accounts SET name = 'إهلاك معدات التصنيع' WHERE account_code = '523' AND account_name = 'Manufacturing Equipment Depreciation' AND (name IS NULL OR name = '' OR name = account_name);
 UPDATE chart_of_accounts SET name = 'الحسابات الختامية' WHERE account_code = '6' AND account_name = 'Closing Accounts' AND (name IS NULL OR name = '' OR name = account_name);
+-- @shoutech-migration 163_financial_statement_mapping.sql 37FFBED90A3D51F31EFA5A45F747C6BF3EFC77DE852484814A6D242CD09FF2B3 CFDFF4D1A780D4642B3C4D2B59CA44CF23AF446CED89D61A659993DDD9FF4EB4 CFDFF4D1A780D4642B3C4D2B59CA44CF23AF446CED89D61A659993DDD9FF4EB4 CFDFF4D1A780D4642B3C4D2B59CA44CF23AF446CED89D61A659993DDD9FF4EB4
+-- Financial statement classification, account mapping, cash-flow and closing catalogs.
+-- Report identifiers are catalog identifiers, never general-ledger account numbers.
+CREATE TABLE IF NOT EXISTS financial_statement_lines (
+ company_id uuid NOT NULL REFERENCES companies(company_id), statement_code varchar(8) NOT NULL CHECK(statement_code IN ('SFP','PL','CF','SOCE')),
+ line_code varchar(64) NOT NULL, parent_line_code varchar(64), label_key varchar(160) NOT NULL, standard_reference varchar(80) NOT NULL DEFAULT '',
+ sort_order integer NOT NULL DEFAULT 0, normal_balance varchar(8) NOT NULL DEFAULT 'MIXED' CHECK(normal_balance IN ('DEBIT','CREDIT','MIXED')),
+ is_total boolean NOT NULL DEFAULT false, is_system boolean NOT NULL DEFAULT true, is_active boolean NOT NULL DEFAULT true,
+ PRIMARY KEY(company_id,statement_code,line_code)
+);
+CREATE TABLE IF NOT EXISTS financial_statement_account_map (
+ company_id uuid NOT NULL REFERENCES companies(company_id), account_id uuid NOT NULL REFERENCES chart_of_accounts(account_id),
+ statement_code varchar(8) NOT NULL, line_code varchar(64) NOT NULL, sign_multiplier numeric(4,2) NOT NULL DEFAULT 1 CHECK(sign_multiplier IN (-1,1)),
+ include_descendants boolean NOT NULL DEFAULT true, is_active boolean NOT NULL DEFAULT true,
+ PRIMARY KEY(company_id,account_id,statement_code),
+ FOREIGN KEY(company_id,statement_code,line_code) REFERENCES financial_statement_lines(company_id,statement_code,line_code)
+);
+CREATE TABLE IF NOT EXISTS cash_flow_account_map (
+ company_id uuid NOT NULL REFERENCES companies(company_id), account_id uuid NOT NULL REFERENCES chart_of_accounts(account_id),
+ statement_code varchar(8) NOT NULL DEFAULT 'CF' CHECK(statement_code='CF'),
+ activity_code varchar(16) NOT NULL CHECK(activity_code IN ('OPERATING','INVESTING','FINANCING')),
+ line_code varchar(64) NOT NULL, method_code varchar(8) NOT NULL DEFAULT 'INDIRECT' CHECK(method_code IN ('DIRECT','INDIRECT')),
+ sign_multiplier numeric(4,2) NOT NULL DEFAULT 1 CHECK(sign_multiplier IN (-1,1)), is_active boolean NOT NULL DEFAULT true,
+ PRIMARY KEY(company_id,account_id),
+ FOREIGN KEY(company_id,statement_code,line_code) REFERENCES financial_statement_lines(company_id,statement_code,line_code)
+);
+CREATE TABLE IF NOT EXISTS closing_account_map (
+ company_id uuid NOT NULL REFERENCES companies(company_id), account_id uuid NOT NULL REFERENCES chart_of_accounts(account_id),
+ closing_role varchar(24) NOT NULL CHECK(closing_role IN ('REVENUE','EXPENSE','INCOME_SUMMARY','RETAINED_EARNINGS','OWNER_DISTRIBUTION')),
+ is_active boolean NOT NULL DEFAULT true, PRIMARY KEY(company_id,account_id)
+);
+CREATE TABLE IF NOT EXISTS system_report_catalog (
+ company_id uuid NOT NULL REFERENCES companies(company_id), report_code varchar(16) NOT NULL, report_key varchar(100) NOT NULL,
+ title_key varchar(120) NOT NULL, standard_reference varchar(100) NOT NULL DEFAULT '', data_source_key varchar(120) NOT NULL,
+ is_system boolean NOT NULL DEFAULT true, is_postable boolean NOT NULL DEFAULT false CHECK(is_postable=false),
+ is_active boolean NOT NULL DEFAULT true, PRIMARY KEY(company_id,report_code), UNIQUE(company_id,report_key)
+);
+CREATE INDEX IF NOT EXISTS ix_fin_stmt_map_account ON financial_statement_account_map(company_id,account_id,statement_code,is_active);
+CREATE INDEX IF NOT EXISTS ix_cash_flow_map_activity ON cash_flow_account_map(company_id,activity_code,line_code,is_active);
+CREATE INDEX IF NOT EXISTS ix_closing_map_role ON closing_account_map(company_id,closing_role,is_active);
+CREATE INDEX IF NOT EXISTS ix_system_report_catalog_active ON system_report_catalog(company_id,is_active,report_code);
+INSERT INTO financial_statement_lines
+(company_id,statement_code,line_code,parent_line_code,label_key,standard_reference,sort_order,normal_balance,is_total,is_system)
+SELECT c.company_id,v.statement_code,v.line_code,v.parent_line_code,v.label_key,v.standard_reference,v.sort_order,v.normal_balance,v.is_total,true
+FROM companies c CROSS JOIN (VALUES
+ ('SFP','ASSETS',NULL,'FinancialStatements.Assets','IAS 1',10,'DEBIT',true),
+    ('SFP','CURRENT_ASSETS','ASSETS','FinancialStatements.CurrentAssets','IAS 1',20,'DEBIT',false),
+    ('SFP','NONCURRENT_ASSETS','ASSETS','FinancialStatements.NonCurrentAssets','IAS 1',30,'DEBIT',false),
+    ('SFP','LIABILITIES',NULL,'FinancialStatements.Liabilities','IAS 1',40,'CREDIT',true),
+    ('SFP','CURRENT_LIABILITIES','LIABILITIES','FinancialStatements.CurrentLiabilities','IAS 1',50,'CREDIT',false),
+    ('SFP','NONCURRENT_LIABILITIES','LIABILITIES','FinancialStatements.NonCurrentLiabilities','IAS 1',60,'CREDIT',false),
+    ('SFP','EQUITY',NULL,'FinancialStatements.Equity','IAS 1',70,'CREDIT',true),
+    ('PL','REVENUE',NULL,'FinancialStatements.Revenue','IFRS 18',10,'CREDIT',false),
+    ('PL','COST_OF_SALES',NULL,'FinancialStatements.CostOfSales','IAS 1 / IFRS 18',20,'DEBIT',false),
+    ('PL','GROSS_PROFIT',NULL,'FinancialStatements.GrossProfit','IFRS 18',30,'MIXED',true),
+    ('PL','OPERATING',NULL,'FinancialStatements.OperatingCategory','IFRS 18',40,'MIXED',true),
+    ('PL','INVESTING',NULL,'FinancialStatements.InvestingCategory','IFRS 18',50,'MIXED',true),
+    ('PL','FINANCING',NULL,'FinancialStatements.FinancingCategory','IFRS 18',60,'MIXED',true),
+    ('PL','INCOME_TAX',NULL,'FinancialStatements.IncomeTax','IAS 12 / IFRS 18',70,'DEBIT',false),
+    ('PL','DISCONTINUED_OPERATIONS',NULL,'FinancialStatements.DiscontinuedOperations','IFRS 18',80,'MIXED',false),
+    ('PL','PROFIT',NULL,'FinancialStatements.ProfitForPeriod','IAS 1 / IFRS 18',90,'MIXED',true),
+    ('CF','OPERATING',NULL,'FinancialStatements.CashOperating','IAS 7',10,'MIXED',true),
+    ('CF','INVESTING',NULL,'FinancialStatements.CashInvesting','IAS 7',20,'MIXED',true),
+    ('CF','FINANCING',NULL,'FinancialStatements.CashFinancing','IAS 7',30,'MIXED',true),
+    ('CF','NET_CHANGE',NULL,'FinancialStatements.NetChangeInCash','IAS 7',40,'MIXED',true),
+    ('CF','OPENING_CASH',NULL,'FinancialStatements.OpeningCash','IAS 7',50,'DEBIT',false),
+    ('CF','CLOSING_CASH',NULL,'FinancialStatements.ClosingCash','IAS 7',60,'DEBIT',true),
+    ('SOCE','OPENING_EQUITY',NULL,'FinancialStatements.OpeningEquity','IAS 1',10,'CREDIT',false),
+    ('SOCE','PROFIT_LOSS',NULL,'FinancialStatements.ProfitLossForPeriod','IAS 1',20,'CREDIT',false),
+    ('SOCE','OTHER_COMPREHENSIVE_INCOME',NULL,'FinancialStatements.OtherComprehensiveIncome','IAS 1',30,'MIXED',false),
+    ('SOCE','OWNER_CONTRIBUTIONS',NULL,'FinancialStatements.OwnerContributions','IAS 1',40,'CREDIT',false),
+    ('SOCE','DISTRIBUTIONS',NULL,'FinancialStatements.Distributions','IAS 1',50,'DEBIT',false),
+    ('SOCE','OTHER_CHANGES',NULL,'FinancialStatements.OtherChangesInEquity','IAS 1',60,'MIXED',false),
+    ('SOCE','CLOSING_EQUITY',NULL,'FinancialStatements.ClosingEquity','IAS 1',70,'CREDIT',true)
+) AS v(statement_code,line_code,parent_line_code,label_key,standard_reference,sort_order,normal_balance,is_total)
+ON CONFLICT(company_id,statement_code,line_code) DO NOTHING;
+INSERT INTO system_report_catalog
+(company_id,report_code,report_key,title_key,standard_reference,data_source_key,is_system,is_postable,is_active)
+SELECT company_id, '9001','Accounts.TrialBalance','Accounts.TrialBalance','General Ledger','GL.TRIAL_BALANCE', true, false, true FROM companies
+UNION ALL SELECT company_id, '9002','Accounts.StatementOfFinancialPosition','Accounts.BalanceSheet','IAS 1','GL.STATEMENT_OF_FINANCIAL_POSITION', true, false, true FROM companies
+UNION ALL SELECT company_id, '9003','Accounts.ProfitOrLoss','Accounts.IncomeStatement','IAS 1 / IFRS 18','GL.PROFIT_OR_LOSS', true, false, true FROM companies
+UNION ALL SELECT company_id, '9004','Accounts.CashFlow','Accounts.CashFlowStatement','IAS 7','GL.CASH_FLOW', true, false, true FROM companies
+UNION ALL SELECT company_id, '9005','Accounts.ChangesInEquity','Accounts.ChangesInEquity','IAS 1','GL.CHANGES_IN_EQUITY', true, false, true FROM companies
+UNION ALL SELECT company_id, '9006','Accounts.FiscalClosing','Accounts.ClosingAccounts','IAS 1 / Local requirements','GL.FISCAL_CLOSING', true, false, true FROM companies
+ON CONFLICT(company_id,report_code) DO NOTHING;
+-- @shoutech-migration 164_chart_account_roles.sql 33A2CE98926E2F7AA964F7A046EC6C18F2BB0E65BB792039500CF0726D3A899D 112BEDB14D6349F2D1242E2E3C0910E080C1607BBA57D9E68655F067E4926493 112BEDB14D6349F2D1242E2E3C0910E080C1607BBA57D9E68655F067E4926493 112BEDB14D6349F2D1242E2E3C0910E080C1607BBA57D9E68655F067E4926493
+-- Add operational account-role metadata to the canonical chart of accounts.
+-- The posting resolver and COA template seeder both depend on these columns.
+-- Existing accounts remain valid: empty roles preserve guarded legacy-code fallback.
+ALTER TABLE public.chart_of_accounts
+    ADD COLUMN IF NOT EXISTS account_role VARCHAR(40) NOT NULL DEFAULT '';
+ALTER TABLE public.chart_of_accounts
+    ADD COLUMN IF NOT EXISTS system_role VARCHAR(80);

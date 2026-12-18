@@ -156,7 +156,7 @@ public sealed class AccountingStructureRepository
                     "Fiscal period {0} cannot be closed because {1} unposted item(s) are still dated inside it.", period.Value.Name, unposted);
 
             await using (var unbalanced = CreateCommand(connection, transaction,
-                "SELECT COUNT(*) FROM (SELECT e.journal_entry_id FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE e.fiscal_period_id=@period AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(l.debit),0)-COALESCE(SUM(l.credit),0))>0.0001) x"))
+                "SELECT COUNT(*) FROM (SELECT e.journal_entry_id FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE e.fiscal_period_id=@period AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(COALESCE(l.base_debit,l.debit)),0)-COALESCE(SUM(COALESCE(l.base_credit,l.credit)),0))>0.0001) x"))
             {
                 Add(unbalanced, "@period", periodParam);
                 var bad = Convert.ToInt64(await unbalanced.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
@@ -335,20 +335,63 @@ public sealed class AccountingStructureRepository
             await EnsureNoDraftsAsync(connection, transaction, "e.company_id=fy.company_id AND e.entry_date BETWEEN fy.start_date AND fy.end_date", null, cancellationToken, fiscalYearId).ConfigureAwait(false);
             await EnsurePostedJournalsBalancedAsync(connection, transaction, "e.company_id=fy.company_id AND e.entry_date BETWEEN fy.start_date AND fy.end_date", null, cancellationToken, fiscalYearId).ConfigureAwait(false);
             // Require revenue and expense balances to be cleared by a posted closing entry before locking the year.
-            var zeroPredicate = _provider == "PostgreSQL" ? "a.is_active=true AND a.is_deleted=false" : "a.is_active=1 AND a.is_deleted=0";
+            var zeroPredicate = _provider == "PostgreSQL" ? "a.is_deleted=false" : "a.is_deleted=0";
             await using (var pnl = CreateCommand(connection, transaction,
-                $"SELECT COUNT(*) FROM (SELECT a.account_id, SUM(l.debit-l.credit) AS balance FROM fiscal_years fy JOIN journal_entries e ON e.company_id=fy.company_id AND e.entry_date BETWEEN fy.start_date AND fy.end_date AND e.status=1 JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id AND a.company_id=e.company_id WHERE fy.fiscal_year_id=@year AND {zeroPredicate} AND a.account_type IN ('REVENUE','EXPENSE') GROUP BY a.account_id HAVING ABS(SUM(l.debit-l.credit)) > 0.0001) unclosed"))
+                $"SELECT COUNT(*) FROM (SELECT a.account_id, SUM(COALESCE(l.base_debit,l.debit)-COALESCE(l.base_credit,l.credit)) AS balance FROM fiscal_years fy JOIN journal_entries e ON e.company_id=fy.company_id AND e.entry_date BETWEEN fy.start_date AND fy.end_date AND e.status IN (1,2) JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id AND a.company_id=e.company_id WHERE fy.fiscal_year_id=@year AND {zeroPredicate} AND a.account_type IN ('REVENUE','EXPENSE') GROUP BY a.account_id HAVING ABS(SUM(COALESCE(l.base_debit,l.debit)-COALESCE(l.base_credit,l.credit))) > 0.0001) unclosed"))
             {
                 Add(pnl, "@year", fiscalYearId);
                 if (Convert.ToInt64(await pnl.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
                     throw new InvalidOperationException("Year cannot be closed: revenue/expense accounts still have balances. Post the approved income-statement closing entry first.");
             }
             await using var update = CreateCommand(connection, transaction,
-                "UPDATE fiscal_years SET is_closed=" + (_provider == "PostgreSQL" ? "true" : "1") + ",closed_by=@actor,closed_at=CURRENT_TIMESTAMP WHERE fiscal_year_id=@year AND is_closed=" + (_provider == "PostgreSQL" ? "false" : "0"));
+                "UPDATE fiscal_years SET is_closed=" + (_provider == "PostgreSQL" ? "true" : "1") +
+                ",is_current=" + (_provider == "PostgreSQL" ? "false" : "0") +
+                ",closed_by=@actor,closed_at=CURRENT_TIMESTAMP WHERE fiscal_year_id=@year AND is_closed=" +
+                (_provider == "PostgreSQL" ? "false" : "0"));
             Add(update, "@actor", actor.Trim());
             Add(update, "@year", fiscalYearId);
             if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                 throw new InvalidOperationException("Fiscal year was not found or is already closed.");
+            if (await TableExistsAsync(connection, transaction, "security_audit_log", cancellationToken).ConfigureAwait(false))
+            {
+                await using var audit = CreateCommand(connection, transaction, """
+                    INSERT INTO security_audit_log (company_id, user_id, username, event_type, details)
+                    SELECT company_id, @actor, @actor, 'FISCAL_YEAR_CLOSED', @details
+                    FROM fiscal_years
+                    WHERE fiscal_year_id = @year
+                    """);
+                Add(audit, "@actor", actor.Trim());
+                Add(audit, "@details", $"Fiscal year {fiscalYearId} closed after all periods were closed and revenue/expense balances were cleared.");
+                Add(audit, "@year", fiscalYearId);
+                await audit.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            // The next prepared fiscal year becomes the company's current year
+            // only after the prior year has passed all close controls.
+            var trueValue = _provider == "PostgreSQL" ? "true" : "1";
+            var falseValue = _provider == "PostgreSQL" ? "false" : "0";
+            await using (var clearCurrent = CreateCommand(connection, transaction,
+                $"UPDATE fiscal_years SET is_current={falseValue} WHERE company_id=(SELECT company_id FROM fiscal_years WHERE fiscal_year_id=@year)"))
+            {
+                Add(clearCurrent, "@year", fiscalYearId);
+                await clearCurrent.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+            var activateNextSql = $"""
+                UPDATE fiscal_years SET is_current={trueValue}
+                WHERE fiscal_year_id = (
+                    SELECT fiscal_year_id FROM fiscal_years
+                    WHERE company_id=(SELECT company_id FROM fiscal_years WHERE fiscal_year_id=@year)
+                      AND is_closed={falseValue}
+                      AND start_date > (SELECT end_date FROM fiscal_years WHERE fiscal_year_id=@year)
+                    ORDER BY start_date ASC
+                    LIMIT 1
+                )
+                """;
+            await using (var activateNext = CreateCommand(connection, transaction, activateNextSql))
+            {
+                Add(activateNext, "@year", fiscalYearId);
+                await activateNext.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         catch { await transaction.RollbackAsync(CancellationToken.None).ConfigureAwait(false); throw; }
@@ -368,8 +411,8 @@ public sealed class AccountingStructureRepository
     private async Task EnsurePostedJournalsBalancedAsync(DbConnection c, DbTransaction t, string predicate, object? period, CancellationToken ct, long? year = null)
     {
         var sql = year.HasValue
-            ? "SELECT COUNT(*) FROM (SELECT e.journal_entry_id, SUM(l.debit) d, SUM(l.credit) cr FROM journal_entries e JOIN fiscal_years fy ON " + predicate + " JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE fy.fiscal_year_id=@year AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(l.debit),0)-COALESCE(SUM(l.credit),0))>0.0001) x"
-            : "SELECT COUNT(*) FROM (SELECT e.journal_entry_id FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE " + predicate + " AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(l.debit),0)-COALESCE(SUM(l.credit),0))>0.0001) x";
+            ? "SELECT COUNT(*) FROM (SELECT e.journal_entry_id, SUM(COALESCE(l.base_debit,l.debit)) d, SUM(COALESCE(l.base_credit,l.credit)) cr FROM journal_entries e JOIN fiscal_years fy ON " + predicate + " JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE fy.fiscal_year_id=@year AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(COALESCE(l.base_debit,l.debit)),0)-COALESCE(SUM(COALESCE(l.base_credit,l.credit)),0))>0.0001) x"
+            : "SELECT COUNT(*) FROM (SELECT e.journal_entry_id FROM journal_entries e JOIN journal_entry_lines l ON l.journal_entry_id=e.journal_entry_id WHERE " + predicate + " AND e.status IN (1,2) GROUP BY e.journal_entry_id HAVING COUNT(l.journal_entry_line_id)<2 OR ABS(COALESCE(SUM(COALESCE(l.base_debit,l.debit)),0)-COALESCE(SUM(COALESCE(l.base_credit,l.credit)),0))>0.0001) x";
         await using var cmd = CreateCommand(c,t,sql);
         if (year.HasValue) Add(cmd,"@year",year.Value); else Add(cmd,"@period",period ?? DBNull.Value);
         if (Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)

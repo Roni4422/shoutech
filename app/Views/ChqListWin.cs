@@ -209,6 +209,29 @@ public sealed class ChqListWin : BaseWin
         catch (Exception ex) { ReportFailure("Refresh", ex); }
     }
 
+    /// <summary>Opens the exact cheque referenced by a journal source link.</summary>
+    public async Task<bool> OpenChequeAsync(Guid chequeId)
+    {
+        if (chequeId == Guid.Empty)
+            return false;
+        if (AppHost.Cheques is not { } service)
+            throw new InvalidOperationException(T("Cheques.ServiceUnavailable"));
+
+        var cheque = await service.GetByIdAsync(CurrentCompanyCode, chequeId);
+        if (cheque is null)
+            return false;
+
+        _rows.Clear();
+        var row = new ChequeRow(cheque);
+        _rows.Add(row);
+        _grid.ItemsSource = null;
+        _grid.ItemsSource = _rows;
+        _grid.SelectedItem = row;
+        _grid.ScrollIntoView(row);
+        UpdateStatusBar();
+        return true;
+    }
+
     private void UpdateStatusBar()
     {
         if (_rows.Count == 0)

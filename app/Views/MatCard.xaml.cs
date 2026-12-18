@@ -11,6 +11,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -171,14 +172,19 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private readonly ObservableCollection<MatAttrRow> _attrs = new();
     private List<MatRepo.MatRec> _cache = new();
     private List<MatCategoryOption> _categoryOptions = new();
+    private List<MatComboOption> _itemsGroupOptions = new();
+    private HashSet<string> _activeItemsGroupCodes = new(StringComparer.OrdinalIgnoreCase);
+    private System.ComponentModel.ICollectionView? _itemsGroupView;
+    private TextBox? _itemsGroupSearchTextBox;
+    private string _itemsGroupSearchText = string.Empty;
+    private string? _selectedItemsGroupCode;
     private List<string> _unitSuggestions = new();
-    private bool _filteringUnitCombo;
-    private bool _unitComboNavigated;
     private int _index = -1;
     private bool _isNew;
     private bool _isEditing;
     private long _currentId;
     private MatRepo.MatRec? _loaded;
+    private string? _editSnapshot;
 
     // Global Information Window provider (INFO_WINDOW_STUDY): the
     // card's loaded material.
@@ -189,8 +195,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private static readonly Regex NumericInputRegex =
         new(@"^[0-9]*\.?[0-9]*$", RegexOptions.Compiled);
-
-    private const int UnitWorkspaceRows = 200;
 
     // ================================================================
     //  Static constructor: numeric input filter for cells
@@ -289,6 +293,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
+        AttachSerialSearch(
+            TxtItemNo,
+            typed => Task.FromResult(FetchTypedMaterialNumber(typed)),
+            CurrentSerialNumber);
         ApplyDirection();
 
         try
@@ -324,7 +332,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             _units.CollectionChanged += (_, _) => RenumberUnits();
 
             InitCombos();
-            EnsureUnitRows(UnitWorkspaceRows);
             ReloadCache();
 
             // Data-entry windows open ready for a new record. Existing
@@ -374,18 +381,23 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             idx = _cache.FindIndex(x => x.Id == materialId);
         }
         if (idx >= 0)
-        {
-            _index = idx;
-            LoadCurrent();
-        }
+            NavigateToIndex(idx);
     }
 
-    public void SetNewGroup(string? groupCode)
+    public void SetNewItemsGroup(string? groupCode)
     {
         if (!_isNew || !_isEditing || string.IsNullOrWhiteSpace(groupCode))
             return;
 
-        SetCombo(CmbGroup, groupCode.Trim());
+        SetSelectedItemsGroup(groupCode.Trim());
+    }
+
+    public void SetNewCategory(string? categoryCode)
+    {
+        if (!_isNew || !_isEditing || string.IsNullOrWhiteSpace(categoryCode))
+            return;
+
+        SetCategory(categoryCode.Trim());
         RefreshNewMaterialCodePreview();
     }
 
@@ -396,7 +408,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         try
         {
-            TxtCode.Text = ToWesternDigits(MatRepo.PreviewCode(GetComboKey(CmbGroup)));
+            if (!ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement)
+                return;
+            var categoryCode = GetComboKey(CmbCategory)?.Trim() ?? string.Empty;
+            TxtCode.Text = ToWesternDigits(
+                string.IsNullOrWhiteSpace(categoryCode)
+                    ? MatRepo.PreviewCode()
+                    : MatRepo.PreviewCodeForCategory(categoryCode));
             TxtCode.IsReadOnly = false;
         }
         catch (Exception ex)
@@ -488,26 +506,30 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
 
         RefreshComboDisplays();
+        InitItemsGroups(_selectedItemsGroupCode);
         InitCategories(GetComboKey(CmbCategory));
     }
 
     private void UpdateNavigationArrows()
     {
-        var rtl = IsRtl;
-        BtnNavFirst.Content = rtl ? "▶|" : "|◀";
-        BtnNavPrev.Content = rtl ? "▶" : "◀";
-        BtnNavPrevTen.Content = rtl ? "▶▶" : "◀◀";
-        BtnNavNext.Content = rtl ? "◀" : "▶";
-        BtnNavNextTen.Content = rtl ? "◀◀" : "▶▶";
-        BtnNavLast.Content = rtl ? "|◀" : "▶|";
+        // Glyphs are owned exclusively by RecordNavButtonStyle.
+        // Keep this method responsible only for navigation availability.
 
-        var hasRecords = _cache.Count > 0 && !_isNew && _index >= 0 && _index < _cache.Count;
-        BtnNavFirst.IsEnabled = hasRecords && _index > 0;
-        BtnNavPrevTen.IsEnabled = hasRecords && _index > 0;
-        BtnNavPrev.IsEnabled = hasRecords && _index > 0;
-        BtnNavNext.IsEnabled = hasRecords && _index < _cache.Count - 1;
-        BtnNavNextTen.IsEnabled = hasRecords && _index < _cache.Count - 1;
-        BtnNavLast.IsEnabled = hasRecords && _index < _cache.Count - 1;
+        // A new card sits one position past the last saved record.
+        // Its arrows must still reach the saved records: first,
+        // previous, previous-ten and last are available, while next
+        // has nowhere further to go. The constructor calculates the
+        // arrow state before the cache loads, so New_Click refreshes
+        // it after ReloadCache; otherwise every arrow stays disabled.
+        var hasRecords = _cache.Count > 0;
+        var canPrevious = hasRecords && _index > 0;
+        var canNext = hasRecords && _index < _cache.Count - 1;
+        BtnNavFirst.IsEnabled = hasRecords && (_isNew || _index > 0);
+        BtnNavPrevTen.IsEnabled = canPrevious;
+        BtnNavPrev.IsEnabled = canPrevious;
+        BtnNavNext.IsEnabled = canNext;
+        BtnNavNextTen.IsEnabled = canNext;
+        BtnNavLast.IsEnabled = hasRecords && (_isNew || _index < _cache.Count - 1);
     }
 
     private void OnLanguageChanged(object? sender, EventArgs e)
@@ -565,7 +587,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         CmbColor.ItemsSource = BuildColorOptions();
         CmbColor.SelectedIndex = 0;
 
-        InitGroups();
+        InitItemsGroups();
         InitWarehouses();
         RefreshComboDisplays();
         InitCategories();
@@ -574,7 +596,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     // ----------------------------------------------------------------
     //  Units grid autocomplete (owner directive 2026-11-17): the unit
-    //  cell's editor is an editable ComboBox fed from the saved units
+    //  cell is a contextual-search text cell fed from the saved units
     //  (units master + names already saved on materials). Typing filters
     //  by CONTAINS and opens the suggestion list.
     //
@@ -620,21 +642,32 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         try
         {
-            if (e.EditingElement is not ComboBox combo) return;
-            // A new edit session starts un-navigated: until the user
-            // arrows into the list or points at an item, Enter means
-            // "take what I typed" (see UnitCombo_PreviewKeyDown).
-            _unitComboNavigated = false;
-            combo.ItemsSource = _unitSuggestions;
-            combo.ApplyTemplate();
-            if (combo.Template?.FindName("PART_TextBox", combo) is TextBox textBox
-                && textBox.Tag is not ComboBox)
-            {
-                textBox.Tag = combo;
-                textBox.TextChanged += UnitComboTextChanged;
-                combo.PreviewKeyDown += UnitCombo_PreviewKeyDown;
-                combo.PreviewTextInput += UnitCombo_PreviewTextInput;
-            }
+            // Owner 2026-12-10: the unit column is NOT a combo. It is a
+            // contextual-search text cell: type a new unit as-is, or type
+            // part of an existing unit and matching units appear to
+            // select. Enter commits the typed text unless a suggestion
+            // was deliberately highlighted with the arrows.
+            if (e.Column.DisplayIndex != 1 || e.EditingElement is not TextBox textBox)
+                return;
+            if (textBox.Tag is LookupSuggest<string>)
+                return;
+            InitUnitSuggestions();
+            textBox.Tag = new LookupSuggest<string>(
+                textBox,
+                query => Task.FromResult<IReadOnlyList<string>>(
+                    _unitSuggestions
+                        .Where(x => x.Contains(query, StringComparison.OrdinalIgnoreCase))
+                        .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase)
+                        .ToList()),
+                name => name,
+                name =>
+                {
+                    textBox.Text = name;
+                    textBox.CaretIndex = name.Length;
+                    if (e.Row.Item is MatUnitRow row)
+                        row.UnitName = name;
+                },
+                typedWinsOnEnter: true);
         }
         catch (Exception ex)
         {
@@ -642,191 +675,34 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
     }
 
-    private void UnitComboTextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (_filteringUnitCombo) return;
-        if (sender is not TextBox textBox || textBox.Tag is not ComboBox combo) return;
-        try
-        {
-            _filteringUnitCombo = true;
-            var text = textBox.Text ?? string.Empty;
-            if (text.Length == 0)
-            {
-                combo.ItemsSource = _unitSuggestions;
-                combo.IsDropDownOpen = false;
-                return;
-            }
-
-            var filtered = _unitSuggestions
-                .Where(x => x.Contains(text, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            combo.ItemsSource = filtered;
-            if (!string.Equals(combo.Text, text, StringComparison.Ordinal))
-                combo.Text = text;
-            textBox.CaretIndex = text.Length;
-            combo.IsDropDownOpen = filtered.Count > 0;
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.UnitComboTextChanged");
-        }
-        finally
-        {
-            _filteringUnitCombo = false;
-        }
-    }
-
-    private void UnitCombo_PreviewTextInput(object sender, TextCompositionEventArgs e)
-    {
-        // Fresh typing re-filters the list; whatever is highlighted after
-        // that is the automatic first match, not a choice — Enter must
-        // take the typed text again.
-        _unitComboNavigated = false;
-    }
-
-    // Runs in the tunnel AFTER the central grid behavior (attached at the
-    // DataGrid) and BEFORE the ComboBox's own key handling: exactly the
-    // slot where the "accept the highlighted suggestion" decision can
-    // still be pre-empted without disturbing the behavior's deferred
-    // commit + horizontal move, which it schedules for every Enter it
-    // leaves to the ComboBox.
-    private void UnitCombo_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (sender is not ComboBox combo) return;
-
-        // Mirror the central behavior's key resolution (Arabic IME layouts
-        // deliver the real key as ImeProcessed).
-        var key = e.Key switch
-        {
-            Key.ImeProcessed => e.ImeProcessedKey,
-            Key.System => e.SystemKey,
-            _ => e.Key
-        };
-
-        try
-        {
-            switch (key)
-            {
-                case Key.Up:
-                case Key.Down:
-                    // Deliberate navigation into the suggestion list:
-                    // Enter must now accept the highlighted suggestion.
-                    _unitComboNavigated = true;
-                    break;
-
-                case Key.Back:
-                case Key.Delete:
-                    // Editing the text re-arms the "typed text wins" rule.
-                    _unitComboNavigated = false;
-                    break;
-
-                case Key.Enter:
-                    // Plain Enter only — Ctrl/Alt+Enter is not grid
-                    // navigation (the central behavior's own definition;
-                    // Shift+Enter stays plain and reverses its move).
-                    if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
-                        return;
-                    if (!combo.IsDropDownOpen || _unitComboNavigated || IsPointerOverUnitSuggestion())
-                        return;
-
-                    // The list is open only because typing produced
-                    // matches; its highlight is the automatic first match,
-                    // which the user never chose. Close the list WITHOUT
-                    // accepting it, so the typed text — possibly a
-                    // brand-new unit name — is what the central behavior's
-                    // deferred commit writes to the cell. Marking the key
-                    // handled also keeps the DataGrid's own Enter (commit
-                    // + one row down) from racing that horizontal move.
-                    CloseUnitDropDownPreservingText(combo);
-                    e.Handled = true;
-                    break;
-
-                case Key.Escape:
-                    if (!combo.IsDropDownOpen) return;
-
-                    // Dismiss the suggestions only; the typed text stays
-                    // in the editor. (With the list already closed, Escape
-                    // keeps its standard grid meaning — cancel the edit.)
-                    CloseUnitDropDownPreservingText(combo);
-                    e.Handled = true;
-                    break;
-            }
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.UnitCombo_PreviewKeyDown");
-        }
-    }
-
-    private void CloseUnitDropDownPreservingText(ComboBox combo)
-    {
-        var typed = combo.Text ?? string.Empty;
-        combo.IsDropDownOpen = false;
-        if (string.Equals(combo.Text, typed, StringComparison.Ordinal)) return;
-
-        // Insurance: if closing the list snapped the text back to a
-        // previously committed value, restore what the user actually
-        // typed. The filtering guard keeps the resulting TextChanged
-        // from re-filtering and re-opening the list.
-        _filteringUnitCombo = true;
-        try
-        {
-            combo.Text = typed;
-        }
-        finally
-        {
-            _filteringUnitCombo = false;
-        }
-    }
-
-    private static bool IsPointerOverUnitSuggestion()
-    {
-        // The pointer resting on a suggestion counts as highlighting it:
-        // Enter then accepts the pointed item through the ComboBox's own
-        // handling. Only this cell's drop-down can be open while the cell
-        // is being edited, so a ComboBoxItem under the pointer is
-        // necessarily one of its suggestions.
-        return Mouse.DirectlyOver is DependencyObject over
-            && FindAncestor<ComboBoxItem>(over) != null;
-    }
-
-    private void InitCategories(string? preferredValue = null)
+	private void InitCategories(string? preferredValue = null)
 	{
 		preferredValue ??= GetComboKey(CmbCategory);
 
-		// Owner semantics (2026-11-17): the Category combo lists the
-		// categories managed through the Category Card window (CatWin). The
-		// trace showed CatWin's cards live in material_groups — the
-		// product_categories table behind the old source is orphaned (its
-		// repository has no callers and no window populates it), so the combo
-		// now reads the SAME MatRepo.LoadGroups() source CatWin manages,
-		// presented in CatWin's tree order (parents before their children).
-		// The selection still persists to materials.category, and the
-		// stored-value fallback below keeps a legacy value (e.g. an old
-		// product_categories id) displayed instead of silently cleared.
-		List<MatRepo.MatGroupRec> cards = new();
+		List<MatRepo.ProductCategoryRec> categories;
 		try
 		{
-			cards = MatRepo.LoadGroups() ?? new();
+			categories = MatRepo.LoadProductCategories();
 		}
 		catch (Exception ex)
 		{
 			AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitCategories");
-			cards = new();
+			categories = new();
 		}
 
-		var isArabic = string.Equals(App.CurrentLanguageCode?.Trim(), "ar", StringComparison.OrdinalIgnoreCase);
-		_categoryOptions = OrderCardsAsTree(cards)
-			.Where(card => !string.IsNullOrWhiteSpace(card.Code))
-			.Select(card =>
+		var isArabic = string.Equals(
+			App.CurrentLanguageCode?.Trim(), "ar", StringComparison.OrdinalIgnoreCase);
+		_categoryOptions = OrderCategoriesAsTree(categories)
+			.Where(category => !string.IsNullOrWhiteSpace(category.Code))
+			.Select(category =>
 			{
-				var name = isArabic
-					? (string.IsNullOrWhiteSpace(card.Name) ? card.NameEn : card.Name)
-					: (string.IsNullOrWhiteSpace(card.NameEn) ? card.Name : card.NameEn);
-				var display = string.IsNullOrWhiteSpace(name)
-					? card.Code
-					: $"{card.Code} - {name}";
-				return new MatCategoryOption(card.Code, display, card.Code, card.Name, card.NameEn);
+				var localizedName = isArabic
+					? (string.IsNullOrWhiteSpace(category.Name) ? category.NameEn : category.Name)
+					: (string.IsNullOrWhiteSpace(category.NameEn) ? category.Name : category.NameEn);
+				var display = string.IsNullOrWhiteSpace(localizedName)
+					? category.Code
+					: $"{category.Code} - {localizedName}";
+				return new MatCategoryOption(category.Code, display, category.Code, category.Name, category.NameEn);
 			})
 			.ToList();
 
@@ -843,36 +719,35 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 		SetCategory(preferredValue);
 	}
 
-	/// <summary>
-	/// Orders group/category cards the way CatWin's tree presents them: each
-	/// root followed by its children (depth-first, siblings in store order).
-	/// Cards whose parent is missing from the set keep their store order at
-	/// the end instead of being dropped.
-	/// </summary>
-	private static List<MatRepo.MatGroupRec> OrderCardsAsTree(List<MatRepo.MatGroupRec> cards)
+	private static List<MatRepo.ProductCategoryRec> OrderCategoriesAsTree(
+		List<MatRepo.ProductCategoryRec> categories)
 	{
-		var alive = cards.Where(c => c != null && !c.IsDeleted).ToList();
-		var codes = new HashSet<string>(
-			alive.Select(c => c.Code).Where(c => !string.IsNullOrWhiteSpace(c)),
-			StringComparer.OrdinalIgnoreCase);
-		var ordered = new List<MatRepo.MatGroupRec>();
-		var placed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		var active = categories
+			.Where(category => category != null && !string.IsNullOrWhiteSpace(category.Id))
+			.ToList();
+		var byId = active.ToDictionary(category => category.Id, StringComparer.OrdinalIgnoreCase);
+		var ordered = new List<MatRepo.ProductCategoryRec>();
+		var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-		void Place(MatRepo.MatGroupRec card)
+		void Append(MatRepo.ProductCategoryRec parent)
 		{
-			if (!placed.Add(card.Code)) return;
-			ordered.Add(card);
-			foreach (var child in alive.Where(c =>
-					!string.IsNullOrWhiteSpace(c.ParentCode)
-					&& string.Equals(c.ParentCode, card.Code, StringComparison.OrdinalIgnoreCase)))
-				Place(child);
+			if (!visited.Add(parent.Id))
+				return;
+			ordered.Add(parent);
+			foreach (var child in active
+				.Where(category => string.Equals(category.ParentCategoryId, parent.Id, StringComparison.OrdinalIgnoreCase))
+				.OrderBy(category => category.Code, StringComparer.OrdinalIgnoreCase))
+				Append(child);
 		}
 
-		foreach (var root in alive.Where(c =>
-				string.IsNullOrWhiteSpace(c.ParentCode) || !codes.Contains(c.ParentCode!)))
-			Place(root);
-		foreach (var rest in alive)
-			Place(rest);
+		foreach (var root in active
+			.Where(category => string.IsNullOrWhiteSpace(category.ParentCategoryId)
+				|| !byId.ContainsKey(category.ParentCategoryId!))
+			.OrderBy(category => category.Code, StringComparer.OrdinalIgnoreCase))
+			Append(root);
+
+		foreach (var remaining in active.OrderBy(category => category.Code, StringComparer.OrdinalIgnoreCase))
+			Append(remaining);
 
 		return ordered;
 	}
@@ -943,50 +818,132 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         CmbDefaultWarehouse.ItemsSource = warehouses;
     }
 
-    private void InitGroups(string? preferredValue = null)
+    private void InitItemsGroups(string? preferredValue = null)
     {
-        // Owner semantics (2026-11-17): the Group combo lists the
-        // operational material groups managed through the Material Groups
-        // window (MatGroupWin) — MatRepo.LoadGroups(). The old wholesale
-        // "[Auto]" fallback (every distinct materials.group_code as a
-        // competing source) is removed; a stored value missing from the
-        // list survives only as a single fallback entry, mirroring
-        // InitCategories, so it displays and re-saves instead of clearing.
-        preferredValue ??= GetComboKey(CmbGroup);
-
-        var groups = new List<MatComboOption>();
+        preferredValue ??= _selectedItemsGroupCode;
+        _itemsGroupOptions = new List<MatComboOption>();
+        _activeItemsGroupCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            var list = MatRepo.LoadGroups();
-            if (list != null)
+            var language = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
+
+            // Use the same ItemsGroup source as the ItemsGroup maintenance
+            // window. The legacy ItemsGroupRepo query can expose stale or
+            // unrelated group rows when its backing table is out of sync.
+            foreach (var item in MatRepo.LoadGroups().Where(group => !group.IsDeleted))
             {
-                var lang = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
-                foreach (var item in list)
-                {
-                    if (item == null || item.IsDeleted) continue;
-                    var code = item.Code;
-                    if (string.IsNullOrWhiteSpace(code)) continue;
-                    var name = lang == "ar"
-                        ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
-                        : (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn);
-                    var display = string.IsNullOrWhiteSpace(name) ? code : code + " - " + name;
-                    groups.Add(new MatComboOption(code, display));
-                }
+                if (string.IsNullOrWhiteSpace(item.Code))
+                    continue;
+
+                var name = language == "ar"
+                    ? (string.IsNullOrWhiteSpace(item.Name) ? item.NameEn : item.Name)
+                    : (string.IsNullOrWhiteSpace(item.NameEn) ? item.Name : item.NameEn);
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                var code = item.Code.Trim();
+                var active = string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase);
+                if (active)
+                    _activeItemsGroupCodes.Add(code);
+
+                var display = active
+                    ? name.Trim()
+                    : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
+                _itemsGroupOptions.Add(new MatComboOption(code, display));
             }
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitGroups");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitItemsGroups");
         }
 
-        if (!string.IsNullOrWhiteSpace(preferredValue)
-            && !groups.Any(g => string.Equals(g.Key, preferredValue, StringComparison.OrdinalIgnoreCase)))
+        _itemsGroupSearchText = string.Empty;
+        _itemsGroupView = System.Windows.Data.CollectionViewSource.GetDefaultView(_itemsGroupOptions);
+        _itemsGroupView.Filter = FilterItemsGroup;
+
+        if (CmbItemsGroup is not null)
         {
-            groups.Add(new MatComboOption(preferredValue, preferredValue));
+            CmbItemsGroup.ItemsSource = _itemsGroupView;
+            CmbItemsGroup.DisplayMemberPath = nameof(MatComboOption.Display);
+            CmbItemsGroup.SelectedValuePath = nameof(MatComboOption.Key);
         }
 
-        CmbGroup.ItemsSource = groups;
-        SetCombo(CmbGroup, preferredValue);
+        SetSelectedItemsGroup(preferredValue);
+    }
+
+    private void SetSelectedItemsGroup(string? groupCode)
+    {
+        var option = _itemsGroupOptions.FirstOrDefault(item =>
+            string.Equals(item.Key, groupCode?.Trim(), StringComparison.OrdinalIgnoreCase));
+        _selectedItemsGroupCode = option?.Key;
+
+        if (CmbItemsGroup is not null)
+            CmbItemsGroup.SelectedItem = option;
+    }
+
+    private bool FilterItemsGroup(object item)
+    {
+        if (item is not MatComboOption option)
+            return false;
+
+        // Keep an already assigned inactive group visible so editing and
+        // saving an older material does not silently discard its membership.
+        var isCurrentInactive = string.Equals(
+            option.Key, _selectedItemsGroupCode, StringComparison.OrdinalIgnoreCase)
+            && !_activeItemsGroupCodes.Contains(option.Key);
+        if (!_activeItemsGroupCodes.Contains(option.Key) && !isCurrentInactive)
+            return false;
+
+        var query = _itemsGroupSearchText.Trim();
+        return query.Length == 0
+            || option.Display.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+            || option.Key.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ItemsGroup_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (CmbItemsGroup is null)
+            return;
+
+        CmbItemsGroup.ApplyTemplate();
+        if (CmbItemsGroup.Template.FindName("PART_EditableTextBox", CmbItemsGroup) is not TextBox searchBox)
+            return;
+
+        if (_itemsGroupSearchTextBox is not null)
+            _itemsGroupSearchTextBox.TextChanged -= ItemsGroupSearchText_Changed;
+
+        _itemsGroupSearchTextBox = searchBox;
+        _itemsGroupSearchTextBox.TextChanged += ItemsGroupSearchText_Changed;
+    }
+
+    private void ItemsGroupSearchText_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_itemsGroupView is null || _itemsGroupSearchTextBox is null)
+            return;
+
+        _itemsGroupSearchText = _itemsGroupSearchTextBox.Text;
+        _itemsGroupView.Refresh();
+    }
+
+    private void ItemsGroup_DropDownOpened(object sender, EventArgs e)
+    {
+        if (_itemsGroupView is null)
+            return;
+
+        // Show all available groups when opening; typing in the field then
+        // narrows the list by any part of the localized group name or code.
+        _itemsGroupSearchText = string.Empty;
+        _itemsGroupView.Refresh();
+        _itemsGroupSearchTextBox?.Focus();
+        _itemsGroupSearchTextBox?.SelectAll();
+    }
+
+    private void ItemsGroup_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CmbItemsGroup?.SelectedItem is MatComboOption option)
+            _selectedItemsGroupCode = option.Key;
+        else
+            _selectedItemsGroupCode = null;
     }
 
     private void RefreshComboDisplays()
@@ -1031,12 +988,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // ================================================================
     //  Grid row management
     // ================================================================
-    private void EnsureUnitRows(int count)
-    {
-        while (_units.Count < count)
-            _units.Add(new MatUnitRow { LineNo = _units.Count + 1 });
-    }
-
     private void RenumberUnits()
     {
         for (var i = 0; i < _units.Count; i++)
@@ -1096,13 +1047,32 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
     }
 
+    private string CurrentSerialNumber()
+    {
+        if (!_isNew && _index >= 0 && _index < _cache.Count)
+            return _cache[_index].Id.ToString(CultureInfo.InvariantCulture);
+        try
+        {
+            return MatRepo.GetNextMaterialIdPreview()
+                .ToString(CultureInfo.InvariantCulture);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "MatCard.CurrentSerialNumber");
+            return ResolveNextSerialNumber(_cache.Select(x => x.Id))
+                .ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
     private void UpdateNav()
     {
         try
         {
-            TxtItemNo.Text = _cache.Count == 0 || _index < 0 || _index >= _cache.Count
-                ? string.Empty
-                : _cache[_index].Id.ToString(CultureInfo.InvariantCulture);
+            // Opening/New shows last saved serial + 1. The preview is
+            // search/display only; Collect always uses _currentId, so
+            // typing here can never modify a stored material number.
+            TxtItemNo.Text = CurrentSerialNumber();
         }
         catch (Exception exL769)
         {
@@ -1113,43 +1083,67 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     /// <summary>
-    /// Enter in the navigator's item-number field jumps straight to the record
-    /// carrying that number inside the same record set the navigator pages
-    /// through. A number with no matching record leaves the current record in
-    /// place and surfaces a catalog-coded warning (no silent failure).
+    /// Typing another serial/auto number fetches the material carrying
+    /// that number. Enter and leaving the field both fetch it through
+    /// the central serial-search contract; an exact material code is
+    /// accepted when no serial number matches. A number with no
+    /// matching record leaves the current record in place, restores
+    /// its number (or last + 1 on a new card), and surfaces a
+    /// catalog-coded warning (no silent failure).
     /// </summary>
-    private void TxtItemNo_KeyDown(object sender, KeyEventArgs e)
+    private bool FetchTypedMaterialNumber(string typed)
     {
-        if (e.Key != Key.Enter && e.Key != Key.Return) return;
-        e.Handled = true;
         try
         {
-            var text = TxtItemNo.Text?.Trim();
-            if (string.IsNullOrEmpty(text)
-                || !long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+            var text = ToWesternDigits(typed.Trim());
+            RefreshNavigationCache();
+            var idx = -1;
+            if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+                idx = _cache.FindIndex(x => x.Id == number);
+            if (idx < 0)
             {
-                UpdateNav();
-                return;
+                idx = _cache.FindIndex(x => string.Equals(
+                    ToWesternDigits(x.Code ?? string.Empty), text,
+                    StringComparison.OrdinalIgnoreCase));
             }
-
-            var idx = _cache.FindIndex(x => x.Id == number);
             if (idx < 0)
             {
                 AppHost.Errors.Report(ErrorCodes.NavigationFailed,
-                    new InvalidOperationException($"No material record carries number {number}."),
-                    "MatCard.xaml.TxtItemNo_KeyDown");
+                    new InvalidOperationException($"No material record carries number {text}."),
+                    "MatCard.FetchTypedMaterialNumber");
                 ShowWarn("MatCard.RecordNumberNotFound");
-                UpdateNav();
-                return;
+                return false;
             }
 
-            _index = idx;
-            LoadCurrent();
+            return NavigateToIndex(idx);
         }
         catch (Exception exNav)
         {
-            AppHost.Errors.Report(ErrorCodes.NavigationFailed, exNav, "MatCard.xaml.TxtItemNo_KeyDown");
+            AppHost.Errors.Report(ErrorCodes.NavigationFailed, exNav, "MatCard.FetchTypedMaterialNumber");
+            return false;
         }
+    }
+
+    private void RefreshNavigationCache()
+    {
+        var currentId = _currentId;
+        var wasNew = _isNew;
+        ReloadCache();
+        if (wasNew)
+        {
+            _index = _cache.Count;
+            return;
+        }
+        if (currentId > 0)
+        {
+            var idx = _cache.FindIndex(x => x.Id == currentId);
+            if (idx >= 0)
+            {
+                _index = idx;
+                return;
+            }
+        }
+        _index = _cache.Count == 0 ? 0 : Math.Clamp(_index, 0, _cache.Count - 1);
     }
 
     private void ShowSection(int index)
@@ -1190,6 +1184,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         TxtCode.Clear();
         TxtItemNo.Clear();
+        TxtGoto.Clear();
+        TxtStockHint.Text = "";
         TxtName.Clear();
         CmbCategory.SelectedIndex = -1;
         TxtBrand.Clear();
@@ -1246,8 +1242,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         SetCombo(CmbStatus, "Active");
         SetCombo(CmbItemType, "Stock");
         SetCombo(CmbColor, "None");
-        CmbGroup.SelectedIndex = -1;
-        CmbGroup.Text = "";
+        SetSelectedItemsGroup(null);
         CmbAbcClass.SelectedIndex = -1;
         CmbPriceCurrency.SelectedIndex = -1;
         CmbCostMethod.SelectedIndex = -1;
@@ -1255,7 +1250,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         CmbDefaultWarehouse.Text = "";
 
         _units.Clear();
-        EnsureUnitRows(UnitWorkspaceRows);
         _attrs.Clear();
         ImgPreview.Source = null;
         TxtMeta.Text = "";
@@ -1284,10 +1278,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private void BindToUi(MatRepo.MatRec m)
     {
-        TxtCode.Text = m.Code;
+        TxtCode.Text = ToWesternDigits(m.Code ?? string.Empty);
         TxtItemNo.Text = m.Id > 0 ? m.Id.ToString(CultureInfo.InvariantCulture) : "";
         TxtName.Text = m.Name;
-        SetCombo(CmbGroup, m.GroupCode);
+        SetSelectedItemsGroup(m.GroupCode);
         SetCombo(CmbStatus, m.Status);
         SetCombo(CmbItemType, m.ItemType);
         ChkInactive.IsChecked =
@@ -1315,7 +1309,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtMinQty.Text = m.MinQty.ToString(CultureInfo.InvariantCulture);
         TxtMaxQty.Text = m.MaxQty.ToString(CultureInfo.InvariantCulture);
         SetCombo(CmbPriceCurrency, m.PriceCurrency);
-        TxtCost.Text = m.Cost.ToString(CultureInfo.InvariantCulture);
+        TxtCost.Text = CompanyNumberFormat.FormatMoney(m.Cost, CultureInfo.CurrentCulture);
         SetCombo(CmbCostMethod, m.CostMethod);
         TxtTaxRate.Text = m.TaxRate.ToString(CultureInfo.InvariantCulture);
         ChkIsTaxable.IsChecked = m.IsTaxable;
@@ -1381,8 +1375,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 u1.PriceDistributor = N(m.PriceDistributor);
             }
         }
-
-        EnsureUnitRows(UnitWorkspaceRows);
 
         TxtQtyOnHand.Text = m.QtyOnHand.ToString(CultureInfo.InvariantCulture);
         TxtReorderQty.Text = m.ReorderQty.ToString(CultureInfo.InvariantCulture);
@@ -1531,7 +1523,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.Id = _currentId;
         m.Code = S(TxtCode.Text);
         m.Name = S(TxtName.Text);
-        m.GroupCode = SN(GetComboKey(CmbGroup));
+        m.GroupCode = SN(GetSelectedItemsGroupCode());
         m.Status = GetComboKey(CmbStatus) ?? "Active";
         m.ItemType = GetComboKey(CmbItemType) ?? "Stock";
         m.Category = GetComboKey(CmbCategory);
@@ -1580,30 +1572,108 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var active = _units.Where(u => u.HasContent).ToList();
         for (var i = 0; i < active.Count; i++) active[i].LineNo = i + 1;
 
-        // Unit-equivalent rule: a named unit must carry a positive
-        // equivalent (vs the first unit); a blank/zero equivalent
-        // would silently deduct wrong stock quantities at posting.
-        foreach (var unit in active)
+        // A row with unit metadata but no name cannot participate in a
+        // deterministic conversion sequence; require the name before saving.
+        if (active.Any(unit => string.IsNullOrWhiteSpace(unit.UnitName)))
+            throw new InvalidOperationException(L("MatCard.ErrUnitName", "Every configured unit needs a name."));
+
+        // The first configured unit is the stock base unit. Its equivalent
+        // is always exactly one, including when the user leaves the cell blank.
+        if (active.Count > 0)
+            active[0].Factor = 1m;
+
+        // Every additional unit must define a positive conversion against
+        // the first (base) unit to keep invoice and stock posting aligned.
+        for (var i = 1; i < active.Count; i++)
         {
-            if (!string.IsNullOrWhiteSpace(unit.UnitName) && !(unit.Factor > 0))
-                throw new InvalidOperationException(L("MatCard.ErrUnitEquivalent", "Each named unit needs a positive equivalent."));
+            if (!(active[i].Factor > 0))
+                throw new InvalidOperationException(L("MatCard.ErrUnitEquivalent", "Each additional unit needs a positive equivalent."));
         }
         var unitNames = active.Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
             .Select(u => u.UnitName.Trim()).ToList();
         if (unitNames.Count != unitNames.Distinct(StringComparer.OrdinalIgnoreCase).Count())
             throw new InvalidOperationException(L("MatCard.ErrDuplicateUnit", "Unit names must be unique."));
 
-        // Renaming a unit must not orphan the purchase/sales unit
-        // references: remap by line position from the loaded record.
+        // A unit referenced by any sales or purchase document is historical:
+        // preserve its name and conversion factor, and keep the base unit stable.
+        // Price and barcode metadata remain editable because they do not restate stock.
         if (_loaded != null)
         {
-            var oldNames = new[] { _loaded.Unit1, _loaded.Unit2, _loaded.Unit3, _loaded.Unit4, _loaded.Unit5 };
+            var usedUnitNames = MatRepo.GetUsedUnitNames(_loaded.Id);
+            if (usedUnitNames.Count > 0)
+            {
+                var oldUnitsForValidation = new List<MatUnitRow>();
+                if (!string.IsNullOrWhiteSpace(_loaded.UnitsJson))
+                {
+                    try
+                    {
+                        oldUnitsForValidation = JsonSerializer.Deserialize<List<MatUnitRow>>(_loaded.UnitsJson) ?? new();
+                    }
+                    catch (JsonException)
+                    {
+                        oldUnitsForValidation.Clear();
+                    }
+                }
+                if (oldUnitsForValidation.Count == 0)
+                {
+                    var legacyNamesForValidation = new[] { _loaded.Unit1, _loaded.Unit2, _loaded.Unit3, _loaded.Unit4, _loaded.Unit5 };
+                    var legacyFactorsForValidation = new[] { _loaded.Unit1Factor, _loaded.Unit2Factor, _loaded.Unit3Factor, _loaded.Unit4Factor, _loaded.Unit5Factor };
+                    oldUnitsForValidation = legacyNamesForValidation.Select((name, index) => new MatUnitRow
+                    {
+                        UnitName = name ?? "",
+                        Factor = legacyFactorsForValidation[index]
+                    }).ToList();
+                }
+
+                var oldBaseIndex = oldUnitsForValidation.FindIndex(unit => !string.IsNullOrWhiteSpace(unit.UnitName));
+                var oldBaseUnit = oldBaseIndex >= 0 ? oldUnitsForValidation[oldBaseIndex].UnitName.Trim() : null;
+                var newBaseUnit = active.FirstOrDefault()?.UnitName?.Trim();
+                if (oldBaseIndex >= 0)
+                    oldUnitsForValidation[oldBaseIndex].Factor = 1m;
+
+                if (!string.Equals(oldBaseUnit, newBaseUnit, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(L("MatCard.ErrUnitUsed", "The base unit cannot change after any unit has been used in sales or purchase documents."));
+
+                foreach (var usedName in usedUnitNames)
+                {
+                    var oldUnit = oldUnitsForValidation.FirstOrDefault(unit =>
+                        string.Equals(unit.UnitName?.Trim(), usedName, StringComparison.OrdinalIgnoreCase));
+                    var newUnit = active.FirstOrDefault(unit =>
+                        string.Equals(unit.UnitName?.Trim(), usedName, StringComparison.OrdinalIgnoreCase));
+                    var oldFactor = oldUnit?.Factor ?? 0m;
+                    var newFactor = newUnit?.Factor ?? 0m;
+                    if (oldUnit == null || newUnit == null || oldFactor != newFactor)
+                        throw new InvalidOperationException(L("MatCard.ErrUnitUsed", "A unit used in sales or purchase documents cannot be renamed, removed, or have its conversion changed."));
+                }
+            }
+
+            // Renaming a unit must not orphan the purchase/sales unit
+            // references: remap by line position from the loaded record.
+
+            var oldUnits = new List<MatUnitRow>();
+            if (!string.IsNullOrWhiteSpace(_loaded.UnitsJson))
+            {
+                try
+                {
+                    oldUnits = JsonSerializer.Deserialize<List<MatUnitRow>>(_loaded.UnitsJson) ?? new();
+                }
+                catch (JsonException)
+                {
+                    oldUnits.Clear();
+                }
+            }
+            if (oldUnits.Count == 0)
+            {
+                var legacyNames = new[] { _loaded.Unit1, _loaded.Unit2, _loaded.Unit3, _loaded.Unit4, _loaded.Unit5 };
+                oldUnits = legacyNames.Select(name => new MatUnitRow { UnitName = name ?? "" }).ToList();
+            }
+
             string? Remap(string? reference)
             {
                 if (string.IsNullOrWhiteSpace(reference)) return reference;
-                for (var i = 0; i < oldNames.Length && i < active.Count; i++)
+                for (var i = 0; i < oldUnits.Count && i < active.Count; i++)
                 {
-                    if (string.Equals(oldNames[i], reference, StringComparison.OrdinalIgnoreCase)
+                    if (string.Equals(oldUnits[i].UnitName, reference, StringComparison.OrdinalIgnoreCase)
                         && !string.Equals(active[i].UnitName, reference, StringComparison.OrdinalIgnoreCase))
                         return active[i].UnitName;
                 }
@@ -1735,6 +1805,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         };
     }
 
+    private string? GetSelectedItemsGroupCode() => _selectedItemsGroupCode;
+
     private static string? GetComboKey(ComboBox? combo)
     {
         if (combo == null) return null;
@@ -1765,7 +1837,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         if (match != null) { combo.SelectedItem = match; return; }
 
-        // Stored-value fallback (same pattern as InitCategories/InitGroups):
+        // Stored-value fallback (same pattern as InitCategories/InitItemsGroups):
         // a value outside the built-in option list — e.g. a currency, status
         // or color written by an import or another module — must still
         // display and round-trip. On a non-editable combo the old behavior
@@ -1827,6 +1899,47 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         BtnEdit.IsEnabled = !editing && _currentId != 0;
         BtnDelete.IsEnabled = !editing && _currentId != 0;
         BtnNew.IsEnabled = !editing;
+        _editSnapshot = editing ? CaptureEditState() : null;
+    }
+
+    private string CaptureEditState()
+    {
+        var state = new StringBuilder();
+        foreach (var tb in FindVisualChildren<TextBox>(this))
+        {
+            if (tb.Name is "TxtItemNo" or "TxtGoto") continue;
+            if (FindAncestor<DataGrid>(tb) != null) continue;
+            state.Append("T:").Append(tb.Name).Append('=').Append(tb.Text).Append('\n');
+        }
+        foreach (var cb in FindVisualChildren<ComboBox>(this))
+        {
+            if (FindAncestor<DataGrid>(cb) != null) continue;
+            state.Append("C:").Append(cb.Name).Append('=')
+                .Append(GetComboKey(cb) ?? cb.Text).Append('\n');
+        }
+        foreach (var ck in FindVisualChildren<CheckBox>(this))
+        {
+            if (FindAncestor<DataGrid>(ck) != null) continue;
+            state.Append("K:").Append(ck.Name).Append('=')
+                .Append(ck.IsChecked).Append('\n');
+        }
+        foreach (var unit in _units.Where(u => u.HasContent))
+        {
+            state.Append("U:").Append(unit.UnitName).Append('|')
+                .Append(unit.Factor?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceSale?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PricePurchase?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceWholesale?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceRetail?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceSpecial?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceExport?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.PriceDistributor?.ToString(CultureInfo.InvariantCulture)).Append('|')
+                .Append(unit.Barcode).Append('\n');
+        }
+        foreach (var attr in _attrs)
+            state.Append("A:").Append(attr.Group).Append('|').Append(attr.Key)
+                .Append('|').Append(attr.Value).Append('\n');
+        return state.ToString();
     }
 
     private void AddUnit_Click(object sender, RoutedEventArgs e)
@@ -1853,7 +1966,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         DgUnits.CommitEdit(DataGridEditingUnit.Cell, true);
         DgUnits.CommitEdit(DataGridEditingUnit.Row, true);
         _units.Remove(selected);
-        EnsureUnitRows(UnitWorkspaceRows);
         RenumberUnits();
     }
 
@@ -1863,6 +1975,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private void New_Click(object sender, RoutedEventArgs e)
     {
         _isNew = true;
+        _index = _cache.Count;
         _currentId = 0;
         _loaded = null;
         ClearForm();
@@ -1873,32 +1986,61 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             TxtCode.Clear();
             TxtCode.IsReadOnly = false;
             SetEditMode(true);
+            UpdateNav();
             ShowSection(0);
             TxtName.Focus();
             return;
         }
         try
         {
-            TxtCode.Text = ToWesternDigits(MatRepo.PreviewCode(GetComboKey(CmbGroup)));
+            var categoryCode = GetComboKey(CmbCategory)?.Trim() ?? string.Empty;
+            TxtCode.Text = ToWesternDigits(
+                string.IsNullOrWhiteSpace(categoryCode)
+                    ? MatRepo.PreviewCode()
+                    : MatRepo.PreviewCodeForCategory(categoryCode));
         }
         catch (Exception exL1320)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL1320, "MatCard.xaml.New_Click");
             TxtCode.Clear();
             SetEditMode(false);
+            UpdateNav();
             MessageBox.Show(this,
                 L("MatCard.ErrNumberGeneration", "A new material number could not be generated. Check the company database and numbering configuration, then try again."),
                 Title, MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
         TxtCode.IsReadOnly = false;
-        // Options -> Display: card barcode increment after add.
-        if (ShouTech.App.Configuration.UsrPref.Load().CardBarcodeIncrement && _units.Count > 0
-            && string.IsNullOrWhiteSpace(_units[0].Barcode))
-            _units[0].Barcode = MatRepo.NextNumericBarcode();
+        // Owner 2026-12-10: New clears ALL fields and grid cells,
+        // including the barcode cells - nothing is pre-filled.
         SetEditMode(true);
+        UpdateNav();
         ShowSection(0);
         TxtName.Focus();
+    }
+
+    private void Category_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isNew || !_isEditing
+            || !ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement)
+            return;
+
+        try
+        {
+            var categoryCode = GetComboKey(CmbCategory)?.Trim() ?? string.Empty;
+            TxtCode.Text = ToWesternDigits(
+                string.IsNullOrWhiteSpace(categoryCode)
+                    ? MatRepo.PreviewCode()
+                    : MatRepo.PreviewCodeForCategory(categoryCode));
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.Category_SelectionChanged");
+            TxtCode.Clear();
+            MessageBox.Show(this,
+                L("MatCard.ErrNumberGeneration", "A new material number could not be generated. Check the company database and numbering configuration, then try again."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void Edit_Click(object sender, RoutedEventArgs e)
@@ -1967,6 +2109,16 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
             var record = Collect();
             var saved = MatRepo.Save(record, _isNew);
+            // Mark the record persisted before the membership transaction. If that
+            // transaction fails, retrying Save must update this record, not duplicate it.
+            _isNew = false;
+            _currentId = saved.Id;
+            var savedUnitNames = string.IsNullOrWhiteSpace(record.UnitsJson)
+                ? new[] { record.Unit1, record.Unit2, record.Unit3, record.Unit4, record.Unit5 }
+                : (JsonSerializer.Deserialize<List<MatUnitRow>>(record.UnitsJson) ?? new())
+                    .Select(unit => unit.UnitName)
+                    .ToArray();
+            MatRepo.EnsureUnitNames(savedUnitNames);
 
             _isNew = false;
             _currentId = saved.Id;
@@ -2088,7 +2240,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             // Bind the imported record itself: LoadCurrent would rebind
             // the stored record and discard the import.
             BindToUi(imported);
+            _index = existing == null
+                ? _cache.Count
+                : Math.Max(0, _cache.FindIndex(x => x.Id == existing.Id));
             SetEditMode(true);
+            UpdateNav();
             UpdateStatusBar();
 
             MessageBox.Show(this,
@@ -2105,16 +2261,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         if (_currentId == 0) return;
 
-        if (MessageBox.Show(this,
-                L("MatCard.ConfirmDelete", "Delete or disable this material?"),
-                Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDelete", "Delete or disable this material?"), Title))
             return;
 
         try
         {
             MatRepo.SoftDelete(_currentId);
             ReloadCache();
-            if (_cache.Count == 0) { ClearForm(); SetEditMode(false); }
+            if (_cache.Count == 0)
+                New_Click(this, new RoutedEventArgs());
             else { _index = Math.Min(_index, _cache.Count - 1); LoadCurrent(); }
         }
         catch (Exception ex)
@@ -2125,59 +2280,56 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     }
 
     /// <summary>Navigation while editing would silently discard the
-    /// unsaved card: ask first.</summary>
+    /// unsaved card: ask first. A freshly opened blank new card has
+    /// no unsaved work, so its arrows move without a prompt.</summary>
     private bool ConfirmDiscardEdits()
     {
         if (!_isEditing)
             return true;
-        return MessageBox.Show(this,
-            L("MatCard.ConfirmDiscard", "Discard the unsaved changes to this material?"),
-            Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        if (_editSnapshot != null
+            && string.Equals(_editSnapshot, CaptureEditState(), StringComparison.Ordinal))
+            return true;
+        return DlgSvc.ConfirmDestructive(this, L("MatCard.ConfirmDiscard", "Discard the unsaved changes to this material?"), Title, "Common.Discard", "Discard");
     }
 
-    private void NavFirst_Click(object sender, RoutedEventArgs e)
+    internal static int ResolveNavigationTarget(int currentIndex, int recordCount, int offset)
+        => BaseWin.ResolveSerialNavigationTarget(currentIndex, recordCount, offset);
+
+    private bool NavigateToIndex(int targetIndex)
     {
-        if (!ConfirmDiscardEdits()) return;
-        if (_cache.Count == 0) return;
-        _index = 0;
+        if (targetIndex < 0 || targetIndex >= _cache.Count) return false;
+        if (!_isNew && targetIndex == _index)
+        {
+            UpdateNav();
+            return true;
+        }
+        if (!ConfirmDiscardEdits())
+        {
+            UpdateNav();
+            return false;
+        }
+        _index = targetIndex;
         LoadCurrent();
+        return !_isNew && _index == targetIndex;
     }
 
-    private void NavPrev_Click(object sender, RoutedEventArgs e)
+    private void NavigateBy(int offset)
     {
-        if (!ConfirmDiscardEdits()) return;
-        if (_index > 0) { _index--; LoadCurrent(); }
+        RefreshNavigationCache();
+        NavigateToIndex(ResolveNavigationTarget(_index, _cache.Count, offset));
     }
 
-    private void NavPrevTen_Click(object sender, RoutedEventArgs e)
-    {
-        if (!ConfirmDiscardEdits()) return;
-        if (_cache.Count == 0) return;
-        _index = Math.Max(0, _index - 10);
-        LoadCurrent();
-    }
+    private void NavFirst_Click(object sender, RoutedEventArgs e) => NavigateBy(int.MinValue);
 
-    private void NavNext_Click(object sender, RoutedEventArgs e)
-    {
-        if (!ConfirmDiscardEdits()) return;
-        if (_index < _cache.Count - 1) { _index++; LoadCurrent(); }
-    }
+    private void NavPrev_Click(object sender, RoutedEventArgs e) => NavigateBy(-1);
 
-    private void NavNextTen_Click(object sender, RoutedEventArgs e)
-    {
-        if (!ConfirmDiscardEdits()) return;
-        if (_cache.Count == 0) return;
-        _index = Math.Min(_cache.Count - 1, _index + 10);
-        LoadCurrent();
-    }
+    private void NavPrevTen_Click(object sender, RoutedEventArgs e) => NavigateBy(-10);
 
-    private void NavLast_Click(object sender, RoutedEventArgs e)
-    {
-        if (!ConfirmDiscardEdits()) return;
-        if (_cache.Count == 0) return;
-        _index = _cache.Count - 1;
-        LoadCurrent();
-    }
+    private void NavNext_Click(object sender, RoutedEventArgs e) => NavigateBy(1);
+
+    private void NavNextTen_Click(object sender, RoutedEventArgs e) => NavigateBy(10);
+
+    private void NavLast_Click(object sender, RoutedEventArgs e) => NavigateBy(int.MaxValue);
 
     // ================================================================
     //  Quick navigation
@@ -2267,12 +2419,6 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // ================================================================
     //  Color VisuId
     // ================================================================
-    private void Group_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_isNew && _isEditing)
-            RefreshNewMaterialCodePreview();
-    }
-
     private void Color_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         // The selected color is persisted with the material record on save
@@ -2443,6 +2589,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         RefreshLocalizedTexts();
     }
+
 }
 // ====================================================================
 //  MaterialExcelExchange

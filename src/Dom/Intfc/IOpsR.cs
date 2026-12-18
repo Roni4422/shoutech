@@ -86,7 +86,7 @@ public interface IOperationsRepository
     Task<IReadOnlyList<OutboundMessageRow>> GetOutboundMessagesAsync(string companyId, CancellationToken cancellationToken = default);
 
     /// <summary>Resets one FAILED outbound message to QUEUED for a real retry.</summary>
-    Task RetryOutboundMessageAsync(long messageId, CancellationToken cancellationToken = default);
+    Task RetryOutboundMessageAsync(string companyId, long messageId, CancellationToken cancellationToken = default);
 
     // ------------------------------------------------------------ Audit viewers
     Task<IReadOnlyList<SecurityAuditRow>> GetSecurityAuditAsync(string companyId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default);
@@ -299,6 +299,14 @@ public interface IMfgOrderRepository
     /// valuation engine from its source warehouse; GL Dr WIP / Cr
     /// Inventory per component. First issue moves Confirmed → InProcess.</summary>
     Task<MfgStageResult> IssueAsync(string companyId, Guid orderId, IReadOnlyList<MfgIssueLine> issues, string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns issued-but-unused RAW quantities to stock
+    /// (stage 6 de-issue): stock re-enters at the original issue rate
+    /// into its original batches/serials, GL Dr Inventory (service
+    /// lines Dr Applied Overhead) / Cr WIP, consumed quantities and
+    /// the WIP balance fall by the returned value. Refused beyond the
+    /// consumed quantity with MFG-1011.</summary>
+    Task<MfgStageResult> ReturnAsync(string companyId, Guid orderId, IReadOnlyList<MfgReturnLine> returns, string userId, CancellationToken cancellationToken = default);
 
     /// <summary>Receives finished quantity (partial receipts allowed)
     /// plus the given by-product / scrap line quantities. The receipt is
@@ -529,6 +537,10 @@ public interface IPosRepository
     /// otherwise); the paid-out subtracts from the session's expected
     /// cash in the Z report and at close.</summary>
     Task<PosSessionExpense> RecordSessionExpenseAsync(string companyId, Guid sessionId, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default);
+    /// <summary>Records a drawer movement of either kind (migration
+    /// 150): OUT subtracts from, IN adds to expected cash. Same
+    /// validation and open-session rule as a paid-out.</summary>
+    Task<PosSessionExpense> RecordSessionDrawerMovementAsync(string companyId, Guid sessionId, string movementKind, decimal amount, string reason, string? referenceNo, string userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<PosSessionExpense>> GetSessionExpensesAsync(string companyId, Guid sessionId, CancellationToken cancellationToken = default);
 
     // ---- Discount limits (migration 104) ------------------------------------------------

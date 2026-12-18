@@ -40,6 +40,8 @@ public sealed class PosCheckoutWin : BaseWin
     private readonly Dictionary<string, TextBox> _methodRefs = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<PosPaymentMethod> _methods = new();
     private readonly TextBox _cashTendered = new() { Text = "0" };
+    private readonly TextBox _entryAmount = new() { Text = "0", MinWidth = 130, Height = 32 };
+    private readonly Dictionary<string, TextBlock> _methodDisplays = new(StringComparer.OrdinalIgnoreCase);
     private readonly TextBox _pointsApplied = new() { Text = "0" };
     private readonly TextBlock _loyaltyInfo = new();
     private PosSettings _settings = new();
@@ -108,7 +110,7 @@ public sealed class PosCheckoutWin : BaseWin
 
         content.Children.Add(_methodPanel);
         var extras = CreateFormGrid(2);
-        AddTenderField(extras, 0, 0, "POS.TenderCashGiven", _cashTendered);
+        AddTenderField(extras, 0, 0, "POS.TenderAmount", _entryAmount);
         AddTenderField(extras, 0, 1, "POS.TenderPoints", _pointsApplied);
         content.Children.Add(extras);
         content.Children.Add(_loyaltyInfo);
@@ -147,8 +149,7 @@ public sealed class PosCheckoutWin : BaseWin
         _date.Text = _doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         _customer.Text = string.IsNullOrWhiteSpace(_doc.PartyName) ? T("POS.WalkIn") : $"{_doc.PartyCode} {_doc.PartyName}".Trim();
         _session.Text = _sessionNo ?? T("POS.Sessionless");
-        _total.Text = T("Invoice.Total") + ": " + _doc.GrandTotal.ToString("N2", CultureInfo.InvariantCulture) + " " + _doc.CurrencyCode;
-        _cashTendered.TextChanged += (_, _) => UpdateTenderMath();
+        _total.Text = T("Invoice.Total") + ": " + CompanyNumberFormat.FormatMoney(_doc.GrandTotal, CultureInfo.CurrentCulture) + " " + _doc.CurrencyCode;
         _pointsApplied.TextChanged += (_, _) => UpdateTenderMath();
     }
 
@@ -194,27 +195,38 @@ public sealed class PosCheckoutWin : BaseWin
         _methodPanel.Children.Clear();
         _methodAmounts.Clear();
         _methodRefs.Clear();
+        _methodDisplays.Clear();
         foreach (var method in _methods)
         {
-            var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+            var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var label = new TextBlock
+            var amount = new TextBox { Text = "0", Visibility = Visibility.Collapsed };
+            _methodAmounts[method.Code] = amount;
+            var display = new TextBlock
             {
-                Text = string.IsNullOrWhiteSpace(method.Shortcut)
-                    ? method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage())
-                    : $"{method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage())} ({method.Shortcut})",
+                Text = "0.000",
                 VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                FontWeight = FontWeights.SemiBold,
                 TextWrapping = TextWrapping.Wrap
             };
-            Grid.SetColumn(label, 0);
-            row.Children.Add(label);
-            var amount = new TextBox { Text = "0" };
-            amount.TextChanged += (_, _) => UpdateTenderMath();
-            Grid.SetColumn(amount, 1);
-            row.Children.Add(amount);
-            _methodAmounts[method.Code] = amount;
+            _methodDisplays[method.Code] = display;
+            var button = new Button
+            {
+                Content = string.IsNullOrWhiteSpace(method.Shortcut)
+                    ? method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage())
+                    : $"{method.DisplayNameFor(AppHost.Localization.GetCurrentLanguage())} ({method.Shortcut})",
+                MinHeight = 38,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+            button.Click += (_, _) => ApplyEnteredAmount(method);
+            Grid.SetColumn(button, 0);
+            row.Children.Add(button);
+            Grid.SetColumn(display, 1);
+            row.Children.Add(display);
             if (method.RequiresReference)
             {
                 var reference = new TextBox { Margin = new Thickness(8, 0, 0, 0), ToolTip = T("POS.CardRef") };
@@ -228,19 +240,53 @@ public sealed class PosCheckoutWin : BaseWin
 
     private void ApplyDefaultTender()
     {
-        var total = _doc.GrandTotal;
-        var method = _methods.FirstOrDefault(m => string.Equals(m.Code, _defaultTender, StringComparison.OrdinalIgnoreCase))
-            ?? _defaultTender switch
-            {
-                "Card" or "K-Net" or "Visa" => _methods.FirstOrDefault(m => m.TenderType == PosTenderTypes.Card),
-                "Credit" => _methods.FirstOrDefault(m => m.TenderType == PosTenderTypes.OnAccount),
-                _ => _methods.FirstOrDefault(m => m.TenderType == PosTenderTypes.Cash)
-            }
-            ?? _methods.FirstOrDefault();
-        if (method is null) return;
-        _methodAmounts[method.Code].Text = total.ToString("N2", CultureInfo.InvariantCulture);
+        _entryAmount.Text = CompanyNumberFormat.FormatMoney(_doc.GrandTotal, CultureInfo.CurrentCulture);
+        _entryAmount.SelectAll();
+        _entryAmount.Focus();
+    }
+
+    private void ApplyEnteredAmount(PosPaymentMethod method)
+    {
+        var entered = Parse(_entryAmount);
+        if (entered <= 0m)
+        {
+            _entryAmount.Focus();
+            _entryAmount.SelectAll();
+            return;
+        }
+
+        var alreadyApplied = _methods.Sum(m => Parse(_methodAmounts[m.Code])) + Parse(_pointsApplied);
+        var remaining = PosTenderMath.Round(_doc.GrandTotal - alreadyApplied);
+        if (remaining <= 0m)
+        {
+            ShowWarn("POS.TendersBalanced");
+            return;
+        }
+        if (method.TenderType == PosTenderTypes.OnAccount && _doc.PartyId is null)
+        {
+            ShowWarn("POS.OnAccountNeedsCustomer");
+            return;
+        }
+
+        var applied = method.TenderType == PosTenderTypes.Cash ? Math.Min(entered, remaining) : entered;
+        if (applied > remaining)
+        {
+            MessageBox.Show(this, T("POS.TenderExceedsRemaining"), T("Common.Warning"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var amountBox = _methodAmounts[method.Code];
+        var updated = PosTenderMath.Round(Parse(amountBox) + applied);
+        amountBox.Text = CompanyNumberFormat.FormatMoney(updated, CultureInfo.CurrentCulture);
         if (method.TenderType == PosTenderTypes.Cash)
-            _cashTendered.Text = total.ToString("N2", CultureInfo.InvariantCulture);
+            _cashTendered.Text = CompanyNumberFormat.FormatMoney(Parse(_cashTendered) + entered, CultureInfo.CurrentCulture);
+        if (_methodDisplays.TryGetValue(method.Code, out var display))
+            display.Text = CompanyNumberFormat.FormatMoney(updated, CultureInfo.CurrentCulture);
+        _entryAmount.Text = "0";
+        UpdateTenderMath();
+        _entryAmount.Focus();
+        _entryAmount.SelectAll();
     }
 
     private void OnMethodShortcutKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -250,14 +296,10 @@ public sealed class PosCheckoutWin : BaseWin
             if (string.IsNullOrWhiteSpace(method.Shortcut)) continue;
             if (!ShortcutMatches(method.Shortcut!, e)) continue;
             e.Handled = true;
-            var others = _methods.Where(m => m.Code != method.Code).Sum(m => Parse(_methodAmounts[m.Code])) + Parse(_pointsApplied);
-            var remaining = Math.Max(0m, _doc.GrandTotal - others);
-            _methodAmounts[method.Code].Text = remaining.ToString("N2", CultureInfo.InvariantCulture);
-            if (method.TenderType == PosTenderTypes.Cash && Parse(_cashTendered) < remaining)
-                _cashTendered.Text = remaining.ToString("N2", CultureInfo.InvariantCulture);
-            _methodAmounts[method.Code].Focus();
-            _methodAmounts[method.Code].SelectAll();
-            UpdateTenderMath();
+            var alreadyApplied = _methods.Sum(m => Parse(_methodAmounts[m.Code])) + Parse(_pointsApplied);
+            var remaining = Math.Max(0m, _doc.GrandTotal - alreadyApplied);
+            _entryAmount.Text = CompanyNumberFormat.FormatMoney(remaining, CultureInfo.CurrentCulture);
+            ApplyEnteredAmount(method);
             return;
         }
     }
@@ -336,6 +378,16 @@ public sealed class PosCheckoutWin : BaseWin
         var change = Math.Max(0m, Parse(_cashTendered) - cashApplied);
         ChangeDue = change;
         _change.Text = $"{T("POS.Change")}: {change:N2} {_doc.CurrencyCode}";
+        foreach (var method in _methods)
+        {
+            if (!_methodDisplays.TryGetValue(method.Code, out var display)) continue;
+            var amount = Parse(_methodAmounts[method.Code]);
+            var commission = PosPaymentMethodMath.CommissionFor(method, amount);
+            var net = amount - commission;
+            display.Text = commission > 0m
+                ? $"{CompanyNumberFormat.FormatMoney(amount, CultureInfo.CurrentCulture)}\n{T("POS.Commission")}: {CompanyNumberFormat.FormatMoney(commission, CultureInfo.CurrentCulture)} · {T("POS.NetSettlement")}: {CompanyNumberFormat.FormatMoney(net, CultureInfo.CurrentCulture)}"
+                : CompanyNumberFormat.FormatMoney(amount, CultureInfo.CurrentCulture);
+        }
         var remaining = _doc.GrandTotal - applied;
         _remaining.Text = remaining == 0m
             ? T("POS.TendersBalanced")
@@ -421,7 +473,7 @@ public sealed class PosCheckoutWin : BaseWin
     {
         Title = T("POS.CheckoutTitle");
         RefreshLocalizedText(Content as DependencyObject);
-        _total.Text = T("Invoice.Total") + ": " + _doc.GrandTotal.ToString("N2", CultureInfo.InvariantCulture) + " " + _doc.CurrencyCode;
+        _total.Text = T("Invoice.Total") + ": " + CompanyNumberFormat.FormatMoney(_doc.GrandTotal, CultureInfo.CurrentCulture) + " " + _doc.CurrencyCode;
         _customer.Text = string.IsNullOrWhiteSpace(_doc.PartyName) ? T("POS.WalkIn") : $"{_doc.PartyCode} {_doc.PartyName}".Trim();
         _session.Text = _sessionNo ?? T("POS.Sessionless");
         UpdateTenderMath();

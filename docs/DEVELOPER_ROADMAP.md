@@ -5,7 +5,7 @@
 
 **Status:** Living engineering plan  
 **Product:** ShouTech ERP Company  
-**Active stabilization branch:** `work/full-app-stabilization-2026-11-18`  
+**Active development branch:** `v3`  
 **Last roadmap review:** 2026-11-20
 
 This is the canonical forward-looking engineering roadmap. It describes the order in which ShouTech should be stabilized, completed, expanded, tested, and prepared for commercial release. It is not a claim that every listed capability is already implemented.
@@ -30,6 +30,34 @@ The product benchmark is workflow correctness and operational completeness—not
 8. **Localization:** English is the source/default language. Do not hardcode Arabic or other translated UI text in code; use resource files. Preserve RTL and culture-aware formatting.
 9. **Security by enforcement:** permissions must be checked in service/application boundaries, not only by hiding buttons or controls.
 10. **Evidence-based completion:** a feature is complete only after its end-to-end workflow, persistence, authorization, audit, localization, provider behavior, and automated tests pass.
+
+## Current v3 execution status (2026-12-15)
+
+The roadmap remains active and no phase is declared complete. The user
+has directed that implementation work continue first and the comprehensive
+test pass be performed after the planned implementation work is complete.
+Accordingly, items below are source-level implementation status, not
+verification claims.
+
+| Gate / phase | Status | Current evidence / remaining blockers |
+|---|---|---|
+| Gate 0 — Stabilize | In progress | Sales picking company scope is now enforced through API, repository and UI; cancellation is written to the shared document-event ledger. Full company-isolation audit, migrations, build and CI acceptance still remain. |
+| Phase 1 — Accounting and commercial lifecycle | In progress | Year close uses the shortened `ClsSrv`; purchasing source audit confirms requisition approvals/budget checks, PO budget commitment, RFQ invitation methods, receipt QC quarantine, rejected quantity handling and tolerance logic. Full accounting and sales/purchase reconciliation remains open. Chart-of-accounts work is active again: net purchases is now a seeded, separately reported P&L line, inherited classifications are resolved consistently in the account editor and reports, and IFRS 18 totals expose net purchases without treating it as cost of sales, and a registered `GL.PROFIT_OR_LOSS_SUMMARY` report source now exposes the required subtotals and unmapped balances. Remaining COA work includes a distinct company-level periodic-inventory policy and period-end COGS adjustment (the existing five material valuation methods are not that policy), entity-specific IFRS 18 category overrides, report drill-down/comparatives, and the final classification acceptance review. |
+| Phase 2 — Inventory, warehouse and POS | In progress | Inventory input guards and purchasing QC diversion exist in source. Source now contains a shared perpetual StockValuationEngine with WeightedAvg/FIFO/LIFO/Standard/LastPurchase material cost methods and landed-cost revaluation. A separate company-level periodic/perpetual accounting-mode switch was not found; periodic accounting remains an explicit accounting-workflow gap. The inventory reconciliation report now uses signed movement cost and resolves control accounts from the inherited SYSTEM_CLASS_INVENTORY chart role (plus explicit inventory roles), avoiding fixed account codes and the nonexistent card_type column. Source audit confirms this movement valuation is not yet a complete company-level accounting mode: direct purchase invoices, GRNI/PPV, delivery, count adjustments, landed costs and manufacturing need one enforced posting policy. A detailed current-vs-target periodic/perpetual matrix is documented in COA_IFRS_STANDARDS_REVIEW.md; the setting, posting branches, period-end COGS adjustment, mode-aware reconciliation and ClsSrv close guard remain unimplemented. SQLite/PostgreSQL runtime proof, customized-chart reconciliation, lot/serial/warehouse reconciliation and POS offline/idempotency acceptance remain open. |
+| Phase 3 — Manufacturing and operational ERP | In progress | Core work-order issue/return/finish/close methods exist. BOM versioning, subcontracting, cost reconciliation, maintenance and country-configurable HR statutory calculations still require a complete source review and gap closure. |
+| Phase 4 — CRM, analytics, integrations | In progress | CRM and reporting foundations exist. Project/timesheet/support workflows, report-builder completeness and durable integration outbox acceptance remain open. |
+| Phase 5 — AI | Not started for release | Must follow trusted data, company isolation, permissions and audited application actions. |
+| Phase 6 — Commercial release | Blocked | Local encrypted/signed backup packages exist and the scheduled cycle now honors due/force semantics. Vendor-server upload and three-copy remote retention are not implemented. The native SecEng dongle/license provider remains a shell and cannot validate real hardware. Installer signing, full upgrade/recovery drills and release acceptance remain open. |
+
+Recent implementation commits on `v3`:
+- `980cda3` — enforce company scope for sales picking operations.
+- `5ad2fd4` — audit sales picking cancellation.
+- `c0a1bac` / `35b021b` — make the local backup cycle schedule-aware and report upload acknowledgement.
+- `4c7dab7` — refresh purchase-cycle status against the active source.
+- `f2d421d` / `a53c1ef` — document the actual backup and dongle productization blockers.
+
+The comprehensive test phase is intentionally deferred; none of the
+above source changes is marked Verified or Done.
 
 ## 3. Delivery sequence and release gates
 
@@ -154,7 +182,7 @@ Use **Not started**, **In progress**, **Blocked**, **Implemented — unverified*
 
 ## 6. Required developer workflow
 
-1. Start from the approved stabilization/development branch; do not commit directly to `main`.
+1. Work directly on the user-designated `v3` branch. Do not create branches or pull requests unless the user explicitly approves them.
 2. Read `README.dev.md`, `ARCHITECTURE.md`, this roadmap, and the relevant module document.
 3. Trace the complete existing path from UI to service/use case, repository, schema, and tests before changing it.
 4. Write or update acceptance criteria and identify affected providers and modules.
@@ -163,7 +191,7 @@ Use **Not started**, **In progress**, **Blocked**, **Implemented — unverified*
 7. Add tests for success, validation failure, permission denial, rollback, retries, and provider parity.
 8. Run targeted tests, full solution build/tests, migration smoke tests, and language/source checks.
 9. Update module status, architecture diagrams, docs index and changelog in the same change.
-10. Open a pull request with evidence, limitations, migration impact, and rollback notes.
+10. Report exact CI evidence, limitations, migration impact, and rollback notes; do not mark unverified work Done.
 
 ## 7. Canonical supporting documents
 
