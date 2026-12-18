@@ -94,6 +94,12 @@ public sealed record ExcelImportResult(
 }
 
 /// <summary>Read-only look at an .xlsx before any database write.</summary>
+public sealed record ExcelImportPreviewIssue(
+    int RowNumber,
+    string Column,
+    string Message,
+    bool IsWarning = false);
+
 public sealed record ExcelImportPreview(
     bool HasIdentityMarker,
     string DatasetKey,
@@ -101,7 +107,13 @@ public sealed record ExcelImportPreview(
     int DataRows,
     IReadOnlyList<string> MatchedColumns,
     IReadOnlyList<string> SkippedColumns,
-    bool DatasetDiffersFromSelection);
+    bool DatasetDiffersFromSelection)
+{
+    public int NewRows { get; init; }
+    public int UpdatedRows { get; init; }
+    public IReadOnlyList<ExcelImportPreviewIssue> Issues { get; init; } = [];
+    public IReadOnlyList<string> RejectedBalanceColumns { get; init; } = [];
+}
 
 
 /// <summary>
@@ -858,14 +870,22 @@ public static class DataExportSvc
     {
         ArgumentNullException.ThrowIfNull(option);
         var sheet = ReadExcelSheet(path);
-        var marker = sheet.Headers.FirstOrDefault(header => header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal));
-        if (marker != null)
+        var markerIndexes = sheet.Headers
+            .Select((header, index) => (header, index))
+            .Where(item => item.header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal))
+            .ToArray();
+        if (markerIndexes.Length > 1)
+            throw new InvalidDataException("This workbook contains more than one ShouTech dataset identity column.");
+
+        if (markerIndexes.Length == 1)
         {
             DatasetIdentity identity;
             try
             {
+                var marker = markerIndexes[0].header;
                 var bytes = Convert.FromBase64String(marker[DatasetIdentityPrefix.Length..]);
-                identity = JsonSerializer.Deserialize<DatasetIdentity>(XptCry.Decrypt(bytes, XptCry.KindDatasetIdentity))
+                identity = JsonSerializer.Deserialize<DatasetIdentity>(
+                    XptCry.Decrypt(bytes, XptCry.KindDatasetIdentity))
                     ?? throw new InvalidDataException("The workbook dataset identity is empty.");
             }
             catch (Exception ex) when (ex is FormatException or XptCry.XptCryException or JsonException)
@@ -873,8 +893,24 @@ public static class DataExportSvc
                 throw new InvalidDataException("The workbook dataset identity is invalid or belongs to another installation.", ex);
             }
 
-            var dataRows = sheet.Rows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell)));
-            return new ExcelImportPreview(
+            if (identity.Version != DatasetIdentityVersion ||
+                identity.Headers.Length == 0 ||
+                identity.Headers.Length != identity.Fields.Length ||
+                identity.Headers.Length != identity.Types.Length)
+                throw new InvalidDataException("The workbook dataset identity is incomplete or unsupported.");
+
+            var actualOption = await ResolveOptionByKeyAsync(identity.Key, ct);
+            if (actualOption is null ||
+                !actualOption.TableName.Equals(identity.TableName, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("The workbook identifies a dataset that is not available in the active company database.");
+
+            var markerIndex = markerIndexes[0].index;
+            var visibleHeaders = sheet.Headers.Where((_, index) => index != markerIndex).ToArray();
+            var visibleRows = sheet.Rows.Select(row =>
+                (IReadOnlyList<string?>)row.Where((_, index) => index != markerIndex).ToArray()).ToArray();
+            var visibleSheet = new ExcelSheet(visibleHeaders, visibleRows);
+            var dataRows = visibleRows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell)));
+            var preview = new ExcelImportPreview(
                 true,
                 identity.Key,
                 identity.TableName,
@@ -882,10 +918,24 @@ public static class DataExportSvc
                 identity.Fields,
                 [],
                 !string.Equals(identity.Key, option.Key, StringComparison.Ordinal));
+
+            if (IsMaterialsTable(actualOption.TableName))
+            {
+                var summary = await PreviewMaterialRowsAsync(visibleSheet, identity, actualOption, ct);
+                return preview with
+                {
+                    NewRows = summary.NewRows,
+                    UpdatedRows = summary.UpdatedRows,
+                    Issues = summary.Issues,
+                    RejectedBalanceColumns = summary.RejectedBalanceColumns
+                };
+            }
+
+            return preview;
         }
 
         var (plain, filtered, skipped) = await BuildPlainWorkbookIdentityAsync(sheet, option, ct);
-        return new ExcelImportPreview(
+        var plainPreview = new ExcelImportPreview(
             false,
             option.Key,
             option.TableName,
@@ -893,6 +943,234 @@ public static class DataExportSvc
             plain.Fields,
             skipped,
             false);
+        if (!IsMaterialsTable(option.TableName))
+            return plainPreview;
+
+        var materialSummary = await PreviewMaterialRowsAsync(filtered, plain, option, ct);
+        return plainPreview with
+        {
+            NewRows = materialSummary.NewRows,
+            UpdatedRows = materialSummary.UpdatedRows,
+            Issues = materialSummary.Issues,
+            RejectedBalanceColumns = materialSummary.RejectedBalanceColumns
+        };
+    }
+
+    private sealed record MaterialPreviewSummary(
+        int NewRows,
+        int UpdatedRows,
+        IReadOnlyList<ExcelImportPreviewIssue> Issues,
+        IReadOnlyList<string> RejectedBalanceColumns);
+
+    private static async Task<MaterialPreviewSummary> PreviewMaterialRowsAsync(
+        ExcelSheet sheet,
+        DatasetIdentity identity,
+        DataExportOption option,
+        CancellationToken ct)
+    {
+        if (identity.Fields.Length == 0 ||
+            identity.Fields.Length != identity.Types.Length ||
+            identity.Fields.Distinct(StringComparer.OrdinalIgnoreCase).Count() != identity.Fields.Length)
+            throw new InvalidDataException("The material workbook identity contains an invalid field list.");
+
+        var companyCode = AppState.CurrentCompanyCode?.Trim();
+        if (string.IsNullOrWhiteSpace(companyCode))
+            throw new InvalidOperationException("Select a company before previewing material imports.");
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(ct);
+        var columns = await GetColumnNamesAsync(connection, option.TableName, ct);
+        var keyColumns = await GetPrimaryKeyColumnsAsync(connection, option.TableName, ct);
+        if (keyColumns.Count == 0 || keyColumns.Any(key =>
+            !identity.Fields.Contains(key, StringComparer.OrdinalIgnoreCase)))
+            throw new InvalidDataException("The material workbook must contain the material ID column. Leave its value blank for new materials.");
+
+        var companyId = await FindCompanyIdAsync(connection, companyCode, ct);
+        var companyScopeValue = IsCompanyCodeScopedTable(option.TableName) ? companyCode : companyId;
+        if (companyScopeValue is null)
+            throw new InvalidOperationException("The active company could not be matched to the current database.");
+
+        var fieldTypes = identity.Fields
+            .Select((field, index) => new { field, type = identity.Types[index] })
+            .ToDictionary(item => item.field, item => item.type, StringComparer.OrdinalIgnoreCase);
+        var headerToField = new Dictionary<string, (string Field, string Type)>(StringComparer.Ordinal);
+        var matchedFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var index = 0; index < sheet.Headers.Count; index++)
+        {
+            var header = sheet.Headers[index];
+            var field = ResolveImportField(header, identity.Headers, identity.Fields, option.TableName);
+            if (field is null)
+            {
+                var virtualField = MatchImportColumn(header, Array.Empty<string>(), option.TableName);
+                if (virtualField is not null && GetMaterialUnitFieldType(virtualField) is string virtualType)
+                {
+                    field = virtualField;
+                    fieldTypes.TryAdd(field, virtualType);
+                }
+            }
+            if (field is null)
+                continue;
+            if (!fieldTypes.TryGetValue(field, out var type) || !matchedFields.Add(field))
+                throw new InvalidDataException($"Column '{header}' maps more than once or does not belong to the material dataset.");
+            headerToField.Add(header, (field, type));
+        }
+        if (headerToField.Count == 0)
+            throw new InvalidDataException("No editable material columns in this workbook match the material dataset.");
+
+        var decimalPlaces = await ResolveCompanyDecimalPlacesAsync(connection, companyCode, ct);
+        var balanceColumns = BalanceColumnsByTable.TryGetValue(option.TableName, out var protectedColumns)
+            ? protectedColumns
+            : [];
+        var rejectedBalanceColumns = headerToField.Values
+            .Select(mapping => mapping.Field)
+            .Where(field => balanceColumns.Contains(field, StringComparer.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var issues = new List<ExcelImportPreviewIssue>();
+        var seenCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var newRows = 0;
+        var updatedRows = 0;
+        var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+            ? "is_deleted = FALSE"
+            : "COALESCE(is_deleted, 0) = 0";
+        var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
+            ? "is_deleted = FALSE"
+            : "COALESCE(is_deleted, 0) = 0";
+
+        for (var rowIndex = 0; rowIndex < sheet.Rows.Count; rowIndex++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var sourceRow = sheet.Rows[rowIndex];
+            if (sourceRow.All(string.IsNullOrWhiteSpace))
+                continue;
+
+            var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            var rowHasError = false;
+            foreach (var mapping in headerToField)
+            {
+                var columnIndex = Array.IndexOf(sheet.Headers.ToArray(), mapping.Key);
+                var cell = columnIndex >= 0 && columnIndex < sourceRow.Count
+                    ? sourceRow[columnIndex]
+                    : null;
+                try
+                {
+                    values[mapping.Value.Field] = mapping.Value.Field.Equals("name", StringComparison.OrdinalIgnoreCase)
+                        ? ParseExcelValue(cell, mapping.Value.Type, decimalPlaces) ?? string.Empty
+                        : ParseExcelValue(cell, mapping.Value.Type, decimalPlaces);
+                }
+                catch (InvalidDataException ex)
+                {
+                    issues.Add(new ExcelImportPreviewIssue(
+                        rowIndex + 2,
+                        mapping.Value.Field,
+                        ex.Message));
+                    rowHasError = true;
+                    break;
+                }
+            }
+            if (rowHasError)
+                continue;
+
+            var name = Convert.ToString(values.GetValueOrDefault("name"), CultureInfo.InvariantCulture)?.Trim();
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "name", "Material name is required."));
+                continue;
+            }
+
+            var code = Convert.ToString(values.GetValueOrDefault("code"), CultureInfo.InvariantCulture)?.Trim();
+            var idValue = values.GetValueOrDefault(keyColumns[0]);
+            long? materialId = null;
+            if (idValue is not null &&
+                long.TryParse(Convert.ToString(idValue, CultureInfo.InvariantCulture), NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out var parsedId) &&
+                parsedId > 0)
+                materialId = parsedId;
+
+            if (!materialId.HasValue && string.IsNullOrWhiteSpace(code))
+            {
+                issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "code", "A unique material code is required for a new material."));
+                continue;
+            }
+            if (!string.IsNullOrWhiteSpace(code) && !seenCodes.Add(code))
+            {
+                issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "code", $"Material code '{code}' appears more than once in this workbook."));
+                continue;
+            }
+
+            var existingId = false;
+            if (materialId.HasValue)
+            {
+                await using var byId = connection.CreateCommand();
+                byId.CommandText = "SELECT company_id, code FROM cls WHERE cls_id = @id LIMIT 1;";
+                AddImportParameter(byId, "@id", materialId.Value);
+                await using var reader = await byId.ExecuteReaderAsync(ct);
+                if (!await reader.ReadAsync(ct))
+                {
+                    issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, keyColumns[0], "This material ID does not exist. Leave the ID blank to add a new material."));
+                    continue;
+                }
+                var ownerCompany = reader.IsDBNull(0) ? string.Empty : Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture);
+                var existingCode = reader.IsDBNull(1) ? string.Empty : Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture);
+                if (!string.Equals(ownerCompany, Convert.ToString(companyScopeValue, CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase))
+                {
+                    issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, keyColumns[0], "This material ID belongs to another company."));
+                    continue;
+                }
+                existingId = true;
+                if (!string.IsNullOrWhiteSpace(code) &&
+                    !string.Equals(code, existingCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    await using var duplicateCode = connection.CreateCommand();
+                    duplicateCode.CommandText = $"SELECT COUNT(*) FROM cls WHERE company_id = @company AND code = @code AND cls_id <> @id AND {activeMaterialPredicate};";
+                    AddImportParameter(duplicateCode, "@company", companyScopeValue);
+                    AddImportParameter(duplicateCode, "@code", code);
+                    AddImportParameter(duplicateCode, "@id", materialId.Value);
+                    if (Convert.ToInt64(await duplicateCode.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture) > 0)
+                    {
+                        issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "code", $"Material code '{code}' is already used by another material in this company."));
+                        continue;
+                    }
+                }
+            }
+            else
+            {
+                await using var byCode = connection.CreateCommand();
+                byCode.CommandText = $"SELECT cls_id FROM cls WHERE company_id = @company AND code = @code AND {activeMaterialPredicate} LIMIT 1;";
+                AddImportParameter(byCode, "@company", companyScopeValue);
+                AddImportParameter(byCode, "@code", code!);
+                var foundId = await byCode.ExecuteScalarAsync(ct);
+                existingId = foundId is not null and not DBNull;
+            }
+
+            if (values.TryGetValue("itm_grp_code", out var groupValue) &&
+                !string.IsNullOrWhiteSpace(Convert.ToString(groupValue, CultureInfo.InvariantCulture)))
+            {
+                var groupCode = Convert.ToString(groupValue, CultureInfo.InvariantCulture)!.Trim();
+                await using var groupCheck = connection.CreateCommand();
+                groupCheck.CommandText = $"SELECT status FROM itm_grp WHERE company_id = @company AND itm_grp_code = @group AND {activeGroupPredicate} LIMIT 1;";
+                AddImportParameter(groupCheck, "@company", companyScopeValue);
+                AddImportParameter(groupCheck, "@group", groupCode);
+                var groupStatus = Convert.ToString(await groupCheck.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
+                if (string.IsNullOrWhiteSpace(groupStatus))
+                {
+                    issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "itm_grp_code", $"Items group '{groupCode}' does not exist in the active company."));
+                    continue;
+                }
+                if (!string.Equals(groupStatus, "Active", StringComparison.OrdinalIgnoreCase))
+                {
+                    issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "itm_grp_code", $"Items group '{groupCode}' is inactive."));
+                    continue;
+                }
+            }
+
+            if (existingId)
+                updatedRows++;
+            else
+                newRows++;
+        }
+
+        return new MaterialPreviewSummary(newRows, updatedRows, issues, rejectedBalanceColumns);
     }
 
     private static async Task<DataExportOption?> ResolveOptionByKeyAsync(string key, CancellationToken ct)

@@ -161,6 +161,9 @@ public class DataExchangeStep10Tests
             Assert.Contains("code", preview.MatchedColumns);
             Assert.Contains("price_wholesale", preview.MatchedColumns);
             Assert.Contains("unit_1_name", preview.MatchedColumns);
+            Assert.Equal(1, preview.NewRows);
+            Assert.Equal(0, preview.UpdatedRows);
+            Assert.Empty(preview.Issues);
 
             var result = await DataExportSvc.ImportExcelAsync(workbook, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
