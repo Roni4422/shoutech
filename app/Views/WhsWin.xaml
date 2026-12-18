@@ -188,7 +188,7 @@
                             </ControlTemplate>
                         </ToggleButton.Template>
                     </ToggleButton>
-                </StackPanel>
+                </UniformGrid>
             </Grid>
         </Border>
 
@@ -437,7 +437,7 @@
                            Foreground="{DynamicResource TextSecondary}"
                            TextTrimming="CharacterEllipsis"/>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <UniformGrid Grid.Column="1" Columns="5" HorizontalAlignment="Right">
                     <Button x:Name="BtnNew"
                             Style="{DynamicResource VisuSecondaryButtonStyle}"
                             MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
