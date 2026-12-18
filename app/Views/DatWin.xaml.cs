@@ -35,6 +35,7 @@ public partial class DatWin : BaseWin, IWindowMode
     private string _lastDetails = string.Empty;
     private string _structuredExportFormat = "xlsx";
     private const string LogCategory = "DataExchange";
+    private static readonly JsonSerializerOptions ProjectJsonOptions = new() { WriteIndented = true };
     private List<DataExportOption> _allExportOptions = [];
     private readonly HashSet<string> _selectedExportKeys = new(StringComparer.OrdinalIgnoreCase);
     private bool _refreshingExportList;
@@ -47,7 +48,7 @@ public partial class DatWin : BaseWin, IWindowMode
         string Dataset,
         string Format,
         string Status,
-        int Rows,
+        long Rows,
         string FileName,
         string Company,
         string User,
@@ -753,6 +754,7 @@ public partial class DatWin : BaseWin, IWindowMode
         var candidates = new List<(DataExportOption Option, string TempPath, ExcelImportPreview Preview, string EntryName)>();
         var writtenRows = 0;
         var tempFiles = new List<string>();
+        ImportApproval? batchApproval = null;
 
         try
         {
@@ -905,7 +907,6 @@ public partial class DatWin : BaseWin, IWindowMode
                 return;
             }
 
-            ImportApproval? batchApproval = null;
             if (RequireApprovalCheckBox?.IsChecked == true)
             {
                 batchApproval = await RequestImportApprovalAsync(ResultTextBox.Text);
@@ -1718,7 +1719,7 @@ public partial class DatWin : BaseWin, IWindowMode
     private string GetExchangeHistoryPath()
         => Path.ChangeExtension(GetImportProjectsPath(), ".history.json");
 
-    private void RecordExchangeJob(string operation, string dataset, string format, string status, int rows, string path, string? approvedBy = null)
+    private void RecordExchangeJob(string operation, string dataset, string format, string status, long rows, string path, string? approvedBy = null)
     {
         try
         {
@@ -1732,7 +1733,7 @@ public partial class DatWin : BaseWin, IWindowMode
             if (history.Count > 500)
                 history = history.OrderByDescending(item => item.CompletedUtc).Take(500).ToList();
             var temporaryPath = historyPath + ".tmp";
-            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(history, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(history, ProjectJsonOptions));
             File.Move(temporaryPath, historyPath, true);
         }
         catch (Exception ex)
@@ -1842,7 +1843,7 @@ public partial class DatWin : BaseWin, IWindowMode
             .GroupBy(row => row.SourceHeader, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Last().TargetField!, StringComparer.OrdinalIgnoreCase);
 
-    private string GetImportProjectsPath()
+    private static string GetImportProjectsPath()
     {
         var directory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -1905,7 +1906,7 @@ public partial class DatWin : BaseWin, IWindowMode
             _importProjects.RemoveAll(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             _importProjects.Add(profile);
             File.WriteAllText(GetImportProjectsPath(),
-                JsonSerializer.Serialize(_importProjects, new JsonSerializerOptions { WriteIndented = true }));
+                JsonSerializer.Serialize(_importProjects, ProjectJsonOptions));
             ImportProjectBox.ItemsSource = null;
             ImportProjectBox.ItemsSource = _importProjects;
             ImportProjectBox.SelectedItem = profile;
