@@ -3937,8 +3937,8 @@
     "PeriodDays": "Dönem gün sayısı",
     "NoCurrentSplit": "Hesap planında dönen varlıklar ve kısa vadeli yükümlülükler eşlenmeden cari oran hesaplanamaz.",
     "CurrentAssets": "Dönen varlıklar",
-    "CurrentLiabilities": "Kısa vadeli yükümlülükler"
-    "SalesTrend": "Aylık net satışlar",
+    "CurrentLiabilities": "Kısa vadeli yükümlülükler",
+    "SalesTrend": "Aylık net satışlar"
   },
   "Analysis": {
     "Title": "Analiz",
