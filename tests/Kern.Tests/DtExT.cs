@@ -139,6 +139,48 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
+    public async Task ExcelImport_MaterialBulkSheet_CanAddNewMaterialsAndEditWholesalePricesAndUnits()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppHost.Permissions.GrantAllCatalogPermissions("u1");
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+
+        var workbook = WriteWorkbook(db.Root,
+            ["Internal ID", "Item No", "Name", "price_wholesale",
+             "unit_1_name", "unit_1_factor", "unit_1_sale_price", "unit_1_wholesale_price"],
+            [[null, "MAT-BULK-NEW", "Bulk added material", "45.750",
+              "Carton", "12", "5.250", "45.750"]]);
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
+        try
+        {
+            var preview = await DataExportSvc.PreviewExcelAsync(workbook, option);
+            Assert.Contains("cls_id", preview.MatchedColumns);
+            Assert.Contains("code", preview.MatchedColumns);
+            Assert.Contains("price_wholesale", preview.MatchedColumns);
+            Assert.Contains("unit_1_name", preview.MatchedColumns);
+
+            var result = await DataExportSvc.ImportExcelAsync(workbook, option, CompanyCode);
+            Assert.Equal(1, result.UpsertedRows);
+            Assert.Equal("Bulk added material", db.Scalar("SELECT name FROM cls WHERE code = 'MAT-BULK-NEW'"));
+            Assert.Equal("45.750", Convert.ToString(db.Scalar("SELECT price_wholesale FROM cls WHERE code = 'MAT-BULK-NEW'"), CultureInfo.InvariantCulture));
+
+            using var units = JsonDocument.Parse(db.Scalar("SELECT units_json FROM cls WHERE code = 'MAT-BULK-NEW'"));
+            var unit = Assert.Single(units.RootElement.EnumerateArray());
+            Assert.Equal("Carton", unit.GetProperty("UnitName").GetString());
+            Assert.Equal(12m, unit.GetProperty("Factor").GetDecimal());
+            Assert.Equal(5.250m, unit.GetProperty("PriceSale").GetDecimal());
+            Assert.Equal(45.750m, unit.GetProperty("PriceWholesale").GetDecimal());
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+        }
+    }
+
+    [Fact]
     public async Task ProductClassExport_UsesOneLanguageNeutralNameColumn()
     {
         using var db = await MigratedDbAsync();
