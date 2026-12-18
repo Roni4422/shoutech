@@ -55,6 +55,7 @@ public abstract class RptBase : BaseWin
     private readonly Button _columns = new();
     private readonly Button _export = new();
     private readonly Button _print = new();
+    private readonly Button _preview = new();
     private readonly Border _filterHost = new();
     private readonly TabControl _tabs = new();
     private readonly TabItem _reportTab = new();
@@ -174,10 +175,13 @@ public abstract class RptBase : BaseWin
         _export.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _export.Margin = new Thickness(8, 0, 0, 0);
         _export.Click += OnExportClick;
+        _preview.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
+        _preview.Margin = new Thickness(8, 0, 0, 0);
+        _preview.Click += OnPreviewClick;
         _print.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
         _print.Margin = new Thickness(8, 0, 0, 0);
         _print.Click += OnPrintClick;
-        foreach (var button in new[] { _refresh, _columns, _export, _print })
+        foreach (var button in new[] { _refresh, _columns, _export, _preview, _print })
             button.SetResourceReference(StyleProperty, "VisuButtonStyle");
 
         var heading = new Grid { Margin = new Thickness(0, 0, 0, 4) };
@@ -188,6 +192,7 @@ public abstract class RptBase : BaseWin
         toolbar.Children.Add(_refresh);
         toolbar.Children.Add(_columns);
         toolbar.Children.Add(_export);
+        toolbar.Children.Add(_preview);
         toolbar.Children.Add(_print);
         Grid.SetRow(heading, 0);
         _root.Children.Add(heading);
@@ -855,6 +860,16 @@ public abstract class RptBase : BaseWin
         return string.Join("   ·   ", parts);
     }
 
+    private void OnPreviewClick(object sender, RoutedEventArgs e)
+    {
+        if (_data == null || _data.Rows.Count == 0)
+        {
+            ShowInfo("Report.NoData");
+            return;
+        }
+        XptServ.Preview(this, BuildExportModel());
+    }
+
     private void OnPrintClick(object sender, RoutedEventArgs e)
     {
         if (_data == null || _data.Rows.Count == 0)
@@ -877,6 +892,7 @@ public abstract class RptBase : BaseWin
         _refresh.Content = T("Common.Refresh");
         _columns.Content = T("Common.Columns");
         _export.Content = T("Common.Export");
+        _preview.Content = T("Common.Preview");
         _print.Content = T("Common.Print");
         _reportTab.Header = T("Analysis.ReportTab");
         _analysisTab.Header = T("Analysis.Title");
