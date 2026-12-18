@@ -1844,6 +1844,10 @@
     "ProjectLoaded": "İçe aktarma projesi yüklendi",
     "ProjectDatasetUnavailable": "Kaydedilen veri kümesi bu şirketin veritabanında kullanılamıyor.",
     "Recheck": "Yeniden denetle"
+  ,
+    "History": "Geçmiş",
+    "NoHistory": "Bu cihazda geçerli şirket ve kullanıcı için kaydedilmiş veri alışverişi işlemi yok.",
+    "Recheck": "Yeniden denetle"
   },
   "Backup": {
     "Title": "Yedekleme",
