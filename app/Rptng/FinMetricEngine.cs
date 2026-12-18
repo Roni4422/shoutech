@@ -13,6 +13,8 @@ namespace ShouTech.App.Reporting;
 /// </summary>
 public static class FinMetricEngine
 {
+    private const int MaxExpressionLength = 512;
+
     public static decimal Evaluate(
         string expression,
         IReadOnlyDictionary<string, decimal> values)
@@ -20,6 +22,8 @@ public static class FinMetricEngine
         ArgumentNullException.ThrowIfNull(values);
         if (string.IsNullOrWhiteSpace(expression))
             throw new FormatException("Expression is empty.");
+        if (expression.Length > MaxExpressionLength)
+            throw new FormatException($"Expression exceeds the {MaxExpressionLength}-character limit.");
 
         var parser = new Parser(expression, values, validateOnly: false);
         return parser.Parse();
@@ -32,6 +36,8 @@ public static class FinMetricEngine
         ArgumentNullException.ThrowIfNull(allowedVariables);
         if (string.IsNullOrWhiteSpace(expression))
             throw new FormatException("Expression is empty.");
+        if (expression.Length > MaxExpressionLength)
+            throw new FormatException($"Expression exceeds the {MaxExpressionLength}-character limit.");
 
         var values = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         foreach (var variable in allowedVariables)
