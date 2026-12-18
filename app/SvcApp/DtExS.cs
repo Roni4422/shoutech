@@ -2242,7 +2242,7 @@ public static class DataExportSvc
         // parameter when comparing against a uuid column. Keep the raw value
         // returned by companies.company_id for this schema family.
         var usesInternalCompanyId = GuidCompanyTables.Contains(option.TableName);
-        if (usesInternalCompanyId && internalId is null or DBNull)
+        if (usesInternalCompanyId && (internalId is null or DBNull))
             throw new InvalidOperationException("The active company could not be matched to the current database, so the dataset was not exported.");
 
         var keyValues = new List<string>();
