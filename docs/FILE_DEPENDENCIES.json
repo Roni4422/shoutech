@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "fd9dec4dd41049fbac4c59e485568ccb704a6eda",
+  "generated_from_commit": "710a3a660ff2f6a4366629b917147a98526b2a13",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -85,10 +85,10 @@
     },
     {
       "path": "App.xaml",
-      "bytes": 22169,
+      "bytes": 22181,
       "lines": 378,
-      "sha256": "e32750a621919a67ebda550903e4301e63b270af3b894bde9d1d757a78af062c",
-      "git_blob": "14479cb30e1ff1fca2f1763a4efdf158677395df",
+      "sha256": "e4703d75047ab2d80f0610c3710b9142a3ac9674513bae680530bb5fa6bb33f4",
+      "git_blob": "d39d64951096cd8037d4cb7276633a53dfaa996f",
       "role": "WPF UI or resource markup",
       "area": "Repository root and build metadata",
       "description": "WPF markup for ShouTech.App.App"
@@ -1485,10 +1485,10 @@
     },
     {
       "path": "app/SvcApp/TaxSvc.cs",
-      "bytes": 95327,
-      "lines": 1671,
-      "sha256": "7517f8db2eb406a25f087ed6e310484498706dd06d420ab79330c36ca073a93d",
-      "git_blob": "5b3423362d906542e4dff6d3e2e2d63aec526d60",
+      "bytes": 94195,
+      "lines": 1658,
+      "sha256": "861e3082a714802c064e1b5de37c3ea5325c97c806c2b47c630fbd75d76bf883",
+      "git_blob": "52b98bf6f8c9c6288b952775b17b232c0639ebbc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Resolves tax settings and effective-dated rules for the active company."
@@ -1525,20 +1525,20 @@
     },
     {
       "path": "app/SvcApp/UiScaleSvc.cs",
-      "bytes": 13937,
-      "lines": 370,
-      "sha256": "0f37ccd6b18fad8405b34dcd9b5f8e8c13f52de569a5c7cb1a3e366a055f2738",
-      "git_blob": "bde6e683cecd64ace66821c0953bb1aefcb3b65b",
+      "bytes": 14603,
+      "lines": 381,
+      "sha256": "092fe4e050d1b636509bdd2883fe5a7fc9026f0de8fb7117c8c9d5472ff6ead8",
+      "git_blob": "6cf6f3883c8358862160b398722e0ec73bb9a21a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Declares UiScaleMetrics, UiScaleSvc"
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 77836,
-      "lines": 1814,
-      "sha256": "f92bba28506f435ea811e5350bcb506994609c83122f83be29553bc44eacf9b6",
-      "git_blob": "284117e77217d0ad536291ffcefce95971718852",
+      "bytes": 77823,
+      "lines": 1813,
+      "sha256": "a9a1b33fa188d553a33137382a8c2641c0ce31f6ff51445063c40c64ba577d3c",
+      "git_blob": "ca743d7de7983a8b9e528b0e9f6727d9678b5fa7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1565,10 +1565,10 @@
     },
     {
       "path": "app/SvcApp/WinAct.cs",
-      "bytes": 8193,
+      "bytes": 8197,
       "lines": 185,
-      "sha256": "188822a9cb7f71027294ca644290125de64523c9c2bfaad6e9ddef207fff1176",
-      "git_blob": "14dfac9dcae643924bf4ae13adca3034110e9fd1",
+      "sha256": "1f84e5737f629b3779b8d4c7614d11d684f6a0ad0d578d1453631a3c88305fe6",
+      "git_blob": "4d6f17d88f4a11fdfac65c0ddfa93764c17d75a3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A window whose identity includes a MODE/KIND chosen at construction (an invoice kind, a voucher kind, a report mode, a definition set…). The mode is fixed for the life of the window — none of these windows can change mode after construction"
@@ -1635,10 +1635,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 235362,
-      "lines": 4617,
-      "sha256": "51eb12ad009ce7c30c2b7839b87a12d3394e4969ccacf62525e47cd2de09e34d",
-      "git_blob": "7607036013c1ecbb8e31dc615f9a9ccab51b5d79",
+      "bytes": 234978,
+      "lines": 4612,
+      "sha256": "a431acbbfc1fb771d36d555e667d57f5ef4149aaa63af1cf7efe2cf2016716e7",
+      "git_blob": "f2bbe7ad1cb16844bb4951b414009086a4fd34f8",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 165479,
-      "lines": 3781,
-      "sha256": "69e9ad032544590ef91b9bc522d5b52e5b171b7edd03c33df32c1a70d9d2ceed",
-      "git_blob": "191c079deb43c21f2be27527939710007ee8c587",
+      "bytes": 165949,
+      "lines": 3791,
+      "sha256": "b5d6574f49f1bc5ee15da2d8ac5c39f5df0d9f3bf046bf11408e6349ee5a7db5",
+      "git_blob": "ffc5ab913882330d621a664203582d0130f0e1c9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1995,10 +1995,10 @@
     },
     {
       "path": "app/Views/ClsWin.xaml.cs",
-      "bytes": 66250,
-      "lines": 1604,
-      "sha256": "2dba3ff2186d79c98d2f3e74a5812a745c200b70a65c58672da81eaa6e0e9915",
-      "git_blob": "223dd530f2d53c24b99be5b1ff9d213d6a493b0f",
+      "bytes": 66916,
+      "lines": 1615,
+      "sha256": "f737e07ccef2b00d0c4641823e68cb35c44f3b7b9c590976b73c8644f40ce5fc",
+      "git_blob": "b99448bb9ac1fb2883ffe0c904154ccdcea2ae89",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Class card window (بطاقة صنف; not the item-group window). Persists to the current company database (AppState.CurrentCompanyCode). Status bar shows user and database name. User-visible strings come from Resources/Lang via Loc (ClsWin.* keys)"
@@ -2215,20 +2215,20 @@
     },
     {
       "path": "app/Views/DashVw.xaml.cs",
-      "bytes": 23403,
-      "lines": 532,
-      "sha256": "4c0946256047a0dade7e2b6137c66fbf2d9beb7147c2668512bc364990247f2d",
-      "git_blob": "2f11281be567817975fead76ccdfb8f108165c4a",
+      "bytes": 23462,
+      "lines": 533,
+      "sha256": "b216a69a4af63328a4353cd78ce67c45d6d2e5b87499edb34b501f9ed028ab79",
+      "git_blob": "85eae55672273426b7cb7a9fedaf418cba84fb9c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Owner rule 2026-12-10: an opened ribbon menu must not cover the clock. While the minimized ribbon drop-down is open, MWin shifts only the clock below that drop-down (a render transform, so layout, the clock's side and the daily-information "
     },
     {
       "path": "app/Views/DatWin.xaml",
-      "bytes": 19825,
+      "bytes": 19834,
       "lines": 267,
-      "sha256": "303ed96764764634b4614a7dd671d5d8e35c40dba1e09f2536b8c55e33768515",
-      "git_blob": "74d1645016855195d8a641e022a5a13d4b974553",
+      "sha256": "fed7cfcc25cabd475ae6a88a9d7b0c6d6727bfc89aa188e1b22603b49ec6d955",
+      "git_blob": "e244902be7ea87c46ab0562ca2017804952381f4",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
@@ -2325,10 +2325,10 @@
     },
     {
       "path": "app/Views/GrpMgW.cs",
-      "bytes": 15812,
-      "lines": 386,
-      "sha256": "1e4f951140a9e8f2c75c0f11c6f5cfe3b282e452f4ac0fd6adc33519f2fe32ea",
-      "git_blob": "b50ddcf18c540055915ccc737468d93dae87b718",
+      "bytes": 15937,
+      "lines": 388,
+      "sha256": "289eb06c1fdabf10a79ed563bed6c649c5103686d38a312ec354fc4a191e6221",
+      "git_blob": "be7ef722eb7e6d660ed1ba8b404ab93d7614f537",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Group master manager for party groups (Customers.CustomerGroups) and sales-rep groups (SalesRep.SalesRepGroups). Both group tables are served by MasterCardService (migration 031); this window is the list + editor surface: New / Save / Delet"
@@ -2565,10 +2565,10 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 81864,
-      "lines": 1882,
-      "sha256": "fb2d126c9c76f17a54d80d5db219c7f1a6512030afb99d4844f3a00fdbb38c55",
-      "git_blob": "60b48592569926dae62c9f655c2649ff6804fe6c",
+      "bytes": 81932,
+      "lines": 1885,
+      "sha256": "c87fb09398eb22823fa8cf9f8a85f839b91b368f946537574740d927b59b3865",
+      "git_blob": "ecf761a0a022f1832ce75d204851e3a1593c7591",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
@@ -2715,10 +2715,10 @@
     },
     {
       "path": "app/Views/MtGrW.xaml.cs",
-      "bytes": 26190,
-      "lines": 658,
-      "sha256": "9148dfbdf0b6e344168e84071db35674ff08e80ae75d02220322a86759fe59f5",
-      "git_blob": "4bb3ff25e04c81816b20eeb5beb70f4d09dec636",
+      "bytes": 26326,
+      "lines": 664,
+      "sha256": "9ae0ba339efd350e6dea32d5bf54812d6df780111b508722948b87ee9036f35a",
+      "git_blob": "1798d69fc73bd3ee3121758f07c1cf272eb121a0",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
@@ -2735,10 +2735,10 @@
     },
     {
       "path": "app/Views/MWin.xaml.cs",
-      "bytes": 106982,
-      "lines": 2777,
-      "sha256": "ff663809d48d84c43e4422369d23eafdc2cdb4c3f54f5505e358f7dc14ededb9",
-      "git_blob": "9b338e78eda28ba1343b1b4d981924f6f2353d4d",
+      "bytes": 107039,
+      "lines": 2778,
+      "sha256": "0188b7d9d2811aa2b73f1eea9cc733d49061da50adbafeba3a55b9cc949b161e",
+      "git_blob": "8d0fdb516f0e2c02832bf2fd87361774312cd636",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Shell Options consumers: toolbar/status-bar visibility and the idle auto-lock follow the saved user preferences. Auto-lock re-opens the login dialog after the configured idle minutes (0 = never)."
@@ -2975,10 +2975,10 @@
     },
     {
       "path": "app/Views/PurLdW.cs",
-      "bytes": 31500,
-      "lines": 570,
-      "sha256": "7c64f7ec94404ef41d96a06b88cd14df77fa66c0eecec2fe7d2b9a7697a33e93",
-      "git_blob": "62af9db5b6e64763604847e0fdfb744e783608d6",
+      "bytes": 31659,
+      "lines": 573,
+      "sha256": "917e01e940af8ab390287cf1c79bfa9d12e920200a7d6881c2915ab6aeaa475a",
+      "git_blob": "0c6bd392ea4cb53088431ff5e4a04ac25e1477b3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Creates, posts and reverses supplier landed-cost vouchers. Completion (migration 108): receipts are picked from the posted-receipt list (several receipts per voucher, per-line inclusion), and each charge carries a payee and a credit mode (P"
@@ -5005,10 +5005,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 851194,
-      "lines": 19647,
-      "sha256": "2c7a3f3752fb0841ea67404c42484a0485ea7b0c413806d206a831753594aa0a",
-      "git_blob": "111d4ecf2cf55b87a62ddeb51e708ec825c6b44b",
+      "bytes": 851660,
+      "lines": 19657,
+      "sha256": "acde8f559c44f9d172b6ebf4f7dc6a17987f3ae4b13e3f21e2b69d835e2df972",
+      "git_blob": "c75856c5e851ec1c1eebadf6e4e4092200911fc4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5017,18 +5017,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "c02fefbe1ec65fe9004146045f4f25c1643c5bd413cb1bbfb20ad0f3bac82ca7",
-      "git_blob": "3e59620390f2273130f7caee21efb3d584a5c519",
+      "sha256": "ab8ce7db253f0c04265da1725a767c11e88189488202351af8eceaa85638357d",
+      "git_blob": "2327f3890e3f9bb91e13e2efe464183e8477dce9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 294722,
-      "lines": 1129,
-      "sha256": "f1f21b0f4f3c7fc2042b651da3115b8e2089a682d84c1b615b27d67b25dcace5",
-      "git_blob": "0686d8cc04f4502b8d84a41d1ca5264ca202e730",
+      "bytes": 294932,
+      "lines": 1130,
+      "sha256": "bcd34c460f192cead43ffb080e96af5f8f3f988ed7758bdb1b445db34568271f",
+      "git_blob": "6745384e012a0d568e7c8bb467658f10408c9295",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5037,8 +5037,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 448992,
       "lines": 14531,
-      "sha256": "04c70288cca67f500096aa0416dc1a2f251d7f300285db4e06c204fef772b901",
-      "git_blob": "7eca484ea1d738d4c615cb35e2352a6930cc7f1b",
+      "sha256": "819a23d6d072c325311f502fa36881bcc48ab8820875a3bf4d66ee9fe2eca80f",
+      "git_blob": "1344bc1cebafb24af5404440a7a5b53fd87f81bb",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8114,6 +8114,16 @@
       "description": "Fix Phase Step 7 — base-currency amounts on every money line (sweep J-5, migration 062). Pins, against real migrated SQLite databases whose company base currency is SAR: * a USD journal entry at 3.75 stores base amounts at 3.75x and its bas"
     },
     {
+      "path": "tests/Kern.Tests/BtnFitT.cs",
+      "bytes": 3920,
+      "lines": 87,
+      "sha256": "035f1c3548c093fddad3a4dbf3b75a88ee045d02923b26aac1d18f00a6d08a84",
+      "git_blob": "7205c05a43ddf200463205fa400a832f2054c434",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Button-fit guards (owner live defects 2026-12-18): DatWin top three buttons' height was disproportionate to the Arabic text inside and part of the text was clipped. Rule: central button height is a MINIMUM (MinHeight ControlHeight) with ver"
+    },
+    {
       "path": "tests/Kern.Tests/BtSerT.cs",
       "bytes": 35665,
       "lines": 678,
@@ -8155,10 +8165,10 @@
     },
     {
       "path": "tests/Kern.Tests/CmbDispT.cs",
-      "bytes": 11331,
-      "lines": 228,
-      "sha256": "04ac3e713388ae83bb94885ded4200cf4f7228588e8564f879fef2875a83a5ba",
-      "git_blob": "60499826de366d68e4a52e6ebe890f39a55b4be2",
+      "bytes": 12836,
+      "lines": 259,
+      "sha256": "f3a321ad004cb3e2492708e0031953497590e43cbb515f515020e0e0d0b72f3c",
+      "git_blob": "9fb3216b72880547482b57dca20849d2f65802e1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Combo/list display guards (owner live defect 2026-12-17): the DatWin dataset combo showed the raw record dump \"DataExportOption { Key = $FullPackage, ... Policy = Master }\" instead of the display name, and its dropdown covered the labels be"
@@ -11235,6 +11245,7 @@
       "docs/CYCLES_VERIFY_2026-12-16.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
+      "docs/DATETIME_AUDIT_2026-12-18.md",
       "docs/DATWIN_ROUNDTRIP.md",
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/DEMO_TRIAL_STUDY.md",
@@ -12259,6 +12270,7 @@
       "docs/CYCLES_VERIFY_2026-12-16.md",
       "docs/DATABASE_MIGRATIONS.md",
       "docs/DATE_ARROWS_STUDY.md",
+      "docs/DATETIME_AUDIT_2026-12-18.md",
       "docs/DATWIN_ROUNDTRIP.md",
       "docs/DBA_SCHEMA_OWNERSHIP_AUDIT.md",
       "docs/DEMO_TRIAL_STUDY.md",
@@ -16713,6 +16725,10 @@
     ],
     "docs/DATABASE_MIGRATIONS.md": [
       "DEV.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/DATETIME_AUDIT_2026-12-18.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
