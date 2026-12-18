@@ -576,6 +576,10 @@
     "ApprovalDenied": "Approval was refused. Check the credentials, ensure the approver is a different user, and verify DATA.VALIDATE permission.",
     "Approve": "Approve",
     "Cancel": "Cancel"
+  ,
+    "SourceColumn": "Source column",
+    "TargetField": "Target field",
+    "LoadProject": "Load a saved import project"
   },
   "Exit": {
     "Exit": "Exit",
