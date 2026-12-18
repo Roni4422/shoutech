@@ -1902,7 +1902,7 @@ public static class DataExportSvc
         DbConnection connection,
         DbTransaction transaction,
         string tableName,
-        IReadOnlyDictionary<string, object?> values,
+        Dictionary<string, object?> values,
         object? companyScopeValue,
         CancellationToken ct)
     {
