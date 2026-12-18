@@ -4,8 +4,8 @@
         xmlns:views="clr-namespace:ShouTech.App.Views"
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         Title="Warehouse Card"
-        Width="780" Height="520"
-        MinWidth="640" MinHeight="360"
+        Width="640" Height="440"
+        MinWidth="560" MinHeight="340"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource BackgroundBrush}"
@@ -67,17 +67,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Code navigator: [First][Prev] CODE [Next][Last] — left aligned -->
-                <StackPanel Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Center" Tag="RecordNavigationBar">
-                    <StackPanel.Style>
-                        <Style TargetType="{x:Type StackPanel}">
-                            <Setter Property="HorizontalAlignment" Value="Right"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" Value="RightToLeft">
-                                    <Setter Property="HorizontalAlignment" Value="Left"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </StackPanel.Style>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" views:FlowAlign.AlignEnd="True" Tag="RecordNavigationBar">
                     <TextBlock x:Name="LblAutoCode"
                                Style="{DynamicResource VisuTextBlockLabelStyle}"
                                Margin="0,0,8,0"
@@ -129,7 +119,7 @@
                 </Border>
 
 
-                <StackPanel Grid.Column="2"
+                <StackPanel Grid.Column="0"
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
                     <TextBlock x:Name="LblAdvanced"
@@ -248,7 +238,7 @@
                     <Border Style="{DynamicResource VisuSectionCardStyle}">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="108"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
@@ -330,7 +320,7 @@
                             Visibility="Collapsed">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="108"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
