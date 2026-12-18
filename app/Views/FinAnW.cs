@@ -245,7 +245,6 @@ public sealed class FinancialAnalysisWin : BaseWin
         const double top = 8;
         const double bottom = 126;
         const double labelTop = 132;
-        var baseline = bottom;
         var maxAbs = Math.Max(1m, values.Max(item => Math.Abs(item.Net)));
         var slot = width / values.Length;
         var barWidth = Math.Max(3, Math.Min(28, slot * 0.58));
@@ -277,7 +276,7 @@ public sealed class FinancialAnalysisWin : BaseWin
                 ToolTip = $"{item.Period}: {F2Ui.Fmt(item.Net)}"
             };
             bar.SetResourceReference(Shape.FillProperty,
-                item.Net >= 0 ? "PrimaryBrush" : "DangerBrush");
+                item.Net >= 0 ? "PrimaryBrush" : "ErrorBrush");
             Canvas.SetLeft(bar, x);
             Canvas.SetTop(bar, y);
             _trendCanvas.Children.Add(bar);
