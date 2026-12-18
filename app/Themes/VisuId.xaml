@@ -299,10 +299,10 @@
          AppComboBoxHeight aliases stay pinned to FieldHeight so the
          App.xaml field styles resolve to the same compact height. -->
     <System:Double x:Key="PrimaryButtonHeight">32</System:Double>
-    <System:Double x:Key="PrimaryButtonMinWidth">100</System:Double>
+    <System:Double x:Key="PrimaryButtonMinWidth">0</System:Double>
     <System:Double x:Key="SecondaryButtonHeight">32</System:Double>
-    <System:Double x:Key="SecondaryButtonMinWidth">88</System:Double>
-    <System:Double x:Key="ButtonMinWidth">88</System:Double>
+    <System:Double x:Key="SecondaryButtonMinWidth">0</System:Double>
+    <System:Double x:Key="ButtonMinWidth">0</System:Double>
     <System:Double x:Key="IconButtonSize">32</System:Double>
     <System:Double x:Key="AppTextInputHeight">22</System:Double>
     <System:Double x:Key="AppComboBoxHeight">22</System:Double>

@@ -7276,5 +7276,11 @@
     "Workspace": "Çalışma Alanı",
     "Hint": "İlgili işlem ve raporları görmek için bir öğeye veya hesaba tıklayın",
     "Placeholder": "Veriler ve formlar burada görünecek"
+  },
+  "PrintPreview": {
+    "Landscape": "Yatay",
+    "Paper": "Kağıt",
+    "MarginMm": "Kenar mm",
+    "Copies": "Kopya"
   }
 }

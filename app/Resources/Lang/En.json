@@ -7264,5 +7264,11 @@
     "Workspace": "Workspace",
     "Hint": "Click an item or account to show related actions and reports",
     "Placeholder": "Data and forms will appear here"
+  },
+  "PrintPreview": {
+    "Landscape": "Landscape",
+    "Paper": "Paper",
+    "MarginMm": "Margin mm",
+    "Copies": "Copies"
   }
 }

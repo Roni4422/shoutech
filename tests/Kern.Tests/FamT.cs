@@ -266,6 +266,36 @@ public sealed class FamT
         }
     }
 
+    [Fact]
+    public void PrintPreview_CentralOfficeLikeTools()
+    {
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        // Owner 2026-12-18: Preview in every table/printable window
+        // opens Office-like print preview with page tools.
+        foreach (var token in new[]
+                 {
+                     "ShowWindowPreview", "DocumentViewer", "paperBox",
+                     "landscapeBox", "marginBox", "designBox", "copiesBox",
+                     "viewer.Zoom", "MasterPageNumber", "PrintDialog",
+                     "ListDesigns(PrintDesignTarget)"
+                 })
+            Assert.Contains(token, baseWin);
+        foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
+        {
+            var catalog = File.ReadAllText(Path.Combine(root, "app",
+                "Resources", "Lang", lang + ".json"));
+            Assert.Contains("\"PrintPreview\"", catalog);
+        }
+        // Cards do not print: no Preview/Print/Design there.
+        Assert.Contains("CardButtonVerbs", baseWin);
+        Assert.Contains("IsCardWindow", baseWin);
+        // Button size fits its text: no fixed oversized min width.
+        var theme = File.ReadAllText(Path.Combine(root, "app", "Themes", "VisuId.xaml"));
+        Assert.Contains("x:Key=\"ButtonMinWidth\">0<", theme);
+        Assert.Contains("x:Key=\"PrimaryButtonMinWidth\">0<", theme);
+    }
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
