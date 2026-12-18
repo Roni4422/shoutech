@@ -27,39 +27,49 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="220"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="LblSearch" Grid.Column="0" Style="{DynamicResource VisuTextBlockLabelStyle}"
                                VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="TxtSearch" Grid.Column="1" VerticalContentAlignment="Center"
                              TextChanged="TxtSearch_TextChanged" Style="{DynamicResource VisuTextBoxStyle}"/>
-                    <ComboBox x:Name="CmbMaterialNameLookup" Grid.Column="2" Margin="6,0,0,0"
-                              Height="{DynamicResource FieldHeight}" VerticalContentAlignment="Center"
-                              IsEditable="True" IsTextSearchEnabled="False" StaysOpenOnEdit="True"
-                              DisplayMemberPath="DisplayName" MaxDropDownHeight="260"
-                              Loaded="CmbMaterialNameLookup_Loaded"
-                              ToolTip="Find material by name"
-                              SelectionChanged="CmbMaterialNameLookup_SelectionChanged"/>
-                    <Button x:Name="BtnSelectVisible" Grid.Column="3" Tag="MatGroupWin.SelectVisible"
-                            Margin="6,0,0,0" Click="BtnSelectVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
-                    <Button x:Name="BtnClearVisible" Grid.Column="4" Tag="MatGroupWin.ClearVisible"
-                            Margin="6,0,0,0" Click="BtnClearVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
                 </Grid>
                 <DataGrid x:Name="GridMaterials" Grid.Row="1" AutoGenerateColumns="False"
-                          CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="False"
-                          SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column"
+                          CanUserAddRows="True" CanUserDeleteRows="True" IsReadOnly="False"
+                          SelectionMode="Extended" SelectionUnit="CellOrRowHeader" HeadersVisibility="Column"
                           GridLinesVisibility="Horizontal" AlternationCount="2" Margin="0"
                           Style="{DynamicResource VisuDataGridStyle}"
                           ColumnHeaderStyle="{DynamicResource VisuDataGridHeaderStyle}"
                           RowStyle="{DynamicResource VisuDataGridRowStyle}"
                           CellStyle="{DynamicResource VisuDataGridCellStyle}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Width="*" Binding="{Binding DisplayName}" IsReadOnly="True"/>
+                        <DataGridTemplateColumn Width="*">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DisplayName}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellEditingTemplate>
+                                <DataTemplate>
+                                    <ComboBox ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=DataGrid}, Path=Tag}"
+                                              DisplayMemberPath="DisplayName"
+                                              SelectedValuePath="Id"
+                                              SelectedValue="{Binding MaterialId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                              IsEditable="True"
+                                              IsTextSearchEnabled="True"
+                                              StaysOpenOnEdit="True"
+                                              MaxDropDownHeight="280"
+                                              Height="{DynamicResource TableRowHeight}"
+                                              FontSize="{DynamicResource TableFontSize}"
+                                              Padding="1,0"
+                                              BorderThickness="0"
+                                              VerticalContentAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellEditingTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Width="112" Binding="{Binding Code}" IsReadOnly="True"/>
-                        <DataGridCheckBoxColumn Width="76" Binding="{Binding IsAssigned, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                        <DataGridTextColumn Width="76" Binding="{Binding Status}" IsReadOnly="True"/>
+                        <DataGridTextColumn Width="88" Binding="{Binding Status}" IsReadOnly="True"/>
                     </DataGrid.Columns>
                 </DataGrid>
                 <StackPanel Grid.Row="2" Margin="0,4,0,0">
