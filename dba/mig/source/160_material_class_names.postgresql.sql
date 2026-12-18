@@ -48,7 +48,7 @@ BEGIN
             DROP TABLE group_promotion_rules;
         END IF;
     END IF;
-END
+END;
 $migration$;
 ALTER TABLE product_categories RENAME TO cls_cat;
 
@@ -73,7 +73,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'itm_grp_promo_rule' AND column_name = 'gift_material_code') THEN
         ALTER TABLE itm_grp_promo_rule RENAME COLUMN gift_material_code TO gift_cls_code;
     END IF;
-END
+END;
 $migration$;
 ALTER TABLE cls_cat RENAME COLUMN category_id TO cls_cat_id;
 ALTER TABLE cls_cat RENAME COLUMN parent_category_id TO parent_cls_cat_id;
@@ -136,7 +136,7 @@ BEGIN
     IF to_regclass('ux_materials_id_company') IS NOT NULL AND to_regclass('ux_cls_id_company') IS NULL THEN
         ALTER INDEX ux_materials_id_company RENAME TO ux_cls_id_company;
     END IF;
-END
+END;
 $migration$;
 DROP INDEX IF EXISTS ix_material_group_items_material;
 CREATE INDEX IF NOT EXISTS ix_itm_grp_cls_cls ON itm_grp_cls(company_id, cls_id);
