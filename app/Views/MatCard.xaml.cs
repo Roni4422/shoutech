@@ -859,13 +859,13 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         _groupSearchText = string.Empty;
         _groupView = System.Windows.Data.CollectionViewSource.GetDefaultView(_groupOptions);
-        _groupView.Filter = FilterMaterialGroup;
+        _groupView.Filter = FilterItemsGroup;
 
-        if (CmbMaterialGroup is not null)
+        if (CmbItemsGroup is not null)
         {
-            CmbMaterialGroup.ItemsSource = _groupView;
-            CmbMaterialGroup.DisplayMemberPath = nameof(MatComboOption.Display);
-            CmbMaterialGroup.SelectedValuePath = nameof(MatComboOption.Key);
+            CmbItemsGroup.ItemsSource = _groupView;
+            CmbItemsGroup.DisplayMemberPath = nameof(MatComboOption.Display);
+            CmbItemsGroup.SelectedValuePath = nameof(MatComboOption.Key);
         }
 
         SetSelectedGroup(preferredValue);
@@ -877,11 +877,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             string.Equals(item.Key, groupCode?.Trim(), StringComparison.OrdinalIgnoreCase));
         _selectedGroupCode = option?.Key;
 
-        if (CmbMaterialGroup is not null)
-            CmbMaterialGroup.SelectedItem = option;
+        if (CmbItemsGroup is not null)
+            CmbItemsGroup.SelectedItem = option;
     }
 
-    private bool FilterMaterialGroup(object item)
+    private bool FilterItemsGroup(object item)
     {
         if (item is not MatComboOption option)
             return false;
@@ -900,23 +900,23 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             || option.Key.Contains(query, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void MaterialGroup_Loaded(object sender, RoutedEventArgs e)
+    private void ItemsGroup_Loaded(object sender, RoutedEventArgs e)
     {
-        if (CmbMaterialGroup is null)
+        if (CmbItemsGroup is null)
             return;
 
-        CmbMaterialGroup.ApplyTemplate();
-        if (CmbMaterialGroup.Template.FindName("PART_EditableTextBox", CmbMaterialGroup) is not TextBox searchBox)
+        CmbItemsGroup.ApplyTemplate();
+        if (CmbItemsGroup.Template.FindName("PART_EditableTextBox", CmbItemsGroup) is not TextBox searchBox)
             return;
 
         if (_groupSearchTextBox is not null)
-            _groupSearchTextBox.TextChanged -= MaterialGroupSearchText_Changed;
+            _groupSearchTextBox.TextChanged -= ItemsGroupSearchText_Changed;
 
         _groupSearchTextBox = searchBox;
-        _groupSearchTextBox.TextChanged += MaterialGroupSearchText_Changed;
+        _groupSearchTextBox.TextChanged += ItemsGroupSearchText_Changed;
     }
 
-    private void MaterialGroupSearchText_Changed(object sender, TextChangedEventArgs e)
+    private void ItemsGroupSearchText_Changed(object sender, TextChangedEventArgs e)
     {
         if (_groupView is null || _groupSearchTextBox is null)
             return;
@@ -925,7 +925,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         _groupView.Refresh();
     }
 
-    private void MaterialGroup_DropDownOpened(object sender, EventArgs e)
+    private void ItemsGroup_DropDownOpened(object sender, EventArgs e)
     {
         if (_groupView is null)
             return;
@@ -938,9 +938,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         _groupSearchTextBox?.SelectAll();
     }
 
-    private void MaterialGroup_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void ItemsGroup_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (CmbMaterialGroup?.SelectedItem is MatComboOption option)
+        if (CmbItemsGroup?.SelectedItem is MatComboOption option)
             _selectedGroupCode = option.Key;
         else
             _selectedGroupCode = null;
