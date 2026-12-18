@@ -10,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using ShouTech.App.Common;
+using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 namespace ShouTech.App.Views;
@@ -33,6 +34,8 @@ public sealed class BarWin : BaseWin
 
     private readonly Button _btnGen = new();
     private readonly Button _btnPrint = new();
+    private readonly Button _btnPrintDesigns = new();
+    private int? _selectedDesignId;
     private readonly Button _btnPick = new();
     private readonly Button _btnSave = new();
     private readonly Button _btnAddSchedule = new();
@@ -117,6 +120,14 @@ public sealed class BarWin : BaseWin
         StyleButton(_btnGen, "Common.New");
         StyleButton(_btnSave, "BarcodeTool.SaveToMaterial");
         StyleButton(_btnPrint, "BarcodeTool.Print");
+        // Print-button dropdown: saved barcode designs by name
+        // (+default); choosing one prints with that design.
+        _btnPrintDesigns.Content = "▾";
+        _btnPrintDesigns.Tag = "BarcodeDesign.Design";
+        _btnPrintDesigns.MinWidth = 28;
+        _btnPrintDesigns.Margin = new Thickness(0, 0, 8, 0);
+        _btnPrintDesigns.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        _btnPrintDesigns.Click += async (_, _) => await ShowPrintDesignsAsync();
         StyleButton(_btnAddSchedule, "BarcodeTool.AddToSchedule");
         StyleButton(_btnClose, "Common.Close");
         _btnClose.Click += (_, _) => Close();
@@ -139,7 +150,7 @@ public sealed class BarWin : BaseWin
             }
         };
         _btnSave.Click += (_, _) => SaveToMaterial();
-        _btnPrint.Click += (_, _) => PrintCopies();
+        _btnPrint.Click += async (_, _) => await PrintCopiesAsync();
         _btnGen.Click += (_, _) =>
         {
             _schedule.Clear();
@@ -156,6 +167,7 @@ public sealed class BarWin : BaseWin
         // the main buttons at the bottom.
         toolbar.Children.Add(_btnGen);
         toolbar.Children.Add(_btnPrint);
+        toolbar.Children.Add(_btnPrintDesigns);
         toolbar.Children.Add(_btnClose);
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
@@ -400,9 +412,14 @@ public sealed class BarWin : BaseWin
     // table; the Sale-marked unit is only the row's default.
     // Units beyond the legacy five come from units_json with
     // their usage.
-    private static List<(string Unit, string Barcode, string Usage)> UnitBarcodes(MatRepo.MatRec m)
+    // Material units are UNLIMITED (owner 2026-12-18): every unit
+    // in units_json is a choice with its own barcode and price;
+    // the legacy five columns are only the fallback for cards
+    // saved before units_json existed.
+    private static List<(string Unit, string Barcode, string Usage, decimal? Price)>
+        UnitBarcodes(MatRepo.MatRec m)
     {
-        var rows = new List<(string Unit, string Barcode, string Usage)>();
+        var rows = new List<(string, string, string, decimal?)>();
         if (!string.IsNullOrWhiteSpace(m.UnitsJson))
         {
             try
@@ -412,7 +429,8 @@ public sealed class BarWin : BaseWin
                 rows.AddRange(saved
                     .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
                     .Select(u => (u.UnitName.Trim(),
-                        (u.Barcode ?? string.Empty).Trim(), u.Usage)));
+                        (u.Barcode ?? string.Empty).Trim(), u.Usage,
+                        u.PriceSale ?? u.PriceRetail)));
             }
             catch (System.Text.Json.JsonException ex)
             {
@@ -430,15 +448,16 @@ public sealed class BarWin : BaseWin
             }
             .Where(u => !string.IsNullOrWhiteSpace(u.Item1))
             .Select(u => (u.Item1!.Trim(), (u.Item2 ?? string.Empty).Trim(),
-                u.Item3 ?? string.Empty)));
+                u.Item3 ?? string.Empty, (decimal?)null)));
         return rows;
     }
 
     // Search finds a material by any unit barcode; the row then
     // defaults to the Sale-priority unit, changeable to any unit.
     private static bool AnyBarcode(MatRepo.MatRec m, string query) =>
-        new[] { m.Unit1Barcode, m.Unit2Barcode, m.Unit3Barcode, m.Unit4Barcode, m.Unit5Barcode, m.Gtin }
-            .Any(b => string.Equals(b?.Trim(), query, StringComparison.OrdinalIgnoreCase));
+        UnitBarcodes(m).Select(u => u.Barcode)
+            .Concat(new[] { m.Gtin ?? string.Empty })
+            .Any(b => string.Equals(b.Trim(), query, StringComparison.OrdinalIgnoreCase));
 
     private static string ColorDisplay(string? color)
     {
@@ -492,7 +511,8 @@ public sealed class BarWin : BaseWin
         row.Sizes = variants.Select(v => (v.SizeSpec ?? string.Empty).Trim())
             .Where(s => s.Length > 0).Distinct().ToList();
         row.Size = (m.SizeSpec ?? string.Empty).Trim();
-        row.Price = m.PriceRetail.ToString("0.00", CultureInfo.InvariantCulture);
+        row.Price = (units.FirstOrDefault(u => u.Unit == row.Unit).Price
+                     ?? m.PriceRetail).ToString("0.00", CultureInfo.InvariantCulture);
         if (row.Copies < 1) row.Copies = 1;
         EnsureTrailingEmptyRow();
         SyncFormFromRow(row);
@@ -666,10 +686,12 @@ public sealed class BarWin : BaseWin
                         && Materials().FirstOrDefault(m => m.Id == row.MaterialId)
                             is { } byUnit)
                     {
-                        var barcode = UnitBarcodes(byUnit)
-                            .FirstOrDefault(u => u.Unit == text).Barcode;
-                        if (!string.IsNullOrWhiteSpace(barcode))
-                            row.Barcode = barcode;
+                        var chosen = UnitBarcodes(byUnit)
+                            .FirstOrDefault(u => u.Unit == text);
+                        if (!string.IsNullOrWhiteSpace(chosen.Barcode))
+                            row.Barcode = chosen.Barcode;
+                        if (chosen.Price is decimal unitPrice)
+                            row.Price = unitPrice.ToString("0.00", CultureInfo.InvariantCulture);
                     }
                     break;
                 case 2:
@@ -686,9 +708,11 @@ public sealed class BarWin : BaseWin
                         && Materials().FirstOrDefault(m => m.Id == row.MaterialId)
                             is { } byBarcode)
                     {
-                        var unit = UnitBarcodes(byBarcode)
-                            .FirstOrDefault(u => u.Barcode == text).Unit;
-                        if (!string.IsNullOrWhiteSpace(unit)) row.Unit = unit;
+                        var chosen = UnitBarcodes(byBarcode)
+                            .FirstOrDefault(u => u.Barcode == text);
+                        if (!string.IsNullOrWhiteSpace(chosen.Unit)) row.Unit = chosen.Unit;
+                        if (chosen.Price is decimal unitPrice)
+                            row.Price = unitPrice.ToString("0.00", CultureInfo.InvariantCulture);
                     }
                     break;
             }
@@ -757,8 +781,67 @@ public sealed class BarWin : BaseWin
         _scheduleGrid.ScrollIntoView(row);
     }
 
-    private void PrintCopies()
+    private async System.Threading.Tasks.Task ShowPrintDesignsAsync()
     {
+        var designs = await LabelDesignRepo.ListCurrentAsync(CurrentCompanyCode);
+        var menu = new ContextMenu { FlowDirection = FlowDirection };
+        if (designs.Count == 0)
+        {
+            menu.Items.Add(new MenuItem
+            {
+                Header = T("BarcodeDesign.NoDesigns"), IsEnabled = false
+            });
+        }
+        foreach (var design in designs)
+        {
+            var item = new MenuItem
+            {
+                Header = design.DesignName + (design.IsDefault
+                    ? " " + T("BarcodeDesign.DefaultSuffix") : string.Empty),
+                IsCheckable = true,
+                IsChecked = _selectedDesignId == design.DesignID
+            };
+            var designId = design.DesignID;
+            item.Click += async (_, _) =>
+            {
+                _selectedDesignId = designId;
+                await PrintCopiesAsync();
+            };
+            menu.Items.Add(item);
+        }
+        menu.PlacementTarget = _btnPrintDesigns;
+        menu.IsOpen = true;
+    }
+
+    private Dictionary<string, string> LabelValues(PrintRow row)
+    {
+        var material = row.MaterialId != null
+            ? Materials().FirstOrDefault(m => m.Id == row.MaterialId)
+            : null;
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["MATERIAL_NAME"] = row.Name,
+            ["MATERIAL_CODE"] = row.Code,
+            ["BARCODE"] = row.Barcode.Trim(),
+            ["SALE_PRICE"] = row.Price,
+            ["UNIT"] = row.Unit,
+            ["CLASS"] = material?.Class ?? string.Empty,
+            ["ITEMS_GROUP"] = material?.GroupCode ?? string.Empty,
+            ["BRAND"] = material?.Brand ?? string.Empty,
+            ["COMPANY_NAME"] = AppState.CurrentCompanyDisplayName ?? string.Empty
+        };
+    }
+
+    private async System.Threading.Tasks.Task PrintCopiesAsync()
+    {
+        // The company's default barcode design (Barcode Designer)
+        // styles these labels too — previously Print Barcode
+        // ignored it and always printed the historic layout.
+        var labelDesign = _selectedDesignId is int chosenId
+            ? await LabelDesignRepo.LoadDesignAsync(chosenId)
+              ?? await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode)
+            : await LabelDesignRepo.ResolveDefaultAsync(CurrentCompanyCode);
+        var style = labelDesign?.ToStyle();
         var printRows = _schedule
             .Where(r => !string.IsNullOrWhiteSpace(r.Barcode))
             .ToList();
@@ -771,7 +854,9 @@ public sealed class BarWin : BaseWin
                         .Where(s => !string.IsNullOrWhiteSpace(s))),
                     r.Barcode.Trim(),
                     string.IsNullOrWhiteSpace(r.Price) ? null : r.Price,
-                    Math.Clamp(r.Copies, 1, 500), (LabelStyle?)null)).ToList());
+                    Math.Clamp(r.Copies, 1, 500), style,
+                    (IReadOnlyDictionary<string, string>?)LabelValues(r))).ToList(),
+                columns: Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12));
             if (printedSchedule)
                 MessageBox.Show(this, T("BarcodeTool.PrintSuccess"), T("BarcodeTool.Print"),
                     MessageBoxButton.OK, MessageBoxImage.Information);
@@ -791,14 +876,25 @@ public sealed class BarWin : BaseWin
         var name = _chkIncludeName.IsChecked == true ? _txtItemName.Text : string.Empty;
         var priceText = _chkIncludePrice.IsChecked == true ? _txtPrice.Text : null;
 
-        var printed = BarcodeLabelPrinter.PrintCopies(
-            this,
-            T("BarcodeTool.Print"),
-            name,
-            code,
-            priceText,
-            copies,
-            columns: 3);
+        var printed = style is null
+            ? BarcodeLabelPrinter.PrintCopies(
+                this, T("BarcodeTool.Print"), name, code, priceText, copies, columns: 3)
+            : BarcodeLabelPrinter.PrintSchedule(
+                this, T("BarcodeTool.Print"),
+                new List<(string, string, string?, int, LabelStyle?,
+                    IReadOnlyDictionary<string, string>?)>
+                {
+                    (name, code, priceText, copies, style,
+                        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            ["MATERIAL_NAME"] = name,
+                            ["MATERIAL_CODE"] = _txtItemCode.Text.Trim(),
+                            ["BARCODE"] = code,
+                            ["SALE_PRICE"] = priceText ?? string.Empty,
+                            ["COMPANY_NAME"] = AppState.CurrentCompanyDisplayName ?? string.Empty
+                        })
+                },
+                columns: Math.Clamp(labelDesign?.RollColumns ?? 3, 1, 12));
 
         if (printed)
         {

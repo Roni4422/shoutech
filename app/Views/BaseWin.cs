@@ -108,6 +108,9 @@ public abstract class BaseWin : Window
         "Delete" or "Remove" or "Purge" => "Delete",
         "Preview" or "PrintPreview" => "Preview",
         "Save" or "Post" or "Apply" => "Save",
+        // SaveDesign / SaveCard etc. are the Save verb (same
+        // duplicate-injection defect as EditMaterial above).
+        _ when segment is not null && segment.StartsWith("Save", StringComparison.Ordinal) => "Save",
         "Close" or "Cancel" => "Close",
         "Print" => "Print",
         "Refresh" => "Refresh",
