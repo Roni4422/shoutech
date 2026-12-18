@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ad0b2c6d4016b23545abcf642f13646ac8239d75",
+  "generated_from_commit": "46aed1a253de2199dfb439a2e15202f391a4c73d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -175,10 +175,10 @@
     },
     {
       "path": "app/GrdTbB.cs",
-      "bytes": 79347,
-      "lines": 1980,
-      "sha256": "dd4a647ca432725acdd587207b04364ab3309eda07905839baaef10edea742ba",
-      "git_blob": "c2b739b010e9ce4e25ef02bf029e9043c6f71251",
+      "bytes": 79914,
+      "lines": 1993,
+      "sha256": "e8685f4fa03a412183542334ba30e450d9beb4e51e743a4a698b2a956ac3321d",
+      "git_blob": "66e51da1de58d988957bfc0747c5398187a62b78",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Standard Excel-like table behavior used by every DataGrid in the ERP. Provides row selection, a consistent right-click menu, row insertion/deletion, row-height expansion and copy helpers without requiring per-window XAML. Also owns the keyb"
@@ -1085,10 +1085,10 @@
     },
     {
       "path": "app/SvcApp/GridSearchBehavior.cs",
-      "bytes": 19730,
-      "lines": 539,
-      "sha256": "e24454332ba99394f52d2fb4006c30e79bf7fdd3e4f183f52aed791d232f458b",
-      "git_blob": "368b434baeb4d51aa40b27584c9ef4b273bb8219",
+      "bytes": 20229,
+      "lines": 554,
+      "sha256": "66bf1dcdb4e34ad2e3dd1d424553369230419fe8c1121566ec3b2d608a56cee6",
+      "git_blob": "d0fa7f86d25feb8fd308b7b54160ddae3f74529a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Adds one consistent Ctrl+F table search to every grid using GridEngine. Microsoft-pattern phase (2026-12-09, Excel Find/Filter + Business Central list search, owner priority field/table search): partial/ contains matching over code/barcode/"
@@ -1195,10 +1195,10 @@
     },
     {
       "path": "app/SvcApp/LookupSearch.cs",
-      "bytes": 6712,
-      "lines": 183,
-      "sha256": "c4ef38665f0ac7f859d0ed324644328c2e4f4c88220f2e14a16742c0115cf3ff",
-      "git_blob": "556decddea74ed90293c098899ce66254e1dbbc3",
+      "bytes": 6870,
+      "lines": 185,
+      "sha256": "96abc43f6129221c0a4333f44e04c785c5a73929bfe6fb11d9cdc2523ac33228",
+      "git_blob": "43bdb8daaf5ed17bd37d12434effa67e7a1d72fb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Shared, culture-aware matching rules for lookup fields and search grids. Search is accent-insensitive for Arabic diacritics and tolerant of common Arabic alef/ya variants without changing the stored display text."
@@ -1815,10 +1815,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 90183,
-      "lines": 2149,
-      "sha256": "e1d33ef62f1495dc547e9e0ec34866126bf85c0f3c0244905823dea3c355518d",
-      "git_blob": "d06e073bf31ece5e876e894f3ea8e0eac7704cf2",
+      "bytes": 93063,
+      "lines": 2214,
+      "sha256": "afd0910f48e6613833990d475ba809d8c3a92aa7c7854170518c9d579bb406d8",
+      "git_blob": "52ac8d47852a4e26f23ce303a6a5ddea9feb3cb8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2595,13 +2595,13 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 12374,
-      "lines": 369,
-      "sha256": "6903594b1c787f8cc52ac0f016352b55c3f919392fe5f3cfc7b34c842db942aa",
-      "git_blob": "ce53027da5d1d39a5dd93906328865aedf2056ca",
+      "bytes": 82080,
+      "lines": 1882,
+      "sha256": "fa39401369d7c715e1cec4f933f8ca66a15be17ca3f2ab226f148acce49a2104",
+      "git_blob": "12557cf9ab151a6faa0a75dad5b10c26b9be8d62",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
-      "description": "Lightweight keyboard-first suggestion popup for a designated lookup field or grid cell. Typing narrows the list; Enter places an exact/unique match in place, while no match or several matches open the field's own contextual search window (t"
+      "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
     },
     {
       "path": "app/Views/LoyaltyWin.cs",
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 750512,
       "lines": 17517,
-      "sha256": "e73fa05425a433869e767f569c5be71b0a581632472bfaad13671e3052900224",
-      "git_blob": "891940a1a9b6baeed47d0394d2cf2a100cd5ba52",
+      "sha256": "b81bfc10660702d2dc1a49935c534543666a75cbf7b8ceada1dfd59f112f35cf",
+      "git_blob": "201f964f0a64dd4a0097934c93256ff25a2eda30",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "98dcf117d1eeef1404dc840c0b414c8421fb554de497348bd356f35008d5fdf1",
-      "git_blob": "69f4529c07b1ea346c3b4e21d06e283db2693ded",
+      "sha256": "755cdb61107f5c57bb67eb13e9d610886c32293998d7da95349696e5e1489cdd",
+      "git_blob": "ba4ae1b8f3cd89a943d412ae849c5fa50dfd9750",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 256871,
       "lines": 1006,
-      "sha256": "9af0d5907a10be8e61b95cc6853f54f56f5b485562a4341fd6c8d1d537e92ceb",
-      "git_blob": "9a7fd3b811eb10d911b12243b861afbee42eaa86",
+      "sha256": "b14887ac829581fc075008c94d6305dae1fc19b12debfb9d7e1b5075067d23a0",
+      "git_blob": "6cc41c86b705de8635104492c0c11da255ca0e5b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 407985,
       "lines": 13252,
-      "sha256": "a3c74e0b975c0a05f4c9c9c59fac874f9a5ede208009facead4dbd8323253da1",
-      "git_blob": "b6c336301654f044ab3286b8227ede68dadb1856",
+      "sha256": "7d5fdf7512079cf2c67380d4b28a3c13aea02e2068bb341a264ba19b126bb2df",
+      "git_blob": "a1956ca88cb39ebcb5bd8f231a29e9849e5ef4d8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7902,6 +7902,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Fix Phase Step 1 — RBAC regression coverage. Pins the three defects from the acceptance sweep (shell-admin-security.md P-1/P-4/P-5): * PermServ.LoadForUserAsync resolved permissions with a CROSS JOIN that ignored role_permissions — every us"
+    },
+    {
+      "path": "tests/Kern.Tests/RowFillT.cs",
+      "bytes": 10915,
+      "lines": 259,
+      "sha256": "e33eaa2524f9ad1c6e3e6843e1f565005f291a5344b9643026860223852d46b4",
+      "git_blob": "529c336e38dd2cb4a9723fa9c39623cde760a6c6",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Entry-table row-fill guards (owner rule 2026-12-17): the first column is name-search and choosing a record fills the remaining visible columns from the database. Covers the central engine semantics (changed record refills, same record prese"
     },
     {
       "path": "tests/Kern.Tests/RptFrmT.cs",
