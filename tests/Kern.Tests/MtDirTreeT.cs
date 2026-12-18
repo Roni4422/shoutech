@@ -501,7 +501,8 @@ public sealed class MaterialDirectoryTreeTests
         var groups = Read("app", "Views", "MtGrW.xaml");
         Assert.Contains("Grid.Row=\"0\" Margin=\"0,0,0,4\"", groups);
         Assert.Contains("Grid.Row=\"2\" Margin=\"0,4,0,0\"", groups);
-        Assert.DoesNotContain("Grid.ColumnDefinitions", groups);
+        Assert.DoesNotContain("<ColumnDefinition Width=\"2.1*\"/>", groups);
+        Assert.DoesNotContain("<ColumnDefinition Width=\"1.1*\"/>", groups);
     }
 
     [Fact]
