@@ -261,10 +261,10 @@ public sealed class SchemaMigratorTests
                 SchemaMigrator.ResolveMigrationDirectory("sqlite"));
             var core = migrations.Single(m => m.Id == "001_sqlite_core.sql");
             const string historicalHash =
-                "55D3189D0EE5D65E918AF0E9807E1C246761981E25243A6B1CC90F60BB5C2659";
+                "27237B5B34A6EA0D3A18482423329B401395707846DAA4BD008FF97593E5F6E8";
             Assert.True(core.MatchesHash(historicalHash));
 
-            // Simulate a database that applied the pre-2026-11-25 variant of
+            // Simulate a database that applied an earlier variant of
             // migration 001: its ledger carries that variant's checksum.
             await using (var connection = new SqliteConnection(connectionString))
             {
