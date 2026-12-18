@@ -21,13 +21,22 @@ namespace ShouTech.App.Services;
 /// </summary>
 public static class InvPrn
 {
-    public static DocumentPaginator CreatePaginator(InvDoc doc, string companyName, DocDesign? design = null, string? companyAddress = null)
+    public static DocumentPaginator CreatePaginator(
+        InvDoc doc,
+        string companyName,
+        DocDesign? design = null,
+        string? companyAddress = null,
+        PageSetup? pageSetupOverride = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
+        var renderDesign = DocDesign.FromJson((design ?? DocDesign.BuiltInDefault()).ToJson())
+                           ?? DocDesign.BuiltInDefault();
+        if (pageSetupOverride is not null)
+            renderDesign.PageSetup = PageSetup.FromJson(pageSetupOverride.ToJson()) ?? PageSetup.Default();
         var header = PrintSetSvc.ResolveHeader();
         var extras = ResolveExtras(doc);
-        var setup = (design?.PageSetup ?? PageSetup.Default()).Normalized();
-        return new InvDocumentPaginator(() => BuildPage(doc, companyName, design, companyAddress, header, extras))
+        var setup = renderDesign.PageSetup.Normalized();
+        return new InvDocumentPaginator(() => BuildPage(doc, companyName, renderDesign, companyAddress, header, extras))
         {
             PageSize = setup.SizeDip()
         };
