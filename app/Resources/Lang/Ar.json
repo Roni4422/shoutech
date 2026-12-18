@@ -1941,6 +1941,9 @@
     "DryRunPassed": "اجتاز الاختبار التجريبي داخل معاملة قاعدة البيانات",
     "RowsReady": "سجلات جاهزة",
     "RowsToArchive": "سجلات ستُنقل إلى سلة المحذوفات"
+  ,
+    "RequireValidationApproval": "اشتراط صلاحية اعتماد DATA.VALIDATE",
+    "ValidationApprovalDenied": "يتطلب مشروع الاستيراد صلاحية اعتماد DATA.VALIDATE."
   },
   "Backup": {
     "Title": "النسخ الاحتياطي",
