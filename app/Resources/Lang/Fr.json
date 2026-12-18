@@ -1834,6 +1834,9 @@
     "DryRunPassed": "Simulation transactionnelle réussie",
     "RowsReady": "lignes prêtes",
     "RowsToArchive": "Lignes à déplacer dans la corbeille"
+  ,
+    "RequireValidationApproval": "Exiger l’autorisation d’approbation DATA.VALIDATE",
+    "ValidationApprovalDenied": "Ce projet d’importation exige l’autorisation DATA.VALIDATE."
   },
   "Backup": {
     "Title": "Sauvegarde",
