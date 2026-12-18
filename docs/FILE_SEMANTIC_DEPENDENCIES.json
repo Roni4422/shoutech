@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "3fcfcec2fe0b0665f1e3c3d4776f9b5890289b69",
+  "generated_from_commit": "d54f40944a2ab8063fd935d5a15fe063a84d7045",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 528,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 623851,
+    "resolved_symbol_nodes": 623989,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1367,6 +1367,7 @@
       "app/Views/F2WinUi.cs",
       "app/Views/HelpWin.cs",
       "app/Views/InfoWin.cs",
+      "app/Views/ItemsGroupWin.xaml.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
@@ -1413,6 +1414,7 @@
       "app/SvcApp/GridEngine.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
+      "app/SvcApp/ItemsGroupRepo.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/PrnPg.cs",
       "app/SvcApp/VisuId.cs",
@@ -6862,6 +6864,7 @@
       "tools/LicT/Program.cs"
     ],
     "app/SvcApp/ItemsGroupRepo.cs": [
+      "app/Views/BcdGenWin.cs",
       "app/Views/ItemsGroupWin.xaml.cs"
     ],
     "app/SvcApp/License.cs": [
@@ -8323,6 +8326,7 @@
       "tests/Kern.Tests/RtrMfT.cs"
     ],
     "app/Views/ItemsGroupWin.xaml.cs": [
+      "app/Views/BaseWin.cs",
       "app/Views/ItemsGroupWin.xaml",
       "app/Views/MWin.xaml.cs"
     ],

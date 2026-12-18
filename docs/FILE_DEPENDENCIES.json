@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3fcfcec2fe0b0665f1e3c3d4776f9b5890289b69",
+  "generated_from_commit": "d54f40944a2ab8063fd935d5a15fe063a84d7045",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1135,10 +1135,10 @@
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 191234,
-      "lines": 3999,
-      "sha256": "218a5effc4a876ab0ab4969b47926e3cf60ebf2cd942858f99eb2ed865637c9b",
-      "git_blob": "02a3655f76ea2ff797c2939fca37abac951ff548",
+      "bytes": 191213,
+      "lines": 3998,
+      "sha256": "1d88690d42c3baa28431e1ab4622a8ee3258a7a0a5884d2a45a3f4616c25d0e1",
+      "git_blob": "8b1b55fb0a5c7fa7bd9412701782408ddf1bdf96",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1825,10 +1825,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 93063,
+      "bytes": 93067,
       "lines": 2214,
-      "sha256": "afd0910f48e6613833990d475ba809d8c3a92aa7c7854170518c9d579bb406d8",
-      "git_blob": "52ac8d47852a4e26f23ce303a6a5ddea9feb3cb8",
+      "sha256": "87a0f2710b7d8a4bf0873d77a66b904041883356a24f4f4961220189a58e90a8",
+      "git_blob": "ae91181811bfeae2b69ee956a96c08eff13ec571",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1855,10 +1855,10 @@
     },
     {
       "path": "app/Views/BcdGenWin.cs",
-      "bytes": 45101,
+      "bytes": 45109,
       "lines": 1036,
-      "sha256": "76262d67b6af260d4eb92e01b5e23a88d0dd82e26bac5ff3b94d47fa8d72e922",
-      "git_blob": "d6b160c30c66487e79099ea5ccabd7b44c30df20",
+      "sha256": "527e0d01f22ff1fdc7e773e6621a15589171d43eeaccda30abeebfafb6498e2a",
+      "git_blob": "3f0bd915ccf0fe93296e985faf4fc8f6e5175187",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Generate barcode\" (Inventory > Barcode). Assigns unique EAN-13 barcodes to the selected materials. The primary action replaces existing barcodes; the secondary action fills missing barcodes only. Generated values are written bac"
@@ -2275,10 +2275,10 @@
     },
     {
       "path": "app/Views/DatWin.xaml.cs",
-      "bytes": 59528,
-      "lines": 1178,
-      "sha256": "7058acf1ba8271950933be0f9d70ad5a7278ca76a1b7a7a72b99b62c29f4cb94",
-      "git_blob": "12b9cb0c7c497c0dba13cb2b98d8a409b71a44db",
+      "bytes": 59522,
+      "lines": 1176,
+      "sha256": "83649d9051cd04ee6e37404897df0c9ea5edb53d213cbc6215839f8e51b6bff2",
+      "git_blob": "f41cb7c3e7541a3f1f45cc5dfffc029c58c7066f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Compact ShouTech data exchange window. The UI deliberately does not claim a successful import/export until the data engine completes it."
@@ -2535,10 +2535,10 @@
     },
     {
       "path": "app/Views/ItemsGroupWin.xaml.cs",
-      "bytes": 22211,
+      "bytes": 22207,
       "lines": 600,
-      "sha256": "0cfe352045311e146985ed1fc1278d287b9cef9795fb0f83a71e33cc34b07c6c",
-      "git_blob": "98cb0295ec39bfe3f6251f6900eac863f7e1a6ce",
+      "sha256": "9484b11a703f1f6347aa8e191cfa7320d34c74ee72ec858e4f091a5145b3eaba",
+      "git_blob": "37aa78e0e6d8f34d2e0122e9db76bb1bc0393923",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
@@ -3475,10 +3475,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 105923,
+      "bytes": 105917,
       "lines": 2358,
-      "sha256": "d12ab86edb4f158683faf768448aec1254ce5f631de6892bf50858f75a7ee6e8",
-      "git_blob": "98c23cfce19a65b41b4ddf6081be27004540b8ab",
+      "sha256": "de88e4e94bcaab7088a82adddba60a96889fbe25747bd5b217c8e5a6097dc1a5",
+      "git_blob": "0caef9a4e2bd3acb7d961291c38afe5e5dd72f6f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 753613,
       "lines": 17579,
-      "sha256": "1cebc1ca70accaea6b5ede30a9437ba3295070587ce43b65939ffaaaf6866f67",
-      "git_blob": "85df25ea9512f173783011d9cb5e31cf901e4d46",
+      "sha256": "2d4465c5d5e342de557d440ef8aec494052b41a41cc8f1a7c0b6aa00d73ebf7b",
+      "git_blob": "7574a237cd5b237d2808c952de4fe5548c9f55ba",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "472e002786192dfc9162c28cd170386ae80a27ce09865c5d866ea6adaf7fda52",
-      "git_blob": "53c1f8699119d3d635f983f0a2585697c4d37100",
+      "sha256": "3c7ba7d73cc24264b0370aba65a6da103cb40764d65868285c2de6be77098c65",
+      "git_blob": "4ba30decc4b364f9eab0121b81fc82b4868f7936",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4487,18 +4487,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258072,
       "lines": 1010,
-      "sha256": "fc19977e5997ca40017bf6467bd5fca81e8eaf925d46bf8c1b2bdd7920abe91e",
-      "git_blob": "1393fd5eb1d42ff6667409e069e4bab1163f4653",
+      "sha256": "0188d1b2e2e42a6bc42391f18cc17a7dceaf8faab86489e406524f9d57bb9456",
+      "git_blob": "ab3a5608ac43c274814405b6eb58659d701f52fb",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 409933,
-      "lines": 13304,
-      "sha256": "002f2bf14af8f301a8098e6947a8bcaa20c5a21bbf1e338af14ff070c3028102",
-      "git_blob": "c18bd0b8981992753d8716f60480877b9bad483c",
+      "bytes": 410387,
+      "lines": 13320,
+      "sha256": "942e78a9cd367800305d163ec55ddac6c8bc24e91c6071186b18d9d55d7a99d0",
+      "git_blob": "3f0175371ee56167df5eab8930133851d62d9914",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -11662,6 +11662,7 @@
       "app/Views/UpdatesWin.cs",
       "app/Views/VendorPgWin.cs",
       "app/Views/WarrantyWin.cs",
+      "app/Views/WhsWin.xaml",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
       "app/VwMdl/MainShVM.cs",
@@ -14526,7 +14527,8 @@
     ],
     "app/Views/WhsWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md"
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/WhsWin.xaml.cs": [
       "docs/FILE_DEPENDENCIES.json",
