@@ -1855,6 +1855,18 @@
   ,
     "RequireValidationApproval": "DATA.VALIDATE onay iznini zorunlu tut",
     "ValidationApprovalDenied": "Bu içe aktarma projesi DATA.VALIDATE onay izni gerektiriyor."
+  ,
+    "RequireValidationApproval": "İçe aktarma için DATA.VALIDATE yetkili ikinci kullanıcı onayı iste",
+    "ApprovalTitle": "Veri içe aktarmasını onayla",
+    "ApprovalIntro": "Yetkili ikinci bir kullanıcı bu içe aktarmayı incelemeli ve kendi hesabıyla kimlik doğrulamalıdır.",
+    "ApprovalPreview": "İçe aktarma özeti",
+    "ApproverUsername": "Onaylayan kullanıcı adı",
+    "ApproverPassword": "Onaylayan parola",
+    "ApprovalReason": "Onay nedeni",
+    "ApprovalReasonRequired": "Onaylayan kimlik bilgilerini ve onay nedenini girin.",
+    "ApprovalDenied": "Onay reddedildi. Kimlik bilgilerini, farklı kullanıcı olmasını ve DATA.VALIDATE iznini kontrol edin.",
+    "Approve": "Onayla",
+    "Cancel": "İptal"
   },
   "Backup": {
     "Title": "Yedekleme",
