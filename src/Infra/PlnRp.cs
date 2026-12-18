@@ -598,7 +598,7 @@ public sealed class PlanningRepository : IPlanningRepository
     {
         var result = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, null,
-            $"SELECT m.code, COALESCE(SUM(b.available_qty), 0) FROM cls m LEFT JOIN cls_stock_balances b ON b.company_id = m.company_id AND b.cls_id = m.cls_id AND b.{NotDeleted} WHERE m.company_id = @company AND m.{NotDeleted} GROUP BY m.code");
+            $"SELECT m.code, COALESCE(SUM(b.available_qty), 0) FROM cls m LEFT JOIN cls_stock_balances b ON b.company_id = m.company_id AND b.material_id = m.material_id AND b.{NotDeleted} WHERE m.company_id = @company AND m.{NotDeleted} GROUP BY m.code");
         Add(command, "@company", company);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -764,7 +764,7 @@ public sealed class PlanningRepository : IPlanningRepository
     private async Task<long?> TryResolveMaterialIdAsync(DbConnection connection, string companyKey, string code, CancellationToken cancellationToken, bool companyCodeKey = true)
     {
         await using var command = CreateCommand(connection, null,
-            $"SELECT cls_id FROM cls WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT material_id FROM cls WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyKey.Trim());
         Add(command, "@code", code.Trim());
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
