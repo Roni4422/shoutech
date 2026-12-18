@@ -387,6 +387,11 @@ public class DataExchangeStep10Tests
             var issue = Assert.Single(preview.Issues);
             Assert.Equal(3, issue.RowNumber);
 
+            await Assert.ThrowsAsync<InvalidDataException>(() => DataExportSvc.ImportExcelAsync(
+                workbook, option, CompanyCode, replaceMode: false,
+                columnMappings: mappings, skippedRows: new HashSet<int> { 2 }));
+            Assert.Equal(0, db.ScalarLong("SELECT COUNT(*) FROM cls WHERE code IN ('MAT-STAGED-01', 'MAT-INVALID-01')"));
+
             var result = await DataExportSvc.ImportExcelAsync(
                 workbook, option, CompanyCode, replaceMode: false,
                 columnMappings: mappings, skippedRows: new HashSet<int> { 3 });
