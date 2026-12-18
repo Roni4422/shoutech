@@ -1772,7 +1772,7 @@
     "Provider": "المحرك",
     "Details": "عرض التفاصيل",
     "Close": "إغلاق",
-    "OpenPackage": "حزم ShouTech وملفات Excel (*.stei;*.xlsx)|*.stei;*.xlsx",
+    "OpenPackage": "حزم ShouTech وملفات Excel ومجموعات البيانات (*.stei;*.xlsx;*.zip)|*.stei;*.xlsx;*.zip",
     "SavePackage": "ShouTech Export/Import (*.stei)|*.stei",
     "NoFile": "اختر ملف الاستيراد أولًا.",
     "NoDestination": "اختر مكان حفظ ملف التصدير أولًا.",
@@ -1803,7 +1803,7 @@
     "MatchedColumns": "الأعمدة المطابقة",
     "SkippedColumns": "أعمدة تم تجاهلها",
     "FollowedIdentity": "أُخذ نوع البيانات من الملف نفسه وليس من القائمة.",
-    "InvalidExtension": "ملف الاستيراد يجب أن يكون بامتداد .stei.",
+    "InvalidExtension": "اختر حزمة .stei أو ملف Excel .xlsx أو مجموعة بيانات .zip.",
     "Datasets": {
       "SystemInfo": "معلومات الشركة وقاعدة البيانات والنسخ الاحتياطية",
       "Company": "بيانات الشركة",
