@@ -1594,10 +1594,57 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (unitNames.Count != unitNames.Distinct(StringComparer.OrdinalIgnoreCase).Count())
             throw new InvalidOperationException(L("MatCard.ErrDuplicateUnit", "Unit names must be unique."));
 
-        // Renaming a unit must not orphan the purchase/sales unit
-        // references: remap by line position from the loaded record.
+        // A unit referenced by any sales or purchase document is historical:
+        // preserve its name and conversion factor, and keep the base unit stable.
+        // Price and barcode metadata remain editable because they do not restate stock.
         if (_loaded != null)
         {
+            var usedUnitNames = MatRepo.GetUsedUnitNames(_loaded.Id);
+            if (usedUnitNames.Count > 0)
+            {
+                var oldUnitsForValidation = new List<MatUnitRow>();
+                if (!string.IsNullOrWhiteSpace(_loaded.UnitsJson))
+                {
+                    try
+                    {
+                        oldUnitsForValidation = JsonSerializer.Deserialize<List<MatUnitRow>>(_loaded.UnitsJson) ?? new();
+                    }
+                    catch (JsonException)
+                    {
+                        oldUnitsForValidation.Clear();
+                    }
+                }
+                if (oldUnitsForValidation.Count == 0)
+                {
+                    var legacyNamesForValidation = new[] { _loaded.Unit1, _loaded.Unit2, _loaded.Unit3, _loaded.Unit4, _loaded.Unit5 };
+                    var legacyFactorsForValidation = new[] { _loaded.Unit1Factor, _loaded.Unit2Factor, _loaded.Unit3Factor, _loaded.Unit4Factor, _loaded.Unit5Factor };
+                    oldUnitsForValidation = legacyNamesForValidation.Select((name, index) => new MatUnitRow
+                    {
+                        UnitName = name ?? "",
+                        Factor = legacyFactorsForValidation[index]
+                    }).ToList();
+                }
+
+                var oldBaseUnit = oldUnitsForValidation.FirstOrDefault(unit => !string.IsNullOrWhiteSpace(unit.UnitName))?.UnitName?.Trim();
+                var newBaseUnit = active.FirstOrDefault()?.UnitName?.Trim();
+                if (usedUnitNames.Any(name => string.Equals(name, oldBaseUnit, StringComparison.OrdinalIgnoreCase))
+                    && !string.Equals(oldBaseUnit, newBaseUnit, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(L("MatCard.ErrUnitUsed", "A unit used in sales or purchase documents cannot be renamed, removed, or have its conversion changed."));
+
+                foreach (var usedName in usedUnitNames)
+                {
+                    var oldUnit = oldUnitsForValidation.FirstOrDefault(unit =>
+                        string.Equals(unit.UnitName?.Trim(), usedName, StringComparison.OrdinalIgnoreCase));
+                    var newUnit = active.FirstOrDefault(unit =>
+                        string.Equals(unit.UnitName?.Trim(), usedName, StringComparison.OrdinalIgnoreCase));
+                    if (oldUnit == null || newUnit == null || oldUnit.Factor != newUnit.Factor)
+                        throw new InvalidOperationException(L("MatCard.ErrUnitUsed", "A unit used in sales or purchase documents cannot be renamed, removed, or have its conversion changed."));
+                }
+            }
+
+            // Renaming a unit must not orphan the purchase/sales unit
+            // references: remap by line position from the loaded record.
+
             var oldUnits = new List<MatUnitRow>();
             if (!string.IsNullOrWhiteSpace(_loaded.UnitsJson))
             {
