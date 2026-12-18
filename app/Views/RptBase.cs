@@ -293,83 +293,103 @@ public abstract class RptBase : BaseWin
     {
         _filterBar.Children.Clear();
         _filterControls.Clear();
+        _filterHost.Visibility = _def!.Filters.Count == 0
+            ? Visibility.Collapsed
+            : Visibility.Visible;
 
-        // Filters flow into the shared 3-pair filter grid: index i lands on
-        // row i/3, pair i%3, so every report's filters share one aligned
-        // scheme. Heights come from the central styles (32) via
-        // AddFormField; MinWidth floors use the FieldWidth classes.
-        var index = 0;
-        foreach (var flt in _def!.Filters)
+        if (_def.Filters.Any(filter => filter.TabTextKey is not null))
         {
-            Control input = flt.Kind switch
+            var tabs = new TabControl();
+            tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
+            foreach (var group in _def.Filters.GroupBy(filter => filter.TabTextKey ?? string.Empty))
             {
-                RptFltKind.DateFrom or RptFltKind.DateTo => new DatePicker
+                var bar = CreateFormGrid(3);
+                var index = 0;
+                foreach (var filter in group)
+                    AddFilterField(bar, index++, filter);
+                tabs.Items.Add(new TabItem
                 {
-                    MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort
-                },
-                RptFltKind.Choice => BuildCombo(flt.Choices, localizeItems: true),
-                RptFltKind.Warehouse => BuildCombo(LoadWarehouseChoices()),
-                RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
-                RptFltKind.Customer => BuildCombo(LoadCustomerChoices()),
-                RptFltKind.Rep => BuildCombo(LoadRepChoices()),
-                RptFltKind.CostCenter => BuildCombo(LoadCostCenterChoices()),
-                RptFltKind.Currency => BuildCombo(LoadCurrencyChoices()),
-                RptFltKind.Material => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.MaterialFilterHint") },
-                _ => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort }
-            };
-
-            if (flt.DefaultValue is DateTime dt && input is DatePicker dp)
-                dp.SelectedDate = dt;
-            else if (flt.DefaultValue is string s && input is TextBox tb)
-                tb.Text = s;
-
-            UIElement filterCell = input;
-            if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
-            {
-                ApplyFieldStyle(materialFilter);
-                materialFilter.TextChanged += (_, _) => materialFilter.Tag = null;
-                if (MaterialFilterPicker)
-                {
-                    var lookup = new Button
-                    {
-                        Content = "...",
-                        Width = ShouTech.App.Services.VisuId.ControlHeight,
-                        Margin = new Thickness(4, 0, 0, 0),
-                        ToolTip = T("Inventory.SearchMaterial")
-                    };
-                    lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                    lookup.Click += (_, _) =>
-                    {
-                        var material = SerWin.PickMaterial(this, materialFilter.Text);
-                        if (material == null)
-                            return;
-
-                        var name = material.Name;
-                        materialFilter.Text = $"{material.Code} - {name}";
-                        materialFilter.Tag = material.Code;
-                    };
-                    var picker = new DockPanel();
-                    DockPanel.SetDock(lookup, Dock.Right);
-                    picker.Children.Add(lookup);
-                    picker.Children.Add(materialFilter);
-                    filterCell = picker;
-                }
-                else
-                {
-                    materialFilter.KeyDown += async (_, e) =>
-                    {
-                        if (e.Key != System.Windows.Input.Key.Enter)
-                            return;
-                        e.Handled = true;
-                        await RefreshAsync();
-                    };
-                }
+                    Header = group.Key.Length == 0
+                        ? T("Reports.Filter.All", "All")
+                        : T(group.Key, group.Key),
+                    Content = bar
+                });
             }
-
-            AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
-            _filterControls[flt.Key] = input;
-            index++;
+            _filterHost.Child = tabs;
+            return;
         }
+
+        _filterHost.Child = _filterBar;
+        var flatIndex = 0;
+        foreach (var filter in _def.Filters)
+            AddFilterField(_filterBar, flatIndex++, filter);
+    }
+
+    private void AddFilterField(Grid bar, int index, RptFlt flt)
+    {
+        Control input = flt.Kind switch
+        {
+            RptFltKind.DateFrom or RptFltKind.DateTo => new DatePicker
+            {
+                MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort
+            },
+            RptFltKind.Choice => BuildCombo(flt.Choices, localizeItems: true),
+            RptFltKind.Warehouse => BuildCombo(LoadWarehouseChoices()),
+            RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
+            RptFltKind.Customer => BuildCombo(LoadCustomerChoices()),
+            RptFltKind.Rep => BuildCombo(LoadRepChoices()),
+            RptFltKind.CostCenter => BuildCombo(LoadCostCenterChoices()),
+            RptFltKind.Currency => BuildCombo(LoadCurrencyChoices()),
+            RptFltKind.Material => new TextBox
+            {
+                MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
+                ToolTip = T("Inventory.MaterialFilterHint", "Search materials")
+            },
+            _ => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort }
+        };
+
+        if (flt.DefaultValue is DateTime date && input is DatePicker datePicker)
+            datePicker.SelectedDate = date;
+        else if (flt.DefaultValue is string text && input is TextBox textBox)
+            textBox.Text = text;
+        else if (flt.DefaultValue is string choice && input is ComboBox combo)
+        {
+            var match = combo.Items.OfType<ComboBoxItem>()
+                .FirstOrDefault(item => string.Equals(
+                    item.Tag as string, choice, StringComparison.Ordinal));
+            if (match is not null)
+                combo.SelectedItem = match;
+        }
+
+        UIElement filterCell = input;
+        if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
+        {
+            ApplyFieldStyle(materialFilter);
+            materialFilter.TextChanged += (_, _) => materialFilter.Tag = null;
+            if (!MaterialFilterPicker)
+            {
+                materialFilter.KeyDown += async (_, e) =>
+                {
+                    if (e.Key != System.Windows.Input.Key.Enter)
+                        return;
+                    e.Handled = true;
+                    await RefreshAsync();
+                };
+            }
+        }
+        else
+        {
+            input.KeyDown += async (_, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Enter)
+                    return;
+                e.Handled = true;
+                await RefreshAsync();
+            };
+        }
+
+        AddFormField(bar, index / 3, index % 3, flt.LabelTextKey, filterCell);
+        _filterControls[flt.Key] = input;
     }
 
     private static ComboBox BuildCombo(
