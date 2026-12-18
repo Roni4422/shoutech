@@ -318,7 +318,8 @@
     "CancelDraft": "Cancel draft",
     "ID": "ID",
     "Select": "Select",
-    "SelectRecord": "Select a record first."
+    "SelectRecord": "Select a record first.",
+    "Preview": "Preview"
   },
   "CompanySelection": {
     "Hint": "Select a company to continue to sign in",
@@ -6607,5 +6608,15 @@
   "POS.TenderExceedsRemaining": "This payment exceeds the remaining invoice balance.",
   "POS.OnAccountNeedsCustomer": "Select a customer before applying an on-account payment.",
   "POS.Commission": "Fee",
-  "POS.NetSettlement": "Net bank"
+  "POS.NetSettlement": "Net bank",
+  "PrintPreview": {
+    "Title": "Print preview",
+    "Paper": "Paper",
+    "Orientation": "Orientation",
+    "MarginMm": "Margins (mm)",
+    "ScalePercent": "Scale (%)",
+    "Apply": "Apply",
+    "Portrait": "Portrait",
+    "Landscape": "Landscape"
+  }
 }
