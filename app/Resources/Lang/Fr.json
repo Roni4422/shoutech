@@ -1770,6 +1770,11 @@
       "group_code": "Code du groupe"
     },
     "SkippedDuplicates": "Doublons ignorés",
+    "DatasetZipImportHint": "Collection de données détectée. Chaque fichier Excel sera associé à son jeu de données et importé avec la mise à jour/insertion sécurisée.",
+    "ImportingDatasetProgress": "Importation {0} sur {1} : {2}",
+    "ImportedDatasets": "Jeux de données importés",
+    "DropFileHint": "Paquet .stei, classeur .xlsx ou collection .zip — ou utilisez Parcourir"
+,
     "SelectAllShown": "Tout sélectionner",
     "ClearSelection": "Effacer la sélection",
     "SelectedCount": "{0} sélectionné(s)",
