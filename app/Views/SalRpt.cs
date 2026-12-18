@@ -30,7 +30,10 @@ internal static class SalRptUtil
     // choice combos over the company masters; empty = all. No
     // project filter: sales_documents has no project column.
     // Full catalog filter matrix: customer / rep / warehouse /
-    // material / items group / cost center / currency. Status is
+    // material / cost center / currency. No items-group filter:
+    // owner 2026-12-18, the group field is not essential in most
+    // windows (kept only on MatCard, the items-group window and
+    // group-policy invocation). Status is
     // offered where it varies (invoice list, open orders/deliveries);
     // aggregate reports are posted-only by definition.
     public static RptFlt[] SalesFilters() => new RptFlt[]
@@ -39,7 +42,6 @@ internal static class SalRptUtil
         new() { Key = "Rep", LabelTextKey = "Reports.Filter.Rep", Kind = RptFltKind.Rep },
         new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
         new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
-        new() { Key = "MaterialGroup", LabelTextKey = "Reports.Filter.MaterialGroup", Kind = RptFltKind.MaterialGroup },
         new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
         new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
     };
@@ -81,7 +83,10 @@ internal static class SalRptUtil
         filters.GetString("Currency"),
         filters.GetString("Warehouse"),
         filters.GetString("Material"),
-        filters.GetString("MaterialGroup"));
+        // No items-group filter in any sales report window (owner
+        // 2026-12-18); the backend parameter stays null = all, so
+        // saved filter preferences naming it are simply ignored.
+        null);
 
 }
 
@@ -118,8 +123,7 @@ public sealed class SalPeriodWin : RptBase
             new() { Key = "Rep", LabelTextKey = "Reports.Filter.Rep", Kind = RptFltKind.Rep },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
-            new() { Key = "MaterialGroup", LabelTextKey = "Reports.Filter.MaterialGroup", Kind = RptFltKind.MaterialGroup },
-            new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
+                new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
         }
     };

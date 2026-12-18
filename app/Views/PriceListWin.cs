@@ -402,51 +402,20 @@ public sealed class PriceListWin : RptBase
         Filters = new RptFlt[]
         {
             new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
-            new() { Key = "Group", LabelTextKey = "Inventory.MaterialGroupFilter", Kind = RptFltKind.MaterialGroup },
         }
     };
-
-    protected override IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
-    {
-        var choices = new List<KeyValuePair<string, string>>
-        {
-            new("", T("Reports.Filter.All"))
-        };
-        choices.AddRange(MatRepo.LoadItemsGroups()
-            .Where(group => !group.IsDeleted)
-            .Select(group => new KeyValuePair<string, string>(
-                group.Code,
-                string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-                    ? group.Name
-                    : string.IsNullOrWhiteSpace(group.NameEn) ? group.Name : group.NameEn)));
-        return choices;
-    }
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var search = (filters.GetString("Material") ?? string.Empty).Trim();
-        var group = filters.GetString("Group") ?? string.Empty;
 
         IEnumerable<MatRepo.MatRec> materials = await Task.Run(() => MatRepo.LoadAll(), ct);
 
         if (search.Length > 0)
         {
             materials = materials.Where(m => LookupSearch.MatchScore(
-                $"{m.Code} {m.Name} {m.ShortName} {m.SearchName} {m.AltCode} {m.Gtin} {m.Unit1Barcode} {m.GroupCode}",
+                $"{m.Code} {m.Name} {m.ShortName} {m.SearchName} {m.AltCode} {m.Gtin} {m.Unit1Barcode}",
                 search, m.Code) > 0);
-        }
-
-        if (group.Length > 0)
-        {
-            // Membership counts, not only the single group_code:
-            // materials assigned in the items-groups window live
-            // in material_group_items.
-            var memberIds = await Task.Run(
-                () => MatGroupRepo.LoadMemberIdsByCode()
-                    .GetValueOrDefault(group) ?? new HashSet<long>(), ct);
-            materials = materials.Where(m =>
-                string.Equals(m.GroupCode, group, StringComparison.OrdinalIgnoreCase)
-                || memberIds.Contains(m.Id));
         }
 
         var rows = materials

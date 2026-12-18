@@ -15,7 +15,6 @@ public sealed class MaterialDirectoryTreeTests
         var item = new MatDirListItem
         {
             Class = "CAT-10",
-            GroupCode = "GRP-01"
         };
 
         Assert.Equal("CAT-10", item.DirectoryParentCode);
@@ -27,7 +26,6 @@ public sealed class MaterialDirectoryTreeTests
         var item = new MatDirListItem
         {
             Class = " ",
-            GroupCode = "GRP-01"
         };
 
         Assert.Null(item.DirectoryParentCode); // class/itemsGroup never crossed (owner 2026-12-17)
@@ -39,7 +37,6 @@ public sealed class MaterialDirectoryTreeTests
         var item = new MatDirListItem
         {
             Class = null,
-            GroupCode = null
         };
 
         Assert.Null(item.DirectoryParentCode);

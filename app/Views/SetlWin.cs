@@ -216,7 +216,9 @@ public sealed class SetlWin : BaseWin
         AddColumn("Reports.Col.MaterialCode", nameof(Row.Code), 110, true);
         AddColumn("Reports.Col.Barcode", nameof(Row.Barcode), 130, true);
         AddColumn("Reports.Col.Class", nameof(Row.ClassCode), 100, false);
-        AddColumn("Reports.Col.GroupCode", nameof(Row.GroupCode), 100, false);
+        // No items-group column (owner 2026-12-18: not essential
+        // here; class column above stays). Row.GroupCode remains
+        // in the count-window handoff record but is not shown.
         AddColumn("Reports.Col.MinQty", nameof(Row.MinQtyText), 90, false);
         AddColumn("Reports.Col.MaxQty", nameof(Row.MaxQtyText), 90, false);
         AddColumn("Reports.Col.ReorderQty", nameof(Row.ReorderQtyText), 100, false);
@@ -735,7 +737,7 @@ public sealed class SetlWin : BaseWin
         {
             "Reports.Col.MaterialName", "Inventory.StockCountUnit",
             "Reports.Col.MaterialCode", "Reports.Col.Barcode",
-            "Reports.Col.Class", "Reports.Col.GroupCode",
+            "Reports.Col.Class",
             "Reports.Col.MinQty", "Reports.Col.MaxQty",
             "Reports.Col.ReorderQty", "Reports.Col.ShelfBin",
             "Inventory.SettlementProgramQty", "Inventory.SettlementActualQty",
