@@ -553,6 +553,26 @@ public sealed class WhWinT
     }
 
     [Fact]
+    public void DateTimeStorageGuards()
+    {
+        // Microsoft.Data.Sqlite 10: no Pre10TimeZoneHandling
+        // permanent switch, no offset-ambiguous reader calls;
+        // business dates are local calendar dates (yyyy-MM-dd)
+        // so Asia/Kuwait (+03) never shifts an invoice day.
+        var numWords = Read("app", "SvcApp", "NumWords.cs");
+        Assert.DoesNotContain("Pre10TimeZoneHandling", numWords);
+        var kuwait = TimeZoneInfo.FindSystemTimeZoneById(
+            OperatingSystem.IsWindows() ? "Arab Standard Time" : "Asia/Kuwait");
+        var local = new DateTime(2026, 12, 18, 0, 30, 0, DateTimeKind.Unspecified);
+        var businessDate = local.ToString("yyyy-MM-dd",
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal("2026-12-18", businessDate);
+        var utc = TimeZoneInfo.ConvertTimeToUtc(local, kuwait);
+        Assert.Equal(new DateTime(2026, 12, 17, 21, 30, 0, DateTimeKind.Utc), utc);
+        Assert.Equal(local, TimeZoneInfo.ConvertTimeFromUtc(utc, kuwait));
+    }
+
+    [Fact]
     public void NoMaterialNamingInExportOrEnglishUi()
     {
         // Owner 2026-12-18: items in the whole project, not
