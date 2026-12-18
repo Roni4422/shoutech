@@ -22,6 +22,7 @@ BatchBalWin	RptBase	central
 BatchSerialPickerWin	BaseWin	central	
 BcdDesWin	BaseWin	central	
 BcdGenWin	BaseWin	central	
+BcdLabelPreviewWin	BaseWin	central	
 BcdPreviewWin	BaseWin	central	
 BinWin	BaseWin	central	
 BkpWin	BaseWin	central	
@@ -35,7 +36,6 @@ CalculatorWin	BaseWin	central
 CashDrawerOptionsWin	BaseWin	central	
 CashFlowWin	RptBase	central	
 CashJournalWin	RptBase	central	
-ClsWin	BaseWin	central	
 CcCard	BaseWin	central	
 CcListWin	BaseWin	central	
 ChangePasswordWin	BaseWin	central	
@@ -43,6 +43,7 @@ ChkWin	BaseWin	central
 ChqListWin	BaseWin	central	
 ChqWin	BaseWin	central	
 ClosingAccountsWin	RptBase	central	
+ClsWin	BaseWin	central	
 CoaWin	BaseWin	central	
 ColChsWin	BaseWin	central	
 CollectionRatesWin	RptBase	central	

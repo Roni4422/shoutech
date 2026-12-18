@@ -1936,7 +1936,7 @@ namespace ShouTech.App.Views
                         e.Handled = true;
                         return;
                     }
-                    var menu = new ContextMenu();
+                    var menu = new ContextMenu { FlowDirection = dialog.FlowDirection };
                     void AddItem(string header, Action action, bool checkable = false, bool isChecked = false)
                     {
                         var item = new MenuItem
@@ -2032,13 +2032,12 @@ namespace ShouTech.App.Views
                 {
                     Content = T("Common.Columns"),
                     MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
-                    Margin = new Thickness(0, 4, 0, 0),
-                    HorizontalAlignment = HorizontalAlignment.Left
+                    Margin = new Thickness(0, 4, 0, 0)
                 };
                 columnsButton.SetResourceReference(StyleProperty, "VisuButtonStyle");
                 columnsButton.Click += (_, _) =>
                 {
-                    var menu = new ContextMenu();
+                    var menu = new ContextMenu { FlowDirection = dialog.FlowDirection };
                     foreach (var column in grid.Columns)
                     {
                         var item = new MenuItem
