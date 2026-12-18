@@ -1053,34 +1053,108 @@ internal static class SteiSvc
         await WriteTextAsync(zip, "format.txt", Magic, ct);
     }
 
+    private const long MaxSteiPayloadBytes = 1024L * 1024 * 1024;
+    private const int MaxSteiManifestBytes = 1024 * 1024;
+    private const int MaxSteiPublicKeyBytes = 16 * 1024;
+    private const int SteiSaltBytes = 16;
+    private const int SteiNonceBytes = 12;
+    private const int SteiTagBytes = 16;
+    private const int SteiSignatureBytes = 384;
+    private const int SteiPbkdf2Iterations = 310_000;
+
     private static async Task<(SteiManifest Manifest, byte[] Cipher, byte[] Tag, byte[] PublicKey)> ReadContainerAsync(
         string path, CancellationToken ct, bool allowTemporaryExtension = false)
-	{
-		var ext = Path.GetExtension(path);
+    {
+        var ext = Path.GetExtension(path);
         var isCreatedBackupTemporary = allowTemporaryExtension
             && path.EndsWith(".stb.tmp", StringComparison.OrdinalIgnoreCase);
-		if (!isCreatedBackupTemporary
+        if (!isCreatedBackupTemporary
             && !string.Equals(ext, ".stei", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(ext, ".stb", StringComparison.OrdinalIgnoreCase))
-        throw new InvalidDataException(
-            "Only .stei or .stb files are accepted by the ShouTech data exchange engine.");
+            throw new InvalidDataException(
+                "Only .stei or .stb files are accepted by the ShouTech data exchange engine.");
 
-    using var zip = ZipFile.OpenRead(path);
-        var format = await ReadTextAsync(zip, "format.txt", ct);
+        using var zip = ZipFile.OpenRead(path);
+        var expectedNames = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "format.txt", "manifest.json", "payload.bin", "payload.tag", "signing-public.key"
+        };
+        if (zip.Entries.Count != expectedNames.Count ||
+            zip.Entries.Any(entry => !expectedNames.Remove(entry.FullName)) ||
+            expectedNames.Count != 0)
+            throw new InvalidDataException("The STEI container has missing, duplicate, or unexpected entries.");
+
+        var formatEntry = zip.GetEntry("format.txt")!;
+        var manifestEntry = zip.GetEntry("manifest.json")!;
+        var payloadEntry = zip.GetEntry("payload.bin")!;
+        var tagEntry = zip.GetEntry("payload.tag")!;
+        var publicKeyEntry = zip.GetEntry("signing-public.key")!;
+
+        if (formatEntry.Length > 64)
+            throw new InvalidDataException("The STEI format marker is oversized.");
+        if (manifestEntry.Length <= 0 || manifestEntry.Length > MaxSteiManifestBytes)
+            throw new InvalidDataException("The STEI manifest is empty or oversized.");
+        if (payloadEntry.Length <= 0 || payloadEntry.Length > MaxSteiPayloadBytes)
+            throw new InvalidDataException("The STEI encrypted payload is empty or exceeds the 1 GiB package limit.");
+        if (payloadEntry.CompressedLength <= 0 ||
+            payloadEntry.Length > payloadEntry.CompressedLength * 4L + 1024L * 1024)
+            throw new InvalidDataException("The STEI payload compression ratio is not permitted.");
+        if (tagEntry.Length != SteiTagBytes)
+            throw new InvalidDataException("The STEI authentication tag has an invalid size.");
+        if (publicKeyEntry.Length <= 0 || publicKeyEntry.Length > MaxSteiPublicKeyBytes)
+            throw new InvalidDataException("The STEI signing key is empty or oversized.");
+
+        var format = await ReadTextAsync(zip, "format.txt", 64, ct);
         if (!string.Equals(format, Magic, StringComparison.Ordinal))
             throw new InvalidDataException("The selected file is not a valid ShouTech STEI package.");
-        var manifest = JsonSerializer.Deserialize<SteiManifest>(await ReadTextAsync(zip, "manifest.json", ct)) ?? throw new InvalidDataException("Missing STEI manifest.");
-        return (manifest, await ReadBytesAsync(zip, "payload.bin", ct), await ReadBytesAsync(zip, "payload.tag", ct), await ReadBytesAsync(zip, "signing-public.key", ct));
+
+        var manifestText = await ReadTextAsync(zip, "manifest.json", MaxSteiManifestBytes, ct);
+        var manifest = JsonSerializer.Deserialize<SteiManifest>(manifestText)
+            ?? throw new InvalidDataException("Missing STEI manifest.");
+
+        return (
+            manifest,
+            await ReadBytesAsync(payloadEntry, MaxSteiPayloadBytes, ct),
+            await ReadBytesAsync(tagEntry, SteiTagBytes, ct),
+            await ReadBytesAsync(publicKeyEntry, MaxSteiPublicKeyBytes, ct));
     }
 
     private static void ValidateManifest(SteiManifest m)
     {
-        if (!string.Equals(m.Format, "SHOUTECH-STEI", StringComparison.Ordinal)) throw new InvalidDataException("Invalid STEI format.");
-        if (m.FormatVersion != 1) throw new InvalidDataException($"Unsupported STEI format version: {m.FormatVersion}.");
-        if (m.SchemaVersion != 1) throw new InvalidDataException($"Unsupported STEI schema version: {m.SchemaVersion}.");
-        if (!string.Equals(m.EncryptionAlgorithm, "AES-256-GCM", StringComparison.Ordinal)) throw new CryptographicException("Unsupported STEI encryption.");
-        if (!string.Equals(m.SignatureAlgorithm, "RSA-PSS-SHA256", StringComparison.Ordinal)) throw new CryptographicException("Unsupported STEI signature algorithm.");
+        if (!string.Equals(m.Format, "SHOUTECH-STEI", StringComparison.Ordinal))
+            throw new InvalidDataException("Invalid STEI format.");
+        if (m.FormatVersion != 1)
+            throw new InvalidDataException($"Unsupported STEI format version: {m.FormatVersion}.");
+        if (m.SchemaVersion != 1)
+            throw new InvalidDataException($"Unsupported STEI schema version: {m.SchemaVersion}.");
+        if (!string.Equals(m.EncryptionAlgorithm, "AES-256-GCM", StringComparison.Ordinal))
+            throw new CryptographicException("Unsupported STEI encryption.");
+        if (!string.Equals(m.SignatureAlgorithm, "RSA-PSS-SHA256", StringComparison.Ordinal))
+            throw new CryptographicException("Unsupported STEI signature algorithm.");
+        if (m.Iterations != SteiPbkdf2Iterations)
+            throw new CryptographicException("Unsupported STEI password-derivation parameters.");
+        if (!IsHexDigest(m.PayloadHash) || !IsHexDigest(m.SigningKeyFingerprint))
+            throw new InvalidDataException("The STEI manifest contains an invalid hash or key fingerprint.");
+        if (m.TableCount < 1 || m.RowCount < 1)
+            throw new InvalidDataException("The STEI manifest contains invalid dataset counts.");
+        if (!Guid.TryParse(m.PackageId, out _))
+            throw new InvalidDataException("The STEI package identifier is invalid.");
+
+        try
+        {
+            if (Convert.FromBase64String(m.Salt).Length != SteiSaltBytes ||
+                Convert.FromBase64String(m.Nonce).Length != SteiNonceBytes ||
+                Convert.FromBase64String(m.Signature).Length != SteiSignatureBytes)
+                throw new InvalidDataException("The STEI cryptographic metadata has an invalid size.");
+        }
+        catch (FormatException ex)
+        {
+            throw new InvalidDataException("The STEI cryptographic metadata is not valid Base64.", ex);
+        }
     }
+
+    private static bool IsHexDigest(string? value)
+        => value is { Length: 64 } && value.All(Uri.IsHexDigit);
 
     private static DbConnection CreateConnection(string provider, string connectionString)
         => DatabaseRuntime.IsSqlite(provider) ? new SqliteConnection(DatabaseRuntime.NormalizeSqliteConnectionString(connectionString)) : new NpgsqlConnection(connectionString);
@@ -1388,14 +1462,35 @@ internal static class SteiSvc
         await using var s = entry.Open();
         await s.WriteAsync(data, ct);
     }
-    private static async Task<string> ReadTextAsync(ZipArchive zip, string name, CancellationToken ct) => Encoding.UTF8.GetString(await ReadBytesAsync(zip, name, ct));
-    private static async Task<byte[]> ReadBytesAsync(ZipArchive zip, string name, CancellationToken ct)
+    private static async Task<string> ReadTextAsync(ZipArchive zip, string name, int maxBytes, CancellationToken ct)
     {
         var entry = zip.GetEntry(name) ?? throw new InvalidDataException($"Missing STEI entry: {name}");
-        await using var s = entry.Open();
-        using var ms = new MemoryStream();
-        await s.CopyToAsync(ms, ct);
-        return ms.ToArray();
+        return Encoding.UTF8.GetString(await ReadBytesAsync(entry, maxBytes, ct));
+    }
+
+    private static async Task<byte[]> ReadBytesAsync(ZipArchiveEntry entry, long maxBytes, CancellationToken ct)
+    {
+        if (entry.Length < 0 || entry.Length > maxBytes)
+            throw new InvalidDataException($"STEI entry '{entry.FullName}' exceeds its permitted size.");
+
+        await using var source = entry.Open();
+        using var output = new MemoryStream((int)Math.Min(entry.Length, int.MaxValue));
+        var buffer = new byte[64 * 1024];
+        long total = 0;
+        while (true)
+        {
+            var read = await source.ReadAsync(buffer.AsMemory(0, buffer.Length), ct);
+            if (read == 0)
+                break;
+            total += read;
+            if (total > maxBytes)
+                throw new InvalidDataException($"STEI entry '{entry.FullName}' exceeds its permitted size.");
+            await output.WriteAsync(buffer.AsMemory(0, read), ct);
+        }
+
+        if (total != entry.Length)
+            throw new InvalidDataException($"STEI entry '{entry.FullName}' has an inconsistent length.");
+        return output.ToArray();
     }
 }
 
