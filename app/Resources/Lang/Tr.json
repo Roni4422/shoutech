@@ -3132,7 +3132,7 @@
   "JrnWin.AlreadySavedTitle": "Zaten kayıtlı",
   "JrnWin.DraftSavedDetail": "Yevmiye taslağı kaydedildi.\nId: {0:D}",
   "JrnWin.SavedTitle": "Kaydedildi",
-  "MatGroupWin": {
+  "ItemsGroupWin": {
     "Title": "ItemsGroup Grupları",
     "Subtitle": "Yeniden kullanılabilir, adlandırılmış malzeme kümeleri tanımlayın. Bir malzeme birden fazla ItemsGroup içinde bulunabilir.",
     "Group": "ItemsGroup",
