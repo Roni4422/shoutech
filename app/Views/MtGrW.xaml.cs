@@ -15,10 +15,10 @@ using ShouTech.App.Services;
 using ShouTech.Domain;
 namespace ShouTech.App.Views;
 
-public partial class MatGroupWin : BaseWin
+public partial class ItemsGroupWin : BaseWin
 {
     protected override string? ScheduleTintName => "Honey";
-    protected override string[] EssentialActionKeys => new[] { "MatGroupWin.New", "MatGroupWin.Save", "MatGroupWin.Refresh", "MatGroupWin.Close" };
+    protected override string[] EssentialActionKeys => new[] { "ItemsGroupWin.New", "ItemsGroupWin.Save", "ItemsGroupWin.Refresh", "ItemsGroupWin.Close" };
     private readonly ObservableCollection<GroupMaterialRow> _rows = new();
     private readonly ObservableCollection<GroupOption> _groups = new();
     private bool _isNewGroup;
@@ -32,7 +32,7 @@ public partial class MatGroupWin : BaseWin
     private bool _updatingMaterialRow;
     private long? _loadedGroupId;
 
-    public MatGroupWin()
+    public ItemsGroupWin()
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
@@ -68,7 +68,7 @@ public partial class MatGroupWin : BaseWin
     }
 
     private static string L(string key, string fallback)
-        => Loc.Get("MatGroupWin." + key, fallback);
+        => Loc.Get("ItemsGroupWin." + key, fallback);
 
     private void ApplyGroupEditPermissions()
     {
@@ -150,7 +150,7 @@ public partial class MatGroupWin : BaseWin
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.ReloadGroups");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ItemsGroupWin.xaml.ReloadGroups");
             ReportError("MGR-001", "Loading material groups failed.", ex);
             ShowError(L("LoadFailed", "Material groups could not be loaded."));
         }
@@ -239,7 +239,7 @@ public partial class MatGroupWin : BaseWin
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.LoadGroupMaterials");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ItemsGroupWin.xaml.LoadGroupMaterials");
             ReportError("MGR-002", "Loading group membership failed.", ex);
             ShowError(L("LoadFailed", "Group materials could not be loaded."));
         }
@@ -407,7 +407,7 @@ public partial class MatGroupWin : BaseWin
                 _isNewGroup = false;
                 ReloadGroups(createdGroupId);
             }
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.BtnSave_Click");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ItemsGroupWin.xaml.BtnSave_Click");
             ReportError("MGR-003", "Saving group membership failed.", ex);
             ShowError(L("SaveFailed", "Material group membership could not be saved."));
         }
