@@ -188,13 +188,13 @@ namespace Kern.Tests
             var originalPrimaryGroup = groups.Single(group => group.Code == "GRP-1");
 
             // The group manager may add an additional membership independently.
-            MatGroupRepo.SaveMembers(secondaryGroup.Id, new[] { material.Id });
+            ItemsGroupRepo.SaveMembers(secondaryGroup.Id, new[] { material.Id });
 
             var changed = MatRepo.LoadById(material.Id)!;
             changed.GroupCode = nextPrimaryGroup.Code;
             MatRepo.Save(changed, isNew: false);
 
-            var memberships = MatGroupRepo.LoadMembership()
+            var memberships = ItemsGroupRepo.LoadMembership()
                 .Where(item => item.MaterialId == material.Id)
                 .Select(item => item.GroupId)
                 .OrderBy(id => id)
@@ -210,7 +210,7 @@ namespace Kern.Tests
             changed.GroupCode = null;
             MatRepo.Save(changed, isNew: false);
 
-            var remainingMemberships = MatGroupRepo.LoadMembership()
+            var remainingMemberships = ItemsGroupRepo.LoadMembership()
                 .Where(item => item.MaterialId == material.Id)
                 .Select(item => item.GroupId)
                 .ToArray();
@@ -230,8 +230,8 @@ namespace Kern.Tests
 
             // The group editor only shows active cls. Saving its visible
             // selection must not erase links belonging to items in the recycle bin.
-            MatGroupRepo.SaveMembers(group.Id, Array.Empty<long>());
-            Assert.DoesNotContain(MatGroupRepo.LoadMembership(), item => item.MaterialId == material.Id);
+            ItemsGroupRepo.SaveMembers(group.Id, Array.Empty<long>());
+            Assert.DoesNotContain(ItemsGroupRepo.LoadMembership(), item => item.MaterialId == material.Id);
 
             using (var connection = new SqliteConnection($"Data Source={ctx.DatabasePath};"))
             {
