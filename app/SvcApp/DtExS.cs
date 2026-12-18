@@ -1412,7 +1412,7 @@ public static class DataExportSvc
         string companyCode,
         bool replaceMode = false,
         CancellationToken ct = default)
-        => ImportExcelAsync(path, option, companyCode, replaceMode, null, ct);
+        => ImportExcelAsync(path, option, companyCode, replaceMode, null, null, ct);
 
     public static async Task<ExcelImportResult> ImportExcelAsync(
         string path,
@@ -1420,8 +1420,8 @@ public static class DataExportSvc
         string companyCode,
         bool replaceMode,
         IReadOnlyDictionary<string, string>? columnMappings,
-        CancellationToken ct = default,
-        IReadOnlySet<int>? skippedRows = null)
+        IReadOnlySet<int>? skippedRows = null,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(option);
         // Step 10 (DX-03): service-layer DATA.IMPORT gate — before any
