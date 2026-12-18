@@ -173,6 +173,21 @@ internal sealed class GridSearchBehavior
             behavior.OpenPopup();
     }
 
+    public static bool SearchAndSelect(DataGrid grid, string query)
+    {
+        Attach(grid);
+        if (!Instances.TryGetValue(grid, out var behavior))
+            return false;
+        behavior._query = (query ?? string.Empty).Trim();
+        behavior._queryBox.Text = behavior._query;
+        behavior._matchIndex = -1;
+        behavior.ApplyFilter();
+        if (behavior._matches.Count == 0)
+            return false;
+        behavior.Navigate(1);
+        return true;
+    }
+
     private void OpenPopup()
     {
         BindView();
