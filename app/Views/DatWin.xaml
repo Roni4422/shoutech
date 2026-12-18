@@ -146,6 +146,7 @@
                             </DataGrid>
                         </Grid>
                         <StackPanel x:Name="ImportModePanel" Margin="0,8,0,0">
+                            <CheckBox x:Name="RequireApprovalCheckBox" IsChecked="False" Margin="0,0,0,6" Content="Require DATA.VALIDATE approval permission"/>
                             <TextBlock x:Name="ImportModeLabel" FontWeight="SemiBold" Text="Import mode for master data (e.g. material cards)"/>
                             <RadioButton x:Name="ImportUpsertRadio" GroupName="ImportMode" IsChecked="True" Margin="0,6,0,0"
                                          Content="Update / insert only — rows deleted from Excel stay in the database"/>
