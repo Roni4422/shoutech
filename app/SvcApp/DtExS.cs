@@ -1048,7 +1048,7 @@ public static class DataExportSvc
                         "This dataset must be exchanged through an encrypted STEI package, not an editable spreadsheet.", true)]
                 };
             return await SimulateExcelPreviewAsync(visibleSheet, identity, actualOption,
-                AppState.CurrentCompanyCode ?? string.Empty, markerIndex, replaceMode, preview, columnMappings, ct);
+                AppState.CurrentCompanyCode ?? string.Empty, -1, replaceMode, preview, columnMappings, ct);
         }
 
         var (plain, filtered, skipped) = await BuildPlainWorkbookIdentityAsync(sheet, option, ct, columnMappings);
