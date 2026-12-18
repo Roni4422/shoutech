@@ -496,8 +496,19 @@
       "group_code": "Group Code",
       "name_en": "English Name"
     },
-    "SkippedDuplicates": "Skipped duplicates"
-  },
+    "SkippedDuplicates": "Skipped duplicates",
+    "SelectAllShown": "Select all shown",
+    "ClearSelection": "Clear selection",
+    "SelectedCount": "{0} selected",
+    "DatasetBatchZip": "Excel dataset collection (*.zip)|*.zip",
+    "ExportingDatasetProgress": "Exporting {0} of {1}: {2}",
+    "MultiDatasetExcelOnly": "Multiple datasets can currently be exported together as an Excel ZIP collection. Select one dataset for PDF or encrypted STEI.",
+    "SelectedDatasets": "Selected datasets",
+    "ExportedDatasets": "Exported datasets",
+    "SkippedDatasets": "Skipped datasets",
+    "File": "File",
+    "PartialSuccess": "Completed with some datasets skipped"
+},
   "Exit": {
     "Exit": "Exit",
     "ExitAndShutdown": "Exit and Shutdown Computer",
