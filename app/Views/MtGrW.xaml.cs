@@ -317,8 +317,12 @@ public partial class MatGroupWin : BaseWin
             return;
         }
 
-        GridMaterials.CommitEdit(DataGridEditingUnit.Cell, true);
-        GridMaterials.CommitEdit(DataGridEditingUnit.Row, true);
+        if (!GridMaterials.CommitEdit(DataGridEditingUnit.Cell, true)
+            || !GridMaterials.CommitEdit(DataGridEditingUnit.Row, true))
+        {
+            ShowWarn(L("CommitMaterial", "Finish the material selection before saving."));
+            return;
+        }
 
         var linkedRows = _rows.Where(row => row.MaterialId is > 0).ToList();
         if (linkedRows.Count != _rows.Count)
