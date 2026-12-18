@@ -150,7 +150,9 @@ public partial class DatWin : BaseWin, IWindowMode
         DatasetPasswordLabel.Text = L("Password", "Package password");
         DatasetPasswordConfirmLabel.Text = L("ConfirmPassword", "Confirm password");
         ImportDatasetLabel.Text = L("DatasetType", "Dataset type");
-        ImportHintText.Text = L("ImportDatasetHint", "Choose a .stei package or an Excel file. A ShouTech export is recognized automatically. Any other workbook is imported when the header row matches the selected dataset; extra columns are ignored, and a title row above the headers is skipped.");
+        if (TemplateButton != null)
+            TemplateButton.Content = L("DownloadTemplate", "Download blank template");
+        ImportHintText.Text = L("ImportDatasetHint", "Choose a .stei package or Excel file. For materials, download the blank template; leave Internal ID blank for new materials and keep it unchanged to update existing cards. Fill only fields you intend to change.");
         if (ImportModeLabel != null)
             ImportModeLabel.Text = L("ImportModeLabel", "Import mode for master data (e.g. material cards)");
         if (ImportUpsertRadio != null)
