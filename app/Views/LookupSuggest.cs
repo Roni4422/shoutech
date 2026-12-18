@@ -1250,7 +1250,7 @@ internal static class ContextualSearchAutoWire
         if (fieldCtx.Kind == CtxKind.Warehouse
             && mainWarehouse is not null
             && !string.Equals(window.GetType().Name, "MatGroupWin", StringComparison.Ordinal)
-            && !signal.Contains("Parent", StringComparison.OrdinalIgnoreCase))
+            && !(signal ?? string.Empty).Contains("Parent", StringComparison.OrdinalIgnoreCase))
         {
             var isArabic = string.Equals(
                 ShouTech.App.App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
