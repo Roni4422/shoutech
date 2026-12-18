@@ -544,6 +544,15 @@
     "StockBalancesRemainUnchanged": "Stock balances, reservations and posted movements remain unchanged.",
     "PreviewingDatasetProgress": "Checking {0} of {1}: {2}",
     "Datasets": "Datasets"
+  ,
+    "ColumnMapping": "Column mapping",
+    "SaveProject": "Save project",
+    "ProjectName": "Import project name",
+    "ProjectNameRequired": "Enter a name for this import project.",
+    "ProjectSaved": "Import project saved",
+    "ProjectLoaded": "Import project loaded",
+    "ProjectDatasetUnavailable": "The saved project dataset is not available in this company database.",
+    "Recheck": "Recheck"
   },
   "Exit": {
     "Exit": "Exit",
