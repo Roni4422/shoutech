@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "86effb6f15eb405336b86998521e14321c87d775",
+  "generated_from_commit": "ee2e792f0c40450550f2b5a2a3b7dd85278cc8e5",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1815,10 +1815,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 90009,
-      "lines": 2146,
-      "sha256": "216370311536f3dafb921100712aa6791a6330e24319373092a43c014ee3853b",
-      "git_blob": "f7bb82f507b38fab0f5ffa24542119e5a0118617",
+      "bytes": 90183,
+      "lines": 2149,
+      "sha256": "e1d33ef62f1495dc547e9e0ec34866126bf85c0f3c0244905823dea3c355518d",
+      "git_blob": "d06e073bf31ece5e876e894f3ea8e0eac7704cf2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 750512,
       "lines": 17517,
-      "sha256": "f4e0a9f57fad5cf3026d3c6f7f0226008c2a44b1fb4c37f8b71508bc42192dd5",
-      "git_blob": "2938d67e8f35584d9585b9251fc5bdebce2a77c7",
+      "sha256": "2d3dabe3c98645870145138f5a4c621c71311298aecb58b22737f2ac1b329187",
+      "git_blob": "2c3f2ff7420a9b5d2bec3c2ce966fdf25e9d8378",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "d2cc3a69efd9f78318b399de04aa5b508cde73ac92b7652b24379db08c479dc7",
-      "git_blob": "47a0768c8477f2e063d3b22a4a07c58eb404fb87",
+      "sha256": "cf2a00e57a1699cf27ded60d1d457cd78a0ac68985b096cdc6b1c0b7cbf43baa",
+      "git_blob": "0b29b4e7c8b2b070fd2cc92554ae1ee499d584b7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 256871,
       "lines": 1006,
-      "sha256": "897da3defd1dc139bcb6adfeeec5fe7021df3110743b5717fd109638dbc60491",
-      "git_blob": "be55260841e7a16da8546387b79bfa114f7b1b0c",
+      "sha256": "e4752cdbf83204bbc13612acef60f4062a302233070603f0d8a10d41fa4c11bc",
+      "git_blob": "eeeffd90465fdbd2acc61f32a648786e47fd1c89",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 407985,
       "lines": 13252,
-      "sha256": "eb1a9ed99b15a5fb9c22a6ded62dc52ccb010a10bebf40be80488e55dece6709",
-      "git_blob": "a6eb06cdf621530a9a0d42a2b277da7b31b449e4",
+      "sha256": "8e9d25cc7a5757d75c311a0e231439c64e49db7ef372e3b82f57d3ce2d176558",
+      "git_blob": "a214bc5f4d4f9d6b339743d34503dce56d8cc915",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7715,10 +7715,10 @@
     },
     {
       "path": "tests/Kern.Tests/MtDirTreeT.cs",
-      "bytes": 23110,
-      "lines": 463,
-      "sha256": "a59d24e25a3cea7f8a53a8e2b488e42efac8fa69c8ee1f63dcdeda381aa37a31",
-      "git_blob": "ce064c9845385846895850d125aab7caad77d123",
+      "bytes": 27051,
+      "lines": 541,
+      "sha256": "ae0ec1109347f723ac8cb120f510519046b03f069e6cd88afa2086b70fd64bba",
+      "git_blob": "262a2c697f742f36876d01554b1a012f4c608f0c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares MaterialDirectoryTreeTests"
