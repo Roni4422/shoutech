@@ -54,6 +54,7 @@
                                 <DataTemplate>
                                     <ComboBox ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=DataGrid}, Path=Tag}"
                                               DisplayMemberPath="DisplayName"
+                                              TextSearch.TextPath="DisplayName"
                                               SelectedValuePath="Id"
                                               SelectedValue="{Binding MaterialId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                               IsEditable="True"
