@@ -153,6 +153,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
     private readonly Button _btnReverse = new();
     private readonly Button _btnDelete = new();
     private readonly Button _btnPrint = new();
+    private readonly Button _btnPreview = new();
     private readonly Button _btnPdf = new();
     private readonly Button _btnAddLine = new();
     private readonly Button _btnRemoveLine = new();
@@ -869,6 +870,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnDelete.IsEnabled = false;
         _btnDelete.Click += (_, _) => DeleteCurrentDocument();
         StyleButton(_btnPrint, "Invoice.Print");
+        StyleButton(_btnPreview, "Common.Preview");
         StyleButton(_btnPdf, "Invoice.Pdf");
         StyleButton(_btnAddLine, "Invoice.AddLine");
         StyleButton(_btnRemoveLine, "Invoice.RemoveLine");
@@ -884,12 +886,13 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnSave.Click += (_, _) => SaveDraft();
         _btnPost.Click += (_, _) => PostDoc();
         _btnPrint.Click += async (_, _) => await PrintWithDesignAsync(pdf: false);
+        _btnPreview.Click += async (_, _) => await PreviewWithDesignAsync();
         _btnPdf.Click += async (_, _) => await PrintWithDesignAsync(pdf: true);
 
         _btnAddLine.Click += (_, _) => AddInvoiceLine();
         _btnRemoveLine.Click += (_, _) => RemoveSelectedInvoiceLine();
         _btnFindMaterial.Click += (_, _) => PickMaterial();
-        foreach (var b in new[] { _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc })
+        foreach (var b in new[] { _btnSave, _btnPost, _btnReverse, _btnDelete, _btnPrint, _btnPreview, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnSubmitApproval, _btnApproveDoc, _btnRejectDoc })
             toolbar.Children.Add(b);
         // Explorer-style bottom command bar: flat, transparent, subtle 1px top divider.
         var actionBar = new Border
@@ -2982,6 +2985,24 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         }
     }
 
+    private async Task PreviewWithDesignAsync()
+    {
+        if (!EnsureDocPermission("print", "PreviewWithDesignAsync")) return;
+        try
+        {
+            var doc = CaptureDoc();
+            var (design, address) = await DocDesignRepo.ResolveForPrintAsync(doc.Kind, CurrentCompanyCode);
+            var paginator = InvPrn.CreatePaginator(doc, CurrentCompanyDisplay, design, address);
+            var setup = (design?.PageSetup ?? PageSetup.Default()).Normalized();
+            new PrintPreviewWin(this, Title, doc.DocNo, paginator, setup).ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "InvoiceWin.PreviewWithDesignAsync");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private InvDoc CaptureDoc()
     {
         // New documents show a non-consuming preview in the UI. The repository
@@ -3287,7 +3308,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             }
             else if (parent is Button button)
             {
-                button.IsEnabled = ReferenceEquals(button, _btnPrint) || ReferenceEquals(button, _btnPdf);
+                button.IsEnabled = ReferenceEquals(button, _btnPrint) || ReferenceEquals(button, _btnPreview) || ReferenceEquals(button, _btnPdf);
             }
             else if (parent is ComboBox or DatePicker or CheckBox)
             {
@@ -3304,6 +3325,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         _btnReverse.IsEnabled = false;
         _btnDelete.IsEnabled = false;
         _btnPrint.IsEnabled = true;
+        _btnPreview.IsEnabled = true;
         _btnPdf.IsEnabled = true;
         _btnCollect.IsEnabled = false;
         _btnAddLine.IsEnabled = false;
@@ -4345,7 +4367,7 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
             _ => "Invoice.SalesTitle"
         }, WindowTitleFor(_doc.Kind));
 
-        foreach (var btn in new[] { _btnSave, _btnPost, _btnReverse, _btnPrint, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv })
+        foreach (var btn in new[] { _btnSave, _btnPost, _btnReverse, _btnPrint, _btnPreview, _btnPdf, _btnCollect, _btnAddLine, _btnRemoveLine, _btnFindMaterial, _btnVoucher, _btnOriginal, _btnAttachments, _btnColumns, _btnEinv })
         {
             if (btn.Tag is string key)
                 btn.Content = Tf(key, btn.Content?.ToString());
