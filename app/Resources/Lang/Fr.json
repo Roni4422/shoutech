@@ -1826,6 +1826,10 @@
     "ProjectLoaded": "Projet d’importation chargé",
     "ProjectDatasetUnavailable": "Le jeu de données enregistré n’est pas disponible dans la base de cette société.",
     "Recheck": "Vérifier à nouveau"
+  ,
+    "History": "Historique",
+    "NoHistory": "Aucune opération d’échange de données n’a été enregistrée sur cet appareil pour cette société et cet utilisateur.",
+    "Recheck": "Vérifier à nouveau"
   },
   "Backup": {
     "Title": "Sauvegarde",
