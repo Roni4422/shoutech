@@ -3937,6 +3937,7 @@
     "NoCurrentSplit": "The current ratio cannot be calculated until current asset and liability classifications are mapped in the chart.",
     "CurrentAssets": "Current assets",
     "CurrentLiabilities": "Current liabilities"
+    "SalesTrend": "Monthly net sales",
   },
   "Analysis": {
     "Title": "Analysis",
