@@ -447,7 +447,7 @@ public partial class MatGroupWin : BaseWin
     }
 
     private static void ReportError(string code, string message, Exception exception)
-        => AppHost.Logging?.LogError("MaterialGroups", $"[{code}] {message}", exception);
+        => AppHost.Logging?.LogError("ItemsGroup", $"[{code}] {message}", exception);
 
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
 
