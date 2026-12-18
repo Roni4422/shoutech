@@ -310,8 +310,8 @@ public abstract class RptBase : BaseWin
                 tabs.Items.Add(new TabItem
                 {
                     Header = group.Key.Length == 0
-                        ? T("Reports.Filter.All", "All")
-                        : T(group.Key, group.Key),
+                        ? T("Reports.Filter.All")
+                        : T(group.Key),
                     Content = bar
                 });
             }
