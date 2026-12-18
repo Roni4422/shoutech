@@ -23,10 +23,8 @@ public partial class MatGroupWin : BaseWin
     private readonly ObservableCollection<GroupOption> _groups = new();
     private bool _isNewGroup;
     private ICollectionView? _view;
-    private readonly ListCollectionView _materialLookupView;
-    private TextBox? _materialLookupTextBox;
-    private string _materialLookupQuery = string.Empty;
-    private bool _suppressMaterialLookup;
+    private readonly List<GroupMaterialOption> _materialOptions = new();
+    private readonly Dictionary<long, GroupMaterialOption> _materialOptionsById = new();
     private bool _loading;
     private long? _preferredGroupId;
     private bool _saving;
@@ -42,12 +40,10 @@ public partial class MatGroupWin : BaseWin
         GridEngine.ApplyStandard(GridMaterials, showRowNumbers: true);
         GridMaterials.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
-        _materialLookupView = new ListCollectionView(_rows);
-        _materialLookupView.Filter = FilterMaterialLookup;
-        CmbMaterialNameLookup.ItemsSource = _materialLookupView;
         TxtGroupName.TextChanged += (_, _) => { if (!_loading) _isDirty = true; };
         _view = CollectionViewSource.GetDefaultView(_rows);
         _view.Filter = FilterRow;
+        _rows.CollectionChanged += Rows_CollectionChanged;
         Loaded += OnWindowLoaded;
     }
 
@@ -56,9 +52,6 @@ public partial class MatGroupWin : BaseWin
         Title = L("Title", "Material Groups");
         LblGroup.Text = L("GroupName", "Group name");
         LblSearch.Text = L("Search", "Search");
-        CmbMaterialNameLookup.ToolTip = L("MaterialLookup", "Find material by name");
-        BtnSelectVisible.Content = L("SelectVisible", "Select visible");
-        BtnClearVisible.Content = L("ClearVisible", "Clear visible");
         BtnNew.Content = L("New", "New");
         BtnRefresh.Content = L("Refresh", "Refresh");
         BtnSave.Content = L("Save", "Save");
@@ -66,7 +59,7 @@ public partial class MatGroupWin : BaseWin
         GridGroups.Columns[0].Header = L("Code", "Code");
         GridGroups.Columns[1].Header = L("Group", "Material group");
         GridGroups.Columns[2].Header = L("Materials", "Materials");
-        GridMaterials.Columns[0].Header = L("Material", "Material");
+        GridMaterials.Columns[0].Header = L("Name", "Name");
         GridMaterials.Columns[1].Header = L("Code", "Code");
         GridMaterials.Columns[2].Header = L("Assigned", "Assigned");
         GridMaterials.Columns[3].Header = L("Status", "Status");
@@ -172,11 +165,10 @@ public partial class MatGroupWin : BaseWin
         _loading = true;
         try
         {
-            ResetMaterialLookup();
-            var assigned = groupId > 0 ? MatGroupRepo.LoadMemberIds(groupId) : new System.Collections.Generic.HashSet<long>();
             var materials = MatRepo.LoadAll();
             var language = App.CurrentLanguageCode ?? "en";
-            _rows.Clear();
+            _materialOptions.Clear();
+            _materialOptionsById.Clear();
 
             foreach (var material in materials.OrderBy(item => item.Code, StringComparer.Ordinal))
             {
@@ -188,38 +180,45 @@ public partial class MatGroupWin : BaseWin
                 if (string.IsNullOrWhiteSpace(displayName))
                     displayName = material.NameEn;
 
-                var row = new GroupMaterialRow
+                var option = new GroupMaterialOption
                 {
                     Id = material.Id,
                     Code = material.Code,
-                    DisplayName = displayName,
-                    Status = material.Status,
-                    IsAssigned = assigned.Contains(material.Id)
+                    DisplayName = displayName ?? string.Empty,
+                    Status = material.Status
                 };
-                row.PropertyChanged += (_, args) =>
-                {
-                    if (args.PropertyName == nameof(GroupMaterialRow.IsAssigned) && !_loading)
-                    {
-                        _isDirty = true;
-                        TxtStatus.Text = L("Unsaved", "You have unsaved membership changes.");
-                        UpdateSelectionCount();
-                    }
-                };
-                _rows.Add(row);
+                _materialOptions.Add(option);
+                _materialOptionsById[option.Id] = option;
             }
 
-            _materialLookupView.Refresh();
+            GridMaterials.Tag = _materialOptions;
+            var assigned = groupId > 0
+                ? MatGroupRepo.LoadMemberIds(groupId)
+                : new HashSet<long>();
+            _rows.Clear();
+
+            foreach (var option in _materialOptions.Where(item => assigned.Contains(item.Id)))
+            {
+                _rows.Add(new GroupMaterialRow
+                {
+                    MaterialId = option.Id,
+                    DisplayName = option.DisplayName,
+                    Code = option.Code,
+                    Status = option.Status
+                });
+            }
+
             _view?.Refresh();
             _loadedGroupId = groupId;
             _isDirty = false;
-            TxtStatus.Text = L("Loaded", "Material list loaded. Changes are not saved until you select Save membership.");
+            TxtStatus.Text = L("Loaded", "Linked materials loaded. Add or remove rows, then select Save.");
             UpdateSelectionCount();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.xaml.LoadGroupMaterials");
             ReportError("MGR-002", "Loading group membership failed.", ex);
-            ShowError(L("LoadFailed", "Material group membership could not be loaded."));
+            ShowError(L("LoadFailed", "Group materials could not be loaded."));
         }
         finally
         {
@@ -272,7 +271,6 @@ public partial class MatGroupWin : BaseWin
         _loadedGroupId = null;
         TxtGroupName.Clear();
         TxtSearch.Clear();
-        ResetMaterialLookup();
         LoadGroupMaterials(0);
         TxtStatus.Text = L("NewHint", "Enter the group name, select its materials, then Save.");
         TxtGroupName.Focus();
@@ -284,100 +282,12 @@ public partial class MatGroupWin : BaseWin
         UpdateSelectionCount();
     }
 
-    private void CmbMaterialNameLookup_Loaded(object sender, RoutedEventArgs e)
-    {
-        CmbMaterialNameLookup.ApplyTemplate();
-        if (CmbMaterialNameLookup.Template.FindName("PART_EditableTextBox", CmbMaterialNameLookup) is not TextBox textBox)
-            return;
-
-        if (_materialLookupTextBox is not null)
-            _materialLookupTextBox.TextChanged -= CmbMaterialNameLookup_TextChanged;
-
-        _materialLookupTextBox = textBox;
-        _materialLookupTextBox.TextChanged += CmbMaterialNameLookup_TextChanged;
-    }
-
-    private void CmbMaterialNameLookup_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (_suppressMaterialLookup || _loading)
-            return;
-
-        _materialLookupQuery = _materialLookupTextBox?.Text?.Trim() ?? string.Empty;
-        _materialLookupView.Refresh();
-        CmbMaterialNameLookup.IsDropDownOpen =
-            _materialLookupQuery.Length > 0 && _materialLookupView.Cast<object>().Any();
-    }
-
-    private bool FilterMaterialLookup(object value)
-    {
-        if (value is not GroupMaterialRow row)
-            return false;
-
-        var query = _materialLookupQuery.Trim();
-        return query.Length == 0
-            || row.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase)
-            || row.Code.Contains(query, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private void ResetMaterialLookup()
-    {
-        _suppressMaterialLookup = true;
-        try
-        {
-            CmbMaterialNameLookup.SelectedItem = null;
-            CmbMaterialNameLookup.Text = string.Empty;
-            _materialLookupQuery = string.Empty;
-            _materialLookupView.Refresh();
-        }
-        finally
-        {
-            _suppressMaterialLookup = false;
-        }
-    }
-
-    private void CmbMaterialNameLookup_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_suppressMaterialLookup || CmbMaterialNameLookup.SelectedItem is not GroupMaterialRow row)
-            return;
-
-        _suppressMaterialLookup = true;
-        try
-        {
-            TxtSearch.Text = row.DisplayName;
-            GridMaterials.SelectedItem = row;
-            GridMaterials.ScrollIntoView(row);
-            CmbMaterialNameLookup.SelectedItem = null;
-            CmbMaterialNameLookup.Text = string.Empty;
-            _materialLookupQuery = string.Empty;
-            _materialLookupView.Refresh();
-        }
-        finally
-        {
-            _suppressMaterialLookup = false;
-        }
-    }
-
-    private void BtnSelectVisible_Click(object sender, RoutedEventArgs e)
-    {
-        foreach (var row in _rows.Where(FilterRow))
-            row.IsAssigned = true;
-        UpdateSelectionCount();
-    }
-
-    private void BtnClearVisible_Click(object sender, RoutedEventArgs e)
-    {
-        foreach (var row in _rows.Where(FilterRow))
-            row.IsAssigned = false;
-        UpdateSelectionCount();
-    }
-
     private void BtnRefresh_Click(object sender, RoutedEventArgs e)
     {
         if ((_isDirty || _isNewGroup) && !ConfirmDiscard())
             return;
 
         TxtSearch.Clear();
-        ResetMaterialLookup();
         ReloadGroups((GridGroups.SelectedItem as GroupOption)?.Id);
     }
 
@@ -438,7 +348,19 @@ public partial class MatGroupWin : BaseWin
                     }
                 }
             }
-            MatGroupRepo.SaveMembers(groupId, _rows.Where(row => row.IsAssigned).Select(row => row.Id));
+            var linkedRows = _rows.Where(row => row.MaterialId is > 0).ToList();
+            if (linkedRows.Count != _rows.Count)
+            {
+                ShowWarn(L("SelectMaterial", "Choose a material for every row before saving."));
+                return;
+            }
+            var materialIds = linkedRows.Select(row => row.MaterialId!.Value).ToList();
+            if (materialIds.Distinct().Count() != materialIds.Count)
+            {
+                ShowWarn(L("DuplicateMaterial", "A material can appear only once in a group."));
+                return;
+            }
+            MatGroupRepo.SaveMembers(groupId, materialIds);
             _isNewGroup = false;
             ReloadGroups(groupId);
             _isDirty = false;
@@ -469,14 +391,12 @@ public partial class MatGroupWin : BaseWin
         if (TxtSelectionCount is null)
             return;
 
-        var total = _rows.Count;
-        var assigned = _rows.Count(row => row.IsAssigned);
-        var format = CompositeFormat.Parse(L("Count", "{0} assigned / {1} materials"));
+        var linked = _rows.Count(row => row.MaterialId is > 0);
+        var format = CompositeFormat.Parse(L("Count", "{0} linked materials"));
         TxtSelectionCount.Text = string.Format(
             System.Globalization.CultureInfo.CurrentCulture,
             format,
-            assigned,
-            total);
+            linked);
     }
 
     private bool ConfirmDiscard()
@@ -507,24 +427,110 @@ public partial class MatGroupWin : BaseWin
         public int MemberCount { get; init; }
     }
 
-    private sealed class GroupMaterialRow : INotifyPropertyChanged
+    private void Rows_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        private bool _isAssigned;
+        if (e.NewItems is not null)
+        {
+            foreach (GroupMaterialRow row in e.NewItems)
+                row.PropertyChanged += GroupMaterialRow_PropertyChanged;
+        }
 
+        if (!_loading)
+        {
+            _isDirty = true;
+            TxtStatus.Text = L("Unsaved", "You have unsaved membership changes.");
+        }
+        _view?.Refresh();
+        UpdateSelectionCount();
+    }
+
+    private void GroupMaterialRow_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is not GroupMaterialRow row)
+            return;
+
+        if (e.PropertyName == nameof(GroupMaterialRow.MaterialId))
+        {
+            if (row.MaterialId is long id && _materialOptionsById.TryGetValue(id, out var option))
+            {
+                row.DisplayName = option.DisplayName;
+                row.Code = option.Code;
+                row.Status = option.Status;
+            }
+            else
+            {
+                row.DisplayName = string.Empty;
+                row.Code = string.Empty;
+                row.Status = string.Empty;
+            }
+        }
+
+        if (!_loading)
+        {
+            _isDirty = true;
+            TxtStatus.Text = L("Unsaved", "You have unsaved membership changes.");
+        }
+        _view?.Refresh();
+        UpdateSelectionCount();
+    }
+
+    private sealed class GroupMaterialOption
+    {
         public long Id { get; init; }
         public string Code { get; init; } = string.Empty;
         public string DisplayName { get; init; } = string.Empty;
         public string Status { get; init; } = string.Empty;
+    }
 
-        public bool IsAssigned
+    private sealed class GroupMaterialRow : INotifyPropertyChanged
+    {
+        private long? _materialId;
+        private string _code = string.Empty;
+        private string _displayName = string.Empty;
+        private string _status = string.Empty;
+
+        public long? MaterialId
         {
-            get => _isAssigned;
+            get => _materialId;
             set
             {
-                if (_isAssigned == value)
+                if (_materialId == value)
                     return;
-                _isAssigned = value;
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAssigned)));
+                _materialId = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(MaterialId)));
+            }
+        }
+
+        public string Code
+        {
+            get => _code;
+            set
+            {
+                if (_code == value) return;
+                _code = value ?? string.Empty;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Code)));
+            }
+        }
+
+        public string DisplayName
+        {
+            get => _displayName;
+            set
+            {
+                if (_displayName == value) return;
+                _displayName = value ?? string.Empty;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayName)));
+            }
+        }
+
+        public string Status
+        {
+            get => _status;
+            set
+            {
+                if (_status == value) return;
+                _status = value ?? string.Empty;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Status)));
             }
         }
 
