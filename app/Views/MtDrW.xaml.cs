@@ -7,6 +7,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
 
@@ -79,10 +81,21 @@ public string DisplayName
     }
 }
 
-public string StatusLabel =>
-    string.Equals(Status, "Inactive", StringComparison.OrdinalIgnoreCase)
-        ? Loc.Get("MatCard.StatusInactive", "Inactive")
-        : Loc.Get("MatCard.StatusActive", "Active");
+// Service materials are marked in the directory (owner neighbour
+// rule): sellable/purchasable but never stock, so the tree says so
+// beside the status instead of presenting them as stocked goods.
+public string StatusLabel
+{
+    get
+    {
+        var status = string.Equals(Status, "Inactive", StringComparison.OrdinalIgnoreCase)
+            ? Loc.Get("MatCard.StatusInactive", "Inactive")
+            : Loc.Get("MatCard.StatusActive", "Active");
+        return IsService
+            ? Loc.Get("Inventory.MaterialTreeTexts.Service", "Service") + " \u00B7 " + status
+            : status;
+    }
+}
 
 public bool MatchesSearch(string? query) =>
     LookupSearch.MatchScore($"{Code} {Name} {NameEn}", query, Code) > 0;
@@ -140,10 +153,13 @@ public sealed class MatDirNode : System.ComponentModel.INotifyPropertyChanged
 }
 
 /// <summary>
-/// Materials directory: search and the class/material tree only.
-/// It contains no class card and no material summary; opening a
-/// node opens the separate ClsWin or MatCard window. Document grids
-/// open the same directory as the material picker.
+/// Materials directory (دليل المواد): search and the class/material
+/// tree only. Owner 2026-12-18: opens tall so most materials show;
+/// the bottom bar carries ONLY Close - all work is right-mouse, and
+/// material card / edit / delete all open MatCard (class
+/// equivalents open ClsWin). It contains no class card and no
+/// material summary. Document grids open the same directory as the
+/// material picker.
 /// </summary>
 public partial class MatDirWin : BaseWin, IInfoContextProvider, IWindowMode
 {
@@ -151,9 +167,20 @@ public partial class MatDirWin : BaseWin, IInfoContextProvider, IWindowMode
 
     public string ModeKey => _pickerMode ? "Picker" : "Directory";
 
+    // Geometry key bumped 2026-12-18 so the new tall opening size
+    // is not overridden by the old short saved geometry; after this
+    // first open the user's own size wins again as usual.
     protected override string PrefKey => _pickerMode
-        ? "MatDirWinPicker"
-        : "MatDirWinDirectory";
+        ? "MatDirWinPickerTall"
+        : "MatDirWinDirectoryTall";
+
+    // Tall first open (owner 2026-12-18): exempt from the 50%
+    // work-area cap; BaseWin still trims to the work area itself.
+    protected override bool WorkAreaCapExempt => true;
+
+    // Bottom bar is Close only; the central six-button pass must
+    // not re-add operation buttons here.
+    protected override bool CloseOnlyActionBar => true;
 
 private readonly ObservableCollection<MatDirListItem> _all = new();
 private readonly ObservableCollection<MatDirListItem> _view = new();
@@ -232,32 +259,35 @@ private void ApplyDirection()
     LangDirSv.ApplyToWindow(this, App.CurrentLanguageCode);
 
     Title = T("Inventory.MaterialTree", "Material Directory");
-    BtnOpen.Content = T("Inventory.MaterialTreeTexts.OpenCard", "Open");
-    BtnRefresh.Content = T("Buttons.Refresh", "Refresh");
-    BtnClose.Content = T("Common.Close", "Close");
+    BtnClose.Content = T("Buttons.Close", "Close");
     RbSearchMaterial.Content = T("Inventory.MaterialTreeTexts.SearchMaterial", "Material");
     RbSearchClass.Content = T("Inventory.MaterialTreeTexts.SearchClass", "Class");
-
-    BtnOpen.Content = T("Buttons.Open", "Open");
-    BtnEdit.Content = T("Buttons.Edit", "Edit");
-    BtnRefresh.Content = T("Buttons.Refresh", "Refresh");
-    BtnClose.Content = T("Buttons.Close", "Close");
     BtnExpandAll.Content = T("Inventory.MaterialTreeTexts.ExpandAll", "Expand all");
-    BtnExpandAll.ToolTip = T("Inventory.MaterialTreeTexts.TipExpandAll", "Expand all items groups");
+    BtnExpandAll.ToolTip = T("Inventory.MaterialTreeTexts.TipExpandAll", "Expand all classes");
     BtnCollapseAll.Content = T("Inventory.MaterialTreeTexts.CollapseAll", "Collapse all");
-    BtnCollapseAll.ToolTip = T("Inventory.MaterialTreeTexts.TipCollapseAll", "Collapse all items groups");
+    BtnCollapseAll.ToolTip = T("Inventory.MaterialTreeTexts.TipCollapseAll", "Collapse all classes");
 
 
-    CtxOpen.Header = T("Inventory.MaterialTreeTexts.OpenCard", "Open Card");
-    CtxNewClass.Header = T("Inventory.MaterialTreeTexts.NewClass", "New class");
+    // Menu wording follows the selected node kind (material card /
+    // edit material / delete material vs class card / edit class /
+    // delete class); Ctx_Opened refreshes it on every open.
+    RefreshContextHeaders();
     CtxNewMaterial.Header = T("Inventory.MaterialTreeTexts.NewMaterial", "New material");
-    CtxEdit.Header = T("Buttons.Edit", "Edit");
-    CtxDeleteClass.Header = T("Inventory.MaterialTreeTexts.DeleteClass", "Delete class");
-    CtxDeleteMaterial.Header = T("Inventory.MaterialTreeTexts.DeleteMaterial", "Delete material");
+    CtxDuplicate.Header = T("Inventory.MaterialTreeTexts.DuplicateMaterial", "Duplicate material");
+    CtxRenumber.Header = T("Inventory.MaterialTreeTexts.RenumberPerClass", "Renumber per class");
+    CtxMovement.Header = T("Inventory.MaterialTreeTexts.Movement", "Material movement");
+    CtxStockByWarehouse.Header = T("Inventory.MaterialTreeTexts.StockByWarehouse", "Stock by warehouse");
+    CtxPrintBarcode.Header = T("Inventory.MaterialTreeTexts.PrintBarcode", "Print barcode / label");
+    CtxInformation.Header = T("Inventory.MaterialTreeTexts.Information", "Information");
+    CtxNewClass.Header = T("Inventory.MaterialTreeTexts.NewClass", "New class");
     CtxCopyCode.Header = T("Inventory.MaterialTreeTexts.CopyCode", "Copy Code");
     CtxCopyName.Header = T("Inventory.MaterialTreeTexts.CopyName", "Copy Name");
+    CtxCopyBarcode.Header = T("Inventory.MaterialTreeTexts.CopyBarcode", "Copy Barcode");
+    CtxExpandAll.Header = T("Inventory.MaterialTreeTexts.ExpandAll", "Expand all");
+    CtxCollapseAll.Header = T("Inventory.MaterialTreeTexts.CollapseAll", "Collapse all");
     CtxRefresh.Header = T("Buttons.Refresh", "Refresh");
     CtxPrint.Header = T("Buttons.Print", "Print");
+    CtxExport.Header = T("Inventory.MaterialTreeTexts.ExportDirectory", "Export directory");
 
 
 }
@@ -448,6 +478,13 @@ private void ApplyFilter(bool loadSelection = true)
             topLevel.Add(new MatDirNode(m));
         }
 
+        // Directory ordering (owner 2026-12-18): by class, then code,
+        // then name - classes first within a parent, materials under
+        // their class in code/name order, at every level.
+        foreach (var node in topLevel)
+            SortChildren(node);
+        topLevel.Sort(CompareNodes);
+
         foreach (var node in topLevel)
         {
             var kept = string.IsNullOrEmpty(q) ? node : Prune(node, q);
@@ -544,6 +581,31 @@ private static void FlattenInto(MatDirNode node, ObservableCollection<MatDirList
         FlattenInto(child, target);
 }
 
+/// <summary>Directory order: classes before materials, then code
+/// (natural code order), then name, then id. Pure seam for tests.</summary>
+internal static int CompareNodes(MatDirNode a, MatDirNode b)
+{
+    if (a.IsGroup != b.IsGroup)
+        return a.IsGroup ? -1 : 1;
+    var byCode = TreeHierarchy.CodeComparer.Compare(a.Item.Code, b.Item.Code);
+    if (byCode != 0)
+        return byCode;
+    var byName = StringComparer.CurrentCultureIgnoreCase.Compare(
+        a.Item.Name, b.Item.Name);
+    return byName != 0 ? byName : a.Item.Id.CompareTo(b.Item.Id);
+}
+
+private static void SortChildren(MatDirNode node)
+{
+    var sorted = node.Children.OrderBy(c => c, Comparer<MatDirNode>.Create(CompareNodes)).ToList();
+    node.Children.Clear();
+    foreach (var child in sorted)
+    {
+        node.Children.Add(child);
+        SortChildren(child);
+    }
+}
+
 private MatDirNode? FindNode(MatDirListItem.Kind kind, long id)
 {
     foreach (var root in _roots)
@@ -625,39 +687,15 @@ private void Tv_SelectedItemChanged(object sender, RoutedPropertyChangedEventArg
     PublishInfoSelection();
 }
 
-private static string DisplayGroupName(MatRepo.MatGroupRec record)
-{
-    var lang = App.CurrentLanguageCode ?? "en";
-    if (lang.StartsWith("ar", StringComparison.OrdinalIgnoreCase))
-        return string.IsNullOrWhiteSpace(record.Name) ? record.NameEn : record.Name;
-    return string.IsNullOrWhiteSpace(record.NameEn) ? record.Name : record.NameEn;
-}
-
 private void DeleteClass_Click(object sender, RoutedEventArgs e)
 {
+    // Class delete happens only in the Class Card, like material
+    // delete in MatCard (owner 2026-12-18 neighbour consistency).
     if (_pickerMode || SelectedItem is not { ItemKind: MatDirListItem.Kind.Group } item)
-        return;
-    var record = _groupRecords.FirstOrDefault(x => x.Id == item.Id);
-    if (record is null)
         return;
     if (!RequirePermission(PermCat.Inventory.ClassDelete))
         return;
-
-    
-        if (!DlgSvc.ConfirmDestructive(this, Tf("ClsWin.DeleteConfirm", "Delete item {0} - {1}?", record.Code, DisplayGroupName(record)), T("ClsWin.DeleteConfirmTitle", "Confirm Delete")))
-        return;
-
-    try
-    {
-        MatRepo.SoftDeleteGroup(record.Id);
-        Reload();
-        MessageBox.Show(this, T("ClsWin.Deleted", "Item deleted."), Title, MessageBoxButton.OK, MessageBoxImage.Information);
-    }
-    catch (Exception ex)
-    {
-        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.DeleteClass");
-        MessageBox.Show(this, T("ClsWin.NotDeleted", "Item was not deleted."), Title, MessageBoxButton.OK, MessageBoxImage.Error);
-    }
+    OpenClassCard(item, focusDelete: true);
 }
 
 private string? ParentCodeForNewClass()
@@ -702,7 +740,7 @@ private void NewClass_Click(object sender, RoutedEventArgs e)
     window.Show();
 }
 
-private void OpenClassCard(MatDirListItem item, bool beginEdit = false)
+private void OpenClassCard(MatDirListItem item, bool beginEdit = false, bool focusDelete = false)
 {
     var window = new ClsWin
     {
@@ -710,6 +748,8 @@ private void OpenClassCard(MatDirListItem item, bool beginEdit = false)
         WindowStartupLocation = WindowStartupLocation.CenterOwner
     };
     window.OpenClass(item.Id, beginEdit);
+    if (focusDelete)
+        window.FocusDeleteButton();
     window.Closed += (_, _) => Reload(selectGroupId: item.Id);
     window.Show();
 }
@@ -722,25 +762,30 @@ private void NewMaterial_Click(object sender, RoutedEventArgs e)
         return;
 
     var selected = SelectedNode ?? _loadedNode;
-    var parentGroupCode = selected is null
+    // The new material belongs to the selected parent CLASS (its
+    // number previews under that class). The items group is a
+    // different entity and is never preset from the class tree.
+    var parentClassCode = selected is null
         ? null
         : selected.IsGroup
             ? selected.Item.Code
             : selected.Parent is { IsGroup: true } parent
                 ? parent.Item.Code
-                : null;
+                : ResolveClassCode(selected.Item.Class);
 
     var window = new MatCard
     {
         Owner = this,
         WindowStartupLocation = WindowStartupLocation.CenterOwner
     };
-    window.SetNewGroup(parentGroupCode);
+    window.SetNewClass(parentClassCode);
     window.Closed += (_, _) => Reload();
     window.Show();
 }
 
-private void OpenMaterialCard(MatDirListItem item)
+private enum CardMode { View, Edit, Delete, Duplicate, Renumber }
+
+private void OpenMaterialCard(MatDirListItem item, CardMode mode = CardMode.View)
 {
     var window = new MatCard
     {
@@ -748,34 +793,32 @@ private void OpenMaterialCard(MatDirListItem item)
         WindowStartupLocation = WindowStartupLocation.CenterOwner
     };
     window.Closed += (_, _) => Reload(selectMaterialId: item.Id);
-    window.OpenMaterial(item.Id);
+    switch (mode)
+    {
+        case CardMode.Edit: window.OpenMaterialForEdit(item.Id); break;
+        case CardMode.Delete: window.OpenMaterialForDelete(item.Id); break;
+        case CardMode.Duplicate: window.OpenAsCopy(item.Id); break;
+        case CardMode.Renumber:
+            window.OpenMaterialForEdit(item.Id);
+            // Ask once the card is on screen, not before it shows.
+            window.Loaded += (_, _) => window.RequestRenumberPerClass();
+            break;
+        default: window.OpenMaterial(item.Id); break;
+    }
     window.Show();
 }
 
 private void DeleteMaterial_Click(object sender, RoutedEventArgs e)
 {
+    // Delete material opens MatCard (Delete button focused);
+    // deletion itself happens only there (owner 2026-12-18).
     if (_pickerMode)
         return;
     if (SelectedItem is not { ItemKind: MatDirListItem.Kind.Material } item)
         return;
     if (!RequirePermission(PermCat.Inventory.ItemDelete))
         return;
-
-    if (!DlgSvc.ConfirmDestructive(this, T("MatCard.ConfirmDelete", "Delete or disable the material?") + "\n" + item.Code + " — " + item.DisplayName, Title))
-    {
-        return;
-    }
-
-    try
-    {
-        MatRepo.SoftDelete(item.Id);
-        Reload();
-    }
-    catch (Exception ex)
-    {
-        AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, ex, "MatDirWin.DeleteMaterial");
-        MessageBox.Show(this, T("Inventory.MaterialTreeTexts.DeleteMaterialFailed", "The material was not deleted."), Title, MessageBoxButton.OK, MessageBoxImage.Error);
-    }
+    OpenMaterialCard(item, CardMode.Delete);
 }
 
 // ------------------------------------------------------------------
@@ -876,9 +919,146 @@ private void Edit_Click(object sender, RoutedEventArgs e)
     if (_pickerMode)
         return;
     if (SelectedItem is { ItemKind: MatDirListItem.Kind.Material } item)
-        OpenMaterialCard(item);
+    {
+        if (RequirePermission(PermCat.Inventory.ItemUpdate))
+            OpenMaterialCard(item, CardMode.Edit);
+    }
     else if (SelectedItem is { ItemKind: MatDirListItem.Kind.Group } clsItem)
         OpenClassCard(clsItem, beginEdit: true);
+}
+
+private void Duplicate_Click(object sender, RoutedEventArgs e)
+{
+    if (_pickerMode
+        || SelectedItem is not { ItemKind: MatDirListItem.Kind.Material } item)
+        return;
+    if (RequirePermission(PermCat.Inventory.ItemCreate))
+        OpenMaterialCard(item, CardMode.Duplicate);
+}
+
+private void Renumber_Click(object sender, RoutedEventArgs e)
+{
+    if (_pickerMode
+        || SelectedItem is not { ItemKind: MatDirListItem.Kind.Material } item)
+        return;
+    if (RequirePermission(PermCat.Inventory.ItemUpdate))
+        OpenMaterialCard(item, CardMode.Renumber);
+}
+
+// Material movement for this material (never for a service
+// material's stock: it has no stock movements to show, and the
+// report itself stays the one movement surface).
+private void Movement_Click(object sender, RoutedEventArgs e)
+{
+    if (_pickerMode
+        || SelectedItem is not { ItemKind: MatDirListItem.Kind.Material } item)
+        return;
+    new Reports.MatMoveWin(item.Code) { Owner = this }.Show();
+}
+
+private void StockByWarehouse_Click(object sender, RoutedEventArgs e)
+{
+    if (_pickerMode
+        || SelectedItem is not { ItemKind: MatDirListItem.Kind.Material } item)
+        return;
+    new Reports.StkBalWin(item.Code) { Owner = this }.Show();
+}
+
+private void PrintBarcode_Click(object sender, RoutedEventArgs e)
+{
+    if (_pickerMode
+        || SelectedItem is not { ItemKind: MatDirListItem.Kind.Material } item)
+        return;
+    var window = new BarWin { Owner = this };
+    window.PresetMaterial(item.Id);
+    window.Show();
+}
+
+private void Information_Click(object sender, RoutedEventArgs e)
+{
+    if (SelectedItem is { ItemKind: MatDirListItem.Kind.Material } item)
+        InfoWin.ShowFor(new InfoRef(InfoKind.Material, Id: item.Id), null, this);
+}
+
+private void CopyBarcode_Click(object sender, RoutedEventArgs e)
+{
+    if (SelectedItem is { } item && !string.IsNullOrEmpty(item.Barcode))
+        Clipboard.SetText(item.Barcode);
+}
+
+// Export the visible directory (search filter applied) as CSV.
+// Exported files are exclusively English (owner 2026-12-17):
+// English headers/kind values, data values as entered; columns
+// empty in every exported row are omitted (Code/Name kept). A
+// service/non-stock material exports no stock quantity.
+private void Export_Click(object sender, RoutedEventArgs e)
+{
+    try
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = T("Inventory.MaterialTreeTexts.ExportDirectory", "Export directory"),
+            Filter = "CSV (.csv)|*.csv",
+            DefaultExt = ".csv",
+            AddExtension = true,
+            FileName = "MaterialsDirectory.csv"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+        var rows = _view.Select(item => new[]
+        {
+            item.Code,
+            item.Name,
+            item.ItemKind == MatDirListItem.Kind.Group
+                ? "Class"
+                : item.IsService ? "Service material" : "Material",
+            item.ItemKind == MatDirListItem.Kind.Material
+                ? ResolveClassCode(item.Class) ?? item.Class ?? ""
+                : "",
+            item.Status,
+            item.DefaultUnit,
+            item.Barcode,
+            item.ItemKind == MatDirListItem.Kind.Material
+                && item.IsStocked && !item.IsService
+                ? item.QtyOnHand.ToString(CultureInfo.InvariantCulture)
+                : ""
+        }).ToList();
+        var headers = new[]
+            { "Code", "Name", "Kind", "Class", "Status", "Unit", "Barcode", "Stock" };
+        var keep = Enumerable.Range(0, headers.Length)
+            .Where(i => i < 2 || rows.Any(r => !string.IsNullOrWhiteSpace(r[i])))
+            .ToList();
+        static string Csv(string value) =>
+            "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
+        var lines = new List<string>
+            { string.Join(",", keep.Select(i => Csv(headers[i]))) };
+        lines.AddRange(rows.Select(r =>
+            string.Join(",", keep.Select(i => Csv(r[i])))));
+        System.IO.File.WriteAllLines(dialog.FileName, lines,
+            new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+    }
+    catch (Exception ex)
+    {
+        AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatDirWin.Export");
+        MessageBox.Show(this,
+            T("Inventory.MaterialTreeTexts.ExportFailed", "The directory could not be exported."),
+            Title, MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+}
+
+// Right-mouse must act on the node under the mouse, not on the
+// previously selected node (WPF TreeView does not select on
+// right-click by itself).
+private void Tv_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+{
+    var node = e.OriginalSource as DependencyObject;
+    while (node is not null and not TreeViewItem)
+        node = VisualTreeHelper.GetParent(node);
+    if (node is TreeViewItem item)
+    {
+        item.IsSelected = true;
+        item.Focus();
+    }
 }
 
 private void Tv_DoubleClick(object sender, MouseButtonEventArgs e)
@@ -986,21 +1166,58 @@ private void Print_Click(object sender, RoutedEventArgs e)
   }
 }
 
+private void RefreshContextHeaders()
+{
+    var isClass = SelectedItem is { ItemKind: MatDirListItem.Kind.Group };
+    CtxOpen.Header = isClass
+        ? T("Inventory.MaterialTreeTexts.ClassCard", "Class Card")
+        : T("Inventory.MaterialTreeTexts.MaterialCard", "Material Card");
+    CtxEdit.Header = isClass
+        ? T("Inventory.MaterialTreeTexts.EditClass", "Edit class")
+        : T("Inventory.MaterialTreeTexts.EditMaterial", "Edit material");
+    CtxDeleteClass.Header = T("Inventory.MaterialTreeTexts.DeleteClass", "Delete class");
+    CtxDeleteMaterial.Header = T("Inventory.MaterialTreeTexts.DeleteMaterial", "Delete material");
+    // One delete entry per node kind, never both.
+    CtxDeleteClass.Visibility = isClass ? Visibility.Visible : Visibility.Collapsed;
+    CtxDeleteMaterial.Visibility = isClass ? Visibility.Collapsed : Visibility.Visible;
+}
+
 private void Ctx_Opened(object sender, RoutedEventArgs e)
 {
     var item = SelectedItem;
     var normal = !_pickerMode;
+    var isMaterial = item is { ItemKind: MatDirListItem.Kind.Material };
+    var isClass = item is { ItemKind: MatDirListItem.Kind.Group };
+    RefreshContextHeaders();
 
     CtxOpen.IsEnabled = item is not null;
-    CtxNewClass.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.ClassCreate);
-    CtxNewMaterial.IsEnabled = normal && AppHost.Permissions.Has(PermCat.Inventory.ItemCreate);
-    CtxEdit.IsEnabled = normal && item is not null;
-    CtxDeleteClass.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Group }
-        && AppHost.Permissions.Has(PermCat.Inventory.ClassDelete);
-    CtxDeleteMaterial.IsEnabled = normal && item is { ItemKind: MatDirListItem.Kind.Material }
+    CtxEdit.IsEnabled = normal && item is not null
+        && (!isMaterial || AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate));
+    CtxDeleteMaterial.IsEnabled = normal && isMaterial
         && AppHost.Permissions.Has(PermCat.Inventory.ItemDelete);
+    CtxDeleteClass.IsEnabled = normal && isClass
+        && AppHost.Permissions.Has(PermCat.Inventory.ClassDelete);
+    CtxNewMaterial.IsEnabled = normal
+        && AppHost.Permissions.Has(PermCat.Inventory.ItemCreate);
+    CtxDuplicate.IsEnabled = normal && isMaterial
+        && AppHost.Permissions.Has(PermCat.Inventory.ItemCreate);
+    CtxRenumber.IsEnabled = normal && isMaterial
+        && AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate);
+    // Stock surfaces stay closed for service materials: they are
+    // never stock, so movement/balance would only mislead.
+    var stocked = isMaterial && item is { IsService: false, IsStocked: true };
+    CtxMovement.IsEnabled = normal && stocked;
+    CtxStockByWarehouse.IsEnabled = normal && stocked;
+    CtxPrintBarcode.IsEnabled = normal && isMaterial;
+    CtxInformation.IsEnabled = isMaterial;
+    CtxNewClass.IsEnabled = normal
+        && AppHost.Permissions.Has(PermCat.Inventory.ClassCreate);
     CtxCopyCode.IsEnabled = item is not null;
     CtxCopyName.IsEnabled = item is not null;
+    CtxCopyBarcode.IsEnabled = isMaterial
+        && !string.IsNullOrEmpty(item!.Barcode);
+    CtxExport.IsEnabled = normal;
+    CtxPrint.IsEnabled = normal;
 }
 
 private void CopyCode_Click(object sender, RoutedEventArgs e)

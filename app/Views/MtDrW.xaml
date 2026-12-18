@@ -5,7 +5,7 @@
      xmlns:loc="clr-namespace:ShouTech.App.Localization"
      loc:LocProps.WindowKey="Inventory.MaterialTree"
      Title="Material Directory"
-     Width="560" Height="720"
+     Width="620" Height="860"
      MinWidth="420" MinHeight="360"
      WindowStartupLocation="CenterOwner"
      Background="{DynamicResource BackgroundBrush}"
@@ -13,6 +13,10 @@
      FontFamily="{DynamicResource ApplicationFontFamily}"
      FontSize="{DynamicResource ApplicationFontSize}"
      ResizeMode="CanResizeWithGrip">
+    <!-- Owner 2026-12-18: opens tall so most materials show
+         (WorkAreaCapExempt in code; still trimmed to the work
+         area on small screens, free resize after). Minimum stays
+         inside the 684x384 screen-fit cap. -->
 
     <Window.Resources>
         <Style TargetType="TreeViewItem"
@@ -116,6 +120,7 @@
                               BorderThickness="0"
                               Background="Transparent"
                               Foreground="{DynamicResource TextBrush}"
+                              PreviewMouseRightButtonDown="Tv_PreviewMouseRightButtonDown"
                               SelectedItemChanged="Tv_SelectedItemChanged"
                               MouseDoubleClick="Tv_DoubleClick"
                               KeyDown="Tv_KeyDown">
@@ -149,39 +154,77 @@
                                         <Setter TargetName="NodeGlyph" Property="Text" Value="&#xE8A5;"/>
                                         <Setter TargetName="NodeGlyph" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
                                     </DataTrigger>
+                                    <!-- Service materials are marked in
+                                         the tree (glyph + status label):
+                                         sellable/purchasable, never stock. -->
+                                    <DataTrigger Binding="{Binding Item.IsService}" Value="True">
+                                        <Setter TargetName="NodeGlyph" Property="Text" Value="&#xE90F;"/>
+                                        <Setter TargetName="NodeGlyph" Property="Foreground" Value="{DynamicResource AccentPrimary}"/>
+                                    </DataTrigger>
                                 </HierarchicalDataTemplate.Triggers>
                             </HierarchicalDataTemplate>
                         </TreeView.Resources>
 
+                        <!-- All work is right-mouse (owner 2026-12-18):
+                             material card / edit / delete all open
+                             MatCard; class equivalents open ClsWin. -->
                         <TreeView.ContextMenu>
                             <ContextMenu x:Name="ItemsContextMenu" Opened="Ctx_Opened">
                                 <MenuItem x:Name="CtxOpen"
-                                          Header="Open Card"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.OpenCard"
+                                          Header="Material Card"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.MaterialCard"
                                           Click="Open_Click"
                                           InputGestureText="Enter"/>
-                                <MenuItem x:Name="CtxNewClass"
-                                          Header="New class"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewClass"
-                                          Click="NewClass_Click"/>
-                                <MenuItem x:Name="CtxNewMaterial"
-                                          Header="New material"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewMaterial"
-                                          Click="NewMaterial_Click"/>
                                 <MenuItem x:Name="CtxEdit"
-                                          Header="Edit"
-                                          loc:LocProps.Key="Buttons.Edit"
+                                          Header="Edit Material"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.EditMaterial"
                                           Click="Edit_Click"/>
-                                <Separator/>
-                                <MenuItem x:Name="CtxDeleteClass"
-                                          Header="Delete class"
-                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteClass"
-                                          Click="DeleteClass_Click"/>
                                 <MenuItem x:Name="CtxDeleteMaterial"
-                                          Header="Delete material"
+                                          Header="Delete Material"
                                           loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteMaterial"
                                           Click="DeleteMaterial_Click"
                                           InputGestureText="Del"/>
+                                <Separator/>
+                                <MenuItem x:Name="CtxNewMaterial"
+                                          Header="New Material"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewMaterial"
+                                          Click="NewMaterial_Click"
+                                          InputGestureText="Ins"/>
+                                <MenuItem x:Name="CtxDuplicate"
+                                          Header="Duplicate Material"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DuplicateMaterial"
+                                          Click="Duplicate_Click"/>
+                                <MenuItem x:Name="CtxRenumber"
+                                          Header="Renumber per Class"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.RenumberPerClass"
+                                          Click="Renumber_Click"/>
+                                <Separator/>
+                                <MenuItem x:Name="CtxMovement"
+                                          Header="Material Movement"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.Movement"
+                                          Click="Movement_Click"/>
+                                <MenuItem x:Name="CtxStockByWarehouse"
+                                          Header="Stock by Warehouse"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.StockByWarehouse"
+                                          Click="StockByWarehouse_Click"/>
+                                <MenuItem x:Name="CtxPrintBarcode"
+                                          Header="Print Barcode / Label"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.PrintBarcode"
+                                          Click="PrintBarcode_Click"/>
+                                <MenuItem x:Name="CtxInformation"
+                                          Header="Information"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.Information"
+                                          Click="Information_Click"
+                                          InputGestureText="F9"/>
+                                <Separator/>
+                                <MenuItem x:Name="CtxNewClass"
+                                          Header="New Class"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.NewClass"
+                                          Click="NewClass_Click"/>
+                                <MenuItem x:Name="CtxDeleteClass"
+                                          Header="Delete Class"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.DeleteClass"
+                                          Click="DeleteClass_Click"/>
                                 <Separator/>
                                 <MenuItem x:Name="CtxCopyCode"
                                           Header="Copy Code"
@@ -191,7 +234,19 @@
                                           Header="Copy Name"
                                           loc:LocProps.Key="Inventory.MaterialTreeTexts.CopyName"
                                           Click="CopyName_Click"/>
+                                <MenuItem x:Name="CtxCopyBarcode"
+                                          Header="Copy Barcode"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.CopyBarcode"
+                                          Click="CopyBarcode_Click"/>
                                 <Separator/>
+                                <MenuItem x:Name="CtxExpandAll"
+                                          Header="Expand All"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.ExpandAll"
+                                          Click="ExpandAll_Click"/>
+                                <MenuItem x:Name="CtxCollapseAll"
+                                          Header="Collapse All"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.CollapseAll"
+                                          Click="CollapseAll_Click"/>
                                 <MenuItem x:Name="CtxRefresh"
                                           Header="Refresh"
                                           loc:LocProps.Key="Buttons.Refresh"
@@ -201,6 +256,10 @@
                                           Header="Print"
                                           loc:LocProps.Key="Buttons.Print"
                                           Click="Print_Click"/>
+                                <MenuItem x:Name="CtxExport"
+                                          Header="Export Directory"
+                                          loc:LocProps.Key="Inventory.MaterialTreeTexts.ExportDirectory"
+                                          Click="Export_Click"/>
                             </ContextMenu>
                         </TreeView.ContextMenu>
                     </TreeView>
@@ -209,22 +268,16 @@
 
         </Grid>
 
-        <!-- Bottom basic buttons (owner defect 2026-12-16: this
-             window had no close/basic buttons at all). -->
+        <!-- Bottom bar: ONLY Close (owner 2026-12-18). Every
+             operation on a material happens through MatCard from
+             the right-mouse menu; bottom operation buttons here
+             are meaningless and did not fit. CloseOnlyActionBar in
+             code stops the central six-button pass re-adding any. -->
         <Border Grid.Row="2" Padding="8,6"
                 Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="0,1,0,0">
             <StackPanel Orientation="Horizontal" local:FlowAlign.AlignEnd="True">
-                <Button x:Name="BtnOpen" Content="Open" loc:LocProps.Key="Buttons.Open"
-                        MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
-                        Style="{DynamicResource VisuAccentButtonStyle}" Click="Open_Click"/>
-                <Button x:Name="BtnEdit" Content="Edit" loc:LocProps.Key="Buttons.Edit"
-                        MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
-                        Style="{DynamicResource VisuButtonStyle}" Click="Edit_Click"/>
-                <Button x:Name="BtnRefresh" Content="Refresh" loc:LocProps.Key="Buttons.Refresh"
-                        MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
-                        Style="{DynamicResource VisuButtonStyle}" Click="Refresh_Click"/>
                 <Button x:Name="BtnClose" Content="Close" loc:LocProps.Key="Buttons.Close"
                         MinWidth="{StaticResource ButtonMinWidth}"
                         Style="{DynamicResource VisuButtonStyle}" IsCancel="True" Click="Close_Click"/>

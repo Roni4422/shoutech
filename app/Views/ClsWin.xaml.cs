@@ -148,6 +148,15 @@ namespace ShouTech.App.Views
             return _current?.Id == classId;
         }
 
+        /// <summary>Materials-directory delete-class entry: deletion
+        /// happens only in this card, so focus its Delete button
+        /// once the class is shown (after load when still pending).</summary>
+        public void FocusDeleteButton()
+        {
+            Dispatcher.BeginInvoke(new Action(() => BtnDelete.Focus()),
+                System.Windows.Threading.DispatcherPriority.Background);
+        }
+
         /// <summary>Starts a blank new class under the directory's
         /// selected parent. The card design is unchanged; the parent
         /// is carried as data and saved with the new class.</summary>

@@ -302,6 +302,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private int _index = -1;
     private bool _isNew;
     private bool _isEditing;
+    // >0 while code (not the user) sets the class combo: binding a
+    // saved material or presetting a new one's class must never fire
+    // the renumber-per-class question.
+    private int _classPromptSuppress;
     private long _currentId;
     private MatRepo.MatRec? _loaded;
     private string? _editSnapshot;
@@ -511,12 +515,79 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             NavigateToIndex(idx);
     }
 
-    public void SetNewGroup(string? groupCode)
+    /// <summary>Directory edit-material: open the card already in
+    /// edit mode (owner 2026-12-18: edit only through MatCard).</summary>
+    public void OpenMaterialForEdit(long materialId)
     {
-        if (!_isNew || !_isEditing || string.IsNullOrWhiteSpace(groupCode))
+        OpenMaterial(materialId);
+        if (_currentId == materialId && _currentId != 0)
+            SetEditMode(true);
+    }
+
+    /// <summary>Directory delete-material: open the card with its
+    /// Delete button focused - deletion itself happens only here,
+    /// never in the directory (owner 2026-12-18).</summary>
+    public void OpenMaterialForDelete(long materialId)
+    {
+        OpenMaterial(materialId);
+        if (_currentId == materialId && _currentId != 0)
+            Dispatcher.BeginInvoke(new Action(() => BtnDelete.Focus()),
+                System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>Directory duplicate: a new unsaved card carrying this
+    /// material's data (units, prices, class, items group) with a
+    /// fresh class number and blank barcodes/GTIN, ready to rename
+    /// and save. Stock quantity never copies.</summary>
+    public void OpenAsCopy(long materialId)
+    {
+        OpenMaterial(materialId);
+        if (_currentId != materialId || _loaded is null)
+            return;
+        var copy = CloneSparse(_loaded);
+        copy.Id = 0;
+        copy.QtyOnHand = 0;
+        copy.Gtin = null;
+        _loaded = copy;
+        _isNew = true;
+        _currentId = 0;
+        _index = _cache.Count;
+        BindToUi(copy);
+        foreach (var unit in _units)
+            unit.Barcode = string.Empty;
+        TxtGtin.Clear();
+        try
+        {
+            TxtCode.Text = ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement
+                ? ToWesternDigits(string.IsNullOrWhiteSpace(copy.Class)
+                    ? MatRepo.PreviewCode()
+                    : MatRepo.PreviewRenumberForClass(copy.Class.Trim()))
+                : string.Empty;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "MatCard.xaml.OpenAsCopy");
+            TxtCode.Clear();
+        }
+        TxtCode.IsReadOnly = false;
+        SetEditMode(true);
+        UpdateNav();
+        ShowSection(0);
+        TxtName.Focus();
+        TxtName.SelectAll();
+    }
+
+    /// <summary>New material started from the directory under a
+    /// parent CLASS: preset that class (never the items group - the
+    /// two entities are separate, owner 2026-12-17) and preview the
+    /// next number under it, so no renumber question is needed.</summary>
+    public void SetNewClass(string? classCode)
+    {
+        if (!_isNew || !_isEditing || string.IsNullOrWhiteSpace(classCode))
             return;
 
-        SetSelectedGroup(groupCode.Trim());
+        SetClass(classCode.Trim());
         RefreshNewMaterialCodePreview();
     }
 
@@ -529,8 +600,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         {
             if (!ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement)
                 return;
-            var groupCode = GetSelectedGroupCode()?.Trim() ?? string.Empty;
-            TxtCode.Text = ToWesternDigits(MatRepo.PreviewCode(groupCode));
+            var classCode = GetComboKey(CmbClass)?.Trim() ?? string.Empty;
+            TxtCode.Text = ToWesternDigits(string.IsNullOrWhiteSpace(classCode)
+                ? MatRepo.PreviewCode()
+                : MatRepo.PreviewCodeForClass(classCode));
             TxtCode.IsReadOnly = false;
         }
         catch (Exception ex)
@@ -918,7 +991,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 			_classOptions.Add(new MatClassOption(preferredValue, preferredValue));
 		}
 
-		CmbClass.ItemsSource = _classOptions;
+		_classPromptSuppress++;
+		try { CmbClass.ItemsSource = _classOptions; }
+		finally { _classPromptSuppress--; }
 		SetClass(preferredValue);
 	}
 
@@ -958,6 +1033,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private void SetClass(string? value)
     {
+        _classPromptSuppress++;
+        try
+        {
         if (string.IsNullOrWhiteSpace(value))
         {
             CmbClass.SelectedIndex = -1;
@@ -971,6 +1049,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             || string.Equals(item.NameEn, value, StringComparison.OrdinalIgnoreCase));
 
         CmbClass.SelectedValue = option?.Key;
+        }
+        finally { _classPromptSuppress--; }
     }
 
     // ----------------------------------------------------------------
@@ -1522,7 +1602,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtGoto.Clear();
         TxtStockHint.Text = "";
         TxtName.Clear();
-        CmbClass.SelectedIndex = -1;
+        _classPromptSuppress++;
+        try { CmbClass.SelectedIndex = -1; }
+        finally { _classPromptSuppress--; }
         TxtBrand.Clear();
         TxtModel.Clear();
         TxtSizeSpec.Clear();
@@ -2279,7 +2361,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
         try
         {
-            TxtCode.Text = ToWesternDigits(MatRepo.PreviewCode(GetSelectedGroupCode()));
+            var newClassCode = GetComboKey(CmbClass)?.Trim() ?? string.Empty;
+            TxtCode.Text = ToWesternDigits(string.IsNullOrWhiteSpace(newClassCode)
+                ? MatRepo.PreviewCode()
+                : MatRepo.PreviewCodeForClass(newClassCode));
         }
         catch (Exception exL1320)
         {
@@ -2301,24 +2386,82 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtName.Focus();
     }
 
+    // Owner 2026-12-18: adding a material to a parent class when its
+    // number is random relative to that class asks, in a small
+    // OK/Cancel dialog, whether to renumber the material according
+    // to the parent class. OK renumbers to the next number under
+    // the parent class; Cancel keeps the current number (the class
+    // assignment itself stands either way). Applies to a new card
+    // and to editing a saved material alike; programmatic class
+    // sets never ask.
     private void Class_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_isNew || !_isEditing
-            || !ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement)
+        if (_classPromptSuppress > 0 || !_isEditing)
             return;
+        var classCode = GetComboKey(CmbClass)?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(classCode))
+            return;
+        OfferRenumberPerClass(classCode, explainWhenNotNeeded: false);
+    }
 
+    /// <summary>Directory renumber-per-class: same question, asked
+    /// explicitly; explains itself when no renumber applies.</summary>
+    public void RequestRenumberPerClass()
+    {
+        var classCode = GetComboKey(CmbClass)?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(classCode))
+        {
+            MessageBox.Show(this,
+                L("MatCard.RenumberNoClass", "Assign a parent class first, then renumber according to it."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (!_isEditing)
+            SetEditMode(true);
+        OfferRenumberPerClass(classCode, explainWhenNotNeeded: true);
+    }
+
+    private void OfferRenumberPerClass(string classCode, bool explainWhenNotNeeded)
+    {
+        var current = TxtCode.Text?.Trim() ?? string.Empty;
         try
         {
-            var classCode = GetComboKey(CmbClass)?.Trim() ?? string.Empty;
-            TxtCode.Text = ToWesternDigits(
-                string.IsNullOrWhiteSpace(classCode)
-                    ? MatRepo.PreviewCode()
-                    : MatRepo.PreviewCodeForClass(classCode));
+            if (MatRepo.CodeFollowsClassScheme(current, classCode))
+            {
+                if (explainWhenNotNeeded)
+                    MessageBox.Show(this,
+                        L("MatCard.RenumberNotNeeded", "The material number already follows its parent class."),
+                        Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            if (current.Length == 0)
+            {
+                // Nothing to renumber: a blank new code simply takes
+                // the next class number when auto-numbering is on.
+                if (_isNew && ShouTech.App.Configuration.UsrPref.Load().CardCodeIncrement)
+                {
+                    TxtCode.Text = ToWesternDigits(MatRepo.PreviewCodeForClass(classCode));
+                    TxtCode.IsReadOnly = false;
+                }
+                return;
+            }
+            var next = MatRepo.PreviewRenumberForClass(
+                classCode, _isNew ? null : _currentId);
+            var question = L("MatCard.RenumberPerClassPrompt",
+                    "Do you want to renumber the material according to the parent class?")
+                + "\n" + current + " \u2192 " + next;
+            if (!DlgSvc.ConfirmOkCancel(this, question, Title))
+                return; // Cancel keeps the current number.
+            TxtCode.Text = ToWesternDigits(next);
+            // The approved renumber is editable in this session even
+            // for a saved material (its code is otherwise read-only);
+            // Save persists it with the class assignment.
+            TxtCode.IsReadOnly = false;
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.Class_SelectionChanged");
-            TxtCode.Clear();
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                "MatCard.xaml.OfferRenumberPerClass");
             MessageBox.Show(this,
                 L("MatCard.ErrNumberGeneration", "A new material number could not be generated. Check the company database and numbering configuration, then try again."),
                 Title, MessageBoxButton.OK, MessageBoxImage.Error);

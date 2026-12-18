@@ -1147,6 +1147,11 @@ public sealed class StkAdjRptWin : RptBase
 /// <summary>Warehouse stock balances with inventory valuation.</summary>
 public sealed class StkBalWin : RptBase
 {
+    private readonly string? _presetMaterial;
+
+    public StkBalWin(string? presetMaterial = null)
+        => _presetMaterial = presetMaterial;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.StockBalances",
@@ -1167,7 +1172,7 @@ public sealed class StkBalWin : RptBase
         Filters = new RptFlt[]
         {
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
+            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material, DefaultValue = _presetMaterial },
             new() { Key = "Group", LabelTextKey = "Inventory.MaterialGroupFilter", Kind = RptFltKind.MaterialGroup },
             new()
             {

@@ -477,6 +477,22 @@ public sealed class BarWin : BaseWin
         Materials().Where(x => string.Equals(
             x.Name?.Trim(), m.Name?.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
+    /// <summary>Materials-directory right-mouse entry: open with
+    /// this material already queued as the first print row (unit,
+    /// barcode and price filled from its card).</summary>
+    public void PresetMaterial(long materialId)
+    {
+        var material = Materials().FirstOrDefault(m => m.Id == materialId);
+        if (material is null)
+            return;
+        var row = _schedule.FirstOrDefault(r => r.MaterialId is null
+            && string.IsNullOrWhiteSpace(r.Name)) ?? new PrintRow();
+        if (!_schedule.Contains(row))
+            _schedule.Insert(0, row);
+        FillRow(row, material);
+        _scheduleGrid.SelectedItem = row;
+    }
+
     private void FillRow(PrintRow row, MatRepo.MatRec m)
     {
         var units = UnitBarcodes(m);
