@@ -581,6 +581,8 @@ public partial class DatWin : BaseWin, IWindowMode
                 .ToList();
             if (dataEntries.Count == 0)
                 throw new InvalidDataException("The dataset collection contains no Excel dataset files.");
+            if (dataEntries.Count > 100)
+                throw new InvalidDataException("The dataset collection contains more than 100 workbooks.");
 
             long expandedBytes = 0;
             for (var index = 0; index < dataEntries.Count; index++)
@@ -615,6 +617,12 @@ public partial class DatWin : BaseWin, IWindowMode
                     index + 1, dataEntries.Count, option.DisplayName);
                 try
                 {
+                    var preview = await DataExportSvc.PreviewExcelAsync(tempPath, option);
+                    if (preview.HasIdentityMarker &&
+                        !string.Equals(preview.DatasetKey, datasetKey, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException(
+                            $"Workbook identity '{preview.DatasetKey}' does not match manifest dataset '{datasetKey}'.");
+
                     var result = await DataExportSvc.ImportExcelAsync(
                         tempPath, option, company, replaceMode: false, ct: CancellationToken.None);
                     writtenRows += result.UpsertedRows;
