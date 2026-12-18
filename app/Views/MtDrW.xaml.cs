@@ -769,6 +769,40 @@ private void SearchKind_Checked(object sender, RoutedEventArgs e)
 private void Search_Click(object sender, RoutedEventArgs e)
 {
     ApplyFilter();
+    if (SelectFirstMatch())
+        TvItems.Focus();
+}
+
+private void TxtSearch_PreviewKeyDown(object sender, KeyEventArgs e)
+{
+    if (e.Key != Key.Enter)
+        return;
+    e.Handled = true;
+    ApplyFilter();
+    if (SelectFirstMatch())
+        TvItems.Focus();
+}
+
+private bool SelectFirstMatch()
+{
+    var query = TxtSearch.Text?.Trim() ?? string.Empty;
+    MatDirNode? match = null;
+    var stack = new Stack<MatDirNode>(_roots.Reverse());
+    while (stack.Count > 0 && match is null)
+    {
+        var current = stack.Pop();
+        if (query.Length == 0 || current.Item.MatchesSearch(query))
+            match = current;
+        else
+            foreach (var child in current.Children.Reverse())
+                stack.Push(child);
+    }
+
+    if (match is null)
+        return false;
+    for (var parent = match.Parent; parent is not null; parent = parent.Parent)
+        parent.IsExpanded = true;
+    return SelectNodeInternal(match);
 }
 
 private void Refresh_Click(object sender, RoutedEventArgs e)
