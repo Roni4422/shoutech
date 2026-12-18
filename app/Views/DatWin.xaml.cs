@@ -647,6 +647,9 @@ public partial class DatWin : BaseWin, IWindowMode
                 throw new InvalidDataException("The dataset collection manifest does not match the workbook files.");
             if (manifestRows.Values.Select(row => row.DatasetKey).Distinct(StringComparer.OrdinalIgnoreCase).Count() != manifestRows.Count)
                 throw new InvalidDataException("The dataset collection contains more than one workbook for the same dataset.");
+            var archiveNames = dataEntries.Select(entry => entry.FullName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (archiveNames.Count != dataEntries.Count || !archiveNames.SetEquals(manifestRows.Keys))
+                throw new InvalidDataException("The dataset collection contains duplicate, missing, or unlisted workbook files.");
 
             long expandedBytes = 0;
             for (var index = 0; index < dataEntries.Count; index++)

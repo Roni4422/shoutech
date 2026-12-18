@@ -1793,7 +1793,16 @@
     "PreviewIssues": "Lignes avec erreurs",
     "PreviewIssuesFound": "L’aperçu a détecté des lignes à corriger",
     "ProtectedFields": "Champs de stock et de valorisation protégés (ignorés)",
-    "ItemsGroup": "Groupe d’articles"
+    "ItemsGroup": "Groupe d’articles",
+    "ConfirmImport": "Appliquer ces modifications ?",
+    "ImportCancelled": "Importation annulée. Aucune donnée n’a été modifiée.",
+    "BatchPreviewPassed": "Tous les classeurs ont passé la validation. Vérifiez le récapitulatif avant l’importation.",
+    "DatasetsReady": "Jeux de données prêts",
+    "PreflightErrors": "Erreurs de prévalidation",
+    "NoValidDatasets": "Aucun classeur de données valide n’a été trouvé. Aucune donnée n’a été importée.",
+    "StockBalancesRemainUnchanged": "Les soldes de stock, les réservations et les mouvements comptabilisés restent inchangés.",
+    "PreviewingDatasetProgress": "Vérification {0} sur {1} : {2}",
+    "Datasets": "Jeux de données"
   },
   "Backup": {
     "Title": "Sauvegarde",
