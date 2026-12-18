@@ -117,7 +117,33 @@
                             <ComboBox x:Name="ImportDatasetBox" Grid.Column="1" Style="{DynamicResource VisuComboBoxStyle}" Height="30" DisplayMemberPath="DisplayName" SelectionChanged="ImportDatasetBox_SelectionChanged"/>
                             <Button x:Name="TemplateButton" Grid.Column="2" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Download blank template" Height="30" Margin="8,0,0,0" Padding="10,3" Click="TemplateButton_Click"/>
                         </Grid>
-                        <TextBlock x:Name="ImportHintText" Margin="0,6,0,0" TextWrapping="Wrap" Opacity="0.78" Text="Editable Excel data can be imported only with its original encrypted type marker and unchanged column headers."/>
+                        <TextBlock x:Name="ImportHintText" Margin="0,6,0,0" TextWrapping="Wrap" Opacity="0.78" Text="Choose a file, review its detected columns, and save reusable import projects for repeat operations."/>
+                        <Grid x:Name="ImportProjectPanel" Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ImportProjectNameBox" Grid.Column="0" Style="{DynamicResource VisuTextBoxStyle}" Height="28" Padding="7,4" VerticalContentAlignment="Center" ToolTip="Import project name"/>
+                            <Button x:Name="SaveImportProjectButton" Grid.Column="1" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Save project" Height="28" Margin="6,0,0,0" Padding="10,3" Click="SaveImportProjectButton_Click"/>
+                            <ComboBox x:Name="ImportProjectBox" Grid.Column="2" Style="{DynamicResource VisuComboBoxStyle}" Height="28" Width="150" Margin="6,0,0,0" DisplayMemberPath="Name"/>
+                        </Grid>
+                        <Grid x:Name="ImportMappingPanel" Margin="0,7,0,0">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="112"/></Grid.RowDefinitions>
+                            <TextBlock x:Name="ImportMappingTitle" Grid.Row="0" FontWeight="SemiBold" Text="Column mapping"/>
+                            <DataGrid x:Name="ImportMappingGrid" Grid.Row="1" Margin="0,4,0,0" Height="112"
+                                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                      CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
+                                      SelectionMode="Single" SelectionUnit="FullRow"
+                                      Style="{DynamicResource VisuDataGridStyle}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Source column" Binding="{Binding SourceHeader}" IsReadOnly="True" Width="*"/>
+                                    <DataGridComboBoxColumn Header="Target field" Width="*"
+                                        ItemsSourceBinding="{Binding AllowedFields}"
+                                        SelectedItemBinding="{Binding TargetField, UpdateSourceTrigger=PropertyChanged}"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
                         <StackPanel x:Name="ImportModePanel" Margin="0,8,0,0">
                             <TextBlock x:Name="ImportModeLabel" FontWeight="SemiBold" Text="Import mode for master data (e.g. material cards)"/>
                             <RadioButton x:Name="ImportUpsertRadio" GroupName="ImportMode" IsChecked="True" Margin="0,6,0,0"
