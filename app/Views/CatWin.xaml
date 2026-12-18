@@ -197,8 +197,8 @@
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                Margin="0,0,0,8"/>
-                    <WrapPanel Grid.Row="1" local:FlowAlign.AlignEnd="True">
-                        <Button x:Name="BtnNew" Content="New" MinWidth="82" Margin="3"
+                    <UniformGrid Grid.Row="1" Columns="5" HorizontalAlignment="Right">
+                        <Button x:Name="BtnNew" Content="New" Margin="3"
                                 Style="{DynamicResource VisuButtonStyle}" Click="BtnNew_Click"/>
                         <Button x:Name="BtnEdit" Content="Edit" MinWidth="82" Margin="3"
                                 Style="{DynamicResource VisuButtonStyle}" Click="BtnEdit_Click"/>
@@ -208,7 +208,7 @@
                                 Style="{DynamicResource VisuButtonStyle}" Click="BtnDelete_Click"/>
                         <Button x:Name="BtnClose" Content="Close" MinWidth="82" Margin="3"
                                 Style="{DynamicResource VisuButtonStyle}" Click="BtnClose_Click"/>
-                    </WrapPanel>
+                    </UniformGrid>
                 </Grid>
             </Grid>
         </Border>
