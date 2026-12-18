@@ -1317,7 +1317,8 @@
     "CancelDraft": "إلغاء المسودة",
     "ID": "المعرف",
     "Select": "اختيار",
-    "SelectRecord": "اختر سجلاً أولاً."
+    "SelectRecord": "اختر سجلاً أولاً.",
+    "Preview": "معاينة"
   },
   "Shell": {
     "ThemeDark": "الوضع الليلي",
@@ -6749,5 +6750,15 @@
   "POS.TenderExceedsRemaining": "مبلغ الدفعة أكبر من المبلغ المتبقي في الفاتورة.",
   "POS.OnAccountNeedsCustomer": "اختر العميل قبل تسجيل دفعة آجلة.",
   "POS.Commission": "العمولة",
-  "POS.NetSettlement": "صافي البنك"
+  "POS.NetSettlement": "صافي البنك",
+  "PrintPreview": {
+    "Title": "معاينة الطباعة",
+    "Paper": "حجم الورق",
+    "Orientation": "الاتجاه",
+    "MarginMm": "الهوامش (مم)",
+    "ScalePercent": "مقياس الطباعة (%)",
+    "Apply": "تطبيق",
+    "Portrait": "عمودي",
+    "Landscape": "أفقي"
+  }
 }
