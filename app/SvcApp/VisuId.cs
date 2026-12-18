@@ -1017,8 +1017,7 @@ namespace ShouTech.App.Services
                     current is Button startupButton &&
                     startupButton.TemplatedParent == null)
                 {
-                    startupButton.Height = 28;
-                    startupButton.MinHeight = 28;
+                    startupButton.MinHeight = Math.Max(startupButton.MinHeight, 28);
                     startupButton.FontSize = ResolveMetric("StartupDialogFontSize", 11);
                 }
                 if (!insideDataGrid &&

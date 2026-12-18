@@ -1983,37 +1983,47 @@ public abstract class BaseWin : Window
 
     private void OnBaseLoaded(object sender, RoutedEventArgs e)
     {
-        ApplyBehaviorPreferences();
-        ApplyBackdropKind();
-        ApplyFlowDirection();
-        ApplyFormLabelStyles();
-        ApplyCompactFields();
-        UiScaleSvc.ApplyWindow(this);
-        ApplyScheduleTint();
-        AttachGridSearch(this);
-        ApplyLocalizedText();
-        ApplyAutomationNames(this);
-        // Contextual search in EVERY window: designated lookup
-        // fields (customer/item/account/...) that the window
-        // did not wire itself get the central F9/Enter behaviour.
-        ContextualSearchAutoWire.AttachWindow(this);
-        ApplyPrimaryButtonConvention();
-        EnsureMainButtons();
-        EnsureBottomCloseBar();
-        ApplyButtonMinimum();
-        FocusFirstFieldIfUnfocused();
-        HookLanguageChanged();
-        // Owner rule (2026-11-24): a saved user geometry WINS — the
-        // 50% work-area cap is the FIRST-OPEN default only, so the
-        // clamp runs solely when no saved geometry was restored.
-        // Full-bounds windows (2026-12-18) are the one exception:
-        // they open at the main window's full bounds every time.
-        if (OpenFullOwnerBounds)
-            FitOwnerBounds();
-        else if (!_geometryRestored)
-            ClampToWorkArea();
+        // Central pass must never take the window down: a throw in
+        // any step is catalog-reported and the window still opens.
+        try
+        {
+            ApplyBehaviorPreferences();
+            ApplyBackdropKind();
+            ApplyFlowDirection();
+            ApplyFormLabelStyles();
+            ApplyCompactFields();
+            UiScaleSvc.ApplyWindow(this);
+            ApplyScheduleTint();
+            AttachGridSearch(this);
+            ApplyLocalizedText();
+            ApplyAutomationNames(this);
+            // Contextual search in EVERY window: designated lookup
+            // fields (customer/item/account/...) that the window
+            // did not wire itself get the central F9/Enter behaviour.
+            ContextualSearchAutoWire.AttachWindow(this);
+            ApplyPrimaryButtonConvention();
+            EnsureMainButtons();
+            EnsureBottomCloseBar();
+            ApplyButtonMinimum();
+            FocusFirstFieldIfUnfocused();
+            HookLanguageChanged();
+            // Owner rule (2026-11-24): a saved user geometry WINS — the
+            // 50% work-area cap is the FIRST-OPEN default only, so the
+            // clamp runs solely when no saved geometry was restored.
+            // Full-bounds windows (2026-12-18) are the one exception:
+            // they open at the main window's full bounds every time.
+            if (OpenFullOwnerBounds)
+                FitOwnerBounds();
+            else if (!_geometryRestored)
+                ClampToWorkArea();
+    
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                GetType().Name + ".OnBaseLoaded");
+        }
     }
-
     /// <summary>Places the window exactly over its owner's bounds
     /// (the main window), or over the work area when ownerless.</summary>
     private void FitOwnerBounds()

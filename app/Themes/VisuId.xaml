@@ -1891,12 +1891,12 @@
         TargetType="{x:Type Button}">
 
         <Setter
-            Property="Height"
+            Property="MinHeight"
             Value="{DynamicResource ControlHeight}"/>
 
         <Setter
             Property="Padding"
-            Value="14,0"/>
+            Value="14,4"/>
 
         <Setter
             Property="FontFamily"
@@ -2065,10 +2065,6 @@
     <!-- Semantic button roles (owner 2026-12-17): button colors for
          the whole project live in this central file only; windows
          reference these styles/tokens, never literal colors. -->
-    <Style x:Key="PrimaryButtonStyle" TargetType="{x:Type Button}"
-           BasedOn="{StaticResource VisuAccentButtonStyle}"/>
-    <Style x:Key="DangerButtonStyle" TargetType="{x:Type Button}"
-           BasedOn="{StaticResource VisuDangerButtonStyle}"/>
     <Style x:Key="NeutralButtonStyle" TargetType="{x:Type Button}"
            BasedOn="{StaticResource VisuSecondaryButtonStyle}"/>
 
@@ -4187,8 +4183,7 @@
          border, accent-filled when it is the default button. -->
     <Style TargetType="{x:Type Button}" BasedOn="{StaticResource VisuButtonStyle}">
         <Setter Property="FocusVisualStyle" Value="{StaticResource Win11FocusVisualStyle}"/>
-        <Setter Property="Height" Value="{DynamicResource ControlHeight}"/>
-        <Setter Property="Padding" Value="16,0"/>
+
         <Setter Property="FontFamily" Value="{DynamicResource ApplicationFontFamily}"/>
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource BorderStrongBrush}"/>

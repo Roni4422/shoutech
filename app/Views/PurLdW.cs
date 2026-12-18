@@ -529,18 +529,21 @@ public sealed class PurchaseLandedCostWin : BaseWin
     private sealed record ReceiptOption(PurchaseLandedCostReceiptOption Receipt)
     {
         public string Display => $"{Receipt.ReceiptDocumentNumber} • {Receipt.ReceiptDate:yyyy-MM-dd} • {Receipt.SupplierName}";
+        public override string ToString() => Display;
     }
 
     private sealed class PayeeOption
     {
         public long? PartyId { get; set; }
         public string Name { get; set; } = "";
+        public override string ToString() => Name;
     }
 
     private sealed class LinkedDocOption
     {
         public long? DocumentId { get; set; }
         public string Name { get; set; } = "";
+        public override string ToString() => Name;
     }
 
     private sealed class ReceiptLineRow

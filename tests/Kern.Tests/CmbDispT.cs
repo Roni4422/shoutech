@@ -54,6 +54,37 @@ public sealed class CmbDispT
         Assert.Contains("?? importOptions[0];", code, StringComparison.Ordinal);
     }
 
+
+    [Fact]
+    public void PrivateOptionRecordsOverrideToStringWithDisplay()
+    {
+        // Owner live defect 2026-12-18: Class Card parent field showed
+        // «ParentOption { Code = , Display...» although DisplayMemberPath
+        // was set — WPF binding cannot reach Display on a private nested
+        // record, so the selection box falls back to ToString. Every
+        // private option record carrying a Display text must override
+        // ToString to that text (established pattern in this codebase).
+        var root = FindRepoRoot();
+        var violations = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(
+            Path.Combine(root, "app"), "*.cs", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match m in Regex.Matches(text,
+                @"private sealed record (\w+)\(([^)]*\bstring Display\b[^)]*)\)\s*(;|\{)"))
+            {
+                if (m.Groups[3].Value == ";"
+                    || !text.AsSpan(m.Index, Math.Min(400, text.Length - m.Index))
+                        .Contains("override string ToString", StringComparison.Ordinal))
+                    violations.Add(
+                        $"{Path.GetRelativePath(root, file)}: {m.Groups[1].Value}");
+            }
+        }
+        Assert.True(violations.Count == 0,
+            "Private option records without ToString=>Display:\n"
+            + string.Join("\n", violations));
+    }
+
     [Fact]
     public void EveryComboListObjectBindingHasDisplayPathTemplateOrToString()
     {

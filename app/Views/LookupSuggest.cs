@@ -76,7 +76,10 @@ internal static class ContextualSearchRegistry
 /// </summary>
 internal sealed class LookupSuggest<T> where T : class
 {
-    private sealed record Suggestion(T Value, string Display);
+    private sealed record Suggestion(T Value, string Display)
+    {
+        public override string ToString() => Display;
+    }
 
     private readonly TextBox _target;
     private readonly Func<string, Task<IReadOnlyList<T>>> _search;

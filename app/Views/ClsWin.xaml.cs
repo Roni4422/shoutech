@@ -430,9 +430,14 @@ namespace ShouTech.App.Views
                     .GroupBy(x => x.Code.Trim(), StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
+                // Codeless classes (imported/seeded rows may carry only
+                // card_no + name) are roots too: filtering them out left
+                // the classes directory empty while the card showed the
+                // class (owner screenshot 2026-12-18, laptop class).
                 var roots = _classes
-                    .Where(x => string.IsNullOrWhiteSpace(x.ParentCode) ||
-                                !byCode.ContainsKey(x.ParentCode.Trim()))
+                    .Where(x => string.IsNullOrWhiteSpace(x.Code)
+                                || string.IsNullOrWhiteSpace(x.ParentCode)
+                                || !byCode.ContainsKey(x.ParentCode.Trim()))
                     .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
                     .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
                     .ThenBy(x => x.CardNo)
@@ -929,7 +934,13 @@ namespace ShouTech.App.Views
         // could not be changed. Options are CLASSES only (never
         // items groups), excluding the class itself and its
         // descendants so no cycle can be created.
-        private sealed record ParentOption(string? Code, string Display);
+        private sealed record ParentOption(string? Code, string Display)
+        {
+            // Private nested type: WPF DisplayMemberPath binding cannot
+            // reach Display, so selection box fell back to record dump
+            // «ParentOption { Code = , Display...» (owner 2026-12-18).
+            public override string ToString() => Display;
+        }
 
         private void FillParentOptions(MatRepo.MatGroupRec? current)
         {
