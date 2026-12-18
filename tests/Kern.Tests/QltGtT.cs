@@ -84,7 +84,7 @@ public class QualityGateTests
         Assert.Equal(100m, db.Balance(db.MainWh, db.Materials["M-QC"]));
         Assert.Equal(0m, db.Balance(quarantine, db.Materials["M-QC"]));
         Assert.Equal(1000m, db.ScalarDec(
-            $"SELECT stock_value FROM cls_stock_balances WHERE company_id = '{CO}' AND warehouse_id = {db.MainWh} AND cls_id = {db.Materials["M-QC"]}"));
+            $"SELECT stock_value FROM cls_stock_balances WHERE company_id = '{CO}' AND warehouse_id = {db.MainWh} AND material_id = {db.Materials["M-QC"]}"));
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class QualityGateTests
         Assert.Equal(db.MainWh, warehouse);
         Assert.Equal(70m, db.Balance(db.MainWh, db.Materials["M-PLAIN"]));
         Assert.Equal(0, db.ScalarLong(
-            $"SELECT COUNT(*) FROM quality_inspections WHERE company_id = '{CO}' AND cls_id = {db.Materials["M-PLAIN"]}"));
+            $"SELECT COUNT(*) FROM quality_inspections WHERE company_id = '{CO}' AND material_id = {db.Materials["M-PLAIN"]}"));
         Assert.Null(db.Sale(db.Materials["M-PLAIN"], 70m, "SAL-PLAIN"));
     }
 
@@ -198,7 +198,7 @@ public class QualityGateTests
         db.Exec($"""
             INSERT INTO quality_inspections
                 (inspection_id, company_id, inspection_type, ref_doc_kind, ref_doc_id, ref_doc_no,
-                 cls_id, warehouse_id, total_qty, sample_qty, status, due_date, created_by)
+                 material_id, warehouse_id, total_qty, sample_qty, status, due_date, created_by)
             VALUES ('{Guid.NewGuid():D}', '{CO}', 'Incoming', 'PUR', '77', 'OLD-1',
                     {db.Materials["M-PLAIN"]}, {db.MainWh}, 5, 5, 'Draft', '2020-01-01', 'seed');
             """);
@@ -335,7 +335,7 @@ public class QualityGateTests
         public long QuarantineWh() => ScalarLong(
             $"SELECT warehouse_id FROM warehouses WHERE company_id = '{CO}' AND is_quarantine = 1");
         public decimal Balance(long warehouseId, long materialId) => ScalarDec(
-            $"SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '{CO}' AND warehouse_id = {warehouseId} AND cls_id = {materialId} AND is_deleted = 0");
+            $"SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '{CO}' AND warehouse_id = {warehouseId} AND material_id = {materialId} AND is_deleted = 0");
         public decimal BatchBalance(long warehouseId, long batchId) => ScalarDec(
             $"SELECT COALESCE(qty_on_hand, 0) FROM stock_batch_balances WHERE company_id = '{CO}' AND warehouse_id = {warehouseId} AND batch_id = {batchId}");
         public long ScalarLong(string sql)
@@ -409,7 +409,7 @@ public class QualityGateTests
                                            quality_check_required, has_batch, has_serial, qc_outgoing_required)
                     VALUES ('{CO}', '{code}', '{code}', 'WeightedAvg', {qc}, {batch}, {serial}, {outgoing});
                     """);
-                cls[code] = Scalar($"SELECT cls_id FROM cls WHERE company_id = '{CO}' AND code = '{code}'");
+                cls[code] = Scalar($"SELECT material_id FROM cls WHERE company_id = '{CO}' AND code = '{code}'");
             }
         }
 

@@ -137,13 +137,13 @@ namespace Kern.Tests
                 using var cmd = connection.CreateCommand();
                 cmd.CommandText = """
                     INSERT INTO cls
-                      (cls_id, company_id, code, name, is_stocked, is_service,
+                      (material_id, company_id, code, name, is_stocked, is_service,
                        allow_negative, item_type, unit1, unit1_factor)
                     VALUES
                       ($id, 'TEST-SERVICE', $code, 'Service test', $stocked, $service,
                        0, $type, 'pcs', 1);
                     INSERT INTO cls_stock_balances
-                      (company_id, warehouse_id, cls_id, available_qty, reserved_qty,
+                      (company_id, warehouse_id, material_id, available_qty, reserved_qty,
                        average_cost, last_cost, is_deleted)
                     VALUES
                       ('TEST-SERVICE', 1, $id, $qty, 0, 8, 8, 0);
@@ -187,7 +187,7 @@ namespace Kern.Tests
                 using var connection = new SqliteConnection($"Data Source={_databasePath}");
                 connection.Open();
                 using var cmd = connection.CreateCommand();
-                cmd.CommandText = "SELECT available_qty FROM cls_stock_balances WHERE cls_id=$id";
+                cmd.CommandText = "SELECT available_qty FROM cls_stock_balances WHERE material_id=$id";
                 var p = cmd.CreateParameter();
                 p.ParameterName = "$id";
                 p.Value = materialId;

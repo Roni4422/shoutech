@@ -44,7 +44,7 @@ namespace Kern.Tests
             {
                 verify.Open();
                 using var command = verify.CreateCommand();
-                command.CommandText = "SELECT name FROM cls WHERE cls_id = $id";
+                command.CommandText = "SELECT name FROM cls WHERE material_id = $id";
                 command.Parameters.AddWithValue("$id", saved.Id);
                 using var reader = command.ExecuteReader();
                 Assert.True(reader.Read());
@@ -240,7 +240,7 @@ namespace Kern.Tests
                 command.CommandText = """
                     SELECT COUNT(*)
                     FROM itm_grp_cls
-                    WHERE company_id = $company AND itm_grp_id = $group AND cls_id = $material;
+                    WHERE company_id = $company AND itm_grp_id = $group AND material_id = $material;
                     """;
                 command.Parameters.AddWithValue("$company", Company);
                 command.Parameters.AddWithValue("$group", group.Id);

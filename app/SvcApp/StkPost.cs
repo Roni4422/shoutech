@@ -364,8 +364,8 @@ public static class StkPost
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT available_qty FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=FALSE LIMIT 1;"
-            : "SELECT available_qty FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=0 LIMIT 1;";
+            ? "SELECT available_qty FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE LIMIT 1;"
+            : "SELECT available_qty FROM cls_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0 LIMIT 1;";
         Add(cmd, "$c", company);
         Add(cmd, "$w", warehouseId);
         Add(cmd, "$m", materialId);
@@ -414,7 +414,7 @@ public static class StkPost
                 SELECT unit1, unit1_factor, unit2, unit2_factor, unit3, unit3_factor,
                        unit4, unit4_factor, unit5, unit5_factor, units_json
                 FROM cls
-                WHERE company_id=$c AND cls_id=$m;
+                WHERE company_id=$c AND material_id=$m;
                 """;
             Add(cmd, "$c", company);
             Add(cmd, "$m", materialId);
@@ -551,14 +551,14 @@ public static class StkPost
                     ? """
                       SELECT available_qty, average_cost
                       FROM cls_stock_balances
-                      WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=FALSE
+                      WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE
                       LIMIT 1
                       FOR UPDATE;
                       """
                     : """
                       SELECT available_qty, average_cost
                       FROM cls_stock_balances
-                      WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=0
+                      WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0
                       LIMIT 1;
                       """;
                 Add(read, "$c", company);
@@ -641,23 +641,23 @@ public static class StkPost
                 command.Transaction = tx;
                 command.CommandText = DatabaseRuntime.IsPostgreSql()
                     ? """
-                      SELECT cls_id, code, name,
+                      SELECT material_id, code, name,
                              COALESCE(NULLIF(TRIM(default_unit), ''),
                                       NULLIF(TRIM(sales_unit), ''),
                                       NULLIF(TRIM(purchase_unit), ''), '')
                       FROM cls
-                      WHERE company_id=$c AND is_deleted=FALSE AND cls_id IN ($source, $target)
-                      ORDER BY cls_id
+                      WHERE company_id=$c AND is_deleted=FALSE AND material_id IN ($source, $target)
+                      ORDER BY material_id
                       FOR UPDATE;
                       """
                     : """
-                      SELECT cls_id, code, name,
+                      SELECT material_id, code, name,
                              COALESCE(NULLIF(TRIM(default_unit), ''),
                                       NULLIF(TRIM(sales_unit), ''),
                                       NULLIF(TRIM(purchase_unit), ''), '')
                       FROM cls
-                      WHERE company_id=$c AND is_deleted=0 AND cls_id IN ($source, $target)
-                      ORDER BY cls_id;
+                      WHERE company_id=$c AND is_deleted=0 AND material_id IN ($source, $target)
+                      ORDER BY material_id;
                       """;
                 Add(command, "$c", company);
                 Add(command, "$source", sourceMaterialId);
@@ -687,13 +687,13 @@ public static class StkPost
                 command.Transaction = tx;
                 command.CommandText = $"""
                     UPDATE {lineTable}
-                    SET cls_id=$target, cls_code=$targetCode,
+                    SET material_id=$target, cls_code=$targetCode,
                         description=CASE
                             WHEN description=$sourceName THEN $targetName
                             WHEN description=$sourceCode THEN $targetCode
                             ELSE description
                         END
-                    WHERE cls_id=$source
+                    WHERE material_id=$source
                       AND doc_id IN (
                           SELECT doc_id FROM {(lineTable == "sales_document_lines" ? "sales_documents" : "purchase_documents")}
                           WHERE company_id=$c);
@@ -714,8 +714,8 @@ public static class StkPost
                 command.Transaction = tx;
                 command.CommandText = """
                     UPDATE cls_stock_movements
-                    SET cls_id=$target
-                    WHERE company_id=$c AND cls_id=$source;
+                    SET material_id=$target
+                    WHERE company_id=$c AND material_id=$source;
                     """;
                 Add(command, "$target", targetMaterialId);
                 Add(command, "$source", sourceMaterialId);
@@ -730,8 +730,8 @@ public static class StkPost
                 command.Transaction = tx;
                 command.CommandText = """
                     UPDATE stock_reservations
-                    SET cls_id=$target, cls_code=$targetCode
-                    WHERE company_code=$c AND cls_id=$source;
+                    SET material_id=$target, cls_code=$targetCode
+                    WHERE company_code=$c AND material_id=$source;
                     """;
                 Add(command, "$target", targetMaterialId);
                 Add(command, "$targetCode", target.Code);
@@ -773,17 +773,17 @@ public static class StkPost
             command.Transaction = tx;
             command.CommandText = DatabaseRuntime.IsPostgreSql()
                 ? """
-                  SELECT stock_balance_id, warehouse_id, cls_id, available_qty, reserved_qty,
+                  SELECT stock_balance_id, warehouse_id, material_id, available_qty, reserved_qty,
                          average_cost, last_cost, is_deleted, stock_value
                   FROM cls_stock_balances
-                  WHERE company_id=$c AND cls_id IN ($source, $target)
+                  WHERE company_id=$c AND material_id IN ($source, $target)
                   FOR UPDATE;
                   """
                 : """
-                  SELECT stock_balance_id, warehouse_id, cls_id, available_qty, reserved_qty,
+                  SELECT stock_balance_id, warehouse_id, material_id, available_qty, reserved_qty,
                          average_cost, last_cost, is_deleted, stock_value
                   FROM cls_stock_balances
-                  WHERE company_id=$c AND cls_id IN ($source, $target);
+                  WHERE company_id=$c AND material_id IN ($source, $target);
                   """;
             Add(command, "$c", company);
             Add(command, "$source", sourceMaterialId);
@@ -815,8 +815,8 @@ public static class StkPost
             layers.Transaction = tx;
             layers.CommandText = """
                 UPDATE stock_cost_layers
-                SET cls_id=$target
-                WHERE company_id=$c AND cls_id=$source;
+                SET material_id=$target
+                WHERE company_id=$c AND material_id=$source;
                 """;
             Add(layers, "$target", targetMaterialId);
             Add(layers, "$source", sourceMaterialId);
@@ -849,7 +849,7 @@ public static class StkPost
                 insert.Transaction = tx;
                 insert.CommandText = $"""
                     INSERT INTO cls_stock_balances
-                    (company_id, warehouse_id, cls_id, available_qty, reserved_qty,
+                    (company_id, warehouse_id, material_id, available_qty, reserved_qty,
                      average_cost, last_cost, stock_value, last_updated, is_deleted)
                     VALUES ($c, $w, $target, $available, $reserved, $average, $last, $value, {now},
                             {(DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0")});
@@ -1153,13 +1153,13 @@ public static class StkPost
             ? """
               SELECT stock_balance_id, available_qty, average_cost, last_cost
               FROM cls_stock_balances
-              WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=FALSE
+              WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE
               LIMIT 1 FOR UPDATE;
               """
             : """
               SELECT stock_balance_id, available_qty, average_cost, last_cost
               FROM cls_stock_balances
-              WHERE company_id=$c AND warehouse_id=$w AND cls_id=$m AND is_deleted=0
+              WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0
               LIMIT 1;
               """;
         Add(command, "$c", company);
@@ -1217,7 +1217,7 @@ public static class StkPost
         var codeFilter = string.IsNullOrWhiteSpace(materialCode) ? "" : "AND code=$code";
         command.CommandText = $"""
             SELECT allow_negative FROM cls
-            WHERE company_id=$c AND cls_id=$m AND {stockable}
+            WHERE company_id=$c AND material_id=$m AND {stockable}
               {codeFilter};
             """;
         Add(command, "$c", company);
@@ -1249,7 +1249,7 @@ public static class StkPost
         command.CommandText = $"""
             SELECT is_stocked, is_service, allow_negative, item_type
             FROM cls
-            WHERE company_id=$c AND cls_id=$m AND {active}
+            WHERE company_id=$c AND material_id=$m AND {active}
               {codeFilter};
             """;
         Add(command, "$c", company);
@@ -1287,11 +1287,11 @@ public static class StkPost
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
             ? """
-              SELECT cls_id FROM cls
+              SELECT material_id FROM cls
               WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;
               """
             : """
-              SELECT cls_id FROM cls
+              SELECT material_id FROM cls
               WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;
               """;
         Add(cmd, "$c", company);
