@@ -128,9 +128,14 @@
                                        Text="Example: export materials, delete some cards in Excel, then import. Upsert keeps them in DB; wipe-to-bin moves missing cards to the recycle bin so you can restore them later."/>
                         </StackPanel>
                         <Grid x:Name="ImportPasswordGrid" Margin="0,8,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
                             <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="ImportPasswordLabel" Grid.Column="0" Text="Package password" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <PasswordBox x:Name="ImportPasswordBox" Grid.Column="1" Style="{DynamicResource VisuPasswordBoxStyle}" Height="28" Padding="7,4"/>
+                            <Button x:Name="PackageInfoButton" Grid.Column="2" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Read file info" Height="28" Margin="8,0,0,0" Padding="10,3" Click="PackageInfoButton_Click"/>
                         </Grid>
                     </StackPanel>
                 </Grid>
