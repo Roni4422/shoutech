@@ -126,16 +126,16 @@
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="ImportProjectNameBox" Grid.Column="0" Style="{DynamicResource VisuTextBoxStyle}" Height="28" Padding="7,4" VerticalContentAlignment="Center" ToolTip="Import project name"/>
                             <Button x:Name="SaveImportProjectButton" Grid.Column="1" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Save project" Height="28" Margin="6,0,0,0" Padding="10,3" Click="SaveImportProjectButton_Click"/>
-                            <ComboBox x:Name="ImportProjectBox" Grid.Column="2" Style="{DynamicResource VisuComboBoxStyle}" Height="28" Width="150" Margin="6,0,0,0" DisplayMemberPath="Name"/>
+                            <ComboBox x:Name="ImportProjectBox" Grid.Column="2" Style="{DynamicResource VisuComboBoxStyle}" Height="28" Width="150" Margin="6,0,0,0" DisplayMemberPath="Name" SelectionChanged="ImportProjectBox_SelectionChanged"/>
                         </Grid>
                         <Grid x:Name="ImportMappingPanel" Margin="0,7,0,0">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="112"/></Grid.RowDefinitions>
-                            <TextBlock x:Name="ImportMappingTitle" Grid.Row="0" FontWeight="SemiBold" Text="Column mapping"/>
+                            <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="ImportMappingTitle" Grid.Column="0" FontWeight="SemiBold" Text="Column mapping" VerticalAlignment="Center"/><Button x:Name="RefreshImportMappingButton" Grid.Column="1" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Recheck" Height="24" Padding="8,2" Click="RefreshImportMappingButton_Click"/></Grid>
                             <DataGrid x:Name="ImportMappingGrid" Grid.Row="1" Margin="0,4,0,0" Height="112"
                                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                                       CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
                                       SelectionMode="Single" SelectionUnit="FullRow"
-                                      Style="{DynamicResource VisuDataGridStyle}">
+                                      >
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Source column" Binding="{Binding SourceHeader}" IsReadOnly="True" Width="*"/>
                                     <DataGridComboBoxColumn Header="Target field" Width="*"
