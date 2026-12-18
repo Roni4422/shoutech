@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "ddcc4e04ee81bea308da0f472bc1bf1178fc76c2",
+  "generated_from_commit": "5f49f712cb39b370b1bf18e50a1ea1c70a1aea4e",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4955,10 +4955,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 840083,
-      "lines": 19393,
-      "sha256": "6a5e44756c365b0f5a95b13fccf168839c58b52f6c7e3da355ffbc3dc7850076",
-      "git_blob": "dac6a943161365c1e4c4caba68b65758fb998281",
+      "bytes": 842988,
+      "lines": 19471,
+      "sha256": "a0eea20582e4ad1d15d7b2594c71b4339ba50119c11d084710165421bfa72754",
+      "git_blob": "61b846367a1146137115919429cd2bd0c1199a4e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4967,8 +4967,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "a6b793f744d2c2abd5e577f1fbc3b8d9044b4de8151c6f9cd430d2b87ed59cf1",
-      "git_blob": "f35a0696e41e0bccd1989801b0ce9339c79418c9",
+      "sha256": "33cb309d2c319542d5bca75533567b4a6ed23d60ef8bdcff1734b2f6fe401273",
+      "git_blob": "b5a51d26ee402b28fcd71a2ee89379f96341ff88",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4977,18 +4977,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 291689,
       "lines": 1119,
-      "sha256": "99bc0ae8643251dbd1a8ca005a5d30ac7041c2b09df2d23273abde8baded770d",
-      "git_blob": "ae2f466bac6668ae5950b0b820e83034c874c5cf",
+      "sha256": "aa5bad5f1ce211fe3a3e9cafe5a3f9eaaa429c3a9f9030116047691401d7f59c",
+      "git_blob": "d36002e6d3a99ae9b0f3595c70d341177469bf36",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 446250,
-      "lines": 14441,
-      "sha256": "3bc97025ca59761d71231fee8d5ee5be4130b99d28fc1a53685c1252aab35c18",
-      "git_blob": "1c24ee0552bcaa0c03e3160cf274b84bbe18bd21",
+      "bytes": 446139,
+      "lines": 14437,
+      "sha256": "2abb4feb53d323cf5dabec1f7399754285f8a7bbfd415cde32b5a0544f81e74f",
+      "git_blob": "a90a3ef821a2f85c9bec1ae568b0db3a8f912a62",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9085,10 +9085,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 21561,
-      "lines": 421,
-      "sha256": "3fed6bdee17978dbff7e30739ef15f1c8390b673422b421c67c2f63e065f4ffd",
-      "git_blob": "080c326d5b29bfe391b9f93e38f910a57a26c30b",
+      "bytes": 21633,
+      "lines": 426,
+      "sha256": "bed51cd6bab38a99586e8b60314df8af8e8cb30aece32efccb490dae0cf63cd5",
+      "git_blob": "95462bf2a3a5d714aea7c8b242c10b57f8ec0f3c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; material search Enter must search/open; selection must change the table row color). Source-level guards in t"
@@ -13232,7 +13232,6 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
-      "tests/Kern.Tests/WhWinT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
@@ -18943,7 +18942,6 @@
     "tests/Kern.Tests/WhWinT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/WAREHOUSE_WINDOWS_AUDIT.md"
     ],
     "tests/Kern.Tests/WpfTmpT.cs": [
