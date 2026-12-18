@@ -190,7 +190,12 @@ public static class UiScaleSvc
             }
             else
             {
-                element.Height = UiScaleMetrics.FieldHeight(font);
+                // Floor only: stamping local Height=22 defeated the
+                // Arabic FieldHeight=24 window token and clipped
+                // Arabic text (owner 2026-12-18).
+                element.MinHeight = Math.Max(
+                    double.IsFinite(element.MinHeight) ? element.MinHeight : 0,
+                    UiScaleMetrics.FieldHeight(font));
             }
             element.Margin = TightVerticalMargin(element.Margin);
             return;
@@ -217,11 +222,17 @@ public static class UiScaleSvc
             // button height clipped the bin image to its top strip.
             if (string.Equals(element.Tag as string, "FixedSizeButton", StringComparison.Ordinal))
                 return;
+            // Never crush declared geometry: local Height/Padding here
+            // beat every style and clipped wrapped Arabic card text
+            // (DatWin top buttons, owner 2026-12-18). Scale sets the
+            // font and a MinHeight floor only; content grows taller.
+            if (button.TemplatedParent != null)
+                return;
             var font = sizes.GetValue(UiFontScope.Buttons, global);
             button.FontSize = font;
-            button.Height = UiScaleMetrics.ButtonHeight(font);
-            button.MinHeight = button.Height;
-            button.Padding = new Thickness(5, 1, 5, 1);
+            button.MinHeight = Math.Max(
+                double.IsFinite(button.MinHeight) ? button.MinHeight : 0,
+                UiScaleMetrics.ButtonHeight(font));
             return;
         }
 

@@ -382,5 +382,7 @@ public sealed class GroupManagerWin : BaseWin, IWindowMode
         public string PartyKind { get; set; } = PartyKinds.Customer;
         public Guid? ParentId { get; set; }
         public string ActiveText => IsActive ? "Yes" : "No";
+        public override string ToString() =>
+            string.IsNullOrWhiteSpace(Code) ? NameAr : Code + " - " + NameAr;
     }
 }

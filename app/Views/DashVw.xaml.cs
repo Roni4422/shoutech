@@ -22,6 +22,7 @@ namespace ShouTech.App.Views.Modules
             // Runs let bidi ordering interleave the fragments and
             // the lines collided in Arabic (owner video 2026-12-17).
             public string Display => Number + "  " + Text;
+            public override string ToString() => Display;
         }
 
         private readonly (string Key, CheckBox Control)[] _factFilters;

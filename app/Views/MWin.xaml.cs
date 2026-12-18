@@ -246,6 +246,7 @@ namespace ShouTech.App.Views
             public RibbonButton? Button { get; init; }
             public Action? Action { get; init; }
             public bool IsFavorite { get; set; }
+            public override string ToString() => Title;
             public int RecentRank { get; set; } = int.MaxValue;
             public string Section { get; set; } = string.Empty;
             public string Display => string.IsNullOrWhiteSpace(Section)

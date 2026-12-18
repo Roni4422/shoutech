@@ -115,12 +115,12 @@ public static class WindowActivator
             }
             window.Owner = owner ?? System.Windows.Application.Current?.MainWindow;
             window.Closed += (_, _) => RestoreOwnerAfterClose(window);
+            window.Show();
         }
         catch (Exception ex)
         {
             AppHost.Errors.Report(ErrorCodes.NavigationFailed, ex, "WindowActivator.Show");
         }
-        window.Show();
     }
 
     /// <summary>Restores the owning shell after a modeless child window closes.</summary>

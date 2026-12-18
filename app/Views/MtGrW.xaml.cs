@@ -581,8 +581,14 @@ public partial class MatGroupWin : BaseWin
         }
     }
 
-    private sealed record ParentOption(string? Code, string Display);
-    private sealed record WarehouseOption(string? Value, string Display);
+    private sealed record ParentOption(string? Code, string Display)
+    {
+        public override string ToString() => Display;
+    }
+    private sealed record WarehouseOption(string? Value, string Display)
+    {
+        public override string ToString() => Display;
+    }
 
     private void UpdateSelectionCount()
     {

@@ -75,19 +75,19 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button x:Name="ImportCardButton" Grid.Column="0" Tag="Import" Style="{DynamicResource VisuSecondaryButtonStyle}" Height="78" Margin="0,0,6,0" Click="ModeCard_Click">
+            <Button x:Name="ImportCardButton" Grid.Column="0" Tag="Import" Style="{DynamicResource VisuSecondaryButtonStyle}" MinHeight="78" Margin="0,0,6,0" Click="ModeCard_Click">
                 <StackPanel Margin="6,4">
                     <TextBlock x:Name="ImportCardTitle" FontWeight="SemiBold" FontSize="{DynamicResource FontSize14}" TextAlignment="Center" TextWrapping="Wrap" Text="Import Data"/>
                     <TextBlock x:Name="ImportCardDesc" FontSize="{DynamicResource FontSize12}" Opacity="0.85" TextAlignment="Center" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
             </Button>
-            <Button x:Name="ExportCardButton" Grid.Column="1" Tag="Export" Style="{DynamicResource VisuSecondaryButtonStyle}" Height="78" Margin="6,0,6,0" Click="ModeCard_Click">
+            <Button x:Name="ExportCardButton" Grid.Column="1" Tag="Export" Style="{DynamicResource VisuSecondaryButtonStyle}" MinHeight="78" Margin="6,0,6,0" Click="ModeCard_Click">
                 <StackPanel Margin="6,4">
                     <TextBlock x:Name="ExportCardTitle" FontWeight="SemiBold" FontSize="{DynamicResource FontSize14}" TextAlignment="Center" TextWrapping="Wrap" Text="Export Data"/>
                     <TextBlock x:Name="ExportCardDesc" FontSize="{DynamicResource FontSize12}" Opacity="0.85" TextAlignment="Center" TextWrapping="Wrap" Margin="0,3,0,0"/>
                 </StackPanel>
             </Button>
-            <Button x:Name="DatasetCardButton" Grid.Column="2" Tag="StructuredExport" Style="{DynamicResource VisuSecondaryButtonStyle}" Height="78" Margin="6,0,0,0" Click="ModeCard_Click">
+            <Button x:Name="DatasetCardButton" Grid.Column="2" Tag="StructuredExport" Style="{DynamicResource VisuSecondaryButtonStyle}" MinHeight="78" Margin="6,0,0,0" Click="ModeCard_Click">
                 <StackPanel Margin="6,4">
                     <TextBlock x:Name="DatasetCardTitle" FontWeight="SemiBold" FontSize="{DynamicResource FontSize14}" TextAlignment="Center" TextWrapping="Wrap" Text="Excel / PDF"/>
                     <TextBlock x:Name="DatasetCardDesc" FontSize="{DynamicResource FontSize12}" Opacity="0.85" TextAlignment="Center" TextWrapping="Wrap" Margin="0,3,0,0"/>
