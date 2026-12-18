@@ -1916,8 +1916,19 @@
     "More": "أخرى",
     "ExportResult": "نتيجة التصدير",
     "ImportResult": "نتيجة الاستيراد",
-    "SkippedDuplicates": "صفوف مكررة تم تخطيها"
-  },
+    "SkippedDuplicates": "صفوف مكررة تم تخطيها",
+    "SelectAllShown": "تحديد كل الظاهر",
+    "ClearSelection": "إلغاء التحديد",
+    "SelectedCount": "{0} محدد",
+    "DatasetBatchZip": "مجموعة ملفات Excel للبيانات (*.zip)|*.zip",
+    "ExportingDatasetProgress": "تصدير {0} من {1}: {2}",
+    "MultiDatasetExcelOnly": "يمكن حالياً تصدير عدة مجموعات معاً في ملف ZIP يحتوي على ملفات Excel. اختر مجموعة واحدة عند استخدام PDF أو STEI المشفر.",
+    "SelectedDatasets": "مجموعات البيانات المحددة",
+    "ExportedDatasets": "المجموعات المصدرة",
+    "SkippedDatasets": "المجموعات المتجاوزة",
+    "File": "الملف",
+    "PartialSuccess": "اكتمل التصدير مع تجاوز بعض المجموعات"
+},
   "Backup": {
     "Title": "النسخ الاحتياطي",
     "CompanyLine": "الشركة: {0}  |  الرمز: {1}",
