@@ -670,6 +670,10 @@ public partial class DatWin : BaseWin, IWindowMode
                         throw new InvalidDataException(
                             $"Workbook identity '{preview.DatasetKey}' does not match manifest dataset '{datasetKey}'.");
 
+                    if (preview.Issues.Count > 0)
+                        throw new InvalidDataException(string.Join(Environment.NewLine, preview.Issues
+                            .Select(issue => $"Row {issue.RowNumber} | {issue.Column}: {issue.Message}")));
+
                     var result = await DataExportSvc.ImportExcelAsync(
                         tempPath, option, company, replaceMode: false, ct: CancellationToken.None);
                     writtenRows += result.UpsertedRows;
@@ -745,6 +749,16 @@ public partial class DatWin : BaseWin, IWindowMode
                 $"{L("Rows", "Rows")}: {preview.DataRows.ToString("N0", CultureInfo.CurrentCulture)}",
                 $"{L("MatchedColumns", "Matched columns")}: {preview.MatchedColumns.Count.ToString(CultureInfo.CurrentCulture)}"
             };
+            if (string.Equals(preview.TableName, "cls", StringComparison.OrdinalIgnoreCase))
+            {
+                lines.Add($"{L("NewRows", "New materials")}: {preview.NewRows.ToString("N0", CultureInfo.CurrentCulture)}");
+                lines.Add($"{L("UpdatedRows", "Existing materials to update")}: {preview.UpdatedRows.ToString("N0", CultureInfo.CurrentCulture)}");
+                lines.Add($"{L("PreviewIssues", "Rows with errors")}: {preview.Issues.Count.ToString("N0", CultureInfo.CurrentCulture)}");
+                if (preview.RejectedBalanceColumns.Count > 0)
+                    lines.Add($"{L("ProtectedFields", "Protected stock and valuation fields (ignored)")}: {string.Join(", ", preview.RejectedBalanceColumns)}");
+                foreach (var issue in preview.Issues.Take(12))
+                    lines.Add($"Row {issue.RowNumber} | {issue.Column}: {issue.Message}");
+            }
             if (preview.MatchedColumns.Count > 0)
                 lines.Add(string.Join(", ", preview.MatchedColumns.Take(12)) + (preview.MatchedColumns.Count > 12 ? ", ..." : ""));
             if (preview.SkippedColumns.Count > 0)
@@ -752,7 +766,9 @@ public partial class DatWin : BaseWin, IWindowMode
                 lines.Add($"{L("SkippedColumns", "Ignored columns")}: {preview.SkippedColumns.Count.ToString(CultureInfo.CurrentCulture)}");
                 lines.Add(string.Join(", ", preview.SkippedColumns.Take(8)));
             }
-            ResultStatusText.Text = L("PreviewReady", "File checked — ready to import");
+            ResultStatusText.Text = preview.Issues.Count > 0
+                ? L("PreviewIssuesFound", "Preview found rows that need correction")
+                : L("PreviewReady", "File checked — ready to import");
             ResultTextBox.Text = string.Join(Environment.NewLine, lines);
         }
         catch (Exception ex)
@@ -971,6 +987,15 @@ public partial class DatWin : BaseWin, IWindowMode
                     if (ImportDatasetBox.SelectedItem is not DataExportOption importOption)
                     {
                         MessageBox.Show(L("SelectDataset", "Select the dataset type that matches the workbook."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                        return;
+                    }
+
+                    var importPreview = await DataExportSvc.PreviewExcelAsync(path, importOption);
+                    if (importPreview.Issues.Count > 0)
+                    {
+                        ResultStatusText.Text = L("PreviewIssuesFound", "Preview found rows that need correction");
+                        ResultTextBox.Text = string.Join(Environment.NewLine, importPreview.Issues
+                            .Select(issue => $"Row {issue.RowNumber} | {issue.Column}: {issue.Message}"));
                         return;
                     }
 
