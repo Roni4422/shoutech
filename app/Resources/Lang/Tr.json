@@ -1024,7 +1024,12 @@
     "Ungrouped": "Grupsuz",
     "CurrentEarnings": "Dönem kârı",
     "ScheduledReports": "Zamanlanmış raporlar",
-    "BankJournal": "Banka Yevmiyesi"
+    "BankJournal": "Banka Yevmiyesi",
+    "MaterialMovesTabs": {
+      "Operation": "İşlemler",
+      "Document": "Belge",
+      "Material": "Malzeme"
+    }
   },
   "Tools": {
     "Title": "Araçlar",
