@@ -1349,7 +1349,7 @@ namespace ShouTech.App.Views
                 var buttons = new UniformGrid
                 {
                     Columns = 2,
-                    HorizontalAlignment = HorizontalAlignment.Right,
+                    
                     Margin = new Thickness(0, 6, 0, 0)
                 };
                 var post = new Button
@@ -1869,7 +1869,7 @@ namespace ShouTech.App.Views
                         var buttons = new UniformGrid
                         {
                             Columns = 2,
-                            HorizontalAlignment = HorizontalAlignment.Right,
+                            
                             Margin = new Thickness(0, 4, 0, 0)
                         };
                         _post.Margin = new Thickness(0, 0, 4, 0);
