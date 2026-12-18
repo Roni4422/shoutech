@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6618d24b88b2b2b56a64616a862d326dbc4fa9b4",
+  "generated_from_commit": "25a93b2d920c2956d02d82bc91254186ff0b79e9",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 574,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 723369,
+    "resolved_symbol_nodes": 724057,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -86,6 +86,7 @@
       "app/SvcApp/Localization.cs",
       "app/Views/InfoWin.cs",
       "app/Views/LookupSuggest.cs",
+      "app/Views/MatMoveWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/InvDoc.cs": [
@@ -1429,6 +1430,7 @@
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/MtGrW.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/PrnDesWin.cs",
@@ -2442,12 +2444,13 @@
     ],
     "app/Views/MatMoveWin.cs": [
       "App.xaml.cs",
+      "app/InvDoc.cs",
       "app/Rptng/ReportModels.cs",
+      "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
-      "app/SvcApp/LookupSearch.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Rpt.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/InvoiceWin.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptWinUtil.cs",
       "src/Dom/Repl.cs"
@@ -2889,12 +2892,10 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/PriceListWin.cs": [
-      "App.xaml.cs",
       "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/LookupSearch.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/WinAct.cs",
       "app/Views/BaseWin.cs",
@@ -6100,7 +6101,6 @@
       "app/Views/OrdWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosWin.cs",
-      "app/Views/PriceListWin.cs",
       "app/Views/PurRqW.cs",
       "app/Views/RmaWin.cs",
       "app/Views/RstCoW.xaml.cs",
@@ -6287,6 +6287,7 @@
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/InvPayWin.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PosCoW.cs",
@@ -7363,6 +7364,7 @@
       "app/Views/InfoWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/MatCard.xaml.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/PosWin.cs",
       "app/Views/RepCard.cs",
@@ -7596,7 +7598,6 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
-      "app/Views/MatMoveWin.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/PickWin.cs",
       "app/Views/PriceListWin.cs",
@@ -7607,9 +7608,7 @@
     "app/SvcApp/MatGroupRepo.cs": [
       "app/Views/ClsWin.xaml.cs",
       "app/Views/InvoiceWin.cs",
-      "app/Views/MatMoveWin.cs",
-      "app/Views/MtGrW.xaml.cs",
-      "app/Views/PriceListWin.cs"
+      "app/Views/MtGrW.xaml.cs"
     ],
     "app/SvcApp/ModuleMap.cs": [
       "app/SvcApp/Activation.cs",
@@ -9085,6 +9084,7 @@
       "app/SvcApp/RptNav.cs",
       "app/Views/CrmOppWin.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SetlWin.cs",
@@ -9169,8 +9169,10 @@
       "tests/Kern.Tests/OptCustT.cs"
     ],
     "app/Views/MatMoveWin.cs": [
+      "app/GrdTbB.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
+      "app/Views/BaseWin.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/PosWin.cs",
       "app/Views/SetlWin.cs",
