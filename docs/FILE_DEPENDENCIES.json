@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f1c418ba532d99d5dac880dd21a0d013ec15a422",
+  "generated_from_commit": "9cbd4763a2e7fcc250ba97e20194b8b1fc4d6b35",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4995,10 +4995,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 848719,
-      "lines": 19589,
-      "sha256": "dca0fb69ef5a48e6db7b532bc13f0ddba03ad705c77050c3c392ecd74057561a",
-      "git_blob": "0f720763e9e469138e5ae355f6fd93740df8d4b6",
+      "bytes": 850136,
+      "lines": 19615,
+      "sha256": "21e58f0ffa887c399a5a89e254dbda63bc4b5ae61a43a38b105a2e8342245039",
+      "git_blob": "50b4575af269846585510095c3a60f601052f972",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5007,28 +5007,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "e8dd09e1f5f093f23590fe9ad46ca87c81a53129762c4e82acb947953114001c",
-      "git_blob": "a7c9126fd1e1b289e46f144b975660b7ac7adee2",
+      "sha256": "d3c67e9299ebdaa3a4049a02799325e347e37691dddc20a46faf8f518535c8d0",
+      "git_blob": "5ae82bb91ea0d74752159b1ffdfab0344ee567de",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 293883,
-      "lines": 1126,
-      "sha256": "4e8882d9ae9c8cc244453324f6da453077646d535613d6db850eabb9f2817649",
-      "git_blob": "3a19b245082ab346749b0b8c489d3b559fbb8bb2",
+      "bytes": 294573,
+      "lines": 1128,
+      "sha256": "ad21255b01928eff592ffaa71e13c5f1ab0f21fc35671fa6649899621e30b549",
+      "git_blob": "d9f156182e725a6ce41bc6938c0ee6a3509065f3",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 448922,
-      "lines": 14529,
-      "sha256": "8b58cb39c6c14c41a8640d93959151672332bbe2fc91efb89a451fdce4578c73",
-      "git_blob": "138a1b34bf17b99344c625f70c687bf7ccacfb08",
+      "bytes": 448992,
+      "lines": 14531,
+      "sha256": "b71faa7cf9b5a3984c1cb6e4ea1d5c2f2d546cc753d33d9e8c10a449a1725bc6",
+      "git_blob": "93766d82e80880171bdfec079ab40c5867b63cb3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9175,10 +9175,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 38655,
-      "lines": 733,
-      "sha256": "7d4dd8ad4192c51c9cc878b482f8b0ae0d7a3f05ad8942df8ca015bd42f8e839",
-      "git_blob": "377ffcdc1eedfab7006869250fae512ff3218e5c",
+      "bytes": 38795,
+      "lines": 735,
+      "sha256": "b02e44eb58fdaea90482e1fc6b933b4ac47d689c751dd85ecb51b3cf56e1d0b3",
+      "git_blob": "030f68bd9d1303f9ff1466725ee1be1cb07ee2f9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; material search Enter must search/open; selection must change the table row color). Source-level guards in t"
@@ -11339,6 +11339,7 @@
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_STANDARDS.md",
       "docs/WAREHOUSE_BINS.md",
+      "docs/WAREHOUSE_INVENTORY_2026-12-18.md",
       "docs/WAREHOUSE_WINDOWS_AUDIT.md",
       "docs/WINDOW_PROPORTIONS.md",
       "docs/WINDOW_STATE.md",
@@ -11638,6 +11639,7 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
+      "tests/Kern.Tests/WhInvT.cs",
       "tests/Kern.Tests/WhWinT.cs",
       "tests/Kern.Tests/WpfTmpT.cs",
       "tests/Kern.Tests/WthTxT.cs",
@@ -12360,6 +12362,7 @@
       "docs/VISUAL_PASS.md",
       "docs/VOUCHER_STANDARDS.md",
       "docs/WAREHOUSE_BINS.md",
+      "docs/WAREHOUSE_INVENTORY_2026-12-18.md",
       "docs/WAREHOUSE_WINDOWS_AUDIT.md",
       "docs/WINDOW_PROPORTIONS.md",
       "docs/WINDOW_STATE.md",
@@ -12659,6 +12662,7 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
+      "tests/Kern.Tests/WhInvT.cs",
       "tests/Kern.Tests/WhWinT.cs",
       "tests/Kern.Tests/WpfTmpT.cs",
       "tests/Kern.Tests/WthTxT.cs",
@@ -17399,6 +17403,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
+    "docs/WAREHOUSE_INVENTORY_2026-12-18.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "docs/WAREHOUSE_WINDOWS_AUDIT.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
@@ -19084,6 +19092,10 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/WhInvT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "tests/Kern.Tests/WhWinT.cs": [
       "docs/FILE_DEPENDENCIES.json",
