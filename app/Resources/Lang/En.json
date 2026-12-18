@@ -553,6 +553,10 @@
     "ProjectLoaded": "Import project loaded",
     "ProjectDatasetUnavailable": "The saved project dataset is not available in this company database.",
     "Recheck": "Recheck"
+  ,
+    "History": "History",
+    "NoHistory": "No data exchange jobs have been recorded on this device for the current company and user.",
+    "Recheck": "Recheck"
   },
   "Exit": {
     "Exit": "Exit",
