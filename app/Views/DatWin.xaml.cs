@@ -50,7 +50,10 @@ public partial class DatWin : BaseWin, IWindowMode
         int Rows,
         string FileName,
         string Company,
-        string User);
+        string User,
+        string? ApprovedBy = null);
+
+    private sealed record ImportApproval(UserInfo Approver, string Reason);
 
     private sealed class ImportMappingRow
     {
@@ -192,7 +195,7 @@ public partial class DatWin : BaseWin, IWindowMode
         if (ImportMappingTitle != null)
             ImportMappingTitle.Text = L("ColumnMapping", "Column mapping");
         if (RequireApprovalCheckBox != null)
-            RequireApprovalCheckBox.Content = L("RequireValidationApproval", "Require DATA.VALIDATE approval permission");
+            RequireApprovalCheckBox.Content = L("RequireValidationApproval", "Require a second user with DATA.VALIDATE to approve imports");
         if (SaveImportProjectButton != null)
             SaveImportProjectButton.Content = L("SaveProject", "Save project");
         if (ImportProjectNameBox != null)
@@ -895,6 +898,17 @@ public partial class DatWin : BaseWin, IWindowMode
                 return;
             }
 
+            ImportApproval? batchApproval = null;
+            if (RequireApprovalCheckBox?.IsChecked == true)
+            {
+                batchApproval = await RequestImportApprovalAsync(ResultTextBox.Text);
+                if (batchApproval is null)
+                {
+                    ResultStatusText.Text = L("ImportCancelled", "Import cancelled. No data was changed.");
+                    return;
+                }
+            }
+
             for (var index = 0; index < candidates.Count; index++)
             {
                 var item = candidates[index];
@@ -943,10 +957,12 @@ public partial class DatWin : BaseWin, IWindowMode
             GetCurrentCompanyCode(), null, actor, SecurityAuditLog.DataImport,
             $"format=XLSX-ZIP | imported={imported.Count} | failed={commitErrors.Count} | rows={writtenRows} | file={Path.GetFileName(path)}");
         RecordExchangeJob("Import", $"{imported.Count} datasets", "XLSX-ZIP",
-            commitErrors.Count == 0 ? "Success" : imported.Count > 0 ? "Partial" : "Failed", writtenRows, path);
-        if (RequireApprovalCheckBox?.IsChecked == true)
-            await SecurityAuditLog.WriteAsync(GetCurrentCompanyCode(), AppState.CurrentUser?.Id, actor,
-                SecurityAuditLog.DataImport, $"approval=DATA.VALIDATE | approvedBy={actor} | format=XLSX-ZIP");
+            commitErrors.Count == 0 ? "Success" : imported.Count > 0 ? "Partial" : "Failed", writtenRows, path,
+            batchApproval?.Approver.Username);
+        if (batchApproval is not null)
+            await SecurityAuditLog.WriteAsync(GetCurrentCompanyCode(), batchApproval.Approver.Id, batchApproval.Approver.Username,
+                SecurityAuditLog.DataImport,
+                $"approval=DATA.VALIDATE | approvedBy={batchApproval.Approver.Username} | importer={actor} | reason={batchApproval.Reason} | format=XLSX-ZIP");
         LogOp("Import.Batch.Completed",
             $"XLSX-ZIP | imported={imported.Count} | failed={commitErrors.Count} | rows={writtenRows} | user={actor} | company={GetCurrentCompanyCode()}");
     }
@@ -1265,19 +1281,6 @@ public partial class DatWin : BaseWin, IWindowMode
                     return;
                 }
 
-                if (RequireApprovalCheckBox?.IsChecked == true &&
-                    !AppHost.Permissions.Has(PermCat.Data.Validate))
-                {
-                    await SecurityAuditLog.WriteAsync(
-                        GetCurrentCompanyCode(), null, GetCurrentUserName(),
-                        SecurityAuditLog.DataImportDenied,
-                        "approval=DATA.VALIDATE | current user lacks approval permission");
-                    MessageBox.Show(
-                        L("ValidationApprovalDenied", "This import project requires DATA.VALIDATE approval permission."),
-                        Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
                 var path = ImportPathBox.Text.Trim();
                 var password = ImportPasswordBox.Password;
                 if (string.IsNullOrWhiteSpace(path))
@@ -1333,6 +1336,17 @@ public partial class DatWin : BaseWin, IWindowMode
                         return;
                     }
 
+                    ImportApproval? approval = null;
+                    if (RequireApprovalCheckBox?.IsChecked == true)
+                    {
+                        approval = await RequestImportApprovalAsync(previewSummary);
+                        if (approval is null)
+                        {
+                            ResultStatusText.Text = L("ImportCancelled", "Import cancelled. No data was changed.");
+                            return;
+                        }
+                    }
+
                     var actor = GetCurrentUserName();
                     var company = GetCurrentCompanyCode();
                     var startedAt = DateTime.Now;
@@ -1367,11 +1381,12 @@ public partial class DatWin : BaseWin, IWindowMode
                     _lastDetails = ResultTextBox.Text;
                     DetailsButton.IsEnabled = false;
                     RecordExchangeJob("Import", importOption.DisplayName, "XLSX",
-                        RequireApprovalCheckBox?.IsChecked == true ? $"Approved by {actor}" : "Success",
-                        importResult.UpsertedRows, path);
-                    if (RequireApprovalCheckBox?.IsChecked == true)
-                        await SecurityAuditLog.WriteAsync(company, AppState.CurrentUser?.Id, actor,
-                            SecurityAuditLog.DataImport, $"approval=DATA.VALIDATE | approvedBy={actor} | dataset={importOption.Key}");
+                        approval is null ? "Success" : $"Approved by {approval.Approver.Username}",
+                        importResult.UpsertedRows, path, approval?.Approver.Username);
+                    if (approval is not null)
+                        await SecurityAuditLog.WriteAsync(company, approval.Approver.Id, approval.Approver.Username,
+                            SecurityAuditLog.DataImport,
+                            $"approval=DATA.VALIDATE | approvedBy={approval.Approver.Username} | importer={actor} | reason={approval.Reason} | dataset={importOption.Key}");
                     LogOp("ImportExcel",
                         $"{importOption.Key} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={importResult.UpsertedRows} | deleted={importResult.DeletedRows} | user={actor} | company={company} | at={finishedAt:yyyy-MM-dd HH:mm:ss} | file={path}");
                     return;
@@ -1385,6 +1400,24 @@ public partial class DatWin : BaseWin, IWindowMode
 
                 var progress = new Progress<(long done, long total)>(p => OperationProgress.Value = p.total <= 0 ? 0 : Math.Min(100, p.done * 100d / p.total));
                 SteiResult result;
+                ImportApproval? packageApproval = null;
+                if (RequireApprovalCheckBox?.IsChecked == true)
+                {
+                    var packagePreview = await SteiSvc.InspectPackageAsync(path, password);
+                    var packageSummary = string.Join(Environment.NewLine,
+                        $"Package: {packagePreview.Manifest.PackageId}",
+                        $"Source company: {packagePreview.Manifest.SourceCompanyName} ({packagePreview.Manifest.SourceCompanyCode})",
+                        $"Tables: {packagePreview.Manifest.TableCount}",
+                        $"Rows: {packagePreview.Manifest.RowCount}",
+                        string.Join(Environment.NewLine, packagePreview.Tables.Take(20)
+                            .Select(table => $"{table.TableName}: {table.RowCount} rows")));
+                    packageApproval = await RequestImportApprovalAsync(packageSummary);
+                    if (packageApproval is null)
+                    {
+                        ResultStatusText.Text = L("ImportCancelled", "Import cancelled. No data was changed.");
+                        return;
+                    }
+                }
                 if (ImportDatasetBox.SelectedItem is not DataExportOption steiOption)
                 {
                     MessageBox.Show(L("SelectDataset", "Select whether this is a full package or a specific dataset package."), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -1394,7 +1427,7 @@ public partial class DatWin : BaseWin, IWindowMode
                     result = await SteiSvc.ImportAsync(path, password, simulation: false, progress: progress, ct: CancellationToken.None);
                 else
                     result = await DataExportSvc.ImportDatasetPackageAsync(path, password, steiOption, progress: progress, ct: CancellationToken.None);
-                ShowResult(result, path, false);
+                ShowResult(result, path, false, packageApproval?.Approver.Username, packageApproval?.Reason);
             }
             else
             {
@@ -1447,7 +1480,7 @@ public partial class DatWin : BaseWin, IWindowMode
         }
     }
 
-    private void ShowResult(SteiResult result, string path, bool export)
+    private void ShowResult(SteiResult result, string path, bool export, string? approvedBy = null, string? approvalReason = null)
     {
         // Phase 4: durable audit for every completed package export (full
         // database package and encrypted dataset packages both end here).
@@ -1460,11 +1493,11 @@ public partial class DatWin : BaseWin, IWindowMode
         }
 
         RecordExchangeJob(export ? "Export" : "Import", "Company / dataset package", "STEI",
-            result.Success ? "Success" : result.Partial ? "Partial" : "Failed", result.Rows, path);
-        if (!export && result.Success && RequireApprovalCheckBox?.IsChecked == true)
-            _ = SecurityAuditLog.WriteAsync(GetCurrentCompanyCode(), AppState.CurrentUser?.Id,
-                GetCurrentUserName(), SecurityAuditLog.DataImport,
-                $"approval=DATA.VALIDATE | approvedBy={GetCurrentUserName()} | format=STEI");
+            result.Success ? "Success" : result.Partial ? "Partial" : "Failed", result.Rows, path, approvedBy);
+        if (!export && result.Success && !string.IsNullOrWhiteSpace(approvedBy))
+            _ = SecurityAuditLog.WriteAsync(GetCurrentCompanyCode(), null, approvedBy,
+                SecurityAuditLog.DataImport,
+                $"approval=DATA.VALIDATE | approvedBy={approvedBy} | importer={GetCurrentUserName()} | reason={approvalReason} | format=STEI");
         ResultStatusText.Text = result.Success
             ? L("Success", "Completed successfully")
             : result.Partial
@@ -1516,7 +1549,7 @@ public partial class DatWin : BaseWin, IWindowMode
     private string GetExchangeHistoryPath()
         => Path.ChangeExtension(GetImportProjectsPath(), ".history.json");
 
-    private void RecordExchangeJob(string operation, string dataset, string format, string status, int rows, string path)
+    private void RecordExchangeJob(string operation, string dataset, string format, string status, int rows, string path, string? approvedBy = null)
     {
         try
         {
@@ -1526,7 +1559,7 @@ public partial class DatWin : BaseWin, IWindowMode
                 : [];
             history.Add(new ExchangeJobRecord(
                 DateTime.UtcNow, operation, dataset, format, status, rows,
-                Path.GetFileName(path), GetCurrentCompanyCode(), GetCurrentUserName()));
+                Path.GetFileName(path), GetCurrentCompanyCode(), GetCurrentUserName(), approvedBy));
             if (history.Count > 500)
                 history = history.OrderByDescending(item => item.CompletedUtc).Take(500).ToList();
             var temporaryPath = historyPath + ".tmp";
@@ -1548,7 +1581,7 @@ public partial class DatWin : BaseWin, IWindowMode
                 ? JsonSerializer.Deserialize<List<ExchangeJobRecord>>(File.ReadAllText(historyPath)) ?? []
                 : [];
             var lines = history.OrderByDescending(item => item.CompletedUtc).Take(30)
-                .Select(item => $"{item.CompletedUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} | {item.Operation} | {item.Dataset} | {item.Format} | {item.Status} | {item.Rows:N0} rows | {item.FileName}");
+                .Select(item => $"{item.CompletedUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} | {item.Operation} | {item.Dataset} | {item.Format} | {item.Status} | {item.Rows:N0} rows | {item.FileName}" + (string.IsNullOrWhiteSpace(item.ApprovedBy) ? string.Empty : $" | approved by {item.ApprovedBy}"));
             var content = string.Join(Environment.NewLine, lines);
             MessageBox.Show(string.IsNullOrWhiteSpace(content)
                     ? L("NoHistory", "No data exchange jobs have been recorded on this device for the current company and user.")
