@@ -1937,11 +1937,11 @@ namespace ShouTech.App.Views
                         var language = App.CurrentLanguageCode ?? "en";
                         var displayName = language.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
                             ? material.Name
-                            : material.NameEn;
+                            : material.Name;
                         if (string.IsNullOrWhiteSpace(displayName))
                             displayName = material.Name;
                         return string.IsNullOrWhiteSpace(displayName)
-                            ? material.NameEn
+                            ? material.Name
                             : displayName;
                     }
 
@@ -2028,7 +2028,7 @@ namespace ShouTech.App.Views
                         var matches = materials.Where(material =>
                                 material.Code.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                 material.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                material.NameEn.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                material.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                 material.ShortName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                                 material.SearchName.Contains(query, StringComparison.OrdinalIgnoreCase))
                             .ToList();
