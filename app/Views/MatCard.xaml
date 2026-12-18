@@ -858,7 +858,7 @@
 
                             <TextBlock Grid.Row="1"
                                        Grid.Column="0"
-                                       Text="Category"
+                                       Text="Class"
                                        loc:LocProps.Key="MatCard.Category"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
