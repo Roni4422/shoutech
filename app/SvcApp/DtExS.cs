@@ -190,6 +190,7 @@ public static class DataExportSvc
         new("Brands", "Brands", ["brands"]),
         new("ProductAttributes", "Product attributes", ["cls_attributes"]),
         new("ProductSuppliers", "Product suppliers", ["cls_suppliers"]),
+        new("MaterialPriceLists", "Material price lists", ["cls_price_list"]),
         new("ProductBarcodes", "Product barcodes", ["cls_extra_barcodes"]),
         new("Customers", "Customer cards", ["parties"], DataExportFilter.CustomerParties),
         new("CustomerGroups", "Customer groups", ["party_groups"], DataExportFilter.CustomerGroups),
