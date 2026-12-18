@@ -157,6 +157,21 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
+                        <StackPanel x:Name="ImportStagingPanel" Margin="0,7,0,0" Visibility="Collapsed">
+                            <TextBlock x:Name="ImportStagingTitle" FontWeight="SemiBold" Text="Validation staging — choose invalid rows to skip"/>
+                            <DataGrid x:Name="ImportStageGrid" Margin="0,4,0,0" Height="104"
+                                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                      CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
+                                      RowHeight="22" ColumnHeaderHeight="24" FontSize="11"
+                                      SelectionMode="Single" SelectionUnit="FullRow">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Row" Binding="{Binding RowNumber}" IsReadOnly="True" Width="48"/>
+                                    <DataGridTextColumn Header="Field" Binding="{Binding Column}" IsReadOnly="True" Width="100"/>
+                                    <DataGridTextColumn Header="Validation issue" Binding="{Binding Message}" IsReadOnly="True" Width="*"/>
+                                    <DataGridCheckBoxColumn Header="Skip row" Binding="{Binding SkipRow, UpdateSourceTrigger=PropertyChanged}" Width="72"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
                         <StackPanel x:Name="ImportModePanel" Margin="0,8,0,0">
                             <CheckBox x:Name="RequireApprovalCheckBox" IsChecked="False" Margin="0,0,0,6" Content="Require DATA.VALIDATE approval permission"/>
                             <TextBlock x:Name="ImportModeLabel" FontWeight="SemiBold" Text="Import mode for master data (e.g. material cards)"/>
