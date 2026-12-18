@@ -145,6 +145,7 @@ public partial class DatWin : BaseWin, IWindowMode
             ClearExportSelectionButton.Content = L("ClearSelection", "Clear selection");
         UpdateExportSelectionCount();
         ImportPasswordLabel.Text = L("Password", "Package password");
+        PackageInfoButton.Content = L("ReadFileInfo", "Read file info");
         ExportPasswordLabel.Text = L("Password", "Package password");
         ExportPasswordConfirmLabel.Text = L("ConfirmPassword", "Confirm password");
         DatasetPasswordLabel.Text = L("Password", "Package password");
@@ -520,6 +521,84 @@ public partial class DatWin : BaseWin, IWindowMode
             AppHost.Errors.Report(ErrorCodes.ExportFailed, ex, "DatWin.TemplateButton_Click");
             ResultStatusText.Text = L("TemplateFailed", "The template could not be created");
             ResultTextBox.Text = ex.Message;
+        }
+    }
+
+    private async void PackageInfoButton_Click(object sender, RoutedEventArgs e)
+    {
+        var path = ImportPathBox.Text.Trim();
+        var password = ImportPasswordBox.Password;
+        if (string.IsNullOrWhiteSpace(path) ||
+            !string.Equals(Path.GetExtension(path), ".stei", StringComparison.OrdinalIgnoreCase))
+        {
+            MessageBox.Show(
+                L("SelectSteiFile", "Select a STEI package first."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            MessageBox.Show(
+                L("NoPassword", "Enter the package password."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            ImportPasswordBox.Focus();
+            return;
+        }
+
+        PackageInfoButton.IsEnabled = false;
+        StartButton.IsEnabled = false;
+        OperationProgress.Visibility = Visibility.Visible;
+        OperationProgress.IsIndeterminate = true;
+        ResultStatusText.Text = L("VerifyingPackage", "Authenticating package and reading metadata...");
+        ResultTextBox.Text = string.Empty;
+
+        try
+        {
+            var preview = await SteiSvc.InspectPackageAsync(path, password);
+            var manifest = preview.Manifest;
+            var lines = new List<string>
+            {
+                L("PackageInfoReady", "Package signature, password and payload integrity verified."),
+                $"{L("PackageId", "Package ID")}: {manifest.PackageId}",
+                $"{L("DataScope", "Data scope")}: {manifest.DataScope}",
+                $"{L("SourceCompany", "Source company")}: {manifest.SourceCompanyName} ({manifest.SourceCompanyCode})",
+                $"{L("SourceDatabase", "Source database")}: {manifest.SourceDatabaseName} ({manifest.SourceDatabaseProvider})",
+                $"{L("ExportedBy", "Exported by")}: {manifest.ExportedByUserName} ({manifest.ExportedByUserId})",
+                $"{L("ExportedAt", "Exported at")}: {manifest.ExportedLocal}",
+                $"{L("Rows", "Rows")}: {manifest.RowCount.ToString("N0", CultureInfo.InvariantCulture)}",
+                $"{L("Tables", "Tables")}: {manifest.TableCount.ToString("N0", CultureInfo.InvariantCulture)}",
+                $"{L("Encryption", "Encryption")}: {manifest.EncryptionAlgorithm}",
+                $"{L("Signature", "Signature")}: {manifest.SignatureAlgorithm}",
+                string.Empty,
+                L("PackageTablesAndFields", "Tables and fields:")
+            };
+
+            foreach (var table in preview.Tables)
+            {
+                lines.Add($"{table.Name} | {table.Rows.ToString("N0", CultureInfo.InvariantCulture)} {L("Rows", "rows")}");
+                lines.Add($"  {L("Fields", "Fields")}: {string.Join(", ", table.Fields)}");
+            }
+
+            ResultStatusText.Text = L("PackageInfoVerified", "Package information verified");
+            ResultTextBox.Text = string.Join(Environment.NewLine, lines);
+            _lastDetails = ResultTextBox.Text;
+            DetailsButton.IsEnabled = true;
+        }
+        catch (Exception ex)
+        {
+            ResultStatusText.Text = L("PackageInfoFailed", "Package verification failed");
+            ResultTextBox.Text = BuildFailureText(ex);
+            _lastDetails = ResultTextBox.Text;
+            DetailsButton.IsEnabled = true;
+            AppHost.Errors.Report(ErrorCodes.ImportFailed, ex, "DatWin.PackageInfoButton_Click");
+        }
+        finally
+        {
+            OperationProgress.IsIndeterminate = false;
+            OperationProgress.Visibility = Visibility.Collapsed;
+            PackageInfoButton.IsEnabled = true;
+            StartButton.IsEnabled = true;
         }
     }
 
