@@ -139,9 +139,20 @@
                                       >
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Source column" Binding="{Binding SourceHeader}" IsReadOnly="True" Width="*"/>
-                                    <DataGridComboBoxColumn Header="Target field" Width="*"
-                                        ItemsSourceBinding="{Binding AllowedFields}"
-                                        SelectedItemBinding="{Binding TargetField, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <DataGridTemplateColumn Header="Target field" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding TargetField}" VerticalAlignment="Center" Margin="4,0"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                        <DataGridTemplateColumn.CellEditingTemplate>
+                                            <DataTemplate>
+                                                <ComboBox ItemsSource="{Binding AllowedFields}"
+                                                          SelectedItem="{Binding TargetField, UpdateSourceTrigger=PropertyChanged}"
+                                                          MinHeight="22"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellEditingTemplate>
+                                    </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
