@@ -283,9 +283,9 @@ public sealed class MatCompareWin : RptBase
 public sealed class MatListWin : RptBase
 {
     protected override bool LoadOnOpen => false;
-
-    // Summing unit prices across materials is meaningless.
+    protected override bool MaterialFilterPicker => false;
     protected override bool AllowComputedTotals => false;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.MaterialList",
@@ -294,7 +294,6 @@ public sealed class MatListWin : RptBase
         {
             new() { Key = "Code", HeaderTextKey = "MatCard.Code", Type = RptColType.Text, Width = 110 },
             new() { Key = "Name", HeaderTextKey = "MatCard.Name", Type = RptColType.Text, Width = 260 },
-            new() { Key = "Group", HeaderTextKey = "MatCard.Group", Type = RptColType.Text, Width = 110 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
             new() { Key = "Barcode", HeaderTextKey = "MatCard.Barcode", Type = RptColType.Text, Width = 150 },
             new() { Key = "Price", HeaderTextKey = "MatCard.PriceRetail", Type = RptColType.Money, Width = 110, Format = "N2" },
@@ -302,32 +301,13 @@ public sealed class MatListWin : RptBase
         Filters = new RptFlt[]
         {
             new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
-            new() { Key = "Group", LabelTextKey = "Inventory.MaterialGroupFilter", Kind = RptFltKind.MaterialGroup },
         }
     };
-
-    protected override IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
-    {
-        var choices = new List<KeyValuePair<string, string>>
-        {
-            new("", T("Reports.Filter.All"))
-        };
-        choices.AddRange(MatRepo.LoadGroups()
-            .Where(group => !group.IsDeleted)
-            .Select(group => new KeyValuePair<string, string>(
-                group.Code,
-                string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-                    ? group.Name
-                    : string.IsNullOrWhiteSpace(group.NameEn) ? group.Name : group.NameEn)));
-        return choices;
-    }
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var search = (filters.GetString("Material") ?? string.Empty).Trim();
-        var group = filters.GetString("Group") ?? string.Empty;
-
-        if (search.Length == 0 && group.Length == 0)
+        if (search.Length == 0)
         {
             return new RptData
             {
@@ -336,58 +316,29 @@ public sealed class MatListWin : RptBase
             };
         }
 
-        var isArabic = string.Equals(
-            App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
-
-        // Both lookups run off the UI thread.
-        var groupNames = await Task.Run(() => MatRepo.LoadGroups()
-            .Where(g => !g.IsDeleted)
-            .ToDictionary(
-                g => g.Code,
-                g => isArabic || string.IsNullOrWhiteSpace(g.NameEn) ? g.Name : g.NameEn), ct);
-
-        IEnumerable<MatRepo.MatRec> materials = await Task.Run(() => MatRepo.LoadAll(), ct);
-
-        if (search.Length > 0)
-        {
-            materials = materials.Where(m =>
-                m.Code.Contains(search, StringComparison.OrdinalIgnoreCase)
-             || m.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
-             || (m.SearchName ?? string.Empty).Contains(search, StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (group.Length > 0)
-            materials = materials.Where(m => string.Equals(m.GroupCode, group, StringComparison.Ordinal));
-
+        var materials = await Task.Run(() => MatRepo.LoadAll(), ct);
         var rows = materials
-            .OrderBy(m => m.Code)
-            .Select(m => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+            .Where(material =>
+                material.Code.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                material.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                (material.SearchName ?? string.Empty).Contains(search, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(material => material.Code)
+            .Select(material => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
             {
-                ["Code"] = m.Code,
-                ["Name"] = m.Name,
-                ["Group"] = string.IsNullOrEmpty(m.GroupCode)
-                    ? string.Empty
-                    : groupNames.GetValueOrDefault(m.GroupCode, m.GroupCode),
-                ["Unit"] = m.DefaultUnit ?? m.Unit1 ?? string.Empty,
-                ["Barcode"] = m.Unit1Barcode ?? string.Empty,
-                ["Price"] = m.PriceRetail,
+                ["Code"] = material.Code,
+                ["Name"] = material.Name,
+                ["Unit"] = material.DefaultUnit ?? material.Unit1 ?? string.Empty,
+                ["Barcode"] = material.Unit1Barcode ?? string.Empty,
+                ["Price"] = material.PriceRetail,
             })
             .ToList();
 
         return new RptData
         {
             Columns = BuildDefinition().Columns,
-            Rows = rows,
-            Totals = new Dictionary<string, object?>
-            {
-                ["Name"] = T("Reports.Totals"),
-                ["Price"] = rows.Sum(x => ToDec(x["Price"])),
-            }
+            Rows = rows
         };
     }
-
-    private static decimal ToDec(object? v)
-        => v is null ? 0m : Convert.ToDecimal(v, CultureInfo.InvariantCulture);
 }
 
 // ---- merged from cod/app/src/Views/Reports/MatMoveChartWin.cs ----
