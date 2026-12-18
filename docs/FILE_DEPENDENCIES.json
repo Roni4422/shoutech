@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "852ded88cbaac1d462cdee45209b07f83e1fe2a4",
+  "generated_from_commit": "58002ace161f77e86ef27e53d087050cdc494030",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3595,10 +3595,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 121582,
-      "lines": 2653,
-      "sha256": "43ba5c40c3c69e8fb71f482c1971d52256437f6dc9bec0d9965ef1e4afacb6ab",
-      "git_blob": "40b82121f02cf17c4097e4e3610bc1406261d7ea",
+      "bytes": 121659,
+      "lines": 2654,
+      "sha256": "3bb438ee2d501be2f439064a3f5daea6f3bd8e1b762a2a9c73e2cbf754764286",
+      "git_blob": "da9ae10c41e9e1aa392a492212c5472013860e3c",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3725,10 +3725,10 @@
     },
     {
       "path": "dba/mig/source/160_material_class_names.postgresql.sql",
-      "bytes": 8080,
-      "lines": 117,
-      "sha256": "8f24877b1c65ba286613270ce7f11a9c39878949792e7911a6a808a0ebcbbcfd",
-      "git_blob": "dbab72100d22586f6545457db6cbc6aff57185a7",
+      "bytes": 26064,
+      "lines": 382,
+      "sha256": "5308c0c7b25ef9d842f442f4539757016c5c3056765688c0d79ae938d19b605f",
+      "git_blob": "ed3d3511feb0cb52d11272e50e6256530bb60ff6",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 755148,
       "lines": 17613,
-      "sha256": "d8261ed37ace456cec3d6069bc5ab3ffcbd823cd29dc447f5b4fd1db848d6bc1",
-      "git_blob": "6cdc6fd0df10efb41b45a08775f5ac3fea03d14b",
+      "sha256": "b956995acb1d40be10b2f321f44121bc46d8f6f876f37f69969725d5fbc5be9f",
+      "git_blob": "186737a9c353d3b44c97c250582b24a98e4d22d7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "b3ceb5f2dd0564391a5c48b95da12dafb06025c3aedc988d78ca1c513816645d",
-      "git_blob": "87d43182cf1dda15a6d8a582cb0fd5944e15203a",
+      "sha256": "e3a7fba38d7c96d07977be37a9f2dd694b267fd85166dd2bf63cd762c7c82e77",
+      "git_blob": "fd28cab472abfb7cf386223912ab5eaae6656f40",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4507,8 +4507,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258484,
       "lines": 1012,
-      "sha256": "a62d42021854cac6fe597b00b36ebba5a753f5296aa25816066f025320804f6c",
-      "git_blob": "0be3a2f7343ede308274625f01f5d8a54e6deaab",
+      "sha256": "301569f827ebb4d5fe28c1e94a54e287bb42b4e9ba043bd0872f4e71f228e112",
+      "git_blob": "b14c7b75c88729385140fff684b7f716b57b69d7",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "e0260c502a10b1eb150c00012f0402f5cafe3ea2683e501e26b385b748bd18af",
-      "git_blob": "ec6fcde22a65ae55a69c65aebfbf5dd4b633c065",
+      "sha256": "40ec7bdb9e463449d1a3d465a8bcf6c2009877b0c21eba70f6669edfa3116930",
+      "git_blob": "b5256fcb249fe283ff05fd01c9602f83d7064792",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
