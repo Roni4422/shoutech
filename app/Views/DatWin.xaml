@@ -112,9 +112,10 @@
                             <Button Grid.Column="1" x:Name="ImportBrowseButton" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="..." Width="34" Height="30" Margin="7,0,0,0" Padding="4,0" ToolTip="Choose file" Click="ImportBrowse_Click"/>
                         </Grid>
                         <Grid Margin="0,8,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock Style="{DynamicResource VisuTextBlockLabelStyle}" x:Name="ImportDatasetLabel" Grid.Column="0" Text="Dataset type" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox x:Name="ImportDatasetBox" Grid.Column="1" Style="{DynamicResource VisuComboBoxStyle}" Height="30" DisplayMemberPath="DisplayName" SelectionChanged="ImportDatasetBox_SelectionChanged"/>
+                            <Button x:Name="TemplateButton" Grid.Column="2" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Download blank template" Height="30" Margin="8,0,0,0" Padding="10,3" Click="TemplateButton_Click"/>
                         </Grid>
                         <TextBlock x:Name="ImportHintText" Margin="0,6,0,0" TextWrapping="Wrap" Opacity="0.78" Text="Editable Excel data can be imported only with its original encrypted type marker and unchanged column headers."/>
                         <StackPanel x:Name="ImportModePanel" Margin="0,8,0,0">

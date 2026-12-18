@@ -181,6 +181,41 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
+    public async Task MaterialImportTemplate_IsBlankAndContainsEditablePricesAndFifteenUnitSlots()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+
+        var model = await DataExportSvc.BuildMaterialImportTemplateAsync(
+            CompanyCode, "Step10 Co", "admin");
+        var headers = model.Columns.Select(column => column.HeaderTextKey).ToArray();
+
+        Assert.Empty(model.Rows);
+        Assert.Contains("cls_id", headers);
+        Assert.Contains("code", headers);
+        Assert.Contains("name", headers);
+        Assert.Contains("price_wholesale", headers);
+        Assert.Contains("unit_15_name", headers);
+        Assert.Contains("unit_15_factor", headers);
+        Assert.Contains("unit_15_barcode", headers);
+        Assert.DoesNotContain("qty_on_hand", headers);
+        Assert.DoesNotContain("avg_cost", headers);
+        Assert.DoesNotContain("cost", headers);
+        Assert.DoesNotContain("units_json", headers);
+
+        var path = Path.Combine(db.Root, "blank-material-template.xlsx");
+        await File.WriteAllBytesAsync(path, XptServ.RenderExcelBytes(model));
+        var preview = await DataExportSvc.PreviewExcelAsync(
+            path, new DataExportOption("Products", "Product cards and directory", "cls"));
+        Assert.Equal(0, preview.DataRows);
+        Assert.Contains("cls_id", preview.MatchedColumns);
+        Assert.Contains("unit_15_name", preview.MatchedColumns);
+    }
+
+    [Fact]
     public async Task ProductClassExport_UsesOneLanguageNeutralNameColumn()
     {
         using var db = await MigratedDbAsync();

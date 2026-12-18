@@ -752,6 +752,105 @@ public static class DataExportSvc
     }
 
 
+    public static async Task<XptServ.ExportModel> BuildMaterialImportTemplateAsync(
+        string companyCode,
+        string companyName,
+        string generatedBy,
+        CancellationToken ct = default)
+    {
+        var option = (await GetAvailableOptionsAsync(ct))
+            .FirstOrDefault(item => item.Key.Equals("Products", StringComparison.Ordinal));
+        if (option is null || !IsMaterialsTable(option.TableName))
+            throw new InvalidOperationException("The material dataset is not available in the active company database.");
+
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(ct);
+        var availableColumns = await GetColumnNamesAsync(connection, option.TableName, ct);
+        var declaredTypes = await GetColumnTypeMapAsync(connection, option.TableName, ct);
+        var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "units_json", "unit1", "unit1_factor", "unit1_barcode",
+            "unit2", "unit2_factor", "unit2_barcode",
+            "unit3", "unit3_factor", "unit3_barcode",
+            "unit4", "unit4_factor", "unit4_barcode",
+            "unit5", "unit5_factor", "unit5_barcode",
+            "qty_on_hand", "avg_cost", "cost", "standard_cost",
+            "last_purchase_cost", "landed_cost", "last_purchase_date"
+        };
+        var fieldNames = GetMaterialCardExportFieldNames(option.TableName, availableColumns)
+            .Where(field => !excluded.Contains(field))
+            .ToList();
+
+        var columns = new List<RptCol>();
+        foreach (var field in fieldNames)
+        {
+            var type = declaredTypes.TryGetValue(field, out var declared) &&
+                Enum.TryParse<RptColType>(declared, out var parsed)
+                    ? parsed
+                    : RptColType.Text;
+            columns.Add(new RptCol
+            {
+                Key = $"Column{columns.Count + 1}",
+                HeaderTextKey = field,
+                Type = type,
+                Width = 140
+            });
+        }
+
+        var unitProperties = new (string Suffix, RptColType Type)[]
+        {
+            ("name", RptColType.Text),
+            ("factor", RptColType.FractionalNumber),
+            ("sale_price", RptColType.Money),
+            ("purchase_price", RptColType.Money),
+            ("wholesale_price", RptColType.Money),
+            ("retail_price", RptColType.Money),
+            ("special_price", RptColType.Money),
+            ("export_price", RptColType.Money),
+            ("distributor_price", RptColType.Money),
+            ("barcode", RptColType.Text)
+        };
+        for (var unitIndex = 1; unitIndex <= 15; unitIndex++)
+        {
+            foreach (var property in unitProperties)
+            {
+                var field = $"unit_{unitIndex}_{property.Suffix}";
+                columns.Add(new RptCol
+                {
+                    Key = $"Column{columns.Count + 1}",
+                    HeaderTextKey = field,
+                    Type = property.Type,
+                    Width = 140
+                });
+            }
+        }
+
+        var translatedHeaders = columns.ToDictionary(
+            column => column.HeaderTextKey,
+            column => AppServiceHost.Localization.GetString(
+                $"DataExchange.Columns.{ToSnakeCase(column.HeaderTextKey)}",
+                LangDirSv.DefaultLanguageCode,
+                Humanize(column.HeaderTextKey)),
+            StringComparer.Ordinal);
+
+        return new XptServ.ExportModel
+        {
+            ReportKey = "DataImport.Products.Template",
+            Title = "Material import template",
+            FileName = "ShouTech_Material_Import_Template",
+            CompanyName = companyName,
+            GeneratedBy = generatedBy,
+            FilterSummary = $"Blank template | Company: {companyCode}",
+            Columns = columns,
+            Rows = [],
+            Rtl = false,
+            Translate = key => translatedHeaders.TryGetValue(key, out var label)
+                ? label
+                : key == "Report.Page" ? "Page" : key,
+            DatasetIdentityHeader = CreateDatasetIdentityHeader(option, columns, translatedHeaders)
+        };
+    }
+
     public static async Task<ExcelImportPreview> PreviewExcelAsync(
         string path,
         DataExportOption option,
