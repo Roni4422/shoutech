@@ -28,6 +28,7 @@ public sealed class TaxReportWin : BaseWin
     private readonly TextBlock _status = new();
     private readonly TextBlock _totals = new();
     private readonly Button _refresh = new();
+    private readonly Button _preview = new();
     private readonly Button _close = new();
 
     public TaxReportWin()
@@ -103,6 +104,12 @@ public sealed class TaxReportWin : BaseWin
         _refresh.Margin = new Thickness(10, 0, 0, 0);
         _refresh.Click += (_, _) => RefreshReport();
         filters.Children.Add(_refresh);
+        _preview.Content = T("Common.Preview");
+        _preview.Tag = "Common.Preview";
+        _preview.Margin = new Thickness(6, 0, 0, 0);
+        _preview.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        _preview.Click += (_, _) => PreviewSelectedTable();
+        filters.Children.Add(_preview);
         DockPanel.SetDock(filters, Dock.Top);
         root.Children.Add(filters);
 
@@ -142,6 +149,26 @@ public sealed class TaxReportWin : BaseWin
         _tabs.Items.Add(_withholdingTab);
         root.Children.Add(_tabs);
         Content = root;
+    }
+
+    private void PreviewSelectedTable()
+    {
+        var selected = _tabs.SelectedItem as TabItem;
+        var grid = selected?.Content as DataGrid ?? _grid;
+        var tabKey = ReferenceEquals(grid, _registerGrid) ? "Register"
+            : ReferenceEquals(grid, _withholdingGrid) ? "Withholding" : "Summary";
+        var period = $"{_from.SelectedDate?.ToString("d", CultureInfo.CurrentCulture)} - {_to.SelectedDate?.ToString("d", CultureInfo.CurrentCulture)}";
+        try
+        {
+            XptServ.PreviewGrid(this, grid, "TaxReport." + tabKey,
+                $"{T("TaxReport.Title")} - {selected?.Header ?? _summaryTab.Header}",
+                CurrentCompanyDisplay, period);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "TaxReportWin.PreviewSelectedTable");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        }
     }
 
     private void RefreshReport()
