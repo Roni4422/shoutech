@@ -115,6 +115,9 @@ public sealed record ExcelImportPreview(
     public int UpdatedRows { get; init; }
     public IReadOnlyList<ExcelImportPreviewIssue> Issues { get; init; } = [];
     public IReadOnlyList<string> RejectedBalanceColumns { get; init; } = [];
+    public int SimulationRows { get; init; }
+    public int SimulationDeletes { get; init; }
+    public bool SimulationPassed { get; init; }
 }
 
 
@@ -972,7 +975,8 @@ public static class DataExportSvc
         string path,
         DataExportOption option,
         CancellationToken ct = default,
-        IReadOnlyDictionary<string, string>? columnMappings = null)
+        IReadOnlyDictionary<string, string>? columnMappings = null,
+        bool replaceMode = false)
     {
         ArgumentNullException.ThrowIfNull(option);
         var sheet = ReadExcelSheet(path);
@@ -1037,7 +1041,14 @@ public static class DataExportSvc
                 };
             }
 
-            return preview;
+            if (actualOption.Policy != DatasetImportPolicy.Master)
+                return preview with
+                {
+                    Issues = [new ExcelImportPreviewIssue(0, actualOption.TableName,
+                        "This dataset must be exchanged through an encrypted STEI package, not an editable spreadsheet.", true)]
+                };
+            return await SimulateExcelPreviewAsync(visibleSheet, identity, actualOption,
+                AppState.CurrentCompanyCode ?? string.Empty, markerIndex, replaceMode, preview, columnMappings, ct);
         }
 
         var (plain, filtered, skipped) = await BuildPlainWorkbookIdentityAsync(sheet, option, ct, columnMappings);
@@ -1050,7 +1061,16 @@ public static class DataExportSvc
             skipped,
             false);
         if (!IsMaterialsTable(option.TableName))
-            return plainPreview;
+        {
+            if (option.Policy != DatasetImportPolicy.Master)
+                return plainPreview with
+                {
+                    Issues = [new ExcelImportPreviewIssue(0, option.TableName,
+                        "This dataset must be exchanged through an encrypted STEI package, not an editable spreadsheet.", true)]
+                };
+            return await SimulateExcelPreviewAsync(filtered, plain, option,
+                AppState.CurrentCompanyCode ?? string.Empty, -1, replaceMode, plainPreview, columnMappings, ct);
+        }
 
         var materialSummary = await PreviewMaterialRowsAsync(filtered, plain, option, ct, columnMappings);
         return plainPreview with
@@ -1060,6 +1080,40 @@ public static class DataExportSvc
             Issues = materialSummary.Issues,
             RejectedBalanceColumns = materialSummary.RejectedBalanceColumns
         };
+    }
+
+    private static async Task<ExcelImportPreview> SimulateExcelPreviewAsync(
+        ExcelSheet sheet,
+        DatasetIdentity identity,
+        DataExportOption option,
+        string companyCode,
+        int identityColumnIndex,
+        bool replaceMode,
+        ExcelImportPreview preview,
+        IReadOnlyDictionary<string, string>? columnMappings,
+        CancellationToken ct)
+    {
+        try
+        {
+            DataExchangeGuard.RequireImportPermission("Excel dataset preflight simulation");
+            var simulated = await ImportRowsAsync(
+                sheet, identity, option, companyCode, identityColumnIndex,
+                replaceMode, ct, columnMappings, simulation: true);
+            return preview with
+            {
+                SimulationRows = simulated.UpsertedRows,
+                SimulationDeletes = simulated.DeletedRows,
+                SimulationPassed = true
+            };
+        }
+        catch (Exception ex)
+        {
+            return preview with
+            {
+                SimulationPassed = false,
+                Issues = [new ExcelImportPreviewIssue(0, option.TableName, ex.Message)]
+            };
+        }
     }
 
     private sealed record MaterialPreviewSummary(
@@ -1533,7 +1587,8 @@ public static class DataExportSvc
         int identityColumnIndex,
         bool replaceMode,
         CancellationToken ct,
-        IReadOnlyDictionary<string, string>? columnMappings = null)
+        IReadOnlyDictionary<string, string>? columnMappings = null,
+        bool simulation = false)
     {
         // Step 10 dataset policy — the single choke point every
         // spreadsheet import flows through (Excel and .shx alike), so a
@@ -1792,7 +1847,10 @@ public static class DataExportSvc
                 LogInfo($"Replace cleanup | key={option.Key} | table={option.TableName} | upserted={processed} | removed={deleted} | company={companyCode}");
             }
 
-            await transaction.CommitAsync(ct);
+            if (simulation)
+                await transaction.RollbackAsync(ct);
+            else
+                await transaction.CommitAsync(ct);
             return new ExcelImportResult(processed, deleted, replaceMode, option.Key, option.TableName)
             {
                 RejectedBalanceColumns = rejectedBalanceColumns
