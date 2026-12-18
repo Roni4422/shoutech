@@ -40,7 +40,6 @@ public partial class MatGroupWin : BaseWin
         GridEngine.ApplyStandard(GridGroups, showRowNumbers: false);
         GridEngine.ApplyStandard(GridMaterials, showRowNumbers: false);
         GridMaterials.ItemsSource = _rows;
-        CmbMaterialNameLookup.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
         _promotionMaterials.AddRange(MatRepo.LoadCategoryMaterials());
         CmbGiftMaterial.ItemsSource = _promotionMaterials;
@@ -233,6 +232,8 @@ public partial class MatGroupWin : BaseWin
                 _rows.Add(row);
             }
 
+            CmbMaterialNameLookup.ItemsSource = null;
+            CmbMaterialNameLookup.ItemsSource = _rows;
             _view?.Refresh();
             _loadedGroupId = groupId;
             _isDirty = false;
