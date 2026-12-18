@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "34c1697a48d7effa870c1cf3811dcc907567b6e7",
+  "generated_from_commit": "04f484996ea083e8754ab2251c701ae9bc0337cc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1125,10 +1125,10 @@
     },
     {
       "path": "app/SvcApp/InfoSvc.cs",
-      "bytes": 54389,
+      "bytes": 54434,
       "lines": 1110,
-      "sha256": "58e47e75e56f44775dd17a4c6e9b15f13dd7ea2c1b9d78fa989d53e455f47875",
-      "git_blob": "1b9e4564ee44f1d00530dccdb7a1b6399257a0a3",
+      "sha256": "f9c3abc8f7d2b565b87e334b9668daac70b27f499d3f8d103e453573e90baa6a",
+      "git_blob": "4b011e91cc3f1a7ed72e5034a0cf57ecc75c841b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Entity kinds the global Information Window can describe."
@@ -1375,10 +1375,10 @@
     },
     {
       "path": "app/SvcApp/RcyBnS.cs",
-      "bytes": 69516,
+      "bytes": 69510,
       "lines": 1419,
-      "sha256": "0e90e57901fa2c4af22824890fa25a467c1d212f5e1cd3a6cdd2e8291c115acf",
-      "git_blob": "02a3bbb3fe8b848e3c2bf06cd307a3206163190f",
+      "sha256": "4924f319172e5c030a38d26a12785389a386d60a7d7937641ea496dd403f4807",
+      "git_blob": "e39c2b3881445ddc52045fd919950269edc803c2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Soft-deleted master-data row exposed by the company recycle bin. Table and column names are always resolved from a static whitelist — never from user input."
@@ -1395,10 +1395,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 248810,
+      "bytes": 249115,
       "lines": 4393,
-      "sha256": "6164ecacff228fa8f9e43e3f39884ee7b283a5f4ae71f7d0999f72f4d5e5cf23",
-      "git_blob": "8192869a7ada7e1c32cce55ae0e0e8dd8531c423",
+      "sha256": "b7afd6ee3de0dcc9f39b60b066a48c6e0d13c19e1e04082d9e3e0a7c34ad8ac1",
+      "git_blob": "ed941b9597d34438b52c9932d8a3691bae823f74",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 755149,
       "lines": 17613,
-      "sha256": "ffd59ed1bbc85f3bf353f239d5848b23ab5cb2a304c64e041ff454144a74d1c0",
-      "git_blob": "4ecc1b9a9dc734f12393dba2e11ad913444135c6",
+      "sha256": "25510fed7bd8ebf24e3f95b5c0628c15674f8d03c5cf6316804d65dbf1a8e8a5",
+      "git_blob": "ee2e2bdd26085cd1920709ac68360a2910d34f4a",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "378f657577e98d6bc20f090d729824e2d94097ac128568e03cdc2aa851d107b8",
-      "git_blob": "3363a7a48fb8d0946c73d8112471144f20027cf3",
+      "sha256": "f0890a698baab41553421ccaaa647ec465c09196e84371ae0117ee0201c782ff",
+      "git_blob": "4881dbe9c0d7b60d7b0755a5080e561868bccd2a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4507,8 +4507,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258485,
       "lines": 1012,
-      "sha256": "539f0bda4fada7e24a3bbadeeed7697b9d28e44c7cfd48779bdcc36e932b8a36",
-      "git_blob": "8c0b1b2dce71e3237f99bd25b833ecf312bea530",
+      "sha256": "07d7356c9cf804719d5168587c741b631b452d0b9cd440c3623e5cb35780d21c",
+      "git_blob": "82f414cf9ce6837a36ed69ad82437d14b1b96b88",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "240c28614aedfe6b80365efeecfc56515ad3c1465f74cd2837d330f465f24624",
-      "git_blob": "f59df8c540d44b832273bc827941cf0457da7a75",
+      "sha256": "58433ee92bf4fe5e685669d975653cb91d50a1c9e6a3e3c62be9d3f485620c6f",
+      "git_blob": "aaa91dc31b58390f238e9ad19b4ef41785b0840b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -6375,10 +6375,10 @@
     },
     {
       "path": "src/Dom/Entty/Definitions.cs",
-      "bytes": 21929,
+      "bytes": 21949,
       "lines": 455,
-      "sha256": "914f844164fb9426d17d0288b9e487fcc98d4c851b64007e71b72ea08b679da5",
-      "git_blob": "35ff7e29845669b1d5f7b34122beae3df9ec1640",
+      "sha256": "68edeffc3e694dd85a0e7164dfbe99b2706538326246d0b23c739281ea6cd70e",
+      "git_blob": "b25a8baa2b6a3c17835a466dd3b945438bfb485d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Business entities, value objects, enums and domain contracts",
       "description": "Value kind of a definition-set column (drives editor control, validation and SQL binding)."
@@ -6815,10 +6815,10 @@
     },
     {
       "path": "src/Infra/BomRp.cs",
-      "bytes": 40359,
+      "bytes": 40379,
       "lines": 657,
-      "sha256": "d3b2946a2edbf1c7ba7c2454312380e62590bb095759aa4795cae6c6374fffa4",
-      "git_blob": "31c392147b4d51440cc234c9c4eb4cc9d3637dd2",
+      "sha256": "1aed47e567b797c3cd1bc2032256c3ba388bc92b28042196827dea40a273d303",
+      "git_blob": "b56d2c366f389fd487c0de7e17f5cfca457e9fce",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral BOM master persistence + explosion (migration 058): parameterized SQL only, company scoping on every statement, single-transaction writes — the MfgOrderRepository conventions. Explosion is multi-level and cycle-safe. A comp"
@@ -6865,30 +6865,30 @@
     },
     {
       "path": "src/Infra/ComRp.cs",
-      "bytes": 64521,
+      "bytes": 64556,
       "lines": 1137,
-      "sha256": "495d2f3236e96bd72ee38ef9dea6ea69a3e6aa7bdc48d0ad9318b5c2b139b65c",
-      "git_blob": "c6e831e70612d36aa17301490d7c80f8c31f3c26",
+      "sha256": "39f454bc3219fb866adaed5d51a46ac2802c195fa01ad28d472e69ee4fd474da",
+      "git_blob": "5b5f12caf200965be7661b3ae9d715bbbc1e1803",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral sales-commission persistence (migration 097), following the CrmRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, single-transaction writes. Company keying is the party world's co"
     },
     {
       "path": "src/Infra/CrmRp.cs",
-      "bytes": 140770,
+      "bytes": 140790,
       "lines": 2411,
-      "sha256": "c64117b8a5843cd34286e9488442e392cb84e1b54a6d361e57ffea85d7a9699a",
-      "git_blob": "8ede98848c6156e9475621d26739eaaff261140c",
+      "sha256": "931f25eacbf1b52c64a8129e70b8ea45770d56fed49cc4f7307f81f53356da15",
+      "git_blob": "83d496311623e1c677541eaf6b7f08fd49f68d91",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral CRM persistence (migration 057), following the QualityRepository / MasterCardRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, single-transaction writes. Company keying is the pa"
     },
     {
       "path": "src/Infra/CtrRp.cs",
-      "bytes": 70855,
+      "bytes": 70915,
       "lines": 1224,
-      "sha256": "59c4ca00a3122f552b65ea5910580d86d4525f058f311cc9db2801f48fb44e17",
-      "git_blob": "595ca97728e8c315c79b96ebe65f2f05136dbdad",
+      "sha256": "6c27ca509f5774fbc2fb4dbcb0b2e77d3275d0f5873c2be245c91a3e3d500662",
+      "git_blob": "7300a115ab77d1c2076ac39443281ccb45527cd2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral sales-contract persistence (migration 101), following the CommRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, single-transaction writes. Company keying is the party world's com"
@@ -6915,10 +6915,10 @@
     },
     {
       "path": "src/Infra/DefRp.cs",
-      "bytes": 70523,
+      "bytes": 70533,
       "lines": 1257,
-      "sha256": "d89d4ec350dedd27dbea7f9f2a3e20a6aab20b73f0308f96562618d591476a16",
-      "git_blob": "f89ca5b5aac07eb0f26dd259dbe08135439bc1d4",
+      "sha256": "08bb7e3683d27f45b49ade0e670a91c203466f6e6593def3f714dbb2d739f605",
+      "git_blob": "3cbcea18d0b1df0f5e530dbbb7e901d908331f98",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Definition persistence (SQLite + PostgreSQL): parameterized SQL only, company scoping on every statement, single-transaction writes. Identifier safety (Phase 4 SqlIdentifier pattern): table/column names are interpolated ONL"
@@ -7065,10 +7065,10 @@
     },
     {
       "path": "src/Infra/OrdDcR.cs",
-      "bytes": 276836,
+      "bytes": 276911,
       "lines": 4300,
-      "sha256": "3e77f42fac321baf716788bd35e1f1dc2497d094d6465c48b364d0ded0d581df",
-      "git_blob": "bbee57a4d477f81201f75e6a031e879a3f6406ba",
+      "sha256": "334fd268ea955679c92239871f721e5635dcd2419d02df1520dc1e3314c35d66",
+      "git_blob": "5dfdf8c1bd13ff3edbce585195a56ab13e4fa164",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral order persistence over the commercial document engine (SQLite + PostgreSQL). Mirrors CommercialDocumentRepository conventions: parameterized SQL only, company scoping, computed totals, and single-transaction writes. Table n"
@@ -7085,10 +7085,10 @@
     },
     {
       "path": "src/Infra/PlnRp.cs",
-      "bytes": 47306,
+      "bytes": 47321,
       "lines": 825,
-      "sha256": "98f65f3c59232c5436f8bd454ccca918ebb03fb6d6547c872b6ca8de4b46bc74",
-      "git_blob": "41f9cfc0756ad3973569285f2db49065e7543082",
+      "sha256": "9f745ee25a1db470d9368e455d98fe1d91f470d7dd45b0161af5596d6a31dc4c",
+      "git_blob": "20f3cb1d718ad09488798ba620eaf35d21b88a84",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "MRP-lite planning (migration 058), provider-neutral like the other manufacturing repositories. All planning math is in BASE units (the unit stock is kept in); planned orders and suggestions therefore carry the material's base unit. Demand: "
@@ -7155,10 +7155,10 @@
     },
     {
       "path": "src/Infra/QltRp.cs",
-      "bytes": 51465,
+      "bytes": 51525,
       "lines": 931,
-      "sha256": "5c10631616adaa25d584a5b35a93baa493378d5e13184a60bbb64818503f15df",
-      "git_blob": "76d8078830999bdbba0d1017ffebd594a690ddfc",
+      "sha256": "4e40dd6b1c711de175944f94e6ec7a2338da25acd1d59a2e38e8afc626a95256",
+      "git_blob": "75338936093723e7668946b0ce7e9a6ca2393358",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Provider-neutral Quality persistence (migration 056), following the BudgetRepository patterns: parameterized SQL only, company scoping on every statement, soft deletes, single-transaction writes. Company keying is the stock world's company "
@@ -7255,10 +7255,10 @@
     },
     {
       "path": "src/Infra/UntEq.cs",
-      "bytes": 7391,
+      "bytes": 7406,
       "lines": 164,
-      "sha256": "2450903d25db41d59027cdcbd5ae22eaeda3805d6968d4e6f5b0920d07414708",
-      "git_blob": "b5edb13f062e24cd15d777343e852367f8218ce2",
+      "sha256": "01d1bfcc61c681ea3e21112828c5fa4e981efe4aa70e87acf4ec08ba896f6086",
+      "git_blob": "ff77a9ab32dc2aa3d6d929b034ac0e6a788798b1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "THE unit-equivalent resolution for the infrastructure layer (Fix Phase Step 11). Stock is kept in the material's FIRST (base) unit; a quantity expressed in another unit moves qty × equivalent(chosen unit), and a unit price quoted per chosen"
@@ -7275,10 +7275,10 @@
     },
     {
       "path": "src/Infra/Warranty.cs",
-      "bytes": 37004,
+      "bytes": 37069,
       "lines": 733,
-      "sha256": "3c48e28a9f54fee20e34425cc3b23579a3cae5c915d30266bbc50b4fe6a715aa",
-      "git_blob": "049d408d6b36fd8919f72ae59d8d5257fd014d24",
+      "sha256": "e27de20409fa08bb18923b5f6187d10c54b7959f5e95816218351a1b930a8431",
+      "git_blob": "077312c2f17a6f4a70a3bf4019cba12df68ba846",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Database providers and infrastructure adapters",
       "description": "Warranty lifecycle (migration 105). Expired is DERIVED from the stored expiry date on read (and stamped onto the row when a claim attempt proves it), so a warranty can never show Active past its expiry; Void is the only manual terminal stat"
