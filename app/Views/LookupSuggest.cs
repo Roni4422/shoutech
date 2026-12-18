@@ -1257,9 +1257,17 @@ internal static class ContextualSearchAutoWire
             var warehouseName = isArabic
                 ? (string.IsNullOrWhiteSpace(mainWarehouse.Name) ? mainWarehouse.NameEn : mainWarehouse.Name)
                 : (string.IsNullOrWhiteSpace(mainWarehouse.NameEn) ? mainWarehouse.Name : mainWarehouse.NameEn);
-            var warehouseValue = fieldCtx.Value == CtxValue.Code
-                ? mainWarehouse.Code.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                : warehouseName ?? string.Empty;
+            var warehouseKey = fieldCtx.Value switch
+            {
+                CtxValue.Id => mainWarehouse.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                CtxValue.Code => mainWarehouse.Code.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                _ => warehouseName ?? string.Empty
+            };
+            var warehouseValue = fieldCtx.Value == CtxValue.Id
+                ? mainWarehouse.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                : fieldCtx.Value == CtxValue.Code
+                    ? mainWarehouse.Code.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    : warehouseName ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(warehouseValue))
             {
                 if (field is TextBox textBox && string.IsNullOrWhiteSpace(textBox.Text))
@@ -1268,8 +1276,8 @@ internal static class ContextualSearchAutoWire
                     && combo.SelectedItem is null
                     && string.IsNullOrWhiteSpace(combo.Text))
                 {
-                    SelectComboValue(combo, mainWarehouse.Code.ToString(System.Globalization.CultureInfo.InvariantCulture));
-                    if (combo.SelectedItem is null)
+                    SelectComboValue(combo, warehouseKey);
+                    if (combo.SelectedItem is null && fieldCtx.Value == CtxValue.Name)
                         SelectComboValue(combo, warehouseValue);
                 }
             }
