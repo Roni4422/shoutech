@@ -2413,8 +2413,6 @@ namespace ShouTech.App.Views
                     private readonly TextBox _targetItem = new();
                     private readonly TextBlock _sourceItemLabel = new();
                     private readonly TextBlock _targetItemLabel = new();
-                    private readonly Button _sourceLookup = new();
-                    private readonly Button _targetLookup = new();
                     private long? _sourceItemId;
                     private long? _targetItemId;
                     private bool _isMovingHistory;
@@ -2447,8 +2445,6 @@ namespace ShouTech.App.Views
                         _targetItemLabel.Text = T("Inventory.ItemMoveTo");
                         _sourceItem.ToolTip = T("Inventory.ItemFilterHint");
                         _targetItem.ToolTip = T("Inventory.ItemFilterHint");
-                        _sourceLookup.ToolTip = T("Inventory.SearchItem");
-                        _targetLookup.ToolTip = T("Inventory.SearchItem");
                         _post.Content = T("Common.OK");
                         _cancel.Content = T("Common.Cancel");
                         _close.Content = T("Common.Close");
@@ -2468,10 +2464,8 @@ namespace ShouTech.App.Views
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-                        AddItemPickerRow(root, 0, _sourceItemLabel, _sourceItem, _sourceLookup,
-                            (_, _) => PickItem(_sourceItem, true));
-                        AddItemPickerRow(root, 1, _targetItemLabel, _targetItem, _targetLookup,
-                            (_, _) => PickItem(_targetItem, false));
+                        AddItemPickerRow(root, 0, _sourceItemLabel, _sourceItem);
+                        AddItemPickerRow(root, 1, _targetItemLabel, _targetItem);
                         _sourceItem.Margin = new Thickness(0, 0, 0, 6);
 
                         var buttons = new StackPanel
@@ -2502,17 +2496,23 @@ namespace ShouTech.App.Views
 
                         _sourceItem.TextChanged += (_, _) => _sourceItemId = null;
                         _targetItem.TextChanged += (_, _) => _targetItemId = null;
+                        // ONE PreviewKeyDown per field: Enter/F9 exact-
+                        // resolves the typed code/name in place, and
+                        // opens the item search only when there is no
+                        // exact/unique match (empty field included).
+                        // No side "..." buttons (owner rule: search
+                        // fields search themselves).
                         _sourceItem.PreviewKeyDown += (_, e) =>
                         {
-                            if (e.Key != System.Windows.Input.Key.Enter) return;
+                            if (e.Key is not (Key.Enter or Key.F9)) return;
                             e.Handled = true;
-                            ResolveItemId(_sourceItem, true);
+                            ResolveItemId(_sourceItem, true, openSearchOnMiss: true);
                         };
                         _targetItem.PreviewKeyDown += (_, e) =>
                         {
-                            if (e.Key != System.Windows.Input.Key.Enter) return;
+                            if (e.Key is not (Key.Enter or Key.F9)) return;
                             e.Handled = true;
-                            ResolveItemId(_targetItem, false);
+                            ResolveItemId(_targetItem, false, openSearchOnMiss: true);
                         };
                         Content = root;
                     }
@@ -2521,14 +2521,11 @@ namespace ShouTech.App.Views
                         Grid root,
                         int row,
                         TextBlock label,
-                        TextBox input,
-                        Button lookup,
-                        RoutedEventHandler pick)
+                        TextBox input)
                     {
                         var line = new Grid { Margin = new Thickness(0, 0, 0, 6) };
                         line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
                         line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                        line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
                         label.VerticalAlignment = VerticalAlignment.Center;
                         label.Margin = new Thickness(0, 0, 7, 0);
                         Grid.SetColumn(label, 0);
@@ -2537,25 +2534,8 @@ namespace ShouTech.App.Views
                         // Comfortable field height: Arabic 24 /
                         // non-Arabic 22 via the central token.
                         input.SetResourceReference(MinHeightProperty, "FieldHeight");
-                        input.PreviewKeyDown += (_, e) =>
-                        {
-                            if (e.Key is Key.Enter or Key.F9)
-                            {
-                                e.Handled = true;
-                                lookup.RaiseEvent(new RoutedEventArgs(
-                                    System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                            }
-                        };
                         Grid.SetColumn(input, 1);
                         line.Children.Add(input);
-
-                        lookup.Content = "...";
-                        lookup.Width = ShouTech.App.Services.VisuId.ControlHeight;
-                        lookup.Margin = new Thickness(4, 0, 0, 0);
-                        lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                        lookup.Click += pick;
-                        Grid.SetColumn(lookup, 2);
-                        line.Children.Add(lookup);
                         Grid.SetRow(line, row);
                         root.Children.Add(line);
                     }
@@ -2588,8 +2568,13 @@ namespace ShouTech.App.Views
                         long? targetId;
                         try
                         {
-                            sourceId = ResolveItemId(_sourceItem, true);
-                            targetId = ResolveItemId(_targetItem, false);
+                            // OK: typed-but-ambiguous opens search (old
+                            // behaviour); an empty field is a plain
+                            // validation miss, no picker.
+                            sourceId = ResolveItemId(_sourceItem, true,
+                                openSearchOnMiss: _sourceItem.Text.Trim().Length > 0);
+                            targetId = ResolveItemId(_targetItem, false,
+                                openSearchOnMiss: _targetItem.Text.Trim().Length > 0);
                         }
                         catch (Exception ex)
                         {
@@ -2641,22 +2626,37 @@ namespace ShouTech.App.Views
                         }
                     }
 
-                    private long? ResolveItemId(TextBox input, bool source)
+                    private long? ResolveItemId(TextBox input, bool source, bool openSearchOnMiss)
                     {
                         var selectedId = source ? _sourceItemId : _targetItemId;
                         if (selectedId is not null)
                             return selectedId;
                         var query = input.Text.Trim();
                         if (query.Length == 0)
-                            return null;
+                        {
+                            // Enter/F9 on an empty field opens search.
+                            if (openSearchOnMiss)
+                                PickItem(input, source);
+                            return source ? _sourceItemId : _targetItemId;
+                        }
 
                         var items = MatRepo.LoadAll();
-                        var matches = items.Where(item =>
-                                item.Code.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                item.ShortName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                                item.SearchName.Contains(query, StringComparison.OrdinalIgnoreCase))
+                        // Exact code/name wins in place even when other
+                        // items merely contain the typed text.
+                        var exact = items.Where(item =>
+                                string.Equals(item.Code, query, StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(item.Name, query, StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(item.ShortName, query, StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(item.SearchName, query, StringComparison.OrdinalIgnoreCase))
                             .ToList();
+                        var matches = exact.Count > 0
+                            ? exact
+                            : items.Where(item =>
+                                    item.Code.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                    item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                    item.ShortName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                                    item.SearchName.Contains(query, StringComparison.OrdinalIgnoreCase))
+                                .ToList();
                         if (matches.Count == 1)
                         {
                             var match = matches[0];
@@ -2668,7 +2668,8 @@ namespace ShouTech.App.Views
                             return match.Id;
                         }
 
-                        PickItem(input, source);
+                        if (openSearchOnMiss)
+                            PickItem(input, source);
                         return source ? _sourceItemId : _targetItemId;
                     }
 

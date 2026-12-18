@@ -96,9 +96,27 @@ public abstract class BaseWin : Window
     /// to windows with tables / printable documents (invoices,
     /// vouchers, reports, schedules). Cards keep their main
     /// buttons without Preview (Class Card five buttons).</summary>
-    protected virtual bool IsCardWindow =>
-        GetType().Name.Contains("Card", StringComparison.Ordinal)
-        || GetType().Name is "ClsWin" or "CatWin" or "WhsWin";
+    protected virtual bool IsCardWindow => IsCardWindowName(GetType().Name);
+
+    /// <summary>Card registry (owner 2026-12-18): the material-group
+    /// and payment-method windows are cards although their names do
+    /// not say Card; JobCardWin is a job/order window with a table,
+    /// not a card, although its name does. Pure seam for tests.</summary>
+    internal static bool IsCardWindowName(string? name) => name switch
+    {
+        null or "" or "JobCardWin" => false,
+        "MatGroupWin" or "PayMethWin" or "ClsWin" or "CatWin" or "WhsWin" => true,
+        _ => name.Contains("Card", StringComparison.Ordinal)
+    };
+
+    /// <summary>Segments a card never shows: Preview*, Print* and
+    /// Design* (PrintPreview/PrintDesign twins included, not only
+    /// the exact verbs). Pure seam for tests.</summary>
+    internal static bool IsCardHiddenSegment(string? segment) =>
+        segment is not null
+        && (segment.StartsWith("Preview", StringComparison.Ordinal)
+            || segment.StartsWith("Print", StringComparison.Ordinal)
+            || segment.StartsWith("Design", StringComparison.Ordinal));
 
     internal static readonly string[] CardButtonVerbs =
         { "New", "Edit", "Delete", "Save", "Close" };
@@ -138,7 +156,7 @@ public abstract class BaseWin : Window
         "Edit" or "Open" or "Modify" => "Edit",
         _ when segment is not null && segment.StartsWith("Edit", StringComparison.Ordinal) => "Edit",
         _ when segment is not null && segment.StartsWith("Add", StringComparison.Ordinal) => "New",
-        "Delete" or "Remove" or "Purge" => "Delete",
+        "Delete" or "DeleteToBin" or "Remove" or "Purge" => "Delete",
         "Preview" or "PrintPreview" => "Preview",
         "Save" or "Post" or "Apply" => "Save",
         // SaveDesign / SaveCard etc. are the Save verb (same
@@ -2005,6 +2023,10 @@ public abstract class BaseWin : Window
             EnsureMainButtons();
             EnsureBottomCloseBar();
             ApplyButtonMinimum();
+            // Sizing/state last: only now do Design, the overflow
+            // More and a central Close exist in their final panels.
+            ApplyButtonSizing();
+            ApplyMainButtonStates(CollectMainButtons());
             FocusFirstFieldIfUnfocused();
             HookLanguageChanged();
             // Owner rule (2026-11-24): a saved user geometry WINS — the
@@ -2553,7 +2575,6 @@ public abstract class BaseWin : Window
             Tag = key,
             MinHeight = VisuId.ControlHeight,
             Margin = new Thickness(8, 0, 0, 0),
-            Padding = new Thickness(14, 0, 14, 0)
         };
         button.SetResourceReference(StyleProperty, "VisuButtonStyle");
         AutomationProperties.SetName(button, T(key));
@@ -2588,7 +2609,11 @@ public abstract class BaseWin : Window
                     button.Click += (_, _) => AddGridRow();
                     break;
                 case "Refresh":
-                    button.Click += (_, _) => ShowInfo("Common.OperationUnavailable");
+                    // No Refresh action of its own: never borrow the
+                    // Search button (searching is not re-querying);
+                    // a disabled button with the reason, like Save.
+                    button.IsEnabled = false;
+                    button.ToolTip = T("Common.OperationUnavailable");
                     break;
                 default:
                     button.IsEnabled = false;
@@ -3055,6 +3080,8 @@ public abstract class BaseWin : Window
     private readonly HashSet<Button> _stateHookedButtons = new();
     private void ApplyMainButtonStates(IEnumerable<Button> buttons)
     {
+        if (ButtonMinimumExempt)
+            return;
         var list = buttons.ToList();
         var saveEnabled = list.Any(b =>
             MainVerbForSegment(PrimarySegment(b)) == "Save" && b.IsEnabled);
@@ -3083,6 +3110,113 @@ public abstract class BaseWin : Window
         return buttons;
     }
 
+    /// <summary>Owner 2026-12-18: button size fits the text inside,
+    /// not bigger, not smaller, and buttons in a row are as equal as
+    /// possible — equal MinWidth from the AVERAGE label length in
+    /// the row (not the longest), plus central padding (14+14). A
+    /// longer label still displays fully: Width stays auto so only
+    /// that button grows, text is never clipped, in every language.
+    /// Icon/nav/glyph and fixed small buttons are excluded (their
+    /// declared geometry is the design); Design/More/Close and the
+    /// icon+word Refresh are included. Runs after the overflow pass
+    /// and again on every language change.</summary>
+    private void ApplyButtonSizing()
+    {
+        if (ButtonMinimumExempt)
+            return;
+        try
+        {
+            var buttons = new List<Button>();
+            CollectButtons(this, buttons);
+            foreach (var row in buttons
+                         .Where(b => b.Visibility == Visibility.Visible
+                                     && b.Parent != null
+                                     && IsSizableButton(b))
+                         .GroupBy(b => b.Parent))
+            {
+                var widths = row.Select(b =>
+                {
+                    var text = ButtonLabelText(b) ?? string.Empty;
+                    var formatted = new FormattedText(text,
+                        CultureInfo.CurrentUICulture, FlowDirection,
+                        new Typeface(b.FontFamily, b.FontStyle,
+                            b.FontWeight, b.FontStretch),
+                        b.FontSize, Brushes.Black, 1.0);
+                    return formatted.Width;
+                }).ToList();
+                if (widths.Count == 0)
+                    continue;
+                var average = widths.Average();
+                foreach (var actionButton in row)
+                    actionButton.MinWidth = average + 28;
+            }
+        }
+        catch (Exception exSize)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exSize, "BaseWin.ApplyButtonSizing");
+        }
+    }
+
+    private static bool IsSizableButton(Button button)
+    {
+        if (string.Equals(button.Tag as string, "FixedSizeButton", StringComparison.Ordinal))
+            return false;
+        // Fixed small geometry (nav arrows 22, icon squares 32,
+        // lookup buttons): declared size is the design.
+        if (double.IsFinite(button.Width) && button.Width <= 48)
+            return false;
+        var key = ActionKey(button);
+        if (key != null && key.StartsWith("RecordNavigation.", StringComparison.Ordinal))
+            return false;
+        return IsSizableButtonText(ButtonLabelText(button), PrimarySegment(button));
+    }
+
+    /// <summary>Pure seam: a label worth sizing to — real words, not
+    /// a glyph/icon caption and not a record-navigation verb.</summary>
+    internal static bool IsSizableButtonText(string? text, string? segment)
+    {
+        if (segment is "First" or "Last" or "Prev" or "Previous" or "Next")
+            return false;
+        var label = text?.Trim();
+        if (string.IsNullOrEmpty(label))
+            return false;
+        // Glyph captions (+, -, <, >, MDL2 private-use, chevrons)
+        // carry no letters/digits worth averaging into a row.
+        return label.Any(char.IsLetterOrDigit)
+               && !label.All(c => c is >= '\uE000' and <= '\uF8FF');
+    }
+
+    /// <summary>Visible label of a button: plain string, AccessText,
+    /// TextBlock, or the word inside an icon+word stack (Refresh);
+    /// glyph runs are dropped. Null for icon-only content.</summary>
+    private static string? ButtonLabelText(Button button)
+    {
+        var parts = new List<string>();
+        void Walk(object? content)
+        {
+            switch (content)
+            {
+                case string text:
+                    parts.Add(text);
+                    break;
+                case AccessText access:
+                    parts.Add(access.Text);
+                    break;
+                case TextBlock block:
+                    if (!IsSymbolFont(block.FontFamily))
+                        parts.Add(block.Text);
+                    break;
+                case Panel panel:
+                    foreach (var child in panel.Children)
+                        Walk(child);
+                    break;
+            }
+        }
+        Walk(button.Content);
+        var label = string.Join(" ", parts.Where(p => !string.IsNullOrWhiteSpace(p))).Trim();
+        return label.Length == 0 ? null : label;
+    }
+
     private void EnsureMainButtons()
     {
         if (_ensuringMainButtons || ButtonMinimumExempt || CloseOnlyActionBar)
@@ -3096,7 +3230,7 @@ public abstract class BaseWin : Window
             CollectButtons(this, buttons);
             if (IsCardWindow)
                 foreach (var cardButton in buttons.Where(b =>
-                             PrimarySegment(b) is "Preview" or "Print" or "Design"))
+                             IsCardHiddenSegment(PrimarySegment(b))))
                     cardButton.Visibility = Visibility.Collapsed;
             // Small OK/Cancel dialogs (owner 2026-12-18 نقل حركة
             // مادة): موافق/إلغاء/إغلاق only — never inject the
@@ -3117,6 +3251,12 @@ public abstract class BaseWin : Window
                     MainVerbForSegment(PrimarySegment(b)) == verb
                     && PrimarySegment(b) != verb
                     && b.Visibility == Visibility.Visible);
+                // EditItem/DeleteToBin/SaveCard already ARE the verb
+                // under a longer name: reuse that button instead of
+                // adding a twin Edit/Delete/Save beside it.
+                if (synonym != null
+                    && (PrimarySegment(synonym)?.StartsWith(verb, StringComparison.Ordinal) ?? false))
+                    continue;
                 missing.Add(CreateMainButton(verb, synonym));
             }
 
@@ -3130,9 +3270,9 @@ public abstract class BaseWin : Window
                     PrimarySegment(b) == "Refresh" && b.Visibility == Visibility.Visible);
                 if (existingRefresh?.Parent is Panel refreshParent)
                     refreshParent.Children.Remove(existingRefresh);
-                topRefresh = existingRefresh ?? CreateMainButton("Refresh",
-                    buttons.FirstOrDefault(b => PrimarySegment(b) == "Search"
-                        && b.Visibility == Visibility.Visible));
+                // Refresh fallback is never the Search button:
+                // searching a grid is not re-querying the report.
+                topRefresh = existingRefresh ?? CreateMainButton("Refresh", null);
                 if (existingRefresh != null)
                 {
                     existingRefresh.Content = MainButtonContent("Common.Refresh");
@@ -3154,7 +3294,6 @@ public abstract class BaseWin : Window
                     Tag = "Common.Design",
                             MinHeight = VisuId.ControlHeight,
                     Margin = new Thickness(8, 0, 0, 0),
-                    Padding = new Thickness(14, 0, 14, 0),
                     ToolTip = PrintDesignTarget.Extension
                 };
                 design.SetResourceReference(StyleProperty, "VisuButtonStyle");
@@ -3174,35 +3313,6 @@ public abstract class BaseWin : Window
                 ReorderMainButtons(panel, verbs);
             }
 
-            // Owner 2026-12-18: button size fits the text inside,
-            // not bigger, not smaller, and buttons in a row are as
-            // equal as possible — equal width from the AVERAGE
-            // label length in the row (not the longest), plus
-            // central padding. A longer label still displays fully:
-            // Width stays auto so only that button grows, text is
-            // never clipped, in every language.
-            foreach (var row in buttons.Concat(missing)
-                         .Where(b => b.Content is string { Length: > 0 }
-                                     && b.Visibility == Visibility.Visible)
-                         .GroupBy(b => b.Parent))
-            {
-                var widths = row.Select(b =>
-                {
-                    var text = (string)b.Content;
-                    var formatted = new FormattedText(text,
-                        CultureInfo.CurrentUICulture, FlowDirection,
-                        new Typeface(b.FontFamily, b.FontStyle,
-                            b.FontWeight, b.FontStretch),
-                        b.FontSize, Brushes.Black, 1.0);
-                    return formatted.Width;
-                }).ToList();
-                var average = widths.Count == 0 ? 0 : widths.Average();
-                foreach (var actionButton in row)
-                {
-                    actionButton.MinWidth = average + 28;
-                    actionButton.Width = double.NaN;
-                }
-            }
             ApplyMainButtonStates(buttons.Concat(missing));
             if ((panel == null && missing.Count > 0) || topRefresh != null)
             {
@@ -3261,7 +3371,10 @@ public abstract class BaseWin : Window
         foreach (var verb in verbs)
         {
             var main = children.OfType<Button>().FirstOrDefault(b =>
-                PrimarySegment(b) == verb && !ordered.Contains(b));
+                           PrimarySegment(b) == verb && !ordered.Contains(b))
+                       ?? children.OfType<Button>().FirstOrDefault(b =>
+                           MainVerbForSegment(PrimarySegment(b)) == verb
+                           && !ordered.Contains(b));
             if (main != null)
                 ordered.Add(main);
         }
@@ -3304,7 +3417,6 @@ public abstract class BaseWin : Window
                     Content = T("Common.Close"),
                     Tag = "Common.Close",
                             MinHeight = VisuId.ControlHeight,
-                    Padding = new Thickness(14, 0, 14, 0),
                     IsCancel = true
                 };
                 close.SetResourceReference(StyleProperty, "VisuButtonStyle");
@@ -3388,7 +3500,6 @@ public abstract class BaseWin : Window
             Tag = "Common.More",
             MinHeight = VisuId.ControlHeight,
             Margin = new Thickness(8, 0, 0, 0),
-            Padding = new Thickness(14, 0, 14, 0)
         };
         more.SetResourceReference(StyleProperty, "VisuButtonStyle");
 
@@ -3457,6 +3568,8 @@ public abstract class BaseWin : Window
         var verbs = IsReportWindow ? ReportButtonVerbs
             : IsCardWindow ? CardButtonVerbs : MainButtonVerbs;
         var verbIndex = segment == null ? -1 : Array.IndexOf(verbs, segment);
+        if (verbIndex < 0 && MainVerbForSegment(segment) is { } mainVerb)
+            verbIndex = Array.IndexOf(verbs, mainVerb);
         if (verbIndex >= 0)
             return verbIndex;
         var key = ActionKey(button);
@@ -3479,10 +3592,12 @@ public abstract class BaseWin : Window
         if (string.IsNullOrWhiteSpace(key))
             return false;
         // Field/grid affordances, never action-bar verbs: record
-        // navigation arrows, the column chooser, and search icons.
+        // navigation arrows and search icons. Columns IS an action:
+        // on a report it overflows into More, leaving only
+        // Preview/Print/Close/More visible (owner 2026-12-18).
         if (key.StartsWith("RecordNavigation.", StringComparison.Ordinal))
             return false;
-        if (key is "Common.First" or "Common.Last" or "Common.Columns" or "Common.More")
+        if (key is "Common.First" or "Common.Last" or "Common.More")
             return false;
         return true;
     }
@@ -3618,6 +3733,10 @@ public abstract class BaseWin : Window
                 _centralCloseButton.Content = T("Common.Close");
                 AutomationProperties.SetName(_centralCloseButton, T("Common.Close"));
             }
+            // Labels changed length with the language: re-average
+            // row widths and re-apply Edit/Save/Delete state colors.
+            ApplyButtonSizing();
+            ApplyMainButtonStates(CollectMainButtons());
             OnLanguageChanged();
         }));
         loc.LanguageChanged += _langHandler;

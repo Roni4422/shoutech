@@ -1289,7 +1289,7 @@ namespace ShouTech.App.Views
                     return;
                 }
 
-                if (string.Equals(actionKey, "Tools.Backup", StringComparison.Ordinal))
+                if (string.Equals(actionKey, "Menu.Backup", StringComparison.Ordinal))
                 {
                     OpenBackupWindow();
                     return;
@@ -1581,6 +1581,33 @@ namespace ShouTech.App.Views
             object sender,
             RoutedEventArgs e)
         {
+            // Router guard: a window constructor / router failure must
+            // surface as the cataloged navigation error, never as an
+            // unhandled crash that takes the shell down with it.
+            try
+            {
+                OnRibbonButtonClickCore(sender, e);
+            }
+            catch (Exception ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.NavigationFailed,
+                    ex,
+                    "MWin.xaml.OnRibbonButtonClick");
+                var info = AppHost.Errors.Resolve(ErrorCodes.NavigationFailed);
+                MessageBox.Show(
+                    this,
+                    info.Message,
+                    Title,
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+
+        private void OnRibbonButtonClickCore(
+            object sender,
+            RoutedEventArgs e)
+        {
             if (sender is not RibbonButton button)
                 return;
 
@@ -1632,9 +1659,10 @@ namespace ShouTech.App.Views
             // Backup
             // =====================================================
 
-            if (ReferenceEquals(
-                    button,
-                    RibbonBackupButton))
+            if (string.Equals(
+                    LocProps.GetKey(button),
+                    "Menu.Backup",
+                    StringComparison.Ordinal))
             {
                 OpenBackupWindow();
                 return;

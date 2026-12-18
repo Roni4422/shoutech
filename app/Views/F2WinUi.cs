@@ -163,7 +163,6 @@ internal static class F2Ui
         button.MinWidth = VisuId.ButtonMinWidth;
         button.MinHeight = VisuId.ControlHeight;
         button.Margin = new Thickness(8, 0, 0, 0);
-        button.Padding = new Thickness(14, 0, 14, 0);
     }
 
     /// <summary>Explorer-style bottom command bar (flat, top divider), docked bottom.</summary>

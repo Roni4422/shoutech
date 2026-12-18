@@ -1469,27 +1469,17 @@ public static class RecycleBinSvc
 			string companyCode,
 			CancellationToken cancellationToken)
 		{
-			foreach (var sql in new[]
-			{
-				"SELECT company_id FROM companies WHERE company_code = @code LIMIT 1",
-				"SELECT id FROM companies WHERE code = @code LIMIT 1",
-			})
-			{
-				try
-				{
-					await using var command = connection.CreateCommand();
-					command.CommandText = sql;
-					AddParameter(command, "@code", companyCode);
-					var scalar = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-					if (scalar is not null and not DBNull)
-						return scalar;
-				}
-				catch (Exception ex) when (ex is not OperationCanceledException)
-				{
-				}
-			}
-
-			return null;
+			// Canonical companies schema on both providers is
+			// company_id/company_code. The former fallback probe
+			// (id/code) referenced columns that do not exist and
+			// swallowed its failure; a real lookup failure must
+			// surface to the caller's error reporting instead.
+			await using var command = connection.CreateCommand();
+			command.CommandText =
+				"SELECT company_id FROM companies WHERE company_code = @code LIMIT 1";
+			AddParameter(command, "@code", companyCode);
+			var scalar = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+			return scalar is null or DBNull ? null : scalar;
 		}
 
 		private static void LogOperation(string action, string message)

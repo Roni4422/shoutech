@@ -38,6 +38,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
     private readonly Guid? _focusId;
     private readonly List<CrmOpportunity> _opportunities = new();
     private readonly List<CrmStage> _stages = new();
+    private readonly List<CrmLostReason> _lostReasons = new();
     private readonly List<CrmPartyOption> _parties = new();
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
@@ -205,8 +206,8 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         _source.IsEditable = true;
         _rep.IsEditable = true;
         _campaign.IsEditable = true;
-        _stage.DisplayMemberPath = nameof(CrmStage.NameEn);
-        _lostReason.DisplayMemberPath = nameof(CrmLostReason.NameEn);
+        _stage.DisplayMemberPath = nameof(StageOption.Display);
+        _lostReason.DisplayMemberPath = nameof(LostReasonOption.Display);
         _currency.Text = UsrPref.Load().CurrencyCode;
         var formScroll = new ScrollViewer { Content = form, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
 
@@ -318,7 +319,58 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         foreach (var b in new[] { _newButton, _saveButton, _moveButton, _quotationButton, _deleteButton, _refreshButton, _closeButton, _linkButton, _openDocButton, _addItemButton, _removeItemButton })
             if (b.Tag is string key)
                 b.Content = T(key);
+        if (_stages.Count > 0 || _lostReasons.Count > 0)
+            BindStageOptions();
     }
+
+    // Stage / lost-reason combos show the name in the UI language
+    // (Arabic NameAr, others NameEn, each falling back to the other)
+    // — never always English.
+    private sealed record StageOption(CrmStage Item, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
+    private sealed record LostReasonOption(CrmLostReason Item, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
+    private static string LocalizedName(string nameEn, string nameAr)
+    {
+        var arabic = (App.CurrentLanguageCode ?? "en")
+            .StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+        var name = arabic
+            ? (string.IsNullOrWhiteSpace(nameAr) ? nameEn : nameAr)
+            : (string.IsNullOrWhiteSpace(nameEn) ? nameAr : nameEn);
+        return name.Trim();
+    }
+
+    private void BindStageOptions()
+    {
+        var stageId = (_stage.SelectedItem as StageOption)?.Item.Id;
+        _stage.ItemsSource = null;
+        _stage.ItemsSource = _stages
+            .Select(st => new StageOption(st, LocalizedName(st.NameEn, st.NameAr))).ToList();
+        _stage.DisplayMemberPath = nameof(StageOption.Display);
+        if (stageId.HasValue)
+            SelectStage(stageId.Value);
+        var reasonId = (_lostReason.SelectedItem as LostReasonOption)?.Item.Id;
+        _lostReason.ItemsSource = null;
+        _lostReason.ItemsSource = _lostReasons
+            .Select(r => new LostReasonOption(r, LocalizedName(r.NameEn, r.NameAr))).ToList();
+        _lostReason.DisplayMemberPath = nameof(LostReasonOption.Display);
+        if (reasonId.HasValue)
+            SelectLostReason(reasonId.Value);
+    }
+
+    private void SelectStage(Guid stageId)
+        => _stage.SelectedItem = _stage.Items.OfType<StageOption>()
+            .FirstOrDefault(o => o.Item.Id == stageId);
+
+    private void SelectLostReason(Guid reasonId)
+        => _lostReason.SelectedItem = _lostReason.Items.OfType<LostReasonOption>()
+            .FirstOrDefault(o => o.Item.Id == reasonId);
 
     private async Task RefreshAsync()
     {
@@ -332,10 +384,10 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
             var stages = await _service.GetStagesAsync(CurrentCompanyCode);
             _stages.Clear();
             _stages.AddRange(stages);
-            _stage.ItemsSource = null;
-            _stage.ItemsSource = _stages;
             var reasons = await _service.GetLostReasonsAsync(CurrentCompanyCode);
-            _lostReason.ItemsSource = reasons;
+            _lostReasons.Clear();
+            _lostReasons.AddRange(reasons);
+            BindStageOptions();
             var parties = await _service.GetPartyOptionsAsync(CurrentCompanyCode);
             _parties.Clear();
             _parties.AddRange(parties);
@@ -376,9 +428,9 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         _source.Text = opp.Source ?? string.Empty;
         _campaign.Text = CampaignDisplay(opp.CampaignId, opp.Campaign);
         _rep.Text = opp.AssignedRepCode ?? string.Empty;
-        _stage.SelectedItem = _stages.FirstOrDefault(s => s.Id == opp.StageId);
+        if (opp.StageId.HasValue) SelectStage(opp.StageId.Value); else _stage.SelectedItem = null;
         _probability.Text = opp.Probability.ToString("0.##", CultureInfo.InvariantCulture);
-        _lostReason.SelectedItem = (_lostReason.ItemsSource as IReadOnlyList<CrmLostReason>)?.FirstOrDefault(r => r.Id == opp.LostReasonId);
+        if (opp.LostReasonId.HasValue) SelectLostReason(opp.LostReasonId.Value); else _lostReason.SelectedItem = null;
         _lostNotes.Text = opp.LostNotes ?? string.Empty;
         _items.Clear();
         foreach (var item in opp.Items)
@@ -415,7 +467,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         _source.Text = string.Empty;
         _campaign.Text = string.Empty;
         _rep.Text = string.Empty;
-        _stage.SelectedItem = _stages.FirstOrDefault(s => s.StageType == CrmStageTypes.Open);
+        _stage.SelectedItem = _stage.Items.OfType<StageOption>().FirstOrDefault(o => o.Item.StageType == CrmStageTypes.Open);
         _probability.Text = "0";
         _lostReason.SelectedItem = null;
         _lostNotes.Text = string.Empty;
@@ -484,7 +536,7 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
                 opp.ExpectedAmount = opp.Items.Sum(i => i.LineTotal);
             if (existing is null)
             {
-                opp.StageId = (_stage.SelectedItem as CrmStage)?.Id;
+                opp.StageId = (_stage.SelectedItem as StageOption)?.Item.Id;
                 opp.Probability = ParseDecimal(_probability.Text);
             }
             await _service.SaveOpportunityAsync(CurrentCompanyCode, opp, CurrentUserId);
@@ -507,10 +559,10 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
                 throw new InvalidOperationException(T("Crm.SelectOpportunity"));
             if (!AppHost.Permissions.Has(PermCat.Crm.OppEdit))
                 throw new InvalidOperationException(T("Crm.PermissionDenied"));
-            if (_stage.SelectedItem is not CrmStage stage)
+            if ((_stage.SelectedItem as StageOption)?.Item is not CrmStage stage)
                 throw new InvalidOperationException(T("Crm.SelectStage"));
             var probability = string.IsNullOrWhiteSpace(_probability.Text) ? (decimal?)null : ParseDecimal(_probability.Text);
-            var reason = (_lostReason.SelectedItem as CrmLostReason)?.Id;
+            var reason = (_lostReason.SelectedItem as LostReasonOption)?.Item.Id;
             await _service.MoveStageAsync(CurrentCompanyCode, id, stage.Id, probability,
                 reason, NullIfBlank(_lostNotes.Text), CurrentUserId);
             _statusBar.Text = T("Crm.StageMoved");
@@ -644,7 +696,6 @@ public sealed class CrmOppWin : BaseWin, IWindowMode
         button.MinWidth = VisuId.ButtonMinWidth;
         button.MinHeight = VisuId.ControlHeight;
         button.Margin = new Thickness(8, 0, 0, 0);
-        button.Padding = new Thickness(14, 0, 14, 0);
     }
 
     private static decimal ParseDecimal(string? text)

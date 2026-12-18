@@ -91,6 +91,7 @@
     "View": "عرض",
     "Help": "مساعدة",
     "General": "عام",
+    "Backup": "النسخ الاحتياطي",
     "RestoreBackup": "استعادة النسخة الاحتياطية"
   },
   "Inventory": {

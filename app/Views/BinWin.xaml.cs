@@ -6,6 +6,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using ShouTech.App;
 using ShouTech.App.Localization;
 using ShouTech.App.Services;
@@ -38,6 +41,12 @@ public partial class BinWin : BaseWin
         // hand-rolled Win11Chrome.Apply + LangDirSv calls are gone: they
         // were the local copies of exactly what BaseWin does centrally.
         ApplyLanguage();
+        // Enter in any filter field applies the filter (search fields
+        // search themselves; no need to reach for the Filter button).
+        FilterByBox.PreviewKeyDown += FilterField_PreviewKeyDown;
+        FilterDatasetBox.PreviewKeyDown += FilterField_PreviewKeyDown;
+        FilterFromPicker.PreviewKeyDown += FilterField_PreviewKeyDown;
+        FilterToPicker.PreviewKeyDown += FilterField_PreviewKeyDown;
         Loaded += OnLoaded;
     }
 
@@ -197,6 +206,21 @@ public partial class BinWin : BaseWin
     }
 
     private void Filter_Click(object sender, RoutedEventArgs e) => ApplyFilters();
+
+    private void FilterField_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+        if (sender is DatePicker)
+        {
+            // Let the picker commit its typed date first, then filter.
+            Dispatcher.BeginInvoke(DispatcherPriority.Background,
+                new Action(ApplyFilters));
+            return;
+        }
+        e.Handled = true;
+        ApplyFilters();
+    }
 
     private void ClearFilter_Click(object sender, RoutedEventArgs e)
     {

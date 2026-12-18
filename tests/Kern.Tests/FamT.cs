@@ -80,6 +80,8 @@ public sealed class FamT
     [InlineData("Add", "New")]
     [InlineData("Open", "Edit")]
     [InlineData("Remove", "Delete")]
+    [InlineData("DeleteToBin", "Delete")]
+    [InlineData("EditItem", "Edit")]
     [InlineData("Preview", "Preview")]
     [InlineData("Post", "Save")]
     [InlineData("Cancel", "Close")]
@@ -88,6 +90,59 @@ public sealed class FamT
     [InlineData("Approve", null)]
     public void MainVerbSynonyms(string segment, string? expected)
         => Assert.Equal(expected, BaseWin.MainVerbForSegment(segment));
+
+    [Theory]
+    [InlineData("MatGroupWin", true)]
+    [InlineData("PayMethWin", true)]
+    [InlineData("MatCard", true)]
+    [InlineData("ClsWin", true)]
+    [InlineData("JobCardWin", false)]
+    [InlineData("InvoiceWin", false)]
+    public void CardRegistry(string name, bool expected)
+        => Assert.Equal(expected, BaseWin.IsCardWindowName(name));
+
+    [Theory]
+    [InlineData("Preview", true)]
+    [InlineData("Print", true)]
+    [InlineData("PrintPreview", true)]
+    [InlineData("PrintDesign", true)]
+    [InlineData("Design", true)]
+    [InlineData("Save", false)]
+    [InlineData("DeleteToBin", false)]
+    public void CardHiddenSegments(string segment, bool expected)
+        => Assert.Equal(expected, BaseWin.IsCardHiddenSegment(segment));
+
+    [Fact]
+    public void ReportBarColumnsOverflowAndRefreshFallback()
+    {
+        var root = FindRepoRoot();
+        var baseWin = File.ReadAllText(Path.Combine(root, "app", "Views", "BaseWin.cs"));
+        // Columns is an action button, so MinimizePanel overflows it
+        // into More; only Preview/Print/Close/More stay visible.
+        Assert.DoesNotContain(
+            "\"Common.First\" or \"Common.Last\" or \"Common.Columns\"",
+            baseWin);
+        Assert.Contains("IsCardHiddenSegment(PrimarySegment(b))", baseWin);
+        // Edit*/DeleteToBin reuse the existing button, no twin.
+        Assert.Contains("already ARE the verb", baseWin);
+        // Refresh fallback never borrows Search.
+        Assert.DoesNotContain(
+            "CreateMainButton(\"Refresh\",\n                    buttons.FirstOrDefault(b => PrimarySegment(b) == \"Search\"",
+            baseWin.Replace("\r\n", "\n"));
+        Assert.Contains("CreateMainButton(\"Refresh\", null)", baseWin);
+        // Preview copies: ticket CopyCount OR loop, never both.
+        Assert.Contains(
+            "var jobs = setup.SeparateJobPerCopy ? setup.Copies : 1;", baseWin);
+        Assert.DoesNotContain("for (var i = 0; i < setup.Copies; i++)", baseWin);
+        var rpt = File.ReadAllText(Path.Combine(root, "app", "Views", "RptBase.cs"));
+        Assert.Contains("_preview.IsEnabled = false;", rpt);
+        Assert.Contains("_print.IsEnabled = false;", rpt);
+        Assert.Contains("_preview.IsEnabled = true;", rpt);
+        Assert.Contains("_print.IsEnabled = true;", rpt);
+        // LoadOffUiThread default documented, not flipped blindly.
+        Assert.Contains("protected virtual bool LoadOffUiThread => false;", rpt);
+        Assert.Contains("inspection does NOT", rpt);
+    }
 
     [Fact]
     public void ReportButtonsAndRefreshRequery()

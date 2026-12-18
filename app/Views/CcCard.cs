@@ -202,19 +202,46 @@ public sealed class CcCard : BaseWin
         var all = await service.GetCostCentersAsync(CurrentCompanyCode);
         _parents.Clear();
         _parents.AddRange(all.Where(c => c.IsGroup));
-        var selected = (_cbParent.SelectedItem as CostCenter)?.Id;
+        BindParentOptions();
+    }
+
+    // Parent combo shows code + localized name (never code alone):
+    // Arabic UI prefers NameAr, every other language NameEn, each
+    // falling back to the other so the row is never nameless.
+    private sealed record ParentOption(CostCenter Item, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
+    private static string ParentDisplay(CostCenter center)
+    {
+        var arabic = (App.CurrentLanguageCode ?? "en")
+            .StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+        var name = arabic
+            ? (string.IsNullOrWhiteSpace(center.NameAr) ? center.NameEn : center.NameAr)
+            : (string.IsNullOrWhiteSpace(center.NameEn) ? center.NameAr : center.NameEn);
+        return string.IsNullOrWhiteSpace(name)
+            || string.Equals(name.Trim(), center.Code.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? center.Code
+            : center.Code + " - " + name.Trim();
+    }
+
+    private void BindParentOptions()
+    {
+        var selected = (_cbParent.SelectedItem as ParentOption)?.Item.Id;
         _cbParent.ItemsSource = null;
-        _cbParent.ItemsSource = _parents;
-        _cbParent.DisplayMemberPath = nameof(CostCenter.Code);
+        _cbParent.ItemsSource = _parents
+            .Select(c => new ParentOption(c, ParentDisplay(c))).ToList();
+        _cbParent.DisplayMemberPath = nameof(ParentOption.Display);
         if (selected.HasValue)
             SelectParent(selected.Value);
     }
 
     private void SelectParent(Guid parentId)
     {
-        foreach (var item in _parents)
+        foreach (var item in _cbParent.Items.OfType<ParentOption>())
         {
-            if (item.Id == parentId)
+            if (item.Item.Id == parentId)
             {
                 _cbParent.SelectedItem = item;
                 return;
@@ -264,7 +291,7 @@ public sealed class CcCard : BaseWin
                 Code = _txtCode.Text.Trim(),
                 NameEn = _txtNameEn.Text.Trim(),
                 NameAr = string.IsNullOrWhiteSpace(_txtNameAr.Text) ? null : _txtNameAr.Text.Trim(),
-                ParentId = (_cbParent.SelectedItem as CostCenter)?.Id,
+                ParentId = (_cbParent.SelectedItem as ParentOption)?.Item.Id,
                 IsGroup = _chkGroup.IsChecked == true,
                 IsActive = _chkActive.IsChecked == true,
                 Notes = string.IsNullOrWhiteSpace(_txtNotes.Text) ? null : _txtNotes.Text.Trim()
@@ -335,6 +362,8 @@ public sealed class CcCard : BaseWin
         Title = T("CostCenter.Title");
         _chkGroup.Content = T("MasterCards.IsGroup");
         _chkActive.Content = T("MasterCards.Active");
+        if (_parents.Count > 0)
+            BindParentOptions();
         RefreshLocalizedContent(Content as DependencyObject);
     }
 

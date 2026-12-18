@@ -392,15 +392,48 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         var groups = await service.GetPartyGroupsAsync(CurrentCompanyCode, PartyKind);
         _groups.Clear();
         _groups.AddRange(groups);
-        var selected = (_cbGroup.SelectedItem as PartyGroup)?.Id;
+        BindGroupOptions();
+    }
+
+    // Group combo shows code + localized name (never code alone).
+    private sealed record GroupOption(PartyGroup Item, string Display)
+    {
+        public override string ToString() => Display;
+    }
+
+    private static string GroupDisplay(PartyGroup group)
+    {
+        var arabic = (App.CurrentLanguageCode ?? "en")
+            .StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+        var name = arabic
+            ? (string.IsNullOrWhiteSpace(group.NameAr) ? group.NameEn : group.NameAr)
+            : (string.IsNullOrWhiteSpace(group.NameEn) ? group.NameAr : group.NameEn);
+        return string.IsNullOrWhiteSpace(name)
+            || string.Equals(name.Trim(), group.Code.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? group.Code
+            : group.Code + " - " + name.Trim();
+    }
+
+    private void BindGroupOptions()
+    {
+        var selected = (_cbGroup.SelectedItem as GroupOption)?.Item.Id;
         _cbGroup.ItemsSource = null;
-        _cbGroup.ItemsSource = _groups;
-        _cbGroup.DisplayMemberPath = nameof(PartyGroup.Code);
+        _cbGroup.ItemsSource = _groups
+            .Select(g => new GroupOption(g, GroupDisplay(g))).ToList();
+        _cbGroup.DisplayMemberPath = nameof(GroupOption.Display);
         if (selected.HasValue)
+            SelectGroup(selected.Value);
+    }
+
+    private void SelectGroup(Guid groupId)
+    {
+        foreach (var item in _cbGroup.Items.OfType<GroupOption>())
         {
-            foreach (var group in _groups)
-                if (group.Id == selected.Value)
-                    _cbGroup.SelectedItem = group;
+            if (item.Item.Id == groupId)
+            {
+                _cbGroup.SelectedItem = item;
+                return;
+            }
         }
     }
 
@@ -439,11 +472,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
         _ = LoadChildrenAsync(party.Id);
         _cbGroup.SelectedItem = null;
         if (party.PartyGroupId.HasValue)
-        {
-            foreach (var group in _groups)
-                if (group.Id == party.PartyGroupId.Value)
-                    _cbGroup.SelectedItem = group;
-        }
+            SelectGroup(party.PartyGroupId.Value);
         _ = _nav?.RefreshAsync();
     }
 
@@ -556,7 +585,7 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
                 Code = _txtCode.Text.Trim(),
                 NameEn = _txtNameEn.Text.Trim(),
                 NameAr = NullIfBlank(_txtNameAr.Text),
-                PartyGroupId = (_cbGroup.SelectedItem as PartyGroup)?.Id,
+                PartyGroupId = (_cbGroup.SelectedItem as GroupOption)?.Item.Id,
                 TaxNo = NullIfBlank(_txtTaxNo.Text),
                 CommercialRegNo = NullIfBlank(_txtCrNo.Text),
                 CreditLimit = ParseDecimal(_txtCreditLimit.Text),
@@ -815,6 +844,8 @@ public sealed class CstCard : BaseWin, IInfoContextProvider
     protected override void ApplyLocalizedText()
     {
         Title = T("CustCard.Title");
+        if (_groups.Count > 0)
+            BindGroupOptions();
 
         _applyingKind = true;
         try

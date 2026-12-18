@@ -369,8 +369,14 @@ public static class RptNav
         return false;
     }
 
-    public static void OpenSalesReport(Window? owner, Func<Window> create)
-    { if (SalesReportAllowed(owner)) Show(create(), owner); }
+    public static void OpenSalesReport<T>(Window? owner, Func<T> create)
+        where T : Window
+    {
+        // Factory form: dedupe-before-construct for these single-mode
+        // report windows (re-click reactivates, never rebuilds).
+        if (SalesReportAllowed(owner))
+            WindowActivator.Show(create, owner);
+    }
 
     public static void OpenSalesByGroup(Window? owner = null)
         => OpenSalesReport(owner, () => new SalByGroupWin());

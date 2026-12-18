@@ -158,7 +158,16 @@ public abstract class RptBase : BaseWin
     /// <summary>Load data (and filter choices) off the UI thread so
     /// a large warehouse never freezes the window (owner
     /// 2026-12-18). The window's LoadDataAsync must then touch no
-    /// UI controls; localization lookups are read-only and safe.</summary>
+    /// UI controls; localization lookups are read-only and safe.
+    /// Default stays false (audit 2026-12-18): inspection does NOT
+    /// prove every report safe off-thread — a superseded refresh
+    /// can still be running LoadDataAsync on a worker while the
+    /// next starts (cancellation is cooperative and DB queries may
+    /// ignore the token), so instance fields/caches and shared
+    /// AppHost services would race; several loaders also read
+    /// window state through helpers. Opt in per window only after
+    /// proving that window's loader touches no UI/instance state
+    /// (MatMoveWin does).</summary>
     protected virtual bool LoadOffUiThread => false;
 
     /// <summary>Runs before the filter bar is (re)built; windows
@@ -863,6 +872,10 @@ public abstract class RptBase : BaseWin
         var seq = ++_refreshSeq;
         var ct = cts.Token;
         _refresh.IsEnabled = false;
+        // Preview/Print act on _data: while a refresh is in flight
+        // they would print the stale (or half-replaced) dataset.
+        _preview.IsEnabled = false;
+        _print.IsEnabled = false;
         try
         {
             await PrepareFiltersAsync(cts.Token);
@@ -928,7 +941,11 @@ public abstract class RptBase : BaseWin
         finally
         {
             if (seq == _refreshSeq)
+            {
                 _refresh.IsEnabled = true;
+                _preview.IsEnabled = true;
+                _print.IsEnabled = true;
+            }
         }
     }
 

@@ -230,12 +230,14 @@ internal sealed class LookupSuggest<T> where T : class
             return;
         }
 
-        if (e.Key == Key.Enter && _openSearch is not null
-            && !string.IsNullOrWhiteSpace(_target.Text))
+        if (e.Key == Key.Enter && _openSearch is not null)
         {
             // Arrow-chosen suggestion wins; otherwise Enter is the
             // contextual commit: unique match placed in place, none
             // or several open the field's search window directly.
+            // An EMPTY field opens the search window too (owner rule:
+            // Enter in a search field searches/opens search) instead
+            // of doing nothing / moving focus.
             if (_popup.IsOpen && _navigated)
             {
                 e.Handled = true;
@@ -243,7 +245,10 @@ internal sealed class LookupSuggest<T> where T : class
                 return;
             }
             e.Handled = true;
-            _ = CommitContextualAsync();
+            if (string.IsNullOrWhiteSpace(_target.Text))
+                OpenContextualSearch(string.Empty);
+            else
+                _ = CommitContextualAsync();
             return;
         }
 
@@ -254,7 +259,6 @@ internal sealed class LookupSuggest<T> where T : class
         // Before this, Enter did nothing whenever the debounce
         // popup had not opened yet.
         if (e.Key == Key.Enter && _openSearch is null
-            && !string.IsNullOrWhiteSpace(_target.Text)
             && !_typedWinsOnEnter)
         {
             if (_popup.IsOpen && _navigated)
@@ -307,8 +311,10 @@ internal sealed class LookupSuggest<T> where T : class
     private async Task CommitSearchOnlyAsync()
     {
         var query = _target.Text.Trim();
-        if (query.Length == 0 || _disposed)
+        if (_disposed)
             return;
+        // Empty Enter still opens the suggestion list (browse); it
+        // never auto-selects a lone row the user did not type for.
         _debounce.Stop();
         var version = ++_requestVersion;
         try
@@ -318,7 +324,7 @@ internal sealed class LookupSuggest<T> where T : class
                 || !string.Equals(query, _target.Text.Trim(), StringComparison.Ordinal))
                 return;
             var matches = results.Where(x => x is not null).ToList();
-            if (matches.Count == 1)
+            if (query.Length > 0 && matches.Count == 1)
             {
                 _selecting = true;
                 _popup.IsOpen = false;

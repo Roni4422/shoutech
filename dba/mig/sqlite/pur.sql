@@ -905,3 +905,28 @@ WHERE r.role_code IN ('ROLE_ADMINISTRATOR', 'ROLE_USER') AND r.is_active = 1 AND
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'PURCH.GRNI.APPROVE';
+-- @shoutech-migration 193_purchase_return_condition_reason.sql 74397B402D636F969BE90241D87F3DB9C2CFA97F43E31C4F0A5FDEB86CA1F90F DDAA290C7B9A228FF3D9FAA58FE5BD92B048D42CA41E39F6AE008D92D0478A43 DDAA290C7B9A228FF3D9FAA58FE5BD92B048D42CA41E39F6AE008D92D0478A43 DDAA290C7B9A228FF3D9FAA58FE5BD92B048D42CA41E39F6AE008D92D0478A43
+-- 193 - Purchase-return condition/reason columns.
+-- InvRepo already persists the W6 return workflow fields for
+-- purchase documents behind ColumnExists guards, but only the
+-- sales tables received the columns (migration 100), so a
+-- purchase return silently dropped its header reason/source,
+-- no-invoice flag, inspection/approval state and the per-line
+-- condition/reason. Mirror the sales columns on the purchase
+-- tables with the same names, types and defaults so both return
+-- kinds persist identically. Additive only; existing rows take
+-- the defaults ('Good' condition, 'NotRequired' workflow).
+-- @if-column-missing purchase_documents.return_reason_code
+ALTER TABLE purchase_documents ADD COLUMN return_reason_code TEXT;
+-- @if-column-missing purchase_documents.return_source_kind
+ALTER TABLE purchase_documents ADD COLUMN return_source_kind TEXT;
+-- @if-column-missing purchase_documents.no_invoice
+ALTER TABLE purchase_documents ADD COLUMN no_invoice INTEGER NOT NULL DEFAULT 0;
+-- @if-column-missing purchase_documents.inspection_status
+ALTER TABLE purchase_documents ADD COLUMN inspection_status TEXT NOT NULL DEFAULT 'NotRequired';
+-- @if-column-missing purchase_documents.approval_status
+ALTER TABLE purchase_documents ADD COLUMN approval_status TEXT NOT NULL DEFAULT 'NotRequired';
+-- @if-column-missing purchase_document_lines.return_condition
+ALTER TABLE purchase_document_lines ADD COLUMN return_condition TEXT NOT NULL DEFAULT 'Good';
+-- @if-column-missing purchase_document_lines.return_reason_code
+ALTER TABLE purchase_document_lines ADD COLUMN return_reason_code TEXT;

@@ -307,7 +307,13 @@ public static class ShellContext
         // Owner metric 2026-12-18: field height 24 in Arabic,
         // 22 otherwise; Arabic grid rows 22, otherwise 20.
         var arabic = activeLang.StartsWith("ar", StringComparison.OrdinalIgnoreCase);
+        // Aliases move with FieldHeight: a window resource that
+        // only overrode FieldHeight left AppTextInputHeight /
+        // AppComboBoxHeight pinned at the theme 22, clipping
+        // Arabic text in styles consuming the aliases.
         window.Resources["FieldHeight"] = arabic ? 24d : 22d;
+        window.Resources["AppTextInputHeight"] = arabic ? 24d : 22d;
+        window.Resources["AppComboBoxHeight"] = arabic ? 24d : 22d;
         window.Resources["TableRowHeight"] = arabic ? 22d : 20d;
 
         // Startup windows (ComWin/LogWin) do not derive from BaseWin,
