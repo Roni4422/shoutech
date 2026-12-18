@@ -370,8 +370,7 @@ public partial class MatGroupWin : BaseWin
             return;
 
         TxtSearch.Clear();
-        CmbMaterialNameLookup.SelectedItem = null;
-        CmbMaterialNameLookup.Text = string.Empty;
+        ResetMaterialLookup();
         ReloadGroups((GridGroups.SelectedItem as GroupOption)?.Id);
     }
 
