@@ -21,12 +21,22 @@ namespace ShouTech.App.Services;
 /// </summary>
 public static class InvPrn
 {
+    public static DocumentPaginator CreatePaginator(InvDoc doc, string companyName, DocDesign? design = null, string? companyAddress = null)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        var header = PrintSetSvc.ResolveHeader();
+        var extras = ResolveExtras(doc);
+        var setup = (design?.PageSetup ?? PageSetup.Default()).Normalized();
+        return new InvDocumentPaginator(() => BuildPage(doc, companyName, design, companyAddress, header, extras))
+        {
+            PageSize = setup.SizeDip()
+        };
+    }
+
     public static void Print(InvDoc doc, string companyName, DocDesign? design = null, string? companyAddress = null)
     {
         ArgumentNullException.ThrowIfNull(doc);
-        var visual = BuildPage(doc, companyName, design, companyAddress,
-            PrintSetSvc.ResolveHeader(), ResolveExtras(doc));
-        var paginator = new InvDocumentPaginator(visual);
+        var paginator = CreatePaginator(doc, companyName, design, companyAddress);
         var dlg = new PrintDialog();
         int copies = 1;
         try { copies = UsrPref.Load().PrintInvoiceCopies; }
@@ -568,18 +578,19 @@ public static class InvPrn
 
     private sealed class InvDocumentPaginator : DocumentPaginator
     {
-        private readonly FrameworkElement _page;
-        public InvDocumentPaginator(FrameworkElement page) => _page = page;
+        private readonly Func<FrameworkElement> _pageFactory;
+        public InvDocumentPaginator(Func<FrameworkElement> pageFactory) => _pageFactory = pageFactory;
         public override bool IsPageCountValid => true;
         public override int PageCount => 1;
         public override Size PageSize { get; set; } = new(794, 1123);
         public override IDocumentPaginatorSource Source => null!;
         public override DocumentPage GetPage(int pageNumber)
         {
-            _page.Measure(PageSize);
-            _page.Arrange(new Rect(PageSize));
-            _page.UpdateLayout();
-            return new DocumentPage(_page);
+            var page = _pageFactory();
+            page.Measure(PageSize);
+            page.Arrange(new Rect(PageSize));
+            page.UpdateLayout();
+            return new DocumentPage(page, PageSize, new Rect(PageSize), new Rect(PageSize));
         }
     }
 }
