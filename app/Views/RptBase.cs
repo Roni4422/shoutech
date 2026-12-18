@@ -334,7 +334,7 @@ public abstract class RptBase : BaseWin
                 MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort
             },
             RptFltKind.Choice => BuildCombo(flt.Choices, localizeItems: true),
-            RptFltKind.Warehouse => BuildCombo(LoadWarehouseChoices()),
+            RptFltKind.Warehouse => BuildWarehouseCombo(),
             RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
             RptFltKind.Customer => BuildCombo(LoadCustomerChoices()),
             RptFltKind.Rep => BuildCombo(LoadRepChoices()),
@@ -390,6 +390,31 @@ public abstract class RptBase : BaseWin
 
         AddFormField(bar, index / 3, index % 3, flt.LabelTextKey, filterCell);
         _filterControls[flt.Key] = input;
+    }
+
+    private ComboBox BuildWarehouseCombo()
+    {
+        var combo = BuildCombo(LoadWarehouseChoices());
+        try
+        {
+            var main = ShouTech.App.Services.MatRepo.LoadWarehouses()
+                .FirstOrDefault(item => item.IsDefault && item.IsActive);
+            if (main is not null)
+            {
+                var code = main.Code.ToString(CultureInfo.InvariantCulture);
+                var option = combo.Items.OfType<ComboBoxItem>()
+                    .FirstOrDefault(item => string.Equals(
+                        item.Tag as string, code, StringComparison.OrdinalIgnoreCase));
+                if (option is not null)
+                    combo.SelectedItem = option;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                "RptBase.BuildWarehouseCombo");
+        }
+        return combo;
     }
 
     private static ComboBox BuildCombo(
