@@ -129,7 +129,7 @@ public sealed class FinancialAnalysisWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = T("FinAnalysis.Title");
-        _note.Text = T("FinAnalysis.DeterministicNote");
+        _note.Text = T("FinAnalysis.DeterministicNote") + " " + T("FinAnalysis.ReceivablesMetricUnavailable");
         _trendTitle.Text = T("FinAnalysis.SalesTrend");
         F2Ui.ApplyTexts(_labels, _headers, new[] { _refreshButton, _closeButton }, T);
     }
@@ -145,7 +145,6 @@ public sealed class FinancialAnalysisWin : BaseWin
             var trial = await RptQuery.TrialBalanceAsync(from, to, cts.Token);
             var income = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
             var statementTotals = RptQuery.CalculateIncomeStatementTotals(income);
-            var customers = await RptQuery.CustomerBalancesAsync(cts.Token);
             _trendRows = await RptQuery.SalesByPeriodAsync(from, to, "Month", null, cts.Token);
             DrawSalesTrend();
 
@@ -167,14 +166,16 @@ public sealed class FinancialAnalysisWin : BaseWin
                 + statementTotals.InvestingExpenses
                 + statementTotals.FinancingExpenses
                 + statementTotals.IncomeTaxExpense;
-            var receivables = customers.Sum(r => Math.Max(0m, Dec(r, "Balance")));
-            var inventory = SumTrialRole("SYSTEM_CLASS_INVENTORY");
+            var inventoryOpening = trial
+                .Where(r => string.Equals(SystemRole(r), "SYSTEM_CLASS_INVENTORY", StringComparison.Ordinal))
+                .Sum(r => Dec(r, "Opening"));
+            var inventoryClosing = SumTrialRole("SYSTEM_CLASS_INVENTORY");
+            var averageInventory = (Math.Abs(inventoryOpening) + Math.Abs(inventoryClosing)) / 2m;
             var currentAssets = SumTrialRole("SYSTEM_CLASS_CURRENT_ASSETS") + SumTrialRole("SYSTEM_CLASS_CASH_EQUIVALENTS") + SumTrialRole("SYSTEM_CLASS_INVENTORY");
             var currentLiabilities = SumTrialRole("SYSTEM_CLASS_CURRENT_LIABILITIES");
             var hasCurrentAssets = trial.Any(r => SystemRole(r) is
                 "SYSTEM_CLASS_CURRENT_ASSETS" or "SYSTEM_CLASS_CASH_EQUIVALENTS" or "SYSTEM_CLASS_INVENTORY");
             var hasCurrentLiabilities = trial.Any(r => SystemRole(r) == "SYSTEM_CLASS_CURRENT_LIABILITIES");
-            var periodDays = Math.Max(1, (to.Date - from.Date).Days + 1);
             var netIncome = statementTotals.ProfitForPeriod;
 
             _rows.Clear();
@@ -205,15 +206,9 @@ public sealed class FinancialAnalysisWin : BaseWin
             });
             _rows.Add(new RatioRow
             {
-                Ratio = T("FinAnalysis.ReceivablesDays"),
-                Value = revenue == 0 ? "n/a" : F2Ui.Fmt(receivables / revenue * periodDays),
-                Inputs = $"{T("FinAnalysis.Receivables")} = {F2Ui.Fmt(receivables)}; {T("FinAnalysis.Revenue")} = {F2Ui.Fmt(revenue)}; {T("FinAnalysis.PeriodDays")} = {periodDays}"
-            });
-            _rows.Add(new RatioRow
-            {
                 Ratio = T("FinAnalysis.InventoryTurnover"),
-                Value = inventory == 0 ? "n/a" : F2Ui.Fmt(cogs / inventory),
-                Inputs = $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.Inventory")} = {F2Ui.Fmt(inventory)}"
+                Value = averageInventory == 0 ? "n/a" : F2Ui.Fmt(cogs / averageInventory),
+                Inputs = $"{T("FinAnalysis.Cogs")} = {F2Ui.Fmt(cogs)}; {T("FinAnalysis.Inventory")} (average opening/closing) = {F2Ui.Fmt(averageInventory)}"
             });
 
             _grid.ItemsSource = null;
