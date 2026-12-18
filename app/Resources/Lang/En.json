@@ -557,6 +557,10 @@
     "History": "History",
     "NoHistory": "No data exchange jobs have been recorded on this device for the current company and user.",
     "Recheck": "Recheck"
+  ,
+    "DryRunPassed": "Transactional dry-run passed",
+    "RowsReady": "rows ready",
+    "RowsToArchive": "Rows to move to recycle bin"
   },
   "Exit": {
     "Exit": "Exit",
