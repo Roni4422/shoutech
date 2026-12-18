@@ -1192,7 +1192,7 @@ public static class DataExportSvc
             if (existingId && materialId.HasValue)
             {
                 await using var previousGroup = connection.CreateCommand();
-                previousGroup.CommandText = "SELECT itm_grp_code FROM cls WHERE company_id = @company AND cls_id = @id LIMIT 1;";
+                previousGroup.CommandText = "SELECT itm_grp_code FROM cls WHERE company_id = @company AND material_id = @id LIMIT 1;";
                 AddImportParameter(previousGroup, "@company", companyScopeValue);
                 AddImportParameter(previousGroup, "@id", materialId.Value);
                 previousGroupCode = Convert.ToString(await previousGroup.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
