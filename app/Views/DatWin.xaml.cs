@@ -219,6 +219,15 @@ public partial class DatWin : BaseWin, IWindowMode
         if (ImportProjectNameBox != null)
             ImportProjectNameBox.ToolTip = L("ProjectName", "Import project name");
         ImportHintText.Text = L("ImportDatasetHint", "Choose a .stei package or Excel file. For materials, download the blank template; leave Internal ID blank for new materials and keep it unchanged to update existing cards. Fill only fields you intend to change.");
+        if (ImportStagingTitle != null)
+            ImportStagingTitle.Text = L("ImportStagingTitle", "Validation staging — choose invalid rows to skip");
+        if (ImportStageGrid?.Columns.Count >= 4)
+        {
+            ImportStageGrid.Columns[0].Header = L("StageRow", "Row");
+            ImportStageGrid.Columns[1].Header = L("StageField", "Field");
+            ImportStageGrid.Columns[2].Header = L("StageIssue", "Validation issue");
+            ImportStageGrid.Columns[3].Header = L("StageSkip", "Skip row");
+        }
         if (ImportModeLabel != null)
             ImportModeLabel.Text = L("ImportModeLabel", "Import mode for master data (e.g. material cards)");
         if (ImportUpsertRadio != null)
@@ -1424,7 +1433,7 @@ public partial class DatWin : BaseWin, IWindowMode
                             SecurityAuditLog.DataImport,
                             $"approval=DATA.VALIDATE | approvedBy={approval.Approver.Username} | importer={actor} | reason={approval.Reason} | dataset={importOption.Key}");
                     LogOp("ImportExcel",
-                        $"{importOption.Key} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={importResult.UpsertedRows} | deleted={importResult.DeletedRows} | user={actor} | company={company} | at={finishedAt:yyyy-MM-dd HH:mm:ss} | file={path}");
+                        $"{importOption.Key} | mode={(replaceMode ? "Replace" : "Upsert")} | upserted={importResult.UpsertedRows} | skippedRows={importResult.SkippedRows} | deleted={importResult.DeletedRows} | user={actor} | company={company} | at={finishedAt:yyyy-MM-dd HH:mm:ss} | file={path}");
                     return;
                 }
 
