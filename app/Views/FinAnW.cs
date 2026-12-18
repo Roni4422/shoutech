@@ -41,7 +41,7 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly DatePicker _from = new();
     private readonly DatePicker _to = new();
     private readonly DataGrid _grid = new();
-    private readonly Canvas _trendCanvas = new() { Height = 156, MinWidth = 420, ClipToBounds = true };
+    private readonly Canvas _trendCanvas = new() { Height = 156, MinWidth = 420, ClipToBounds = true, FlowDirection = FlowDirection.LeftToRight };
     private readonly TextBlock _trendTitle = new();
     private IReadOnlyList<IReadOnlyDictionary<string, object?>> _trendRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
     private readonly TextBlock _note = new();
