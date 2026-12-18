@@ -1423,7 +1423,7 @@ public partial class DatWin : BaseWin, IWindowMode
                         $"Tables: {packagePreview.Manifest.TableCount}",
                         $"Rows: {packagePreview.Manifest.RowCount}",
                         string.Join(Environment.NewLine, packagePreview.Tables.Take(20)
-                            .Select(table => $"{table.TableName}: {table.RowCount} rows")));
+                            .Select(table => $"{table.Name}: {table.Rows} rows")));
                     packageApproval = await RequestImportApprovalAsync(packageSummary);
                     if (packageApproval is null)
                     {
