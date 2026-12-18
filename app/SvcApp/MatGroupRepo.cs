@@ -10,7 +10,7 @@ using Npgsql;
 using ShouTech.Domain;
 namespace ShouTech.App.Services;
 
-public static class MatGroupRepo
+public static class ItemsGroupRepo
 {
     public sealed record MatGroupRec(long Id, string Code, string Name, string NameEn, string? ParentCode, string Status);
 
@@ -218,7 +218,7 @@ public static class MatGroupRepo
         catch
         {
             try { transaction.Rollback(); } catch (Exception exL114) {
-                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL114, "MatGroupRepo.SaveMembers"); }
+                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL114, "ItemsGroupRepo.SaveMembers"); }
             throw;
         }
     }
