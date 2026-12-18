@@ -695,6 +695,7 @@ namespace ShouTech.App.Views
             _advanced = TglAdvanced?.IsChecked == true;
             if (PnlAdvanced != null)
                 PnlAdvanced.Visibility = _advanced ? Visibility.Visible : Visibility.Collapsed;
+            Height = _advanced ? 560 : 440;
         }
 
         // -----------------------------------------------------------------
