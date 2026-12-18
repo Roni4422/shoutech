@@ -1924,6 +1924,15 @@
     "NoValidDatasets": "لم يتم العثور على ملفات بيانات صالحة. لم يتم استيراد أي بيانات.",
     "StockBalancesRemainUnchanged": "لن تتغير أرصدة المخزون أو الحجوزات أو الحركات المرحلة.",
     "PreviewingDatasetProgress": "فحص {0} من {1}: {2}"
+  ,
+    "ColumnMapping": "تعيين الأعمدة",
+    "SaveProject": "حفظ المشروع",
+    "ProjectName": "اسم مشروع الاستيراد",
+    "ProjectNameRequired": "أدخل اسماً لمشروع الاستيراد.",
+    "ProjectSaved": "تم حفظ مشروع الاستيراد",
+    "ProjectLoaded": "تم تحميل مشروع الاستيراد",
+    "ProjectDatasetUnavailable": "مجموعة البيانات المحفوظة غير متاحة في قاعدة بيانات هذه الشركة.",
+    "Recheck": "إعادة الفحص"
   },
   "Backup": {
     "Title": "النسخ الاحتياطي",
