@@ -520,7 +520,16 @@
     "PreviewIssues": "Rows with errors",
     "PreviewIssuesFound": "Preview found rows that need correction",
     "ProtectedFields": "Protected stock and valuation fields (ignored)",
-    "ItemsGroup": "Items Group"
+    "ItemsGroup": "Items Group",
+    "ConfirmImport": "Apply these changes?",
+    "ImportCancelled": "Import cancelled. No data was changed.",
+    "BatchPreviewPassed": "All workbooks passed validation. Review this summary before applying the import.",
+    "DatasetsReady": "Datasets ready",
+    "PreflightErrors": "Preflight errors",
+    "NoValidDatasets": "No valid dataset workbooks were found. No data was imported.",
+    "StockBalancesRemainUnchanged": "Stock balances, reservations and posted movements remain unchanged.",
+    "PreviewingDatasetProgress": "Checking {0} of {1}: {2}",
+    "Datasets": "Datasets"
   },
   "Exit": {
     "Exit": "Exit",

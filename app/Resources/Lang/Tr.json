@@ -1811,7 +1811,16 @@
     "PreviewIssues": "Hatalı satırlar",
     "PreviewIssuesFound": "Önizleme düzeltilmesi gereken satırlar buldu",
     "ProtectedFields": "Korunan stok ve değerleme alanları (yoksayıldı)",
-    "ItemsGroup": "Malzeme Grubu"
+    "ItemsGroup": "Malzeme Grubu",
+    "ConfirmImport": "Bu değişiklikler uygulansın mı?",
+    "ImportCancelled": "İçe aktarma iptal edildi. Hiçbir veri değiştirilmedi.",
+    "BatchPreviewPassed": "Tüm çalışma kitapları doğrulamayı geçti. İçe aktarmadan önce özeti inceleyin.",
+    "DatasetsReady": "İçe aktarmaya hazır veri kümeleri",
+    "PreflightErrors": "Ön doğrulama hataları",
+    "NoValidDatasets": "Geçerli veri kümesi çalışma kitabı bulunamadı. Hiçbir veri içe aktarılmadı.",
+    "StockBalancesRemainUnchanged": "Stok bakiyeleri, rezervasyonlar ve kaydedilmiş hareketler değişmeden kalır.",
+    "PreviewingDatasetProgress": "Denetleniyor {0}/{1}: {2}",
+    "Datasets": "Veri kümeleri"
   },
   "Backup": {
     "Title": "Yedekleme",
