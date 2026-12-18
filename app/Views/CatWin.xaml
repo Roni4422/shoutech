@@ -197,7 +197,7 @@
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource TextSecondaryBrush}"
                                Margin="0,0,0,8"/>
-                    <UniformGrid Grid.Row="1" Columns="5" HorizontalAlignment="Right">
+                    <UniformGrid Grid.Row="1" Columns="5">
                         <Button x:Name="BtnNew" Content="New" Margin="3"
                                 Style="{DynamicResource VisuButtonStyle}" Click="BtnNew_Click"/>
                         <Button x:Name="BtnEdit" Content="Edit" MinWidth="82" Margin="3"
