@@ -828,7 +828,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             var language = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
 
             // Use the same ItemsGroup source as the ItemsGroup maintenance
-            // window. The legacy MatGroupRepo query can expose stale or
+            // window. The legacy ItemsGroupRepo query can expose stale or
             // unrelated group rows when its backing table is out of sync.
             foreach (var item in MatRepo.LoadGroups().Where(group => !group.IsDeleted))
             {
