@@ -458,7 +458,7 @@
                             Style="{DynamicResource VisuSecondaryButtonStyle}"
                             MinWidth="{StaticResource ButtonMinWidth}"
                             Click="Close_Click"/>
-                </StackPanel>
+                </UniformGrid>
             </Grid>
         </Border>
     </Grid>
