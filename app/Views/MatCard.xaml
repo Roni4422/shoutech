@@ -697,7 +697,7 @@
 
                             <TextBlock Grid.Row="1"
                                        Grid.Column="0"
-                                       Text="Material Group"
+                                       Text="ItemsGroup"
                                        loc:LocProps.Key="MatCard.ItemsGroup"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
