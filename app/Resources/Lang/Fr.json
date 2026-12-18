@@ -1830,6 +1830,10 @@
     "History": "Historique",
     "NoHistory": "Aucune opération d’échange de données n’a été enregistrée sur cet appareil pour cette société et cet utilisateur.",
     "Recheck": "Vérifier à nouveau"
+  ,
+    "DryRunPassed": "Simulation transactionnelle réussie",
+    "RowsReady": "lignes prêtes",
+    "RowsToArchive": "Lignes à déplacer dans la corbeille"
   },
   "Backup": {
     "Title": "Sauvegarde",
