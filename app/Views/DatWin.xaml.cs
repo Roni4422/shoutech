@@ -1635,7 +1635,7 @@ public partial class DatWin : BaseWin, IWindowMode
         var actions = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
+            HorizontalAlignment = FlowDirection == FlowDirection.RightToLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right,
             Margin = new Thickness(0, 14, 0, 0)
         };
         var approveButton = new Button
