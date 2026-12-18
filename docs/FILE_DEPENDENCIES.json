@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "58002ace161f77e86ef27e53d087050cdc494030",
+  "generated_from_commit": "98243590d97f048454271f6cb08e339aae9098f2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -925,10 +925,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 160805,
+      "bytes": 160796,
       "lines": 3125,
-      "sha256": "1b4a77f3c9ac34ba3c5a1a09c0f468bc02b13d1fe2e2f50fb98b9eccae485c55",
-      "git_blob": "3a069a9dd5d11fe07c91058c9bbb5ec5d82c54fa",
+      "sha256": "f81f8b12414cb098dfb48688c3387ed38651a171a3976c845f715e3146aba3b3",
+      "git_blob": "5bbb292682d698c3ad63d56c56d7d7e6476df7f7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -3615,10 +3615,10 @@
     },
     {
       "path": "dba/mig/postgresql/card.sql",
-      "bytes": 38939,
-      "lines": 824,
-      "sha256": "64c0cff528775954eadb183160358ddbad5fa750f80193ab317c36a7f7f1e292",
-      "git_blob": "91bdd6c529acfea27b7ff04de856a7ca6d6663aa",
+      "bytes": 56923,
+      "lines": 1089,
+      "sha256": "c8609b2e08f9370c2345e3ce5259a832f0853d86f5f30e73ac713b8e39c56905",
+      "git_blob": "33c1a55c753df9723d9b9d12eecc641b4c11a479",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4485,10 +4485,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 755148,
+      "bytes": 755149,
       "lines": 17613,
-      "sha256": "b956995acb1d40be10b2f321f44121bc46d8f6f876f37f69969725d5fbc5be9f",
-      "git_blob": "186737a9c353d3b44c97c250582b24a98e4d22d7",
+      "sha256": "428d038f16533ebe0c7ab83c652c00993bd0de60e4b7b74b56fb6084bdee7742",
+      "git_blob": "44e80d8ef90bcbab014abb25a01599165b8e47c3",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,18 +4497,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "e3a7fba38d7c96d07977be37a9f2dd694b267fd85166dd2bf63cd762c7c82e77",
-      "git_blob": "fd28cab472abfb7cf386223912ab5eaae6656f40",
+      "sha256": "0b7675a5ef68f62a212d78f8c46c0c7a8f928d8767f284b8e7972d3b7c337497",
+      "git_blob": "38c7cd1fb0bae09ca1f845566d9a7d0fe3fbc5b4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 258484,
+      "bytes": 258485,
       "lines": 1012,
-      "sha256": "301569f827ebb4d5fe28c1e94a54e287bb42b4e9ba043bd0872f4e71f228e112",
-      "git_blob": "b14c7b75c88729385140fff684b7f716b57b69d7",
+      "sha256": "7d66beff2627b4f61eba60d1deb34efe29233adee1ca4f8cdde2968ab1d65bb1",
+      "git_blob": "0791a4e40fe7550d1ab4fae932b92e0a26f95a01",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "40ec7bdb9e463449d1a3d465a8bcf6c2009877b0c21eba70f6669edfa3116930",
-      "git_blob": "b5256fcb249fe283ff05fd01c9602f83d7064792",
+      "sha256": "e7c3eba72433d55640ac0c9fcdbc48af94844ac7ffb8aa5c970d60a9ef8e27ce",
+      "git_blob": "1aee79d6c42a874de3445d7ee42454b80fe12534",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
