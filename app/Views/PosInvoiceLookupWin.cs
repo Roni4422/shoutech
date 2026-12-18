@@ -354,7 +354,7 @@ public sealed class PosInvoiceLookupWin : BaseWin
         command.Parameters.Add(parameter);
     }
 
-    private void StyleAction(Button button, string key, string fallback)
+    private static void StyleAction(Button button, string key, string fallback)
     {
         button.Content = L(key, fallback);
         button.MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth;
