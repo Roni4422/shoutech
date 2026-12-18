@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "924d919eef2cea5c4494372f074e31f69e0ef3fc",
+  "generated_from_commit": "240db4692fb21bebea1a8fde21f67616b867cb6d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -595,10 +595,10 @@
     },
     {
       "path": "app/Rptng/FinMetricEngine.cs",
-      "bytes": 6726,
-      "lines": 218,
-      "sha256": "66cb79afe6c36fecc88cf20be34fed47e5dc6a5d2739998bbf22ee60cd361e27",
-      "git_blob": "5102a74b09e7556fab3369ec6b0f6c6c1fa0e91f",
+      "bytes": 7098,
+      "lines": 224,
+      "sha256": "e256dac4c48ecb7fbce9cea94fd55bcdaa1382a6087df4fb8b0f88a553634dad",
+      "git_blob": "81f810b1f705f7cfb7922747946ddb9c4167b82a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Evaluates user-authored financial metric expressions without dynamic compilation, reflection, SQL, or access to application objects. Supported operators are +, -, *, /, unary signs, and parentheses."
@@ -2765,10 +2765,10 @@
     },
     {
       "path": "app/Views/MWin.xaml",
-      "bytes": 81078,
-      "lines": 964,
-      "sha256": "39f50ebaa1a6095a8d22db4eade198f23b8efe8b2f6c10fe26284528962f4b70",
-      "git_blob": "acd7535290ffdf7b43c3a7d483fe1548c9ecd621",
+      "bytes": 80926,
+      "lines": 963,
+      "sha256": "381aa447769d297aa8caae56e7f3a066cc9e52367f29f723769d796a26b9e2ac",
+      "git_blob": "4b5d7920a2cb1e8876bf7e7582769f2125b7282b",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MWin"
@@ -4465,10 +4465,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 751336,
-      "lines": 17529,
-      "sha256": "6145f3727d1902ff5d9be6e9c264f486dee3e3883dc30bd0ffc7c852bb926aa6",
-      "git_blob": "67b60981aac2f50aa5e0ec3200d0b028562b8981",
+      "bytes": 752344,
+      "lines": 17547,
+      "sha256": "702dc4ccbad66d2fcaf4c14cea83acba3f1525646983b68b9e4c8316e4fd2a5d",
+      "git_blob": "dd9fb3e0eba950e5d34f72f01ebb5b93a4b656a8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,28 +4477,28 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "e1650e16ea54a45a9606cd9efac8f256d60f0fb533f054c8455938a0878d9850",
-      "git_blob": "51e6c4b14dbcfbd077e81f9faee267e8055347f4",
+      "sha256": "616c772c44b87b66c0b863635c7983873567081464f1e2852a56a19156126265",
+      "git_blob": "6c7023f90ec20dbb7f6e5a8ae9d3c8e06065c92c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 257282,
-      "lines": 1007,
-      "sha256": "37b8302fcd5d8f0102c4f7560847dd3b3488761b611d11516ca5dea157090190",
-      "git_blob": "276f1e0f7fbc87ca3e05208cf7aba06b12a05f1c",
+      "bytes": 257857,
+      "lines": 1009,
+      "sha256": "1fecdec26062a40f1e88ace3e5a7b5d05147661a59516c7ed2f0f33cde377b46",
+      "git_blob": "8549a6115c053b28814a9a8fb446713a2e61cd30",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 409747,
-      "lines": 13298,
-      "sha256": "f076fd8e308e33fa27bc1b1982f911401429a633192927adfdd19729f3948d45",
-      "git_blob": "1a88b74e714e570bebdbdee8a347945caa523cf4",
+      "bytes": 409933,
+      "lines": 13304,
+      "sha256": "84130151dcf85005f7341165425cf6a81c86ca835a9038d5b089a7ff59959301",
+      "git_blob": "36e138d3e221932da0a1347f98571ebcfb710199",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4842,6 +4842,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: NUMBERING_STUDY — Automatic sequential numbering (phase-gate study)"
+    },
+    {
+      "path": "docs/OFFLINE_FINANCIAL_ANALYTICS.md",
+      "bytes": 3807,
+      "lines": 45,
+      "sha256": "6f84e96c6e507ce144d8af16d6015000b7f0c5b42abc821aeb52f811a28514e7",
+      "git_blob": "c4d1e1163505e9ace5d8b4889eed13727e39f8c5",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Offline Financial Analytics Architecture"
     },
     {
       "path": "docs/OPTIONS_STAGE10_2026-12-08.md",
@@ -7495,10 +7505,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinMetricEngineT.cs",
-      "bytes": 2634,
-      "lines": 78,
-      "sha256": "10cf6cb04c67d9a35b9442fb9cd6d152ae3edbe7843034e442ada9acbb1efa42",
-      "git_blob": "4ad033d93bf107c5c6aa8037a2cff35423d07a6a",
+      "bytes": 2976,
+      "lines": 86,
+      "sha256": "043871c12dbb121662b27d36e8ffdde1a62abaa20ce9f1d74b0ba616d83fca25",
+      "git_blob": "ea11386f06195931e20a8a2b292e204b48fd7c1d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares FinMetricEngineT"
@@ -9616,6 +9626,7 @@
       "app/Resources/Lang/Fr.json",
       "app/Resources/Lang/Tr.json",
       "app/RibModMap.cs",
+      "app/Rptng/FinMetricEngine.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
       "app/Rptng/LabelDesign.cs",
@@ -10297,6 +10308,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FinMetricEngineT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
       "tests/Kern.Tests/GccPackT.cs",
       "tests/Kern.Tests/GlPstT.cs",
@@ -10522,6 +10534,7 @@
       "app/Resources/Lang/Fr.json",
       "app/Resources/Lang/Tr.json",
       "app/RibModMap.cs",
+      "app/Rptng/FinMetricEngine.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
       "app/Rptng/LabelDesign.cs",
@@ -11203,6 +11216,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FinMetricEngineT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
       "tests/Kern.Tests/GccPackT.cs",
       "tests/Kern.Tests/GlPstT.cs",
@@ -11360,6 +11374,7 @@
       "app/LocRes/ErrorCatalog.cs",
       "app/LocRes/Loc.cs",
       "app/RibModMap.cs",
+      "app/Rptng/FinMetricEngine.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
       "app/Rptng/LabelDesign.cs",
@@ -11843,6 +11858,7 @@
       "tests/Kern.Tests/ErpSvT.cs",
       "tests/Kern.Tests/ErrCtT.cs",
       "tests/Kern.Tests/EulaT.cs",
+      "tests/Kern.Tests/FinMetricEngineT.cs",
       "tests/Kern.Tests/FinStmtT.cs",
       "tests/Kern.Tests/GccPackT.cs",
       "tests/Kern.Tests/GlPstT.cs",
@@ -12811,6 +12827,11 @@
       "docs/FILE_INDEX.md"
     ],
     "app/RibModMap.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/Rptng/FinMetricEngine.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -16710,6 +16731,11 @@
     ],
     "tests/Kern.Tests/EulaT.cs": [
       "docs/EULA_TEMPLATE.md",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "tests/Kern.Tests/FinMetricEngineT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
