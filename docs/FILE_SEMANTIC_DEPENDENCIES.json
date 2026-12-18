@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "46aed1a253de2199dfb439a2e15202f391a4c73d",
+  "generated_from_commit": "f79fa1eb51a1fe4f48a9c3c8070c29454fd5baee",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 526,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 620625,
+    "resolved_symbol_nodes": 621080,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -90,7 +90,12 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/InvDoc.cs": [
+      "App.xaml.cs",
       "app/SvcApp/Accounting.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Inventory.cs",
+      "src/Dom/ErrorCodes.cs",
       "src/Infra/BatchSerial.cs"
     ],
     "app/LocRes/ErrorCatalog.cs": [
@@ -3066,7 +3071,6 @@
       "app/Views/ColChW.xaml.cs",
       "app/Views/F2WinUi.cs",
       "app/Views/RptAnV.cs",
-      "app/Views/SerWin.xaml.cs",
       "src/Dom/AppError.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -5454,6 +5458,7 @@
     ],
     "App.xaml.cs": [
       "App.xaml",
+      "app/InvDoc.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/Accounting.cs",
       "app/SvcApp/AppHost.cs",
@@ -5844,6 +5849,7 @@
       "app/Code128.cs",
       "app/DocDesign.cs",
       "app/GrdTbB.cs",
+      "app/InvDoc.cs",
       "app/LocRes/ErrorCatalog.cs",
       "app/LocRes/Loc.cs",
       "app/RibModMap.cs",
@@ -6443,6 +6449,7 @@
       "app/Code128.cs",
       "app/DocDesign.cs",
       "app/GrdTbB.cs",
+      "app/InvDoc.cs",
       "app/LocRes/ErrorCatalog.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/LabelDesign.cs",
@@ -6709,6 +6716,7 @@
       "tools/Info/Program.cs"
     ],
     "app/SvcApp/Inventory.cs": [
+      "app/InvDoc.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/Data.cs",
       "app/SvcApp/DtExS.cs",
@@ -8599,7 +8607,6 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
-      "app/Views/RptBase.cs",
       "app/Views/SerWin.xaml",
       "app/Views/WhsWin.xaml.cs"
     ],
@@ -9718,6 +9725,7 @@
       "app/Code128.cs",
       "app/DocDesign.cs",
       "app/GrdTbB.cs",
+      "app/InvDoc.cs",
       "app/LocRes/ErrorCatalog.cs",
       "app/Rptng/FrmEng.cs",
       "app/Rptng/LabelDesign.cs",
