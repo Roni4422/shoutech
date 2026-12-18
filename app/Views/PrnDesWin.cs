@@ -34,11 +34,16 @@ namespace ShouTech.App.Views;
 public sealed class PrnDesWin : BaseWin
 {
     protected override string? ScheduleTintName => "Zephyr";
+    protected override bool HasPrintDesign => false;
+
+    private readonly PrnTgt? _preselected;
 
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
 
     private readonly ComboBox _target = new();
+    private readonly ComboBox _designChoice = new();
+    private bool _loadingDesignChoice;
     private readonly TextBox _extension = new() { IsReadOnly = true };
     private readonly ComboBox _paper = new();
     private readonly TextBox _pageWidthMm = new();
@@ -97,8 +102,16 @@ public sealed class PrnDesWin : BaseWin
 
     private Guid _companyId;
 
-    public PrnDesWin()
+    public PrnDesWin() : this(null)
     {
+    }
+
+    /// <summary>Opens bound to one window's design target (the
+    /// Design entry in every window): that window type is
+    /// preselected, with its own extension and dataset variables.</summary>
+    public PrnDesWin(PrnTgt? preselected)
+    {
+        _preselected = preselected;
         Width = 980;
         Height = 640;
         MinWidth = 660;
@@ -129,10 +142,17 @@ public sealed class PrnDesWin : BaseWin
             return;
         }
 
-        _target.ItemsSource = PrnTgts.All
+        var targets = PrnTgts.All.ToList();
+        if (_preselected is not null &&
+            targets.All(t => t.Key != _preselected.Key))
+            targets.Insert(0, _preselected);
+        _target.ItemsSource = targets
             .Select(t => new TargetChoice(t, T(t.LangKey)))
             .ToList();
-        _target.SelectedIndex = 0;
+        _target.SelectedItem = (_target.ItemsSource as List<TargetChoice>)?
+            .FirstOrDefault(c => c.Target.Key == _preselected?.Key);
+        if (_target.SelectedItem is null)
+            _target.SelectedIndex = 0;
         _paper.ItemsSource = PageSetup.PaperKeys;
         _paper.SelectedItem = PageSetup.PaperA4;
         _paper.SelectionChanged += (_, _) =>
@@ -245,6 +265,8 @@ public sealed class PrnDesWin : BaseWin
         F2Ui.AddField(_labels, form, 29, 0, "PrnDes.BackgroundImage", _background);
         F2Ui.AddField(_labels, form, 30, 0, "PrnDes.Terms", _terms);
         F2Ui.AddField(_labels, form, 31, 0, "PrnDes.ExchangeReturnTerms", _exchangeTerms);
+        _designChoice.SelectionChanged += (_, _) => OpenChosenDesign();
+        F2Ui.AddField(_labels, form, 32, 0, "PrintDesigner.ChooseDesign", _designChoice);
         var formScroll = new ScrollViewer
         {
             Content = form,
@@ -304,7 +326,10 @@ public sealed class PrnDesWin : BaseWin
         if (_target.ItemsSource is List<TargetChoice>)
         {
             var selected = SelectedTarget;
-            _target.ItemsSource = PrnTgts.All
+            var targets = PrnTgts.All.ToList();
+            if (targets.All(t => t.Key != selected.Key))
+                targets.Insert(0, selected);
+            _target.ItemsSource = targets
                 .Select(t => new TargetChoice(t, T(t.LangKey)))
                 .ToList();
             _target.SelectedItem = (_target.ItemsSource as List<TargetChoice>)?
@@ -315,15 +340,19 @@ public sealed class PrnDesWin : BaseWin
 
     private void BuildVarsTree()
     {
+        // The variables of the SELECTED window type's dataset
+        // (card fields, voucher fields, report columns, POS
+        // receipt variables...), not one fixed catalog.
         _varsTree.Items.Clear();
-        foreach (var cls in RcptVars.Classes)
+        var variables = PrnVars.ForTarget(SelectedTarget);
+        foreach (var cls in variables.Select(v => v.Class).Distinct())
         {
             var node = new TreeViewItem
             {
                 Header = T("PrnDes.VarClass" + cls),
                 IsExpanded = true
             };
-            foreach (var variable in RcptVars.All.Where(v => v.Class == cls))
+            foreach (var variable in variables.Where(v => v.Class == cls))
                 node.Items.Add(new TreeViewItem
                 {
                     Header = T(variable.LangKey),
@@ -491,10 +520,13 @@ public sealed class PrnDesWin : BaseWin
         {
             var target = SelectedTarget;
             _extension.Text = target.Extension;
+            DesignFolderSvc.EnsureSeeded();
+            RefreshDesignChoice(target);
             var setup = await LoadPageSetupAsync(target);
             LoadSetupIntoForm(setup);
             var pos = target.Key == PrnTgts.PosReceipt.Key;
-            _varsTree.IsEnabled = _elementsGrid.IsEnabled = _colsGrid.IsEnabled = pos;
+            _elementsGrid.IsEnabled = _colsGrid.IsEnabled = pos;
+            BuildVarsTree();
             _terms.IsEnabled = _exchangeTerms.IsEnabled = pos;
             _addTextButton.IsEnabled = _addLineButton.IsEnabled = _addAutoButton.IsEnabled =
                 _removeElButton.IsEnabled = _upElButton.IsEnabled = _downElButton.IsEnabled = pos;
@@ -509,6 +541,51 @@ public sealed class PrnDesWin : BaseWin
         {
             ReportWindowError(ex, MessageBoxImage.Error);
         }
+    }
+
+    private sealed record DesignChoice(string Display, PageSetup? Setup, string? FilePath)
+    {
+        public override string ToString() => Display;
+    }
+
+    /// <summary>Designer combo: the same designs the Print
+    /// dropdown lists for this window type — saved company
+    /// designs + Designs-folder files, default first.</summary>
+    private void RefreshDesignChoice(PrnTgt target)
+    {
+        _loadingDesignChoice = true;
+        try
+        {
+            var choices = new List<DesignChoice>
+            {
+                new(T("PrintDesigner.DefaultDesign"), null, null)
+            };
+            choices.AddRange(PrintSetSvc.ListTargetDesigns(target.Key)
+                .Select(d => new DesignChoice(
+                    d.IsDefault ? d.Name + " (" + T("PrintDesigner.DefaultDesign") + ")" : d.Name,
+                    d.Setup, null)));
+            choices.AddRange(DesignFolderSvc.ListDesigns(target)
+                .Select(f => new DesignChoice(f.Name, null, f.Path)));
+            _designChoice.ItemsSource = choices;
+            _designChoice.SelectedIndex = 0;
+        }
+        finally
+        {
+            _loadingDesignChoice = false;
+        }
+    }
+
+    private void OpenChosenDesign()
+    {
+        if (_loadingDesignChoice ||
+            _designChoice.SelectedItem is not DesignChoice choice)
+            return;
+        var setup = choice.FilePath is not null
+            ? DesignFolderSvc.LoadSetupForPrint(SelectedTarget, choice.FilePath)
+            : choice.Setup;
+        if (setup is not null)
+            LoadSetupIntoForm(setup);
+        _statusBar.Text = choice.Display;
     }
 
     private async Task<RcptDes?> LoadReceiptDesignAsync()
@@ -794,7 +871,8 @@ public sealed class PrnDesWin : BaseWin
                 DefaultExt = target.Extension,
                 AddExtension = true,
                 OverwritePrompt = true,
-                FileName = name + target.Extension
+                FileName = name + target.Extension,
+                InitialDirectory = DesignFolderSvc.FolderFor(target)
             };
             if (dialog.ShowDialog(this) != true)
                 return;
@@ -850,7 +928,11 @@ public sealed class PrnDesWin : BaseWin
                 OpenSurface();
                 return;
             }
-            var dialog = new OpenFileDialog { Filter = DesignFileSvc.FilterForTarget(target) };
+            var dialog = new OpenFileDialog
+            {
+                Filter = DesignFileSvc.FilterForTarget(target),
+                InitialDirectory = DesignFolderSvc.FolderFor(target)
+            };
             if (dialog.ShowDialog(this) != true)
                 return;
             var json = DesignFileSvc.ImportForTarget(dialog.FileName, target, out var designName);

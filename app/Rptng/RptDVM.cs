@@ -40,7 +40,44 @@ namespace ShouTech.App.Reporting
         public string Caption
         {
             get => _def.CaptionAR;
-            set { _def.CaptionAR = value; _def.CaptionEN = value; OnChanged(); }
+            set
+            {
+                _def.CaptionAR = value;
+                // Export files are English-only (owner rule): an
+                // Arabic caption must never overwrite CaptionEN,
+                // or the Excel/CSV header leaves in Arabic.
+                if (!string.IsNullOrWhiteSpace(value) &&
+                    !value.Any(c => c is >= '\u0600' and <= '\u06FF'))
+                    _def.CaptionEN = value;
+                OnChanged();
+            }
+        }
+
+        /// <summary>Totals aggregate edited in the designer panel
+        /// (empty = none). Without this the totals row could never
+        /// be switched on from the UI.</summary>
+        public string AggregateFunc
+        {
+            get => _def.AggregateFunc ?? string.Empty;
+            set { _def.AggregateFunc = string.IsNullOrWhiteSpace(value) ? null : value; OnChanged(); }
+        }
+
+        public string DataFormatName
+        {
+            get => _def.DataFormat.ToString();
+            set
+            {
+                if (Enum.TryParse<ReportDataFormat>(value, out var format))
+                    _def.DataFormat = format;
+                OnChanged();
+            }
+        }
+
+        /// <summary>Conditional formatting: negative values in red.</summary>
+        public bool NegativeInRed
+        {
+            get => _def.NegativeInRed;
+            set { _def.NegativeInRed = value; OnChanged(); }
         }
 
         public bool IsVisible
@@ -138,6 +175,7 @@ namespace ShouTech.App.Reporting
 
             ToggleEditModeCommand = new RelayCommand(ToggleEditMode);
             AddFormulaColumnCommand = new RelayCommand(AddFormulaColumn);
+            AddDataColumnCommand = new RelayCommand<string>(AddDataColumn);
             RemoveColumnCommand = new RelayCommand<EditableColumn>(RemoveColumn);
             MoveColumnUpCommand = new RelayCommand<EditableColumn>(c => MoveColumn(c, -1));
             MoveColumnDownCommand = new RelayCommand<EditableColumn>(c => MoveColumn(c, +1));
@@ -185,6 +223,39 @@ namespace ShouTech.App.Reporting
 
         public ICommand ToggleEditModeCommand { get; }
         public ICommand AddFormulaColumnCommand { get; }
+        public ICommand AddDataColumnCommand { get; }
+
+        /// <summary>Source fields present in the loaded rows but not
+        /// yet designed as columns — the designer's add-field list,
+        /// so a removed data column can be brought back.</summary>
+        public IReadOnlyList<string> AvailableFields =>
+            Rows.SelectMany(r => r.Keys)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(k => !_definition.Columns.Any(c =>
+                    string.Equals(c.FieldKey, k, StringComparison.OrdinalIgnoreCase)))
+                .OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+        private void AddDataColumn(string? fieldKey)
+        {
+            if (string.IsNullOrWhiteSpace(fieldKey) ||
+                _definition.Columns.Any(c => string.Equals(
+                    c.FieldKey, fieldKey, StringComparison.OrdinalIgnoreCase)))
+                return;
+            _definition.Columns.Add(new ReportColumnDef
+            {
+                FieldKey = fieldKey,
+                CaptionAR = fieldKey,
+                CaptionEN = fieldKey,
+                ColumnType = ReportColumnType.Data,
+                DataFormat = ReportDataFormat.Text,
+                ColumnWidth = 140,
+                IsVisible = true,
+                DisplayOrder = _definition.Columns.Count
+            });
+            RebuildEditableColumns();
+            GridRebuildRequested?.Invoke(this, EventArgs.Empty);
+        }
         public ICommand RemoveColumnCommand { get; }
         public ICommand MoveColumnUpCommand { get; }
         public ICommand MoveColumnDownCommand { get; }
@@ -439,8 +510,11 @@ namespace ShouTech.App.Reporting
                 return;
             }
 
-            if (!ValidateBeforeSave())
+            if (ValidateDesign() is { } saveError)
+            {
+                StatusMessage = saveError;
                 return;
+            }
 
             IsBusy = true;
             try
@@ -468,8 +542,11 @@ namespace ShouTech.App.Reporting
                 return;
             }
 
-            if (!ValidateBeforeSave())
+            if (ValidateDesign() is { } saveAsError)
+            {
+                StatusMessage = saveAsError;
                 return;
+            }
 
             IsBusy = true;
             try
@@ -519,6 +596,13 @@ namespace ShouTech.App.Reporting
                     }
                 }
             }
+            // Reference cycles (A reads B, B reads A) pass the
+            // unknown/self checks but can never settle; refuse
+            // them at design time instead of rendering empties.
+            var cycle = ReportDesignValidator.FindCycle(_definition);
+            if (cycle is not null)
+                return Fmt("CustomReports.FormulaCycle",
+                    "Formula columns reference each other in a cycle: {0}.", cycle);
             return ValidateBeforeSave() ? null : StatusMessage;
         }
 
@@ -564,5 +648,220 @@ namespace ShouTech.App.Reporting
         public event PropertyChangedEventHandler? PropertyChanged;
         private void OnChanged([CallerMemberName] string? name = null)
             => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    /// <summary>
+    /// Headless design validation + run-time application shared by
+    /// the designer surface, the hosting window and ReportRepo's
+    /// save path, so an invalid design is refused identically
+    /// however it arrives (UI, import, schedule).
+    /// </summary>
+    public static class ReportDesignValidator
+    {
+        /// <summary>First formula reference cycle as "A -> B -> A",
+        /// or null. Considers formula and totals formulas.</summary>
+        public static string? FindCycle(ReportDefinition def)
+        {
+            var edges = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var col in def.Columns)
+            {
+                var refs = new List<string>();
+                foreach (var formula in new[] { col.FormulaText, col.TotalsFormula })
+                {
+                    if (string.IsNullOrWhiteSpace(formula))
+                        continue;
+                    try { refs.AddRange(CompiledFormula.ReferencedFields(formula)); }
+                    catch (FormulaException) { /* compile validation reports it */ }
+                }
+                edges[col.FieldKey] = refs
+                    .Where(r => !string.Equals(r, col.FieldKey, StringComparison.OrdinalIgnoreCase))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            }
+
+            var state = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var stack = new List<string>();
+            foreach (var key in edges.Keys)
+            {
+                var cycle = Visit(key);
+                if (cycle is not null)
+                    return cycle;
+            }
+            return null;
+
+            string? Visit(string key)
+            {
+                if (!edges.TryGetValue(key, out var next))
+                    return null;
+                if (state.TryGetValue(key, out var mark))
+                    return mark == 1
+                        ? string.Join(" -> ", stack.SkipWhile(k =>
+                            !string.Equals(k, key, StringComparison.OrdinalIgnoreCase))
+                            .Concat(new[] { key }))
+                        : null;
+                state[key] = 1;
+                stack.Add(key);
+                foreach (var n in next)
+                {
+                    var cycle = Visit(n);
+                    if (cycle is not null)
+                        return cycle;
+                }
+                stack.RemoveAt(stack.Count - 1);
+                state[key] = 2;
+                return null;
+            }
+        }
+
+        /// <summary>English validation error for the persistence
+        /// layer, or null when the design may be saved.</summary>
+        public static string? Validate(ReportDefinition def)
+        {
+            if (def.Columns.Count == 0)
+                return "A report must contain at least one column.";
+            var duplicate = def.Columns
+                .GroupBy(c => c.FieldKey, StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault(g => g.Count() > 1);
+            if (duplicate is not null)
+                return $"Duplicate column key: {duplicate.Key}.";
+            var keys = new HashSet<string>(
+                def.Columns.Select(c => c.FieldKey), StringComparer.OrdinalIgnoreCase);
+            foreach (var col in def.Columns)
+            {
+                if (col.ColumnType == ReportColumnType.Formula &&
+                    !CompiledFormula.TryCompile(col.FormulaText ?? string.Empty, out var err))
+                    return $"Invalid formula in column '{col.CaptionAR}': {err}";
+                if (!string.IsNullOrWhiteSpace(col.TotalsFormula) &&
+                    !CompiledFormula.TryCompile(col.TotalsFormula, out var terr))
+                    return $"Invalid totals formula in column '{col.CaptionAR}': {terr}";
+                foreach (var formula in new[] { col.FormulaText, col.TotalsFormula })
+                {
+                    if (string.IsNullOrWhiteSpace(formula))
+                        continue;
+                    foreach (var field in CompiledFormula.ReferencedFields(formula))
+                    {
+                        if (string.Equals(field, col.FieldKey, StringComparison.OrdinalIgnoreCase))
+                            return $"Column '{col.CaptionAR}' references itself.";
+                        if (!keys.Contains(field))
+                            return $"Formula references unknown field '{field}'.";
+                    }
+                }
+            }
+            var cycle = FindCycle(def);
+            return cycle is null ? null
+                : $"Formula columns reference each other in a cycle: {cycle}.";
+        }
+    }
+
+    /// <summary>
+    /// Applies a design's stored filters and groupings to loaded
+    /// rows. Groupings/filters were persisted for years but never
+    /// applied at run time; this is the single application path
+    /// for the designer run, print/export and scheduled reports.
+    /// </summary>
+    public static class ReportRunApply
+    {
+        public static List<ReportRow> Apply(
+            ReportDefinition def, IEnumerable<ReportRow> rows)
+        {
+            var result = rows.ToList();
+            foreach (var filter in def.Filters)
+            {
+                if (string.IsNullOrWhiteSpace(filter.FilterKey) ||
+                    string.IsNullOrWhiteSpace(filter.ValueFrom))
+                    continue;
+                result = result.Where(r => Matches(r, filter)).ToList();
+            }
+            // Grouping fields are the sort keys (level order), so
+            // groups are contiguous for subtotals and printing.
+            foreach (var grouping in def.Groupings
+                         .OrderByDescending(g => g.GroupLevel))
+            {
+                var key = grouping.FieldKey;
+                result = string.Equals(grouping.SortDirection, "DESC",
+                        StringComparison.OrdinalIgnoreCase)
+                    ? result.OrderByDescending(r => Cell(r, key), CellComparer.Instance).ToList()
+                    : result.OrderBy(r => Cell(r, key), CellComparer.Instance).ToList();
+            }
+            return result;
+        }
+
+        private static object? Cell(ReportRow row, string key)
+            => row.TryGetValue(key, out var v) ? v : null;
+
+        private sealed class CellComparer : IComparer<object?>
+        {
+            public static readonly CellComparer Instance = new();
+            public int Compare(object? x, object? y) => CompareCells(x, y);
+        }
+
+        internal static int CompareCells(object? x, object? y)
+        {
+            if (x is null or DBNull) return y is null or DBNull ? 0 : -1;
+            if (y is null or DBNull) return 1;
+            if (TryDecimal(x, out var dx) && TryDecimal(y, out var dy))
+                return dx.CompareTo(dy);
+            if (x is DateTime tx && y is DateTime ty)
+                return tx.CompareTo(ty);
+            return string.Compare(
+                Convert.ToString(x, System.Globalization.CultureInfo.InvariantCulture),
+                Convert.ToString(y, System.Globalization.CultureInfo.InvariantCulture),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool TryDecimal(object? raw, out decimal value)
+        {
+            value = 0m;
+            switch (raw)
+            {
+                case decimal d: value = d; return true;
+                case double db when double.IsFinite(db): value = (decimal)db; return true;
+                case float f when float.IsFinite(f): value = (decimal)f; return true;
+                case int i: value = i; return true;
+                case long l: value = l; return true;
+                case short sh: value = sh; return true;
+                case byte b: value = b; return true;
+                case string str:
+                    return decimal.TryParse(str,
+                        System.Globalization.NumberStyles.Number,
+                        System.Globalization.CultureInfo.InvariantCulture, out value);
+                default: return false;
+            }
+        }
+
+        private static bool Matches(ReportRow row, ReportFilterDef filter)
+        {
+            var cell = Cell(row, filter.FilterKey);
+            var op = (filter.Operator ?? "EQ").Trim().ToUpperInvariant();
+            if (op == "CONTAINS")
+                return cell is not null && Convert.ToString(cell,
+                        System.Globalization.CultureInfo.InvariantCulture)?
+                    .Contains(filter.ValueFrom!, StringComparison.OrdinalIgnoreCase) == true;
+            var cmp = CompareCells(cell, ParseLike(cell, filter.ValueFrom!));
+            return op switch
+            {
+                "NE" or "<>" => cmp != 0,
+                "GT" or ">" => cmp > 0,
+                "GTE" or ">=" => cmp >= 0,
+                "LT" or "<" => cmp < 0,
+                "LTE" or "<=" => cmp <= 0,
+                "BETWEEN" => cmp >= 0 && (string.IsNullOrWhiteSpace(filter.ValueTo) ||
+                    CompareCells(cell, ParseLike(cell, filter.ValueTo)) <= 0),
+                _ => cmp == 0
+            };
+        }
+
+        private static object ParseLike(object? cell, string text)
+        {
+            if (cell is DateTime &&
+                DateTime.TryParse(text, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out var date))
+                return date;
+            if (decimal.TryParse(text, System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var number) &&
+                TryDecimal(cell, out _))
+                return number;
+            return text;
+        }
     }
 }

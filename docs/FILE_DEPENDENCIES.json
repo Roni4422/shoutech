@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3a5b15a2835d21a1a7dac254d7c7036f89176185",
+  "generated_from_commit": "24a5852a6d9b548a582f4b771d959edb7f610c1f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4855,10 +4855,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 837582,
-      "lines": 19347,
-      "sha256": "6c98323fabf08f90b09692af57453ef3e906473c8bacd36e36b1fe99cacefa03",
-      "git_blob": "fed3d6f246196feff9772790a9a7dc6674982955",
+      "bytes": 833903,
+      "lines": 19267,
+      "sha256": "fa66340d69ffd96d80a9eb7a0dec55c750ce9a800220c3ca73877812ba894f75",
+      "git_blob": "ef8963d49fe9cd9a079a8e244f0b81bd99875aab",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4875,10 +4875,10 @@
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 290265,
-      "lines": 1113,
-      "sha256": "d0e22d98705208b06b90277ed2a0b8eeea4602e3a2da48190e4586fde4f661e0",
-      "git_blob": "107e0df232ceab3ec7232f3963904ad2a76d2ffe",
+      "bytes": 288632,
+      "lines": 1105,
+      "sha256": "c3da1ee70b7e1c7f347eada3606fafc6c2f685d92da5eb77dff9c354b9260731",
+      "git_blob": "63a1523df30538c97a59f69b20baac42bf26748e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"

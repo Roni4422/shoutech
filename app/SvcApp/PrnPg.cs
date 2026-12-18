@@ -405,7 +405,8 @@ public sealed record PrnTgt(
     DesignFileSvc.Kind Family,
     string Extension,
     string LangKey,
-    string? DocKindKey = null)
+    string? DocKindKey = null,
+    string Category = "Report")
 {
     public string Filter => $"ShouTech design (*{Extension})|*{Extension}";
 }
@@ -426,14 +427,60 @@ public static class PrnTgts
     public static PrnTgt PosPerformanceReport { get; } = new("POS_PERFORMANCE_REPORT", DesignFileSvc.Kind.Report, ".stppf", "PrintDesigner.PosPerformanceReport");
     public static PrnTgt PosSessionReport { get; } = new("POS_SESSION_REPORT", DesignFileSvc.Kind.Report, ".stpss", "PrintDesigner.PosSessionReport");
     public static PrnTgt CustomReport { get; } = new("CUSTOM_REPORT", DesignFileSvc.Kind.Report, ".strd", "PrintDesigner.CustomReport");
-    public static PrnTgt BarcodeLabel { get; } = new("BARCODE_LABEL", DesignFileSvc.Kind.Label, ".stld", "PrintDesigner.BarcodeLabel");
+    public static PrnTgt BarcodeLabel { get; } = new("BARCODE_LABEL", DesignFileSvc.Kind.Label, ".stld", "PrintDesigner.BarcodeLabel", null, "Label");
+
+    // Every window TYPE designs its own printable form (owner
+    // 2026-12-18): cards, vouchers, orders and statements each
+    // carry their OWN extension, so a design file for one window
+    // type is refused by every other type on import.
+    public static PrnTgt MaterialCard { get; } = new("MATERIAL_CARD", DesignFileSvc.Kind.Report, ".stmat", "PrintDesigner.MaterialCard", null, "Card");
+    public static PrnTgt CustomerCard { get; } = new("CUSTOMER_CARD", DesignFileSvc.Kind.Report, ".stcus", "PrintDesigner.CustomerCard", null, "Card");
+    public static PrnTgt SupplierCard { get; } = new("SUPPLIER_CARD", DesignFileSvc.Kind.Report, ".stsup", "PrintDesigner.SupplierCard", null, "Card");
+    public static PrnTgt AccountCard { get; } = new("ACCOUNT_CARD", DesignFileSvc.Kind.Report, ".stacc", "PrintDesigner.AccountCard", null, "Card");
+    public static PrnTgt WarehouseCard { get; } = new("WAREHOUSE_CARD", DesignFileSvc.Kind.Report, ".stwhc", "PrintDesigner.WarehouseCard", null, "Card");
+    public static PrnTgt ClassCard { get; } = new("CLASS_CARD", DesignFileSvc.Kind.Report, ".stcls", "PrintDesigner.ClassCard", null, "Card");
+    public static PrnTgt ItemsGroupCard { get; } = new("ITEMS_GROUP_CARD", DesignFileSvc.Kind.Report, ".stgrp", "PrintDesigner.ItemsGroupCard", null, "Card");
+    public static PrnTgt AssetCard { get; } = new("ASSET_CARD", DesignFileSvc.Kind.Report, ".stast", "PrintDesigner.AssetCard", null, "Card");
+    public static PrnTgt EmployeeCard { get; } = new("EMPLOYEE_CARD", DesignFileSvc.Kind.Report, ".stemp", "PrintDesigner.EmployeeCard", null, "Card");
+    public static PrnTgt CostCenterCard { get; } = new("COST_CENTER_CARD", DesignFileSvc.Kind.Report, ".stcct", "PrintDesigner.CostCenterCard", null, "Card");
+    public static PrnTgt BankCard { get; } = new("BANK_CARD", DesignFileSvc.Kind.Report, ".stbnk", "PrintDesigner.BankCard", null, "Card");
+    public static PrnTgt CurrencyCard { get; } = new("CURRENCY_CARD", DesignFileSvc.Kind.Report, ".stcur", "PrintDesigner.CurrencyCard", null, "Card");
+    public static PrnTgt RepCard { get; } = new("REP_CARD", DesignFileSvc.Kind.Report, ".strep", "PrintDesigner.RepCard", null, "Card");
+    public static PrnTgt ReceiptVoucher { get; } = new("RECEIPT_VOUCHER", DesignFileSvc.Kind.Invoice, ".strcv", "PrintDesigner.ReceiptVoucher", null, "Voucher");
+    public static PrnTgt PaymentVoucher { get; } = new("PAYMENT_VOUCHER", DesignFileSvc.Kind.Invoice, ".stpay", "PrintDesigner.PaymentVoucher", null, "Voucher");
+    public static PrnTgt SalesOrder { get; } = new("SALES_ORDER", DesignFileSvc.Kind.Invoice, ".stso", "PrintDesigner.SalesOrder", null, "Order");
+    public static PrnTgt PurchaseOrder { get; } = new("PURCHASE_ORDER", DesignFileSvc.Kind.Invoice, ".stpo", "PrintDesigner.PurchaseOrder", null, "Order");
+    public static PrnTgt Quotation { get; } = new("QUOTATION", DesignFileSvc.Kind.Invoice, ".stquo", "PrintDesigner.Quotation", null, "Order");
+    public static PrnTgt DeliveryNote { get; } = new("DELIVERY_NOTE", DesignFileSvc.Kind.Invoice, ".stdlv", "PrintDesigner.DeliveryNote", null, "Order");
+    public static PrnTgt GoodsReceipt { get; } = new("GOODS_RECEIPT", DesignFileSvc.Kind.Invoice, ".stgrn", "PrintDesigner.GoodsReceipt", null, "Order");
+    public static PrnTgt ManufacturingOrder { get; } = new("MANUFACTURING_ORDER", DesignFileSvc.Kind.Invoice, ".stmfg", "PrintDesigner.ManufacturingOrder", null, "Order");
+    public static PrnTgt StockTransfer { get; } = new("STOCK_TRANSFER", DesignFileSvc.Kind.Invoice, ".ststt", "PrintDesigner.StockTransfer", null, "Order");
+    public static PrnTgt Stocktaking { get; } = new("STOCKTAKING", DesignFileSvc.Kind.Report, ".ststk", "PrintDesigner.Stocktaking", null, "Report");
+    public static PrnTgt CustomerStatement { get; } = new("CUSTOMER_STATEMENT", DesignFileSvc.Kind.Report, ".stcst", "PrintDesigner.CustomerStatement", null, "Statement");
+    public static PrnTgt SupplierStatement { get; } = new("SUPPLIER_STATEMENT", DesignFileSvc.Kind.Report, ".stsst", "PrintDesigner.SupplierStatement", null, "Statement");
+    public static PrnTgt AccountStatement { get; } = new("ACCOUNT_STATEMENT", DesignFileSvc.Kind.Report, ".ststm", "PrintDesigner.AccountStatement", null, "Statement");
+    public static PrnTgt TrialBalance { get; } = new("TRIAL_BALANCE", DesignFileSvc.Kind.Report, ".sttb", "PrintDesigner.TrialBalance", null, "Report");
+    public static PrnTgt BalanceSheet { get; } = new("BALANCE_SHEET", DesignFileSvc.Kind.Report, ".stbs", "PrintDesigner.BalanceSheet", null, "Report");
+    public static PrnTgt IncomeStatement { get; } = new("INCOME_STATEMENT", DesignFileSvc.Kind.Report, ".stis", "PrintDesigner.IncomeStatement", null, "Report");
+    public static PrnTgt TaxReport { get; } = new("TAX_REPORT", DesignFileSvc.Kind.Report, ".sttax", "PrintDesigner.TaxReport", null, "Report");
+    public static PrnTgt Payslip { get; } = new("PAYSLIP", DesignFileSvc.Kind.Report, ".stpsl", "PrintDesigner.Payslip", null, "Card");
+    public static PrnTgt PriceList { get; } = new("PRICE_LIST", DesignFileSvc.Kind.Report, ".stprl", "PrintDesigner.PriceList", null, "Report");
+    public static PrnTgt PosInvoice { get; } = new("POS_INVOICE", DesignFileSvc.Kind.Invoice, ".stpos", "PrintDesigner.PosInvoice", null, "Invoice");
 
     public static IReadOnlyList<PrnTgt> All { get; } = new[]
     {
         SalesInvoice, PurchaseInvoice, SalesReturn, PurchaseReturn,
         StockEntry, StockExit, JournalVoucher, CashVoucher, ChequeForm,
-        PosReceipt, PosCashReport, PosPerformanceReport, PosSessionReport,
-        CustomReport, BarcodeLabel
+        PosReceipt, PosInvoice, PosCashReport, PosPerformanceReport, PosSessionReport,
+        CustomReport, BarcodeLabel,
+        MaterialCard, CustomerCard, SupplierCard, AccountCard, WarehouseCard,
+        ClassCard, ItemsGroupCard, AssetCard, EmployeeCard, CostCenterCard,
+        BankCard, CurrencyCard, RepCard,
+        ReceiptVoucher, PaymentVoucher,
+        SalesOrder, PurchaseOrder, Quotation, DeliveryNote, GoodsReceipt,
+        ManufacturingOrder, StockTransfer, Stocktaking,
+        CustomerStatement, SupplierStatement, AccountStatement,
+        TrialBalance, BalanceSheet, IncomeStatement, TaxReport, Payslip, PriceList
     };
 
     public static PrnTgt? ByKey(string? key)
@@ -467,6 +514,143 @@ public static class PrnTgts
         return new PrnTgt("REPORT:" + key.ToUpperInvariant(), DesignFileSvc.Kind.Report,
             ".st" + code, "PrintDesigner.CustomReport");
     }
+
+    /// <summary>Window class -> its design target. Every window
+    /// not listed here still gets its own derived target from
+    /// <see cref="ForWindow"/>, so the designer entry works from
+    /// literally every program window.</summary>
+    private static readonly Dictionary<string, PrnTgt> ByWindowClass =
+        new Dictionary<string, PrnTgt>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["MatCard"] = MaterialCard, ["CstCard"] = CustomerCard,
+            ["NewCustWin"] = CustomerCard, ["AccCard"] = AccountCard,
+            ["CoaWin"] = AccountCard, ["WhsWin"] = WarehouseCard,
+            ["ClsWin"] = ClassCard, ["MatGroupWin"] = ItemsGroupCard,
+            ["AssetWin"] = AssetCard, ["HrEmployeeWin"] = EmployeeCard,
+            ["CcCard"] = CostCenterCard, ["BnkCard"] = BankCard,
+            ["CurCard"] = CurrencyCard, ["RepCard"] = RepCard,
+            ["PayRecWin"] = ReceiptVoucher, ["JrnWin"] = JournalVoucher,
+            ["CshWin"] = CashVoucher, ["ChqWin"] = ChequeForm,
+            ["OrdWin"] = SalesOrder, ["PurOrdersWin"] = PurchaseOrder,
+            ["SalesDeliveryWin"] = DeliveryNote, ["MfgWin"] = ManufacturingOrder,
+            ["CustStmtWin"] = CustomerStatement, ["SupStatementWin"] = SupplierStatement,
+            ["AccStmtWin"] = AccountStatement, ["TrialBalanceWin"] = TrialBalance,
+            ["BalSheetWin"] = BalanceSheet, ["IncStmtWin"] = IncomeStatement,
+            ["TaxReportWin"] = TaxReport, ["HrPayslipWin"] = Payslip,
+            ["PriceListWin"] = PriceList, ["PosWin"] = PosInvoice,
+            ["PosSalesWin"] = PosInvoice, ["CustomReportsWin"] = CustomReport,
+            ["BcdGenWin"] = BarcodeLabel, ["BcdDesWin"] = BarcodeLabel,
+            ["InvoiceWin"] = SalesInvoice, ["SalesReturnWin"] = SalesReturn,
+            ["PurchaseReturnWin"] = PurchaseReturn,
+            ["PosCashRptWin"] = PosCashReport, ["PosPerfRptWin"] = PosPerformanceReport,
+            ["PosZReportWin"] = PosSessionReport
+        };
+
+    /// <summary>The design target bound to one window: its mapped
+    /// window-type target when known, otherwise a derived target
+    /// whose key and extension are specific to that window class
+    /// (deterministic hash suffix keeps extensions distinct).
+    /// Import refuses another window's file by extension AND by
+    /// the embedded target key, renamed files included.</summary>
+    public static PrnTgt ForWindow(string? windowClassName)
+    {
+        var name = string.IsNullOrWhiteSpace(windowClassName)
+            ? "Window" : windowClassName.Trim();
+        if (ByWindowClass.TryGetValue(name, out var mapped))
+            return mapped;
+        var code = new string(name.Where(char.IsLetterOrDigit).Take(8).ToArray())
+            .ToLowerInvariant();
+        if (code.Length == 0)
+            code = "window";
+        var hash = 5381;
+        foreach (var c in name.ToUpperInvariant())
+            hash = ((hash << 5) + hash) ^ c;
+        var value = hash & 0xFFFFFF;
+        var suffixChars = new char[4];
+        for (var i = 3; i >= 0; i--)
+        {
+            var digit = value % 36;
+            suffixChars[i] = (char)(digit < 10 ? '0' + digit : 'a' + digit - 10);
+            value /= 36;
+        }
+        var suffix = new string(suffixChars);
+        return new PrnTgt("WINDOW:" + name.ToUpperInvariant(),
+            DesignFileSvc.Kind.Report, ".st" + code + suffix,
+            "PrintDesigner.WindowDesign", null, "Window");
+    }
+}
+
+/// <summary>Dataset variables offered by the designer for one
+/// target category: the fields that window's print dataset
+/// actually carries, grouped for the variables tree.</summary>
+public static class PrnVars
+{
+    public static IReadOnlyList<RcptVar> ForTarget(PrnTgt target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return target.Category switch
+        {
+            "Card" => Card,
+            "Voucher" => Voucher,
+            "Order" => Order,
+            "Statement" => Statement,
+            "Label" => Label,
+            "Invoice" => RcptVars.All,
+            _ => Report
+        };
+    }
+
+    private static RcptVar V(string cls, string key) => new(cls, key);
+
+    public static IReadOnlyList<RcptVar> Card { get; } = new[]
+    {
+        V("Company", "CompanyName"), V("System", "PrintDate"),
+        V("Card", "Code"), V("Card", "Name"), V("Card", "NameAr"),
+        V("Card", "Barcode"), V("Card", "Unit"), V("Card", "Price"),
+        V("Card", "Balance"), V("Card", "Phone"), V("Card", "Address"),
+        V("Card", "TaxNo"), V("Card", "Notes")
+    };
+
+    public static IReadOnlyList<RcptVar> Voucher { get; } = new[]
+    {
+        V("Company", "CompanyName"), V("System", "PrintDate"),
+        V("Voucher", "Number"), V("Voucher", "Date"), V("Voucher", "Account"),
+        V("Voucher", "Party"), V("Voucher", "Amount"), V("Voucher", "AmountWords"),
+        V("Voucher", "Currency"), V("Voucher", "Description"),
+        V("Voucher", "CostCenter"), V("User", "CreatedBy")
+    };
+
+    public static IReadOnlyList<RcptVar> Order { get; } = new[]
+    {
+        V("Company", "CompanyName"), V("System", "PrintDate"),
+        V("Order", "Number"), V("Order", "Date"), V("Order", "Party"),
+        V("Order", "Warehouse"), V("Order", "Items"), V("Order", "SubTotal"),
+        V("Order", "TaxTotal"), V("Order", "GrandTotal"), V("Order", "Terms")
+    };
+
+    public static IReadOnlyList<RcptVar> Statement { get; } = new[]
+    {
+        V("Company", "CompanyName"), V("System", "PrintDate"),
+        V("Statement", "Party"), V("Statement", "FromDate"),
+        V("Statement", "ToDate"), V("Statement", "OpeningBalance"),
+        V("Statement", "Movements"), V("Statement", "ClosingBalance"),
+        V("Statement", "Currency")
+    };
+
+    public static IReadOnlyList<RcptVar> Label { get; } = new[]
+    {
+        V("Label", "MaterialName"), V("Label", "Barcode"),
+        V("Label", "Price"), V("Label", "Unit"), V("Label", "Code")
+    };
+
+    public static IReadOnlyList<RcptVar> Report { get; } = new[]
+    {
+        V("Company", "CompanyName"), V("Company", "CompanyAddress"),
+        V("System", "PrintDate"), V("System", "PrintTime"),
+        V("Report", "Title"), V("Report", "FilterSummary"),
+        V("Report", "Columns"), V("Report", "Totals"),
+        V("Report", "PageNumber"), V("User", "CreatedBy")
+    };
 }
 
 /// <summary>Document facts conditional printing evaluates.</summary>

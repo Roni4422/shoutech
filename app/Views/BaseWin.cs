@@ -87,6 +87,17 @@ public abstract class BaseWin : Window
     /// report windows.</summary>
     protected virtual bool HasTopRefresh => false;
 
+    /// <summary>The print-design target bound to this window
+    /// (owner 2026-12-18: the designer works with EVERY window;
+    /// each window type designs its own report/invoice/card with
+    /// its own design-file extension). Default: the mapped
+    /// window-type target, or a derived per-window target.</summary>
+    protected virtual PrnTgt PrintDesignTarget => PrnTgts.ForWindow(GetType().Name);
+
+    /// <summary>False only for the designer window itself and
+    /// surfaces that are not printable documents.</summary>
+    protected virtual bool HasPrintDesign => true;
+
     internal static readonly string[] MainButtonVerbs =
         { "New", "Edit", "Delete", "Preview", "Save", "Close" };
 
@@ -108,6 +119,12 @@ public abstract class BaseWin : Window
         "Delete" or "Remove" or "Purge" => "Delete",
         "Preview" or "PrintPreview" => "Preview",
         "Save" or "Post" or "Apply" => "Save",
+        // SaveDesign / SaveCard etc. are the Save verb (same
+        // duplicate-injection defect as EditMaterial above).
+        _ when segment is not null && segment.StartsWith("Save", StringComparison.Ordinal) => "Save",
+        // StockCountPost etc. fulfil Save (owner 2026-12-18: the
+        // count window grew a duplicate injected Save bar).
+        _ when segment is not null && segment.EndsWith("Post", StringComparison.Ordinal) => "Save",
         "Close" or "Cancel" => "Close",
         "Print" => "Print",
         "Refresh" => "Refresh",
@@ -514,7 +531,7 @@ public abstract class BaseWin : Window
         }
     }
 
-    private static TElement? FindAncestor<TElement>(DependencyObject? node)
+    protected static TElement? FindAncestor<TElement>(DependencyObject? node)
         where TElement : DependencyObject
     {
         for (var current = node; current != null;
@@ -2469,6 +2486,11 @@ public abstract class BaseWin : Window
                 case "Preview":
                     button.Click += (_, _) => ShowWindowPreview();
                     break;
+                case "Print":
+                    button.Click += (sender, _) =>
+                        ShowPrintDesignMenu((Button)sender, PrintDesignTarget,
+                            setup => PrintWindowContent(setup));
+                    break;
                 case "Edit":
                     button.Click += (_, _) => BeginCentralEdit();
                     break;
@@ -2618,6 +2640,83 @@ public abstract class BaseWin : Window
     /// <summary>Visual print preview of the window itself: the
     /// current content rendered into a paged preview window with
     /// Print and Close, for windows without their own preview.</summary>
+    /// <summary>Prints the window content through the print
+    /// dialog, applying this window type's designed page setup
+    /// (default design) when one is stored.</summary>
+    /// <summary>Print-button dropdown (owner 2026-12-18): lists
+    /// the designs made for THIS window type by name — shipped
+    /// ready design, user folder designs and saved company
+    /// designs, default first — and prints with the chosen one.
+    /// Another window type's designs are never listed.</summary>
+    protected void ShowPrintDesignMenu(
+        Button anchor, PrnTgt target, Action<PageSetup?> printWith)
+    {
+        DesignFolderSvc.EnsureSeeded();
+        var menu = new ContextMenu { FlowDirection = FlowDirection };
+        var header = new MenuItem
+        {
+            Header = T("PrintDesigner.ChooseDesign"),
+            IsEnabled = false
+        };
+        menu.Items.Add(header);
+        var defaultItem = new MenuItem { Header = T("PrintDesigner.DefaultDesign") };
+        defaultItem.Click += (_, _) => printWith(null);
+        menu.Items.Add(defaultItem);
+        foreach (var saved in PrintSetSvc.ListTargetDesigns(target.Key))
+        {
+            var captured = saved;
+            var item = new MenuItem
+            {
+                Header = captured.IsDefault
+                    ? captured.Name + " (" + T("PrintDesigner.DefaultDesign") + ")"
+                    : captured.Name
+            };
+            item.Click += (_, _) => printWith(captured.Setup);
+            menu.Items.Add(item);
+        }
+        foreach (var file in DesignFolderSvc.ListDesigns(target))
+        {
+            var captured = file;
+            var item = new MenuItem { Header = captured.Name };
+            item.Click += (_, _) =>
+                printWith(DesignFolderSvc.LoadSetupForPrint(target, captured.Path));
+            menu.Items.Add(item);
+        }
+        menu.PlacementTarget = anchor;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void PrintWindowContent(PageSetup? chosenDesign = null)
+    {
+        try
+        {
+            if (Content is not FrameworkElement content)
+                return;
+            var dialog = new PrintDialog();
+            PrintSetSvc.ApplyDefaultPrinter(dialog);
+            if (chosenDesign is not null)
+                PrintSetSvc.ApplyPageSetup(dialog, chosenDesign);
+            else
+                PrintSetSvc.ApplyTargetPageSetup(dialog, PrintDesignTarget.Key);
+            if (dialog.ShowDialog() == true)
+                dialog.PrintVisual(content, Title);
+        }
+        catch (Exception exPrint)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exPrint, "BaseWin.PrintWindowContent");
+            ShowInfo("Common.OperationUnavailable");
+        }
+    }
+
+    /// <summary>Opens the unified designer bound to THIS window's
+    /// type/dataset, preselecting its target (own extension).</summary>
+    protected void OpenPrintDesigner()
+    {
+        var designer = new PrnDesWin(PrintDesignTarget) { Owner = this };
+        designer.ShowDialog();
+    }
+
     private void ShowWindowPreview()
     {
         try
@@ -2804,6 +2903,29 @@ public abstract class BaseWin : Window
             }
 
             var panel = FindActionPanel();
+            // Designer entry from every window (owner 2026-12-18):
+            // one Design button bound to this window's target;
+            // MinimizePanel overflows it into More when crowded.
+            if (panel != null && HasPrintDesign && !ButtonMinimumExempt &&
+                !buttons.Any(b => PrimarySegment(b) == "Design" &&
+                    b.Visibility == Visibility.Visible))
+            {
+                var design = new Button
+                {
+                    Content = MainButtonContent("Common.Design"),
+                    Tag = "Common.Design",
+                    MinWidth = VisuId.ButtonMinWidth,
+                    MinHeight = VisuId.ControlHeight,
+                    Margin = new Thickness(8, 0, 0, 0),
+                    Padding = new Thickness(14, 0, 14, 0),
+                    ToolTip = PrintDesignTarget.Extension
+                };
+                design.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                AutomationProperties.SetName(design, T("Common.Design"));
+                design.Click += (_, _) => OpenPrintDesigner();
+                panel.Children.Add(design);
+                _centralMainButtons.Add((design, "Common.Design"));
+            }
             if (panel != null && missing.Count > 0)
             {
                 foreach (var button in missing)

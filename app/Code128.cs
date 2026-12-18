@@ -14,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
+using ShouTech.App.Reporting;
 using ShouTech.App.Services;
 using ShouTech.Domain;
 namespace ShouTech.App.Common
@@ -253,8 +254,12 @@ namespace ShouTech.App.Common
         /// <summary>Physical roll-label size in millimetres.</summary>
         public double WidthMm { get; init; } = 38;
         public double HeightMm { get; init; } = 50;
-        public double ModuleWidth { get; init; } = 2;
-        public double BarHeight { get; init; } = 56;
+        /// <summary>Narrow-module width in millimetres.</summary>
+        public double ModuleWidth { get; init; } = 0.53;
+        /// <summary>Bar height in millimetres.</summary>
+        public double BarHeight { get; init; } = 11.64;
+        /// <summary>Quiet-zone width in millimetres.</summary>
+        public double QuietZoneMm { get; init; } = 2;
         public string BarColorName { get; init; } = "Black";
         public string BackgroundName { get; init; } = "White";
         public string TextColorName { get; init; } = "Black";
@@ -289,6 +294,10 @@ namespace ShouTech.App.Common
         public string? Brand { get; init; }
         public string? ExpiryDateText { get; init; }
         public string? ProductionDateText { get; init; }
+        /// <summary>Free-form designer elements (millimetres).
+        /// When present they are the layout; the Show* stacked
+        /// rendering above remains for pre-element designs.</summary>
+        public List<LabelDesignElement> Elements { get; init; } = new();
     }
 
     public static class BarcodeLabelPrinter
@@ -337,9 +346,45 @@ namespace ShouTech.App.Common
             string code,
             string? priceText,
             LabelStyle? style)
+            => BuildLabel(materialName, code, priceText, style, null);
+
+        /// <summary>Values variant: the printing window supplies
+        /// every label variable (company, item, prices, dates...)
+        /// so a free-form design prints the data it was designed
+        /// with, not just name/code/price.</summary>
+        public static FrameworkElement BuildLabel(
+            string materialName,
+            string code,
+            string? priceText,
+            LabelStyle? style,
+            IReadOnlyDictionary<string, string>? values)
         {
             if (style == null)
                 return BuildHistoricLabel(materialName, code, priceText);
+
+            if (style.Elements is { Count: > 0 })
+            {
+                var design = new LabelDesign
+                {
+                    Name = "Print",
+                    Symbology = style.Symbology,
+                    WidthMm = style.WidthMm,
+                    HeightMm = style.HeightMm,
+                    ModuleWidth = style.ModuleWidth,
+                    BarHeight = style.BarHeight,
+                    QuietZoneMm = style.QuietZoneMm,
+                    Background = style.BackgroundName,
+                    Elements = style.Elements
+                };
+                var data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (values is not null)
+                    foreach (var pair in values) data[pair.Key] = pair.Value;
+                data.TryAdd("MATERIAL_NAME", materialName);
+                data.TryAdd("MATERIAL_CODE", code);
+                data.TryAdd("BARCODE", code);
+                data.TryAdd("SALE_PRICE", priceText ?? string.Empty);
+                return LabelDesignRenderer.BuildVisual(design, data);
+            }
 
             var textColor = ResolveBrush(style.TextColorName, Brushes.Black);
             var widthDip = Services.PageSetup.MmToDip(Math.Clamp(style.WidthMm, 10, 200));
@@ -400,8 +445,9 @@ namespace ShouTech.App.Common
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Child = BuildBarcode(
                     style.Symbology, code,
-                    Math.Min(style.ModuleWidth, 4), style.BarHeight,
-                    quietZone: 8,
+                    Services.PageSetup.MmToDip(Math.Clamp(style.ModuleWidth, 0.1, 3)),
+                    Services.PageSetup.MmToDip(Math.Clamp(style.BarHeight, 1, 100)),
+                    quietZone: Services.PageSetup.MmToDip(Math.Clamp(style.QuietZoneMm, 0, 20)),
                     barBrush: ResolveBrush(style.BarColorName, Brushes.Black),
                     backgroundBrush: Brushes.Transparent)
             });
@@ -450,7 +496,8 @@ namespace ShouTech.App.Common
         /// Used by Print Barcode's essential print schedule.</summary>
         public static bool PrintSchedule(
             Window? owner, string jobTitle,
-            IReadOnlyList<(string Name, string Code, string? Price, int Copies, LabelStyle? Style)> labels,
+            IReadOnlyList<(string Name, string Code, string? Price, int Copies, LabelStyle? Style,
+                IReadOnlyDictionary<string, string>? Values)> labels,
             int columns = 3)
         {
             if (labels.Count == 0)
@@ -468,7 +515,7 @@ namespace ShouTech.App.Common
             var page = new WrapPanel { Background = Brushes.White, Margin = new Thickness(16) };
             foreach (var label in labels)
                 for (var i = 0; i < Math.Clamp(label.Copies, 1, 500); i++)
-                    page.Children.Add(BuildLabel(label.Name, label.Code, label.Price, label.Style));
+                    page.Children.Add(BuildLabel(label.Name, label.Code, label.Price, label.Style, label.Values));
             page.Measure(new Size(760, double.PositiveInfinity));
             page.Arrange(new Rect(new Point(0, 0), page.DesiredSize));
             try

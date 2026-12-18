@@ -115,8 +115,20 @@ namespace ShouTech.App.Views.Modules
                         style.Setters.Add(new Setter(ShouTech.App.Views.FlowAlign.LtrContentProperty, true));
                         if (col.NegativeInRed)
                         {
-                            style.Setters.Add(new Setter(TextBlock.ForegroundProperty,
-                                ShouTech.App.Services.VisuId.ResolveBrushResource("TextPrimary", "#202124")));
+                            // Real conditional formatting: red only
+                            // when THIS cell is negative (was a
+                            // decorative always-TextPrimary setter).
+                            var trigger = new DataTrigger
+                            {
+                                Binding = new Binding($"[{col.FieldKey}]")
+                                {
+                                    Converter = new ShouTech.App.Converters.NegativeValueConverter()
+                                },
+                                Value = true
+                            };
+                            trigger.Setters.Add(new Setter(TextBlock.ForegroundProperty,
+                                ShouTech.App.Services.VisuId.ResolveBrushResource("ErrorBrush", "#C62828")));
+                            style.Triggers.Add(trigger);
                         }
                         gridCol.ElementStyle = style;
                     }
@@ -161,6 +173,16 @@ namespace ShouTech.App.Views.Modules
 
         // ═══════════════════════════════════════════════════════════════
         // ═══════════════════════════════════════════════════════════════
+
+        private void AddFieldButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_vm is null)
+                return;
+            AddFieldBox.ItemsSource = _vm.AvailableFields;
+            if (AddFieldBox.SelectedItem is string field)
+                _vm.AddDataColumnCommand.Execute(field);
+            AddFieldBox.ItemsSource = _vm.AvailableFields;
+        }
 
         private void EditModeToggle_Click(object sender, RoutedEventArgs e)
         {

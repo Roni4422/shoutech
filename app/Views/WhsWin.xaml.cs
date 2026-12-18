@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using ShouTech.App;
 using ShouTech.App.Common;
 using ShouTech.App.Services;
+using ShouTech.App.Reporting;
 
 using ShouTech.Domain;
 namespace ShouTech.App.Views
@@ -1091,8 +1092,43 @@ namespace ShouTech.App.Views
                 System.ComponentModel.ICollectionView? rowsView = null;
                 long? selectedMaterialId = null;
                 long? loadedWarehouseId = null;
+                // Owner design 2026-12-18: few fields only - from/to
+                // dates, material name search, class search below it,
+                // cost center; main buttons at the bottom with
+                // Preview and Print. Every search field searches
+                // itself on Enter (no lookup/magnifier button).
                 var materialFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
                 materialFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+                var classFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
+                classFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+                var costCenterFilter = new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthLong };
+                costCenterFilter.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
+                var dateFrom = new DatePicker
+                {
+                    SelectedDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1),
+                    MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium
+                };
+                var dateTo = new DatePicker
+                {
+                    SelectedDate = DateTime.Today,
+                    MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium
+                };
+                // Counting unit (owner 2026-12-18): first/second/
+                // third... unit of each material; counted quantity
+                // is entered in that unit and converted by its
+                // equivalent. Position is unlimited.
+                var unitPicker = new ComboBox
+                {
+                    MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
+                    SelectedIndex = 0
+                };
+                unitPicker.SetResourceReference(StyleProperty, "VisuComboBoxStyle");
+                var countingUnitIndex = 0;
+                var onlyDifferences = false;
+                HashSet<string>? selectedClassCodes = null;
+                var classDisplay = string.Empty;
+                var selectedCostCenter = string.Empty;
+                var costCenterDisplay = string.Empty;
                 var summary = new TextBlock { Margin = new Thickness(0, 4, 0, 0) };
                 bool TryDecimal(string text, out decimal value)
                     => decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
@@ -1118,9 +1154,11 @@ namespace ShouTech.App.Views
                             invalid++;
                             continue;
                         }
-                        if (counted != row.CurrentQty)
+                        var countedBase = counted * row.DisplayFactor;
+                        if (countedBase != row.CurrentQty)
                             changed++;
-                        variance += (counted - row.CurrentQty) * cost;
+                        variance += (countedBase - row.CurrentQty) *
+                            (row.DisplayFactor == 0 ? cost : cost / row.DisplayFactor);
                     }
 
                     var visible = rowsView?.Cast<object>().Count() ?? rows.Count;
@@ -1150,7 +1188,7 @@ namespace ShouTech.App.Views
                 grid.Columns.Add(new DataGridTextColumn
                 {
                     Header = T("Inventory.StockCountUnit"),
-                    Binding = new System.Windows.Data.Binding(nameof(StockCountRow.Unit)),
+                    Binding = new System.Windows.Data.Binding(nameof(StockCountRow.DisplayUnit)),
                     IsReadOnly = true,
                     Width = 80
                 });
@@ -1195,10 +1233,84 @@ namespace ShouTech.App.Views
                     IsReadOnly = true,
                     Width = 140
                 });
+                // Big table, many material columns (owner
+                // 2026-12-18); optional ones start hidden and are
+                // added through the Columns chooser.
+                void AddOptionalColumn(string headerKey, string property, double width, bool visible)
+                {
+                    grid.Columns.Add(new DataGridTextColumn
+                    {
+                        Header = T(headerKey),
+                        Binding = new System.Windows.Data.Binding(property),
+                        IsReadOnly = true,
+                        Width = width,
+                        Visibility = visible ? Visibility.Visible : Visibility.Collapsed
+                    });
+                }
+                AddOptionalColumn("Reports.Col.Class", nameof(StockCountRow.ClassCode), 100, true);
+                AddOptionalColumn("Reports.Col.GroupCode", nameof(StockCountRow.GroupCode), 100, false);
+                AddOptionalColumn("Reports.Col.Barcode", nameof(StockCountRow.Barcode), 130, false);
+                AddOptionalColumn("Inventory.StockCountLiveQty", nameof(StockCountRow.LiveQtyText), 115, false);
+                AddOptionalColumn("Reports.Col.MinQty", nameof(StockCountRow.MinQtyText), 90, false);
+                AddOptionalColumn("Reports.Col.MaxQty", nameof(StockCountRow.MaxQtyText), 90, false);
+                AddOptionalColumn("Reports.Col.ReorderQty", nameof(StockCountRow.ReorderQtyText), 100, false);
+                AddOptionalColumn("Reports.Col.ShelfBin", nameof(StockCountRow.ShelfBin), 100, false);
+                AddOptionalColumn("Inventory.StockCountVerified", nameof(StockCountRow.VerifiedText), 90, true);
+
+                List<MatUnitRow> ParseCountUnits(MatRepo.StockRec stock)
+                {
+                    if (!string.IsNullOrWhiteSpace(stock.UnitsJson))
+                    {
+                        try
+                        {
+                            var parsed = System.Text.Json.JsonSerializer
+                                .Deserialize<List<MatUnitRow>>(stock.UnitsJson);
+                            if (parsed is { Count: > 0 })
+                                return parsed
+                                    .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
+                                    .ToList();
+                        }
+                        catch (System.Text.Json.JsonException ex)
+                        {
+                            AppHost.Logging?.LogError("InventoryCount",
+                                "[INV-CNT-002] Material units could not be read.", ex);
+                        }
+                    }
+                    return new List<MatUnitRow>
+                    {
+                        new() { LineNo = 1, UnitName = stock.Unit, Factor = 1m }
+                    };
+                }
+
+                void ApplyCountingUnit(int index, bool convertCounted)
+                {
+                    countingUnitIndex = index;
+                    foreach (var row in rows)
+                    {
+                        var unit = index < row.Units.Count ? row.Units[index] : row.Units[0];
+                        var newFactor = unit.Factor is > 0m ? unit.Factor.Value : 1m;
+                        if (convertCounted &&
+                            TryDecimal(row.CountedQtyText, out var countedDisplay) &&
+                            TryDecimal(row.UnitCostText, out var costDisplay))
+                        {
+                            var countedBase = countedDisplay * row.DisplayFactor;
+                            var costBase = row.DisplayFactor == 0 ? costDisplay
+                                : costDisplay / row.DisplayFactor;
+                            row.CountedQtyText = AppFormat.FormatNumber(
+                                countedBase / newFactor, "0.0000");
+                            row.UnitCostText = AppFormat.FormatNumber(
+                                costBase * newFactor, "0.000000");
+                        }
+                        row.DisplayFactor = newFactor;
+                        row.DisplayUnit = unit.UnitName;
+                    }
+                    grid.Items.Refresh();
+                    UpdateSummary();
+                }
 
                 void LoadRows(long selectedId)
                 {
-                    rows = MatRepo.LoadStockRows(selectedId)
+                    rows = MatRepo.LoadStockRows(selectedId, dateTo.SelectedDate)
                         .Select(x => new StockCountRow
                         {
                             MaterialId = x.MaterialId,
@@ -1206,6 +1318,15 @@ namespace ShouTech.App.Views
                             Name = x.Name,
                             NameEn = x.NameEn,
                             Unit = x.Unit,
+                            ClassCode = x.ClassCode,
+                            GroupCode = x.GroupCode,
+                            Barcode = x.Barcode,
+                            MinQty = x.MinQty,
+                            MaxQty = x.MaxQty,
+                            ReorderQty = x.ReorderQty,
+                            ShelfBin = x.ShelfBin,
+                            Units = ParseCountUnits(x),
+                            LiveQty = x.LiveQuantity,
                             CurrentQty = x.Quantity,
                             CountedQtyText = AppFormat.FormatNumber(x.Quantity, "0.0000"),
                             UnitCostText = AppFormat.FormatNumber(x.AverageCost, "0.000000"),
@@ -1217,6 +1338,13 @@ namespace ShouTech.App.Views
                     {
                         if (item is not StockCountRow row)
                             return false;
+                        if (onlyDifferences &&
+                            (!TryDecimal(row.CountedQtyText, out var countedCheck) ||
+                             countedCheck * row.DisplayFactor == row.CurrentQty))
+                            return false;
+                        if (selectedClassCodes is not null &&
+                            !selectedClassCodes.Contains(row.ClassCode))
+                            return false;
                         if (selectedMaterialId is long selectedId)
                             return row.MaterialId == selectedId;
                         var query = materialFilter.Text.Trim();
@@ -1227,6 +1355,13 @@ namespace ShouTech.App.Views
                     };
                     grid.ItemsSource = rowsView;
                     loadedWarehouseId = selectedId;
+                    var maxUnits = rows.Count == 0 ? 1 : Math.Max(1, rows.Max(r => r.Units.Count));
+                    var wantedIndex = Math.Min(countingUnitIndex, maxUnits - 1);
+                    unitPicker.Items.Clear();
+                    for (var i = 0; i < maxUnits; i++)
+                        unitPicker.Items.Add(FormatWestern(i + 1));
+                    unitPicker.SelectedIndex = wantedIndex;
+                    ApplyCountingUnit(wantedIndex, convertCounted: false);
                     var firstRow = rowsView.Cast<StockCountRow>().FirstOrDefault();
                     if (firstRow is not null)
                     {
@@ -1236,7 +1371,9 @@ namespace ShouTech.App.Views
                     UpdateSummary();
                 }
 
-                LoadRows(Convert.ToInt64(picker.SelectedValue, CultureInfo.InvariantCulture));
+                LoadRows(picker.SelectedValue is long initialWarehouse
+                    ? initialWarehouse
+                    : warehouses[0].Id);
 
                 var dialog = new StockCountDialog(owner)
                 {
@@ -1255,7 +1392,7 @@ namespace ShouTech.App.Views
                     if (changingWarehouse || picker.SelectedValue is not long selectedId)
                         return;
                     if (rows.Any(x =>
-                            !TryDecimal(x.CountedQtyText, out var counted) || counted != x.CurrentQty ||
+                            !TryDecimal(x.CountedQtyText, out var counted) || counted * x.DisplayFactor != x.CurrentQty ||
                             !TryDecimal(x.UnitCostText, out var cost) || cost != x.StartingCost))
                     {
                         
@@ -1279,7 +1416,7 @@ namespace ShouTech.App.Views
                             "InventoryCount",
                             $"[INV-CNT-002] Loading stock count rows failed for warehouse {selectedId}.",
                             ex);
-                        MessageBox.Show(dialog, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002]", T("Common.Error"),
+                        MessageBox.Show(dialog, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}", T("Common.Error"),
                             MessageBoxButton.OK, MessageBoxImage.Error);
                         changingWarehouse = true;
                         picker.SelectedValue = priorWarehouseId;
@@ -1308,6 +1445,22 @@ namespace ShouTech.App.Views
                 };
                 warehouseRow.Children.Add(warehouseLabel);
                 warehouseRow.Children.Add(pickerShell);
+                var dateFromLabel = new TextBlock
+                {
+                    Text = T("Reports.Filter.DateFrom"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(12, 0, 8, 0)
+                };
+                var dateToLabel = new TextBlock
+                {
+                    Text = T("Reports.Filter.DateTo"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(12, 0, 8, 0)
+                };
+                warehouseRow.Children.Add(dateFromLabel);
+                warehouseRow.Children.Add(dateFrom);
+                warehouseRow.Children.Add(dateToLabel);
+                warehouseRow.Children.Add(dateTo);
                 Grid.SetRow(warehouseRow, 0);
                 layout.Children.Add(warehouseRow);
 
@@ -1327,23 +1480,39 @@ namespace ShouTech.App.Views
                     Margin = new Thickness(0, 0, 8, 0)
                 };
                 materialFilter.ToolTip = T("Inventory.MaterialFilterHint");
-                var materialLookup = new Button
-                {
-                    Content = "...",
-                    Width = ShouTech.App.Services.VisuId.ControlHeight,
-                    Margin = new Thickness(4, 0, 0, 0),
-                    ToolTip = T("Inventory.SearchMaterial")
-                };
-                materialLookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
                 Grid.SetColumn(materialFilter, 1);
-                Grid.SetColumn(materialLookup, 2);
                 materialSearchRow.Children.Add(materialSearchLabel);
                 materialSearchRow.Children.Add(materialFilter);
-                materialSearchRow.Children.Add(materialLookup);
                 Grid.SetRow(materialSearchRow, 1);
                 layout.Children.Add(materialSearchRow);
 
+                var classSearchRow = new Grid { Margin = new Thickness(0, 4, 0, 0) };
+                classSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                classSearchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var classSearchLabel = new TextBlock
+                {
+                    Text = T("Inventory.ClassFilter"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 8, 0)
+                };
+                Grid.SetColumn(classFilter, 1);
+                classSearchRow.Children.Add(classSearchLabel);
+                classSearchRow.Children.Add(classFilter);
+                var costCenterRow = new Grid { Margin = new Thickness(0, 4, 0, 0) };
+                costCenterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                costCenterRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var costCenterLabel = new TextBlock
+                {
+                    Text = T("Invoice.CostCenter"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 8, 0)
+                };
+                Grid.SetColumn(costCenterFilter, 1);
+                costCenterRow.Children.Add(costCenterLabel);
+                costCenterRow.Children.Add(costCenterFilter);
                 var information = new StackPanel();
+                information.Children.Add(classSearchRow);
+                information.Children.Add(costCenterRow);
                 information.Children.Add(instruction);
                 information.Children.Add(summary);
                 Grid.SetRow(information, 2);
@@ -1373,9 +1542,26 @@ namespace ShouTech.App.Views
                     Margin = new Thickness(0, 6, 0, 0)
                 };
                 FlowAlign.End(buttons);
+                var preview = new Button
+                {
+                    Content = T("Common.Preview"),
+                    Tag = "Common.Preview",
+                    MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
+                    Margin = new Thickness(0, 0, 4, 0)
+                };
+                preview.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                var print = new Button
+                {
+                    Content = T("Common.Print"),
+                    Tag = "Common.Print",
+                    MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
+                    Margin = new Thickness(0, 0, 4, 0)
+                };
+                print.SetResourceReference(StyleProperty, "VisuButtonStyle");
                 var post = new Button
                 {
                     Content = T("Inventory.StockCountPost"),
+                    Tag = "Inventory.StockCountPost",
                     MinWidth = ShouTech.App.Services.VisuId.PrimaryButtonMinWidth,
                     Margin = new Thickness(0, 0, 4, 0)
                     // Not IsDefault: Enter in the material search
@@ -1385,6 +1571,7 @@ namespace ShouTech.App.Views
                 var cancel = new Button
                 {
                     Content = T("WhsWin.Close"),
+                    Tag = "Common.Close",
                     MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
                     IsCancel = true
                 };
@@ -1394,7 +1581,7 @@ namespace ShouTech.App.Views
                     selectedMaterialId = null;
                     RefreshRowsView();
                 };
-                materialLookup.Click += (_, _) =>
+                void PickMaterialDirect()
                 {
                     var material = SerWin.PickMaterial(dialog, materialFilter.Text);
                     if (material == null)
@@ -1410,7 +1597,7 @@ namespace ShouTech.App.Views
                         grid.SelectedItem = row;
                         grid.ScrollIntoView(row);
                     }
-                };
+                }
                 // Enter in material search = search/open (2026-12-16):
                 // unique typed match selects its row in place,
                 // otherwise the material search window opens.
@@ -1435,8 +1622,187 @@ namespace ShouTech.App.Views
                         grid.Focus();
                         return;
                     }
-                    materialLookup.RaiseEvent(
-                        new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, materialLookup));
+                    PickMaterialDirect();
+                };
+                classFilter.TextChanged += (_, _) =>
+                {
+                    if (!string.Equals(classFilter.Text, classDisplay, StringComparison.Ordinal))
+                    {
+                        selectedClassCodes = null;
+                        RefreshRowsView();
+                    }
+                };
+                // Class field searches itself: Enter opens the class
+                // search (classes only, never items groups); choosing
+                // a class counts its materials including sub-classes.
+                classFilter.PreviewKeyDown += (_, e) =>
+                {
+                    if (e.Key is not (System.Windows.Input.Key.Enter
+                            or System.Windows.Input.Key.F9))
+                        return;
+                    e.Handled = true;
+                    var classes = MatRepo.LoadClasses()
+                        .Where(c => !c.IsDeleted)
+                        .ToList();
+                    var choices = classes
+                        .Select(c => new CardStore.LookupRec(
+                            c.Code, c.Display, $"{c.Code} {c.Name} {c.NameEn}"))
+                        .ToList();
+                    var pick = PickWin.ShowPicker(
+                        dialog, T("Inventory.ClassFilter"), choices,
+                        e.Key == System.Windows.Input.Key.F9 ? string.Empty : classFilter.Text.Trim());
+                    if (pick is null)
+                        return;
+                    var codes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { pick.Code };
+                    var grew = true;
+                    while (grew)
+                    {
+                        grew = false;
+                        foreach (var c in classes)
+                        {
+                            if (c.ParentCode is { Length: > 0 } parent &&
+                                codes.Contains(parent) && codes.Add(c.Code))
+                                grew = true;
+                        }
+                    }
+                    selectedClassCodes = codes;
+                    classDisplay = pick.Name;
+                    classFilter.Text = pick.Name;
+                    RefreshRowsView();
+                    var first = rowsView?.Cast<StockCountRow>().FirstOrDefault();
+                    if (first is not null)
+                    {
+                        grid.SelectedItem = first;
+                        grid.ScrollIntoView(first);
+                    }
+                };
+                costCenterFilter.TextChanged += (_, _) =>
+                {
+                    if (!string.Equals(costCenterFilter.Text, costCenterDisplay, StringComparison.Ordinal))
+                        selectedCostCenter = string.Empty;
+                };
+                // Cost center field searches itself; the chosen center
+                // is the count dimension recorded on posting and on
+                // the printed sheet. (No material-to-cost-center link
+                // exists in the schema, so it cannot scope rows yet.)
+                costCenterFilter.PreviewKeyDown += (_, e) =>
+                {
+                    if (e.Key is not (System.Windows.Input.Key.Enter
+                            or System.Windows.Input.Key.F9))
+                        return;
+                    e.Handled = true;
+                    var pick = PickWin.ShowPicker(
+                        dialog, T("Invoice.CostCenter"), CardStore.LoadCostCenters(),
+                        e.Key == System.Windows.Input.Key.F9 ? string.Empty : costCenterFilter.Text.Trim());
+                    if (pick is null)
+                        return;
+                    selectedCostCenter = pick.Code;
+                    costCenterDisplay = $"{pick.Code} - {pick.Name}";
+                    costCenterFilter.Text = costCenterDisplay;
+                };
+                bool CountDirty() => rows.Any(x =>
+                    !TryDecimal(x.CountedQtyText, out var counted) || counted * x.DisplayFactor != x.CurrentQty ||
+                    !TryDecimal(x.UnitCostText, out var cost) || cost != x.StartingCost);
+                var reloadingDates = false;
+                void OnCountDateChanged()
+                {
+                    if (reloadingDates || loadedWarehouseId is not long warehouse)
+                        return;
+                    if (dateFrom.SelectedDate is DateTime from &&
+                        dateTo.SelectedDate is DateTime to && from.Date > to.Date)
+                    {
+                        ShowCountValidation(T("Inventory.StockCountDateRangeInvalid"));
+                        return;
+                    }
+                    if (CountDirty() &&
+                        !DlgSvc.ConfirmWarning(dialog, T("Inventory.StockCountSwitchPrompt"), T("Common.Warning")))
+                        return;
+                    try
+                    {
+                        reloadingDates = true;
+                        LoadRows(warehouse);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppHost.Logging?.LogError("InventoryCount",
+                            "[INV-CNT-002] Reloading stock count rows failed.", ex);
+                        MessageBox.Show(dialog,
+                            $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}",
+                            T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
+                    finally
+                    {
+                        reloadingDates = false;
+                    }
+                }
+                dateFrom.SelectedDateChanged += (_, _) => OnCountDateChanged();
+                dateTo.SelectedDateChanged += (_, _) => OnCountDateChanged();
+                XptServ.ExportModel BuildCountModel()
+                {
+                    var visible = rowsView?.Cast<StockCountRow>().ToList() ?? rows;
+                    var columns = new[]
+                    {
+                        new RptCol { Key = "Code", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
+                        new RptCol { Key = "Name", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+                        new RptCol { Key = "Unit", HeaderTextKey = "Inventory.StockCountUnit", Type = RptColType.Text, Width = 80 },
+                        new RptCol { Key = "BookQty", HeaderTextKey = "Inventory.StockCountCurrent", Type = RptColType.FractionalNumber, Width = 115, Format = "N4" },
+                        new RptCol { Key = "CountedQty", HeaderTextKey = "Inventory.StockCountQty", Type = RptColType.FractionalNumber, Width = 120, Format = "N4" },
+                        new RptCol { Key = "Difference", HeaderTextKey = "Inventory.StockCountDifference", Type = RptColType.FractionalNumber, Width = 115, Format = "N4" },
+                        new RptCol { Key = "UnitCost", HeaderTextKey = "Inventory.StockCountUnitCost", Type = RptColType.Money, Width = 120, Format = "N2" },
+                        new RptCol { Key = "DifferenceValue", HeaderTextKey = "Inventory.StockCountDifferenceValue", Type = RptColType.Money, Width = 140, Format = "N2" }
+                    };
+                    var modelRows = visible.Select(row =>
+                    {
+                        TryDecimal(row.CountedQtyText, out var counted);
+                        TryDecimal(row.UnitCostText, out var cost);
+                        return (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+                        {
+                            ["Code"] = row.Code,
+                            ["Name"] = row.Name,
+                            ["Unit"] = row.DisplayUnit,
+                            ["BookQty"] = row.DisplayFactor == 0 ? row.CurrentQty
+                                : row.CurrentQty / row.DisplayFactor,
+                            ["CountedQty"] = counted,
+                            ["Difference"] = counted - (row.DisplayFactor == 0
+                                ? row.CurrentQty : row.CurrentQty / row.DisplayFactor),
+                            ["UnitCost"] = cost,
+                            ["DifferenceValue"] = (counted - (row.DisplayFactor == 0
+                                ? row.CurrentQty : row.CurrentQty / row.DisplayFactor)) * cost
+                        };
+                    }).ToList();
+                    var scope = new List<string>();
+                    if (dateFrom.SelectedDate is DateTime f && dateTo.SelectedDate is DateTime tt)
+                        scope.Add($"{T("Reports.Filter.DateFrom")}: {f:yyyy-MM-dd}  {T("Reports.Filter.DateTo")}: {tt:yyyy-MM-dd}");
+                    if (classDisplay.Length > 0)
+                        scope.Add($"{T("Inventory.ClassFilter")}: {classDisplay}");
+                    if (selectedCostCenter.Length > 0)
+                        scope.Add($"{T("Invoice.CostCenter")}: {costCenterDisplay}");
+                    return new XptServ.ExportModel
+                    {
+                        ReportKey = "Inv.StockCount",
+                        Title = isAdjustment
+                            ? T("Inventory.InventoryAdjustment")
+                            : T("Inventory.StockCountTitle"),
+                        CompanyName = CurrentCompanyDisplay,
+                        GeneratedBy = CurrentUserDisplay,
+                        FilterSummary = string.Join("   ·   ", scope),
+                        Columns = columns,
+                        Rows = modelRows,
+                        Rtl = dialog.FlowDirection == FlowDirection.RightToLeft,
+                        Translate = T
+                    };
+                }
+                preview.Click += (_, _) =>
+                {
+                    grid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    grid.CommitEdit(DataGridEditingUnit.Row, true);
+                    XptServ.Preview(dialog, BuildCountModel());
+                };
+                print.Click += (_, _) =>
+                {
+                    grid.CommitEdit(DataGridEditingUnit.Cell, true);
+                    grid.CommitEdit(DataGridEditingUnit.Row, true);
+                    XptServ.Print(dialog, BuildCountModel());
                 };
                 grid.CellEditEnding += (_, _) => dialog.Dispatcher.BeginInvoke(
                     new Action(() =>
@@ -1474,8 +1840,14 @@ namespace ShouTech.App.Views
 
                     try
                     {
-                        var lines = new List<StkPost.StockCountLine>(rows.Count);
-                        foreach (var row in rows)
+                        // Post only the counted scope (material/class
+                        // filter); the counted difference against the
+                        // book quantity at the To date is applied to
+                        // live stock, never rewinding live balances
+                        // to a historical quantity.
+                        var scopeRows = rowsView?.Cast<StockCountRow>().ToList() ?? rows;
+                        var lines = new List<StkPost.StockCountLine>(scopeRows.Count);
+                        foreach (var row in scopeRows)
                         {
                             if (!TryDecimal(row.CountedQtyText, out var countedQty) ||
                                 !TryDecimal(row.UnitCostText, out var unitCost))
@@ -1483,13 +1855,26 @@ namespace ShouTech.App.Views
                                 ShowCountValidation($"{row.Code}: {T("Inventory.StockCountQtyCostInvalid")}");
                                 return;
                             }
+                            var countedBase = countedQty * row.DisplayFactor;
+                            var liveCounted = row.LiveQty + (countedBase - row.CurrentQty);
+                            if (liveCounted < 0)
+                            {
+                                ShowCountValidation($"{row.Code}: {T("Inventory.StockCountQtyCostInvalid")}");
+                                return;
+                            }
                             lines.Add(new StkPost.StockCountLine(
-                                row.MaterialId, row.Code, countedQty, unitCost));
+                                row.MaterialId, row.Code, liveCounted,
+                                row.DisplayFactor == 0 ? unitCost : unitCost / row.DisplayFactor));
                         }
+                        var reasonText = reason.Text.Trim();
+                        if (selectedCostCenter.Length > 0)
+                            reasonText = $"{reasonText} [{T("Invoice.CostCenter")}: {costCenterDisplay}]";
+                        if (classDisplay.Length > 0)
+                            reasonText = $"{reasonText} [{T("Inventory.ClassFilter")}: {classDisplay}]";
                         var changed = StkPost.PostCount(
                             loadedWarehouseId ?? throw new InvalidOperationException("Select a warehouse."),
-                            DateTime.Today,
-                            reason.Text,
+                            dateTo.SelectedDate ?? DateTime.Today,
+                            reasonText,
                             lines);
                         MessageBox.Show(
                             dialog,
@@ -1508,14 +1893,187 @@ namespace ShouTech.App.Views
                             "InventoryCount",
                             "[INV-CNT-003] Posting the stock count failed.",
                             ex);
-                        MessageBox.Show(dialog, $"{T("Inventory.StockCountPostFailed")}\n[INV-CNT-003]", T("Common.Error"),
+                        MessageBox.Show(dialog, $"{T("Inventory.StockCountPostFailed")}\n[INV-CNT-003] {ex.Message}", T("Common.Error"),
                             MessageBoxButton.OK, MessageBoxImage.Error);
                     }
                 };
+                buttons.Children.Add(preview);
+                buttons.Children.Add(print);
                 buttons.Children.Add(post);
                 buttons.Children.Add(cancel);
                 Grid.SetRow(buttons, 5);
                 layout.Children.Add(buttons);
+
+                // Clicking a material (code/name cell) opens its
+                // movement window (owner 2026-12-18); other cells
+                // keep selecting/editing the count.
+                void OpenMovement(StockCountRow row)
+                {
+                    var window = new ShouTech.App.Views.Reports.MatMoveWin(
+                        row.Code, dateFrom.SelectedDate, dateTo.SelectedDate)
+                    {
+                        Owner = dialog
+                    };
+                    window.Show();
+                }
+                grid.PreviewMouseLeftButtonUp += (_, e) =>
+                {
+                    if (e.OriginalSource is not DependencyObject source)
+                        return;
+                    var cell = FindAncestor<DataGridCell>(source);
+                    if (cell?.DataContext is not StockCountRow row)
+                        return;
+                    var columnIndex = grid.Columns.IndexOf(cell.Column);
+                    if (columnIndex is 0 or 1)
+                        OpenMovement(row);
+                };
+                // Right-mouse menu: original best set from the
+                // count research (docs/STOCK_COUNT_RESEARCH_2026-12-18.md).
+                grid.ContextMenuOpening += (_, e) =>
+                {
+                    if (grid.SelectedItem is not StockCountRow row)
+                    {
+                        e.Handled = true;
+                        return;
+                    }
+                    var menu = new ContextMenu();
+                    void AddItem(string header, Action action, bool checkable = false, bool isChecked = false)
+                    {
+                        var item = new MenuItem
+                        {
+                            Header = header,
+                            IsCheckable = checkable,
+                            IsChecked = isChecked
+                        };
+                        item.Click += (_, _) => action();
+                        menu.Items.Add(item);
+                    }
+                    void FocusCounted()
+                    {
+                        grid.SelectedItem = row;
+                        grid.ScrollIntoView(row);
+                        grid.CurrentCell = new DataGridCellInfo(row, grid.Columns[4]);
+                        grid.Focus();
+                        grid.BeginEdit();
+                    }
+                    AddItem(T("Reports.MaterialMoves"), () => OpenMovement(row));
+                    AddItem(T("Inventory.MaterialCard"), () =>
+                    {
+                        var card = new MatCard { Owner = dialog };
+                        card.OpenMaterial(row.MaterialId);
+                        card.Show();
+                    });
+                    menu.Items.Add(new Separator());
+                    AddItem(T("Inventory.StockCountEnterCount"), FocusCounted);
+                    AddItem(T("Inventory.StockCountMarkVerified"), () =>
+                    {
+                        row.Verified = true;
+                        grid.Items.Refresh();
+                    });
+                    AddItem(T("Inventory.StockCountRecount"), () =>
+                    {
+                        row.Verified = false;
+                        grid.Items.Refresh();
+                        FocusCounted();
+                    });
+                    AddItem(T("Inventory.StockCountCountedEqualsBook"), () =>
+                    {
+                        row.CountedQtyText = AppFormat.FormatNumber(
+                            row.DisplayFactor == 0 ? row.CurrentQty
+                                : row.CurrentQty / row.DisplayFactor, "0.0000");
+                        grid.Items.Refresh();
+                        UpdateSummary();
+                    });
+                    AddItem(T("Inventory.StockCountCountedZero"), () =>
+                    {
+                        row.CountedQtyText = AppFormat.FormatNumber(0m, "0.0000");
+                        grid.Items.Refresh();
+                        UpdateSummary();
+                    });
+                    AddItem(T("Inventory.StockCountOnlyDifferences"), () =>
+                    {
+                        onlyDifferences = !onlyDifferences;
+                        RefreshRowsView();
+                    }, checkable: true, isChecked: onlyDifferences);
+                    menu.Items.Add(new Separator());
+                    AddItem(T("Export.Excel"), () => XptServ.ExportExcel(dialog, BuildCountModel()));
+                    AddItem(T("Export.Pdf"), () => XptServ.ExportPdf(dialog, BuildCountModel()));
+                    AddItem(T("Common.Columns"), () =>
+                    {
+                        var button = information.Children.OfType<Button>().FirstOrDefault();
+                        button?.RaiseEvent(new RoutedEventArgs(
+                            System.Windows.Controls.Primitives.ButtonBase.ClickEvent, button));
+                    });
+                    AddItem(T("Common.Preview"), () => XptServ.Preview(dialog, BuildCountModel()));
+                    AddItem(T("Common.Print"), () => XptServ.Print(dialog, BuildCountModel()));
+                    grid.ContextMenu = menu;
+                };
+
+                // Owner layout 2026-12-18: dates on the right and
+                // search fields on the left in Arabic, reversed in
+                // English. One logical two-column header mirrors
+                // centrally with FlowDirection: column 0 is the
+                // right side in RTL and the left side in LTR.
+                var unitLabel = new TextBlock
+                {
+                    Text = T("Inventory.StockCountUnit"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(12, 0, 8, 0)
+                };
+                warehouseRow.Children.Add(unitLabel);
+                warehouseRow.Children.Add(unitPicker);
+                unitPicker.SelectionChanged += (_, _) =>
+                {
+                    if (unitPicker.SelectedIndex >= 0 &&
+                        unitPicker.SelectedIndex != countingUnitIndex)
+                        ApplyCountingUnit(unitPicker.SelectedIndex, convertCounted: true);
+                };
+                var columnsButton = new Button
+                {
+                    Content = T("Common.Columns"),
+                    MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth,
+                    Margin = new Thickness(0, 4, 0, 0),
+                    HorizontalAlignment = HorizontalAlignment.Left
+                };
+                columnsButton.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                columnsButton.Click += (_, _) =>
+                {
+                    var menu = new ContextMenu();
+                    foreach (var column in grid.Columns)
+                    {
+                        var item = new MenuItem
+                        {
+                            Header = column.Header?.ToString() ?? string.Empty,
+                            IsCheckable = true,
+                            IsChecked = column.Visibility == Visibility.Visible
+                        };
+                        var captured = column;
+                        item.Click += (_, _) => captured.Visibility =
+                            item.IsChecked ? Visibility.Visible : Visibility.Collapsed;
+                        menu.Items.Add(item);
+                    }
+                    menu.PlacementTarget = columnsButton;
+                    menu.IsOpen = true;
+                };
+                information.Children.Add(columnsButton);
+
+                var headerGrid = new Grid();
+                headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var searchStack = new StackPanel { Margin = new Thickness(16, 0, 0, 0) };
+                layout.Children.Remove(materialSearchRow);
+                information.Children.Remove(classSearchRow);
+                information.Children.Remove(costCenterRow);
+                searchStack.Children.Add(materialSearchRow);
+                searchStack.Children.Add(classSearchRow);
+                searchStack.Children.Add(costCenterRow);
+                layout.Children.Remove(warehouseRow);
+                Grid.SetColumn(warehouseRow, 0);
+                Grid.SetColumn(searchStack, 1);
+                headerGrid.Children.Add(warehouseRow);
+                headerGrid.Children.Add(searchStack);
+                Grid.SetRow(headerGrid, 0);
+                layout.Children.Add(headerGrid);
                 dialog.Content = layout;
                 dialog.SetLocalizationAction(() =>
                 {
@@ -1531,9 +2089,14 @@ namespace ShouTech.App.Views
                     grid.Columns[6].Header = T("Inventory.StockCountUnitCost");
                     grid.Columns[7].Header = T("Inventory.StockCountDifferenceValue");
                     warehouseLabel.Text = T("Reports.Col.Warehouse");
+                    dateFromLabel.Text = T("Reports.Filter.DateFrom");
+                    dateToLabel.Text = T("Reports.Filter.DateTo");
                     materialSearchLabel.Text = T("Inventory.MaterialFilter");
-                    materialLookup.ToolTip = T("Inventory.SearchMaterial");
                     materialFilter.ToolTip = T("Inventory.MaterialFilterHint");
+                    classSearchLabel.Text = T("Inventory.ClassFilter");
+                    costCenterLabel.Text = T("Invoice.CostCenter");
+                    preview.Content = T("Common.Preview");
+                    print.Content = T("Common.Print");
                     instruction.Text = T("Inventory.StockCountHint");
                     UpdateSummary();
                     reasonLabel.Text = T("Inventory.StockCountReason");
@@ -1549,7 +2112,7 @@ namespace ShouTech.App.Views
                     "InventoryCount",
                     "[INV-CNT-002] Opening the stock count window failed.",
                     ex);
-                MessageBox.Show(owner, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002]", T("Common.Error"),
+                MessageBox.Show(owner, $"{T("Inventory.StockCountLoadFailed")}\n[INV-CNT-002] {ex.Message}", T("Common.Error"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 return false;
             }
@@ -1562,18 +2125,40 @@ namespace ShouTech.App.Views
             public string Name { get; init; } = "";
             public string NameEn { get; init; } = "";
             public string Unit { get; init; } = "";
+            public string ClassCode { get; init; } = "";
+            public string GroupCode { get; init; } = "";
+            public string Barcode { get; init; } = "";
+            public decimal MinQty { get; init; }
+            public decimal MaxQty { get; init; }
+            public decimal ReorderQty { get; init; }
+            public string ShelfBin { get; init; } = "";
+            public List<MatUnitRow> Units { get; init; } = new();
+            public decimal DisplayFactor { get; set; } = 1m;
+            public string DisplayUnit { get; set; } = "";
+            public decimal LiveQty { get; init; }
+            public bool Verified { get; set; }
+            public string VerifiedText => Verified ? "\u2713" : string.Empty;
+            public string LiveQtyText => AppFormat.FormatNumber(LiveQty, "N4");
+            public string MinQtyText => AppFormat.FormatNumber(MinQty, "N4");
+            public string MaxQtyText => AppFormat.FormatNumber(MaxQty, "N4");
+            public string ReorderQtyText => AppFormat.FormatNumber(ReorderQty, "N4");
             public decimal CurrentQty { get; init; }
-            public string CurrentQtyText => AppFormat.FormatNumber(CurrentQty, "N4");
+            public string CurrentQtyText => AppFormat.FormatNumber(
+                DisplayFactor == 0 ? CurrentQty : CurrentQty / DisplayFactor, "N4");
             public string CountedQtyText { get; set; } = "";
             public string UnitCostText { get; set; } = "";
             public decimal StartingCost { get; init; }
             public string DifferenceText
                 => TryParse(CountedQtyText, out var qty)
-                    ? AppFormat.FormatNumber(qty - CurrentQty, "0.0000")
+                    ? AppFormat.FormatNumber(
+                        qty - (DisplayFactor == 0 ? CurrentQty : CurrentQty / DisplayFactor),
+                        "0.0000")
                     : "";
             public string DifferenceValueText
                 => TryParse(CountedQtyText, out var qty) && TryParse(UnitCostText, out var cost)
-                    ? AppFormat.FormatNumber((qty - CurrentQty) * cost, "N2")
+                    ? AppFormat.FormatNumber(
+                        (qty - (DisplayFactor == 0 ? CurrentQty : CurrentQty / DisplayFactor)) * cost,
+                        "N2")
                     : "";
 
             private static bool TryParse(string value, out decimal result)
@@ -1585,7 +2170,10 @@ namespace ShouTech.App.Views
             var style = new Style(
                 typeof(TextBox),
                 System.Windows.Application.Current?.TryFindResource("VisuTextBoxStyle") as Style);
-            style.Setters.Add(new Setter(FrameworkElement.HeightProperty, 24d));
+            // Central FieldHeight: Arabic 24, otherwise 22.
+            var fieldHeight = System.Windows.Application.Current?
+                .TryFindResource("FieldHeight") as double? ?? 24d;
+            style.Setters.Add(new Setter(FrameworkElement.HeightProperty, fieldHeight));
             style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(1, 0, 1, 0)));
             return style;
         }
@@ -1597,6 +2185,14 @@ namespace ShouTech.App.Views
             protected override string PrefKey => "StockCountWin";
 
             protected override string? ScheduleTintName => "Pumice";
+
+            // Owner 2026-12-18: bottom main buttons with Preview
+            // and Print stay visible; nothing else crowds the bar.
+            protected override string[]? EssentialActionKeys => new[]
+            {
+                "Common.Preview", "Common.Print",
+                "Inventory.StockCountPost", "Common.Close"
+            };
 
             public StockCountDialog(Window? owner)
             {

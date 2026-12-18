@@ -133,7 +133,16 @@ namespace ShouTech.App.Reporting
 
         private static decimal? Power(decimal l, decimal r)
         {
-            try { return (decimal)Math.Pow((double)l, (double)r); }
+            var v = Math.Pow((double)l, (double)r);
+            if (!double.IsFinite(v))
+                return null;
+            try
+            {
+                // Exact-decimal rule: a binary-float tail
+                // (2^0.5 = 1.4142135623730951...) must not travel
+                // into cells/exports; 10 places keeps money exact.
+                return decimal.Round((decimal)v, 10, MidpointRounding.AwayFromZero);
+            }
             catch (OverflowException) { return null; }
         }
 
@@ -153,6 +162,24 @@ namespace ShouTech.App.Reporting
 
         public override decimal? Evaluate(IRowValueProvider row)
         {
+            // Excel semantics: IF and COALESCE are lazy — the
+            // untaken branch is never evaluated, so
+            // IF([A]=0,0,1/[A]) and COALESCE([A],1/0) are safe.
+            if (_name == "IF")
+                return _args[0].Evaluate(row).GetValueOrDefault() != 0m
+                    ? _args[1].Evaluate(row)
+                    : _args[2].Evaluate(row);
+            if (_name == "COALESCE")
+            {
+                foreach (var arg in _args)
+                {
+                    var v = arg.Evaluate(row);
+                    if (v.HasValue)
+                        return v;
+                }
+                return null;
+            }
+
             var vals = _args.Select(a => a.Evaluate(row)).ToList();
 
             switch (_name)
@@ -181,12 +208,6 @@ namespace ShouTech.App.Reporting
                                       .Select(v => v.GetValueOrDefault()).ToList();
                     return present.Count > 0 ? present.Max() : null;
                 }
-
-                case "IF" when vals.Count == 3:
-                    return vals[0].GetValueOrDefault() != 0m ? vals[1] : vals[2];
-
-                case "COALESCE" when vals.Count >= 1:
-                    return vals.FirstOrDefault(v => v.HasValue);
 
                 case "SUM" when vals.Count >= 1:
                 {
@@ -250,6 +271,19 @@ namespace ShouTech.App.Reporting
                     var start = i;
                     while (i < formula.Length && (char.IsDigit(formula[i]) || formula[i] == '.'))
                         i++;
+                    // Excel scientific notation: 1.5E3 / 2E-2.
+                    if (i < formula.Length && (formula[i] == 'E' || formula[i] == 'e') &&
+                        i + 1 < formula.Length &&
+                        (char.IsDigit(formula[i + 1]) ||
+                         ((formula[i + 1] == '+' || formula[i + 1] == '-') &&
+                          i + 2 < formula.Length && char.IsDigit(formula[i + 2]))))
+                    {
+                        i++;
+                        if (formula[i] == '+' || formula[i] == '-')
+                            i++;
+                        while (i < formula.Length && char.IsDigit(formula[i]))
+                            i++;
+                    }
                     tokens.Add(new Token(TokenKind.Number, formula[start..i], start));
                     continue;
                 }
@@ -401,7 +435,7 @@ namespace ShouTech.App.Reporting
                 case TokenKind.Number:
                 {
                     Advance();
-                    if (!decimal.TryParse(token.Text, NumberStyles.Number,
+                    if (!decimal.TryParse(token.Text, NumberStyles.Float,
                             CultureInfo.InvariantCulture, out var value))
                         throw new FormulaException($"Invalid number '{token.Text}'.", token.Position);
                     return new NumberNode(value);
@@ -427,6 +461,17 @@ namespace ShouTech.App.Reporting
                         args.Add(ParseComparison());
                     }
                     Expect(TokenKind.RParen, $"Expected ')' to close function {token.Text}.");
+                    var arityOk = token.Text switch
+                    {
+                        "ABS" => args.Count == 1,
+                        "ROUND" => args.Count is 1 or 2,
+                        "IF" => args.Count == 3,
+                        _ => args.Count >= 1
+                    };
+                    if (!arityOk)
+                        throw new FormulaException(
+                            $"Function {token.Text} called with {args.Count} argument(s).",
+                            token.Position);
                     return new FunctionNode(token.Text, args);
                 }
 
@@ -516,10 +561,10 @@ namespace ShouTech.App.Reporting
             {
                 return _root.Evaluate(row);
             }
-            catch (OverflowException exL466)
+            catch (Exception exL466) when (exL466 is OverflowException or FormulaException)
             {
                 AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, exL466, "FormulaEngine.Evaluate");
-                return null; // value out of range -> empty cell instead of crashing the grid
+                return null; // out of range / bad cell -> empty cell instead of crashing the grid
             }
         }
 

@@ -147,6 +147,34 @@
                                                            VerticalAlignment="Center"/>
                                             </StackPanel>
 
+                                            <StackPanel Orientation="Horizontal" Margin="24,4,0,0">
+                                                <TextBlock Text="Total" loc:LocProps.Key="CustomReports.Aggregate" FontSize="{DynamicResource FontSize11}"
+                                                           VerticalAlignment="Center"/>
+                                                <ComboBox SelectedValue="{Binding AggregateFunc}" SelectedValuePath="Content"
+                                                          Width="72" Margin="4,0" FontSize="{DynamicResource FontSize11}">
+                                                    <ComboBoxItem Content=""/>
+                                                    <ComboBoxItem Content="SUM"/>
+                                                    <ComboBoxItem Content="AVG"/>
+                                                    <ComboBoxItem Content="MIN"/>
+                                                    <ComboBoxItem Content="MAX"/>
+                                                    <ComboBoxItem Content="COUNT"/>
+                                                </ComboBox>
+                                                <TextBlock Text="Format" loc:LocProps.Key="CustomReports.Format" FontSize="{DynamicResource FontSize11}"
+                                                           VerticalAlignment="Center"/>
+                                                <ComboBox SelectedValue="{Binding DataFormatName}" SelectedValuePath="Content"
+                                                          Width="76" Margin="4,0" FontSize="{DynamicResource FontSize11}">
+                                                    <ComboBoxItem Content="Text"/>
+                                                    <ComboBoxItem Content="Money"/>
+                                                    <ComboBoxItem Content="Qty"/>
+                                                    <ComboBoxItem Content="Percent"/>
+                                                    <ComboBoxItem Content="Date"/>
+                                                    <ComboBoxItem Content="DateTime"/>
+                                                </ComboBox>
+                                                <CheckBox IsChecked="{Binding NegativeInRed}" Margin="4,0"
+                                                          Content="Negative in red" loc:LocProps.Key="CustomReports.NegativeInRed"
+                                                          FontSize="{DynamicResource FontSize11}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+
                                             
                                             <StackPanel Margin="24,4,0,0"
                                                         Visibility="{Binding IsFormula, Converter={StaticResource BoolToVisibility}}">
@@ -166,11 +194,18 @@
                         </ItemsControl>
                     </ScrollViewer>
 
-                    <Button Grid.Row="2"
-                            Content="Add calculated column" loc:LocProps.Key="CustomReports.AddCalculatedColumn"
-                            Command="{Binding AddFormulaColumnCommand}"
-                            Margin="0,10,0,0" Padding="0,8"
-                            Cursor="Hand"/>
+                    <StackPanel Grid.Row="2" Margin="0,10,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <ComboBox x:Name="AddFieldBox" Width="170" Margin="0,0,6,0"
+                                      ToolTip="Source field" loc:LocProps.ToolTipKey="CustomReports.AddField"/>
+                            <Button Content="Add field" loc:LocProps.Key="CustomReports.AddField"
+                                    Click="AddFieldButton_Click" Padding="10,6" Cursor="Hand"/>
+                        </StackPanel>
+                        <Button Content="Add calculated column" loc:LocProps.Key="CustomReports.AddCalculatedColumn"
+                                Command="{Binding AddFormulaColumnCommand}"
+                                Margin="0,8,0,0" Padding="0,8"
+                                Cursor="Hand"/>
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>

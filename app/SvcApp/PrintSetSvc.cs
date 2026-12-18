@@ -528,6 +528,50 @@ public static class PrintSetSvc
         }
     }
 
+    public sealed record SavedDesignChoice(
+        string Name, bool IsDefault, PageSetup? Setup);
+
+    /// <summary>Saved designs for ONE window type (Print dropdown /
+    /// designer combo): the company's named doc_designs for that
+    /// target only, default first. Another type's designs are
+    /// never listed.</summary>
+    public static IReadOnlyList<SavedDesignChoice> ListTargetDesigns(string targetKey)
+    {
+        try
+        {
+            var company = RequireCompany();
+            using var connection = OpenConnection();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT d.DesignName, d.IsDefault, d.PayloadJson
+                FROM doc_designs d
+                JOIN companies c ON c.company_id = d.CompanyID
+                WHERE c.company_code = @company AND d.DocKind = @target
+                  AND d.IsDeleted = 0
+                ORDER BY d.IsDefault DESC, d.DesignName
+                """;
+            Add(command, "@company", company);
+            Add(command, "@target", targetKey);
+            var result = new List<SavedDesignChoice>();
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                result.Add(new SavedDesignChoice(
+                    Str(reader.GetValue(0)) ?? string.Empty,
+                    Convert.ToInt32(reader.GetValue(1),
+                        System.Globalization.CultureInfo.InvariantCulture) != 0,
+                    PageSetup.FromJson(Str(reader.GetValue(2)))));
+            }
+            return result;
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex,
+                "PrintSetSvc.ListTargetDesigns");
+            return Array.Empty<SavedDesignChoice>();
+        }
+    }
+
     /// <summary>Loads the stored POS receipt design (page setup +
     /// elements) for the current company. Legacy bare page-setup
     /// payloads load with default elements. Null = no stored

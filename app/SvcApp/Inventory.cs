@@ -861,9 +861,110 @@ internal static class MatRepo
         public string Unit { get; init; } = "";
         public decimal Quantity { get; init; }
         public decimal AverageCost { get; init; }
+        public string ClassCode { get; init; } = "";
+        public decimal LiveQuantity { get; init; }
+        public string UnitsJson { get; init; } = "";
+        public string GroupCode { get; init; } = "";
+        public string Barcode { get; init; } = "";
+        public decimal MinQty { get; init; }
+        public decimal MaxQty { get; init; }
+        public decimal ReorderQty { get; init; }
+        public string ShelfBin { get; init; } = "";
     }
 
+    // Imported/legacy rows may carry numbers as text (or blanks);
+    // a count window must open and show the row, not die on
+    // Convert.ToDecimal (INV-CNT-002 on the owner's run).
+    internal static decimal SafeDecimal(object? value)
+    {
+        if (value is null or DBNull) return 0m;
+        if (value is decimal d) return d;
+        return decimal.TryParse(
+            Convert.ToString(value, CultureInfo.InvariantCulture),
+            NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : 0m;
+    }
+
+    internal static long SafeLong(object? value)
+    {
+        if (value is null or DBNull) return 0L;
+        if (value is long l) return l;
+        return long.TryParse(
+            Convert.ToString(value, CultureInfo.InvariantCulture),
+            NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : 0L;
+    }
+
+    internal static bool SafeBool(object? value)
+    {
+        if (value is null or DBNull) return false;
+        if (value is bool b) return b;
+        var text = Convert.ToString(value, CultureInfo.InvariantCulture)?.Trim();
+        return text is "1" || string.Equals(text, "true", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>THE unlimited unit list of a material (owner
+    /// 2026-12-18: units are unlimited, 20+ on one material).
+    /// units_json is authoritative; the legacy unit1..unit5
+    /// columns are only a fallback for rows never saved through
+    /// the card. Every chooser/conversion/barcode consumer must
+    /// use this, never the five legacy columns directly.</summary>
+    public static List<MatUnitRow> UnitsOf(MatRec material)
+    {
+        if (!string.IsNullOrWhiteSpace(material.UnitsJson))
+        {
+            try
+            {
+                var rows = System.Text.Json.JsonSerializer
+                    .Deserialize<List<MatUnitRow>>(material.UnitsJson);
+                if (rows is { Count: > 0 })
+                    return rows
+                        .Where(r => !string.IsNullOrWhiteSpace(r.UnitName))
+                        .ToList();
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                AppHost.Errors.Report(
+                    ErrorCodes.InventoryOperationFailed, ex, "MatRepo.UnitsOf");
+            }
+        }
+        var legacy = new List<MatUnitRow>();
+        void Add(string? name, decimal factor, string? barcode, string? usage)
+        {
+            if (!string.IsNullOrWhiteSpace(name))
+                legacy.Add(new MatUnitRow
+                {
+                    LineNo = legacy.Count + 1,
+                    UnitName = name.Trim(),
+                    Factor = factor > 0 ? factor : null,
+                    Barcode = barcode ?? string.Empty,
+                    Usage = usage ?? string.Empty
+                });
+        }
+        Add(material.Unit1, material.Unit1Factor, material.Unit1Barcode, material.Unit1Usage);
+        Add(material.Unit2, material.Unit2Factor, material.Unit2Barcode, material.Unit2Usage);
+        Add(material.Unit3, material.Unit3Factor, material.Unit3Barcode, material.Unit3Usage);
+        Add(material.Unit4, material.Unit4Factor, material.Unit4Barcode, material.Unit4Usage);
+        Add(material.Unit5, material.Unit5Factor, material.Unit5Barcode, material.Unit5Usage);
+        return legacy;
+    }
+
+    public static string FirstUnitBarcode(MatRec material)
+        => UnitsOf(material)
+            .Select(u => u.Barcode)
+            .FirstOrDefault(b => !string.IsNullOrWhiteSpace(b)) ?? string.Empty;
+
     public static List<StockRec> LoadStockRows(long warehouseId)
+        => LoadStockRows(warehouseId, null);
+
+    /// <summary>Stock rows for counting. When asOf is given, Quantity
+    /// is the book quantity at the end of that day (live balance
+    /// minus movements after it); LiveQuantity always carries the
+    /// current balance so posting can apply the counted difference
+    /// to live stock. Service/non-stock/deleted materials never
+    /// appear; NULL stocked/service flags (legacy/imported rows)
+    /// count as stocked/not-service, matching StkPost.</summary>
+    public static List<StockRec> LoadStockRows(long warehouseId, DateTime? asOf)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(warehouseId);
 
@@ -879,8 +980,22 @@ internal static class MatRepo
                    COALESCE(NULLIF(m.name,''), NULLIF(m.short_name,''), m.code),
                    COALESCE(m.short_name, ''),
                    COALESCE(NULLIF(m.default_unit,''), m.unit1, ''),
+                   COALESCE(s.available_qty, m.qty_on_hand, 0)
+                     - COALESCE((SELECT SUM(COALESCE(mv.qty_in, 0) - COALESCE(mv.qty_out, 0))
+                                 FROM material_stock_movements mv
+                                 WHERE mv.company_id = m.company_id
+                                   AND mv.material_id = m.material_id
+                                   AND mv.warehouse_id = $warehouse
+                                   AND CAST(mv.is_deleted AS TEXT) IN ('0', 'false')
+                                   AND mv.movement_date >= $asOfEx), 0),
+                   COALESCE(s.average_cost, m.avg_cost, m.cost, 0),
+                   COALESCE(m.class_code, ''),
                    COALESCE(s.available_qty, m.qty_on_hand, 0),
-                   COALESCE(s.average_cost, m.avg_cost, m.cost, 0)
+                   COALESCE(m.units_json, ''),
+                   COALESCE(m.group_code, ''),
+                   COALESCE(NULLIF(m.gtin, ''), ''),
+                   COALESCE(m.min_qty, 0), COALESCE(m.max_qty, 0),
+                   COALESCE(m.reorder_qty, 0), COALESCE(m.shelf_bin, '')
             FROM materials m
             LEFT JOIN material_stock_balances s
               ON s.company_id = m.company_id
@@ -889,8 +1004,10 @@ internal static class MatRepo
              AND CAST(s.is_deleted AS TEXT) IN ('0', 'false')
             WHERE m.company_id = $company
               AND CAST(m.is_deleted AS TEXT) IN ('0', 'false')
-              AND m.is_stocked = 1
-              AND m.is_service = 0
+              AND (m.is_stocked IS NULL
+                   OR CAST(m.is_stocked AS TEXT) IN ('1', 'true', 'True'))
+              AND (m.is_service IS NULL
+                   OR CAST(m.is_service AS TEXT) IN ('0', 'false', 'False'))
               AND LOWER(COALESCE(m.item_type, '')) <> 'service'
             ORDER BY m.code;
             """;
@@ -899,11 +1016,13 @@ internal static class MatRepo
             command.CommandText = command.CommandText
                 .Replace("CAST(s.is_deleted AS TEXT) IN ('0', 'false')", "s.is_deleted = FALSE", StringComparison.Ordinal)
                 .Replace("CAST(m.is_deleted AS TEXT) IN ('0', 'false')", "m.is_deleted = FALSE", StringComparison.Ordinal)
-                .Replace("m.is_stocked = 1", "m.is_stocked = TRUE", StringComparison.Ordinal)
-                .Replace("m.is_service = 0", "m.is_service = FALSE", StringComparison.Ordinal);
+                .Replace("CAST(mv.is_deleted AS TEXT) IN ('0', 'false')", "mv.is_deleted = FALSE", StringComparison.Ordinal);
         }
         Add(command, "$company", AppState.CurrentCompanyCode ?? string.Empty);
         Add(command, "$warehouse", warehouseId);
+        Add(command, "$asOfEx", asOf is DateTime day
+            ? day.Date.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : "9999-12-31");
 
         using var reader = command.ExecuteReader();
         var rows = new List<StockRec>();
@@ -911,13 +1030,22 @@ internal static class MatRepo
         {
             rows.Add(new StockRec
             {
-                MaterialId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
+                MaterialId = SafeLong(reader.GetValue(0)),
                 Code = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
                 Name = Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
                 NameEn = Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
                 Unit = Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? "",
-                Quantity = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture),
-                AverageCost = Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture)
+                Quantity = SafeDecimal(reader.GetValue(5)),
+                AverageCost = SafeDecimal(reader.GetValue(6)),
+                ClassCode = Convert.ToString(reader.GetValue(7), CultureInfo.InvariantCulture) ?? "",
+                LiveQuantity = SafeDecimal(reader.GetValue(8)),
+                UnitsJson = Convert.ToString(reader.GetValue(9), CultureInfo.InvariantCulture) ?? "",
+                GroupCode = Convert.ToString(reader.GetValue(10), CultureInfo.InvariantCulture) ?? "",
+                Barcode = Convert.ToString(reader.GetValue(11), CultureInfo.InvariantCulture) ?? "",
+                MinQty = SafeDecimal(reader.GetValue(12)),
+                MaxQty = SafeDecimal(reader.GetValue(13)),
+                ReorderQty = SafeDecimal(reader.GetValue(14)),
+                ShelfBin = Convert.ToString(reader.GetValue(15), CultureInfo.InvariantCulture) ?? ""
             });
         }
         return rows;
@@ -2493,7 +2621,7 @@ internal static class MatRepo
 			FROM warehouses
 			WHERE company_id = $co
 			  AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'))
-			  " + (activeOnly ? "AND is_active  = 1" : string.Empty) + @"
+			  " + (activeOnly ? (DatabaseRuntime.IsPostgreSql() ? "AND is_active = TRUE" : "AND is_active = 1") : string.Empty) + @"
 			ORDER BY warehouse_id;";
 
 		Add(cmd, "$co", company);
@@ -2508,21 +2636,15 @@ internal static class MatRepo
 
 	private static WarehouseRec MapWarehouse(DbDataReader rd)
 	{
-		var id = rd.IsDBNull(0)
-			? 0L
-			: Convert.ToInt64(rd.GetValue(0), CultureInfo.InvariantCulture);
+		var id = rd.IsDBNull(0) ? 0L : SafeLong(rd.GetValue(0));
 
 		return new WarehouseRec
 		{
 			Id = id,
 
-			CardNo = rd.IsDBNull(1)
-				? 0L
-				: Convert.ToInt64(rd.GetValue(1), CultureInfo.InvariantCulture),
+			CardNo = rd.IsDBNull(1) ? 0L : SafeLong(rd.GetValue(1)),
 
-			Code = rd.IsDBNull(2)
-				? 0L
-				: Convert.ToInt64(rd.GetValue(2), CultureInfo.InvariantCulture),
+			Code = rd.IsDBNull(2) ? 0L : SafeLong(rd.GetValue(2)),
 
 			Name = rd.IsDBNull(3)
 				? ""
@@ -2532,17 +2654,11 @@ internal static class MatRepo
 				? ""
 				: rd.GetValue(4)?.ToString() ?? "",
 
-			ParentCode = rd.IsDBNull(5)
-				? (long?)null
-				: Convert.ToInt64(rd.GetValue(5), CultureInfo.InvariantCulture),
+			ParentCode = rd.IsDBNull(5) ? (long?)null : SafeLong(rd.GetValue(5)),
 
-			IsDefault =
-				!rd.IsDBNull(6)
-				&& Convert.ToInt32(rd.GetValue(6), CultureInfo.InvariantCulture) != 0,
+			IsDefault = !rd.IsDBNull(6) && SafeBool(rd.GetValue(6)),
 
-			IsActive =
-				rd.IsDBNull(7)
-				|| Convert.ToInt32(rd.GetValue(7), CultureInfo.InvariantCulture) != 0,
+			IsActive = rd.IsDBNull(7) || SafeBool(rd.GetValue(7)),
 
 			IsDeleted = false,
 
@@ -3670,18 +3786,33 @@ internal static class MatRepo
 			{
 				// group_code is the key children and materials point at:
 				// read the old code so a rename can cascade instead of
-				// orphaning child groups and member materials.
+				// orphaning child groups and member materials. The
+				// stored KIND is read too: class and itemsGroup
+				// are distinct entities sharing this table, codes may
+				// overlap across kinds, and an update must never
+				// convert one into the other or cascade into the
+				// other kind's children/materials (owner 2026-12-17).
 				string? oldCode = null;
+				var storedKind = "class";
 				using (var oldCmd = conn.CreateCommand())
 				{
 					oldCmd.Transaction = tx;
-					oldCmd.CommandText = "SELECT group_code FROM material_groups WHERE company_id = $co AND group_id = $id;";
+					oldCmd.CommandText = "SELECT group_code, kind FROM material_groups WHERE company_id = $co AND group_id = $id;";
 					Add(oldCmd, "$co", company);
 					Add(oldCmd, "$id", rec.Id);
-					oldCode = oldCmd.ExecuteScalar()?.ToString();
+					using var oldReader = oldCmd.ExecuteReader();
+					if (oldReader.Read())
+					{
+						oldCode = oldReader.IsDBNull(0) ? null : oldReader.GetValue(0)?.ToString();
+						storedKind = oldReader.IsDBNull(1)
+							? "class"
+							: string.Equals(oldReader.GetValue(1)?.ToString(), "itemsGroup", StringComparison.OrdinalIgnoreCase)
+								? "itemsGroup" : "class";
+					}
 				}
 				if (oldCode is null)
 					throw new InvalidOperationException("Items group was not saved because it no longer exists.");
+				rec.Kind = storedKind;
 
 				using var cmd = conn.CreateCommand();
 				cmd.Transaction = tx;
@@ -3719,7 +3850,7 @@ internal static class MatRepo
 				Add(cmd, "$gs", rec.GeneralSpecs ?? "");
 				Add(cmd, "$img", (object?)rec.ImagePath ?? DBNull.Value);
 				Add(cmd, "$sc", rec.IsSalesClass ? 1 : 0);
-				Add(cmd, "$kind", string.Equals(rec.Kind, "itemsGroup", StringComparison.OrdinalIgnoreCase) ? "itemsGroup" : "class");
+				Add(cmd, "$kind", storedKind);
 				Add(cmd, "$st", rec.Status ?? "Active");
 				Add(cmd, "$uby", user);
 				Add(cmd, "$uat", now);
@@ -3732,9 +3863,18 @@ internal static class MatRepo
 				{
 					using var cascade = conn.CreateCommand();
 					cascade.Transaction = tx;
-					cascade.CommandText = @"
-						UPDATE material_groups SET parent_code = $new WHERE company_id = $co AND parent_code = $old;
-						UPDATE materials SET group_code = $new WHERE company_id = $co AND group_code = $old;
+					// Kind-scoped: a class rename touches class
+					// children + materials.class_code only; an
+					// items-group rename touches items-group
+					// children + materials.group_code only. The
+					// unscoped cascade rewrote the OTHER entity's
+					// materials whenever codes overlapped.
+					cascade.CommandText = storedKind == "itemsGroup"
+						? @"
+						UPDATE material_groups SET parent_code = $new WHERE company_id = $co AND kind = 'itemsGroup' AND CAST(parent_code AS TEXT) = $old;
+						UPDATE materials SET group_code = $new WHERE company_id = $co AND group_code = $old;"
+						: @"
+						UPDATE material_groups SET parent_code = $new WHERE company_id = $co AND kind = 'class' AND CAST(parent_code AS TEXT) = $old;
 						UPDATE materials SET class_code = $new WHERE company_id = $co AND class_code = $old;";
 					Add(cascade, "$co", company);
 					Add(cascade, "$old", oldCode);
@@ -3827,25 +3967,50 @@ internal static class MatRepo
 		EnsureGroupCardSchema(conn);
 
 		// A group with child groups or materials still pointing at it
-		// cannot be deleted: they would be orphaned silently.
+		// cannot be deleted: they would be orphaned silently. The
+		// guard is KIND-scoped (class vs itemsGroup are distinct
+		// entities and codes may overlap): a class is blocked by its
+		// class children/materials, an items group by its group
+		// children, materials.group_code and membership rows.
 		string? groupCode;
+		var groupKind = "class";
 		using (var lookup = conn.CreateCommand())
 		{
-			lookup.CommandText = "SELECT group_code FROM material_groups WHERE company_id = $co AND group_id = $id AND COALESCE(is_deleted, 0) = 0";
+			lookup.CommandText = "SELECT group_code, kind FROM material_groups WHERE company_id = $co AND group_id = $id AND COALESCE(is_deleted, 0) = 0";
 			Add(lookup, "$co", companyCode);
 			Add(lookup, "$id", id);
-			groupCode = lookup.ExecuteScalar()?.ToString();
+			using var lookupReader = lookup.ExecuteReader();
+			if (lookupReader.Read())
+			{
+				groupCode = lookupReader.IsDBNull(0) ? null : lookupReader.GetValue(0)?.ToString();
+				groupKind = lookupReader.IsDBNull(1)
+					? "class"
+					: string.Equals(lookupReader.GetValue(1)?.ToString(), "itemsGroup", StringComparison.OrdinalIgnoreCase)
+						? "itemsGroup" : "class";
+			}
+			else
+			{
+				groupCode = null;
+			}
 		}
 		if (string.IsNullOrWhiteSpace(groupCode))
 			throw new InvalidOperationException("The items group was not found in the selected company or has already been deleted.");
 		using (var guard = conn.CreateCommand())
 		{
-			guard.CommandText = """
-				SELECT (SELECT COUNT(*) FROM material_groups WHERE company_id = $co AND CAST(parent_code AS TEXT) = $code AND COALESCE(is_deleted, 0) = 0)
-				     + (SELECT COUNT(*) FROM materials WHERE company_id = $co AND (group_code = $code OR class_code = $code) AND COALESCE(is_deleted, 0) = 0)
+			guard.CommandText = groupKind == "itemsGroup"
+				? """
+				SELECT (SELECT COUNT(*) FROM material_groups WHERE company_id = $co AND kind = 'itemsGroup' AND CAST(parent_code AS TEXT) = $code AND COALESCE(is_deleted, 0) = 0)
+				     + (SELECT COUNT(*) FROM materials WHERE company_id = $co AND group_code = $code AND COALESCE(is_deleted, 0) = 0)
+				     + (SELECT COUNT(*) FROM material_group_items WHERE company_id = $co AND group_id = $id)
+				"""
+				: """
+				SELECT (SELECT COUNT(*) FROM material_groups WHERE company_id = $co AND kind = 'class' AND CAST(parent_code AS TEXT) = $code AND COALESCE(is_deleted, 0) = 0)
+				     + (SELECT COUNT(*) FROM materials WHERE company_id = $co AND class_code = $code AND COALESCE(is_deleted, 0) = 0)
 				""";
 			Add(guard, "$co", companyCode);
 			Add(guard, "$code", groupCode);
+			if (groupKind == "itemsGroup")
+				Add(guard, "$id", id);
 			if (Convert.ToInt64(guard.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
 				throw new InvalidOperationException("This group still has child groups or materials and cannot be deleted.");
 		}

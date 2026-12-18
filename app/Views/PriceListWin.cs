@@ -437,7 +437,17 @@ public sealed class PriceListWin : RptBase
         }
 
         if (group.Length > 0)
-            materials = materials.Where(m => string.Equals(m.GroupCode, group, StringComparison.Ordinal));
+        {
+            // Membership counts, not only the single group_code:
+            // materials assigned in the items-groups window live
+            // in material_group_items.
+            var memberIds = await Task.Run(
+                () => MatGroupRepo.LoadMemberIdsByCode()
+                    .GetValueOrDefault(group) ?? new HashSet<long>(), ct);
+            materials = materials.Where(m =>
+                string.Equals(m.GroupCode, group, StringComparison.OrdinalIgnoreCase)
+                || memberIds.Contains(m.Id));
+        }
 
         var rows = materials
             .OrderBy(m => m.Code)

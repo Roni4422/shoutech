@@ -163,22 +163,12 @@ namespace ShouTech.App.Reporting
         public static async Task<int> SaveReportAsync(
             ReportDefinition def, Guid companyId, int userId, CancellationToken ct = default)
         {
-            if (def.Columns.Count == 0)
-                throw new InvalidOperationException("A report must contain at least one column.");
-
-            foreach (var col in def.Columns.Where(c => c.ColumnType == ReportColumnType.Formula))
-            {
-                if (!CompiledFormula.TryCompile(col.FormulaText ?? string.Empty, out var err))
-                    throw new InvalidOperationException(
-                        $"Invalid formula in column '{col.CaptionAR}': {err}");
-            }
-
-            foreach (var col in def.Columns.Where(c => !string.IsNullOrWhiteSpace(c.TotalsFormula)))
-            {
-                if (!CompiledFormula.TryCompile(col.TotalsFormula!, out var err))
-                    throw new InvalidOperationException(
-                        $"Invalid totals formula in column '{col.CaptionAR}': {err}");
-            }
+            // One validator for every arrival path (designer UI,
+            // encrypted-file import, schedule): duplicate keys,
+            // invalid/empty formulas, unknown or self references
+            // and reference cycles are refused before any write.
+            if (ReportDesignValidator.Validate(def) is { } designError)
+                throw new InvalidOperationException(designError);
 
             await using var db = Open();
             await db.OpenAsync(ct);

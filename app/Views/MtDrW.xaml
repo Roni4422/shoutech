@@ -68,12 +68,6 @@
                          TextChanged="TxtSearch_TextChanged"
                          PreviewKeyDown="TxtSearch_PreviewKeyDown"/>
 
-                <Button x:Name="BtnSearch"
-                        Grid.Column="2"
-                        Content="Search"
-                        loc:LocProps.Key="Buttons.Search"
-                        MinWidth="{StaticResource ButtonMinWidth}"
-                        Click="Search_Click"/>
             </Grid>
         </Border>
 

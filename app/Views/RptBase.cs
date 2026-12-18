@@ -1001,6 +1001,9 @@ public abstract class RptBase : BaseWin
         var menu = new ContextMenu { FlowDirection = FlowDirection };
         menu.Items.Add(MenuItem("Export.Excel", (_, _) => XptServ.ExportExcel(this, BuildExportModel())));
         menu.Items.Add(MenuItem("Export.Pdf", (_, _) => XptServ.ExportPdf(this, BuildExportModel())));
+        menu.Items.Add(MenuItem("Export.Word", (_, _) => XptServ.ExportWord(this, BuildExportModel())));
+        menu.Items.Add(MenuItem("Export.Csv", (_, _) => XptServ.ExportCsv(this, BuildExportModel())));
+        menu.Items.Add(MenuItem("Export.Txt", (_, _) => XptServ.ExportTxt(this, BuildExportModel())));
         menu.Items.Add(new Separator());
         menu.Items.Add(MenuItem("Export.DataEncrypted", (_, _) => XptServ.ExportEncrypted(this, BuildExportModel())));
         menu.PlacementTarget = _export;
@@ -1095,7 +1098,10 @@ public abstract class RptBase : BaseWin
             ShowInfo("Report.NoData");
             return;
         }
-        XptServ.Print(this, BuildExportModel());
+        var target = PrnTgts.ForPosReportKey(_def!.ReportKey)
+                     ?? PrnTgts.ForReport(_def.ReportKey);
+        ShowPrintDesignMenu(_print, target,
+            setup => XptServ.Print(this, BuildExportModel(), setup));
     }
 
 
