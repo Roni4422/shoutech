@@ -383,6 +383,9 @@ public sealed class MatMoveChartWin : RptBase
 /// <summary>Material movement report.</summary>
 public sealed class MatMoveWin : RptBase
 {
+    private const string TabOperation = "Reports.MatMove.Tab.Operation";
+    private const string TabDocument = "Reports.MatMove.Tab.Document";
+    private const string TabMaterial = "Reports.MatMove.Tab.Material";
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.MaterialMoves",
@@ -404,13 +407,14 @@ public sealed class MatMoveWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
-            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
+            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material, TabTextKey = TabOperation },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse, TabTextKey = TabMaterial },
             new()
             {
                 Key = "Type",
                 LabelTextKey = "Reports.Col.MoveType",
                 Kind = RptFltKind.Choice,
+                TabTextKey = TabOperation,
                 Choices = new[]
                 {
                     new KeyValuePair<string, string>("", "Reports.Filter.All"),
@@ -425,9 +429,9 @@ public sealed class MatMoveWin : RptBase
                     new KeyValuePair<string, string>("TRANSFER_OUT", "Inventory.MoveType.TransferOut")
                 }
             },
-            new() { Key = "Document", LabelTextKey = "Reports.Col.DocNo", Kind = RptFltKind.Text },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new() { Key = "Document", LabelTextKey = "Reports.Col.DocNo", Kind = RptFltKind.Text, TabTextKey = TabDocument },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = TabOperation },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today, TabTextKey = TabOperation },
         }
     };
 
