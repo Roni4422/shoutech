@@ -74,6 +74,13 @@ public partial class DatWin : BaseWin, IWindowMode
     private static string L(string key, string fallback)
         => AppServiceHost.Localization.GetString($"DataExchange.{key}", fallback);
 
+    private static string FormatLocalized(string key, string fallback, params object?[] args)
+    {
+#pragma warning disable CA1863
+        return string.Format(CultureInfo.CurrentCulture, L(key, fallback), args);
+#pragma warning restore CA1863
+    }
+
     private static void LogInfo(string message)
     {
         try { AppServiceHost.Logging.LogInfo(LogCategory, message); } catch (Exception logEx) { AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, logEx, "DatWin.LogInfo"); }
@@ -356,13 +363,10 @@ public partial class DatWin : BaseWin, IWindowMode
         if (ExportSelectionCountText == null)
             return;
         var count = _selectedExportKeys.Count;
-        ExportSelectionCountText.Text = string.Format(
-            CultureInfo.CurrentCulture,
-            L("SelectedCount", "{0} selected"),
-            count);
+        ExportSelectionCountText.Text = FormatLocalized("SelectedCount", "{0} selected", count);
     }
 
-    private IReadOnlyList<DataExportOption> GetSelectedExportOptions()
+    private List<DataExportOption> GetSelectedExportOptions()
         => _allExportOptions.Where(option => _selectedExportKeys.Contains(option.Key)).ToList();
 
     private async Task ExportSelectedDatasetsToZipAsync(IReadOnlyList<DataExportOption> options)
@@ -394,10 +398,7 @@ public partial class DatWin : BaseWin, IWindowMode
             {
                 var option = options[index];
                 OperationProgress.Value = (index * 100d) / Math.Max(1, options.Count);
-                ResultStatusText.Text = string.Format(
-                    CultureInfo.CurrentCulture,
-                    L("ExportingDatasetProgress", "Exporting {0} of {1}: {2}"),
-                    index + 1, options.Count, option.DisplayName);
+                ResultStatusText.Text = FormatLocalized("ExportingDatasetProgress", "Exporting {0} of {1}: {2}", index + 1, options.Count, option.DisplayName);
                 try
                 {
                     var model = await DataExportSvc.BuildExportModelAsync(
@@ -611,10 +612,7 @@ public partial class DatWin : BaseWin, IWindowMode
                     await source.CopyToAsync(target);
 
                 OperationProgress.Value = (index * 100d) / Math.Max(1, dataEntries.Count);
-                ResultStatusText.Text = string.Format(
-                    CultureInfo.CurrentCulture,
-                    L("ImportingDatasetProgress", "Importing {0} of {1}: {2}"),
-                    index + 1, dataEntries.Count, option.DisplayName);
+                ResultStatusText.Text = FormatLocalized("ImportingDatasetProgress", "Importing {0} of {1}: {2}", index + 1, dataEntries.Count, option.DisplayName);
                 try
                 {
                     var preview = await DataExportSvc.PreviewExcelAsync(tempPath, option);
