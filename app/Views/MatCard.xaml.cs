@@ -124,11 +124,11 @@ public sealed class MatUnitRow : INotifyPropertyChanged
 }
 
 // ====================================================================
-//  MatComboOption - combo item with a stable key + localized display
+//  ItemsGroupOption - combo item with a stable key + localized display
 // ====================================================================
-public sealed class MatComboOption
+public sealed class ItemsGroupOption
 {
-    public MatComboOption(string key, string display)
+    public ItemsGroupOption(string key, string display)
     {
         Key = key ?? string.Empty;
         Display = display ?? string.Empty;
@@ -172,12 +172,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private readonly ObservableCollection<MatAttrRow> _attrs = new();
     private List<MatRepo.MatRec> _cache = new();
     private List<MatCategoryOption> _categoryOptions = new();
-    private List<MatComboOption> _groupOptions = new();
-    private HashSet<string> _activeGroupCodes = new(StringComparer.OrdinalIgnoreCase);
-    private System.ComponentModel.ICollectionView? _groupView;
-    private TextBox? _groupSearchTextBox;
+    private List<ItemsGroupOption> _groupOptions = new();
+    private HashSet<string> _activeItemsGroupCodes = new(StringComparer.OrdinalIgnoreCase);
+    private System.ComponentModel.ICollectionView? _itemsGroupView;
+    private TextBox? _itemsGroupSearchTextBox;
     private string _groupSearchText = string.Empty;
-    private string? _selectedGroupCode;
+    private string? _selectedItemsGroupCode;
     private List<string> _unitSuggestions = new();
     private int _index = -1;
     private bool _isNew;
@@ -384,12 +384,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
             NavigateToIndex(idx);
     }
 
-    public void SetNewGroup(string? groupCode)
+    public void SetNewItemsGroup(string? groupCode)
     {
         if (!_isNew || !_isEditing || string.IsNullOrWhiteSpace(groupCode))
             return;
 
-        SetSelectedGroup(groupCode.Trim());
+        SetSelectedItemsGroup(groupCode.Trim());
     }
 
     public void SetNewCategory(string? categoryCode)
@@ -506,7 +506,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         }
 
         RefreshComboDisplays();
-        InitGroups(_selectedGroupCode);
+        InitItemsGroups(_selectedItemsGroupCode);
         InitCategories(GetComboKey(CmbCategory));
     }
 
@@ -546,48 +546,48 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         CmbItemType.ItemsSource = new[]
         {
-            new MatComboOption("Stock",    L("MatCard.ItemType.Stock",    "Stock")),
-            new MatComboOption("Service",  L("MatCard.ItemType.Service",  "Service")),
-            new MatComboOption("NonStock", L("MatCard.ItemType.NonStock", "Non-stock")),
-            new MatComboOption("Kit",      L("MatCard.ItemType.Kit",      "Kit"))
+            new ItemsGroupOption("Stock",    L("MatCard.ItemType.Stock",    "Stock")),
+            new ItemsGroupOption("Service",  L("MatCard.ItemType.Service",  "Service")),
+            new ItemsGroupOption("NonStock", L("MatCard.ItemType.NonStock", "Non-stock")),
+            new ItemsGroupOption("Kit",      L("MatCard.ItemType.Kit",      "Kit"))
         };
 
         CmbStatus.ItemsSource = new[]
         {
-            new MatComboOption("Active",   L("MatCard.Status.Active",   "Active")),
-            new MatComboOption("Inactive", L("MatCard.Status.Inactive", "Inactive"))
+            new ItemsGroupOption("Active",   L("MatCard.Status.Active",   "Active")),
+            new ItemsGroupOption("Inactive", L("MatCard.Status.Inactive", "Inactive"))
         };
 
         CmbCostMethod.ItemsSource = new[]
         {
-            new MatComboOption("WeightedAvg",  L("MatCard.CostMethod.WeightedAvg",  "Weighted Average")),
-            new MatComboOption("FIFO",         L("MatCard.CostMethod.FIFO",         "FIFO")),
-            new MatComboOption("LIFO",         L("MatCard.CostMethod.LIFO",         "LIFO")),
-            new MatComboOption("Standard",     L("MatCard.CostMethod.Standard",     "Standard")),
-            new MatComboOption("LastPurchase", L("MatCard.CostMethod.LastPurchase", "Last Purchase"))
+            new ItemsGroupOption("WeightedAvg",  L("MatCard.CostMethod.WeightedAvg",  "Weighted Average")),
+            new ItemsGroupOption("FIFO",         L("MatCard.CostMethod.FIFO",         "FIFO")),
+            new ItemsGroupOption("LIFO",         L("MatCard.CostMethod.LIFO",         "LIFO")),
+            new ItemsGroupOption("Standard",     L("MatCard.CostMethod.Standard",     "Standard")),
+            new ItemsGroupOption("LastPurchase", L("MatCard.CostMethod.LastPurchase", "Last Purchase"))
         };
 
         CmbAbcClass.ItemsSource = new[]
         {
-            new MatComboOption("A", "A"),
-            new MatComboOption("B", "B"),
-            new MatComboOption("C", "C")
+            new ItemsGroupOption("A", "A"),
+            new ItemsGroupOption("B", "B"),
+            new ItemsGroupOption("C", "C")
         };
 
         CmbPriceCurrency.ItemsSource = new[]
         {
-            new MatComboOption("SYP", "SYP"),
-            new MatComboOption("USD", "USD"),
-            new MatComboOption("EUR", "EUR"),
-            new MatComboOption("TRY", "TRY"),
-            new MatComboOption("SAR", "SAR"),
-            new MatComboOption("AED", "AED")
+            new ItemsGroupOption("SYP", "SYP"),
+            new ItemsGroupOption("USD", "USD"),
+            new ItemsGroupOption("EUR", "EUR"),
+            new ItemsGroupOption("TRY", "TRY"),
+            new ItemsGroupOption("SAR", "SAR"),
+            new ItemsGroupOption("AED", "AED")
         };
 
         CmbColor.ItemsSource = BuildColorOptions();
         CmbColor.SelectedIndex = 0;
 
-        InitGroups();
+        InitItemsGroups();
         InitWarehouses();
         RefreshComboDisplays();
         InitCategories();
@@ -778,9 +778,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         "Yellow", "Orange", "Brown", "Gray", "Silver", "Gold"
     };
 
-    private static List<MatComboOption> BuildColorOptions() =>
+    private static List<ItemsGroupOption> BuildColorOptions() =>
         ColorKeys
-            .Select(k => new MatComboOption(k, L("MatCard.Color." + k, k)))
+            .Select(k => new ItemsGroupOption(k, L("MatCard.Color." + k, k)))
             .ToList();
 
     // ----------------------------------------------------------------
@@ -788,7 +788,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // ----------------------------------------------------------------
     private void InitWarehouses()
     {
-        var warehouses = new List<MatComboOption>();
+        var warehouses = new List<ItemsGroupOption>();
         try
         {
             var list = MatRepo.LoadWarehouses();
@@ -805,7 +805,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     var display = string.IsNullOrWhiteSpace(name)
                         ? code
                         : code + " - " + name;
-                    warehouses.Add(new MatComboOption(code, display));
+                    warehouses.Add(new ItemsGroupOption(code, display));
                 }
             }
         }
@@ -818,11 +818,11 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         CmbDefaultWarehouse.ItemsSource = warehouses;
     }
 
-    private void InitGroups(string? preferredValue = null)
+    private void InitItemsGroups(string? preferredValue = null)
     {
-        preferredValue ??= _selectedGroupCode;
-        _groupOptions = new List<MatComboOption>();
-        _activeGroupCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        preferredValue ??= _selectedItemsGroupCode;
+        _groupOptions = new List<ItemsGroupOption>();
+        _activeItemsGroupCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
             var language = App.CurrentLanguageCode?.Trim().ToLowerInvariant();
@@ -844,38 +844,38 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 var code = item.Code.Trim();
                 var active = string.Equals(item.Status, "Active", StringComparison.OrdinalIgnoreCase);
                 if (active)
-                    _activeGroupCodes.Add(code);
+                    _activeItemsGroupCodes.Add(code);
 
                 var display = active
                     ? name.Trim()
                     : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
-                _groupOptions.Add(new MatComboOption(code, display));
+                _groupOptions.Add(new ItemsGroupOption(code, display));
             }
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitGroups");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatCard.xaml.InitItemsGroups");
         }
 
         _groupSearchText = string.Empty;
-        _groupView = System.Windows.Data.CollectionViewSource.GetDefaultView(_groupOptions);
-        _groupView.Filter = FilterItemsGroup;
+        _itemsGroupView = System.Windows.Data.CollectionViewSource.GetDefaultView(_groupOptions);
+        _itemsGroupView.Filter = FilterItemsGroup;
 
         if (CmbItemsGroup is not null)
         {
-            CmbItemsGroup.ItemsSource = _groupView;
-            CmbItemsGroup.DisplayMemberPath = nameof(MatComboOption.Display);
-            CmbItemsGroup.SelectedValuePath = nameof(MatComboOption.Key);
+            CmbItemsGroup.ItemsSource = _itemsGroupView;
+            CmbItemsGroup.DisplayMemberPath = nameof(ItemsGroupOption.Display);
+            CmbItemsGroup.SelectedValuePath = nameof(ItemsGroupOption.Key);
         }
 
-        SetSelectedGroup(preferredValue);
+        SetSelectedItemsGroup(preferredValue);
     }
 
-    private void SetSelectedGroup(string? groupCode)
+    private void SetSelectedItemsGroup(string? groupCode)
     {
         var option = _groupOptions.FirstOrDefault(item =>
             string.Equals(item.Key, groupCode?.Trim(), StringComparison.OrdinalIgnoreCase));
-        _selectedGroupCode = option?.Key;
+        _selectedItemsGroupCode = option?.Key;
 
         if (CmbItemsGroup is not null)
             CmbItemsGroup.SelectedItem = option;
@@ -883,15 +883,15 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private bool FilterItemsGroup(object item)
     {
-        if (item is not MatComboOption option)
+        if (item is not ItemsGroupOption option)
             return false;
 
         // Keep an already assigned inactive group visible so editing and
         // saving an older material does not silently discard its membership.
         var isCurrentInactive = string.Equals(
-            option.Key, _selectedGroupCode, StringComparison.OrdinalIgnoreCase)
-            && !_activeGroupCodes.Contains(option.Key);
-        if (!_activeGroupCodes.Contains(option.Key) && !isCurrentInactive)
+            option.Key, _selectedItemsGroupCode, StringComparison.OrdinalIgnoreCase)
+            && !_activeItemsGroupCodes.Contains(option.Key);
+        if (!_activeItemsGroupCodes.Contains(option.Key) && !isCurrentInactive)
             return false;
 
         var query = _groupSearchText.Trim();
@@ -909,41 +909,41 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (CmbItemsGroup.Template.FindName("PART_EditableTextBox", CmbItemsGroup) is not TextBox searchBox)
             return;
 
-        if (_groupSearchTextBox is not null)
-            _groupSearchTextBox.TextChanged -= ItemsGroupSearchText_Changed;
+        if (_itemsGroupSearchTextBox is not null)
+            _itemsGroupSearchTextBox.TextChanged -= ItemsGroupSearchText_Changed;
 
-        _groupSearchTextBox = searchBox;
-        _groupSearchTextBox.TextChanged += ItemsGroupSearchText_Changed;
+        _itemsGroupSearchTextBox = searchBox;
+        _itemsGroupSearchTextBox.TextChanged += ItemsGroupSearchText_Changed;
     }
 
     private void ItemsGroupSearchText_Changed(object sender, TextChangedEventArgs e)
     {
-        if (_groupView is null || _groupSearchTextBox is null)
+        if (_itemsGroupView is null || _itemsGroupSearchTextBox is null)
             return;
 
-        _groupSearchText = _groupSearchTextBox.Text;
-        _groupView.Refresh();
+        _groupSearchText = _itemsGroupSearchTextBox.Text;
+        _itemsGroupView.Refresh();
     }
 
     private void ItemsGroup_DropDownOpened(object sender, EventArgs e)
     {
-        if (_groupView is null)
+        if (_itemsGroupView is null)
             return;
 
         // Show all available groups when opening; typing in the field then
         // narrows the list by any part of the localized group name or code.
         _groupSearchText = string.Empty;
-        _groupView.Refresh();
-        _groupSearchTextBox?.Focus();
-        _groupSearchTextBox?.SelectAll();
+        _itemsGroupView.Refresh();
+        _itemsGroupSearchTextBox?.Focus();
+        _itemsGroupSearchTextBox?.SelectAll();
     }
 
     private void ItemsGroup_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (CmbItemsGroup?.SelectedItem is MatComboOption option)
-            _selectedGroupCode = option.Key;
+        if (CmbItemsGroup?.SelectedItem is ItemsGroupOption option)
+            _selectedItemsGroupCode = option.Key;
         else
-            _selectedGroupCode = null;
+            _selectedItemsGroupCode = null;
     }
 
     private void RefreshComboDisplays()
@@ -980,7 +980,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private static void RefreshStaticCombo(ComboBox combo, IReadOnlyDictionary<string, string> labels)
     {
         var selected = GetComboKey(combo);
-        var options = labels.Select(x => new MatComboOption(x.Key, x.Value)).ToList();
+        var options = labels.Select(x => new ItemsGroupOption(x.Key, x.Value)).ToList();
         combo.ItemsSource = options;
         if (!string.IsNullOrWhiteSpace(selected)) SetCombo(combo, selected);
     }
@@ -1242,7 +1242,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         SetCombo(CmbStatus, "Active");
         SetCombo(CmbItemType, "Stock");
         SetCombo(CmbColor, "None");
-        SetSelectedGroup(null);
+        SetSelectedItemsGroup(null);
         CmbAbcClass.SelectedIndex = -1;
         CmbPriceCurrency.SelectedIndex = -1;
         CmbCostMethod.SelectedIndex = -1;
@@ -1281,7 +1281,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         TxtCode.Text = ToWesternDigits(m.Code ?? string.Empty);
         TxtItemNo.Text = m.Id > 0 ? m.Id.ToString(CultureInfo.InvariantCulture) : "";
         TxtName.Text = m.Name;
-        SetSelectedGroup(m.GroupCode);
+        SetSelectedItemsGroup(m.GroupCode);
         SetCombo(CmbStatus, m.Status);
         SetCombo(CmbItemType, m.ItemType);
         ChkInactive.IsChecked =
@@ -1523,7 +1523,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         m.Id = _currentId;
         m.Code = S(TxtCode.Text);
         m.Name = S(TxtName.Text);
-        m.GroupCode = SN(GetSelectedGroupCode());
+        m.GroupCode = SN(GetSelectedItemsGroupCode());
         m.Status = GetComboKey(CmbStatus) ?? "Active";
         m.ItemType = GetComboKey(CmbItemType) ?? "Stock";
         m.Category = GetComboKey(CmbCategory);
@@ -1753,12 +1753,12 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         };
     }
 
-    private string? GetSelectedGroupCode() => _selectedGroupCode;
+    private string? GetSelectedItemsGroupCode() => _selectedItemsGroupCode;
 
     private static string? GetComboKey(ComboBox? combo)
     {
         if (combo == null) return null;
-        if (combo.SelectedItem is MatComboOption option) return option.Key;
+        if (combo.SelectedItem is ItemsGroupOption option) return option.Key;
         if (combo.SelectedItem is MatCategoryOption categoryOption) return categoryOption.Key;
         if (combo.SelectedItem != null)
         {
@@ -1776,7 +1776,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var key = value.Trim();
         var match = combo.Items.Cast<object>().FirstOrDefault(item =>
         {
-            if (item is MatComboOption option)
+            if (item is ItemsGroupOption option)
                 return string.Equals(option.Key, key, StringComparison.OrdinalIgnoreCase);
             if (item is MatCategoryOption cat)
                 return string.Equals(cat.Key, key, StringComparison.OrdinalIgnoreCase);
@@ -1785,17 +1785,17 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
         if (match != null) { combo.SelectedItem = match; return; }
 
-        // Stored-value fallback (same pattern as InitCategories/InitGroups):
+        // Stored-value fallback (same pattern as InitCategories/InitItemsGroups):
         // a value outside the built-in option list — e.g. a currency, status
         // or color written by an import or another module — must still
         // display and round-trip. On a non-editable combo the old behavior
         // (SelectedIndex=-1 + Text) showed nothing and Collect then saved
         // null, silently clearing the stored value on every save.
         if (combo.ItemsSource is IEnumerable<object> current
-            && current.All(i => i is MatComboOption))
+            && current.All(i => i is ItemsGroupOption))
         {
-            var options = current.Cast<MatComboOption>().ToList();
-            var fallback = new MatComboOption(key, key);
+            var options = current.Cast<ItemsGroupOption>().ToList();
+            var fallback = new ItemsGroupOption(key, key);
             options.Add(fallback);
             combo.ItemsSource = options;
             combo.SelectedItem = fallback;
