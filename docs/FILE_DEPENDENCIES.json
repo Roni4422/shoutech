@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "24a5852a6d9b548a582f4b771d959edb7f610c1f",
+  "generated_from_commit": "59834c27ac10b92bb7c10b32f3057ad383c23817",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -115,20 +115,20 @@
     },
     {
       "path": "app/BoolVisConv.cs",
-      "bytes": 2394,
-      "lines": 69,
-      "sha256": "1a4512703b898961c0b0def97b391e71ce4b2151f7f92297cdf4bdf5bc9c70b2",
-      "git_blob": "dfd0e8fa23e72577f3d20687a2be145fe79d36c0",
+      "bytes": 3173,
+      "lines": 90,
+      "sha256": "ddb22f2c0ea938c3b6e4ea6b91d16db50a23a7fa76f92e078a8537b39deb89f7",
+      "git_blob": "c39f9c7b5d0918d911cafd9b9e1c16fe44f77249",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Declares BoolToVisibilityConverter, InverseBoolToVisibilityConverter, InverseBooleanConverter, NullToVisibilityConverter"
+      "description": "Conditional formatting: true when a cell value is a negative number (report designer NegativeInRed)."
     },
     {
       "path": "app/Code128.cs",
-      "bytes": 32526,
-      "lines": 818,
-      "sha256": "88846998bd28ee9e36be244658cb7dce12f68ee2f8fb06368bfa28491e715f07",
-      "git_blob": "4d90d9bea9539549e471a388eaa12af5df011f36",
+      "bytes": 35021,
+      "lines": 865,
+      "sha256": "7f6db821ef862c0646e3f5d8b116cc46a55c9177f1a07fa4acceb7fd8f5e4570",
+      "git_blob": "e6a756bd1cec7fe8e3c4d56d3ab0c5944cba68dd",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Code-128 barcode encoder (symbol sets B and C with automatic switching). Produces the symbol sequence (start, data, checksum, stop) for any printable-ASCII payload. Non-encodable characters are sanitized to '?'."
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 396396,
-      "lines": 7161,
-      "sha256": "4c31d3f1b8bb4595106046441ae7be53223d591220999805fc172bae0d9b66c3",
-      "git_blob": "2644a5329af6b4ea2cf305fe34d9cf1a590d6c07",
+      "bytes": 404212,
+      "lines": 7330,
+      "sha256": "de65935e4930f359b4b3559f6f14eb69b3f42908f1c08d26dcf3f3fd10227c7e",
+      "git_blob": "2088c76b7acf055dd78e50b7bd3c7ffe115456e3",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 297818,
-      "lines": 7019,
-      "sha256": "445fa0b1ba6592cb11d632026ec6bc4834703e789c8f4b5efc0c6c1b8801d7f1",
-      "git_blob": "438ee5f8ce09a4fa4cefb186cc824e4715e0c0b6",
+      "bytes": 304266,
+      "lines": 7188,
+      "sha256": "4c8a17f6abed4185ad28942187ef0b440d3f9b4547198df108f6927f6bbcbe3c",
+      "git_blob": "311d07634b2446d157b5eed67c5d8430ea18aabb",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 330893,
-      "lines": 7031,
-      "sha256": "453b13e2d9a53d421805d91e8da9b07148b22c64fab4981b52aa58656ebbc373",
-      "git_blob": "2c8eeef16d179ee03836b9fbbe3ebfda673300ac",
+      "bytes": 337993,
+      "lines": 7200,
+      "sha256": "d374eb48e9f91180c0fd8309b6e9368cf315ead297ba2eb85521b19024c819ea",
+      "git_blob": "0db9317817ef536f010841e6515dbbdf796df406",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 312026,
-      "lines": 7031,
-      "sha256": "3fdc75c9840bc6a8636dc018329d6f24d8934b2ef288c3827bbd5decd76a9b0e",
-      "git_blob": "a183008c2e05ef5fa3c7c92075b8ad9e10ce82a6",
+      "bytes": 318731,
+      "lines": 7200,
+      "sha256": "9fba25e8c7ced0c2da3ae67f9a9c86c25c7b1797d7a0de0e0db3c43ffbf13c73",
+      "git_blob": "bd16f7788f416f471226dc63962e99d94bcc2720",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -615,10 +615,10 @@
     },
     {
       "path": "app/Rptng/FrmEng.cs",
-      "bytes": 20561,
-      "lines": 528,
-      "sha256": "28d1e705119e0542e1ddd10a3aa250de00969b2d45a4443c57b18c2036a7f657",
-      "git_blob": "8f0df66c1dd9bb4e9217f86068f068650262e063",
+      "bytes": 22677,
+      "lines": 573,
+      "sha256": "846d860ce6af2b95260c86b4206ae6f36e163f6dfdf159e38e24660a270dbe4f",
+      "git_blob": "d6392a2e9d3702653e49554fd6197eb7611e68a2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Column keys referenced as [Field] in the formula, for unknown-field and self-reference validation at design time (compile alone cannot know the report's fields)."
@@ -635,13 +635,23 @@
     },
     {
       "path": "app/Rptng/LabelDesign.cs",
-      "bytes": 14719,
-      "lines": 347,
-      "sha256": "4bd9bcea82dc56ea3395d60460cadf56404c24f1a2cc97385d1b7b4fd4587721",
-      "git_blob": "71feaf483d7e54ecc0cb2ec6cddbae7671da2783",
+      "bytes": 35633,
+      "lines": 769,
+      "sha256": "00110b8f48c824c749b9989bc5e6c471171d1a973778a983890b5e4ba7ac180d",
+      "git_blob": "7e0fb486e73f13cf6fa7c03b22b4b9636218fe08",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "One barcode-label design (the BcdDesWin design surface, persisted). Color fields carry the designer's palette names."
+    },
+    {
+      "path": "app/Rptng/LabelDesignRenderer.cs",
+      "bytes": 6928,
+      "lines": 174,
+      "sha256": "b22166f9042c47f0080db5195bc989ee6614fd38ad7a5336f64d0b3584f03df8",
+      "git_blob": "460fd01f9c137a54c0cecfd0b4f1c97c92ceede3",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Shared renderer for designer preview, one-off label printing and bulk label printing. Physical geometry is always expressed in mm."
     },
     {
       "path": "app/Rptng/Pivot.cs",
@@ -655,33 +665,33 @@
     },
     {
       "path": "app/Rptng/ReportModels.cs",
-      "bytes": 15010,
-      "lines": 392,
-      "sha256": "28b5f2d278058a2f0f06227f9e77b0d213bec3fd9bba13df79411090ffcfb0d7",
-      "git_blob": "2f8cc597d4316abd74419f77e3d06de1c6e5720a",
+      "bytes": 15512,
+      "lines": 404,
+      "sha256": "e611acb89a7360148cc4479320899854fda6abd5a4bc66e12728fd691e435381",
+      "git_blob": "b9229bc5ba93732055899deb214ba43218dbb35d",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Logical data type of a report column; drives formatting and alignment."
     },
     {
       "path": "app/Rptng/ReportRepo.cs",
-      "bytes": 41570,
-      "lines": 869,
-      "sha256": "e3ceff0d1061d63d56dddea71f2edd4656474081f86d563f4b474f78d56b3048",
-      "git_blob": "c443d56df469c8a42ebb8553f8307029d1f918a4",
+      "bytes": 41107,
+      "lines": 859,
+      "sha256": "fb2eed6ee2f9c632506cac47046ffc1a834bd610476784952ede8ff30cea3f9f",
+      "git_blob": "f6c52c809e57a1b18078da58e57f07de8b1f1171",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "JSON transfer shape for report designs — the payload carried inside the encrypted .strd files of DesignFileSvc (B0/B2). Versioned independently of the DB schema; unknown versions are rejected by the importer (the caller surfaces DSG-8103)."
     },
     {
       "path": "app/Rptng/RptDVM.cs",
-      "bytes": 22669,
-      "lines": 568,
-      "sha256": "646abdcd52eb7d11d75a3c2de26c55a123daa363d773ca715c09133c50e396be",
-      "git_blob": "9f5e3029af40c71e3371bbcf3bda0b9dd435b707",
+      "bytes": 36228,
+      "lines": 867,
+      "sha256": "5d5092cc52ce86a9433a02d99192add8e9e605bc6274d4904d603f10b19c730a",
+      "git_blob": "6e71f30a91e39da940c2a8ec2f397cea195846fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
-      "description": "Cell-level formula for this column's totals / subtotal cell (B2): an expression over the column aggregates, validated as it is typed."
+      "description": "Totals aggregate edited in the designer panel (empty = none). Without this the totals row could never be switched on from the UI."
     },
     {
       "path": "app/Rptng/RptRend.cs",
@@ -915,10 +925,10 @@
     },
     {
       "path": "app/SvcApp/DsgFlS.cs",
-      "bytes": 11834,
-      "lines": 293,
-      "sha256": "996516a8d68f1ee713b313ed8b694a0acaf27a12c1fa428593c0d61fdd30c370",
-      "git_blob": "8e25680bcf0f11d6a3631f0a5bda8c0c95f105fa",
+      "bytes": 25852,
+      "lines": 607,
+      "sha256": "3233da126403980291ffcf1096e654af4a2b85109264aa67f6273614c25c1fb8",
+      "git_blob": "52487b7b97130a3077c92c57c6d3d54d427c6ae1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Encrypted proprietary design files (services phase B0): report designs (.strd), invoice designs (.stid) and barcode label designs (.stld) export from their designer windows and import back ONLY through this service. Format: magic \"STDF\" + 1"
@@ -935,10 +945,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 107448,
-      "lines": 2104,
-      "sha256": "1236e71f9a4865c51237fbbcfe1fdd40c238d6a834d189b008a81cbcdce4fb11",
-      "git_blob": "a8a7f412b10d5a1956dbed5d731c9133395c4e1d",
+      "bytes": 117947,
+      "lines": 2333,
+      "sha256": "d1937aa047f1f8723121dc4153a5648210f3d42ddb782a083837604d9a57bfa3",
+      "git_blob": "1916d7d3817068728f71605b030abc6959ae117f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -1065,20 +1075,20 @@
     },
     {
       "path": "app/SvcApp/InfoSvc.cs",
-      "bytes": 51180,
+      "bytes": 51118,
       "lines": 1058,
-      "sha256": "07f6d7dc2b7afd05735b3ba3bd59a897855c270921cc2dda903ce347e6361090",
-      "git_blob": "c1ad2e32752feb0eb95de6e42b374a9c3d61b3eb",
+      "sha256": "1dfa9d4c163088a0c0bc72ba61b3babff5c3266fd5a1ae169dc1c81157ca2661",
+      "git_blob": "798b18caeb53636c33273ed42574b09a8543bbe8",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Entity kinds the global Information Window can describe."
     },
     {
       "path": "app/SvcApp/Inventory.cs",
-      "bytes": 190338,
-      "lines": 3874,
-      "sha256": "6543f5be009bc1abedf900032b0fc0577542d1cbcf1b985002bfdceb51535cba",
-      "git_blob": "297d66d5a07b9b4c0a20e103632d8fdb5bc69d0e",
+      "bytes": 198956,
+      "lines": 4039,
+      "sha256": "7bcfe5771a3ccf21c9826f0c6f717af8afc3549b0184acefa5ababfecaf20ab4",
+      "git_blob": "df7b3324c72c7c1522d49506e116ee3e60e31250",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Enterprise Inventory service. Protected by License (CanWrite + Module INV) and Permissions."
@@ -1155,10 +1165,10 @@
     },
     {
       "path": "app/SvcApp/MatGroupRepo.cs",
-      "bytes": 11486,
-      "lines": 275,
-      "sha256": "0656360d4bc6880dfc5deda7d992cde6f7c5f3a713d6230305c268a4f625ed38",
-      "git_blob": "e4ccdc3aa57910532123b42ee019ff8e147f8c13",
+      "bytes": 13182,
+      "lines": 311,
+      "sha256": "1d9ce87e4a492c432c33d10abe858f78f9bd01742f59ea56bf89608b4744ed35",
+      "git_blob": "b317785c7ab790547c00be7e6936aa348d0154b5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "All items groups of the current company. This is the method MatDirWin's group loading always expected — it did not exist, so the directory's Groups mode silently rendered nothing (the call went through reflection and found no method). The m"
@@ -1265,20 +1275,20 @@
     },
     {
       "path": "app/SvcApp/PrintSetSvc.cs",
-      "bytes": 28810,
-      "lines": 642,
-      "sha256": "387019e9efaaf225864ba5a8dc38cdcda2e06d257a72b1dec5f629a5e21619f6",
-      "git_blob": "377d7762c91fd1629dd96371ff177c819395f792",
+      "bytes": 30698,
+      "lines": 686,
+      "sha256": "ff31713fff5d4de31ee0a51babe1eb6b92dccc534c851bcda1d397b37ba6f8d9",
+      "git_blob": "8502bcef0956881052118259c91b3b8b5020dcbb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Print settings + company logo (OPTWIN_SECTIONS §3.3, Landing 2; migration 125). The Options -> Printing section governs the whole program's paper identity through this one service: * builds the ordered header lines from the company profile "
     },
     {
       "path": "app/SvcApp/PrnPg.cs",
-      "bytes": 34591,
-      "lines": 738,
-      "sha256": "0b79458b3bdec93b613e9b74b5486b55bf06518c1fd8ec6b184f518227bfd1ab",
-      "git_blob": "b0c1cd7019f0a198746b3aa3f98dcea7727700c1",
+      "bytes": 46961,
+      "lines": 922,
+      "sha256": "38c9894956ce655d6909c1115747c2ab83abc6ef2bbe6e114e4f9f0f1567682c",
+      "git_blob": "7dcfd41bb4a81d0b5b4d11ff69400883384b4166",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified print page setup + design targets (unified print designer). One page-setup contract drives invoice, voucher/form, report and label printing: sheet papers (A4/A5/A3/Letter/Legal/ custom), thermal rolls and adhesive label rolls. Each "
@@ -1325,10 +1335,10 @@
     },
     {
       "path": "app/SvcApp/Rpt.cs",
-      "bytes": 294473,
-      "lines": 4987,
-      "sha256": "15d03ddb01cf4eb27c7b0e59d9d86304276c12b88d58b6a9d688831c4e88496e",
-      "git_blob": "b38b5d206846239f3c6e2efc2e596d87f80ae503",
+      "bytes": 297811,
+      "lines": 5045,
+      "sha256": "1ad4ba04a9ce139240fa6d4b04f88cf970adfa581d9075b32351fe94ed9955d5",
+      "git_blob": "2ced3170f93d20f993986b7ec7063515c23a37cf",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Sales report filter set (S2-R1): master codes collected by the Customer/Rep/CostCenter/Currency filter kinds; null/empty means \"all\". Customer matches sales_documents.party_code, Currency matches currency_code; Rep and CostCenter match the "
@@ -1585,10 +1595,10 @@
     },
     {
       "path": "app/SvcApp/XptServ.cs",
-      "bytes": 20394,
-      "lines": 504,
-      "sha256": "8d0cc6cdf4616128bb44aa578244b43f981d767aa4cce39113f78eb5a103a7e4",
-      "git_blob": "2d7d71cf874706f3a327950aa6e824296be6e281",
+      "bytes": 30665,
+      "lines": 725,
+      "sha256": "1587b7c45a6c3576b27d9f0418a799c8aacf628947f4b6efe91335e9f87dc88f",
+      "git_blob": "7009bcdb7ce4352f0d86a005d24027aa2f50d0d3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified export service for every report window. Channels: - Excel : professional styled XLSX via (no dependencies). - PDF : page-perfect PDF via + . - Data : encrypted internal container (.shx) for branch-to-branch exchange, openable only b"
@@ -1755,20 +1765,20 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 38203,
-      "lines": 881,
-      "sha256": "fb9fd9d7347b0c17d670d81026145b18531756e6ecade299701373d8ecd8d775",
-      "git_blob": "b51b77ec877995299d6995fcc0fc4a2ff3455d87",
+      "bytes": 43120,
+      "lines": 977,
+      "sha256": "4926438857144acb570d0d6ce102cece2f43738b2fd0ec97dc4c4a51a62f7b1a",
+      "git_blob": "52554bbb923c4fde743e1d2643ce4552c48f51f4",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Print Barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE material (picked from the materials card or entered manually) and prints the requested number of copies. The preview and print output use the real Code"
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 146142,
-      "lines": 3398,
-      "sha256": "2d15287aa818611862e9ddd82eaba689a89833deb28853e62a5743eead704140",
-      "git_blob": "ed5b72231ad7618886f2364757a0c65eaa1c9b6d",
+      "bytes": 151907,
+      "lines": 3520,
+      "sha256": "33499a743c64f9b87450b6d57119a38d645c9230257912e046041d8e32c3bb61",
+      "git_blob": "abd93ee0c63ebe93a2a70fe2b0354d1fefda93ff",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -1785,20 +1795,20 @@
     },
     {
       "path": "app/Views/BcdDesWin.cs",
-      "bytes": 57009,
-      "lines": 1271,
-      "sha256": "1d260562cf3a8a608841af3b56c34b3fb4df398ed72c611bda86f22d6d43dc43",
-      "git_blob": "fe786e68627abce9fbfc0ba9112111a36faa3ae0",
+      "bytes": 69258,
+      "lines": 1450,
+      "sha256": "a4261628ca7a9ca9293833a791984196786b77b465cc203c937b7263b62c0d36",
+      "git_blob": "69fb115d0da761e27cc67c0be0724700affb5bdb",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Design barcode\" (Inventory > Barcode). A mini label-design page: a style toolbar at the top controls label size, fonts, colors, and visible elements, with a live preview of the barcode label rendered with the real Code-128 encod"
     },
     {
       "path": "app/Views/BcdGenWin.cs",
-      "bytes": 33946,
-      "lines": 837,
-      "sha256": "d2b9ea7eb61039b6fc6421e85e364ea4565f0e8c14d4cd0705908dee12c965df",
-      "git_blob": "366bf02104b76de6ed17ac336e37e67b5ef8adf2",
+      "bytes": 39927,
+      "lines": 962,
+      "sha256": "67bad689cc45f64f0e9c0436b9788660fe58eaff231f5f022c6791fa1f4b3035",
+      "git_blob": "c51341333375bf2695495db93f387e6a803fb48e",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Generate barcode\" (Inventory > Barcode). Automatically assigns a unique EAN-13 barcode to ALL materials loaded from the live materials repository. Materials that already carry a barcode are skipped by default (regenerate mode ca"
@@ -1965,20 +1975,20 @@
     },
     {
       "path": "app/Views/ClsWin.xaml",
-      "bytes": 18408,
-      "lines": 321,
-      "sha256": "07b69a8c0d80759f4d52d2f0c7b289fa12f0265e37f7a5d7e71e2962408ebcf6",
-      "git_blob": "3ea7bb78da1e875b2b17f26a07667af7f00a16ea",
+      "bytes": 17955,
+      "lines": 313,
+      "sha256": "d9c96ff887c423d42921be8bce4a8476983f534efb88d8d72140c27fa339eeb9",
+      "git_blob": "e0386a32c21bc787196e83a392a61603e5976425",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.ClsWin"
     },
     {
       "path": "app/Views/ClsWin.xaml.cs",
-      "bytes": 64044,
-      "lines": 1550,
-      "sha256": "e157a90483f912fde6b9168d3a7bb611865f3e750d9c8908ba3b881f9b683099",
-      "git_blob": "3d1c2fea6efd5093e6f94a42e1666d43407ef409",
+      "bytes": 66300,
+      "lines": 1598,
+      "sha256": "fdbabc0610ca10b47ef8a290cf4db8fc91c01544538da0ca0ca1db1d5d4bb24e",
+      "git_blob": "28cc0da50904017d93c6fe122ad3d65bf478d5c3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Class card window (بطاقة صنف; not the material-group window). Persists to the current company database (AppState.CurrentCompanyCode). Status bar shows user and database name. User-visible strings come from Resources/Lang via Loc (ClsWin.* k"
@@ -2175,10 +2185,10 @@
     },
     {
       "path": "app/Views/CusRpW.cs",
-      "bytes": 40196,
-      "lines": 858,
-      "sha256": "181ac51a88dc3c78793c3c8455a915033c57a5b0c500edcc45fb6358a4096a74",
-      "git_blob": "7fc020d238ac7f5451c28f67694afbcc4d5ed2bb",
+      "bytes": 48475,
+      "lines": 1034,
+      "sha256": "93c5bfc9e3ff9dfc8e0fcd0c44ea4b9c9420330722e531ebf6a8d1045bf88bf1",
+      "git_blob": "8240830b9a2cd5fcb85dbfba81244c3b0fbf7141",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Custom Reports window over the existing ReportRepo / ReportDefinition store (CustomReportDefinitions). Superiority phase 2026-12-09 (Sahli report flexibility + Al-Ameen calculated fields, reviewed in docs/SUPERIORITY_2026-12-09.md): this wi"
@@ -2225,10 +2235,10 @@
     },
     {
       "path": "app/Views/DefMgW.cs",
-      "bytes": 17940,
-      "lines": 442,
-      "sha256": "54f42c585b4e0120f8533851a97533a8861f51148a0b862e3dce38983c081f39",
-      "git_blob": "2b6965fa8e925ec714c83fd7ce310454bd889362",
+      "bytes": 19187,
+      "lines": 465,
+      "sha256": "3bc1d178453735b1f5d569e274f5912d82fd9a18b1aafaf0695eab76b2e95b63",
+      "git_blob": "6679674a183e7d915145db88d8a414abb0b81899",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Generic definition-set manager (ribbon completion F1): one window serves every in the registry — voucher/security/payment/ invoice/order type definitions, payment methods, POS terminals, areas, targets, discount rules, customer prices, hand"
@@ -2474,6 +2484,16 @@
       "description": "Centralized styling, live balancing badge, and two-tone alternating row DataGrid (#FFFFFF / #E4F4F8)."
     },
     {
+      "path": "app/Views/LabelDesignSurface.cs",
+      "bytes": 32815,
+      "lines": 689,
+      "sha256": "af6720492d4ac6e86ede8ab48ef38a3a95459ffbd990dfb92b1a065207b76d08",
+      "git_blob": "c62113a45c83b21b72e51e489a901a0b809ac356",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "WPF windows, pages and module views",
+      "description": "ShouTech's free-form label workspace. All stored coordinates and dimensions are millimetres; the canvas scale is only a screen presentation factor."
+    },
+    {
       "path": "app/Views/Lang.xaml",
       "bytes": 11940,
       "lines": 226,
@@ -2575,20 +2595,20 @@
     },
     {
       "path": "app/Views/MatCard.xaml.cs",
-      "bytes": 127030,
-      "lines": 3022,
-      "sha256": "d7d3cb80773b3d3c405b9d2d020296832eb8b6d633d3f833b62f4b1eb2e9aad6",
-      "git_blob": "537c501acfc5478c102d7640db2fb3f7fdc391d8",
+      "bytes": 127296,
+      "lines": 3027,
+      "sha256": "10bbdd3a644be0c1ab581fe5f12a66d443f871b74698fb745da4835c0b479e35",
+      "git_blob": "97215a2b2ef6bfecaa0bc149e968f36a455f8157",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phenix units-table last column (owner 2026-12-17): \"\", \"Sale\", \"Purchase\" or \"Both\". This is a PRIORITY, not an exclusion (owner clarification same day): every unit stays choosable everywhere, but the unit marked for the document side is th"
     },
     {
       "path": "app/Views/MatMoveWin.cs",
-      "bytes": 70047,
-      "lines": 1259,
-      "sha256": "1a48bb31ea1adf9fcfb4e38b177f461e30bdb7d01d31960bbe1b88a7912f5084",
-      "git_blob": "61b811d1904f0583cb0492a6fa469091bc6de261",
+      "bytes": 70955,
+      "lines": 1283,
+      "sha256": "703ff47b1745e014d6d8abf767d386ce4777ed56ac2f47002c2a8c1d0f9dd7e0",
+      "git_blob": "582a5410e11d93a0537e5830911e082d08730576",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Per currency and month: min/max/average and debit-weighted average exchange rate from journal entries."
@@ -2655,40 +2675,40 @@
     },
     {
       "path": "app/Views/MtDrW.xaml",
-      "bytes": 14240,
-      "lines": 240,
-      "sha256": "c736a2d9aba4fb2e6e5d4fa2b0fd6c82910fa9dc468b866f063cb751bf7c0235",
-      "git_blob": "d1e307854f2b5478ec481160ae4ade03df2207d0",
+      "bytes": 13938,
+      "lines": 234,
+      "sha256": "a43e21d31a1d3c09fd2fc63406f7211ecc870e59a82e8819d65da9eb3d971bb6",
+      "git_blob": "9cf0e9700d4461ecb5bad03f2667edebe25e569d",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatDirWin"
     },
     {
       "path": "app/Views/MtDrW.xaml.cs",
-      "bytes": 33969,
-      "lines": 1037,
-      "sha256": "3b73be83ce33c343898f1f798afc67070f2f380ae8439f442391296ba02a0590",
-      "git_blob": "4c64525573c381f3726ed80595d533c6fb9c28bf",
+      "bytes": 33733,
+      "lines": 1030,
+      "sha256": "c7188a3b2bdf5fe3720916a0377621d2ea81c2992258731b53e048fac259f5a6",
+      "git_blob": "bc1e5f015c386ea5eaaeb542b480967c02c97ea2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "One node of the material directory tree (owner grid spec item 6): a group (class) node carries child groups and materials; a material node is a leaf. IsExpanded binds two-way to the TreeViewItem so the template can swap the folder glyph (cl"
     },
     {
       "path": "app/Views/MtGrW.xaml",
-      "bytes": 12618,
+      "bytes": 12595,
       "lines": 142,
-      "sha256": "00c21946b3846aedfde2b25f4171d664a03b2525bebfef150188b7a5af7b1bfb",
-      "git_blob": "cc22f63d3a12dddbba090d6520b59baed00303a4",
+      "sha256": "ae0044a10b183b0b63db0e4b14c34334daa73628a804bec55f84055c71264469",
+      "git_blob": "55dd3811c82746dc77422d18ad2daab23d0d0147",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatGroupWin"
     },
     {
       "path": "app/Views/MtGrW.xaml.cs",
-      "bytes": 25213,
-      "lines": 637,
-      "sha256": "312fc55a159ecf8ba6bc94a0acfdf65362470b328a2da643262a1d6cf183ab3e",
-      "git_blob": "92270904cfd255882a9fce1482144ea7e06baad5",
+      "bytes": 26362,
+      "lines": 658,
+      "sha256": "1d3f861e0697829715cd1941b56ed63c1139d4571a8d31c9e43f51c84585d43a",
+      "git_blob": "9ec60587035287bdb0207271016f9743f17b4663",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
@@ -2845,30 +2865,30 @@
     },
     {
       "path": "app/Views/PosTermWin.cs",
-      "bytes": 32549,
-      "lines": 637,
-      "sha256": "e68b666990f9750094ec7da043b0f9eb0cd284238eb0c6b82eb7baf81e9e3e7b",
-      "git_blob": "cd72c2d8b9ec5b9c3c6d5e8d9e6e21279db75bc0",
+      "bytes": 32942,
+      "lines": 643,
+      "sha256": "899d1d774c9014c07fc1d621b62de01a3ed47b90377459955fd4458e9823d740",
+      "git_blob": "89be6da817b62525eb68e0fad938564eadd43176",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "POS terminal definition (POS family P1, owner workstream 2026-11-24): the terminal-definition window — a named point-of-sale station bound to its warehouse, cash + card/bank GL accounts, drawer, receipt printer, walk-in default customer, pr"
     },
     {
       "path": "app/Views/PosWin.cs",
-      "bytes": 160796,
-      "lines": 2926,
-      "sha256": "ae61a9e4026bbf59541e38595edb03cea914968b4398c3b7365160dfa2ac6ed6",
-      "git_blob": "406c62a25449cfcde625b2329ce01aa0a264ee39",
+      "bytes": 160691,
+      "lines": 2921,
+      "sha256": "99008f9f6df36199283e1ef676875874f689768fb40440bb8bded88165c5262c",
+      "git_blob": "74a4693449dd0c04ae9b01d444afec07c2ad32e9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Retail cashier workspace. Final invoice posting remains in the existing invoice workflow."
     },
     {
       "path": "app/Views/PriceListWin.cs",
-      "bytes": 32100,
-      "lines": 616,
-      "sha256": "b37198ab552fec86db89bb1900de5b4df88e9de42cfbf64c31daf8d753428740",
-      "git_blob": "0e338ce300974695bd5067d5902ad57e0653bff2",
+      "bytes": 32548,
+      "lines": 626,
+      "sha256": "a9bef33d94f8d87f6b2f39b2ca09b10a690f5cb8514f345d52b17d302e05de8a",
+      "git_blob": "0c5f0c14e00830fc9bdfce27ba2dfc5f2233ec5f",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Manufactured material costs per production order: actual vs standard cost and variance (mfg_orders, migration 034)."
@@ -2895,10 +2915,10 @@
     },
     {
       "path": "app/Views/PrnDesWin.cs",
-      "bytes": 41828,
-      "lines": 915,
-      "sha256": "487256c1b4653d6a15f337d4a5e585d90fbfa5b92198dff4e361b5163bcef138",
-      "git_blob": "9972cd03048f6c818da969ab955e424a370db328",
+      "bytes": 45244,
+      "lines": 997,
+      "sha256": "46f0b54ec624820412e962232b8d095cbd78ddc0d0a044c1114260faa5b39dfe",
+      "git_blob": "5859e9d5108eb966d7f631da1c1d7ef6ca79fd50",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Unified Print Designer: one professional entry for every printable window/document kind. The window owns the shared page setup (sheet, thermal roll and adhesive label roll), routes to the band/column design surface for the selected target ("
@@ -3105,30 +3125,30 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 50697,
-      "lines": 1185,
-      "sha256": "e8e09ba9f09f238b526d33dbb8c1efe649b9bb63dffd5df8a5e6ca4461c66b48",
-      "git_blob": "00600c16b66913af3087f0a35789086149306d54",
+      "bytes": 51200,
+      "lines": 1191,
+      "sha256": "96a562c60560be1a8f785243f4310140d06e4eb4eedb25f50741cd0bb2ff7148",
+      "git_blob": "9e32991a48de0db8f0a631a3cd7b70cd00a08934",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
     },
     {
       "path": "app/Views/RptGrV.xaml",
-      "bytes": 13171,
-      "lines": 211,
-      "sha256": "21f5d905e06f1323ffca1d3ad87b46a4923cb42a00b8b252cb79b885aeac9990",
-      "git_blob": "6531ff1553fe53ab60304ad766cbda380aeb7994",
+      "bytes": 16395,
+      "lines": 246,
+      "sha256": "a5b4700bcab25501ba4dad5798eaa46d7a202d7f2dac6034614cecad68c44a0a",
+      "git_blob": "03bd650017fdb89e826d271429452560b68a2a7b",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.Modules.ReportGridVw"
     },
     {
       "path": "app/Views/RptGrV.xaml.cs",
-      "bytes": 7968,
-      "lines": 193,
-      "sha256": "60781887753be23dab2b940faee6e5fc419b1ccbee86cb10060da02e3a0fa4d6",
-      "git_blob": "76582b46f2afe216d5f667b587063e39bc507a67",
+      "bytes": 9044,
+      "lines": 215,
+      "sha256": "1267740a9b8e17cdf5a116af24be09d9dfc7f91b7d53fdd394d521430965214c",
+      "git_blob": "fa7e3251e608f17ac501bc54d268ce82e1f1ff7c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Declares ReportGridVw"
@@ -3225,10 +3245,10 @@
     },
     {
       "path": "app/Views/SerWin.xaml.cs",
-      "bytes": 37858,
-      "lines": 1045,
-      "sha256": "4b5bcc9d3cda4fd26cd7e689acf1cd921038f61b91d9127d0d1fb28acdd41bf6",
-      "git_blob": "bafc1b64ca9402479967630b3d65718d1e8cc62c",
+      "bytes": 37840,
+      "lines": 1051,
+      "sha256": "423a5083122d0099efcff754ac00cf75f39fbf6e62c46624288ddd8fe46740f2",
+      "git_blob": "85208bf5f071345cead0f93fe61ff9000f68ccf6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Column definition for the search dialog."
@@ -3415,10 +3435,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml.cs",
-      "bytes": 108513,
-      "lines": 2401,
-      "sha256": "e0e5db10ff8454cb8c09caf0bfc927d3983d59f62e4fd9c73fc8d8a4ba12a0d9",
-      "git_blob": "cd9f92863383fbccce27b8d97b65d9e71e252192",
+      "bytes": 142157,
+      "lines": 2996,
+      "sha256": "413c94164de93106e9277221a1a6579848a23d4c3273e715b2c3afb2f954578f",
+      "git_blob": "181bedc4df695cb6589b9474a91d2d0134e405c3",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Warehouse card (v2). Inherits for language, RTL/LTR, theme, and geometry persistence. Data contract: and the warehouses table. All user-visible strings come from language resources via T(\"WhsWin.*\")."
@@ -4284,6 +4304,86 @@
       "description": "Repository asset; inspect owning module documentation"
     },
     {
+      "path": "Designs/BARCODE_LABEL/barcode100x150.stld",
+      "bytes": 2658,
+      "lines": null,
+      "sha256": "27a6a80e3177af7f6dfbcf9935e7f7c345e1f2ae1ff60e370ce760c70d8c36ad",
+      "git_blob": "9828af0a11943ed3aa2f41d2b9d5209bfc4e6186",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "Designs/BARCODE_LABEL/barcode100x50.stld",
+      "bytes": 2654,
+      "lines": null,
+      "sha256": "5f74053cf11dd512ef6251fe4d7170f3e98554101ae45b2abd916e3a19551940",
+      "git_blob": "94fd310af3f56abb4ab218a541520e5a5783790a",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "Designs/BARCODE_LABEL/barcode25x38.stld",
+      "bytes": 2138,
+      "lines": null,
+      "sha256": "ac339ade7d4183807a38a7f652d4dca33673bc9714f2028dacdeb57fe5775306",
+      "git_blob": "5951bb33ab7ca02d67ae12ed8543a8c7a2ebdc83",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "Designs/BARCODE_LABEL/barcode38x25.stld",
+      "bytes": 2108,
+      "lines": null,
+      "sha256": "86fcff5d8b0e33a3d49be9fc1fab239f13ac637bca713859a2a0db21a7b2f964",
+      "git_blob": "8cd616187fe88ae9914acfe28c1a794fc3df7915",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "Designs/BARCODE_LABEL/barcode38x50.stld",
+      "bytes": 2650,
+      "lines": null,
+      "sha256": "53182e6299198a0d4293867420e342f31f2c50421a6439f79a3f9c0f3af92656",
+      "git_blob": "77d49341ada54e9883e3af896867d30515dc0e3f",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "Designs/BARCODE_LABEL/barcode50x30.stld",
+      "bytes": 2110,
+      "lines": null,
+      "sha256": "45fe779ee1b13b10892d1d7c9e10c30907c5b85802e98517c16a4382b30c50d1",
+      "git_blob": "307660d675becc93ba4c5b7650f13d89714e1731",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "Designs/BARCODE_LABEL/barcode58x40.stld",
+      "bytes": 2384,
+      "lines": null,
+      "sha256": "5ed18f2c310c8e77db6432d99894d8ca349521f97c9b69b6ea1b78494246ca73",
+      "git_blob": "f47d07c40de6cf93cf66cd7d38fc1172509ddf2e",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
+      "path": "Designs/BARCODE_LABEL/barcode80x50.stld",
+      "bytes": 2650,
+      "lines": null,
+      "sha256": "e675ed21b76315f18d567958898aff2b2d1ecec410b51a1a622af6ae72245f71",
+      "git_blob": "9e962c28d6f1631fa2d3cb7128d5cf809cc3c841",
+      "role": "Repository asset; inspect owning module documentation",
+      "area": "Repository root and build metadata",
+      "description": "Repository asset; inspect owning module documentation"
+    },
+    {
       "path": "DEV.md",
       "bytes": 4175,
       "lines": 53,
@@ -4857,8 +4957,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 833903,
       "lines": 19267,
-      "sha256": "fa66340d69ffd96d80a9eb7a0dec55c750ce9a800220c3ca73877812ba894f75",
-      "git_blob": "ef8963d49fe9cd9a079a8e244f0b81bd99875aab",
+      "sha256": "e7f1ace97f8507669f40221ea7253603d2896a5b3efe0a3773446f02441058f7",
+      "git_blob": "1eb25319e2f5b11489223541325daf2b9ce5440f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4867,8 +4967,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2666,
       "lines": 59,
-      "sha256": "1a0079b8f680cf8cd03848dbcb5d95cc7ee60b4fbb0698066d43079fb9e75624",
-      "git_blob": "50da71151c2bf113bb0e162aabd7116886e7e19f",
+      "sha256": "354ea41ca688a3b3fa29d4641b6b5e6c7304caf57591b05e00182875e8390579",
+      "git_blob": "adbbb8e5dc2e63215916d02a5a75d61a1cd1120f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4877,8 +4977,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 288632,
       "lines": 1105,
-      "sha256": "c3da1ee70b7e1c7f347eada3606fafc6c2f685d92da5eb77dff9c354b9260731",
-      "git_blob": "63a1523df30538c97a59f69b20baac42bf26748e",
+      "sha256": "ed53fb2ba7bcd96d25bce8730a4d6dc85ec2369a4eb5299a9c27beb6654e4528",
+      "git_blob": "9c9cdddd0a0df868fdc41d68b20a5eb4dbf6d71e",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4887,8 +4987,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 442163,
       "lines": 14319,
-      "sha256": "3bb053886392602151efb21e4c296672edba3c88f6aa12892fe64ec79f691df5",
-      "git_blob": "e28fefab160e26b3bfda29655cc57ddfe1db815d",
+      "sha256": "ac706a49048b340164c651ff5242cd9e6a4ef97da9c8be5f9d4ffc20d70d6859",
+      "git_blob": "d4093fd9bbc0084da3cdf20b97e06aa40f6d0d29",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5625,10 +5725,10 @@
     },
     {
       "path": "docs/rtl_audit.tsv",
-      "bytes": 7440,
-      "lines": 243,
-      "sha256": "9a0721cea777b0c363053f1b01bf1de6f80d9f3995483075d6097020d044afdf",
-      "git_blob": "1bc85f76f994950cde01756e4a52ed0497fa29b4",
+      "bytes": 7477,
+      "lines": 244,
+      "sha256": "5f34ddac6e9519d8452bff126166935e0dafe44e5f94535621ca2f22a3c719ec",
+      "git_blob": "c67a65437f767537ca0aa23c41addc37d9a67799",
       "role": "Repository asset; inspect owning module documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Repository asset; inspect owning module documentation"
@@ -5772,6 +5872,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: StDevId — device identity agent"
+    },
+    {
+      "path": "docs/STOCK_COUNT_RESEARCH_2026-12-18.md",
+      "bytes": 5936,
+      "lines": 87,
+      "sha256": "c4952c08ec86c65ffc0e6f47e756187b178e8c4cd3cdb71a38f7788a4aaa09fd",
+      "git_blob": "74f6c2d25440cc2bc4b80abf63aeea3551958f9d",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Material Inventory Count (جرد المواد) — Research & Comparison"
     },
     {
       "path": "docs/STOCK_RESERVATION_STUDY.md",
@@ -6385,10 +6495,10 @@
     },
     {
       "path": "ShouTech.ERP.csproj",
-      "bytes": 9971,
-      "lines": 167,
-      "sha256": "70cf54ceba6495a8d52ad4136ff581f19ea511aa94dd9e1a4f65af70266bfc9e",
-      "git_blob": "dadab1ddf724b9f18cbb7e952471465b1ebe4abd",
+      "bytes": 10171,
+      "lines": 168,
+      "sha256": "8f36d6f0357381680a4926b7548891a8d939c0e7245626746d22436c2cc24121",
+      "git_blob": "180a498c8adb82eb8125d6ae4e3dbf1ffcc2f58f",
       "role": ".NET project/build configuration",
       "area": "Repository root and build metadata",
       "description": ".NET build configuration for assembly ShouTech.ERP, target net10.0-windows"
@@ -7885,10 +7995,10 @@
     },
     {
       "path": "tests/Kern.Tests/BcdT.cs",
-      "bytes": 2438,
-      "lines": 68,
-      "sha256": "63f4cb91d87f1d8dc05f9c8469206936692b8cbd251c0b7be55462e5526d8ba1",
-      "git_blob": "b4b30c4e09775e7e8788af1bcc3d912ef9d6a1ef",
+      "bytes": 21497,
+      "lines": 473,
+      "sha256": "fda88f7872536522d5c6e4736842b3afec0eec0ded9a267c78640776248198e9",
+      "git_blob": "5b299b406b7149d6b3324220dcb6e326d6297363",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Barcode designer roll sizes are millimetres, never screen pixels. Presets cover the common adhesive rolls, custom sizes round-trip through the saved design, and a design saved before the millimetre fields existed keeps its physical size ins"
@@ -8764,6 +8874,16 @@
       "description": "Reports catalog completion (17 sales classes + purchase mirror) against a real migrated SQLite database: * by-rep total reconciles with the period net (posted SAL/POS minus SRT, base currency; orders/deliveries never double-count); * pricin"
     },
     {
+      "path": "tests/Kern.Tests/RptDesT.cs",
+      "bytes": 19131,
+      "lines": 473,
+      "sha256": "5a725336f4b8f5ad59cdbac5bb2dd3bd4a3ce45a145dcebfcf0c94caab20007a",
+      "git_blob": "386b4223266f2e48030ff068f5c425bc7c0bc46f",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Report designer development 2026-12-18: formula safety, design validation, filters/grouping application, English data exports, per-window-type design targets and encrypted, portable, type-bound design files."
+    },
+    {
       "path": "tests/Kern.Tests/RptFrmT.cs",
       "bytes": 3350,
       "lines": 93,
@@ -8965,10 +9085,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 12417,
-      "lines": 239,
-      "sha256": "d3325f9e9337c19d0a44eda8f73ae82af96cbe8daa275a3f90e8eb33026e2948",
-      "git_blob": "977f729de40c01b883995899c310eaed275a4a4c",
+      "bytes": 21591,
+      "lines": 422,
+      "sha256": "e344fb014c1ddf416bda6ba2e36df8bd9570c5d692dc0a8f76ed562d849ea898",
+      "git_blob": "f31781eed443a37b13e1b6c0c568cb0083fa85d7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; material search Enter must search/open; selection must change the table row color). Source-level guards in t"
@@ -10135,6 +10255,9 @@
     ],
     "app/Views/SplWin.xaml.cs": [
       "docs/STARTUP_PERF_STUDY.md"
+    ],
+    "app/Views/WhsWin.xaml.cs": [
+      "docs/STOCK_COUNT_RESEARCH_2026-12-18.md"
     ],
     "dba/mig/postgresql/acc.sql": [
       "docs/PERIOD_CLOSE_STUDY.md"
@@ -16970,6 +17093,9 @@
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "pkg/build-installer.ps1"
+    ],
+    "docs/STOCK_COUNT_RESEARCH_2026-12-18.md": [
+      "app/Views/WhsWin.xaml.cs"
     ],
     "docs/STOCK_RESERVATION_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
