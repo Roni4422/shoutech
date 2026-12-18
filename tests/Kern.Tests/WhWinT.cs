@@ -192,9 +192,10 @@ public sealed class WhWinT
         var design = Read("app", "Views", "BcdDesWin.cs");
         foreach (var key in new[]
                  {
-                     "CompanyName", "Phone", "Address", "ItemCode",
-                     "Unit", "WholesalePrice", "Class", "Brand",
-                     "ExpiryDate", "ProductionDate", "PrintDate"
+                     "COMPANY_NAME", "COMPANY_PHONE", "COMPANY_ADDRESS",
+                     "MATERIAL_CODE", "UNIT", "WHOLESALE_PRICE", "CLASS",
+                     "ITEMS_GROUP", "BRAND", "EXPIRY_DATE",
+                     "PRODUCTION_DATE", "PRINT_DATE"
                  })
             Assert.Contains($"[\"{key}\"]", design);
         Assert.Contains("ShowCompanyName = ShowCompanyName",
@@ -300,7 +301,7 @@ public sealed class WhWinT
     {
         var cls = Read("app", "Views", "ClsWin.xaml.cs");
         Assert.Contains("FillParentOptions(_current);", cls);
-        Assert.Contains("CmbParent.SelectedItem is ParentOption", cls);
+        Assert.Contains("CmbParent?.SelectedItem is ParentOption", cls);
         Assert.Contains("CmbParent.IsEnabled = enabled", cls);
         Assert.Contains("Kind = \"class\"", cls);
         Assert.DoesNotContain("IcoSearch", Read("app", "Views", "ClsWin.xaml"));
@@ -370,7 +371,7 @@ public sealed class WhWinT
         Assert.Contains("ContextMenuOpening", whs);
         Assert.Contains("StockCountMarkVerified", whs);
         Assert.Contains("StockCountOnlyDifferences", whs);
-        Assert.Contains("STOCK_COUNT_RESEARCH_2026-12-18",
+        Assert.Contains("Material Inventory Count",
             Read("docs", "STOCK_COUNT_RESEARCH_2026-12-18.md"));
         foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
             Assert.Contains("\"StockCountDateRangeInvalid\"",
