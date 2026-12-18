@@ -1989,10 +1989,11 @@
 
                 <!-- Actions -->
 
-                <StackPanel Grid.Column="2"
-                            Orientation="Horizontal"
-                            Style="{StaticResource FooterActions}"
-                            VerticalAlignment="Center">
+                <UniformGrid Grid.Column="2"
+                             Columns="6"
+                             HorizontalAlignment="Right"
+                             Style="{StaticResource FooterActions}"
+                             VerticalAlignment="Center">
 
                     <Button x:Name="BtnNew"
                             Content="New"
@@ -2031,7 +2032,7 @@
                             Style="{StaticResource FootBtn}"
                             Click="Close_Click"/>
 
-                </StackPanel>
+                </UniformGrid>
 
             </Grid>
 
