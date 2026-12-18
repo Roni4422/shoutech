@@ -73,7 +73,7 @@ public sealed class GccPackTests
     public void SaudiZakatRegulationHasItsOwnEffectiveScope()
     {
         Assert.True(GccPackCatalog.TryGet("SA", out var pack));
-        var instrument = Assert.Single(pack.LegalInstruments.Where(x => x.InstrumentId == "SA-ZAKAT-1007-1445"));
+        var instrument = Assert.Single(pack.LegalInstruments, x => x.InstrumentId == "SA-ZAKAT-1007-1445");
         Assert.Equal("Financial years starting after 2024-01-01", instrument.EffectiveDate);
     }
 
@@ -88,7 +88,7 @@ public sealed class GccPackTests
     public void KuwaitQaydIsNotClassifiedAsTaxEInvoicing()
     {
         Assert.True(GccPackCatalog.TryGet("KW", out var pack));
-        var qayd = Assert.Single(pack.LegalInstruments.Where(x => x.InstrumentId == "KW-QAYD-XBRL"));
+        var qayd = Assert.Single(pack.LegalInstruments, x => x.InstrumentId == "KW-QAYD-XBRL");
         Assert.Equal(GccLegalSourceState.PrimaryTextReviewRequired, qayd.SourceState);
     }
 
@@ -96,7 +96,7 @@ public sealed class GccPackTests
     public void QatarDomesticVatRemainsBlocked()
     {
         Assert.True(GccPackCatalog.TryGet("QA", out var pack));
-        var vat = Assert.Single(pack.LegalInstruments.Where(x => x.InstrumentId == "QA-VAT-NOT-ENACTED"));
+        var vat = Assert.Single(pack.LegalInstruments, x => x.InstrumentId == "QA-VAT-NOT-ENACTED");
         Assert.Equal(GccLegalSourceState.PrimaryTextReviewRequired, vat.SourceState);
         Assert.Equal(GccCapabilityState.NeedsOfficialSpecification, pack.Regimes.Single(x => x.Code == "VAT").State);
     }
@@ -105,7 +105,7 @@ public sealed class GccPackTests
     public void BahrainDmttHasAnOfficialGazetteSource()
     {
         Assert.True(GccPackCatalog.TryGet("BH", out var pack));
-        var dmtt = Assert.Single(pack.LegalInstruments.Where(x => x.InstrumentId == "BH-DMTT-DL11-2024"));
+        var dmtt = Assert.Single(pack.LegalInstruments, x => x.InstrumentId == "BH-DMTT-DL11-2024");
         Assert.Contains("legalaffairs.gov.bh", dmtt.OfficialSourceUrl);
     }
 
