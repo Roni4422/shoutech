@@ -359,6 +359,7 @@ public partial class ItemsGroupWin : BaseWin
         _saving = true;
         BtnSave.IsEnabled = false;
         long? createdGroupId = null;
+        var membershipsSaved = false;
         try
         {
             long groupId;
@@ -393,6 +394,7 @@ public partial class ItemsGroupWin : BaseWin
                 }
             }
             ItemsGroupRepo.SaveMembers(groupId, materialIds);
+            membershipsSaved = true;
             _isNewGroup = false;
             ReloadGroups(groupId);
             ApplyGroupEditPermissions();
@@ -402,10 +404,25 @@ public partial class ItemsGroupWin : BaseWin
         }
         catch (Exception ex)
         {
-            if (createdGroupId is > 0)
+            if (createdGroupId is > 0 && !membershipsSaved)
             {
+                // Group creation and membership persistence use separate repositories.
+                // Compensate if the second operation fails so a failed save cannot
+                // leave an empty group that looks successfully created.
+                try
+                {
+                    MatRepo.SoftDeleteGroup(createdGroupId.Value);
+                }
+                catch (Exception cleanupException)
+                {
+                    AppHost.Errors.Report(
+                        ErrorCodes.InventoryOperationFailed,
+                        cleanupException,
+                        "ItemsGroupWin.xaml.BtnSave_Click.CompensateGroupCreate");
+                }
+
                 _isNewGroup = false;
-                ReloadGroups(createdGroupId);
+                ReloadGroups(_preferredGroupId);
             }
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ItemsGroupWin.xaml.BtnSave_Click");
             ReportError("MGR-003", "Saving group membership failed.", ex);
