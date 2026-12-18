@@ -165,7 +165,7 @@ public class DataExchangeStep10Tests
             var result = await DataExportSvc.ImportExcelAsync(workbook, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
             Assert.Equal("Bulk added material", db.Scalar("SELECT name FROM cls WHERE code = 'MAT-BULK-NEW'"));
-            Assert.Equal("45.750", Convert.ToString(db.Scalar("SELECT price_wholesale FROM cls WHERE code = 'MAT-BULK-NEW'"), CultureInfo.InvariantCulture));
+            Assert.Equal(45.750m, Convert.ToDecimal(db.Scalar("SELECT price_wholesale FROM cls WHERE code = 'MAT-BULK-NEW'"), CultureInfo.InvariantCulture));
 
             using var units = JsonDocument.Parse(db.Scalar("SELECT units_json FROM cls WHERE code = 'MAT-BULK-NEW'"));
             var unit = Assert.Single(units.RootElement.EnumerateArray());
