@@ -49,11 +49,12 @@ public class DataExchangeStep10Tests
         {
             var catalogField = typeof(DataExportSvc).GetField("Catalog", BindingFlags.Static | BindingFlags.NonPublic)!;
             var seeds = ((IEnumerable)catalogField.GetValue(null)!).Cast<object>().ToList();
-            Assert.Equal(40, seeds.Count);
+            Assert.Equal(41, seeds.Count);
             var datasetKeys = seeds.Select(seed => (string)seed.GetType().GetProperty("Key")!.GetValue(seed)!).ToHashSet(StringComparer.Ordinal);
             Assert.Contains("ItemsGroups", datasetKeys);
             Assert.Contains("ItemsGroupMaterials", datasetKeys);
             Assert.Contains("ItemsGroupPromotionRules", datasetKeys);
+            Assert.Contains("MaterialPriceLists", datasetKeys);
 
             foreach (var seed in seeds)
             {
