@@ -1102,7 +1102,7 @@ public static class DataExportSvc
             if (materialId.HasValue)
             {
                 await using var byId = connection.CreateCommand();
-                byId.CommandText = "SELECT company_id, code FROM cls WHERE cls_id = @id LIMIT 1;";
+                byId.CommandText = $"SELECT company_id, code FROM cls WHERE cls_id = @id AND {activeMaterialPredicate} LIMIT 1;";
                 AddImportParameter(byId, "@id", materialId.Value);
                 string ownerCompany;
                 string existingCode;
@@ -1145,6 +1145,18 @@ public static class DataExportSvc
                 AddImportParameter(byCode, "@code", code!);
                 var foundId = await byCode.ExecuteScalarAsync(ct);
                 existingId = foundId is not null and not DBNull;
+                if (existingId)
+                    materialId = Convert.ToInt64(foundId, CultureInfo.InvariantCulture);
+            }
+
+            string? previousGroupCode = null;
+            if (existingId && materialId.HasValue)
+            {
+                await using var previousGroup = connection.CreateCommand();
+                previousGroup.CommandText = "SELECT itm_grp_code FROM cls WHERE company_id = @company AND cls_id = @id LIMIT 1;";
+                AddImportParameter(previousGroup, "@company", companyScopeValue);
+                AddImportParameter(previousGroup, "@id", materialId.Value);
+                previousGroupCode = Convert.ToString(await previousGroup.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
             }
 
             if (values.TryGetValue("itm_grp_code", out var groupValue) &&
@@ -1152,18 +1164,31 @@ public static class DataExportSvc
             {
                 var groupCode = Convert.ToString(groupValue, CultureInfo.InvariantCulture)!.Trim();
                 await using var groupCheck = connection.CreateCommand();
-                groupCheck.CommandText = $"SELECT status FROM itm_grp WHERE company_id = @company AND itm_grp_code = @group AND {activeGroupPredicate} LIMIT 1;";
+                groupCheck.CommandText = $"SELECT COUNT(*), MAX(status) FROM itm_grp WHERE company_id = @company AND itm_grp_code = @group AND {activeGroupPredicate};";
                 AddImportParameter(groupCheck, "@company", companyScopeValue);
                 AddImportParameter(groupCheck, "@group", groupCode);
-                var groupStatus = Convert.ToString(await groupCheck.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
-                if (string.IsNullOrWhiteSpace(groupStatus))
+                await using var groupReader = await groupCheck.ExecuteReaderAsync(ct);
+                var groupCount = 0L;
+                string? groupStatus = null;
+                if (await groupReader.ReadAsync(ct))
+                {
+                    groupCount = groupReader.IsDBNull(0) ? 0L : Convert.ToInt64(groupReader.GetValue(0), CultureInfo.InvariantCulture);
+                    groupStatus = groupReader.IsDBNull(1) ? null : Convert.ToString(groupReader.GetValue(1), CultureInfo.InvariantCulture);
+                }
+                if (groupCount == 0)
                 {
                     issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "itm_grp_code", $"Items group '{groupCode}' does not exist in the active company."));
                     continue;
                 }
-                if (!string.Equals(groupStatus, "Active", StringComparison.OrdinalIgnoreCase))
+                if (groupCount > 1)
                 {
-                    issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "itm_grp_code", $"Items group '{groupCode}' is inactive."));
+                    issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "itm_grp_code", $"Items group code '{groupCode}' is duplicated in this company."));
+                    continue;
+                }
+                if (!string.Equals(groupStatus, "Active", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(previousGroupCode, groupCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "itm_grp_code", $"Items group '{groupCode}' is inactive and cannot be newly assigned."));
                     continue;
                 }
             }
