@@ -698,10 +698,10 @@
                             <TextBlock Grid.Row="1"
                                        Grid.Column="0"
                                        Text="Material Group"
-                                       loc:LocProps.Key="MatCard.MaterialGroup"
+                                       loc:LocProps.Key="MatCard.ItemsGroup"
                                        Style="{StaticResource VisuTextBlockLabelStyle}"/>
 
-                            <ComboBox x:Name="CmbMaterialGroup"
+                            <ComboBox x:Name="CmbItemsGroup"
                                       Grid.Row="1"
                                       Grid.Column="1"
                                       Style="{StaticResource FieldCombo}"
@@ -712,10 +712,10 @@
                                       StaysOpenOnEdit="True"
                                       DisplayMemberPath="Display"
                                       SelectedValuePath="Key"
-                                      SelectionChanged="MaterialGroup_SelectionChanged"
-                                      Loaded="MaterialGroup_Loaded"
-                                      DropDownOpened="MaterialGroup_DropDownOpened"
-                                      loc:LocProps.ToolTipKey="MatCard.MaterialGroupSearchHint"/>
+                                      SelectionChanged="ItemsGroup_SelectionChanged"
+                                      Loaded="ItemsGroup_Loaded"
+                                      DropDownOpened="ItemsGroup_DropDownOpened"
+                                      loc:LocProps.ToolTipKey="MatCard.ItemsGroupSearchHint"/>
 
 
                             <!-- Type -->
