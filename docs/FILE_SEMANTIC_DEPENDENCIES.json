@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "a298d42f48c26a02330a8996235782307011f3da",
+  "generated_from_commit": "ff531b0cf4fe757fce1b50a9a68f744d90244500",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 571,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 718015,
+    "resolved_symbol_nodes": 718003,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -5275,9 +5275,6 @@
       "src/Dom/ErrorCodes.cs",
       "src/Infra/BinSvc.cs"
     ],
-    "tests/Kern.Tests/WhWinT.cs": [
-      "app/SvcApp/DtExS.cs"
-    ],
     "tests/Kern.Tests/WthTxT.cs": [
       "app/AppConfig.cs",
       "app/InvDoc.cs",
@@ -7036,8 +7033,7 @@
       "app/Views/DatWin.xaml.cs",
       "tests/Kern.Tests/CmbDispT.cs",
       "tests/Kern.Tests/DtExT.cs",
-      "tests/Kern.Tests/Unt1.cs",
-      "tests/Kern.Tests/WhWinT.cs"
+      "tests/Kern.Tests/Unt1.cs"
     ],
     "app/SvcApp/EinvSvc.cs": [
       "app/Views/InvoiceWin.cs",
