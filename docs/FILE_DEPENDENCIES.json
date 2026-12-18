@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "04f484996ea083e8754ab2251c701ae9bc0337cc",
+  "generated_from_commit": "9f524685ccd1fcdd616d3084ac6c61fdb8a28b9f",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -755,10 +755,10 @@
     },
     {
       "path": "app/SvcApp/Backup.cs",
-      "bytes": 93835,
-      "lines": 1927,
-      "sha256": "f3cd8a257b0d2832641837944d5b1e792f17f2fa9f9d8d9a8b948094cf2b5438",
-      "git_blob": "0499ac0af1cfe143ebbcb53ed7982ae0275c0b1d",
+      "bytes": 98538,
+      "lines": 2022,
+      "sha256": "d21cd38ec4449c32ca1fba0622905a8c41056dfedfdc351a37a77d55be2ab6e6",
+      "git_blob": "a0c409af9ef0fe473e2268be571cd18fd93acd26",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Presentation-neutral information about a local ShouTech backup package."
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 755149,
       "lines": 17613,
-      "sha256": "25510fed7bd8ebf24e3f95b5c0628c15674f8d03c5cf6316804d65dbf1a8e8a5",
-      "git_blob": "ee2e2bdd26085cd1920709ac68360a2910d34f4a",
+      "sha256": "d923e2194cd21370dfb185b32fd9a619c8ef9b2b5793a35cc86c11c070a402b8",
+      "git_blob": "737b252c400f2ac7414866c70111e135b501ee75",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "f0890a698baab41553421ccaaa647ec465c09196e84371ae0117ee0201c782ff",
-      "git_blob": "4881dbe9c0d7b60d7b0755a5080e561868bccd2a",
+      "sha256": "e129a6904edec63f40ca32d2f96f31c7d117fc174e2b3b7ad01fac1fbee97d7a",
+      "git_blob": "e900b02582e63bb155b28065f38e17741c8cec5f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4507,8 +4507,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258485,
       "lines": 1012,
-      "sha256": "07d7356c9cf804719d5168587c741b631b452d0b9cd440c3623e5cb35780d21c",
-      "git_blob": "82f414cf9ce6837a36ed69ad82437d14b1b96b88",
+      "sha256": "1e54999764ddb7708ce202926646e68163916da74488be477f1db748531eece5",
+      "git_blob": "b81da869b20c5e6e71d2239e5db8725655c80e47",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "58433ee92bf4fe5e685669d975653cb91d50a1c9e6a3e3c62be9d3f485620c6f",
-      "git_blob": "aaa91dc31b58390f238e9ad19b4ef41785b0840b",
+      "sha256": "dcf6c6c1de01e49fb0de8b081fee7a606c219e5a54cd481296a448bf41b2ed0a",
+      "git_blob": "7a181e334967ee369f36eb67f41acabaeb9ed1b7",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8035,10 +8035,10 @@
     },
     {
       "path": "tests/Kern.Tests/StiRtT.cs",
-      "bytes": 18527,
-      "lines": 325,
-      "sha256": "fc2d9ee883f3217112710ee1e87e3e62dcddc62603679d9438d476afa2f6d605",
-      "git_blob": "7ca389b73f6bd08aed0fe54c42ddbfb2ee3fbb13",
+      "bytes": 21925,
+      "lines": 394,
+      "sha256": "fc3336beeadcd1501b758aaa67cd27be38f69041c14ccd0f2656a9e759d28c8f",
+      "git_blob": "148c93098c9a3b2684516d549411a4d48fb0c686",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Defect B regression coverage: the STEI package engine behind DatWin export/import (Services/Backup.cs SteiSvc) must round-trip a real company database losslessly. These tests run the REAL services against real migrated SQLite databases and "
