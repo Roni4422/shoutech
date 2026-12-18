@@ -7276,5 +7276,11 @@
     "Workspace": "Espace de travail",
     "Hint": "Cliquez sur un élément ou un compte pour afficher les actions et rapports associés",
     "Placeholder": "Les données et formulaires apparaîtront ici"
+  },
+  "PrintPreview": {
+    "Landscape": "Paysage",
+    "Paper": "Papier",
+    "MarginMm": "Marge mm",
+    "Copies": "Copies"
   }
 }

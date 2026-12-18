@@ -137,10 +137,10 @@ namespace ShouTech.App.Services
         public static double StartupFieldHeight => ResolveMetric("StartupFieldHeight", 22);
 
         /// <summary>Standard minimum width of a command-bar button (88).</summary>
-        public static double ButtonMinWidth => ResolveMetric("ButtonMinWidth", 88);
+        public static double ButtonMinWidth => ResolveMetric("ButtonMinWidth", 0);
 
         /// <summary>Minimum width of the primary action (Save/Post/OK) (100).</summary>
-        public static double PrimaryButtonMinWidth => ResolveMetric("PrimaryButtonMinWidth", 100);
+        public static double PrimaryButtonMinWidth => ResolveMetric("PrimaryButtonMinWidth", 0);
 
         /// <summary>Width of the side-label column in every form grid (108).</summary>
         public static double FormLabelWidth => ResolveMetric("FormLabelWidth", 108);

@@ -90,6 +90,19 @@ public abstract class BaseWin : Window
     /// read-only report/list window outside RptBase overrides it.</summary>
     protected virtual bool IsReportWindow => false;
 
+    /// <summary>Card windows (owner 2026-12-18): item card, class
+    /// card, customer card and other cards do NOT print — no
+    /// Preview/Print/Design buttons there. Preview/Print belong
+    /// to windows with tables / printable documents (invoices,
+    /// vouchers, reports, schedules). Cards keep their main
+    /// buttons without Preview (Class Card five buttons).</summary>
+    protected virtual bool IsCardWindow =>
+        GetType().Name.Contains("Card", StringComparison.Ordinal)
+        || GetType().Name is "ClsWin" or "CatWin" or "WhsWin";
+
+    internal static readonly string[] CardButtonVerbs =
+        { "New", "Edit", "Delete", "Save", "Close" };
+
     /// <summary>True when the window itself already places the
     /// Refresh button (icon + word) at the top inside the window
     /// (RptBase); otherwise the central pass adds it there for
@@ -2528,7 +2541,6 @@ public abstract class BaseWin : Window
         {
             Content = MainButtonContent(key),
             Tag = key,
-            MinWidth = VisuId.ButtonMinWidth,
             MinHeight = VisuId.ControlHeight,
             Margin = new Thickness(8, 0, 0, 0),
             Padding = new Thickness(14, 0, 14, 0)
@@ -2782,71 +2794,206 @@ public abstract class BaseWin : Window
         designer.ShowDialog();
     }
 
+    /// <summary>Owner 2026-12-18: Preview (زر معاينة) in every
+    /// window containing a table / printable content opens an
+    /// Office-like print-preview: page as it will print, page
+    /// setup (paper, orientation, margins), zoom, page
+    /// navigation, design selection, copies, printer via the
+    /// standard print dialog, then Print. Central in BaseWin so
+    /// invoices, vouchers, reports and every printable window
+    /// share it; windows with their own Preview keep theirs.</summary>
     private void ShowWindowPreview()
     {
         try
         {
             if (Content is not FrameworkElement content)
                 return;
-            var width = Math.Max(400, ActualWidth);
-            var height = Math.Max(300, ActualHeight);
-            var page = new FixedPage { Width = width, Height = height };
-            var snapshot = new System.Windows.Shapes.Rectangle
+            var setup = PrintSetSvc.LoadTargetPageSetup(PrintDesignTarget.Key)
+                ?? PageSetup.Default();
+            var viewer = new DocumentViewer();
+            var paperBox = new ComboBox { MinWidth = 90, Margin = new Thickness(4, 0, 0, 0) };
+            foreach (var paper in new[]
+                     {
+                         PageSetup.PaperA4, PageSetup.PaperA5, PageSetup.PaperA3,
+                         PageSetup.PaperLetter, PageSetup.PaperLegal,
+                         PageSetup.PaperThermal80, PageSetup.PaperThermal58
+                     })
+                paperBox.Items.Add(paper);
+            paperBox.SelectedItem = paperBox.Items.Contains(setup.PaperKey)
+                ? setup.PaperKey : PageSetup.PaperA4;
+            var landscapeBox = new CheckBox
             {
-                Width = width,
-                Height = height,
-                Fill = new VisualBrush(content) { Stretch = Stretch.Uniform }
-            };
-            page.Children.Add(snapshot);
-            var document = new FixedDocument();
-            document.Pages.Add(new PageContent { Child = page });
-            var viewer = new DocumentViewer { Document = document };
-            var print = new Button
-            {
-                Content = T("Common.Print"),
-                Tag = "Common.Print",
-                MinWidth = VisuId.ButtonMinWidth,
+                Content = T("PrintPreview.Landscape"),
+                IsChecked = setup.Landscape,
                 Margin = new Thickness(8, 0, 0, 0),
-                Padding = new Thickness(14, 0, 14, 0)
+                VerticalAlignment = VerticalAlignment.Center
             };
-            print.SetResourceReference(StyleProperty, "VisuButtonStyle");
-            var close = new Button
+            var marginBox = new TextBox
             {
-                Content = T("Common.Close"),
-                Tag = "Common.Close",
-                MinWidth = VisuId.ButtonMinWidth,
-                Margin = new Thickness(8, 0, 0, 0),
-                Padding = new Thickness(14, 0, 14, 0),
-                IsCancel = true
+                Text = setup.MarginTopMm.ToString("0", CultureInfo.InvariantCulture),
+                Width = 44, Margin = new Thickness(4, 0, 0, 0),
+                VerticalContentAlignment = VerticalAlignment.Center
             };
-            close.SetResourceReference(StyleProperty, "VisuButtonStyle");
-            var bar = new StackPanel { Orientation = Orientation.Horizontal };
-            FlowAlign.End(bar);
+            var copiesBox = new TextBox
+            {
+                Text = Math.Max(1, setup.Copies).ToString(CultureInfo.InvariantCulture),
+                Width = 40, Margin = new Thickness(4, 0, 0, 0),
+                VerticalContentAlignment = VerticalAlignment.Center
+            };
+            var designBox = new ComboBox { MinWidth = 130, Margin = new Thickness(4, 0, 0, 0) };
+            designBox.Items.Add(T("PrintDesigner.DefaultDesign"));
+            DesignFolderSvc.EnsureSeeded();
+            foreach (var saved in PrintSetSvc.ListTargetDesigns(PrintDesignTarget.Key))
+                designBox.Items.Add(saved.Name);
+            foreach (var file in DesignFolderSvc.ListDesigns(PrintDesignTarget))
+                designBox.Items.Add(file.Name);
+            designBox.SelectedIndex = 0;
+
+            FixedDocument BuildDocument()
+            {
+                var landscape = landscapeBox.IsChecked == true;
+                var widthMm = landscape ? setup.HeightMm : setup.WidthMm;
+                var heightMm = landscape ? setup.WidthMm : setup.HeightMm;
+                var marginMm = double.TryParse(marginBox.Text,
+                    NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
+                    ? Math.Clamp(parsed, 0, 50) : 10;
+                const double dipPerMm = 96.0 / 25.4;
+                var page = new FixedPage
+                {
+                    Width = widthMm * dipPerMm,
+                    Height = heightMm * dipPerMm,
+                    Background = Brushes.White
+                };
+                var snapshot = new System.Windows.Shapes.Rectangle
+                {
+                    Width = Math.Max(10, (widthMm - 2 * marginMm) * dipPerMm),
+                    Height = Math.Max(10, (heightMm - 2 * marginMm) * dipPerMm),
+                    Fill = new VisualBrush(content) { Stretch = Stretch.Uniform }
+                };
+                FixedPage.SetLeft(snapshot, marginMm * dipPerMm);
+                FixedPage.SetTop(snapshot, marginMm * dipPerMm);
+                page.Children.Add(snapshot);
+                var document = new FixedDocument();
+                document.Pages.Add(new PageContent { Child = page });
+                return document;
+            }
+            void Refresh() => viewer.Document = BuildDocument();
+            paperBox.SelectionChanged += (_, _) =>
+            {
+                if (paperBox.SelectedItem is string paper)
+                {
+                    var fresh = PageSetup.ForPaper(paper);
+                    setup.PaperKey = fresh.PaperKey;
+                    setup.WidthMm = fresh.WidthMm;
+                    setup.HeightMm = fresh.HeightMm;
+                    Refresh();
+                }
+            };
+            landscapeBox.Click += (_, _) => Refresh();
+            marginBox.LostFocus += (_, _) => Refresh();
+            designBox.SelectionChanged += (_, _) =>
+            {
+                var name = designBox.SelectedItem as string;
+                var saved = PrintSetSvc.ListTargetDesigns(PrintDesignTarget.Key)
+                    .FirstOrDefault(d => d.Name == name);
+                var file = DesignFolderSvc.ListDesigns(PrintDesignTarget)
+                    .FirstOrDefault(f => f.Name == name);
+                var chosen = saved?.Setup
+                    ?? (file == null ? null
+                        : DesignFolderSvc.LoadSetupForPrint(PrintDesignTarget, file.Path));
+                if (chosen != null)
+                {
+                    setup = chosen;
+                    landscapeBox.IsChecked = setup.Landscape;
+                    marginBox.Text = setup.MarginTopMm.ToString("0", CultureInfo.InvariantCulture);
+                    copiesBox.Text = Math.Max(1, setup.Copies)
+                        .ToString(CultureInfo.InvariantCulture);
+                    if (paperBox.Items.Contains(setup.PaperKey))
+                        paperBox.SelectedItem = setup.PaperKey;
+                }
+                Refresh();
+            };
+
+            Button ToolButton(string text, Action click)
+            {
+                var button = new Button
+                {
+                    Content = text,
+                    MinWidth = 36,
+                    Margin = new Thickness(4, 0, 0, 0),
+                    Padding = new Thickness(8, 2, 8, 2)
+                };
+                button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                button.Click += (_, _) => click();
+                return button;
+            }
+            TextBlock Label(string key) => new()
+            {
+                Text = T(key),
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var print = ToolButton(T("Common.Print"), () =>
+            {
+                setup.Landscape = landscapeBox.IsChecked == true;
+                if (double.TryParse(marginBox.Text, NumberStyles.Number,
+                        CultureInfo.InvariantCulture, out var margin))
+                    setup.MarginTopMm = setup.MarginBottomMm =
+                        setup.MarginLeftMm = setup.MarginRightMm =
+                            Math.Clamp(margin, 0, 50);
+                setup.Copies = int.TryParse(copiesBox.Text, out var copies)
+                    ? Math.Clamp(copies, 1, 99) : 1;
+                var dialog = new PrintDialog();
+                PrintSetSvc.ApplyDefaultPrinter(dialog);
+                PrintSetSvc.ApplyPageSetup(dialog, setup);
+                if (dialog.ShowDialog() == true)
+                    for (var i = 0; i < setup.Copies; i++)
+                        dialog.PrintDocument(BuildDocument().DocumentPaginator, Title);
+            });
+            print.Tag = "Common.Print";
+            var bar = new WrapPanel { Margin = new Thickness(4) };
+            bar.Children.Add(Label("PrintPreview.Paper"));
+            bar.Children.Add(paperBox);
+            bar.Children.Add(landscapeBox);
+            bar.Children.Add(Label("PrintPreview.MarginMm"));
+            bar.Children.Add(marginBox);
+            bar.Children.Add(Label("PrintDesigner.ChooseDesign"));
+            bar.Children.Add(designBox);
+            bar.Children.Add(Label("PrintPreview.Copies"));
+            bar.Children.Add(copiesBox);
+            bar.Children.Add(ToolButton("-", () => viewer.Zoom = Math.Max(10, viewer.Zoom - 10)));
+            bar.Children.Add(ToolButton("+", () => viewer.Zoom = Math.Min(400, viewer.Zoom + 10)));
+            bar.Children.Add(ToolButton("<", () =>
+            {
+                if (viewer.MasterPageNumber > 1)
+                    viewer.GoToPage(viewer.MasterPageNumber - 1);
+            }));
+            bar.Children.Add(ToolButton(">", () =>
+            {
+                if (viewer.MasterPageNumber < viewer.PageCount)
+                    viewer.GoToPage(viewer.MasterPageNumber + 1);
+            }));
             bar.Children.Add(print);
-            bar.Children.Add(close);
             var root = new Grid();
-            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(viewer, 0);
-            Grid.SetRow(bar, 1);
-            root.Children.Add(viewer);
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            Grid.SetRow(bar, 0);
+            Grid.SetRow(viewer, 1);
             root.Children.Add(bar);
+            root.Children.Add(viewer);
+            Refresh();
             var preview = new Window
             {
-                Title = Title,
+                Title = Title + " - " + T("Common.Preview"),
                 Owner = this,
-                Width = Math.Min(1000, width + 40),
-                Height = Math.Min(800, height + 80),
+                Width = Math.Min(1100, Math.Max(700, ActualWidth + 40)),
+                Height = Math.Min(900, Math.Max(600, ActualHeight + 80)),
                 FlowDirection = FlowDirection,
                 Content = root
             };
-            print.Click += (_, _) =>
-            {
-                var dialog = new PrintDialog();
-                if (dialog.ShowDialog() == true)
-                    dialog.PrintVisual(content, Title);
-            };
-            close.Click += (_, _) => preview.Close();
+            var close = ToolButton(T("Common.Close"), () => preview.Close());
+            close.IsCancel = true;
+            bar.Children.Add(close);
             preview.ShowDialog();
         }
         catch (Exception exPreview)
@@ -2922,9 +3069,14 @@ public abstract class BaseWin : Window
         try
         {
             _ensuringMainButtons = true;
-            var verbs = IsReportWindow ? ReportButtonVerbs : MainButtonVerbs;
+            var verbs = IsReportWindow ? ReportButtonVerbs
+                : IsCardWindow ? CardButtonVerbs : MainButtonVerbs;
             var buttons = new List<Button>();
             CollectButtons(this, buttons);
+            if (IsCardWindow)
+                foreach (var cardButton in buttons.Where(b =>
+                             PrimarySegment(b) is "Preview" or "Print" or "Design"))
+                    cardButton.Visibility = Visibility.Collapsed;
             // Small OK/Cancel dialogs (owner 2026-12-18 نقل حركة
             // مادة): موافق/إلغاء/إغلاق only — never inject the
             // six main buttons into a dialog that already carries
@@ -2971,7 +3123,7 @@ public abstract class BaseWin : Window
             // Designer entry from every window (owner 2026-12-18):
             // one Design button bound to this window's target;
             // MinimizePanel overflows it into More when crowded.
-            if (panel != null && HasPrintDesign && !ButtonMinimumExempt &&
+            if (panel != null && HasPrintDesign && !IsCardWindow && !ButtonMinimumExempt &&
                 !buttons.Any(b => PrimarySegment(b) == "Design" &&
                     b.Visibility == Visibility.Visible))
             {
@@ -2979,8 +3131,7 @@ public abstract class BaseWin : Window
                 {
                     Content = MainButtonContent("Common.Design"),
                     Tag = "Common.Design",
-                    MinWidth = VisuId.ButtonMinWidth,
-                    MinHeight = VisuId.ControlHeight,
+                            MinHeight = VisuId.ControlHeight,
                     Margin = new Thickness(8, 0, 0, 0),
                     Padding = new Thickness(14, 0, 14, 0),
                     ToolTip = PrintDesignTarget.Extension
@@ -3002,6 +3153,35 @@ public abstract class BaseWin : Window
                 ReorderMainButtons(panel, verbs);
             }
 
+            // Owner 2026-12-18: button size fits the text inside,
+            // not bigger, not smaller, and buttons in a row are as
+            // equal as possible — equal width from the AVERAGE
+            // label length in the row (not the longest), plus
+            // central padding. A longer label still displays fully:
+            // Width stays auto so only that button grows, text is
+            // never clipped, in every language.
+            foreach (var row in buttons.Concat(missing)
+                         .Where(b => b.Content is string { Length: > 0 }
+                                     && b.Visibility == Visibility.Visible)
+                         .GroupBy(b => b.Parent))
+            {
+                var widths = row.Select(b =>
+                {
+                    var text = (string)b.Content;
+                    var formatted = new FormattedText(text,
+                        CultureInfo.CurrentUICulture, FlowDirection,
+                        new Typeface(b.FontFamily, b.FontStyle,
+                            b.FontWeight, b.FontStretch),
+                        b.FontSize, Brushes.Black, 1.0);
+                    return formatted.Width;
+                }).ToList();
+                var average = widths.Count == 0 ? 0 : widths.Average();
+                foreach (var actionButton in row)
+                {
+                    actionButton.MinWidth = average + 28;
+                    actionButton.Width = double.NaN;
+                }
+            }
             ApplyMainButtonStates(buttons.Concat(missing));
             if ((panel == null && missing.Count > 0) || topRefresh != null)
             {
@@ -3102,8 +3282,7 @@ public abstract class BaseWin : Window
                 {
                     Content = T("Common.Close"),
                     Tag = "Common.Close",
-                    MinWidth = VisuId.ButtonMinWidth,
-                    MinHeight = VisuId.ControlHeight,
+                            MinHeight = VisuId.ControlHeight,
                     Padding = new Thickness(14, 0, 14, 0),
                     IsCancel = true
                 };
@@ -3186,7 +3365,6 @@ public abstract class BaseWin : Window
         {
             Content = T("Common.More"),
             Tag = "Common.More",
-            MinWidth = VisuId.ButtonMinWidth,
             MinHeight = VisuId.ControlHeight,
             Margin = new Thickness(8, 0, 0, 0),
             Padding = new Thickness(14, 0, 14, 0)
@@ -3255,7 +3433,8 @@ public abstract class BaseWin : Window
     private int EssentialRank(Button button, string[]? declared)
     {
         var segment = PrimarySegment(button);
-        var verbs = IsReportWindow ? ReportButtonVerbs : MainButtonVerbs;
+        var verbs = IsReportWindow ? ReportButtonVerbs
+            : IsCardWindow ? CardButtonVerbs : MainButtonVerbs;
         var verbIndex = segment == null ? -1 : Array.IndexOf(verbs, segment);
         if (verbIndex >= 0)
             return verbIndex;
