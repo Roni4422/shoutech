@@ -173,6 +173,13 @@ public class SteiRoundTripTests
             var export = await SteiSvc.ExportAsync(pkgPath, "password123");
             Assert.True(export.Success, export.Message);
 
+            var packagePreview = await SteiSvc.InspectPackageAsync(pkgPath, "password123");
+            Assert.Equal(export.Tables, packagePreview.Tables.Count);
+            Assert.Equal(export.Rows, packagePreview.Tables.Sum(table => table.Rows));
+            Assert.Contains(packagePreview.Tables, table =>
+                table.Name.Equals("chart_of_accounts", StringComparison.OrdinalIgnoreCase) &&
+                table.Fields.Contains("account_code", StringComparer.OrdinalIgnoreCase));
+
             PointAppAt(dstPath);
             var import = await SteiSvc.ImportAsync(pkgPath, "password123", simulation: false);
             Assert.True(import.Success, import.Message + " | " + string.Join(" ; ", import.Errors));
