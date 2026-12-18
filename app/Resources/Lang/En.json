@@ -652,7 +652,11 @@
       "Adjustment": "Adjustment",
       "StockCount": "Stock count",
       "TransferIn": "Transfer in",
-      "TransferOut": "Transfer out"
+      "TransferOut": "Transfer out",
+      "StockIn": "Stock in",
+      "StockOut": "Stock out",
+      "Transfer": "Transfer",
+      "OpeningStock": "Opening stock"
     },
     "TransferAvailable": "Available",
     "TransferDifferentWarehouses": "Choose two different warehouses.",
@@ -1412,6 +1416,16 @@
     "JournalList": "Journal Register",
     "StockBalances": "Stock Balances",
     "MaterialMoves": "Material Movements",
+    "MatMove": {
+      "Tab": {
+        "Operation": "Operation",
+        "Document": "Document",
+        "Material": "Material"
+      },
+      "Filter": {
+        "Class": "Class"
+      }
+    },
     "CustomerBalances": "Customer Balances",
     "SupplierBalances": "Supplier Balances",
     "SalesInvoiceList": "Sales Invoices",

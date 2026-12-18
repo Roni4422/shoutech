@@ -45,7 +45,11 @@ public enum RptFltKind
     Supplier,
     Rep,
     CostCenter,
-    Currency
+    Currency,
+    // Owner 2026-12-18 (Material Movement): a check filter whose
+    // collected value is "1"/"0"; DefaultValue bool true starts it
+    // checked (operation families default to ALL).
+    Check
 }
 
 /// <summary>
@@ -77,6 +81,12 @@ public sealed class RptFlt
 
     /// <summary>Default value applied when the report opens.</summary>
     public object? DefaultValue { get; init; }
+
+    /// <summary>Optional small filter-tab header key (Phenix pattern,
+    /// owner 2026-12-18): when any filter carries one, RptBase groups
+    /// filters into small tabs above the fields, one tab per distinct
+    /// key in first-appearance order. Null = the flat filter bar.</summary>
+    public string? TabTextKey { get; init; }
 }
 
 /// <summary>Filter values collected from the filter bar at run time.</summary>
