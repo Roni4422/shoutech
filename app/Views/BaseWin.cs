@@ -1467,6 +1467,7 @@ public abstract class BaseWin : Window
         AttachGridSearch(this);
         ApplyLocalizedText();
         ApplyAutomationNames(this);
+        ContextualSearchAutoWire.AttachWindow(this);
         ApplyPrimaryButtonConvention();
         ApplyMainButtonStates(CollectMainButtons());
         ApplyButtonMinimum();
@@ -1480,21 +1481,85 @@ public abstract class BaseWin : Window
 
     private void AttachGridSearch(DependencyObject root)
     {
-        var ordinal = 0;
-        AttachGridBehaviors(root, this, ref ordinal);
+        var grids = new List<DataGrid>();
+        var seen = new HashSet<DataGrid>();
+        CollectGrids(root, grids, seen, visual: true);
+        CollectGrids(root, grids, seen, visual: false);
+        for (var ordinal = 0; ordinal < grids.Count; ordinal++)
+            AttachTableGrid(grids[ordinal], ordinal);
     }
 
-    private static void AttachGridBehaviors(DependencyObject root, BaseWin owner, ref int ordinal)
+    /// <summary>Applies the shared keyboard, search, layout, and editing
+    /// contract to every grid, including grids on unselected tabs.</summary>
+    protected void AttachTableGrid(DataGrid grid, int ordinal)
+    {
+        if (grid.ReadLocalValue(DataGrid.SelectionUnitProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionUnit = grid.IsReadOnly
+                ? DataGridSelectionUnit.FullRow
+                : DataGridSelectionUnit.CellOrRowHeader;
+        if (grid.ReadLocalValue(DataGrid.SelectionModeProperty) == DependencyProperty.UnsetValue)
+            grid.SelectionMode = grid.IsReadOnly
+                ? DataGridSelectionMode.Single
+                : DataGridSelectionMode.Extended;
+        if (grid.AlternationCount == 0)
+            grid.AlternationCount = 2;
+
+        GridSearchBehavior.Attach(grid,
+            $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{GetType().Name}-Grid{ordinal}");
+        GridLayoutBehavior.Attach(grid, this, ordinal);
+        ShouTech.App.Interaction.DataGridTableBehavior.SetEnableCellInteraction(grid, true);
+        ShouTech.App.Interaction.DataGridTableBehavior.SetEnableStandardContextMenu(grid, true);
+        GridSortBehavior.Attach(grid);
+
+        if (grid.ReadLocalValue(DataGrid.EnableRowVirtualizationProperty) == DependencyProperty.UnsetValue)
+            grid.EnableRowVirtualization = true;
+        if (grid.ReadLocalValue(DataGrid.EnableColumnVirtualizationProperty) == DependencyProperty.UnsetValue)
+            grid.EnableColumnVirtualization = true;
+        VirtualizingPanel.SetIsVirtualizing(grid, true);
+        VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
+        ScrollViewer.SetCanContentScroll(grid, true);
+
+        grid.PreparingCellForEdit -= OnGridPreparingCellForEdit;
+        grid.PreparingCellForEdit += OnGridPreparingCellForEdit;
+    }
+
+    private void OnGridPreparingCellForEdit(
+        object? sender, DataGridPreparingCellForEditEventArgs e)
+    {
+        if (sender is not DataGrid grid)
+            return;
+        try
+        {
+            ContextualSearchAutoWire.AttachGridCell(this, grid, e);
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex,
+                $"{GetType().Name}.ContextualSearchGridCell");
+        }
+    }
+
+    private static void CollectGrids(
+        DependencyObject root, List<DataGrid> grids, HashSet<DataGrid> seen, bool visual)
     {
         if (root is DataGrid grid)
         {
-            GridSearchBehavior.Attach(grid,
-                $"{CurrentCompanyCode}/{AppState.CurrentUser?.Username ?? "anonymous"}/{owner.GetType().Name}-Grid{ordinal}");
-            GridLayoutBehavior.Attach(grid, owner, ordinal++);
+            if (seen.Add(grid))
+                grids.Add(grid);
+            return;
         }
 
-        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
-            AttachGridBehaviors(VisualTreeHelper.GetChild(root, index), owner, ref ordinal);
+        if (visual)
+        {
+            for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+                CollectGrids(VisualTreeHelper.GetChild(root, index), grids, seen, visual: true);
+        }
+        else
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(root))
+                if (child is DependencyObject dependency)
+                    CollectGrids(dependency, grids, seen, visual: false);
+        }
     }
 
     /// <summary>True when WinPref restored a saved geometry for
