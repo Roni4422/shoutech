@@ -6,8 +6,10 @@ using System.Linq;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using Microsoft.Win32;
 using ShouTech.App.Reporting;
+using ShouTech.App.Views;
 
 using ShouTech.Domain;
 namespace ShouTech.App.Services;
@@ -299,6 +301,23 @@ public static class XptServ
         }
     }
 
+    public static void Preview(Window owner, ExportModel model)
+    {
+        try
+        {
+            model = WithEffectiveStyle(model);
+            var paginator = CreatePaginator(model);
+            var setup = PageSetup.FromReportPageSize(
+                model.Style?.PageSize, model.Style?.MarginMm ?? 12, model.Style?.IsLandscape ?? false);
+            new PrintPreviewWin(owner, model.Title, model.Title, paginator, setup).ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "XptServ.Preview");
+            MessageBox.Show(owner, ex.Message, model.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private static void PrintCore(Window owner, ExportModel model)
     {
         model = WithEffectiveStyle(model);
@@ -309,13 +328,18 @@ public static class XptServ
         if (dialog.ShowDialog() != true)
             return;
 
+        var paginator = CreatePaginator(model);
+        dialog.PrintDocument(paginator, $"{model.Title} - {model.CompanyName}");
+    }
+
+    private static RptPaginator CreatePaginator(ExportModel model)
+    {
         var pageCount = PageCount(model);
-        var paginator = new RptPaginator(pageCount, i =>
+        return new RptPaginator(pageCount, i =>
             RptRend.BuildPage(BuildPageModel(model, i, pageCount)))
         {
             PageSize = RptRend.PageSizeFor(model.Style)
         };
-        dialog.PrintDocument(paginator, $"{model.Title} - {model.CompanyName}");
     }
 
     // ------------------------------------------------------------------
