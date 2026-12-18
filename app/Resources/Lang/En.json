@@ -669,6 +669,8 @@
     "MaterialMoveNoHistory": "No material history was found to move.",
     "MaterialMoveFailed": "Material history could not be moved.",
     "MaterialMoveCompleted": "Material history moved successfully. Records: {0}",
+    "MaterialMoveConfirm": "Move all transaction and stock history from '{0}' to '{1}' for the current company? This changes historical document references.",
+    "MaterialMoveAction": "Move history",
     "StagnantMaterials": "Stagnant Materials",
     "Title": "Inventory",
     "TransferMaterial": "Material Transfer",
