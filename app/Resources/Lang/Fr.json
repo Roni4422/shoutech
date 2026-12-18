@@ -1024,7 +1024,12 @@
     "Ungrouped": "Sans groupe",
     "CurrentEarnings": "Bénéfice de la période",
     "ScheduledReports": "Rapports planifiés",
-    "BankJournal": "Journal bancaire"
+    "BankJournal": "Journal bancaire",
+    "MaterialMovesTabs": {
+      "Operation": "Opérations",
+      "Document": "Document",
+      "Material": "Article"
+    }
   },
   "Tools": {
     "Title": "Outils",
