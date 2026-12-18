@@ -504,7 +504,7 @@ namespace Kern.Tests
                         foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
                         cmd.ExecuteNonQuery();
                     }
-                    Exec("INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'PRQ Test Co', 'PRQ Test Co');",
+                    Exec("INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'PRQ Test Co', 'PRQ Test Co');",
                         ("$id", companyId.ToString("D")), ("$code", CompanyCode));
                     foreach (var (code, name, type) in new[]
                     {

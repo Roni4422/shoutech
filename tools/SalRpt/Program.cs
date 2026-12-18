@@ -55,7 +55,7 @@ AppState.SetCompany(CompanyCode, "SalRpt Co", "SalRpt Co");
 
 var companyGuid = Guid.NewGuid();
 Exec($"""
-    INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
+    INSERT INTO companies (company_id, company_code, company_name, company_name_en)
       VALUES ('{companyGuid:D}', '{CompanyCode}', 'SalRpt Co', 'SalRpt Co');
     INSERT INTO parties (company_id, kind, code, name_en, created_at, created_by)
       VALUES ('{CompanyCode}', 'C', 'C9', 'New Customer', '2026-03-01 10:00:00', 'harness');
@@ -71,10 +71,10 @@ Exec($"""
     INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_id, debit, credit, base_debit, base_credit)
       VALUES ('j1', 1, 'a1', 100, 0, 375, 0), ('j1', 2, 'a2', 0, 100, 0, 375);
     UPDATE journal_entries SET status = 1 WHERE journal_entry_id = 'j1';
-    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, warehouse_name_en)
+    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name, warehouse_name_en)
       VALUES ('{CompanyCode}', 1, 'Main', 'Main');
     INSERT INTO materials (company_id, code, name) VALUES ('{CompanyCode}', 'M1', 'Material 1');
-    INSERT INTO srt_return_reasons (reason_id, company_id, code, name_en, name_ar)
+    INSERT INTO srt_return_reasons (reason_id, company_id, code, name_en, name)
       VALUES ('r1', '{CompanyCode}', 'DMG', 'Damaged goods', 'Damaged goods');
     INSERT INTO sales_documents (company_id, doc_kind, doc_no, doc_date, party_code, party_name, warehouse_id, warehouse_name, subtotal, tax_amount, grand_total, status)
       VALUES ('{CompanyCode}', 'SAL', 'S1', '2026-01-10', 'C1', 'Customer One', 1, 'Main', 1000, 150, 1150, 'Posted');

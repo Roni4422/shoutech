@@ -945,7 +945,7 @@ namespace Kern.Tests
                 foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
                 cmd.ExecuteNonQuery();
             }
-            Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, $code, 'WH-01', 'Main', 'Main', 1, 0);",
+            Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, $code, 'WH-01', 'Main', 'Main', 1, 0);",
                 ("$code", companyCode));
             Exec("INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, $code, 'MAT-42', 'Order test item', 1, 0, 'WeightedAvg', 0, 0);",
                 ("$code", companyCode));
@@ -967,7 +967,7 @@ namespace Kern.Tests
                 foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
                 cmd.ExecuteNonQuery();
             }
-            Exec("INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'GL Test Co', 'GL Test Co');",
+            Exec("INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'GL Test Co', 'GL Test Co');",
                 ("$id", companyId.ToString("D")), ("$code", companyCode));
             Exec("INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed) VALUES ($c, 2026, '', '2026-01-01', '2026-12-31', 1, 0);",
                 ("$c", companyId.ToString("D")));

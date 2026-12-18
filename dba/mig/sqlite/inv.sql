@@ -24,7 +24,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_balances_company_warehouse_active
             material_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
             company_id TEXT NOT NULL DEFAULT '',
             code TEXT NOT NULL,
-            name_ar TEXT NOT NULL,
+            name TEXT NOT NULL,
             name_en TEXT NOT NULL DEFAULT '',
             name_print_ar TEXT NOT NULL DEFAULT '',
             name_print_en TEXT NOT NULL DEFAULT '',
@@ -299,7 +299,7 @@ CREATE TABLE IF NOT EXISTS warehouses (
     company_id TEXT NOT NULL DEFAULT '',
     card_no INTEGER NOT NULL DEFAULT 0,
     warehouse_code INTEGER NOT NULL DEFAULT 0,
-    warehouse_name_ar TEXT NOT NULL DEFAULT '',
+    warehouse_name TEXT NOT NULL DEFAULT '',
     warehouse_name_en TEXT,
     parent_code INTEGER,
     address_line1 TEXT,
@@ -325,8 +325,8 @@ ALTER TABLE warehouses ADD COLUMN deleted_by TEXT;
 ALTER TABLE warehouses ADD COLUMN card_no INTEGER NOT NULL DEFAULT 0;
 -- @if-column-missing warehouses.warehouse_code
 ALTER TABLE warehouses ADD COLUMN warehouse_code INTEGER NOT NULL DEFAULT 0;
--- @if-column-missing warehouses.warehouse_name_ar
-ALTER TABLE warehouses ADD COLUMN warehouse_name_ar TEXT NOT NULL DEFAULT '';
+-- @if-column-missing warehouses.warehouse_name
+ALTER TABLE warehouses ADD COLUMN warehouse_name TEXT NOT NULL DEFAULT '';
 -- @if-column-missing warehouses.warehouse_name_en
 ALTER TABLE warehouses ADD COLUMN warehouse_name_en TEXT;
 -- @if-column-missing warehouses.parent_code
@@ -506,10 +506,10 @@ WHERE b.is_deleted = 0 AND b.available_qty > 0
                     AND l.material_id = b.material_id);
 
 -- ---- Permissions (028/038 pattern) -------------------------------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.VIEW','Inventory Valuation - View','INVENTORY','VALUATION','VIEW','Inventory Valuation - View','Inventory Valuation - View','View inventory valuation (Phase B 053)',340,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='VALUATION',operation_code='VIEW',name_ar='Inventory Valuation - View',name_en='Inventory Valuation - View',display_order=340,is_sensitive=0 WHERE permission_code='INV.VALUATION.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.RECALC','Inventory Valuation - Recalculate Costs','INVENTORY','VALUATION','RECALC','Inventory Valuation - Recalculate Costs','Inventory Valuation - Recalculate Costs','Run the Recalculate Costs job (Phase B 053)',341,1);
-UPDATE permissions SET group_code='INVENTORY',feature_code='VALUATION',operation_code='RECALC',name_ar='Inventory Valuation - Recalculate Costs',name_en='Inventory Valuation - Recalculate Costs',display_order=341,is_sensitive=1 WHERE permission_code='INV.VALUATION.RECALC';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.VIEW','Inventory Valuation - View','INVENTORY','VALUATION','VIEW','Inventory Valuation - View','Inventory Valuation - View','View inventory valuation (Phase B 053)',340,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='VALUATION',operation_code='VIEW',name='Inventory Valuation - View',name_en='Inventory Valuation - View',display_order=340,is_sensitive=0 WHERE permission_code='INV.VALUATION.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.RECALC','Inventory Valuation - Recalculate Costs','INVENTORY','VALUATION','RECALC','Inventory Valuation - Recalculate Costs','Inventory Valuation - Recalculate Costs','Run the Recalculate Costs job (Phase B 053)',341,1);
+UPDATE permissions SET group_code='INVENTORY',feature_code='VALUATION',operation_code='RECALC',name='Inventory Valuation - Recalculate Costs',name_en='Inventory Valuation - Recalculate Costs',display_order=341,is_sensitive=1 WHERE permission_code='INV.VALUATION.RECALC';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -654,14 +654,14 @@ CREATE INDEX IF NOT EXISTS ix_stock_movement_allocations_serial
     ON stock_movement_allocations(serial_id, stock_movement_id);
 
 -- ---- Permissions (028/038/053 pattern) -----------------------------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.VIEW','Inventory Batch - View','INVENTORY','BATCH','VIEW','Inventory Batch - View','Inventory Batch - View','View batches, batch balances and batch traceability (Phase B 054)',342,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='VIEW',name_ar='Inventory Batch - View',name_en='Inventory Batch - View',display_order=342,is_sensitive=0 WHERE permission_code='INV.BATCH.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.MANAGE','Inventory Batch - Manage','INVENTORY','BATCH','MANAGE','Inventory Batch - Manage','Inventory Batch - Manage','Create and maintain batches (Phase B 054)',343,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='MANAGE',name_ar='Inventory Batch - Manage',name_en='Inventory Batch - Manage',display_order=343,is_sensitive=0 WHERE permission_code='INV.BATCH.MANAGE';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.SERIAL.VIEW','Inventory Serial - View','INVENTORY','SERIAL','VIEW','Inventory Serial - View','Inventory Serial - View','View serial numbers and serial traceability (Phase B 054)',344,0);
-UPDATE permissions SET group_code='INVENTORY',feature_code='SERIAL',operation_code='VIEW',name_ar='Inventory Serial - View',name_en='Inventory Serial - View',display_order=344,is_sensitive=0 WHERE permission_code='INV.SERIAL.VIEW';
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','INVENTORY','BATCH','EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','Inventory Batch - Issue Expired Batch','Issue an expired batch anyway; the override is recorded on the movement allocations (Phase B 054, decision B1)',345,1);
-UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='EXPIREDOVERRIDE',name_ar='Inventory Batch - Issue Expired Batch',name_en='Inventory Batch - Issue Expired Batch',display_order=345,is_sensitive=1 WHERE permission_code='INV.BATCH.EXPIREDOVERRIDE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.VIEW','Inventory Batch - View','INVENTORY','BATCH','VIEW','Inventory Batch - View','Inventory Batch - View','View batches, batch balances and batch traceability (Phase B 054)',342,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='VIEW',name='Inventory Batch - View',name_en='Inventory Batch - View',display_order=342,is_sensitive=0 WHERE permission_code='INV.BATCH.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.MANAGE','Inventory Batch - Manage','INVENTORY','BATCH','MANAGE','Inventory Batch - Manage','Inventory Batch - Manage','Create and maintain batches (Phase B 054)',343,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='MANAGE',name='Inventory Batch - Manage',name_en='Inventory Batch - Manage',display_order=343,is_sensitive=0 WHERE permission_code='INV.BATCH.MANAGE';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.SERIAL.VIEW','Inventory Serial - View','INVENTORY','SERIAL','VIEW','Inventory Serial - View','Inventory Serial - View','View serial numbers and serial traceability (Phase B 054)',344,0);
+UPDATE permissions SET group_code='INVENTORY',feature_code='SERIAL',operation_code='VIEW',name='Inventory Serial - View',name_en='Inventory Serial - View',display_order=344,is_sensitive=0 WHERE permission_code='INV.SERIAL.VIEW';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('INV.BATCH.EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','INVENTORY','BATCH','EXPIREDOVERRIDE','Inventory Batch - Issue Expired Batch','Inventory Batch - Issue Expired Batch','Issue an expired batch anyway; the override is recorded on the movement allocations (Phase B 054, decision B1)',345,1);
+UPDATE permissions SET group_code='INVENTORY',feature_code='BATCH',operation_code='EXPIREDOVERRIDE',name='Inventory Batch - Issue Expired Batch',name_en='Inventory Batch - Issue Expired Batch',display_order=345,is_sensitive=1 WHERE permission_code='INV.BATCH.EXPIREDOVERRIDE';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -770,7 +770,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_movements_original_line
 -- ============================================================================
 
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name_ar, account_type,
+    (account_id, company_id, account_code, account_name, name, account_type,
      parent_account_id, is_postable, is_active, is_deleted)
 SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
        substr(lower(hex(randomblob(2))), 2) || '-a' ||

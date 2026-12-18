@@ -82,7 +82,7 @@ settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Fin Harness Co", "Fin Harness Co");
 ((PermServ)AppHost.Permissions).GrantAllCatalogPermissions(Actor);
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Fin Co', 'Fin Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Fin Co', 'Fin Co');");
 Exec($"""
     INSERT INTO company_tax_settings(company_code, country_code, tax_enabled, tax_scheme) VALUES ('{CompanyCode}', 'SA', 1, 'VAT');
     INSERT INTO company_tax_rules (company_code, country_code, tax_code, tax_name, tax_type, tax_treatment, rate, calculation_mode, is_recoverable, output_account_code, input_account_code, effective_from, is_default, is_active)
@@ -97,7 +97,7 @@ await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
 // Leap-year rollover regression: a leap fiscal year must not make the
 // following year one day too long, and its 12 periods must be contiguous.
 var leapCompanyId = Guid.NewGuid();
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{leapCompanyId:D}', 'LEAP', 'Leap Co', 'Leap Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{leapCompanyId:D}', 'LEAP', 'Leap Co', 'Leap Co');");
 await structure.CreateFiscalYearAsync(leapCompanyId, 2024, Actor);
 var operations = new OperationsService(new OperationsRepository("SQLite", cs));
 await operations.CreateNextFiscalYearAsync("LEAP", Actor);
@@ -149,7 +149,7 @@ Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, acco
 await FinStmtRepo.SaveAccountMappingAsync(salesParentId, "PL", "REVENUE", 1m, true);
 
 Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
 Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
 
 var partyRepo = new MasterCardRepository("SQLite", cs);

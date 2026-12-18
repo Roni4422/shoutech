@@ -357,7 +357,7 @@ namespace Kern.Tests
                 {
                     cmd.CommandText = """
                         INSERT INTO warehouses
-                          (warehouse_id, company_id, warehouse_code, warehouse_name_ar, is_active, is_deleted)
+                          (warehouse_id, company_id, warehouse_code, warehouse_name, is_active, is_deleted)
                         VALUES
                           (1, 'TEST-EQUIV', 1, 'Main warehouse', 1, 0),
                           (2, 'TEST-EQUIV', 2, 'Secondary warehouse', 1, 0);

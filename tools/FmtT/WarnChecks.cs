@@ -168,7 +168,7 @@ internal static class WarnChecks
         connection.Open();
         using (var seed = connection.CreateCommand())
         {
-            seed.CommandText = $"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyGuid:D}', '{company}', 'Warn Co', 'Warn Co');";
+            seed.CommandText = $"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyGuid:D}', '{company}', 'Warn Co', 'Warn Co');";
             seed.ExecuteNonQuery();
         }
         using var tx = connection.BeginTransaction();

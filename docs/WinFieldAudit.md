@@ -88,7 +88,7 @@ Type selector picks the table (Customer → `customers`, Supplier → `suppliers
 | Field (UI) | DB table.column | Status |
 |---|---|---|
 | Code | customers.customer_code / suppliers.supplier_code | VERIFIED ◆ |
-| Name / Name (EN) | .customer_name_ar / .customer_name_en (supplier_name_ar/en) | VERIFIED ◆ |
+| Name / Name (EN) | .customer_name / .customer_name_en (supplier_name/en) | VERIFIED ◆ |
 | Type (Customer/Supplier/Both) | table choice (+ both tables for "B") | VERIFIED ◆ |
 | Group | .party_group | VERIFIED ◆ |
 | Tax number | .tax_number | VERIFIED ◆ |
@@ -120,7 +120,7 @@ Save = `CardStore.SaveCurrency` (header upsert + full rate-history replace in ON
 
 | Field (UI) | DB table.column | Status |
 |---|---|---|
-| Code / Name / Name (EN) | currencies.currency_code / .currency_name_ar / .currency_name_en | VERIFIED ◆ |
+| Code / Name / Name (EN) | currencies.currency_code / .currency_name / .currency_name_en | VERIFIED ◆ |
 | Symbol / Fraction name | .symbol / .fraction_name | VERIFIED ◆ |
 | Exchange rate / Min / Max rate | .exchange_rate / .min_rate / .max_rate | VERIFIED ◆ |
 | Rate grid: Date | currency_rates.rate_date | VERIFIED ◆ |
@@ -168,7 +168,7 @@ Save path for all rows: `Save_Click` → `AccRepo.Save(_current, value, renumber
 |---|---|---|---|---|---|---|
 | AccCard | Serial (display) | `TxtSerial` (read-only TextBox) | `accounts.account_id` (PK) | n/a — generated, set from returned id in `Save_Click`, AccCard.xaml.cs | `LoadRecord()` ← `AccRec.Id`, Accounting.cs | VERIFIED |
 | AccCard | Code | `TxtCode.Text` → `AccRec.Code` | `accounts.account_code` | `Save_Click` → `AccRepo.Save`/`Bind`, Accounting.cs | `LoadRecord()` ← `AccRepo.LoadAll`, Accounting.cs | VERIFIED |
-| AccCard | Name (Arabic) | `TxtNameAr.Text` → `AccRec.Name` | `accounts.name_ar` | as above | as above | VERIFIED |
+| AccCard | Name (Arabic) | `TxtNameAr.Text` → `AccRec.Name` | `accounts.name` | as above | as above | VERIFIED |
 | AccCard | English Name | `TxtNameEn.Text` → `AccRec.NameEn` | `accounts.name_en` | as above | as above | VERIFIED |
 | AccCard | Parent Account | `CmbParent` → `SelectedParentCode()` → `AccRec.ParentCode` | `accounts.parent_code` | as above | `LoadRecord()` → `SelectParent(_current.ParentCode)` | VERIFIED |
 | AccCard | Posting Mode | `CmbPostingMode.SelectedItem` → `AccRec.PostingMode` | `accounts.posting_mode` | as above | as above | VERIFIED |
@@ -201,7 +201,7 @@ Save path for all rows unless noted: `Save_Click` → `TryCommitGridEdits()` →
 |---|---|---|---|---|---|---|
 | MatCard | Code | `TxtCode.Text` → `MatRec.Code` | `materials.code` | `Collect()` → `MatRepo.Save`, Inventory.cs (UPDATE does not change `code`; insert only) | `BindToUi()` ← `LoadById`, Inventory.cs | VERIFIED |
 | MatCard | Item # (display) | `TxtItemNo` (read-only) ← `MatRec.Id` | `materials.material_id` (PK) | n/a — identity from `_currentId` in `Collect()` | `BindToUi()` | VERIFIED |
-| MatCard | Name | `TxtName.Text` → `MatRec.Name` | `materials.name_ar` | as above | as above | VERIFIED |
+| MatCard | Name | `TxtName.Text` → `MatRec.Name` | `materials.name` | as above | as above | VERIFIED |
 | MatCard | Latin Name | `TxtNameEn.Text` → `MatRec.NameEn` | `materials.name_en` | as above | as above | VERIFIED |
 | MatCard | Group | `CmbGroup` → `GetComboKey()` → `MatRec.GroupCode` | `materials.group_code` | as above; combo populated by `InitGroups()` ← `MatRepo.LoadGroups()` | `BindToUi()` → `SetCombo(CmbGroup, m.GroupCode)` | VERIFIED |
 | MatCard | Type | `CmbItemType` → `MatRec.ItemType` | `materials.item_type` | as above | as above | VERIFIED |
@@ -314,7 +314,7 @@ Save path for all rows: `Save_Click` → `SaveNewWarehouse()`/`SaveExistingWareh
 |---|---|---|---|---|---|---|
 | WhsWin | Auto Code (display) | `TxtAutoCode` (read-only) ← `WarehouseRec.Code` | `warehouses.warehouse_code` | System-generated in `InsertWarehouse()` (`MAX(warehouse_code)+1`); on update `SaveExistingWarehouse()` sets `rec.Code = _current.Code` and `UpdateWarehouse()` does not modify the column | `BindRecord()` ← `LoadWarehouses()` | VERIFIED (system-generated) |
 | WhsWin | Card No. | `TxtCardNo.Text` → `WarehouseRec.CardNo` (validated unique in `ValidateInput()` + `EnsureCardNoIsUnique()`) | `warehouses.card_no` | `BuildRecFromForm()` → `MatRepo.SaveWarehouse`, Inventory.cs | as above | VERIFIED |
-| WhsWin | Name | `TxtName.Text` → `WarehouseRec.Name` | `warehouses.warehouse_name_ar` | as above | as above | VERIFIED |
+| WhsWin | Name | `TxtName.Text` → `WarehouseRec.Name` | `warehouses.warehouse_name` | as above | as above | VERIFIED |
 | WhsWin | Name (Latin) | `TxtNameEn.Text` → `WarehouseRec.NameEn` | `warehouses.warehouse_name_en` | as above | as above | VERIFIED |
 | WhsWin | Parent Warehouse | `CmbParent.SelectedItem` → `GetParentCode()` → `WarehouseRec.ParentCode` | `warehouses.parent_code` | as above; combo from `FillParentCombo()` (active warehouses + "(No Parent)" sentinel `Code=0` → `null`) | `BindRecord()` selects by matching `Code` | VERIFIED |
 | WhsWin | Is Default | `ChkDefault.IsChecked` → `WarehouseRec.IsDefault` | `warehouses.is_default` | as above (setting it clears the flag on all other rows via `ClearDefaultFlag()`) | as above | VERIFIED |
@@ -345,7 +345,7 @@ Save path: `BtnSave_Click` → `GridMaterials.CommitEdit(Cell)` + `CommitEdit(Ro
 | MatGroupWin | Material Group selector | `CmbGroup.SelectedItem` (`GroupOption.Id/Code/DisplayName`) ← `MatGroupRec.Id/Code/Name/NameEn` | selector key: `material_groups.group_id` (display: `group_code`, `group_name`/`group_name_en`) | n/a — selection only; it is the `groupId` argument to `SaveMembers` | `ReloadGroups()` ← `MatRepo.LoadGroups()`, Inventory.cs | VERIFIED (load-only selector, by design) |
 | MatGroupWin | Grid: Assigned (checkbox, editable) | `GroupMaterialRow.IsAssigned` (`TwoWay, PropertyChanged`; dirty-tracked via `PropertyChanged`) | `material_group_items.group_id + material_id` (row existence = assigned) | `BtnSave_Click` → `MatGroupRepo.SaveMembers`, MatGroupRepo.cs | `LoadGroupMaterials()` ← `MatGroupRepo.LoadMemberIds`, MatGroupRepo.cs | VERIFIED |
 | MatGroupWin | Grid: Code (read-only) | `GroupMaterialRow.Code` ← `MatRec.Code` | `materials.code` | n/a in this window (read-only display) | `LoadGroupMaterials()` ← `MatRepo.LoadAll()`, Inventory.cs | VERIFIED (load-only) |
-| MatGroupWin | Grid: Material (read-only) | `GroupMaterialRow.DisplayName` ← `MatRec.Name` (ar) / `NameEn` (other), language-resolved in `LoadGroupMaterials()` | `materials.name_ar / name_en` | n/a in this window | as above | VERIFIED (load-only) |
+| MatGroupWin | Grid: Material (read-only) | `GroupMaterialRow.DisplayName` ← `MatRec.Name` (ar) / `NameEn` (other), language-resolved in `LoadGroupMaterials()` | `materials.name / name_en` | n/a in this window | as above | VERIFIED (load-only) |
 | MatGroupWin | Grid: English Name (read-only) | `GroupMaterialRow.NameEn` ← `MatRec.NameEn` | `materials.name_en` | n/a in this window | as above | VERIFIED (load-only) |
 | MatGroupWin | Grid: Status (read-only) | `GroupMaterialRow.Status` ← `MatRec.Status` | `materials.status` | n/a in this window | as above | VERIFIED (load-only) |
 | MatGroupWin | Search box | `TxtSearch.Text` → `FilterRow()` on the `ICollectionView` | — (filter only; also scopes Select Visible/Clear Visible) | n/a | n/a | VERIFIED (not a persisted field, by design) |
@@ -539,7 +539,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column (or store) | Save path | Load path | Status |
 |---|---|---|---|---|---|---|
-| StpWiz | Company name (local) | `txtCompanyName` → `NewCoReq.CompanyNameAr` | companies.company_name_ar + companies.json Name | CreateAsync (above) | — create-only | VERIFIED |
+| StpWiz | Company name (local) | `txtCompanyName` → `NewCoReq.CompanyNameAr` | companies.company_name + companies.json Name | CreateAsync (above) | — create-only | VERIFIED |
 | StpWiz | Company name (EN) | `txtCompanyNameEn` → CompanyNameEn | companies.company_name_en + json NameEn | same | — | VERIFIED |
 | StpWiz | Tax number | `txtTaxNumber` → TaxNumber | json TaxNumber only — DB INSERT puts **License** into companies.commercial_registration, TaxNumber is never written to DB | same | — | GAP PARTIAL / NEVER_SAVED (DB) — NO_COLUMN for a distinct tax column |
 | StpWiz | License | `txtLicense` → License | companies.commercial_registration + json License | same | — | VERIFIED |
@@ -554,7 +554,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 | StpWiz | Default warehouse name | `txtDefaultWarehouse` → DefaultWarehouseName | warehouses (seeded) + json | CreateAsync → `SeedDefaultWarehouseAsync(record)` INSERT INTO warehouses | — | VERIFIED |
 | StpWiz | Fiscal start / end | `dpFiscalStart/dpFiscalEnd` | fiscal_years.start_date/end_date (+ fiscal_year) + json FiscalYearStart/End | TrySaveToDatabaseAsync INSERT fiscal_years | — | VERIFIED |
 | StpWiz | Admin username | `txtAdminUser` → AdminUsername | users.username + json AdminUsername | INSERT INTO users | — | VERIFIED |
-| StpWiz | Admin full name | `txtAdminFullName` → AdminFullName (falls back to username in BuildRequest) | users.full_name/full_name_ar/full_name_en + json | INSERT INTO users | — | VERIFIED |
+| StpWiz | Admin full name | `txtAdminFullName` → AdminFullName (falls back to username in BuildRequest) | users.full_name/full_name/full_name_en + json | INSERT INTO users | — | VERIFIED |
 | StpWiz | Admin password | `txtAdminPassword` → AdminPassword | users.password_hash/password_salt (PBKDF2 via `PwdHash.Create`, policy-checked) + json AdminPasswordHash/Salt on StoredCoRec | CreateAsync | — | VERIFIED (hashed, never plaintext) |
 | StpWiz | Confirm password | `txtAdminPasswordConfirm` | — validation only | `ValidateStep(3)` equality check | — | VERIFIED (correctly not stored) |
 | StpWiz | Database path | `txtDbPath` (IsReadOnly, auto-filled) | json DbPath (it *is* the DB location) | `PopulateManagedStoragePathsAsync` fills; CreateAsync saves | — | VERIFIED (local store) |
@@ -562,7 +562,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 | StpWiz | Auto backup / Schedule / Backup time | `chkAutoBackup/cmbBackupSchedule/txtBackupTime` | json AutoBackup/BackupSchedule/BackupTime only | CreateAsync | — | GAP PARTIAL — NO_COLUMN; no consumer of these json values was found in the wizard path |
 | StpWiz | Database provider | — (no control; hardcoded `"SQLite"` in `BuildRequest`) | json DatabaseProvider + users/companies provider choice | CreateAsync | — | PARTIAL — user cannot choose PostgreSQL in the wizard despite PG code paths existing |
 
-**Gap summary:** Core identity/fiscal/admin fields VERIFIED dual-store. 1 FAKE_SAVE (COA template never applied), TaxNumber never reaches DB, ~10 fields local-json-only with NO_COLUMN in `companies` (001_sqlite_core.sql confirms the table has only name_ar/en, email, phone, mobile, address_line1, commercial_registration, currency_code, language_code). FirstRun mode pre-fills fabricated sample company data that will persist verbatim if the user clicks through.
+**Gap summary:** Core identity/fiscal/admin fields VERIFIED dual-store. 1 FAKE_SAVE (COA template never applied), TaxNumber never reaches DB, ~10 fields local-json-only with NO_COLUMN in `companies` (001_sqlite_core.sql confirms the table has only name/en, email, phone, mobile, address_line1, commercial_registration, currency_code, language_code). FirstRun mode pre-fills fabricated sample company data that will persist verbatim if the user clicks through.
 
 ### ComWin.xaml.cs
 *Per-window: NOT BaseWin (`Window, INotifyPropertyChanged`) · bottom bars YES (`btnBar` + `editBtnBar`, Grid.Row=2) · Lang keys `Loc.Get("Company*…")` with English fallbacks. Edit save for all rows: `BtnEditSave_Click → CoRegSvc.UpdateCompanyProfileAsync(profile)` (Services/Company.cs) → companies.json (full StoredCoRec) + `TryUpdateInDatabaseAsync` (DB subset). Edit load for all rows: `EnterEditModeAsync ← CoLocalStore.LoadAllAsync()` — **local json only; the DB is never read back in this window**.*
@@ -570,7 +570,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column (or store) | Save path | Load path | Status |
 |---|---|---|---|---|---|---|
 | ComWin | Company list (Code/Name/NameEn) | `lstCompanies` ← `Companies`/`CompanyItem` | companies.json index; fallback DB via `CoRegSvc.GetCompaniesAsync` | Reindex: `CoRegSvc.RebuildCompanyIndexAsync` | `LoadCompaniesAsync` → `TryLoadCachedIndex()` (json) or GetCompaniesAsync | VERIFIED (display/selection) |
-| ComWin | Name | `txtEditName` → StoredCoRec.Name | companies.company_name_ar + json | UpdateCompanyProfileAsync | EnterEditModeAsync (json) | VERIFIED |
+| ComWin | Name | `txtEditName` → StoredCoRec.Name | companies.company_name + json | UpdateCompanyProfileAsync | EnterEditModeAsync (json) | VERIFIED |
 | ComWin | Name (EN) | `txtEditNameEn` → NameEn | companies.company_name_en + json | same | same — but load blanks NameEn when it equals Name, so re-save writes "" | PARTIAL (load/save asymmetry) |
 | ComWin | Tax number | `txtEditTax` → TaxNumber | json only; DB gets `commercial_registration = TaxNumber ?? License` (conflated in TryUpdateInDatabaseAsync) | same | same | GAP PARTIAL — no distinct DB column; collides with License |
 | ComWin | License | `txtEditLicense` → License | json License; DB only if TaxNumber empty (see above) | same | same | GAP PARTIAL — NEVER_SAVED to DB when TaxNumber is present |
@@ -589,7 +589,7 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column (or store) | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
 | PrmWin | Permission allowed (per row, per tab) | CheckBox ↔ `PermissionItemVM.IsAllowed` (PrmWinVM) | user_permissions.effect (override; row deleted when equal to role baseline) | `Save_Click` (PrmWin.xaml.cs) → `PrmWinVM.SaveAsync` → `PermAdminSvc.SaveForUserAsync` → INSERT/DELETE user_permissions, transactional, both providers (Services/Permissions.cs) | `OnLoaded` → `PrmWinVM.LoadAsync` → `PermAdminSvc.LoadForUserAsync` (permissions ⨝ role_permissions ⨝ user_permissions) | VERIFIED |
-| PrmWin | Permission Name / Code / Operation (display) | `PermissionItemVM.Name/Code/Operation` | permissions.name_en/name_ar (via AppLanguage pick), permission_code, operation_code | n/a | Same LoadForUserAsync + `LoadGroupsAsync` (permission_groups) | VERIFIED (display) |
+| PrmWin | Permission Name / Code / Operation (display) | `PermissionItemVM.Name/Code/Operation` | permissions.name_en/name (via AppLanguage pick), permission_code, operation_code | n/a | Same LoadForUserAsync + `LoadGroupsAsync` (permission_groups) | VERIFIED (display) |
 | PrmWin | Tab grouping | `PermissionTabVM` built by `PrefixForGroup` mapping in PrmWinVM.LoadAsync | permission_groups.group_code | n/a | LoadAsync filters `x.Code.Split('.')[0] == PrefixForGroup(group.Code)` | PARTIAL — any permission whose code prefix doesn't match its group's mapped prefix is silently dropped from the UI and can never be edited/saved here |
 | PrmWin | UserId header (display) | `PrmWinVM.UserId` (ctor arg) | users.user_id (key for all rows) | n/a | ctor | VERIFIED |
 
@@ -668,14 +668,14 @@ Export/import defects are owned by that branch (directive 3) and are not re-audi
 | Window | Field/Grid column (UI) | Bound property/control | DB table.column (or store) | Save path (method, file) | Load path (method, file) | Status |
 |---|---|---|---|---|---|---|
 | CoaWin | Tree: account code column | XAML `{Binding DisplayCode}` | accounts.account_code | — | `LoadChart → AccRepo.LoadAll()` loads `AccRec.Code` into `AccountNode.Code`, but **no `DisplayCode` property exists anywhere in the codebase** (grep: only the XAML binding) — column renders blank | **FIXED** on this branch: `AccountNode.DisplayCode` property added |
-| CoaWin | Tree: account name | `{Binding DisplayName}` → `AccountNode.DisplayName` (NameEn-first, always) | accounts.name_en / name_ar | Via AccCard → `AccRepo.Save` (Services/Accounting.cs) | `LoadChart → BuildTreeFromRows` maps Name/NameEn | PARTIAL — loaded, but template uses NameEn-first `DisplayName` while code-behind `GetDisplayName` switches by language; the two disagree for Arabic |
+| CoaWin | Tree: account name | `{Binding DisplayName}` → `AccountNode.DisplayName` (NameEn-first, always) | accounts.name_en / name | Via AccCard → `AccRepo.Save` (Services/Accounting.cs) | `LoadChart → BuildTreeFromRows` maps Name/NameEn | PARTIAL — loaded, but template uses NameEn-first `DisplayName` while code-behind `GetDisplayName` switches by language; the two disagree for Arabic |
 | CoaWin | Tree: type | `AccountNode.TypeLabel` | accounts.posting_mode (collapsed: Summary→"Group", everything else→"Account") | Via AccCard | `BuildTreeFromRows` from `AccRec.PostingMode` | PARTIAL — lossy derivation (Postable and any other mode are indistinguishable) |
 | CoaWin | Tree: all other account fields (Status, Risk, CostCenter, Reconcile, Taxable, ForeignCurrency, CostRequired, Budget, IsDefault, TaxRate, Description, Balance, Debit, Credit) | Not mapped into `AccountNode` at all (only Id/Code/ParentCode/Name/NameEn/TypeLabel are) | accounts.status/risk/cost_center/allow_reconcile/taxable/foreign_currency/cost_required/budget/is_default/tax_rate/description/balance/debit/credit | Via AccCard → `AccRepo.Save` (full AccRec) | `AccRepo.LoadAll()` reads all 20 columns, `BuildTreeFromRows` discards 14 of them | PARTIAL — in DB and in AccRec, invisible/unavailable in this window |
 | CoaWin | Search box | `TxtSearch` | — filter over in-memory tree only | n/a | n/a | Transient, never saved (by design) |
 | CoaWin | Tree expand/collapse state | `AccountNode.IsExpanded` (TwoWay TreeViewItem binding) | — | User expand/collapse only mutates memory (`ExpandAll/CollapseAll/SetExpanded`); initial value reset to `ParentCode==null` on every `LoadChart` | — | GAP NEVER_SAVED (UI state) |
 | CoaWin | Import CSV / XLSX / encrypted .sta | File → `ImportAccounts(IReadOnlyCollection<StaAccount>)` | accounts.* | **`ImportAccounts` only rebuilds `_allRoots` in memory and calls `RebindTree` — there is NO `AccRepo.Save` call anywhere in the import path**, yet `ImportFile`/`ImportEncrypted` show "Chart of accounts imported successfully." Data is lost on Refresh/close (`LoadChart` reloads from DB) | n/a | **FIXED** on this branch: import upserts every account by code via `AccRepo.Save` and reloads from the DB |
 | CoaWin | Export CSV / XLSX / .sta | `BuildDelimitedContent`/`BuildXlsxSheet`/`ToStaAccount` | File only: Code, ParentCode, Name, NameEn, Type (5 of 20 AccRec fields) | Export writes the file correctly for those 5 fields | Import reads the same 5 | PARTIAL — round-trip silently drops the other 15 fields (status, flags, tax, balances…) even before the FAKE_SAVE import bug |
-| CoaWin | Seed default chart (when DB empty) | `SeedDefaultChart` hardcodes 48 accounts | accounts.* via `AccRepo.Save(null, rec, false)` | `LoadChart` when `LoadAll().Count==0` | `LoadAll` | VERIFIED — note: seed passes identical strings for name_ar and name_en on every row |
+| CoaWin | Seed default chart (when DB empty) | `SeedDefaultChart` hardcodes 48 accounts | accounts.* via `AccRepo.Save(null, rec, false)` | `LoadChart` when `LoadAll().Count==0` | `LoadAll` | VERIFIED — note: seed passes identical strings for name and name_en on every row |
 | CoaWin | Open account / Add child (actions) | Context menu → `AccCard(record)` / `AccCard(parentCode)` | accounts.* | AccCard.Saved → `RefreshChart` (AccCard itself uses `AccRepo.FindById/Save`) | `AccRepo.FindById(node.Id)` in `OpenSelectedAccount` | VERIFIED (delegated) |
 | CoaWin | Statement / Ledger (menu actions) | `Statement_Click/Ledger_Click → ShowAction(...)` | — | No query at all — shows a MessageBox "Action: … Account: …" | — | **FIXED** on this branch: both open the real account statement report via `RptNav.OpenAccountStatement` |
 | CoaWin | Window geometry | BaseWin WinPref + own positioning | WinPref store | `WinPref.SaveGeometry` (BaseWin) | BaseWin restore, then CoaWin `Loaded` unconditionally calls `PositionOnRightWithPadding()` (overrides Left/Top) and `SizeToLongestAccountName()` (overrides Width) | PARTIAL — saved position/width never actually honored |

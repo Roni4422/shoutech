@@ -158,7 +158,7 @@ namespace Kern.Tests
                     await using var command = connection.CreateCommand();
                     command.CommandText = """
                         INSERT INTO companies
-                            (company_id, company_code, company_name_ar, company_name_en,
+                            (company_id, company_code, company_name, company_name_en,
                              currency_code, language_code)
                         VALUES
                             ('test-id', 'TEST-UPDATE', 'Before', 'Before EN', 'SYP', 'ar-SY');
@@ -188,7 +188,7 @@ namespace Kern.Tests
                 await verify.OpenAsync();
                 await using var verifyCommand = verify.CreateCommand();
                 verifyCommand.CommandText = """
-                    SELECT company_name_ar, company_name_en, currency_code, language_code
+                    SELECT company_name, company_name_en, currency_code, language_code
                     FROM companies
                     WHERE company_code = 'TEST-UPDATE';
                     """;
@@ -253,7 +253,7 @@ namespace Kern.Tests
                 await connection.OpenAsync();
                 await using var command = connection.CreateCommand();
                 command.CommandText = """
-                    SELECT company_id, company_name_ar, company_name_en,
+                    SELECT company_id, company_name, company_name_en,
                            tax_number, commercial_registration, currency_code, language_code
                     FROM companies
                     WHERE company_code = @code;
@@ -573,7 +573,7 @@ namespace Kern.Tests
                     await connection.OpenAsync();
                     using var insertCompany = connection.CreateCommand();
                     insertCompany.CommandText = """
-                        INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
+                        INSERT INTO companies (company_id, company_code, company_name, company_name_en)
                         VALUES ($id, $code, 'Test Company', 'Test Company');
                         """;
                     insertCompany.Parameters.AddWithValue("$id", companyId.ToString("D"));

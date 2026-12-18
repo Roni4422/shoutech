@@ -61,7 +61,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes FROM cost_centers WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
+            $"SELECT id, code, name_en, name, parent_id, is_group, level, is_active, notes FROM cost_centers WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
         Add(command, "@company", companyId.Trim());
         var result = new List<CostCenter>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -78,7 +78,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes FROM cost_centers WHERE company_id = @company AND code = @code AND {NotDeleted}");
+            $"SELECT id, code, name_en, name, parent_id, is_group, level, is_active, notes FROM cost_centers WHERE company_id = @company AND code = @code AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", code.Trim());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -91,7 +91,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes FROM cost_centers WHERE company_id = @company AND id = @id AND {NotDeleted}");
+            $"SELECT id, code, name_en, name, parent_id, is_group, level, is_active, notes FROM cost_centers WHERE company_id = @company AND id = @id AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@id", FormatGuid(id));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -115,14 +115,14 @@ public sealed class MasterCardRepository : IMasterCardRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO cost_centers (id, company_id, code, name_en, name_ar, parent_id, is_group, level, is_active, notes, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @parent, @isGroup, @level, @isActive, @notes, @user)");
+                    "INSERT INTO cost_centers (id, company_id, code, name_en, name, parent_id, is_group, level, is_active, notes, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @parent, @isGroup, @level, @isActive, @notes, @user)");
                 BindCostCenter(insert, companyId, costCenter, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE cost_centers SET code = @code, name_en = @nameEn, name_ar = @nameAr, parent_id = @parent, is_group = @isGroup, level = @level, is_active = @isActive, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                    $"UPDATE cost_centers SET code = @code, name_en = @nameEn, name = @nameAr, parent_id = @parent, is_group = @isGroup, level = @level, is_active = @isActive, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
                 BindCostCenter(update, companyId, costCenter, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Cost center could not be updated (missing or deleted).");
@@ -408,7 +408,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, branch_name, account_no, iban, currency_code, gl_account_code, is_active, notes FROM banks WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
+            $"SELECT id, code, name_en, name, branch_name, account_no, iban, currency_code, gl_account_code, is_active, notes FROM banks WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
         Add(command, "@company", companyId.Trim());
         var result = new List<Bank>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -425,7 +425,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, branch_name, account_no, iban, currency_code, gl_account_code, is_active, notes FROM banks WHERE company_id = @company AND code = @code AND {NotDeleted}");
+            $"SELECT id, code, name_en, name, branch_name, account_no, iban, currency_code, gl_account_code, is_active, notes FROM banks WHERE company_id = @company AND code = @code AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", code.Trim());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -466,14 +466,14 @@ public sealed class MasterCardRepository : IMasterCardRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO banks (id, company_id, code, name_en, name_ar, branch_name, account_no, iban, currency_code, gl_account_code, is_active, notes, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @branch, @accountNo, @iban, @currency, @gl, @isActive, @notes, @user)");
+                    "INSERT INTO banks (id, company_id, code, name_en, name, branch_name, account_no, iban, currency_code, gl_account_code, is_active, notes, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @branch, @accountNo, @iban, @currency, @gl, @isActive, @notes, @user)");
                 BindBank(insert, companyId, bank, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE banks SET code = @code, name_en = @nameEn, name_ar = @nameAr, branch_name = @branch, account_no = @accountNo, iban = @iban, currency_code = @currency, gl_account_code = @gl, is_active = @isActive, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                    $"UPDATE banks SET code = @code, name_en = @nameEn, name = @nameAr, branch_name = @branch, account_no = @accountNo, iban = @iban, currency_code = @currency, gl_account_code = @gl, is_active = @isActive, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
                 BindBank(update, companyId, bank, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Bank could not be updated (missing or deleted).");
@@ -554,7 +554,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, symbol, fraction_name, is_active FROM currencies WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
+            $"SELECT id, code, name_en, name, symbol, fraction_name, is_active FROM currencies WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
         Add(command, "@company", companyId.Trim());
         var result = new List<Currency>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -571,7 +571,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, symbol, fraction_name, is_active FROM currencies WHERE company_id = @company AND code = @code AND {NotDeleted}");
+            $"SELECT id, code, name_en, name, symbol, fraction_name, is_active FROM currencies WHERE company_id = @company AND code = @code AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", code.Trim().ToUpperInvariant());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -592,14 +592,14 @@ public sealed class MasterCardRepository : IMasterCardRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO currencies (id, company_id, code, name_en, name_ar, symbol, fraction_name, is_active, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @symbol, @fraction, @isActive, @user)");
+                    "INSERT INTO currencies (id, company_id, code, name_en, name, symbol, fraction_name, is_active, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @symbol, @fraction, @isActive, @user)");
                 BindCurrency(insert, companyId, currency, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE currencies SET code = @code, name_en = @nameEn, name_ar = @nameAr, symbol = @symbol, fraction_name = @fraction, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                    $"UPDATE currencies SET code = @code, name_en = @nameEn, name = @nameAr, symbol = @symbol, fraction_name = @fraction, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
                 BindCurrency(update, companyId, currency, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Currency could not be updated (missing or deleted).");
@@ -740,7 +740,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
 
     // ----------------------------------------------------------------- Parties
 
-    private const string PartyColumns = "id, kind, code, name_en, name_ar, party_group_id, tax_no, commercial_reg_no, credit_limit, credit_days, price_tier, gl_account_code, phone, mobile, email, address, is_active, notes, ledger_id, default_currency, risk_class, is_blacklisted, blacklist_reason, blacklisted_at, blacklisted_by, opening_balance_amount, opening_balance_date, opening_journal_id";
+    private const string PartyColumns = "id, kind, code, name_en, name, party_group_id, tax_no, commercial_reg_no, credit_limit, credit_days, price_tier, gl_account_code, phone, mobile, email, address, is_active, notes, ledger_id, default_currency, risk_class, is_blacklisted, blacklist_reason, blacklisted_at, blacklisted_by, opening_balance_amount, opening_balance_date, opening_journal_id";
 
     public async Task<IReadOnlyList<Party>> GetPartiesAsync(string companyId, string? kind = null, CancellationToken cancellationToken = default)
     {
@@ -797,7 +797,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
                  AND (
                     code {like} @q ESCAPE '\'
                     OR name_en {like} @q ESCAPE '\'
-                    OR name_ar {like} @q ESCAPE '\'
+                    OR name {like} @q ESCAPE '\'
                     OR tax_no {like} @q ESCAPE '\'
                     OR commercial_reg_no {like} @q ESCAPE '\'
                     OR phone {like} @q ESCAPE '\'
@@ -1043,14 +1043,14 @@ public sealed class MasterCardRepository : IMasterCardRepository
                 // stranger's balance.
                 party.LedgerId = await NextLedgerIdAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO parties (id, company_id, kind, code, name_en, name_ar, party_group_id, tax_no, commercial_reg_no, credit_limit, credit_days, price_tier, gl_account_code, phone, mobile, email, address, is_active, notes, created_by, ledger_id, default_currency, risk_class, is_blacklisted, blacklist_reason, blacklisted_at, blacklisted_by) VALUES (@id, @company, @kind, @code, @nameEn, @nameAr, @group, @taxNo, @regNo, @creditLimit, @creditDays, @priceTier, @gl, @phone, @mobile, @email, @address, @isActive, @notes, @user, @ledgerId, @defaultCurrency, @riskClass, @isBlacklisted, @blacklistReason, @blacklistedAt, @blacklistedBy)");
+                    "INSERT INTO parties (id, company_id, kind, code, name_en, name, party_group_id, tax_no, commercial_reg_no, credit_limit, credit_days, price_tier, gl_account_code, phone, mobile, email, address, is_active, notes, created_by, ledger_id, default_currency, risk_class, is_blacklisted, blacklist_reason, blacklisted_at, blacklisted_by) VALUES (@id, @company, @kind, @code, @nameEn, @nameAr, @group, @taxNo, @regNo, @creditLimit, @creditDays, @priceTier, @gl, @phone, @mobile, @email, @address, @isActive, @notes, @user, @ledgerId, @defaultCurrency, @riskClass, @isBlacklisted, @blacklistReason, @blacklistedAt, @blacklistedBy)");
                 BindParty(insert, companyId, party, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE parties SET kind = @kind, code = @code, name_en = @nameEn, name_ar = @nameAr, party_group_id = @group, tax_no = @taxNo, commercial_reg_no = @regNo, credit_limit = @creditLimit, credit_days = @creditDays, price_tier = @priceTier, gl_account_code = @gl, phone = @phone, mobile = @mobile, email = @email, address = @address, is_active = @isActive, notes = @notes, default_currency = @defaultCurrency, risk_class = @riskClass, is_blacklisted = @isBlacklisted, blacklist_reason = @blacklistReason, blacklisted_at = @blacklistedAt, blacklisted_by = @blacklistedBy, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                    $"UPDATE parties SET kind = @kind, code = @code, name_en = @nameEn, name = @nameAr, party_group_id = @group, tax_no = @taxNo, commercial_reg_no = @regNo, credit_limit = @creditLimit, credit_days = @creditDays, price_tier = @priceTier, gl_account_code = @gl, phone = @phone, mobile = @mobile, email = @email, address = @address, is_active = @isActive, notes = @notes, default_currency = @defaultCurrency, risk_class = @riskClass, is_blacklisted = @isBlacklisted, blacklist_reason = @blacklistReason, blacklisted_at = @blacklistedAt, blacklisted_by = @blacklistedBy, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
                 BindParty(update, companyId, party, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Party could not be updated (missing or deleted).");
@@ -1739,7 +1739,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var sql = $"SELECT id, kind, code, name_en, name_ar, parent_id, is_active FROM party_groups WHERE company_id = @company AND {NotDeleted}";
+        var sql = $"SELECT id, kind, code, name_en, name, parent_id, is_active FROM party_groups WHERE company_id = @company AND {NotDeleted}";
         if (!string.IsNullOrWhiteSpace(kind))
             sql += " AND kind = @kind";
         sql += $" ORDER BY kind, code LIMIT {ListLimit}";
@@ -1762,7 +1762,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, kind, code, name_en, name_ar, parent_id, is_active FROM party_groups WHERE company_id = @company AND kind = @kind AND code = @code AND {NotDeleted}");
+            $"SELECT id, kind, code, name_en, name, parent_id, is_active FROM party_groups WHERE company_id = @company AND kind = @kind AND code = @code AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@kind", kind.Trim().ToUpperInvariant());
         Add(command, "@code", code.Trim());
@@ -1799,14 +1799,14 @@ public sealed class MasterCardRepository : IMasterCardRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO party_groups (id, company_id, kind, code, name_en, name_ar, parent_id, is_active, created_by) VALUES (@id, @company, @kind, @code, @nameEn, @nameAr, @parent, @isActive, @user)");
+                    "INSERT INTO party_groups (id, company_id, kind, code, name_en, name, parent_id, is_active, created_by) VALUES (@id, @company, @kind, @code, @nameEn, @nameAr, @parent, @isActive, @user)");
                 BindPartyGroup(insert, companyId, group, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE party_groups SET kind = @kind, code = @code, name_en = @nameEn, name_ar = @nameAr, parent_id = @parent, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                    $"UPDATE party_groups SET kind = @kind, code = @code, name_en = @nameEn, name = @nameAr, parent_id = @parent, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
                 BindPartyGroup(update, companyId, group, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Party group could not be updated (missing or deleted).");
@@ -1855,7 +1855,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, phone, commission_pct, target_amount, group_id, is_active FROM sales_reps WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
+            $"SELECT id, code, name_en, name, phone, commission_pct, target_amount, group_id, is_active FROM sales_reps WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
         Add(command, "@company", companyId.Trim());
         var result = new List<SalesRep>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1872,7 +1872,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, phone, commission_pct, target_amount, group_id, is_active FROM sales_reps WHERE company_id = @company AND code = @code AND {NotDeleted}");
+            $"SELECT id, code, name_en, name, phone, commission_pct, target_amount, group_id, is_active FROM sales_reps WHERE company_id = @company AND code = @code AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", code.Trim());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1896,14 +1896,14 @@ public sealed class MasterCardRepository : IMasterCardRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO sales_reps (id, company_id, code, name_en, name_ar, phone, commission_pct, target_amount, group_id, is_active, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @phone, @commission, @target, @group, @isActive, @user)");
+                    "INSERT INTO sales_reps (id, company_id, code, name_en, name, phone, commission_pct, target_amount, group_id, is_active, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @phone, @commission, @target, @group, @isActive, @user)");
                 BindSalesRep(insert, companyId, rep, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE sales_reps SET code = @code, name_en = @nameEn, name_ar = @nameAr, phone = @phone, commission_pct = @commission, target_amount = @target, group_id = @group, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                    $"UPDATE sales_reps SET code = @code, name_en = @nameEn, name = @nameAr, phone = @phone, commission_pct = @commission, target_amount = @target, group_id = @group, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
                 BindSalesRep(update, companyId, rep, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Sales rep could not be updated (missing or deleted).");
@@ -1956,7 +1956,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, is_active FROM sales_rep_groups WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
+            $"SELECT id, code, name_en, name, is_active FROM sales_rep_groups WHERE company_id = @company AND {NotDeleted} ORDER BY code LIMIT {ListLimit}");
         Add(command, "@company", companyId.Trim());
         var result = new List<SalesRepGroup>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1973,7 +1973,7 @@ public sealed class MasterCardRepository : IMasterCardRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, code, name_en, name_ar, is_active FROM sales_rep_groups WHERE company_id = @company AND code = @code AND {NotDeleted}");
+            $"SELECT id, code, name_en, name, is_active FROM sales_rep_groups WHERE company_id = @company AND code = @code AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", code.Trim());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1994,14 +1994,14 @@ public sealed class MasterCardRepository : IMasterCardRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO sales_rep_groups (id, company_id, code, name_en, name_ar, is_active, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @isActive, @user)");
+                    "INSERT INTO sales_rep_groups (id, company_id, code, name_en, name, is_active, created_by) VALUES (@id, @company, @code, @nameEn, @nameAr, @isActive, @user)");
                 BindSalesRepGroup(insert, companyId, group, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE sales_rep_groups SET code = @code, name_en = @nameEn, name_ar = @nameAr, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                    $"UPDATE sales_rep_groups SET code = @code, name_en = @nameEn, name = @nameAr, is_active = @isActive, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
                 BindSalesRepGroup(update, companyId, group, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new InvalidOperationException("Sales rep group could not be updated (missing or deleted).");

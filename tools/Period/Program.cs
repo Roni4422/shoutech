@@ -100,10 +100,10 @@ settings.ConnectionStrings["Default"] = new ConnectionStringSettings { Provider 
 settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyA:D}', 'PERA', 'Period Co A', 'Period Co A', 'KWD');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyB:D}', 'PERB', 'Period Co B', 'Period Co B', 'KWD');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyC:D}', 'PERC', 'Period Co C', 'Period Co C', 'KWD');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyD:D}', 'PERD', 'Period Co D', 'Period Co D', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyA:D}', 'PERA', 'Period Co A', 'Period Co A', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyB:D}', 'PERB', 'Period Co B', 'Period Co B', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyC:D}', 'PERC', 'Period Co C', 'Period Co C', 'KWD');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyD:D}', 'PERD', 'Period Co D', 'Period Co D', 'KWD');");
 
 var ops = new OperationsService(new OperationsRepository("SQLite", cs));
 var engine = new AccountingStructureRepository("SQLite", cs);
@@ -159,8 +159,8 @@ Exec($"INSERT INTO journal_entry_lines (journal_entry_id, line_number, account_i
 Exec($"UPDATE journal_entries SET status = 1 WHERE journal_entry_id = '{marEntry:D}';");
 // Stock seeds for the stock-engine guard proofs (keyed by company code).
 Exec("INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, 'PERA', 'MAT-42', 'Item', 1, 0, 10, 10, 20, 18, 0);");
-Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, 'PERA', 1, 'Main', 'Main', 1, 0);");
-Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (2, 'PERA', 2, 'Second', 'Second', 1, 0);");
+Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, 'PERA', 1, 'Main', 'Main', 1, 0);");
+Exec("INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (2, 'PERA', 2, 'Second', 'Second', 1, 0);");
 
 // ------------------------------------------------------------- listing
 var unposted = await ops.GetPeriodUnpostedItemsAsync("PERA", jan.Id);

@@ -1555,10 +1555,10 @@ internal static class SqliteSchemaBootstrapper
         foreach (var g in groups)
             Execute(connection, transaction,
                 """
-                INSERT INTO permission_groups(group_code,name_ar,name_en,display_order)
+                INSERT INTO permission_groups(group_code,name,name_en,display_order)
                 VALUES($c,$a,$e,$o)
                 ON CONFLICT(group_code) DO UPDATE SET
-                    name_ar = excluded.name_ar,
+                    name = excluded.name,
                     name_en = excluded.name_en,
                     display_order = excluded.display_order;
                 """,
@@ -1568,14 +1568,14 @@ internal static class SqliteSchemaBootstrapper
             Execute(connection, transaction, """
                 INSERT INTO permissions(
                     permission_code, permission_name, group_code, feature_code, operation_code,
-                    name_ar, name_en, description, display_order, is_sensitive)
+                    name, name_en, description, display_order, is_sensitive)
                 VALUES($c, $n, $g, $f, $o, $ar, $en, $d, $ord, $sens)
                 ON CONFLICT(permission_code) DO UPDATE SET
                     permission_name = excluded.permission_name,
                     group_code = excluded.group_code,
                     feature_code = excluded.feature_code,
                     operation_code = excluded.operation_code,
-                    name_ar = excluded.name_ar,
+                    name = excluded.name,
                     name_en = excluded.name_en,
                     description = excluded.description,
                     display_order = excluded.display_order,
@@ -1645,7 +1645,7 @@ internal static class SqliteSchemaBootstrapper
         using (var command = connection.CreateCommand())
         {
             command.CommandText =
-                "SELECT group_code, name_ar, name_en, display_order FROM permission_groups";
+                "SELECT group_code, name, name_en, display_order FROM permission_groups";
             using var reader = command.ExecuteReader();
             while (reader.Read())
                 existingGroups[reader.GetString(0)] = (
@@ -1664,7 +1664,7 @@ internal static class SqliteSchemaBootstrapper
         {
             command.CommandText = """
                 SELECT permission_code, permission_name, group_code, feature_code,
-                       operation_code, name_ar, name_en, description,
+                       operation_code, name, name_en, description,
                        display_order, is_sensitive, is_active
                 FROM permissions
                 """;

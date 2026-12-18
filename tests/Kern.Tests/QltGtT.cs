@@ -395,7 +395,7 @@ public class QualityGateTests
                 cmd.CommandText = sql;
                 return Convert.ToInt64(cmd.ExecuteScalar());
             }
-            Exec($"INSERT INTO warehouses (company_id, warehouse_name_ar, warehouse_name_en, is_active) VALUES ('{CO}', 'Main', 'Main', 1);");
+            Exec($"INSERT INTO warehouses (company_id, warehouse_name, warehouse_name_en, is_active) VALUES ('{CO}', 'Main', 'Main', 1);");
             mainWh = Scalar($"SELECT warehouse_id FROM warehouses WHERE company_id = '{CO}'");
             foreach (var (code, qc, batch, serial, outgoing) in new[]
             {

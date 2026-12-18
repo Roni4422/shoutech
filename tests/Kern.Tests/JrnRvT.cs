@@ -92,7 +92,7 @@ namespace Kern.Tests
                     await connection.OpenAsync();
                     using var insertCompany = connection.CreateCommand();
                     insertCompany.CommandText = """
-                        INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
+                        INSERT INTO companies (company_id, company_code, company_name, company_name_en)
                         VALUES ($id, $code, 'Guard Test Company', 'Guard Test Company');
                         """;
                     insertCompany.Parameters.AddWithValue("$id", companyId.ToString("D"));

@@ -55,7 +55,7 @@ namespace Kern.Tests
                 var names = new List<string>();
                 while (schemaReader.Read()) names.Add(schemaReader.GetString(1));
                 Assert.Contains("name", names);
-                Assert.DoesNotContain("name_ar", names);
+                Assert.DoesNotContain("name", names);
                 Assert.DoesNotContain("name_en", names);
                 using var translationTable = verify.CreateCommand();
                 translationTable.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='material_translations'";
@@ -522,7 +522,7 @@ namespace Kern.Tests
             connection.Open();
             using (var company = connection.CreateCommand())
             {
-                company.CommandText = "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'Round Trip Company', 'Round Trip Company');";
+                company.CommandText = "INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'Round Trip Company', 'Round Trip Company');";
                 company.Parameters.AddWithValue("$id", companyId);
                 company.Parameters.AddWithValue("$code", Company);
                 company.ExecuteNonQuery();

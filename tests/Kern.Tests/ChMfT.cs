@@ -545,7 +545,7 @@ public class ChequeMfgServiceTests
                         itm_grp_code TEXT NOT NULL DEFAULT 'SYSTEM',
                         feature_code TEXT NOT NULL DEFAULT '',
                         operation_code TEXT NOT NULL DEFAULT '',
-                        name_ar TEXT NOT NULL DEFAULT '',
+                        name TEXT NOT NULL DEFAULT '',
                         name_en TEXT NOT NULL DEFAULT '',
                         description TEXT,
                         display_order INTEGER NOT NULL DEFAULT 0,
@@ -593,7 +593,7 @@ public class ChequeMfgServiceTests
             using var connection = new SqliteConnection(ConnectionString);
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO cls (cls_id, company_id, code, name_ar, name_en) VALUES ($id, $company, $code, $code, $code);";
+            cmd.CommandText = "INSERT INTO cls (cls_id, company_id, code, name, name_en) VALUES ($id, $company, $code, $code, $code);";
             cmd.Parameters.AddWithValue("$id", id);
             cmd.Parameters.AddWithValue("$company", Company);
             cmd.Parameters.AddWithValue("$code", code);

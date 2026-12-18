@@ -614,11 +614,11 @@ public class ManufacturingBuildTests
 
         var db = new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };
         Exec(db, $"""
-            INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
+            INSERT INTO companies (company_id, company_code, company_name, company_name_en)
             VALUES ('{companyId:D}', '{Company}', 'MFG Test Co', 'MFG Test Co');
             """);
         Exec(db, """
-            INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)
+            INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted)
             VALUES (1, 'MFG1', 1, 'Main', 'Main', 1, 0);
             """);
 

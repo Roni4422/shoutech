@@ -1107,11 +1107,11 @@ namespace Kern.Tests
                 using var command = seed.CreateCommand();
                 command.CommandText = """
                     INSERT INTO companies
-                        (company_id, company_code, company_name_ar, company_name_en, currency_code, decimal_places)
+                        (company_id, company_code, company_name, company_name_en, currency_code, decimal_places)
                     VALUES ($companyId, 'SC-TEST', 'Sales Chain Test', 'Sales Chain Test', 'SAR', 3);
 
                     INSERT INTO warehouses
-                        (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)
+                        (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted)
                     VALUES (1, 'SC-TEST', 1, 'Main', 'Main', 1, 0);
 
                     INSERT INTO cls
@@ -1522,11 +1522,11 @@ namespace Kern.Tests
                 using var command = seed.CreateCommand();
                 command.CommandText = """
                     INSERT INTO companies
-                        (company_id, company_code, company_name_ar, company_name_en)
+                        (company_id, company_code, company_name, company_name_en)
                     VALUES ($companyId, 'SC-TEST', 'Sales Chain Test', 'Sales Chain Test');
 
                     INSERT INTO warehouses
-                        (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)
+                        (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted)
                     VALUES (1, $companyId, 1, 'Main', 'Main', 1, 0);
 
                     INSERT INTO cls

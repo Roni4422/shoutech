@@ -245,7 +245,7 @@ public class RouterMfgStep11Tests
         PointAppAt(dbPath);
         AppState.SetCompany(Company, "Step11 Co", "Step11 Co");
         var db = new TestDb { Root = root, ConnectionString = $"Data Source={dbPath};", CompanyId = companyId };
-        Exec(db, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'Step11 Co', 'Step11 Co');",
+        Exec(db, "INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'Step11 Co', 'Step11 Co');",
             ("$id", companyId.ToString("D")), ("$code", Company));
         return db;
     }

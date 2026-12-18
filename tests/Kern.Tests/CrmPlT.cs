@@ -689,7 +689,7 @@ public class CrmPipelineTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{CompanyGuid:D}', '{CO}', 'CRM Test Co', 'CRM Test Co');");
+            Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{CompanyGuid:D}', '{CO}', 'CRM Test Co', 'CRM Test Co');");
             Exec($"INSERT INTO sales_reps (id, company_id, code, name_en) VALUES ('{Guid.NewGuid():D}', '{CO}', 'REP-1', 'Rania Saleh');");
         }
 

@@ -40,7 +40,7 @@ try
             cmd.CommandText = sql;
             cmd.ExecuteNonQuery();
         }
-        Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{Guid.NewGuid():D}', '{CO}', 'CRM8', 'CRM8');");
+        Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{Guid.NewGuid():D}', '{CO}', 'CRM8', 'CRM8');");
         Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id) VALUES ('{partyId:D}', '{CO}', 'S', 'SUP-8', 'Service Supplier', 8801);");
     }
     long Scalar(string sql)

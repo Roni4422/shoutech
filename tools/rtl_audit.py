@@ -421,7 +421,7 @@ def material_search_failures():
             failures.append(f"TaxSvc {label} is missing")
 
     legacy_name_column = "name" + "_" + "ar"
-    # The parties table still carries name_en/name_ar; only the retired
+    # The parties table still carries name_en/name; only the retired
     # material name column is banned. Exclude the party lookup query.
     tax_material = "\n".join(
         line for line in tax.splitlines() if "FROM parties" not in line

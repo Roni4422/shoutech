@@ -76,8 +76,8 @@ Check("migrator re-run is idempotent", migrationAgain.Success, migrationAgain.Me
 Check("import-key unique index exists",
     Lng(Scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='ux_bank_statement_lines_import_key'")) == 1);
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyId:D}', '{CompanyCode}', 'Bank Co', 'Bank Co', 'SAR');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{otherCompanyId:D}', '{OtherCompanyCode}', 'Other Co', 'Other Co', 'SAR');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyId:D}', '{CompanyCode}', 'Bank Co', 'Bank Co', 'SAR');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{otherCompanyId:D}', '{OtherCompanyCode}', 'Other Co', 'Other Co', 'SAR');");
 foreach (var code in new[] { Portfolio, Bank, Party, Supplier })
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_active, is_deleted, is_postable, cost_required) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{code}', 'ASSET', 1, 0, 1, 0);");
 

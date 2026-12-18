@@ -458,7 +458,7 @@ public class DefinitionServiceTests
             await connection.OpenAsync();
             await using var seed = connection.CreateCommand();
             seed.CommandText = """
-                INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en)
+                INSERT INTO companies (company_id, company_code, company_name, company_name_en)
                 VALUES ($companyId, $companyCode, 'Definition test company', 'Definition test company');
 
                 INSERT INTO parties (id, company_id, kind, code, name_en, ledger_id)

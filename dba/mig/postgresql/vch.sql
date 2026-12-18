@@ -479,7 +479,7 @@ CREATE INDEX IF NOT EXISTS ix_sau_document_events_company_type
     ON sau_document_events(company_id, event_type, created_at);
 
 -- ---- Permission: SALES.SETTLEMENT.DISCOUNT (sensitive) -----------------------
-INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.SETTLEMENT.DISCOUNT','Sales Settlement - Discount','SALES','SETTLEMENT','DISCOUNT','تسوية المبيعات - خصم تسوية','Sales Settlement - Discount','Grant a settlement (early-payment) discount while allocating a receipt or payment (sales spec section 7, migration 103)',401,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name_ar=EXCLUDED.name_ar,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
+INSERT INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.SETTLEMENT.DISCOUNT','Sales Settlement - Discount','SALES','SETTLEMENT','DISCOUNT','تسوية المبيعات - خصم تسوية','Sales Settlement - Discount','Grant a settlement (early-payment) discount while allocating a receipt or payment (sales spec section 7, migration 103)',401,true) ON CONFLICT(permission_code) DO UPDATE SET group_code=EXCLUDED.group_code,feature_code=EXCLUDED.feature_code,operation_code=EXCLUDED.operation_code,name=EXCLUDED.name,name_en=EXCLUDED.name_en,display_order=EXCLUDED.display_order,is_sensitive=EXCLUDED.is_sensitive;
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -516,7 +516,7 @@ CREATE INDEX IF NOT EXISTS ix_payment_allocations_advance_po
 -- the COA templates (cod/app/src/Resources/COA/*.shc). Deterministic
 -- account id follows the migration-059 md5 pattern.
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name_ar, account_type,
+    (account_id, company_id, account_code, account_name, name, account_type,
      parent_account_id, is_postable, is_active, is_deleted)
 SELECT md5(c.company_id::text || ':110:' || '1215')::uuid,
        c.company_id,

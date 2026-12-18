@@ -188,7 +188,7 @@ public class DataExchangeStep10Tests
         SeedCompanyAndMaterial(db);
         var columns = db.Columns("cls_cat");
         Assert.Contains("name", columns);
-        Assert.DoesNotContain("category_name_ar", columns);
+        Assert.DoesNotContain("category_name", columns);
         Assert.DoesNotContain("category_name_en", columns);
 
         db.Exec($"INSERT INTO cls_cat (cls_cat_id, company_id, category_code, name, category_level, is_active, is_deleted, created_at) VALUES ('CAT-1', '{CompanyGuid}', 'CAT-01', 'Fasteners', 1, 1, 0, '2026-01-01T00:00:00')");
@@ -207,7 +207,7 @@ public class DataExchangeStep10Tests
             var nameColumn = Assert.Single(model.Columns, column =>
                 column.HeaderTextKey.Equals("name", StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain(model.Columns, column =>
-                column.HeaderTextKey.Equals("category_name_ar", StringComparison.OrdinalIgnoreCase) ||
+                column.HeaderTextKey.Equals("category_name", StringComparison.OrdinalIgnoreCase) ||
                 column.HeaderTextKey.Equals("category_name_en", StringComparison.OrdinalIgnoreCase));
             Assert.Equal("Fasteners", model.Rows.Single()[nameColumn.Key]?.ToString());
             Assert.Equal("Product classes", model.Title);
@@ -594,7 +594,7 @@ public class DataExchangeStep10Tests
                 ["brand_id"] = JsonSerializer.SerializeToElement("BR-1"),
                 ["company_id"] = JsonSerializer.SerializeToElement(CompanyGuid),
                 ["brand_code"] = JsonSerializer.SerializeToElement("B1"),
-                ["brand_name_ar"] = JsonSerializer.SerializeToElement("Brand One"),
+                ["brand_name"] = JsonSerializer.SerializeToElement("Brand One"),
                 ["brand_name_en"] = JsonSerializer.SerializeToElement("Brand One")
             }]
         };
@@ -642,7 +642,7 @@ public class DataExchangeStep10Tests
 
     private static void SeedCompanyAndMaterial(TestDb db)
     {
-        db.Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, decimal_places, is_active, is_deleted, created_at) VALUES ('{CompanyGuid}', '{CompanyCode}', 'Step10 Co', 'Step10 Co', 'SAR', 'en', 3, 1, 0, '2026-01-01T00:00:00')");
+        db.Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, decimal_places, is_active, is_deleted, created_at) VALUES ('{CompanyGuid}', '{CompanyCode}', 'Step10 Co', 'Step10 Co', 'SAR', 'en', 3, 1, 0, '2026-01-01T00:00:00')");
         db.Exec($"INSERT INTO cls (cls_id, company_id, code, name, qty_on_hand, avg_cost, is_deleted) VALUES (1, '{CompanyCode}', 'MAT-1', 'Widget', 50, 10, 0)");
     }
 

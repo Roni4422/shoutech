@@ -138,11 +138,11 @@ public static class QualityGate
         }
         var sql = isPg
             ? """
-              INSERT INTO warehouses (company_id, warehouse_name_ar, warehouse_name_en, is_active, is_quarantine)
+              INSERT INTO warehouses (company_id, warehouse_name, warehouse_name_en, is_active, is_quarantine)
               VALUES (@c, 'Quarantine Warehouse', 'Quarantine', TRUE, 1) RETURNING warehouse_id
               """
             : """
-              INSERT INTO warehouses (company_id, warehouse_name_ar, warehouse_name_en, is_active, is_quarantine)
+              INSERT INTO warehouses (company_id, warehouse_name, warehouse_name_en, is_active, is_quarantine)
               VALUES (@c, 'Quarantine Warehouse', 'Quarantine', 1, 1); SELECT last_insert_rowid();
               """;
         using var ins = GlPosting.CreateCommand(connection, transaction, sql);

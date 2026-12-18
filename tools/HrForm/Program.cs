@@ -136,7 +136,7 @@ async Task RunRepositorySectionAsync()
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{companyId:D}', '{company}', 'HRF', 'HRF', 'SAR');");
+            Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{companyId:D}', '{company}', 'HRF', 'HRF', 'SAR');");
             Exec($"INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed) VALUES ('{companyId:D}', 2026, '', '2026-01-01', '2026-12-31', 1, 0);");
             long yearId;
             using (var cmd = connection.CreateCommand())

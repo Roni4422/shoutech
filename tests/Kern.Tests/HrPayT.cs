@@ -509,7 +509,7 @@ public class HrPayrollTests
         }
 
         Exec($"""
-            INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code)
+            INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code)
             VALUES ('{companyId:D}', '{Company}', 'HR Test Co', 'HR Test Co', 'SAR');
             """);
         Exec($"""

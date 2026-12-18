@@ -75,7 +75,7 @@ public static class SrtRepo
             return result;
         using var cmd = connection.CreateCommand();
         cmd.CommandText = $"""
-            SELECT code, name_en, name_ar, name_fr, name_tr, default_condition
+            SELECT code, name_en, name, name_fr, name_tr, default_condition
             FROM srt_return_reasons
             WHERE (company_id = $company OR company_id = '')
               AND is_active = {(IsPg ? "TRUE" : "1")} AND is_deleted = {(IsPg ? "FALSE" : "0")}

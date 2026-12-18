@@ -582,8 +582,8 @@ CREATE INDEX IF NOT EXISTS ix_sau_document_events_company_type
     ON sau_document_events(company_id, event_type, created_at);
 
 -- ---- Permission: SALES.SETTLEMENT.DISCOUNT (sensitive) -----------------------
-INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('SALES.SETTLEMENT.DISCOUNT','Sales Settlement - Discount','SALES','SETTLEMENT','DISCOUNT','تسوية المبيعات - خصم تسوية','Sales Settlement - Discount','Grant a settlement (early-payment) discount while allocating a receipt or payment (sales spec section 7, migration 103)',401,1);
-UPDATE permissions SET group_code='SALES',feature_code='SETTLEMENT',operation_code='DISCOUNT',name_ar='تسوية المبيعات - خصم تسوية',name_en='Sales Settlement - Discount',display_order=401,is_sensitive=1 WHERE permission_code='SALES.SETTLEMENT.DISCOUNT';
+INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name,name_en,description,display_order,is_sensitive) VALUES ('SALES.SETTLEMENT.DISCOUNT','Sales Settlement - Discount','SALES','SETTLEMENT','DISCOUNT','تسوية المبيعات - خصم تسوية','Sales Settlement - Discount','Grant a settlement (early-payment) discount while allocating a receipt or payment (sales spec section 7, migration 103)',401,1);
+UPDATE permissions SET group_code='SALES',feature_code='SETTLEMENT',operation_code='DISCOUNT',name='تسوية المبيعات - خصم تسوية',name_en='Sales Settlement - Discount',display_order=401,is_sensitive=1 WHERE permission_code='SALES.SETTLEMENT.DISCOUNT';
 
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
@@ -633,7 +633,7 @@ CREATE INDEX IF NOT EXISTS ix_payment_allocations_advance_po
 -- id is not required on SQLite; the random GUID form matches
 -- migration 059.
 INSERT INTO chart_of_accounts
-    (account_id, company_id, account_code, account_name, name_ar, account_type,
+    (account_id, company_id, account_code, account_name, name, account_type,
      parent_account_id, is_postable, is_active, is_deleted)
 SELECT lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' ||
        substr(lower(hex(randomblob(2))), 2) || '-a' ||

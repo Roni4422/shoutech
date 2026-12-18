@@ -818,7 +818,7 @@ public static class EinvSvc
         {
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
-                SELECT company_name_en, company_name_ar, commercial_registration
+                SELECT company_name_en, company_name, commercial_registration
                 FROM companies WHERE company_code = $code;
                 """;
             Add(cmd, "$code", Company);
@@ -828,7 +828,7 @@ public static class EinvSvc
                 if (string.IsNullOrWhiteSpace(name))
                     name = Read(reader, "company_name_en");
                 if (string.IsNullOrWhiteSpace(name))
-                    name = Read(reader, "company_name_ar");
+                    name = Read(reader, "company_name");
                 reg = Read(reader, "commercial_registration");
             }
         }

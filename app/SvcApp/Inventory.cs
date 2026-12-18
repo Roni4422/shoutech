@@ -2293,7 +2293,7 @@ internal static class MatRepo
 				warehouse_id,
 				card_no,
 				warehouse_code,
-				warehouse_name_ar,
+				warehouse_name,
 				warehouse_name_en,
 				parent_code,
 				is_default,
@@ -2393,14 +2393,14 @@ internal static class MatRepo
 						? @"
 							INSERT INTO warehouses
 							  (company_id, card_no, warehouse_code,
-							   warehouse_name_ar, warehouse_name_en,
+							   warehouse_name, warehouse_name_en,
 							   is_default, is_active, is_deleted, created_at)
 							VALUES
 							  ($co, 0, 1, 'Main', 'Main', 1, 1, 0, NOW());"
 						: @"
 							INSERT INTO warehouses
 							  (company_id, card_no, warehouse_code,
-							   warehouse_name_ar, warehouse_name_en,
+							   warehouse_name, warehouse_name_en,
 							   is_default, is_active, is_deleted, created_at)
 							VALUES
 							  ($co, 0, 1, 'Main', 'Main', 1, 1, 0, CURRENT_TIMESTAMP);";
@@ -2671,7 +2671,7 @@ internal static class MatRepo
 			INSERT INTO warehouses
 			(
 				company_id, card_no, warehouse_code,
-				warehouse_name_ar, warehouse_name_en, parent_code,
+				warehouse_name, warehouse_name_en, parent_code,
 				address_line1, city, region, country, phone,
 				aisle, rack, shelf, notes,
 				is_default, is_active, is_deleted, created_at
@@ -2769,7 +2769,7 @@ internal static class MatRepo
 		var updateSql = @"
 			UPDATE warehouses SET
 				card_no           = $card,
-				warehouse_name_ar = $na,
+				warehouse_name = $na,
 				warehouse_name_en = $ne,
 				parent_code       = $pc,
 				address_line1     = $ad,

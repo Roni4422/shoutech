@@ -379,7 +379,7 @@ public static class DataExportSvc
         if (option.TableName.Equals("cls_cat", StringComparison.OrdinalIgnoreCase))
         {
             if (!tableColumns.Contains("name", StringComparer.OrdinalIgnoreCase) ||
-                tableColumns.Contains("category_name_ar", StringComparer.OrdinalIgnoreCase) ||
+                tableColumns.Contains("category_name", StringComparer.OrdinalIgnoreCase) ||
                 tableColumns.Contains("category_name_en", StringComparer.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException(

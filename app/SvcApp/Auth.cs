@@ -958,7 +958,7 @@ public sealed class AuthServ : IAuthSvc
             var falsity = isPostgres ? "FALSE" : "0";
             await using var command = connection.CreateCommand();
             command.CommandText = $"""
-                SELECT u.user_id, u.full_name_ar, u.email, c.company_name_ar,
+                SELECT u.user_id, u.full_name, u.email, c.company_name,
                        u.failed_login_count, u.locked_until,
                        COALESCE(r.role_code, 'ROLE_USER'), COALESCE(r.role_name, 'User')
                 FROM {users} u
@@ -1116,7 +1116,7 @@ public sealed class AuthServ : IAuthSvc
             const string sql = """
                 SELECT
                     u.user_id, u.username, u.password_hash, u.password_salt,
-                    u.full_name_ar, u.email, c.company_code, c.company_name_ar,
+                    u.full_name, u.email, c.company_code, c.company_name,
                     u.failed_login_count, u.locked_until,
                     COALESCE(r.role_code, 'ROLE_USER') AS role_code,
                     COALESCE(r.role_name, 'User') AS role_name
@@ -1154,9 +1154,9 @@ public sealed class AuthServ : IAuthSvc
                 userId = reader["user_id"]?.ToString() ?? string.Empty;
                 hash = reader["password_hash"]?.ToString() ?? string.Empty;
                 salt = reader["password_salt"]?.ToString() ?? string.Empty;
-                fullName = reader["full_name_ar"]?.ToString() ?? string.Empty;
+                fullName = reader["full_name"]?.ToString() ?? string.Empty;
                 email = reader["email"]?.ToString() ?? string.Empty;
-                companyName = reader["company_name_ar"]?.ToString() ?? string.Empty;
+                companyName = reader["company_name"]?.ToString() ?? string.Empty;
                 roleCode = reader["role_code"]?.ToString() ?? "ROLE_USER";
                 roleName = reader["role_name"]?.ToString() ?? "User";
                 failedCount = Convert.ToInt32(reader["failed_login_count"], CultureInfo.InvariantCulture);
@@ -1196,8 +1196,8 @@ public sealed class AuthServ : IAuthSvc
         int failedCount;
         DateTime? lockedUntil;
         await using (var cmd = new SqliteCommand("""
-            SELECT u.user_id, u.username, u.password_hash, u.password_salt, u.full_name_ar, u.email,
-                   c.company_code, c.company_name_ar, u.failed_login_count, u.locked_until,
+            SELECT u.user_id, u.username, u.password_hash, u.password_salt, u.full_name, u.email,
+                   c.company_code, c.company_name, u.failed_login_count, u.locked_until,
                    COALESCE((SELECT r.role_code FROM user_roles ur
                              INNER JOIN roles r ON r.role_id=ur.role_id
                              WHERE ur.user_id=u.user_id AND r.is_active=1 AND r.is_deleted=0
@@ -1228,9 +1228,9 @@ public sealed class AuthServ : IAuthSvc
             userId = reader["user_id"]?.ToString() ?? string.Empty;
             hash = reader["password_hash"]?.ToString() ?? string.Empty;
             salt = reader["password_salt"]?.ToString() ?? string.Empty;
-            fullName = reader["full_name_ar"]?.ToString() ?? string.Empty;
+            fullName = reader["full_name"]?.ToString() ?? string.Empty;
             email = reader["email"]?.ToString() ?? string.Empty;
-            companyName = reader["company_name_ar"]?.ToString() ?? string.Empty;
+            companyName = reader["company_name"]?.ToString() ?? string.Empty;
             roleCode = reader["role_code"]?.ToString() ?? "ROLE_USER";
             roleName = reader["role_name"]?.ToString() ?? "User";
             failedCount = Convert.ToInt32(reader["failed_login_count"], CultureInfo.InvariantCulture);
@@ -1273,7 +1273,7 @@ public sealed class AuthServ : IAuthSvc
             const string sql = """
                 SELECT
                     u.user_id, u.username, u.password_hash, u.password_salt,
-                    u.full_name_ar, u.email, c.company_code, c.company_name_ar,
+                    u.full_name, u.email, c.company_code, c.company_name,
                     u.failed_login_count, u.locked_until,
                     COALESCE(r.role_code, 'ROLE_USER') AS role_code,
                     COALESCE(r.role_name, 'User') AS role_name
@@ -1311,10 +1311,10 @@ public sealed class AuthServ : IAuthSvc
                         reader["user_id"]?.ToString() ?? string.Empty,
                         reader["username"]?.ToString() ?? string.Empty,
                         hash, salt,
-                        reader["full_name_ar"]?.ToString() ?? string.Empty,
+                        reader["full_name"]?.ToString() ?? string.Empty,
                         reader["email"]?.ToString() ?? string.Empty,
                         reader["company_code"]?.ToString() ?? companyCode,
-                        reader["company_name_ar"]?.ToString() ?? GetCompanyName(),
+                        reader["company_name"]?.ToString() ?? GetCompanyName(),
                         reader["role_code"]?.ToString() ?? "ROLE_USER",
                         reader["role_name"]?.ToString() ?? "User",
                         Convert.ToInt32(reader["failed_login_count"], CultureInfo.InvariantCulture),
@@ -1351,8 +1351,8 @@ public sealed class AuthServ : IAuthSvc
 
         var matches = new List<DbUserCredential>();
         await using (var cmd = new SqliteCommand("""
-            SELECT u.user_id, u.username, u.password_hash, u.password_salt, u.full_name_ar, u.email,
-                   c.company_code, c.company_name_ar, u.failed_login_count, u.locked_until,
+            SELECT u.user_id, u.username, u.password_hash, u.password_salt, u.full_name, u.email,
+                   c.company_code, c.company_name, u.failed_login_count, u.locked_until,
                    COALESCE((SELECT r.role_code FROM user_roles ur INNER JOIN roles r ON r.role_id=ur.role_id
                              WHERE ur.user_id=u.user_id AND r.is_active=1 AND r.is_deleted=0
                              ORDER BY CASE r.role_code WHEN 'ROLE_ADMINISTRATOR' THEN 0 WHEN 'ROLE_USER' THEN 1 WHEN 'ROLE_VIEWER' THEN 2 ELSE 9 END LIMIT 1), 'ROLE_USER') AS role_code,
@@ -1377,10 +1377,10 @@ public sealed class AuthServ : IAuthSvc
                     reader["user_id"]?.ToString() ?? string.Empty,
                     reader["username"]?.ToString() ?? string.Empty,
                     hash, salt,
-                    reader["full_name_ar"]?.ToString() ?? string.Empty,
+                    reader["full_name"]?.ToString() ?? string.Empty,
                     reader["email"]?.ToString() ?? string.Empty,
                     reader["company_code"]?.ToString() ?? companyCode,
-                    reader["company_name_ar"]?.ToString() ?? GetCompanyName(),
+                    reader["company_name"]?.ToString() ?? GetCompanyName(),
                     reader["role_code"]?.ToString() ?? "ROLE_USER",
                     reader["role_name"]?.ToString() ?? "User",
                     Convert.ToInt32(reader["failed_login_count"], CultureInfo.InvariantCulture),

@@ -319,7 +319,7 @@ public sealed class SchemaMigratorTests
             Assert.Contains("cls_cat_id", categoryColumns);
             Assert.Contains("parent_cls_cat_id", categoryColumns);
             Assert.Contains("name", categoryColumns);
-            Assert.DoesNotContain("category_name_ar", categoryColumns);
+            Assert.DoesNotContain("category_name", categoryColumns);
             Assert.DoesNotContain("category_name_en", categoryColumns);
             await categoryReader.DisposeAsync();
 

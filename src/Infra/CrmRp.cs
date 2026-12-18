@@ -84,7 +84,7 @@ public sealed class CrmRepository : ICrmRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction, """
-                    INSERT INTO crm_stages (stage_id, company_id, name_en, name_ar, sequence, probability, stage_type, is_active, created_by)
+                    INSERT INTO crm_stages (stage_id, company_id, name_en, name, sequence, probability, stage_type, is_active, created_by)
                     VALUES (@id, @c, @en, @ar, @seq, @prob, @type, @active, @user)
                     """);
                 BindStage(insert, companyId, stage, userId);
@@ -93,7 +93,7 @@ public sealed class CrmRepository : ICrmRepository
             else
             {
                 await using var update = CreateCommand(connection, transaction, $"""
-                    UPDATE crm_stages SET name_en = @en, name_ar = @ar, sequence = @seq, probability = @prob,
+                    UPDATE crm_stages SET name_en = @en, name = @ar, sequence = @seq, probability = @prob,
                         stage_type = @type, is_active = @active, updated_by = @user, updated_at = {NowExpr}
                     WHERE company_id = @c AND stage_id = @id AND {NotDeleted}
                     """);
@@ -122,7 +122,7 @@ public sealed class CrmRepository : ICrmRepository
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         await using var command = CreateCommand(connection, null, $"""
-            SELECT reason_id, name_en, name_ar, is_active FROM crm_lost_reasons
+            SELECT reason_id, name_en, name, is_active FROM crm_lost_reasons
             WHERE company_id = @c AND {NotDeleted} ORDER BY name_en
             """);
         Add(command, "@c", companyId.Trim());
@@ -156,7 +156,7 @@ public sealed class CrmRepository : ICrmRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction, """
-                    INSERT INTO crm_lost_reasons (reason_id, company_id, name_en, name_ar, is_active, created_by)
+                    INSERT INTO crm_lost_reasons (reason_id, company_id, name_en, name, is_active, created_by)
                     VALUES (@id, @c, @en, @ar, @active, @user)
                     """);
                 BindReason(insert, companyId, reason, userId);
@@ -165,7 +165,7 @@ public sealed class CrmRepository : ICrmRepository
             else
             {
                 await using var update = CreateCommand(connection, transaction, $"""
-                    UPDATE crm_lost_reasons SET name_en = @en, name_ar = @ar, is_active = @active,
+                    UPDATE crm_lost_reasons SET name_en = @en, name = @ar, is_active = @active,
                         updated_by = @user, updated_at = {NowExpr}
                     WHERE company_id = @c AND reason_id = @id AND {NotDeleted}
                     """);
@@ -446,7 +446,7 @@ public sealed class CrmRepository : ICrmRepository
                 ledgerId = await NextLedgerIdAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
                 partyName = !string.IsNullOrWhiteSpace(lead.Organization) ? lead.Organization!.Trim() : lead.LeadName.Trim();
                 await using (var insert = CreateCommand(connection, transaction, """
-                    INSERT INTO parties (id, company_id, kind, code, name_en, name_ar, party_group_id, tax_no,
+                    INSERT INTO parties (id, company_id, kind, code, name_en, name, party_group_id, tax_no,
                         commercial_reg_no, credit_limit, credit_days, price_tier, gl_account_code, phone, mobile,
                         email, address, is_active, notes, created_by, ledger_id)
                     VALUES (@id, @c, 'C', @code, @nameEn, NULL, NULL, NULL, NULL, 0, 30, NULL, NULL,
@@ -1346,7 +1346,7 @@ public sealed class CrmRepository : ICrmRepository
     // Service requests (stage 8, migration 153)
     // ------------------------------------------------------------------
     private const string ServiceColumns =
-        "r.request_id, r.request_no, r.party_id, COALESCE(NULLIF(p.name_en, ''), p.name_ar, ''), " +
+        "r.request_id, r.request_no, r.party_id, COALESCE(NULLIF(p.name_en, ''), p.name, ''), " +
         "r.subject, r.description, r.kind, r.priority, r.status, r.contact_name, r.contact_phone, " +
         "r.assigned_to, r.opened_date, r.due_date, r.resolved_date, r.resolution_notes, r.warranty_id, r.contract_id";
 
@@ -1733,7 +1733,7 @@ public sealed class CrmRepository : ICrmRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT id, code, COALESCE(NULLIF(name_en, ''), name_ar, ''), ledger_id FROM parties
+            SELECT id, code, COALESCE(NULLIF(name_en, ''), name, ''), ledger_id FROM parties
             WHERE company_id = @c AND {kindPredicate} AND {NotDeleted} ORDER BY code
             """);
         Add(command, "@c", companyId.Trim());
@@ -1782,7 +1782,7 @@ public sealed class CrmRepository : ICrmRepository
         foreach (var (en, ar, seq, prob, type) in DefaultStages)
         {
             await using var insert = CreateCommand(connection, transaction, """
-                INSERT INTO crm_stages (stage_id, company_id, name_en, name_ar, sequence, probability, stage_type, is_active, created_by)
+                INSERT INTO crm_stages (stage_id, company_id, name_en, name, sequence, probability, stage_type, is_active, created_by)
                 VALUES (@id, @c, @en, @ar, @seq, @prob, @type, @active, @user)
                 """);
             Add(insert, "@id", FormatGuid(Guid.NewGuid()));
@@ -1810,7 +1810,7 @@ public sealed class CrmRepository : ICrmRepository
         foreach (var name in DefaultLostReasons)
         {
             await using var insert = CreateCommand(connection, transaction, """
-                INSERT INTO crm_lost_reasons (reason_id, company_id, name_en, name_ar, is_active, created_by)
+                INSERT INTO crm_lost_reasons (reason_id, company_id, name_en, name, is_active, created_by)
                 VALUES (@id, @c, @en, '', @active, @user)
                 """);
             Add(insert, "@id", FormatGuid(Guid.NewGuid()));
@@ -1825,7 +1825,7 @@ public sealed class CrmRepository : ICrmRepository
     private async Task<IReadOnlyList<CrmStage>> ReadStagesAsync(DbConnection connection, DbTransaction? transaction, string companyId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT stage_id, name_en, name_ar, sequence, probability, stage_type, is_active
+            SELECT stage_id, name_en, name, sequence, probability, stage_type, is_active
             FROM crm_stages WHERE company_id = @c AND {NotDeleted} ORDER BY sequence, name_en
             """);
         Add(command, "@c", companyId.Trim());

@@ -92,8 +92,8 @@ long StkRevalEntryCount() =>
 var migration = await SchemaMigrator.ApplyAllAsync("SQLite", dbPath);
 Check("schema migrates (through 131)", migration.Success, migration.Message);
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Recalc Co', 'Recalc Co');");
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{closedCompanyId:D}', '{ClosedCompanyCode}', 'Closed Co', 'Closed Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Recalc Co', 'Recalc Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{closedCompanyId:D}', '{ClosedCompanyCode}', 'Closed Co', 'Closed Co');");
 
 foreach (var (code, name, type) in new[]
          {
@@ -127,7 +127,7 @@ Check("opening entry posts (GL inventory = 1600)", GlAccountBalance(GlAccounts.I
 
 // Materials, movements, balances — the state AFTER the original
 // postings at the ORIGINAL prices.
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 1, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 1, 0);");
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (101, '{CompanyCode}', 'MAT-A', 'Material A', 1, 0, 0);");
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (102, '{CompanyCode}', 'MAT-B', 'Material B', 1, 0, 0);");
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, is_deleted) VALUES (103, '{CompanyCode}', 'MAT-S', 'Service S', 0, 1, 0);");

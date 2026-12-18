@@ -352,7 +352,7 @@ public class CoaUnificationTests
             command.Transaction = transaction;
             command.CommandText = """
                 INSERT INTO chart_of_accounts
-                    (account_id, company_id, account_code, account_name, name_ar, account_type,
+                    (account_id, company_id, account_code, account_name, name, account_type,
                      account_role, system_role, parent_account_id, is_postable, is_active,
                      is_deleted, is_default, risk, cost_center_mode)
                 VALUES
@@ -742,7 +742,7 @@ public class CoaUnificationTests
                 using var reader = cmd.ExecuteReader();
                 while (reader.Read()) columns.Add(reader.GetString(1));
             }
-            Assert.Contains("name_ar", columns);
+            Assert.Contains("name", columns);
             Assert.Contains("tax_rate", columns);
             Assert.DoesNotContain("balance", columns);
         }
@@ -794,7 +794,7 @@ public class CoaUnificationTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText =
-                "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'Unification Test Co', 'Unification Test Co');";
+                "INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'Unification Test Co', 'Unification Test Co');";
             cmd.Parameters.AddWithValue("$id", companyId.ToString("D"));
             cmd.Parameters.AddWithValue("$code", CompanyCode);
             cmd.ExecuteNonQuery();

@@ -677,7 +677,7 @@ namespace Kern.Tests
             using var command = connection.CreateCommand();
             command.CommandText = """
                 INSERT INTO warehouses
-                    (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted)
+                    (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted)
                 VALUES (1, $companyId, 1, 'Main', 'Main', 1, 0);
 
                 INSERT INTO cls
@@ -706,7 +706,7 @@ namespace Kern.Tests
                 foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
                 cmd.ExecuteNonQuery();
             }
-            Exec("INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'GL Test Co', 'GL Test Co');",
+            Exec("INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'GL Test Co', 'GL Test Co');",
                 ("$id", companyId.ToString("D")), ("$code", companyCode));
             Exec("INSERT INTO fiscal_years (company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed) VALUES ($c, 2026, '', '2026-01-01', '2026-12-31', 1, 0);",
                 ("$c", companyId.ToString("D")));

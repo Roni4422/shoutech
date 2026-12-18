@@ -684,7 +684,7 @@ public class PosBuildTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
-                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en)
+                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en)
                 VALUES ('u-cashier', $guid, 'cashier1', 'x', 'y', 'Cashier One', 'Cashier One', 'Cashier One');
                 INSERT INTO roles (role_id, company_id, role_code, role_name) VALUES (777, $guid, 'ROLE_CASHIER', 'Cashier');
                 INSERT INTO user_roles (user_id, role_id) VALUES ('u-cashier', 777);
@@ -711,9 +711,9 @@ public class PosBuildTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText = """
-                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en)
+                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en)
                 VALUES ('u-boss', $guid, 'boss', $hash, $salt, 'Boss', 'Boss', 'Boss');
-                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en)
+                INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en)
                 VALUES ('u-clerk', $guid, 'clerk', $hash, $salt, 'Clerk', 'Clerk', 'Clerk');
                 INSERT INTO user_permissions (user_id, permission_id, effect)
                 SELECT 'u-boss', permission_id, 1 FROM permissions WHERE permission_code = 'POS.DISCOUNT.OVERRIDE';
@@ -1026,7 +1026,7 @@ public class PosBuildTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ($id, $code, 'POS Test Co', 'POS Test Co');";
+            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ($id, $code, 'POS Test Co', 'POS Test Co');";
             cmd.Parameters.AddWithValue("$id", companyId.ToString("D"));
             cmd.Parameters.AddWithValue("$code", CompanyCode);
             cmd.ExecuteNonQuery();
@@ -1058,7 +1058,7 @@ public class PosBuildTests
                 cmd.ExecuteNonQuery();
             }
             Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
-            Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
+            Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
             Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
 

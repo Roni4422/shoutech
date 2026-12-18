@@ -102,7 +102,7 @@ AppState.SetCompany(CompanyCode, "Reservation Co", "Reservation Co");
 
 foreach (var (id, code) in new[] { (companyId, CompanyCode), (company2Id, Company2Code) })
 {
-    Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{id:D}', '{code}', '{code} Co', '{code} Co');");
+    Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{id:D}', '{code}', '{code} Co', '{code} Co');");
     foreach (var (acct, name, type) in new[]
     {
         ("1201", "Receivable", "ASSET"), ("1203", "Inventory", "ASSET"),
@@ -111,7 +111,7 @@ foreach (var (id, code) in new[] { (companyId, CompanyCode), (company2Id, Compan
     })
         Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{id:D}', '{acct}', '{name}', '{type}', 1, 1, 0);");
     await new AccountingStructureRepository("SQLite", cs).CreateFiscalYearAsync(id, 2026, Actor);
-    Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES ({(code == CompanyCode ? 1 : 2)}, '{code}', 'WH-01', 'Main', 'Main', 1, 0);");
+    Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES ({(code == CompanyCode ? 1 : 2)}, '{code}', 'WH-01', 'Main', 'Main', 1, 0);");
 }
 
 Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, credit_limit, is_active, is_deleted, created_by, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'C', 'CUS-1', 'Reservation Customer', 1000000, 1, 0, '{Actor}', 7);");

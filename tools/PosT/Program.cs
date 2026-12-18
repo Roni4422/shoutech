@@ -101,7 +101,7 @@ settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Pos Harness Co", "Pos Harness Co");
 AppHost.Permissions.GrantAllCatalogPermissions(Actor);
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'POSH Co', 'POSH Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'POSH Co', 'POSH Co');");
 var structure = new AccountingStructureRepository("SQLite", cs);
 await structure.CreateFiscalYearAsync(companyId, DateTime.Today.Year, Actor);
 
@@ -114,7 +114,7 @@ foreach (var (code, name, type) in new[]
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
 
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
 Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 1000, 0, 40, 40, 40000, 0);");
 
 var master = new MasterCardRepository("SQLite", cs);
@@ -366,7 +366,7 @@ Check("L3 performance splits paid-ins from paid-outs",
 
 // ---------------------------------------------------------------- M: direct-entry password (155)
 var appPassword = PwdHash.Create("CashierApp!234");
-Exec($"INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', 'cashier1', '{appPassword.Hash}', '{appPassword.Salt}', 'Cashier One', 'Cashier One', 'Cashier One');");
+Exec($"INSERT INTO users (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', 'cashier1', '{appPassword.Hash}', '{appPassword.Salt}', 'Cashier One', 'Cashier One', 'Cashier One');");
 var terminalId = PosTermRepo.Save(new PosTermRepo.PosTermRec(
     string.Empty, "T1", "Till 1", "Till 1", "WH-01", "131", "132", null, null,
     "CUS-POS", null, "cashier1", true), Actor);

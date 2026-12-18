@@ -74,7 +74,7 @@ settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Ops Co", "Ops Co");
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Ops Co', 'Ops Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Ops Co', 'Ops Co');");
 foreach (var (acct, name, type) in new[]
 {
     ("1203", "Inventory", "ASSET"), ("1211", "Work In Progress", "ASSET"),
@@ -83,7 +83,7 @@ foreach (var (acct, name, type) in new[]
 })
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{acct}', '{name}', '{type}', 1, 1, 0);");
 await new AccountingStructureRepository("SQLite", cs).CreateFiscalYearAsync(companyId, 2026, Actor);
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (1, '{CompanyCode}', 'RM-1', 'Raw One', 1, 0, 'WeightedAvg', 0, 0);");
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (2, '{CompanyCode}', 'FG-1', 'Finished One', 1, 0, 'WeightedAvg', 0, 0);");
 Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, cost_amount, is_deleted) VALUES ('{CompanyCode}', 1, 1, '2026-11-01', 'OPENING', 'OPEN-1', 100, 0, 2, 200, 0);");

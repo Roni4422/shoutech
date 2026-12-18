@@ -318,7 +318,7 @@ public class ChequeBankRecStep8Tests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ($id, $code, 'Step8 Co', 'Step8 Co', 'SAR');";
+            cmd.CommandText = "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ($id, $code, 'Step8 Co', 'Step8 Co', 'SAR');";
             cmd.Parameters.AddWithValue("$id", companyId.ToString("D"));
             cmd.Parameters.AddWithValue("$code", CompanyCode);
             cmd.ExecuteNonQuery();

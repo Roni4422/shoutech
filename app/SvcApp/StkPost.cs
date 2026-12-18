@@ -1328,14 +1328,14 @@ public static class StkPost
             if (DatabaseRuntime.IsPostgreSql())
             {
                 ins.CommandText = """
-                    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
+                    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name, is_active)
                     VALUES ($c, 'MAIN', 'Main Warehouse', TRUE) RETURNING warehouse_id;
                     """;
             }
             else
             {
                 ins.CommandText = """
-                    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
+                    INSERT INTO warehouses (company_id, warehouse_code, warehouse_name, is_active)
                     VALUES ($c, 'MAIN', 'Main Warehouse', 1);
                     SELECT last_insert_rowid();
                     """;

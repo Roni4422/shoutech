@@ -88,7 +88,7 @@ internal static class PrintSettingsChecks
             cmd.ExecuteNonQuery();
         }
 
-        Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{Guid.NewGuid():D}', '{company}', 'Print Co', 'Print Co');");
+        Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{Guid.NewGuid():D}', '{company}', 'Print Co', 'Print Co');");
 
         check("E1 print settings default to the historic behaviour when never saved",
             PrintSetSvc.Load() == PrintSetSvc.PrintSettingsRec.Defaults, "");

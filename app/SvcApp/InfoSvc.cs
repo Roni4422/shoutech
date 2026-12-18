@@ -350,7 +350,7 @@ public static class InfoSvc
         var balanceRows = Query(connection,
             $"""
             SELECT b.warehouse_id, b.available_qty, b.reserved_qty, b.average_cost,
-                   COALESCE(w.warehouse_name_ar, ''), COALESCE(w.warehouse_name_en, '')
+                   COALESCE(w.warehouse_name, ''), COALESCE(w.warehouse_name_en, '')
             FROM cls_stock_balances b
             LEFT JOIN warehouses w
               ON w.company_id = b.company_id AND w.warehouse_id = b.warehouse_id
@@ -645,9 +645,9 @@ public static class InfoSvc
 
         var rows = Query(connection,
             $"""
-            SELECT p.ledger_id, p.code, p.name_en, p.name_ar, p.credit_limit,
+            SELECT p.ledger_id, p.code, p.name_en, p.name, p.credit_limit,
                    p.credit_days, p.price_tier, p.tax_no, p.phone, p.mobile,
-                   p.email, p.is_active, g.name_ar, g.name_en
+                   p.email, p.is_active, g.name, g.name_en
             FROM parties p
             LEFT JOIN party_groups g ON g.id = p.party_group_id
             WHERE p.company_id = @company AND p.kind = @kind AND p.is_deleted = {NotDeleted}
@@ -766,8 +766,8 @@ public static class InfoSvc
 
         var rows = Query(connection,
             $"""
-            SELECT r.code, r.name_en, r.name_ar, r.phone, r.commission_pct,
-                   r.target_amount, r.is_active, g.name_ar, g.name_en
+            SELECT r.code, r.name_en, r.name, r.phone, r.commission_pct,
+                   r.target_amount, r.is_active, g.name, g.name_en
             FROM sales_reps r
             LEFT JOIN sales_rep_groups g ON g.id = r.group_id
             WHERE r.company_id = @company AND r.is_deleted = {NotDeleted}
@@ -866,7 +866,7 @@ public static class InfoSvc
 
         var rows = Query(connection,
             $"""
-            SELECT w.warehouse_code, w.warehouse_name_ar, w.warehouse_name_en,
+            SELECT w.warehouse_code, w.warehouse_name, w.warehouse_name_en,
                    w.is_default, w.is_active, w.address_line1, w.city, w.phone,
                    w.parent_code, w.notes
             FROM warehouses w
@@ -906,7 +906,7 @@ public static class InfoSvc
         {
             var parent = Query(connection,
                 $"""
-                SELECT warehouse_name_ar, warehouse_name_en FROM warehouses
+                SELECT warehouse_name, warehouse_name_en FROM warehouses
                 WHERE company_id = @company AND warehouse_code = @code AND is_deleted = {NotDeleted} LIMIT 1;
                 """,
                 ("@company", company), ("@code", Dec(row[8])));
@@ -972,7 +972,7 @@ public static class InfoSvc
         {
             var warehouse = Query(connection,
                 $"""
-                SELECT warehouse_name_ar, warehouse_name_en FROM warehouses
+                SELECT warehouse_name, warehouse_name_en FROM warehouses
                 WHERE company_id = @company AND warehouse_id = @id AND is_deleted = {NotDeleted} LIMIT 1;
                 """,
                 ("@company", company), ("@id", Dec(row[11])));

@@ -3390,11 +3390,11 @@ public sealed class OrderDocumentRepository : IOrderDocumentRepository
 
         await using var insert = CreateCommand(connection, transaction, isPg
             ? """
-              INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
+              INSERT INTO warehouses (company_id, warehouse_code, warehouse_name, is_active)
               VALUES (@company, 'MAIN', 'Main Warehouse', TRUE) RETURNING warehouse_id
               """
             : """
-              INSERT INTO warehouses (company_id, warehouse_code, warehouse_name_ar, is_active)
+              INSERT INTO warehouses (company_id, warehouse_code, warehouse_name, is_active)
               VALUES (@company, 'MAIN', 'Main Warehouse', 1);
               SELECT last_insert_rowid();
               """);

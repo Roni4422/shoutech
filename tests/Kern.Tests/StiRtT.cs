@@ -90,7 +90,7 @@ public class SteiRoundTripTests
 
             SeedSource(srcPath);
             using (var dst = Open(dstPath))
-                Exec(dst, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+                Exec(dst, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                           "VALUES ('C1','C1','شركة الشام التجارية','Sham Trading Co','SAR','en',1,0,'2026-01-01T00:00:00')");
 
             AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", FullName = "Admin", CompanyId = "C1" };
@@ -116,7 +116,7 @@ public class SteiRoundTripTests
                 // the sample master row lives in the ONE canonical chart,
                 // chart_of_accounts — the legacy accounts table was merged
                 // into it and dropped by migration 059.)
-                Assert.Equal("الحساب الرئيسي", Scalar(dst, "SELECT name_ar FROM chart_of_accounts WHERE account_id='A110'"));
+                Assert.Equal("الحساب الرئيسي", Scalar(dst, "SELECT name FROM chart_of_accounts WHERE account_id='A110'"));
                 Assert.Equal("15.5", Scalar(dst, "SELECT CAST(tax_rate AS TEXT) FROM chart_of_accounts WHERE account_id='A110'"));
                 Assert.Equal("", Scalar(dst, "SELECT IFNULL(updated_at,'') FROM chart_of_accounts WHERE account_id='A110'"));
 
@@ -145,7 +145,7 @@ public class SteiRoundTripTests
             // A company restore must not erase another company's child rows.
             using (var dst = Open(dstPath))
             {
-                Exec(dst, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+                Exec(dst, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                           "VALUES ('C2','C2','شركة أخرى','Other Co','SAR','en',1,0,'2026-01-01T00:00:00')");
                 Exec(dst, "INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, currency_code, exchange_rate, subtotal, discount_amount, tax_amount, grand_total, paid_amount, status, created_at, is_deleted, payment_method) " +
                           "VALUES (2,'C2','INV','C2-INV-001','2026-01-16','SAR',1.0,20.00,0.00,3.00,23.00,0.00,'Posted','2026-01-16T10:30:00',0,'Cash')");
@@ -289,24 +289,24 @@ public class SteiRoundTripTests
     private static void SeedSource(string srcPath)
     {
         using var db = Open(srcPath);
-        Exec(db, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+        Exec(db, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                  "VALUES ('C1','C1','شركة الشام التجارية','Sham Trading Co','SAR','en',1,0,'2026-01-01T00:00:00')");
         Exec(db, "INSERT INTO fiscal_years (fiscal_year_id, company_id, fiscal_year, database_name, start_date, end_date, is_current, is_closed) " +
                  "VALUES (1,'C1',2026,'src','2026-01-01','2026-12-31',1,0)");
         Exec(db, "INSERT INTO fiscal_periods (fiscal_period_id, company_id, fiscal_year_id, period_number, period_name, start_date, end_date, status) " +
                  "VALUES ('P2026-01','C1',1,1,'January','2026-01-01','2026-01-31','OPEN')");
-        Exec(db, "INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, name_ar, account_type, parent_account_id, is_postable, is_active, is_deleted, created_at, tax_rate, description, updated_at) " +
+        Exec(db, "INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, name, account_type, parent_account_id, is_postable, is_active, is_deleted, created_at, tax_rate, description, updated_at) " +
                  "VALUES ('A110','C1','110','Cash','الحساب الرئيسي','ASSET',NULL,1,1,0,'2026-01-01T00:00:00',15.5,'desc',NULL)," +
                  "       ('A400','C1','400','Sales Revenue','Sales Revenue','REVENUE',NULL,1,1,0,'2026-01-01T00:00:00',0,'',NULL)");
         // A table holding ONLY another company's rows: must not be exported.
         // The C2 company itself is seeded so the brands.company_id foreign key
         // (migration 014) holds with ForeignKeys=true; the scenario under test
         // is the export company filter, not an orphaned row.
-        Exec(db, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+        Exec(db, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                  "VALUES ('C2','C2','شركة أخرى','Other Co','SAR','en',1,0,'2026-01-01T00:00:00')");
-        Exec(db, "INSERT INTO brands (brand_id, company_id, brand_code, brand_name_ar, brand_name_en) " +
+        Exec(db, "INSERT INTO brands (brand_id, company_id, brand_code, brand_name, brand_name_en) " +
                  "VALUES (1,'C2','BR-C2','علامة شركة أخرى','OtherCo Brand')");
-        Exec(db, "INSERT INTO warehouses (warehouse_id, company_id, card_no, warehouse_code, warehouse_name_ar, warehouse_name_en, is_default, is_active, is_deleted) " +
+        Exec(db, "INSERT INTO warehouses (warehouse_id, company_id, card_no, warehouse_code, warehouse_name, warehouse_name_en, is_default, is_active, is_deleted) " +
                  "VALUES (1,'C1',1,100,'المستودع الرئيسي','Main Warehouse',1,1,0)");
         // Child table that sorts BEFORE its parent alphabetically
         // (sales_document_lines < sales_documents): the FK-order case.

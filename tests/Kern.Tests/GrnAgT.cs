@@ -350,8 +350,8 @@ public sealed class GrniPayableAgingTests
             cmd.ExecuteNonQuery();
         }
 
-        Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{guid}', '{CompanyCode}', 'A2 Test Co', 'A2 Test Co', 'SAR');");
-        Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, name_ar, credit_days, is_active, is_deleted, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'S', 'SUP-1', 'StepA2 Supplier', 'StepA2 Supplier', 45, 1, 0, 9);");
+        Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code) VALUES ('{guid}', '{CompanyCode}', 'A2 Test Co', 'A2 Test Co', 'SAR');");
+        Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, name, credit_days, is_active, is_deleted, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'S', 'SUP-1', 'StepA2 Supplier', 'StepA2 Supplier', 45, 1, 0, 9);");
 
         if (!withReportFixtures)
             return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };
@@ -416,7 +416,7 @@ public sealed class GrniPayableAgingTests
         {
             Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{guid}', '{code}', '{name}', '{type}', 1, 1, 0);");
         }
-        Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
+        Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
         Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
         Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 0, 10, 10, 1000, 0);");
     }

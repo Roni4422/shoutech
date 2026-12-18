@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS product_categories (
     company_id UUID NOT NULL,
     parent_category_id TEXT,
     category_code TEXT NOT NULL,
-    category_name_ar TEXT NOT NULL,
+    category_name TEXT NOT NULL,
     category_name_en TEXT,
     category_level INTEGER NOT NULL DEFAULT 1,
     icon_path TEXT,
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS brands (
     brand_id TEXT PRIMARY KEY,
     company_id UUID NOT NULL,
     brand_code TEXT NOT NULL,
-    brand_name_ar TEXT NOT NULL,
+    brand_name TEXT NOT NULL,
     brand_name_en TEXT,
     logo_path TEXT,
     website TEXT,
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS cost_centers (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL,
-    name_ar TEXT,
+    name TEXT,
     parent_id uuid REFERENCES cost_centers(id),
     is_group BOOLEAN NOT NULL DEFAULT FALSE,
     level INTEGER NOT NULL DEFAULT 0,
@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS banks (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL,
-    name_ar TEXT,
+    name TEXT,
     branch_name TEXT,
     account_no TEXT,
     iban TEXT,
@@ -161,7 +161,7 @@ CREATE TABLE IF NOT EXISTS currencies (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL,
-    name_ar TEXT,
+    name TEXT,
     symbol TEXT,
     fraction_name TEXT,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -198,7 +198,7 @@ CREATE TABLE IF NOT EXISTS party_groups (
     kind TEXT NOT NULL CHECK (kind IN ('C','S')),
     code TEXT NOT NULL,
     name_en TEXT NOT NULL,
-    name_ar TEXT,
+    name TEXT,
     parent_id uuid REFERENCES party_groups(id),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
@@ -217,7 +217,7 @@ CREATE TABLE IF NOT EXISTS parties (
     kind TEXT NOT NULL CHECK (kind IN ('C','S')),
     code TEXT NOT NULL,
     name_en TEXT NOT NULL,
-    name_ar TEXT,
+    name TEXT,
     party_group_id uuid REFERENCES party_groups(id),
     tax_no TEXT,
     commercial_reg_no TEXT,
@@ -249,7 +249,7 @@ CREATE TABLE IF NOT EXISTS sales_rep_groups (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL,
-    name_ar TEXT,
+    name TEXT,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
     created_by TEXT,
@@ -266,7 +266,7 @@ CREATE TABLE IF NOT EXISTS sales_reps (
     company_id TEXT NOT NULL,
     code TEXT NOT NULL,
     name_en TEXT NOT NULL,
-    name_ar TEXT,
+    name TEXT,
     phone TEXT,
     commission_pct REAL NOT NULL DEFAULT 0,
     target_amount REAL NOT NULL DEFAULT 0,
@@ -296,7 +296,7 @@ CREATE TABLE IF NOT EXISTS customers (
     customer_id BIGSERIAL PRIMARY KEY,
     company_id TEXT NOT NULL,
     customer_code TEXT NOT NULL,
-    customer_name_ar TEXT NOT NULL,
+    customer_name TEXT NOT NULL,
     customer_name_en TEXT NOT NULL DEFAULT '',
     party_group TEXT NOT NULL DEFAULT '',
     tax_number TEXT NOT NULL DEFAULT '',
@@ -321,13 +321,13 @@ CREATE TABLE IF NOT EXISTS customers (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_customers_company_code
     ON customers(company_id, customer_code) WHERE is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_customers_company_name
-    ON customers(company_id, customer_name_ar);
+    ON customers(company_id, customer_name);
 
 CREATE TABLE IF NOT EXISTS suppliers (
     supplier_id BIGSERIAL PRIMARY KEY,
     company_id TEXT NOT NULL,
     supplier_code TEXT NOT NULL,
-    supplier_name_ar TEXT NOT NULL,
+    supplier_name TEXT NOT NULL,
     supplier_name_en TEXT NOT NULL DEFAULT '',
     party_group TEXT NOT NULL DEFAULT '',
     tax_number TEXT NOT NULL DEFAULT '',
@@ -352,7 +352,7 @@ CREATE TABLE IF NOT EXISTS suppliers (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_suppliers_company_code
     ON suppliers(company_id, supplier_code) WHERE is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_suppliers_company_name
-    ON suppliers(company_id, supplier_name_ar);
+    ON suppliers(company_id, supplier_name);
 
 CREATE TABLE IF NOT EXISTS bank_accounts (
     bank_id BIGSERIAL PRIMARY KEY,
@@ -380,7 +380,7 @@ CREATE TABLE IF NOT EXISTS currencies (
     currency_id BIGSERIAL PRIMARY KEY,
     company_id TEXT NOT NULL,
     currency_code TEXT NOT NULL,
-    currency_name_ar TEXT NOT NULL DEFAULT '',
+    currency_name TEXT NOT NULL DEFAULT '',
     currency_name_en TEXT NOT NULL DEFAULT '',
     symbol TEXT NOT NULL DEFAULT '',
     fraction_name TEXT NOT NULL DEFAULT '',
@@ -608,7 +608,7 @@ ALTER TABLE sales_documents ADD COLUMN IF NOT EXISTS due_date TEXT;
 
 INSERT INTO permissions
     (permission_code, permission_name, group_code, feature_code, operation_code,
-     name_ar, name_en, description, display_order, is_sensitive)
+     name, name_en, description, display_order, is_sensitive)
 VALUES
     ('SALES.CREDIT.OVERRIDE', 'Sales - Override Credit Limit',
      'SALES', 'CREDIT', 'OVERRIDE',
@@ -620,7 +620,7 @@ ON CONFLICT(permission_code) DO UPDATE SET
     group_code=EXCLUDED.group_code,
     feature_code=EXCLUDED.feature_code,
     operation_code=EXCLUDED.operation_code,
-    name_ar=EXCLUDED.name_ar,
+    name=EXCLUDED.name,
     name_en=EXCLUDED.name_en,
     description=EXCLUDED.description,
     display_order=EXCLUDED.display_order,
@@ -664,8 +664,8 @@ CREATE INDEX IF NOT EXISTS ix_label_designs_company
 
 -- @if-column-missing units_of_measure.name_en
 ALTER TABLE units_of_measure ADD COLUMN name_en TEXT;
--- @if-column-missing units_of_measure.name_ar
-ALTER TABLE units_of_measure ADD COLUMN name_ar TEXT;
+-- @if-column-missing units_of_measure.name
+ALTER TABLE units_of_measure ADD COLUMN name TEXT;
 -- @shoutech-migration 126_barcode_template.sql 1D1A1BFC42E3DBFC67DA192AD0BF9F67427F3ACD37D336A6D39CF2614A35F6CD 52324C01ED0F416F3990D11CE1828D3192EF8FA73809647116A8107B6D08FFEB 52324C01ED0F416F3990D11CE1828D3192EF8FA73809647116A8107B6D08FFEB 52324C01ED0F416F3990D11CE1828D3192EF8FA73809647116A8107B6D08FFEB
 -- 126 - Composite barcode template (docs/OPTWIN_SECTIONS.md §3.4,
 -- Landing 3). One row per company: the active scale-label template
@@ -692,7 +692,7 @@ CREATE TABLE IF NOT EXISTS barcode_templates (
 -- @shoutech-migration 129_product_category_language_neutral_name.sql DB3EB79A55C4975C101DFD98533D706B557BF8B8FF5349D3CC7846D6DDAF33BE 08A138E8FA20175B14DC46A3E36494363F3C2605A5AB5B694E650329A2F31609 08A138E8FA20175B14DC46A3E36494363F3C2605A5AB5B694E650329A2F31609 08A138E8FA20175B14DC46A3E36494363F3C2605A5AB5B694E650329A2F31609
 -- Product category names are user-language data, not separate Arabic/English fields.
 -- Preserve the existing Arabic value when present; otherwise retain the English value.
-ALTER TABLE product_categories RENAME COLUMN category_name_ar TO name;
+ALTER TABLE product_categories RENAME COLUMN category_name TO name;
 UPDATE product_categories
 SET name = category_name_en
 WHERE BTRIM(COALESCE(name, '')) = ''

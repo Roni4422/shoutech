@@ -50,7 +50,7 @@ public static class PosTermRepo
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, code, name_en, COALESCE(name_ar, ''), warehouse_code,
+            SELECT id, code, name_en, COALESCE(name, ''), warehouse_code,
                    cash_account_code, bank_account_code, drawer_name, printer_name,
                    default_customer_code, price_level, permitted_users,
                    COALESCE(is_active, 1),
@@ -77,7 +77,7 @@ public static class PosTermRepo
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, code, name_en, COALESCE(name_ar, ''), warehouse_code,
+            SELECT id, code, name_en, COALESCE(name, ''), warehouse_code,
                    cash_account_code, bank_account_code, drawer_name, printer_name,
                    default_customer_code, price_level, permitted_users,
                    COALESCE(is_active, 1),
@@ -109,7 +109,7 @@ public static class PosTermRepo
             var id = Guid.NewGuid().ToString("D");
             command.CommandText = """
                 INSERT INTO pos_terminals
-                    (id, company_id, code, name_en, name_ar, warehouse_code,
+                    (id, company_id, code, name_en, name, warehouse_code,
                      cash_account_code, bank_account_code, drawer_name, printer_name,
                      default_customer_code, price_level, permitted_users,
                      sales_doc_kind, closing_account_code, currency_code,
@@ -131,7 +131,7 @@ public static class PosTermRepo
 
         command.CommandText = """
             UPDATE pos_terminals SET
-                code = @code, name_en = @nameEn, name_ar = @nameAr, warehouse_code = @warehouse,
+                code = @code, name_en = @nameEn, name = @nameAr, warehouse_code = @warehouse,
                 cash_account_code = @cashAccount, bank_account_code = @bankAccount,
                 drawer_name = @drawer, printer_name = @printer,
                 default_customer_code = @customer, price_level = @priceLevel,

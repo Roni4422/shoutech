@@ -1360,10 +1360,10 @@ public static class CoLocalStore
                         await using var connection = new SqliteConnection(connectionString);
                         await connection.OpenAsync();
                         await using var command = new SqliteCommand("""
-                            SELECT company_code, company_name_ar, company_name_en
+                            SELECT company_code, company_name, company_name_en
                             FROM companies
                             WHERE is_deleted=1
-                            ORDER BY company_name_ar
+                            ORDER BY company_name
                             """, connection);
                         await using var reader = await command.ExecuteReaderAsync();
                         while (await reader.ReadAsync())
@@ -1373,7 +1373,7 @@ public static class CoLocalStore
                             merged[code] = new CompanyInfo
                             {
                                 Code = code,
-                                Name = reader["company_name_ar"]?.ToString() ?? string.Empty,
+                                Name = reader["company_name"]?.ToString() ?? string.Empty,
                                 NameEn = reader["company_name_en"]?.ToString() ?? string.Empty,
                                 Enabled = false,
                                 IsDefault = false
@@ -1385,10 +1385,10 @@ public static class CoLocalStore
                         await using var connection = new NpgsqlConnection(connectionString);
                         await connection.OpenAsync();
                         await using var command = new NpgsqlCommand("""
-                            SELECT company_code, company_name_ar, company_name_en
+                            SELECT company_code, company_name, company_name_en
                             FROM public.companies
                             WHERE COALESCE(is_deleted, FALSE) = TRUE
-                            ORDER BY company_name_ar;
+                            ORDER BY company_name;
                             """, connection);
                         await using var reader = await command.ExecuteReaderAsync();
                         while (await reader.ReadAsync())
@@ -1398,7 +1398,7 @@ public static class CoLocalStore
                             merged[code] = new CompanyInfo
                             {
                                 Code = code,
-                                Name = reader["company_name_ar"]?.ToString() ?? string.Empty,
+                                Name = reader["company_name"]?.ToString() ?? string.Empty,
                                 NameEn = reader["company_name_en"]?.ToString() ?? string.Empty,
                                 Enabled = false,
                                 IsDefault = false
@@ -1683,7 +1683,7 @@ public static class CoLocalStore
         {
             await using var cmd = new SqliteCommand("""
                 UPDATE companies SET
-                    company_name_ar = @nameAr,
+                    company_name = @nameAr,
                     company_name_en = @nameEn,
                     email = @email,
                     phone = @phone,
@@ -1710,7 +1710,7 @@ public static class CoLocalStore
 
             await using var insert = new SqliteCommand("""
                 INSERT INTO companies
-                    (company_id, company_code, company_name_ar, company_name_en,
+                    (company_id, company_code, company_name, company_name_en,
                      email, phone, mobile, address_line1, address_line2, city, country,
                      commercial_registration, tax_number, website, notes,
                      currency_code, language_code, decimal_places, calendar_type,
@@ -1760,7 +1760,7 @@ public static class CoLocalStore
         {
             await using var cmd = new NpgsqlCommand("""
                 UPDATE public.companies SET
-                    company_name_ar = @nameAr,
+                    company_name = @nameAr,
                     company_name_en = @nameEn,
                     email = @email,
                     phone = @phone,
@@ -1787,7 +1787,7 @@ public static class CoLocalStore
 
             await using var insert = new NpgsqlCommand("""
                 INSERT INTO public.companies
-                    (company_id, company_code, company_name_ar, company_name_en,
+                    (company_id, company_code, company_name, company_name_en,
                      email, phone, mobile, address_line1, address_line2, city, country,
                      commercial_registration, tax_number, website, notes,
                      currency_code, language_code, decimal_places, calendar_type,
@@ -2008,10 +2008,10 @@ private static string? ResolveConnectionString()
                 await using var connection = new NpgsqlConnection(connectionString);
                 await connection.OpenAsync();
                 await using var command = new NpgsqlCommand("""
-                    SELECT company_code, company_name_ar, company_name_en
+                    SELECT company_code, company_name, company_name_en
                     FROM public.companies
                     WHERE COALESCE(is_deleted, FALSE) = FALSE AND COALESCE(is_active, TRUE) = TRUE
-                    ORDER BY company_name_ar;
+                    ORDER BY company_name;
                     """, connection);
                 await using var reader = await command.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
@@ -2020,7 +2020,7 @@ private static string? ResolveConnectionString()
                     result.Add(new CompanyInfo
                     {
                         Code = code,
-                        Name = reader["company_name_ar"]?.ToString() ?? string.Empty,
+                        Name = reader["company_name"]?.ToString() ?? string.Empty,
                         NameEn = reader["company_name_en"]?.ToString() ?? string.Empty,
                         Database = connection.Database,
                         Enabled = true,
@@ -2044,9 +2044,9 @@ private static string? ResolveConnectionString()
                 await using var connection = new SqliteConnection(connectionString);
                 await connection.OpenAsync();
                 await using var command = new SqliteCommand("""
-                    SELECT company_code, company_name_ar, company_name_en
+                    SELECT company_code, company_name, company_name_en
                     FROM companies WHERE is_deleted=0 AND is_active=1
-                    ORDER BY company_name_ar
+                    ORDER BY company_name
                     """, connection);
                 await using var reader = await command.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
@@ -2055,7 +2055,7 @@ private static string? ResolveConnectionString()
                     result.Add(new CompanyInfo
                     {
                         Code = code,
-                        Name = reader["company_name_ar"]?.ToString() ?? string.Empty,
+                        Name = reader["company_name"]?.ToString() ?? string.Empty,
                         NameEn = reader["company_name_en"]?.ToString() ?? string.Empty,
                         Database = connection.DataSource,
                         Enabled = true,
@@ -2495,7 +2495,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 				ins.CommandText = @"
 					INSERT INTO warehouses
 					  (company_id, card_no, warehouse_code,
-					   warehouse_name_ar, warehouse_name_en,
+					   warehouse_name, warehouse_name_en,
 					   is_default, is_active, is_deleted, created_at)
 					VALUES
 					  ($c, 0, 1, $nameAr, 'Main', 1, 1, 0, CURRENT_TIMESTAMP);";
@@ -2577,7 +2577,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                     const string insertCompany = """
                         INSERT INTO public.companies
                         (
-                            company_id, company_code, company_name_ar, company_name_en,
+                            company_id, company_code, company_name, company_name_en,
                             email, phone, mobile, address_line1, address_line2, city, country,
                             commercial_registration, tax_number, website, notes,
                             currency_code, language_code, decimal_places, calendar_type,
@@ -2719,7 +2719,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                         INSERT INTO public.users
                         (
                             company_id, username, password_hash, password_salt,
-                            full_name_ar, full_name_en, email, must_change_password, is_active, is_deleted
+                            full_name, full_name_en, email, must_change_password, is_active, is_deleted
                         )
                         VALUES
                         (
@@ -2841,7 +2841,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
             {
                 await ExecuteSqliteAsync(connection, transaction, """
                     INSERT INTO companies
-                        (company_id, company_code, company_name_ar, company_name_en, email, phone, mobile, address_line1,
+                        (company_id, company_code, company_name, company_name_en, email, phone, mobile, address_line1,
                          address_line2, city, country, commercial_registration, tax_number, website, notes,
                          currency_code, language_code, decimal_places, calendar_type, number_grouping, coa_template_code)
                     VALUES (@id, @code, @name, @nameEn, @email, @phone, @mobile, @address,
@@ -2927,7 +2927,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 var adminUserId = Guid.NewGuid().ToString();
                 await ExecuteSqliteAsync(connection, transaction, """
                     INSERT INTO users
-                        (user_id, company_id, username, password_hash, password_salt, full_name, full_name_ar, full_name_en, email)
+                        (user_id, company_id, username, password_hash, password_salt, full_name, full_name, full_name_en, email)
                     VALUES (@userId, @companyId, @username, @hash, @salt, @fullName, @fullName, @fullName, @email)
                     """, ("userId", adminUserId), ("companyId", record.CompanyId.ToString()),
                     ("username", record.AdminUsername), ("hash", record.AdminPasswordHash), ("salt", record.AdminPasswordSalt),
@@ -2960,7 +2960,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
                 {
                     await ExecuteSqliteAsync(connection, transaction, """
                         INSERT INTO chart_of_accounts
-                            (account_id, company_id, account_code, account_name, name_ar, account_type, account_role, system_role,
+                            (account_id, company_id, account_code, account_name, name, account_type, account_role, system_role,
                              parent_account_id, is_postable, is_active, is_deleted, is_default,
                              risk, cost_center_mode)
                         VALUES (@id, @company, @code, @nameEn, @nameAr, @type, @role, @systemRole,
@@ -3607,7 +3607,7 @@ public sealed class CoCreateSvc : ICoCreateSvc
 
             const string insertAccount = """
                 INSERT INTO public.chart_of_accounts
-                    (account_id, company_id, account_code, account_name, name_ar, account_type, account_role, system_role,
+                    (account_id, company_id, account_code, account_name, name, account_type, account_role, system_role,
                      parent_account_id, is_postable, is_active, is_deleted, is_default,
                      risk, cost_center_mode)
                 VALUES (@Id, @Company, @Code, @NameEn, @NameAr, @Type, @Role, @SystemRole,

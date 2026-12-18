@@ -21,7 +21,7 @@ public sealed class LoginPerformanceTests
     public async Task EnsureDatabase_SecondPassWritesNothing_AndPreservesCustomGrants()
     {
         using var db = await MigratedDbAsync();
-        Exec(db, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+        Exec(db, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                  "VALUES ('C1','C1','Test Co','Test Co','SAR','en',1,0,'2026-01-01T00:00:00')");
         Exec(db, "INSERT INTO roles (company_id, role_code, role_name) VALUES " +
                  "('C1','ROLE_USER','User'),('C1','ROLE_VIEWER','Viewer'),('C1','ROLE_ADMINISTRATOR','Administrator')");
@@ -85,13 +85,13 @@ public sealed class LoginPerformanceTests
     {
         using var db = await MigratedDbAsync();
         PointAppAt(db.Path);
-        Exec(db, "INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
+        Exec(db, "INSERT INTO companies (company_id, company_code, company_name, company_name_en, currency_code, language_code, is_active, is_deleted, created_at) " +
                  "VALUES ('C1','C1','Test Co','Test Co','SAR','en',1,0,'2026-01-01T00:00:00')," +
                  "('C2','C2','Other Co','Other Co','SAR','en',1,0,'2026-01-01T00:00:00')");
         Exec(db, "INSERT INTO itm_grp (company_id, card_no, itm_grp_code, group_name, is_deleted) VALUES " +
                  "('C1',1,'1','Deleted one',1),('C1',2,'2','Deleted two',1)," +
                  "('C1',3,'3','Alive',0),('C2',1,'1','Other company',1)");
-        Exec(db, "INSERT INTO warehouses (company_id, card_no, warehouse_code, warehouse_name_ar, is_deleted) VALUES " +
+        Exec(db, "INSERT INTO warehouses (company_id, card_no, warehouse_code, warehouse_name, is_deleted) VALUES " +
                  "('C1',1,1,'Deleted warehouse',1)");
         Exec(db, "INSERT INTO parties (id, company_id, kind, code, name_en, is_deleted) VALUES " +
                  "('P1','C1','C','P1','Deleted party',1)");

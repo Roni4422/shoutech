@@ -907,7 +907,7 @@ public static class GlPosting
         var candidates = new List<(string Code, string Name, string NameAr)>();
         using (var command = CreateCommand(connection, transaction,
             $"""
-            SELECT account_code, account_name, COALESCE(name_ar, '')
+            SELECT account_code, account_name, COALESCE(name, '')
             FROM chart_of_accounts
             WHERE CAST(company_id AS TEXT) = @company AND {postable} AND {active} AND {notDeleted}
             ORDER BY account_code

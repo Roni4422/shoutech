@@ -92,7 +92,7 @@ settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "P2P Harness Co", "P2P Harness Co");
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'P2P Co', 'P2P Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'P2P Co', 'P2P Co');");
 foreach (var (code, name, type) in new[]
 {
     ("1201", "Receivable", "ASSET"), ("1203", "Inventory", "ASSET"), ("1205", "Input VAT", "ASSET"),
@@ -108,7 +108,7 @@ foreach (var (code, name, type) in new[]
 var structure = new AccountingStructureRepository("SQLite", cs);
 await structure.CreateFiscalYearAsync(companyId, 2026, Actor);
 
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
 Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
 Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 0, 10, 10, 1000, 0);");
 Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, credit_limit, is_active, is_deleted, created_by, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'S', 'SUP-1', 'P2P Supplier', 0, 1, 0, '{Actor}', 9);");
@@ -591,9 +591,9 @@ Check("payment situations come from the payment_methods schedule (Cash/Credit/Ch
     CardStore.LoadPaymentSituations().SequenceEqual(new[] { "Cash", "Credit", "Checks" }),
     string.Join(",", CardStore.LoadPaymentSituations()));
 
-Exec($"INSERT INTO currencies (id, company_id, code, name_en, name_ar, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'USD', 'US Dollar', 'US Dollar', 1, 0);");
-Exec($"INSERT INTO sales_reps (id, company_id, code, name_en, name_ar, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP1', 'Rep One', 'Rep One', 1, 0);");
-Exec($"INSERT INTO cost_centers (id, company_id, code, name_en, name_ar, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'CC-1', 'Cost One', 'Cost One', 1, 0);");
+Exec($"INSERT INTO currencies (id, company_id, code, name_en, name, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'USD', 'US Dollar', 'US Dollar', 1, 0);");
+Exec($"INSERT INTO sales_reps (id, company_id, code, name_en, name, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP1', 'Rep One', 'Rep One', 1, 0);");
+Exec($"INSERT INTO cost_centers (id, company_id, code, name_en, name, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'CC-1', 'Cost One', 'Cost One', 1, 0);");
 Check("header lookup schedules exist in their tables (currencies, sales reps, cost centers, warehouses)",
     Scalar($"SELECT COUNT(*) FROM currencies WHERE company_id='{CompanyCode}' AND code='USD' AND is_active=1 AND is_deleted=0") == 1m
     && Scalar($"SELECT COUNT(*) FROM sales_reps WHERE company_id='{CompanyCode}' AND code='REP1' AND name_en='Rep One' AND is_active=1 AND is_deleted=0") == 1m
@@ -714,8 +714,8 @@ Check("header posting fixture: header accounts reload for posting",
     postLoaded.PartyAccountName == "Cash" && postLoaded.GoodsAccountName == "PPV"
     && Scalar($"SELECT COUNT(*) FROM chart_of_accounts WHERE company_id='{companyId:D}' AND account_code='131' AND account_name='Cash' AND is_postable=1") == 1m
     && Scalar($"SELECT COUNT(*) FROM chart_of_accounts WHERE company_id='{companyId:D}' AND account_code='415' AND account_name='PPV' AND is_postable=1") == 1m
-    && Scalar($"SELECT COUNT(*) FROM chart_of_accounts WHERE CAST(company_id AS TEXT)='{companyId:D}' AND is_postable=1 AND is_active=1 AND is_deleted=0 AND (account_code='Cash' OR account_name='Cash' OR COALESCE(name_ar,'')='Cash')") == 1m,
-    $"party='{postLoaded.PartyAccountName}' goods='{postLoaded.GoodsAccountName}' pay={postLoaded.PaymentMethod} paid={postLoaded.PaidAmount} cashMatches={Scalar($"SELECT COUNT(*) FROM chart_of_accounts WHERE CAST(company_id AS TEXT)='{companyId:D}' AND is_postable=1 AND is_active=1 AND is_deleted=0 AND (account_code='Cash' OR account_name='Cash' OR COALESCE(name_ar,'')='Cash')")}");
+    && Scalar($"SELECT COUNT(*) FROM chart_of_accounts WHERE CAST(company_id AS TEXT)='{companyId:D}' AND is_postable=1 AND is_active=1 AND is_deleted=0 AND (account_code='Cash' OR account_name='Cash' OR COALESCE(name,'')='Cash')") == 1m,
+    $"party='{postLoaded.PartyAccountName}' goods='{postLoaded.GoodsAccountName}' pay={postLoaded.PaymentMethod} paid={postLoaded.PaidAmount} cashMatches={Scalar($"SELECT COUNT(*) FROM chart_of_accounts WHERE CAST(company_id AS TEXT)='{companyId:D}' AND is_postable=1 AND is_active=1 AND is_deleted=0 AND (account_code='Cash' OR account_name='Cash' OR COALESCE(name,'')='Cash')")}");
 InvRepo.Post(postDoc.DocId, postDoc.Kind, Actor);
 Check("header posting: goods account, settlement account and cost center reach the journal",
     Gl("PUR", postDoc.DocId, "415").Debit == 11m

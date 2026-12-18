@@ -225,7 +225,7 @@ metadata, the STEI signing identity.
 
 Source: `users` table (SQLite `001_sqlite_core.sql`, PG
 `002_security.sql`): `user_id, company_id, username, password_hash,
-password_salt, full_name, full_name_ar, full_name_en, email,
+password_salt, full_name, full_name, full_name_en, email,
 must_change_password, is_active, is_deleted, created_at`; roles via
 `user_roles`/`roles`. The session object `UserInfo` additionally has
 `LastLogin`, but **no last-login is persisted in the schema today** —
@@ -249,7 +249,7 @@ preferences; includes a remembered username — not registry data).
 
 Sources: `companies` table (per-company DB) and the installation
 master store `StoredCoRec` (`data/companies.json`): code,
-`company_name_ar/en`, tax number, commercial registration, email,
+`company_name/en`, tax number, commercial registration, email,
 phone, mobile, address_line1, currency code, language code,
 `is_active`, `created_at`, plus the record's `License` field.
 

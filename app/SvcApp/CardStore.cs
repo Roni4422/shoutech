@@ -372,7 +372,7 @@ public static class CardStore
             {
                 cmd.CommandText = """
                     SELECT warehouse_id FROM warehouses
-                    WHERE company_id=$c AND (warehouse_name_ar=$code OR warehouse_name_en=$code) AND is_deleted=0
+                    WHERE company_id=$c AND (warehouse_name=$code OR warehouse_name_en=$code) AND is_deleted=0
                     LIMIT 1;
                     """;
                 Add(cmd, "$code", codeOrName.Trim());
@@ -404,26 +404,26 @@ public static class CardStore
     /// <summary>Active currencies of the company (currencies, migration 050).</summary>
     public static IReadOnlyList<LookupRec> LoadCurrencies()
         => LoadLookup(
-            $"SELECT code, name_en, name_ar, symbol FROM currencies WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
+            $"SELECT code, name_en, name, symbol FROM currencies WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
             "LoadCurrencies");
 
     /// <summary>Active sales reps of the company (sales_reps, migration 050).</summary>
     public static IReadOnlyList<LookupRec> LoadSalesReps()
         => LoadLookup(
-            $"SELECT code, name_en, name_ar, phone FROM sales_reps WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
+            $"SELECT code, name_en, name, phone FROM sales_reps WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
             "LoadSalesReps");
 
     /// <summary>Active cost centers of the company (cost_centers, migration 031).</summary>
     public static IReadOnlyList<LookupRec> LoadCostCenters()
         => LoadLookup(
-            $"SELECT code, name_en, name_ar, notes FROM cost_centers WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
+            $"SELECT code, name_en, name, notes FROM cost_centers WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY code;",
             "LoadCostCenters");
 
     /// <summary>Active warehouses of the company (warehouses); the code is
     /// the numeric warehouse_code text the resolver accepts.</summary>
     public static IReadOnlyList<LookupRec> LoadWarehouseLookup()
         => LoadLookup(
-            $"SELECT CAST(warehouse_code AS TEXT), warehouse_name_en, warehouse_name_ar, warehouse_code FROM warehouses WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY warehouse_code;",
+            $"SELECT CAST(warehouse_code AS TEXT), warehouse_name_en, warehouse_name, warehouse_code FROM warehouses WHERE company_id=$c AND {LookupNotDeleted} AND {LookupActive} ORDER BY warehouse_code;",
             "LoadWarehouseLookup");
 
     private static List<LookupRec> LoadLookup(string sql, string operation)
@@ -560,10 +560,10 @@ public static class CardStore
             // Options -> Display: search by word beginnings.
             var wordBeginnings = SearchMatch.CurrentWordBeginnings;
             var namePredicate = wordBeginnings
-                ? "((name_en LIKE $q OR name_en LIKE $qw) OR (name_ar LIKE $q OR name_ar LIKE $qw))"
-                : "(name_en LIKE $q OR name_ar LIKE $q)";
+                ? "((name_en LIKE $q OR name_en LIKE $qw) OR (name LIKE $q OR name LIKE $qw))"
+                : "(name_en LIKE $q OR name LIKE $q)";
             cmd.CommandText = $"""
-                SELECT ledger_id, code, COALESCE(NULLIF(name_en, ''), name_ar, '')
+                SELECT ledger_id, code, COALESCE(NULLIF(name_en, ''), name, '')
                 FROM parties
                 WHERE company_id=$c AND kind=$kind AND {deletedPredicate} AND {activePredicate}
                   AND (code LIKE $q OR {namePredicate})

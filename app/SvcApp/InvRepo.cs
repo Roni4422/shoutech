@@ -2030,7 +2030,7 @@ public static class InvRepo
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = $"""
-            SELECT code, name_en, name_ar, kind, gl_account_code, settlement_bank_code,
+            SELECT code, name_en, name, kind, gl_account_code, settlement_bank_code,
                    commission_pct, commission_cap, commission_account_code, requires_reference,
                    shortcut, pos_sort_order
             FROM payment_methods

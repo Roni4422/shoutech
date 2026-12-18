@@ -65,12 +65,12 @@ settings.Database ??= new DatabaseSettings();
 settings.Database.DefaultProvider = "SQLite";
 AppState.SetCompany(CompanyCode, "Info Harness Co", "Info Harness Co");
 
-Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Info Co', 'Info Co');");
+Exec($"INSERT INTO companies (company_id, company_code, company_name, company_name_en) VALUES ('{companyId:D}', '{CompanyCode}', 'Info Co', 'Info Co');");
 
 // Material 42 with card prices, stocked in two warehouses.
 Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, is_service, avg_cost, cost, price_retail, price_wholesale, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 0, 40, 38, 25, 22, 0);");
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 1, 0);");
-Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 1, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 1, 0);");
+Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_active, is_deleted) VALUES (2, '{CompanyCode}', 2, 'Second', 'Second', 1, 0);");
 Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 5, 40, 40, 4000, 0);");
 Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 2, 42, 50, 0, 60, 60, 3000, 0);");
 
@@ -124,7 +124,7 @@ await journalSvc.PostAsync(j2, Actor);
 var today = DateTime.Today;
 var monthStart = new DateTime(today.Year, today.Month, 1);
 string Fmt(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-Exec($"INSERT INTO sales_reps (id, company_id, code, name_en, name_ar, commission_pct, target_amount, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP1', 'Rep One', 'Rep One', 5, 0, 1, 0);");
+Exec($"INSERT INTO sales_reps (id, company_id, code, name_en, name, commission_pct, target_amount, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP1', 'Rep One', 'Rep One', 5, 0, 1, 0);");
 Exec($"INSERT INTO targets (id, company_id, owner_kind, owner_code, period_kind, period_start, target_amount) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'REP', 'REP1', 'M', '{Fmt(monthStart)}', 100000);");
 Exec($"INSERT INTO sco_commission_policies (policy_id, company_id, policy_name, basis, rate_pct) VALUES ('POL-I', '{CompanyCode}', 'Info policy', 'Sales', 5);");
 Exec($"INSERT INTO sco_commission_entries (entry_id, company_id, policy_id, rep_code, source_doc_kind, source_doc_id, basis, basis_amount, rate_pct, commission_amount, status, period_date, is_deleted) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'POL-I', 'REP1', 'SAL', 601, 'Sales', 25000, 5, 1250, 'Pending', '{Fmt(today)}', 0);");
