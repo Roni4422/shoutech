@@ -17,9 +17,8 @@
         TextOptions.TextFormattingMode="Display">
     <Grid x:Name="Workspace" Margin="8">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="3*" MinWidth="240"/>
-            <ColumnDefinition Width="8"/>
-            <ColumnDefinition Width="7*" MinWidth="520"/>
+            <ColumnDefinition Width="3*"/>
+            <ColumnDefinition Width="7*"/>
         </Grid.ColumnDefinitions>
 
         <Border x:Name="DirectoryPane"
@@ -72,17 +71,8 @@
             </Grid>
         </Border>
 
-        <GridSplitter Grid.Column="1"
-                      Width="8"
-                      HorizontalAlignment="Stretch"
-                      VerticalAlignment="Stretch"
-                      Background="{DynamicResource BorderBrush}"
-                      ShowsPreview="True"
-                      ResizeBehavior="PreviousAndNext"
-                      ResizeDirection="Columns"/>
-
         <Border x:Name="CardPane"
-                Grid.Column="2"
+                Grid.Column="1"
                 Margin="5,0,0,0"
                 Padding="12"
                 Background="{DynamicResource PanelBackground}"
