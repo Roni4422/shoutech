@@ -561,6 +561,9 @@
     "DryRunPassed": "Transactional dry-run passed",
     "RowsReady": "rows ready",
     "RowsToArchive": "Rows to move to recycle bin"
+  ,
+    "RequireValidationApproval": "Require DATA.VALIDATE approval permission",
+    "ValidationApprovalDenied": "This import project requires DATA.VALIDATE approval permission."
   },
   "Exit": {
     "Exit": "Exit",
