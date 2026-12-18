@@ -465,7 +465,6 @@ public static class InvPrn
         // the receipt; without one the Options receipt settings
         // keep their historic behavior.
         var setup = PrintSetSvc.LoadTargetPageSetup(PrnTgts.PosReceipt.Key);
-        var visual = BuildReceiptPage(doc, tenders, change, companyName, sessionNo, cashier, settings, setup);
         var paginator = new InvDocumentPaginator(() =>
             BuildReceiptPage(doc, tenders, change, companyName, sessionNo, cashier, settings, setup))
         {
