@@ -997,7 +997,8 @@ public partial class DatWin : BaseWin, IWindowMode
             _importMappingRows.Clear();
             foreach (var mapping in mappingOptions)
             {
-                var selected = existingMappings.TryGetValue(mapping.SourceHeader, out var configured)
+                var selected = existingMappings.TryGetValue(mapping.SourceHeader, out var configured) &&
+                    mapping.AllowedFields.Contains(configured, StringComparer.OrdinalIgnoreCase)
                     ? configured
                     : mapping.TargetField;
                 _importMappingRows.Add(new ImportMappingRow
@@ -1039,6 +1040,12 @@ public partial class DatWin : BaseWin, IWindowMode
                     lines.Add($"{L("ProtectedFields", "Protected stock and valuation fields (ignored)")}: {string.Join(", ", preview.RejectedBalanceColumns)}");
                 foreach (var issue in preview.Issues.Take(12))
                     lines.Add($"Row {issue.RowNumber} | {issue.Column}: {issue.Message}");
+            }
+            else if (preview.Issues.Count > 0)
+            {
+                lines.Add($"{L("PreviewIssues", "Rows with errors")}: {preview.Issues.Count.ToString("N0", CultureInfo.CurrentCulture)}");
+                foreach (var issue in preview.Issues.Take(12))
+                    lines.Add($"{(issue.RowNumber > 0 ? $"Row {issue.RowNumber}" : "Preflight")} | {issue.Column}: {issue.Message}");
             }
             if (preview.SimulationPassed)
             {
