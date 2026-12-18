@@ -175,11 +175,18 @@ public partial class MatGroupWin : BaseWin
             ResetMaterialLookup();
             var assigned = groupId > 0 ? MatGroupRepo.LoadMemberIds(groupId) : new System.Collections.Generic.HashSet<long>();
             var materials = MatRepo.LoadAll();
+            var language = App.CurrentLanguageCode ?? "en";
             _rows.Clear();
 
             foreach (var material in materials.OrderBy(item => item.Code, StringComparer.Ordinal))
             {
-                var displayName = material.Name;
+                var displayName = language.StartsWith("ar", StringComparison.OrdinalIgnoreCase)
+                    ? material.Name
+                    : material.NameEn;
+                if (string.IsNullOrWhiteSpace(displayName))
+                    displayName = material.Name;
+                if (string.IsNullOrWhiteSpace(displayName))
+                    displayName = material.NameEn;
 
                 var row = new GroupMaterialRow
                 {
