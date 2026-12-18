@@ -2992,9 +2992,10 @@ public sealed class InvoiceWin : BaseWin, IWindowMode, IInfoContextProvider
         {
             var doc = CaptureDoc();
             var (design, address) = await DocDesignRepo.ResolveForPrintAsync(doc.Kind, CurrentCompanyCode);
-            var paginator = InvPrn.CreatePaginator(doc, CurrentCompanyDisplay, design, address);
             var setup = (design?.PageSetup ?? PageSetup.Default()).Normalized();
-            new PrintPreviewWin(this, Title, doc.DocNo, paginator, setup).ShowDialog();
+            new PrintPreviewWin(this, Title, doc.DocNo,
+                pageSetup => InvPrn.CreatePaginator(doc, CurrentCompanyDisplay, design, address, pageSetup),
+                setup).ShowDialog();
         }
         catch (Exception ex)
         {
