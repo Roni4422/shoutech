@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "0888ceb841739ff8d2fa042ee2aa7a0729dd526e",
+  "generated_from_commit": "25a93b2d920c2956d02d82bc91254186ff0b79e9",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
-    "csharp_files": 571,
+    "csharp_files": 574,
     "xaml_files": 30,
     "native_files": 25,
-    "resolved_symbol_nodes": 717967,
+    "resolved_symbol_nodes": 724057,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -86,6 +86,7 @@
       "app/SvcApp/Localization.cs",
       "app/Views/InfoWin.cs",
       "app/Views/LookupSuggest.cs",
+      "app/Views/MatMoveWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/InvDoc.cs": [
@@ -1128,6 +1129,20 @@
       "src/Infra/QualityGate.cs",
       "src/Infra/StkVlE.cs"
     ],
+    "app/SvcApp/StlSvc.cs": [
+      "app/InvDoc.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/Data.cs",
+      "app/SvcApp/DocSchema.cs",
+      "app/SvcApp/Inventory.cs",
+      "app/SvcApp/InvRepo.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/ShellContext.cs",
+      "app/SvcApp/StkPost.cs",
+      "app/Views/AppState.cs",
+      "src/Dom/AppError.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/SvcApp/TaxSvc.cs": [
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Auth.cs",
@@ -1415,6 +1430,7 @@
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
       "app/Views/MatCard.xaml.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/MtGrW.xaml.cs",
       "app/Views/OptWin.cs",
       "app/Views/PrnDesWin.cs",
@@ -2428,12 +2444,13 @@
     ],
     "app/Views/MatMoveWin.cs": [
       "App.xaml.cs",
+      "app/InvDoc.cs",
       "app/Rptng/ReportModels.cs",
+      "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
-      "app/SvcApp/LookupSearch.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Rpt.cs",
       "app/Views/BaseWin.cs",
+      "app/Views/InvoiceWin.cs",
       "app/Views/RptBase.cs",
       "app/Views/RptWinUtil.cs",
       "src/Dom/Repl.cs"
@@ -2499,7 +2516,6 @@
       "App.xaml.cs",
       "app/LocRes/Loc.cs",
       "app/SvcApp/AppHost.cs",
-      "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/InfoSvc.cs",
       "app/SvcApp/Inventory.cs",
@@ -2509,9 +2525,12 @@
       "app/SvcApp/TreeHierarchy.cs",
       "app/SvcApp/VisuId.cs",
       "app/SvcApp/WinAct.cs",
+      "app/Views/BarWin.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ClsWin.xaml.cs",
+      "app/Views/InfoWin.cs",
       "app/Views/MatCard.xaml.cs",
+      "app/Views/MatMoveWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/MtGrW.xaml.cs": [
@@ -2873,12 +2892,10 @@
       "src/Dom/ErrorCodes.cs"
     ],
     "app/Views/PriceListWin.cs": [
-      "App.xaml.cs",
       "app/Rptng/ReportModels.cs",
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/LookupSearch.cs",
-      "app/SvcApp/MatGroupRepo.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/WinAct.cs",
       "app/Views/BaseWin.cs",
@@ -3293,6 +3310,28 @@
       "app/Views/F2WinUi.cs",
       "src/Dom/ErrorCodes.cs"
     ],
+    "app/Views/SetlWin.cs": [
+      "app/Common.cs",
+      "app/InvDoc.cs",
+      "app/Rptng/ReportModels.cs",
+      "app/SvcApp/AppHost.cs",
+      "app/SvcApp/Auth.cs",
+      "app/SvcApp/DlgSvc.cs",
+      "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/IServices.cs",
+      "app/SvcApp/Permissions.cs",
+      "app/SvcApp/StlSvc.cs",
+      "app/SvcApp/VisuId.cs",
+      "app/SvcApp/XptServ.cs",
+      "app/Views/AppState.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/F2WinUi.cs",
+      "app/Views/InvoiceWin.cs",
+      "app/Views/MatCard.xaml.cs",
+      "app/Views/MatMoveWin.cs",
+      "app/Views/WhsWin.xaml.cs",
+      "src/Dom/ErrorCodes.cs"
+    ],
     "app/Views/SplWin.xaml.cs": [
       "App.xaml.cs",
       "app/AppConfig.cs",
@@ -3500,6 +3539,7 @@
       "app/Views/MatMoveWin.cs",
       "app/Views/PickWin.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/WhBinWin.cs",
       "src/Dom/ErrorCodes.cs"
     ],
@@ -5204,6 +5244,13 @@
       "app/Views/AppState.cs",
       "tests/Kern.Tests/TstMig.cs"
     ],
+    "tests/Kern.Tests/StlT.cs": [
+      "app/AppConfig.cs",
+      "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
+      "app/Views/AppState.cs",
+      "tests/Kern.Tests/TstMig.cs"
+    ],
     "tests/Kern.Tests/TaxEgT.cs": [
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/TaxEngine.cs"
@@ -6054,7 +6101,6 @@
       "app/Views/OrdWin.cs",
       "app/Views/PermTplWin.cs",
       "app/Views/PosWin.cs",
-      "app/Views/PriceListWin.cs",
       "app/Views/PurRqW.cs",
       "app/Views/RmaWin.cs",
       "app/Views/RstCoW.xaml.cs",
@@ -6132,6 +6178,7 @@
       "tests/Kern.Tests/RptFxT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/StiRtT.cs",
+      "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/ValEnT.cs",
@@ -6182,6 +6229,7 @@
       "app/SvcApp/Online.cs",
       "app/SvcApp/Trial.cs",
       "app/Views/ComWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
@@ -6232,12 +6280,14 @@
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/SvcApp/WarnGate.cs",
       "app/Views/CrmOppWin.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/InvDesWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/InvPayWin.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/OptWin.cs",
       "app/Views/OrdWin.cs",
       "app/Views/PosCoW.cs",
@@ -6248,6 +6298,7 @@
       "app/Views/RmaWin.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
+      "app/Views/SetlWin.cs",
       "tests/Kern.Tests/BsCcyT.cs",
       "tests/Kern.Tests/CommT.cs",
       "tests/Kern.Tests/EinvT.cs",
@@ -6371,6 +6422,7 @@
       "app/Views/RptWinUtil.cs",
       "app/Views/SalExceptWin.cs",
       "app/Views/SalRpt.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SupAgingWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/RptDesT.cs",
@@ -6641,6 +6693,7 @@
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/SupCmW.cs",
@@ -6701,6 +6754,7 @@
       "app/SvcApp/RptSch.cs",
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/Views/AbtWin.cs",
       "app/Views/ActLgW.cs",
@@ -6730,6 +6784,7 @@
       "app/Views/RoleWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/UpdatesWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
@@ -6899,6 +6954,7 @@
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
@@ -6965,7 +7021,6 @@
       "app/Views/MaintWin.cs",
       "app/Views/MatCard.xaml.cs",
       "app/Views/MfgWin.cs",
-      "app/Views/MtDrW.xaml.cs",
       "app/Views/MtGrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/OptWin.cs",
@@ -6987,6 +7042,7 @@
       "app/Views/RolloverWin.cs",
       "app/Views/RptSchWin.cs",
       "app/Views/SalDlW.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/SupCmW.cs",
       "app/Views/TaxSetupWin.cs",
@@ -7009,6 +7065,7 @@
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/Unt1.cs"
     ],
@@ -7219,6 +7276,7 @@
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/SupCmW.cs",
@@ -7306,6 +7364,7 @@
       "app/Views/InfoWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/MatCard.xaml.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/PosWin.cs",
       "app/Views/RepCard.cs",
@@ -7320,6 +7379,7 @@
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/Rpt.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/Views/BarWin.cs",
       "app/Views/BcdGenWin.cs",
       "app/Views/ClsWin.xaml.cs",
@@ -7362,6 +7422,7 @@
       "app/SvcApp/PosPosting.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/Views/DocSearchWin.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/PosReturnWin.cs",
@@ -7434,6 +7495,7 @@
       "app/Views/PosWin.cs",
       "app/Views/RoleWin.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/UpdatesWin.cs",
@@ -7536,7 +7598,6 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/JrnWin.cs",
       "app/Views/LookupSuggest.cs",
-      "app/Views/MatMoveWin.cs",
       "app/Views/MtDrW.xaml.cs",
       "app/Views/PickWin.cs",
       "app/Views/PriceListWin.cs",
@@ -7547,9 +7608,7 @@
     "app/SvcApp/MatGroupRepo.cs": [
       "app/Views/ClsWin.xaml.cs",
       "app/Views/InvoiceWin.cs",
-      "app/Views/MatMoveWin.cs",
-      "app/Views/MtGrW.xaml.cs",
-      "app/Views/PriceListWin.cs"
+      "app/Views/MtGrW.xaml.cs"
     ],
     "app/SvcApp/ModuleMap.cs": [
       "app/SvcApp/Activation.cs",
@@ -7602,6 +7661,7 @@
       "app/SvcApp/RptNav.cs",
       "app/SvcApp/RptSch.cs",
       "app/SvcApp/SrtRepo.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/TxRpS.cs",
       "app/SvcApp/VisuId.cs",
@@ -7704,6 +7764,7 @@
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
       "app/Views/SupQtW.cs",
@@ -7986,6 +8047,7 @@
     ],
     "app/SvcApp/ShellContext.cs": [
       "App.xaml.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/ComWin.xaml.cs",
@@ -8011,14 +8073,20 @@
       "app/SvcApp/CardStore.cs",
       "app/SvcApp/InvRepo.cs",
       "app/SvcApp/Rpt.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/SvcApp/WarnGate.cs",
       "app/Views/InvoiceWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/InvPcT.cs",
       "tests/Kern.Tests/MtPstT.cs",
+      "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tools/Period/Program.cs"
+    ],
+    "app/SvcApp/StlSvc.cs": [
+      "app/Views/SetlWin.cs",
+      "tests/Kern.Tests/StlT.cs"
     ],
     "app/SvcApp/TaxEngine.cs": [
       "app/SvcApp/Company.cs",
@@ -8154,6 +8222,7 @@
       "app/Views/RstCoW.xaml.cs",
       "app/Views/SalDlW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/UnlW.cs",
@@ -8232,6 +8301,7 @@
       "app/Views/DatWin.xaml.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/RptDesT.cs"
     ],
@@ -8388,6 +8458,7 @@
       "app/SvcApp/ShellContext.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/TxRpS.cs",
@@ -8425,6 +8496,7 @@
       "app/Views/RoleWin.cs",
       "app/Views/RptAnV.cs",
       "app/Views/RptBase.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/ToolsWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/MainShVM.cs",
@@ -8452,6 +8524,7 @@
       "tests/Kern.Tests/RptFxT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
       "tests/Kern.Tests/StiRtT.cs",
+      "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/ValEnT.cs",
@@ -8485,6 +8558,7 @@
     ],
     "app/Views/BarWin.cs": [
       "app/SvcApp/RptNav.cs",
+      "app/Views/MtDrW.xaml.cs",
       "app/Views/PosWin.cs"
     ],
     "app/Views/BaseWin.cs": [
@@ -8615,6 +8689,7 @@
       "app/Views/SalRpt.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SupAgingWin.cs",
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
@@ -8914,6 +8989,7 @@
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/SupCmW.cs",
       "app/Views/SupportWin.cs",
@@ -8994,6 +9070,7 @@
       "app/SvcApp/VisuId.cs",
       "app/Views/BaseWin.cs",
       "app/Views/InvoiceWin.cs",
+      "app/Views/MtDrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/PosWin.cs"
     ],
@@ -9007,8 +9084,10 @@
       "app/SvcApp/RptNav.cs",
       "app/Views/CrmOppWin.cs",
       "app/Views/DocSearchWin.cs",
+      "app/Views/MatMoveWin.cs",
       "app/Views/PosSalesWin.cs",
       "app/Views/SalDlW.cs",
+      "app/Views/SetlWin.cs",
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/RtrMfT.cs"
     ],
@@ -9083,15 +9162,20 @@
       "app/Views/MtDrW.xaml.cs",
       "app/Views/MWin.xaml.cs",
       "app/Views/PosWin.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/WhsWin.xaml.cs",
       "tests/Kern.Tests/InvUntT.cs",
       "tests/Kern.Tests/MtDirTreeT.cs",
       "tests/Kern.Tests/OptCustT.cs"
     ],
     "app/Views/MatMoveWin.cs": [
+      "app/GrdTbB.cs",
       "app/SvcApp/RibbonNav.cs",
       "app/SvcApp/RptNav.cs",
+      "app/Views/BaseWin.cs",
+      "app/Views/MtDrW.xaml.cs",
       "app/Views/PosWin.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/WhsWin.xaml.cs"
     ],
     "app/Views/MfgListWin.cs": [
@@ -9355,6 +9439,9 @@
       "app/Views/SerWin.xaml",
       "app/Views/WhsWin.xaml.cs"
     ],
+    "app/Views/SetlWin.cs": [
+      "app/Views/WhsWin.xaml.cs"
+    ],
     "app/Views/SplWin.xaml.cs": [
       "App.xaml.cs",
       "app/SvcApp/AppHost.cs",
@@ -9412,6 +9499,7 @@
       "app/SvcApp/RibbonNav.cs",
       "app/Views/BaseWin.cs",
       "app/Views/MWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/WhsWin.xaml"
     ],
     "app/VwMdl/LogWinVM.cs": [
@@ -9923,6 +10011,7 @@
       "app/SvcApp/SeqSvc.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/Views/BaseWin.cs",
       "app/Views/BomWin.cs",
@@ -10629,6 +10718,7 @@
       "app/SvcApp/ShcTemp.cs",
       "app/SvcApp/SrtRepo.cs",
       "app/SvcApp/StkPost.cs",
+      "app/SvcApp/StlSvc.cs",
       "app/SvcApp/TaxSvc.cs",
       "app/SvcApp/Trial.cs",
       "app/SvcApp/UiScaleSvc.cs",
@@ -10728,6 +10818,7 @@
       "app/Views/SalDlW.cs",
       "app/Views/SalRtW.cs",
       "app/Views/SerWin.xaml.cs",
+      "app/Views/SetlWin.cs",
       "app/Views/SplWin.xaml.cs",
       "app/Views/StpWiz.xaml.cs",
       "app/Views/SupCmW.cs",
@@ -11746,6 +11837,7 @@
       "tests/Kern.Tests/SalChT.cs",
       "tests/Kern.Tests/SalPsT.cs",
       "tests/Kern.Tests/StiRtT.cs",
+      "tests/Kern.Tests/StlT.cs",
       "tests/Kern.Tests/Unt1.cs",
       "tests/Kern.Tests/UntPsT.cs",
       "tests/Kern.Tests/ValEnT.cs",
@@ -11836,7 +11928,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 27,
-    "resource_key_links": 1211,
+    "resource_key_links": 1206,
     "source_path_links": 0
   },
   "native_metrics": {

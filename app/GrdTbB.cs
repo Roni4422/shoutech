@@ -1917,6 +1917,19 @@ public static class DataGridTableBehavior
         menu.Items.Clear();
 
         var ownerWindow = Window.GetWindow(grid);
+        // Material Movement (owner 2026-12-18): right-mouse on a
+        // grid row carrying a material opens حركة مادة preset to
+        // it; falls back to the window's material selection.
+        var moveRef = ownerWindow is ShouTech.App.Services.IInfoContextProvider moveProvider
+            ? moveProvider.CurrentInfoRef
+            : ShouTech.App.Services.InfoContextHub.LastRef;
+        var moveCode = ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(
+            moveRef, grid.SelectedItem);
+        if (moveCode != null)
+        {
+            Add(menu, "Inventory.MaterialMovement", "Material Movement", (_, _) =>
+                ShouTech.App.Views.Reports.MatMoveEntry.Open(ownerWindow, moveCode), true);
+        }
         var hasInfo = (ownerWindow is ShouTech.App.Services.IInfoContextProvider provider
                 && provider.CurrentInfoRef != null)
             || ShouTech.App.Services.InfoContextHub.LastRef != null;

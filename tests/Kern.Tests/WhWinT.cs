@@ -2,6 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 #if WINDOWS
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Data.Sqlite;
+using ShouTech.App;
+using ShouTech.App.Configuration;
 using ShouTech.App.Services;
 #endif
 using Xunit;
@@ -46,8 +53,59 @@ public sealed class WhWinT
         Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Material);", rpt);
         Assert.Contains("input.PreviewKeyDown", rpt);
         Assert.Contains("SerWin.PickMaterial(this, materialBox.Text)", rpt);
-        Assert.Contains("SerWin.PickMaterial(this, materialFilter.Text)", rpt);
+        // Search fields search themselves (owner 2026-12-17/18):
+        // no magnifier/lookup button beside a material filter.
+        Assert.DoesNotContain("Content = \"...\"", rpt);
         Assert.Contains("SelectionUnit = DataGridSelectionUnit.FullRow", rpt);
+    }
+
+[Fact]
+    public void MaterialSearchWindowOpensEmptyThreeFieldsNoGroup()
+    {
+        // Owner 2026-12-18: material / class / warehouse search
+        // fields only (no items-group field), fields and table
+        // empty on open, no freeze from loading everything.
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        var start = win.IndexOf("class MatListWin", StringComparison.Ordinal);
+        var end = win.IndexOf("class MatMoveChartWin", StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start);
+        var mat = win[start..end];
+        Assert.Contains("LoadOnOpen => false", mat);
+        Assert.Contains("HideAnalysisTab => true", mat);
+        Assert.Contains("MaterialFilterPicker => false", mat);
+        Assert.Contains("Key = \"Material\"", mat);
+        Assert.Contains("Key = \"Class\"", mat);
+        Assert.Contains("Key = \"Warehouse\"", mat);
+        Assert.DoesNotContain("MaterialGroup", mat);
+        Assert.DoesNotContain("LoadAll", mat);
+        Assert.Contains("RptQuery.MaterialSearchAsync", mat);
+        // Columns: code/name/class/unit/barcode; no items-group
+        // field or column (owner 2026-12-18: not essential).
+        Assert.Contains("Reports.Col.Class", mat);
+        Assert.DoesNotContain("MatCard.Group", mat);
+        Assert.DoesNotContain("ItemsGroup", mat);
+        Assert.Contains("MatCard.Barcode", mat);
+
+        var rpt = Read("app", "Views", "RptBase.cs");
+        // Empty open builds columns/filters without a data query;
+        // loads are cancellable and only the latest binds; a
+        // hidden analysis tab never recomputes over all rows.
+        Assert.Contains("InitializeEmpty", rpt);
+        Assert.Contains("_cancelLoad?.Invoke();", rpt);
+        Assert.Contains("LoadDataAsync(CollectFilters(), ct)", rpt);
+        Assert.DoesNotContain("LoadDataAsync(CollectFilters(), CancellationToken.None)", rpt);
+        Assert.Contains("if (HideAnalysisTab || _data is null", rpt);
+        Assert.Contains("EnableRowVirtualization = true", rpt);
+        // Report buttons: Preview/Print/Close essential (Columns
+        // overflows into More), Refresh at the top.
+        Assert.Contains("{ \"Common.Preview\", \"Common.Print\", \"Common.Close\" }", rpt);
+        Assert.Contains("HasTopRefresh => true", rpt);
+
+        var q = Read("app", "SvcApp", "Rpt.cs");
+        Assert.Contains("MaterialSearchAsync", q);
+        Assert.Contains("kind = 'class'", q);
+        // Sync-over-async choice loaders must not deadlock the UI.
+        Assert.Contains("ConfigureAwait(false)", q);
     }
 
     [Fact]
@@ -192,9 +250,10 @@ public sealed class WhWinT
         var design = Read("app", "Views", "BcdDesWin.cs");
         foreach (var key in new[]
                  {
-                     "CompanyName", "Phone", "Address", "ItemCode",
-                     "Unit", "WholesalePrice", "Class", "Brand",
-                     "ExpiryDate", "ProductionDate", "PrintDate"
+                     "COMPANY_NAME", "COMPANY_PHONE", "COMPANY_ADDRESS",
+                     "MATERIAL_CODE", "UNIT", "WHOLESALE_PRICE", "CLASS",
+                     "ITEMS_GROUP", "BRAND", "EXPIRY_DATE",
+                     "PRODUCTION_DATE", "PRINT_DATE"
                  })
             Assert.Contains($"[\"{key}\"]", design);
         Assert.Contains("ShowCompanyName = ShowCompanyName",
@@ -300,7 +359,7 @@ public sealed class WhWinT
     {
         var cls = Read("app", "Views", "ClsWin.xaml.cs");
         Assert.Contains("FillParentOptions(_current);", cls);
-        Assert.Contains("CmbParent.SelectedItem is ParentOption", cls);
+        Assert.Contains("CmbParent?.SelectedItem is ParentOption", cls);
         Assert.Contains("CmbParent.IsEnabled = enabled", cls);
         Assert.Contains("Kind = \"class\"", cls);
         Assert.DoesNotContain("IcoSearch", Read("app", "Views", "ClsWin.xaml"));
@@ -352,7 +411,20 @@ public sealed class WhWinT
         Assert.Contains("CardStore.LoadCostCenters()", whs);
         Assert.DoesNotContain("materialLookup", whs);
         Assert.Contains("LoadStockRows(selectedId, dateTo.SelectedDate)", whs);
-        Assert.Contains("row.LiveQty + (countedBase - row.CurrentQty)", whs);
+        // Counted quantities feed the settlement window; Save there
+        // issues entry/exit invoices (owner 2026-12-18).
+        Assert.Contains("new SetlWin(new SetlWin.Input(", whs);
+        Assert.Contains("settlement.SavedSettlement", whs);
+        // Basic columns first, no price column, difference sign.
+        Assert.DoesNotContain("StockCountUnitCost", whs);
+        Assert.DoesNotContain("DifferenceValueText", whs);
+        Assert.Contains("(DisplayFactor == 0 ? CurrentQty : CurrentQty / DisplayFactor) - qty", whs);
+        var setl = Read("app", "Views", "SetlWin.cs");
+        Assert.DoesNotContain("UnitPrice", setl.Split("BuildModel")[0].Split("class Row")[1]);
+        Assert.Contains("SettlementViewEntry", setl);
+        Assert.Contains("SettlementViewExit", setl);
+        Assert.Contains("StlSvc.Save", setl);
+        Assert.Contains("StlSvc.Reverse", setl);
         Assert.Contains("EssentialActionKeys", whs);
         Assert.Contains("XptServ.Preview(dialog, BuildCountModel())", whs);
         Assert.Contains("XptServ.Print(dialog, BuildCountModel())", whs);
@@ -370,7 +442,7 @@ public sealed class WhWinT
         Assert.Contains("ContextMenuOpening", whs);
         Assert.Contains("StockCountMarkVerified", whs);
         Assert.Contains("StockCountOnlyDifferences", whs);
-        Assert.Contains("STOCK_COUNT_RESEARCH_2026-12-18",
+        Assert.Contains("Material Inventory Count",
             Read("docs", "STOCK_COUNT_RESEARCH_2026-12-18.md"));
         foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
             Assert.Contains("\"StockCountDateRangeInvalid\"",
@@ -413,6 +485,241 @@ public sealed class WhWinT
         Assert.Equal("U5", values["unit5"]);
         Assert.True(DataExportSvc.IsDynamicUnitField("unit20_factor"));
         Assert.True(DataExportSvc.IsDynamicUnitField("unit20_usage"));
+    }
+[Fact]
+    public async Task MaterialSearchEmptyUntilRequested()
+    {
+        // Owner 2026-12-18 freeze: opening/refreshing with no
+        // request must load nothing even over a large catalogue;
+        // a material, class, or warehouse request loads exactly
+        // its materials (class = صنف, never items group; service
+        // material is never warehouse stock).
+        var root = Path.Combine(Path.GetTempPath(), "matsrch-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var dbPath = Path.Combine(root, "matsrch.db");
+        const string co = "MS-CO";
+        Assert.True((await TstMig.ApplyAllAsync("SQLite", dbPath)).Success);
+        var settings = AppCfgSvc.Current;
+        settings.ConnectionStrings["Default"] = new ConnectionStringSettings
+        {
+            Provider = "SQLite",
+            ConnectionString = dbPath
+        };
+        settings.Database ??= new DatabaseSettings();
+        settings.Database.DefaultProvider = "SQLite";
+        AppState.SetCompany(co, "MS Co", "MS Co");
+
+        void Exec(string sql)
+        {
+            using var connection = new SqliteConnection($"Data Source={dbPath};");
+            connection.Open();
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = sql;
+            cmd.ExecuteNonQuery();
+        }
+
+        Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{co}', 'WH-01', 'Main', 'Main Store', 1, 0), (2, '{co}', 'WH-02', 'Branch', 'Branch Store', 1, 0);");
+        Exec($"INSERT INTO material_groups (group_id, company_id, group_code, group_name, group_name_en, kind, is_deleted) VALUES (11, '{co}', 'CLS-JUICE', 'Juices', 'Juices', 'class', 0), (12, '{co}', 'CLS-DAIRY', 'Dairy', 'Dairy', 'class', 0), (13, '{co}', 'GRP-OFFER', 'Today Offer', 'Today Offer', 'itemsGroup', 0), (14, '{co}', 'CLS-FILL', 'Filler Class', 'Filler Class', 'class', 0);");
+        Exec($"""
+            INSERT INTO materials (material_id, company_id, code, name, class_code, group_code, default_unit, unit1, unit1_barcode, price_retail, default_warehouse, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES
+            (1, '{co}', 'M-001', 'Orange Juice', 'CLS-JUICE', 'GRP-OFFER', 'bottle', 'bottle', '111', 5, 'WH-01', 1, 0, 'WeightedAvg', 0, 0),
+            (2, '{co}', 'M-002', 'Apple Juice', 'CLS-JUICE', 'CLS-DAIRY', 'bottle', 'bottle', '222', 6, NULL, 1, 0, 'WeightedAvg', 0, 0),
+            (3, '{co}', 'M-003', 'Cheese', 'CLS-DAIRY', NULL, 'kg', 'kg', '333', 20, NULL, 1, 0, 'WeightedAvg', 0, 0),
+            (4, '{co}', 'M-004', 'Delivery Service', 'CLS-DAIRY', NULL, 'trip', 'trip', '', 10, 'WH-01', 0, 1, 'WeightedAvg', 0, 0),
+            (5, '{co}', 'M-005', 'Milk', 'CLS-DAIRY', NULL, 'liter', 'liter', '555', 3, 'WH-02', 1, 0, 'WeightedAvg', 0, 0),
+            (6, '{co}', 'M-006', 'Orange Deleted', 'CLS-JUICE', NULL, 'bottle', 'bottle', '666', 5, 'WH-01', 1, 0, 'WeightedAvg', 0, 1),
+            (7, 'OTHER-CO', 'M-007', 'Orange Other', 'CLS-JUICE', NULL, 'bottle', 'bottle', '777', 5, 'WH-01', 1, 0, 'WeightedAvg', 0, 0);
+            """);
+        Exec($"INSERT INTO material_group_items (company_id, group_id, material_id) VALUES ('{co}', 13, 3);");
+        Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, is_deleted) VALUES ('{co}', 1, 2, 9, 0), ('{co}', 2, 3, 4, 0);");
+        // Large catalogue: 20,000 filler materials in their own class.
+        Exec($"""
+            WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 20000)
+            INSERT INTO materials (material_id, company_id, code, name, class_code, default_unit, unit1, is_stocked, is_service, cost_method, allow_negative, is_deleted)
+            SELECT 100000 + n, '{co}', 'FILL-' || n, 'Filler ' || n, 'CLS-FILL', 'pcs', 'pcs', 1, 0, 'WeightedAvg', 0, 0 FROM seq;
+            """);
+
+        string[] Codes(IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
+            => rows.Select(r => Convert.ToString(r["Code"]) ?? "").ToArray();
+
+        // No request: empty, despite 20k materials in the company.
+        var sw = Stopwatch.StartNew();
+        Assert.Empty(await RptQuery.MaterialSearchAsync(null, null, null, CancellationToken.None));
+        Assert.Empty(await RptQuery.MaterialSearchAsync("", " ", "", CancellationToken.None));
+        sw.Stop();
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5),
+            $"empty request took {sw.Elapsed}; it must not scan the catalogue");
+
+        // One material by name fragment / barcode.
+        var orange = await RptQuery.MaterialSearchAsync("orange", null, null, CancellationToken.None);
+        Assert.Equal(new[] { "M-001" }, Codes(orange));
+        Assert.Equal("Juices", Convert.ToString(orange[0]["ClassName"]));
+        Assert.False(orange[0].ContainsKey("ItemsGroup"));
+        var byBarcode = await RptQuery.MaterialSearchAsync("222", null, null, CancellationToken.None);
+        Assert.Equal(new[] { "M-002" }, Codes(byBarcode));
+
+        // A class loads its materials; an items-group name is
+        // not a class and loads nothing through the class field.
+        var juices = await RptQuery.MaterialSearchAsync(null, "Juices", null, CancellationToken.None);
+        Assert.Equal(new[] { "M-001", "M-002" }, Codes(juices));
+        Assert.Empty(await RptQuery.MaterialSearchAsync(null, "Today Offer", null, CancellationToken.None));
+        var cheese = await RptQuery.MaterialSearchAsync("Cheese", null, null, CancellationToken.None);
+        Assert.Equal("Dairy", Convert.ToString(cheese[0]["ClassName"]));
+
+        // A warehouse loads all its materials: default-warehouse
+        // stocked materials plus balance holders; the service
+        // material with that default warehouse is not stock.
+        var main = await RptQuery.MaterialSearchAsync(null, null, "Main", CancellationToken.None);
+        Assert.Equal(new[] { "M-001", "M-002" }, Codes(main));
+        var branch = await RptQuery.MaterialSearchAsync(null, null, "WH-02", CancellationToken.None);
+        Assert.Equal(new[] { "M-003", "M-005" }, Codes(branch));
+
+        // Large class request completes and returns its class only.
+        sw.Restart();
+        var filler = await RptQuery.MaterialSearchAsync(null, "CLS-FILL", null, CancellationToken.None);
+        sw.Stop();
+        Assert.Equal(20000, filler.Count);
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(30),
+            $"20k class search took {sw.Elapsed}");
+    }
+#endif
+
+
+    // ---- Material Movement (owner 2026-12-18) ----
+
+    [Fact]
+    public void MaterialMovementFilterTabsAndNoItemsGroup()
+    {
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        // Small Phenix filter tabs above the fields, each tab with
+        // filters/search fields and its own date from-to.
+        Assert.Contains("TabOperation", win);
+        Assert.Contains("TabDocument", win);
+        Assert.Contains("TabMaterial", win);
+        Assert.Contains("Key = \"DocFrom\"", win);
+        Assert.Contains("Key = \"MatFrom\"", win);
+        // Class/material/date/type filters only: NO Items-group
+        // filter field (owner 2026-12-18 10:14).
+        Assert.Contains("RptFltKind.MaterialClass", win);
+        var matMove = win[win.IndexOf("public sealed class MatMoveWin", StringComparison.Ordinal)..];
+        matMove = matMove[..matMove.IndexOf("GroupMoveWin", StringComparison.Ordinal)];
+        Assert.DoesNotContain("MaterialGroup", matMove);
+        // Full window size opening (owner 2026-12-18 10:15).
+        Assert.Contains("WorkAreaCapExempt => true", matMove);
+        Assert.Contains("SystemParameters.WorkArea", matMove);
+        Assert.Contains("MatMoveWinFull", matMove);
+        // Row drill opens the source document.
+        Assert.Contains("OnRowDrill", matMove);
+        Assert.Contains("new InvoiceWin(docId", matMove);
+    }
+
+    [Fact]
+    public void MaterialMovementRightMouseEntryIsCentral()
+    {
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("Reports.MatMoveEntry.ResolveCode(moveRef)", baseWin);
+        Assert.Contains("Inventory.MaterialMovement", baseWin);
+        var grid = Read("app", "GrdTbB.cs");
+        Assert.Contains("MatMoveEntry.ResolveCode(", grid);
+        Assert.Contains("grid.SelectedItem", grid);
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        Assert.Contains("public static class MatMoveEntry", win);
+        Assert.Contains("InfoKind.Material", win);
+        Assert.Contains("\"MaterialCode\"", win);
+    }
+
+    [Fact]
+    public void MaterialMovementQueryCoversServiceAndAllTypes()
+    {
+        var q = Read("app", "SvcApp", "Rpt.cs");
+        var start = q.IndexOf("public sealed record MatMoveQuery", StringComparison.Ordinal);
+        var end = q.IndexOf("Material GROUP movement", StringComparison.Ordinal);
+        var body = q[start..end];
+        // Service/non-stock rows from posted documents, balance NULL.
+        Assert.Contains("sales_document_lines", body);
+        Assert.Contains("purchase_document_lines", body);
+        Assert.Contains("0, NULL", body);
+        Assert.Contains("serviceOnly", body);
+        // Type set filter + cap after running balance.
+        Assert.Contains("$types", body);
+        Assert.Contains("LIMIT $limit", body);
+        Assert.Contains("OVER (", body);
+        // Unit/price/party/cost center/user columns.
+        Assert.Contains("CostCenter", body);
+        Assert.Contains("UserName", body);
+        Assert.Contains("UnitPrice", body);
+    }
+
+#if WINDOWS
+    [Fact]
+    public void MaterialMovementDefaultsToEverything()
+    {
+        // Every operation family checked (or unrendered) = ALL:
+        // the query receives null types, its default-everything.
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(_ => true));
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(_ => null));
+        var all = ShouTech.App.Views.Reports.MatMoveFlt.AllTypes;
+        foreach (var code in new[] { "SAL", "POS", "PUR", "SRT", "PRT", "ENT", "EXT", "OPN", "TRANSFER_IN", "TRANSFER_OUT", "ADJ", "COUNT_CLOSE" })
+            Assert.Contains(code, all);
+    }
+
+    [Fact]
+    public void MaterialMovementTypeFiltersNarrow()
+    {
+        var salesOnly = ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(
+            family => family == "Sales");
+        Assert.NotNull(salesOnly);
+        Assert.Contains("SAL", salesOnly!);
+        Assert.Contains("POS", salesOnly!);
+        Assert.DoesNotContain("PUR", salesOnly!);
+        // Both sales and purchases, no returns.
+        var both = ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(
+            family => family is "Sales" or "Purchases");
+        Assert.Contains("PUR", both!);
+        Assert.DoesNotContain("SRT", both!);
+        Assert.DoesNotContain("PRT", both!);
+        // None checked = empty set (no rows), never silently all.
+        var none = ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(_ => false);
+        Assert.NotNull(none);
+        Assert.Empty(none!);
+    }
+
+    [Fact]
+    public void MaterialMovementTabDatesIntersect()
+    {
+        var (from, to) = ShouTech.App.Views.Reports.MatMoveFlt.IntersectDates(
+            new (DateTime?, DateTime?)[]
+            {
+                (new DateTime(2026, 1, 1), new DateTime(2026, 12, 31)),
+                (new DateTime(2026, 3, 1), null),
+                (null, new DateTime(2026, 6, 30)),
+            },
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 18));
+        Assert.Equal(new DateTime(2026, 3, 1), from);
+        Assert.Equal(new DateTime(2026, 6, 30), to);
+        var (defaultFrom, defaultTo) =
+            ShouTech.App.Views.Reports.MatMoveFlt.IntersectDates(
+                new (DateTime?, DateTime?)[] { (null, null) },
+                new DateTime(2026, 1, 1), new DateTime(2026, 12, 18));
+        Assert.Equal(new DateTime(2026, 1, 1), defaultFrom);
+        Assert.Equal(new DateTime(2026, 12, 18), defaultTo);
+    }
+
+    [Fact]
+    public void MaterialMovementEntryRegistryResolvesRows()
+    {
+        var dict = new Dictionary<string, object?> { ["MaterialCode"] = "M-100" };
+        Assert.Equal("M-100",
+            ShouTech.App.Views.Reports.MatMoveEntry.RowMaterialCode(dict));
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.RowMaterialCode(
+            new Dictionary<string, object?> { ["AccountCode"] = "1010" }));
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(null));
+        Assert.Equal("M-200", ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(
+            new ShouTech.App.Services.InfoRef(
+                ShouTech.App.Services.InfoKind.Material, Code: "M-200")));
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(
+            new ShouTech.App.Services.InfoRef(
+                ShouTech.App.Services.InfoKind.Account, Code: "1010")));
     }
 #endif
 

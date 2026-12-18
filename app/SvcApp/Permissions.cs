@@ -265,6 +265,7 @@ namespace ShouTech.App.Services
             public const string StockTransfer = "INV.STOCK.TRANSFER";
             public const string StockAdjust = "INV.STOCK.ADJUST";
             public const string StockCount = "INV.STOCK.COUNT";
+            public const string StockSettle = "INV.STOCK.SETTLE";
             public const string StockPost = "INV.STOCK.POST";
 
             public const string BarcodeView = "INV.BARCODE.VIEW";

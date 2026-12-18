@@ -30,7 +30,13 @@ public sealed class PerfBudgetT
     // minus the deleted root ShouTech.slnx. No dead/consolidatable
     // file among them; budget = actual count, no headroom.
     // 988 same day: + MatCardT guard test (MatCard layout fix).
-    private const int MaxTrackedFiles = 988;
+    // 2026-12-18: +12 deliberate (v3 barcode designer surface/
+    // renderer, 8 shipped encrypted barcode designs, report/
+    // barcode/warehouse guard tests, stock-count research).
+    // +6: inventory settlement service/window/tests/migrations
+    // and materials-directory research (Man 2026-12-18).
+    // +1: material-movement comparison doc (Man 2026-12-18).
+    private const int MaxTrackedFiles = 1017;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 

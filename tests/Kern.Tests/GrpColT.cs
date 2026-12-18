@@ -108,10 +108,87 @@ public sealed class GrpColT
         Assert.True(pos.Split("ApplyResolvedPricing(existing);").Length - 1 >= 4,
             "POS first-add paths must re-resolve pricing");
 
-        // Material card membership sync and report group filters stay
-        // on the same membership table.
+        // Material card membership sync and the by-group report
+        // dimension stay on the same membership table.
         Assert.Contains("SyncMaterialGroupMembership",
             Read("app", "SvcApp", "Inventory.cs"));
         Assert.Contains("material_group_items gi", Read("app", "SvcApp", "Rpt.cs"));
+    }
+
+    // Owner 2026-12-18: «الاحظ وجود حقل مجموعة المواد في اغلب النوافذ
+    // لا اريده حقا لأنها ليست اساسية في اغلب النوافذ» — the items-group
+    // field is not essential in most windows. It stays ONLY where
+    // essential by design (next fact); the windows below must never
+    // grow it back. Class (الصنف) fields are a different entity and
+    // remain. Material search (SerWin), warehouse inventory/count
+    // (WhsWin) and material movement (MatMoveWin) are owned by
+    // parallel work and deliberately not pinned here.
+    [Fact]
+    public void NonEssentialWindowsHaveNoItemsGroupField()
+    {
+        foreach (var file in new[]
+                 {
+                     "SalRpt.cs", "PurRpt.cs", "SupAgingWin.cs",
+                     "PriceListWin.cs"
+                 })
+        {
+            var code = Read("app", "Views", file);
+            Assert.DoesNotContain("RptFltKind.MaterialGroup", code);
+            Assert.DoesNotContain("MaterialGroupFilter", code);
+            Assert.DoesNotContain("Filter.MaterialGroup", code);
+            Assert.DoesNotContain("LoadItemsGroups", code);
+        }
+        // Report windows pass null (= all) for the backend group
+        // parameter; saved preferences naming the removed filter
+        // are ignored, queries and persistence are untouched.
+        Assert.Contains("null);", Read("app", "Views", "SalRpt.cs"));
+        Assert.Contains("null);", Read("app", "Views", "PurRpt.cs"));
+
+        var settle = Read("app", "Views", "SetlWin.cs");
+        Assert.DoesNotContain("Reports.Col.GroupCode", settle);
+        Assert.Contains("Reports.Col.Class", settle);
+
+        var directory = Read("app", "Views", "MtDrW.xaml.cs");
+        Assert.DoesNotContain("GroupCode", directory);
+        Assert.Contains("LoadClasses()", directory);
+
+        // Class card rows carry class only, never items group.
+        Assert.DoesNotContain("GroupCode",
+            Read("app", "Views", "ClsWin.xaml.cs"));
+
+        // Material info sheet: class stays, items group goes
+        // (party/rep "Group" properties are other entities).
+        var info = Read("app", "SvcApp", "InfoSvc.cs");
+        Assert.DoesNotContain("rec.GroupCode", info);
+        Assert.Contains("\"Class\"", info);
+    }
+
+    [Fact]
+    public void ItemsGroupKeptOnlyWhereEssential()
+    {
+        // MatCard membership field and the items-group window itself.
+        Assert.Contains("TxtGroupName", Read("app", "Views", "MatCard.xaml"));
+        Assert.Contains("LoadItemsGroups",
+            Read("app", "Views", "MatCard.xaml.cs"));
+        Assert.Contains("MatGroupWin", Read("app", "Views", "MtGrW.xaml.cs"));
+        Assert.Contains("GroupOfferWin",
+            Read("app", "Views", "MtGrW.xaml.cs"));
+        // POS/sales group-policy invocation (no casual field):
+        // opt-in POS grouping, invoice/order offer resolution,
+        // commission policy scoped by group.
+        Assert.Contains("PosTerm.ShowMaterialGroups",
+            Read("app", "Views", "PosTermWin.cs"));
+        Assert.Contains("_touch.ShowMaterialGroups",
+            Read("app", "Views", "PosWin.cs"));
+        Assert.Contains("MatGroupRepo.DefaultWarehouseCodeFor(match.Id)",
+            Read("app", "Views", "InvoiceWin.cs"));
+        Assert.Contains("MaterialGroupCode",
+            Read("app", "Views", "CommWin.cs"));
+        // By-group reports: the group columns ARE the report
+        // dimension; only their redundant filter was removed.
+        Assert.Contains("Reports.Col.GroupName",
+            Read("app", "Views", "SalRpt.cs"));
+        Assert.Contains("Reports.Col.GroupName",
+            Read("app", "Views", "PurRpt.cs"));
     }
 }

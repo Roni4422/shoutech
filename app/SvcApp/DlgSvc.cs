@@ -54,6 +54,18 @@ public static class DlgSvc
                 ("Common.Cancel", "Cancel", Choice.Cancel, true)
             }) == Choice.Yes;
 
+    /// <summary>Small OK/Cancel question (owner 2026-12-18, material
+    /// renumbering per parent class: «هل تريد إعادة ترقيم المادة وفق
+    /// الصنف الأب» with OK/Cancel only). OK is the Enter default;
+    /// Cancel/Esc keeps the current state unchanged.</summary>
+    public static bool ConfirmOkCancel(Window? owner, string message, string? title = null)
+        => Show(owner, message, title ?? T("Common.Confirm", "Confirm"), Kind.Question,
+            new[]
+            {
+                ("Common.OK", "OK", Choice.Yes, true),
+                ("Common.Cancel", "Cancel", Choice.Cancel, false)
+            }) == Choice.Yes;
+
     /// <summary>Warning confirmation for an override/continue action.
     /// Cancel is the safe default; the verb is Continue, not Delete.</summary>
     public static bool ConfirmWarning(Window? owner, string message, string? title = null)

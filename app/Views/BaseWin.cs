@@ -74,6 +74,15 @@ public abstract class BaseWin : Window
     /// </summary>
     protected virtual bool ButtonMinimumExempt => false;
 
+    /// <summary>Close-only action bar (owner directive 2026-12-18,
+    /// materials directory): the window's bottom bar carries ONLY
+    /// Close because every operation happens in the card window the
+    /// directory opens (right-mouse menu), so the central six-main-
+    /// buttons pass must not re-add New/Edit/Delete/Preview/Save or
+    /// the Design button here. The bottom-close guarantee and the
+    /// button-minimum overflow cap still apply.</summary>
+    protected virtual bool CloseOnlyActionBar => false;
+
     /// <summary>Report windows carry only Preview / Refresh /
     /// Print / Close (owner rule 2026-12-17); every other window,
     /// cards included, carries the six main buttons New / Edit /
@@ -132,9 +141,19 @@ public abstract class BaseWin : Window
     };
 
     /// <summary>Exempts the window from the 50% work-area first-open
-    /// cap. Reserved for wide working surfaces the owner asked to
-    /// open large (chart of accounts, 2026-12-16: "COA small").</summary>
+    /// cap. Reserved for wide/tall working surfaces the owner asked
+    /// to open large (chart of accounts, 2026-12-16: "COA small";
+    /// materials directory tall, 2026-12-18). The window is still
+    /// trimmed to the work area and pulled inside it at first open;
+    /// free resize/maximize afterwards, saved geometry still wins.</summary>
     protected virtual bool WorkAreaCapExempt => false;
+
+    /// <summary>Opens filling the FULL bounds of the main (owner)
+    /// window (owner 2026-12-18, Warehouse Inventory: «كامل حدود
+    /// النافذة الرئيسية»). Applied on every open, so a saved smaller
+    /// geometry never shrinks it back; free resize/maximize after
+    /// opening still works. Without an owner it fills the work area.</summary>
+    protected virtual bool OpenFullOwnerBounds => false;
 
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
     protected virtual bool PersistGeometry => true;
@@ -467,6 +486,19 @@ public abstract class BaseWin : Window
             }
             var hasInfo = (this is IInfoContextProvider provider && provider.CurrentInfoRef != null)
                 || InfoContextHub.LastRef != null;
+            // Material Movement (owner 2026-12-18): right-mouse
+            // anywhere a material is the current selection opens
+            // حركة مادة preset to that material, centrally.
+            var moveRef = this is IInfoContextProvider moveProvider
+                ? moveProvider.CurrentInfoRef
+                : InfoContextHub.LastRef;
+            var moveCode = Reports.MatMoveEntry.ResolveCode(moveRef);
+            if (moveCode != null)
+            {
+                Add("Inventory.MaterialMovement",
+                    () => Reports.MatMoveEntry.Open(this, moveCode));
+                AddSeparator();
+            }
             if (hasInfo)
             {
                 Add("Context.Information", () =>
@@ -1961,8 +1993,41 @@ public abstract class BaseWin : Window
         // Owner rule (2026-11-24): a saved user geometry WINS — the
         // 50% work-area cap is the FIRST-OPEN default only, so the
         // clamp runs solely when no saved geometry was restored.
-        if (!_geometryRestored && !WorkAreaCapExempt)
+        // Full-bounds windows (2026-12-18) are the one exception:
+        // they open at the main window's full bounds every time.
+        if (OpenFullOwnerBounds)
+            FitOwnerBounds();
+        else if (!_geometryRestored)
             ClampToWorkArea();
+    }
+
+    /// <summary>Places the window exactly over its owner's bounds
+    /// (the main window), or over the work area when ownerless.</summary>
+    private void FitOwnerBounds()
+    {
+        try
+        {
+            WindowState = WindowState.Normal;
+            if (Owner is { } owner && owner.ActualWidth > 0 && owner.ActualHeight > 0)
+            {
+                Left = owner.Left;
+                Top = owner.Top;
+                Width = Math.Max(MinWidth, owner.ActualWidth);
+                Height = Math.Max(MinHeight, owner.ActualHeight);
+            }
+            else
+            {
+                var area = SystemParameters.WorkArea;
+                Left = area.Left;
+                Top = area.Top;
+                Width = Math.Max(MinWidth, area.Width);
+                Height = Math.Max(MinHeight, area.Height);
+            }
+        }
+        catch (Exception exFit)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exFit, "BaseWin.FitOwnerBounds");
+        }
     }
 
     // Grids whose first real row has already been highlighted once
@@ -2852,7 +2917,7 @@ public abstract class BaseWin : Window
 
     private void EnsureMainButtons()
     {
-        if (_ensuringMainButtons || ButtonMinimumExempt)
+        if (_ensuringMainButtons || ButtonMinimumExempt || CloseOnlyActionBar)
             return;
         try
         {
@@ -3277,10 +3342,16 @@ public abstract class BaseWin : Window
                 return;
 
             var area = SystemParameters.WorkArea;
-            var maxWidth = Math.Max(MinWidth, area.Width * WorkAreaSizeCapFraction);
+            // WorkAreaCapExempt windows (owner asked them to open
+            // large/tall, e.g. materials directory 2026-12-18) skip
+            // the 50% cap but are still trimmed to the work area
+            // itself and pulled inside it, so a tall opening size
+            // can never push the bottom Close bar off a small screen.
+            var fraction = WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction;
+            var maxWidth = Math.Max(MinWidth, area.Width * fraction);
             if (Width > maxWidth)
                 Width = maxWidth;
-            var maxHeight = Math.Max(MinHeight, area.Height * WorkAreaSizeCapFraction);
+            var maxHeight = Math.Max(MinHeight, area.Height * fraction);
             if (Height > maxHeight)
                 Height = maxHeight;
             if (Left < area.Left)

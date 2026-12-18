@@ -45,7 +45,17 @@ public enum RptFltKind
     Supplier,
     Rep,
     CostCenter,
-    Currency
+    Currency,
+    // Owner 2026-12-18 (Material Movement): a check filter whose
+    // collected value is "1"/"0"; DefaultValue bool true starts it
+    // checked (operation families default to ALL).
+    Check,
+    // Warehouse Inventory rich top filters (owner 2026-12-18):
+    // Number = compact numeric range field (quantity/price from-to,
+    // Western digits, empty = unbounded); Unit = searchable choice
+    // over the units actually used by stocked materials.
+    Number,
+    Unit
 }
 
 /// <summary>
@@ -77,6 +87,12 @@ public sealed class RptFlt
 
     /// <summary>Default value applied when the report opens.</summary>
     public object? DefaultValue { get; init; }
+
+    /// <summary>Optional small filter-tab header key (Phenix pattern,
+    /// owner 2026-12-18): when any filter carries one, RptBase groups
+    /// filters into small tabs above the fields, one tab per distinct
+    /// key in first-appearance order. Null = the flat filter bar.</summary>
+    public string? TabTextKey { get; init; }
 }
 
 /// <summary>Filter values collected from the filter bar at run time.</summary>
@@ -107,6 +123,11 @@ public sealed class RptData
 
     /// <summary>Optional aggregate line rendered under the grid (totals row).</summary>
     public IReadOnlyDictionary<string, object?>? Totals { get; init; }
+
+    /// <summary>Optional localized note appended to the status line
+    /// (e.g. "first 1000 rows — Show more loads the next page"), so a
+    /// paged load never silently looks like the whole result.</summary>
+    public string? StatusNote { get; init; }
 }
 
 /// <summary>

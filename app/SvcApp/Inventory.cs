@@ -1414,6 +1414,47 @@ internal static class MatRepo
         return PreviewCodeCore(prefix, prefix);
     }
 
+    /// <summary>Class numbering scheme (owner 2026-12-18): a material
+    /// numbered according to its parent class carries the class code
+    /// followed by a numeric sequence (class 10 -> 100001). Anything
+    /// else is a "random" number relative to that class and triggers
+    /// the renumber question when the material is added to the class.
+    /// Pure seam for tests.</summary>
+    public static bool CodeFollowsClassScheme(string? code, string? classCode)
+    {
+        var c = code?.Trim() ?? string.Empty;
+        var prefix = classCode?.Trim() ?? string.Empty;
+        if (c.Length <= prefix.Length || prefix.Length == 0)
+            return false;
+        if (!c.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+        return c[prefix.Length..].All(char.IsDigit);
+    }
+
+    /// <summary>Next number under the parent class for renumbering an
+    /// existing material: the class preview, advanced past any code
+    /// another material already holds (the preview seed scans only
+    /// the class's own materials, so a same-shaped code filed under
+    /// another class must not collide on save).</summary>
+    public static string PreviewRenumberForClass(string classCode, long? excludeId = null)
+    {
+        var prefix = classCode?.Trim() ?? string.Empty;
+        var candidate = PreviewCodeForClass(prefix);
+        while (CodeExists(candidate, excludeId))
+        {
+            var suffix = candidate[prefix.Length..];
+            if (!long.TryParse(suffix, NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out var value)
+                || value == long.MaxValue)
+                throw new InvalidOperationException(
+                    "No free material number remains under class " + prefix + ".");
+            candidate = prefix + (value + 1).ToString(
+                "D" + suffix.Length.ToString(CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture);
+        }
+        return candidate;
+    }
+
     private static string PreviewCodeCore(string prefix, string? classCode)
     {
         var cs = DatabaseRuntime.GetConnectionString();
@@ -3262,7 +3303,7 @@ internal static class MatRepo
 		{
 			using var cmd = conn.CreateCommand();
 			cmd.CommandText = @"
-				SELECT unit1, unit2, unit3, unit4, unit5
+				SELECT unit1, unit2, unit3, unit4, unit5, units_json
 				FROM materials
 				WHERE company_id = $company AND (is_deleted IS NULL OR CAST(is_deleted AS TEXT) IN ('0', 'false'));";
 			Add(cmd, "$company", company);
@@ -3273,6 +3314,29 @@ internal static class MatRepo
 				{
 					var name = reader.IsDBNull(i) ? null : reader.GetValue(i)?.ToString()?.Trim();
 					if (!string.IsNullOrWhiteSpace(name)) names.Add(name);
+				}
+				// Unlimited units (owner 2026-12-18): units beyond the
+				// five legacy columns live only in units_json, so their
+				// names must be offered too (Warehouse Inventory unit
+				// filter, material-card autocomplete).
+				var unitsJson = reader.IsDBNull(5) ? null : reader.GetValue(5)?.ToString();
+				if (!string.IsNullOrWhiteSpace(unitsJson))
+				{
+					try
+					{
+						using var doc = System.Text.Json.JsonDocument.Parse(unitsJson);
+						if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+							foreach (var item in doc.RootElement.EnumerateArray())
+								if (item.TryGetProperty("UnitName", out var prop) &&
+									prop.ValueKind == System.Text.Json.JsonValueKind.String &&
+									prop.GetString()?.Trim() is { Length: > 0 } unitName)
+									names.Add(unitName);
+					}
+					catch (System.Text.Json.JsonException exJson)
+					{
+						AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exJson,
+							"MatRepo.LoadUnitNameSuggestions.UnitsJson");
+					}
 				}
 			}
 		}

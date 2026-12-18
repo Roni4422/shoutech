@@ -214,6 +214,7 @@ SalesReturnWin	BaseWin	central
 SerWin	BaseWin	central	
 SerialMoveWin	RptBase	central	
 ServiceMatWin	RptBase	central	
+SetlWin	BaseWin	central	
 ShortListWin	RptBase	central	
 SplWin	Window	manual	
 StagnantWin	RptBase	central	
