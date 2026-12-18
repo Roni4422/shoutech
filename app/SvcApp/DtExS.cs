@@ -450,6 +450,14 @@ public static class DataExportSvc
                 .Where(i => fields[i].Name.Equals("category", StringComparison.OrdinalIgnoreCase))
                 .Select(i => columnKeys[i]).FirstOrDefault()
             : null;
+        var groupColumnKey = IsMaterialsTable(option.TableName)
+            ? Enumerable.Range(0, fields.Count)
+                .Where(i => fields[i].Name.Equals("itm_grp_code", StringComparison.OrdinalIgnoreCase))
+                .Select(i => columnKeys[i]).FirstOrDefault()
+            : null;
+        var groupCards = IsMaterialsTable(option.TableName)
+            ? ItemsGroupRepo.LoadAll()
+            : new List<ItemsGroupRepo.MatGroupRec>();
 
         while (await reader.ReadAsync(ct))
         {
@@ -462,6 +470,14 @@ public static class DataExportSvc
             // Product cards: show the category NAME, not the stored card code.
             if (categoryColumnKey != null && row[categoryColumnKey] is string categoryCode)
                 row[categoryColumnKey] = CategoryCodeToName(categoryCode, categoryCards);
+            if (groupColumnKey != null && row[groupColumnKey] is string groupCode)
+            {
+                var group = groupCards.FirstOrDefault(item =>
+                    string.Equals(item.Code, groupCode, StringComparison.OrdinalIgnoreCase));
+                row[groupColumnKey] = group is null || string.IsNullOrWhiteSpace(group.Name)
+                    ? groupCode
+                    : group.Name;
+            }
             rows.Add(row);
         }
 
@@ -487,6 +503,18 @@ public static class DataExportSvc
                 LangDirSv.DefaultLanguageCode,
                 Humanize(c.HeaderTextKey)),
             StringComparer.Ordinal);
+        if (IsMaterialsTable(option.TableName))
+        {
+            var idField = columns.FirstOrDefault(column =>
+                column.HeaderTextKey.Equals("material_id", StringComparison.OrdinalIgnoreCase) ||
+                column.HeaderTextKey.Equals("cls_id", StringComparison.OrdinalIgnoreCase));
+            if (idField is not null)
+                translatedHeaders[idField.HeaderTextKey] = AppServiceHost.Localization.GetString(
+                    "DataExchange.Columns.material_id", LangDirSv.DefaultLanguageCode, "Internal ID");
+            if (translatedHeaders.ContainsKey("itm_grp_code"))
+                translatedHeaders["itm_grp_code"] = AppServiceHost.Localization.GetString(
+                    "DataExchange.ItemsGroup", LangDirSv.DefaultLanguageCode, "Items Group");
+        }
         var englishDatasetName = Catalog.Single(seed => seed.Key == option.Key).EnglishName;
 
         return new XptServ.ExportModel
@@ -846,6 +874,15 @@ public static class DataExportSvc
                 LangDirSv.DefaultLanguageCode,
                 Humanize(column.HeaderTextKey)),
             StringComparer.Ordinal);
+        var idField = columns.FirstOrDefault(column =>
+            column.HeaderTextKey.Equals("material_id", StringComparison.OrdinalIgnoreCase) ||
+            column.HeaderTextKey.Equals("cls_id", StringComparison.OrdinalIgnoreCase));
+        if (idField is not null)
+            translatedHeaders[idField.HeaderTextKey] = AppServiceHost.Localization.GetString(
+                "DataExchange.Columns.material_id", LangDirSv.DefaultLanguageCode, "Internal ID");
+        if (translatedHeaders.ContainsKey("itm_grp_code"))
+            translatedHeaders["itm_grp_code"] = AppServiceHost.Localization.GetString(
+                "DataExchange.ItemsGroup", LangDirSv.DefaultLanguageCode, "Items Group");
 
         return new XptServ.ExportModel
         {
@@ -1166,16 +1203,18 @@ public static class DataExportSvc
             {
                 var groupCode = Convert.ToString(groupValue, CultureInfo.InvariantCulture)!.Trim();
                 await using var groupCheck = connection.CreateCommand();
-                groupCheck.CommandText = $"SELECT COUNT(*), MAX(status) FROM itm_grp WHERE company_id = @company AND itm_grp_code = @group AND {activeGroupPredicate};";
+                groupCheck.CommandText = $"SELECT COUNT(*), MAX(status), MAX(itm_grp_code) FROM itm_grp WHERE company_id = @company AND (itm_grp_code = @group OR group_name = @group OR group_name_en = @group) AND {activeGroupPredicate};";
                 AddImportParameter(groupCheck, "@company", companyScopeValue);
                 AddImportParameter(groupCheck, "@group", groupCode);
                 await using var groupReader = await groupCheck.ExecuteReaderAsync(ct);
                 var groupCount = 0L;
                 string? groupStatus = null;
+                string? resolvedGroupCode = null;
                 if (await groupReader.ReadAsync(ct))
                 {
                     groupCount = groupReader.IsDBNull(0) ? 0L : Convert.ToInt64(groupReader.GetValue(0), CultureInfo.InvariantCulture);
                     groupStatus = groupReader.IsDBNull(1) ? null : Convert.ToString(groupReader.GetValue(1), CultureInfo.InvariantCulture);
+                    resolvedGroupCode = groupReader.IsDBNull(2) ? null : Convert.ToString(groupReader.GetValue(2), CultureInfo.InvariantCulture);
                 }
                 if (groupCount == 0)
                 {
@@ -1188,7 +1227,7 @@ public static class DataExportSvc
                     continue;
                 }
                 if (!string.Equals(groupStatus, "Active", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(previousGroupCode, groupCode, StringComparison.OrdinalIgnoreCase))
+                    !string.Equals(previousGroupCode, resolvedGroupCode, StringComparison.OrdinalIgnoreCase))
                 {
                     issues.Add(new ExcelImportPreviewIssue(rowIndex + 2, "itm_grp_code", $"Items group '{groupCode}' is inactive and cannot be newly assigned."));
                     continue;
@@ -1642,6 +1681,9 @@ public static class DataExportSvc
 
                 try
                 {
+                    if (IsMaterialsTable(option.TableName) && values.ContainsKey("itm_grp_code"))
+                        await NormalizeMaterialGroupImportValueAsync(
+                            connection, transaction, values, companyScopeValue, ct);
                     ValidateDatasetRow(option, values);
                     var previousMaterialGroupCode = IsMaterialsTable(option.TableName) &&
                         values.ContainsKey("itm_grp_code")
@@ -1815,6 +1857,47 @@ public static class DataExportSvc
         }
 
         return deleted;
+    }
+
+    private static async Task NormalizeMaterialGroupImportValueAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        Dictionary<string, object?> values,
+        object? companyScopeValue,
+        CancellationToken ct)
+    {
+        if (companyScopeValue is null ||
+            !values.TryGetValue("itm_grp_code", out var groupValue) ||
+            string.IsNullOrWhiteSpace(Convert.ToString(groupValue, CultureInfo.InvariantCulture)))
+            return;
+
+        var suppliedValue = Convert.ToString(groupValue, CultureInfo.InvariantCulture)!.Trim();
+        var activeGroupPredicate = DatabaseRuntime.IsPostgreSql()
+            ? "is_deleted = FALSE"
+            : "COALESCE(is_deleted, 0) = 0";
+        await using var lookup = connection.CreateCommand();
+        lookup.Transaction = transaction;
+        lookup.CommandText = $"""
+            SELECT itm_grp_code
+            FROM itm_grp
+            WHERE company_id = @company
+              AND (itm_grp_code = @value OR group_name = @value OR group_name_en = @value)
+              AND {activeGroupPredicate}
+            ORDER BY itm_grp_id;
+            """;
+        AddImportParameter(lookup, "@company", companyScopeValue);
+        AddImportParameter(lookup, "@value", suppliedValue);
+        await using var reader = await lookup.ExecuteReaderAsync(ct);
+        string? resolvedCode = null;
+        if (await reader.ReadAsync(ct))
+            resolvedCode = reader.IsDBNull(0) ? null : reader.GetString(0);
+        if (await reader.ReadAsync(ct))
+            throw new InvalidDataException(
+                $"Items group name or code '{suppliedValue}' is ambiguous in the active company.");
+        if (string.IsNullOrWhiteSpace(resolvedCode))
+            throw new InvalidDataException(
+                $"Items group '{suppliedValue}' does not exist in the active company.");
+        values["itm_grp_code"] = resolvedCode;
     }
 
     private static async Task<long?> ResolveImportedMaterialIdAsync(
@@ -2480,7 +2563,9 @@ public static class DataExportSvc
                 "internalid" or "materialid" or "id" =>
                     columns.FirstOrDefault(column => column.Equals("material_id", StringComparison.OrdinalIgnoreCase)) ?? "cls_id",
                 "itemno" or "itemnumber" or "itemcode" or "itemnumbercode" => "code",
-                "groupcode" or "materialgroupcode" or "itemgroupcode" => "itm_grp_code",
+                "group" or "itemsgroup" or "itemsgroupname" or "groupname" or
+                    "groupcode" or "materialgroup" or "materialgroupname" or
+                    "materialgroupcode" or "itemgroupcode" => "itm_grp_code",
                 _ => null
             };
             if (target != null)
