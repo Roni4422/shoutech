@@ -136,6 +136,20 @@ public abstract class RptBase : BaseWin
     /// List): no Analysis tab, the table is the whole window.</summary>
     protected virtual bool HideAnalysisTab => false;
 
+    /// <summary>Search windows (owner 2026-12-18 material
+    /// search): open with every field and the table EMPTY and
+    /// load only when the user asks — never pull the whole
+    /// catalogue on open (that eager load froze the program).
+    /// Refresh then re-queries the current request only.</summary>
+    protected virtual bool LoadOnOpen => true;
+
+    /// <summary>Whether Enter/F9 in a material filter opens the
+    /// material picker window. Search windows whose table IS
+    /// the result set turn this off: the field searches itself
+    /// and Enter queries the table directly (the picker loads
+    /// every material synchronously, a freeze path).</summary>
+    protected virtual bool MaterialFilterPicker => true;
+
     // Sales filters (S2-R1): choices come from the company masters
     // through RptQuery by default; a window may override.
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCustomerChoices()
@@ -161,7 +175,13 @@ public abstract class RptBase : BaseWin
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         BuildLayout();
-        Loaded += async (_, _) => await RefreshAsync();
+        Loaded += async (_, _) =>
+        {
+            if (LoadOnOpen)
+                await RefreshAsync();
+            else
+                InitializeEmpty();
+        };
     }
 
     // ------------------------------------------------------------------
@@ -473,36 +493,27 @@ public abstract class RptBase : BaseWin
             UIElement filterCell = input;
             if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
             {
-                // The cell content is the picker panel, so style the inner
-                // text box explicitly (AddFormField styles the cell itself).
+                // Search fields search themselves (owner rule
+                // 2026-12-17/18): no magnifier/lookup button beside
+                // the field. Enter searches (AttachFilterEnter);
+                // F9 opens the picker where the window allows it.
                 ApplyFieldStyle(materialFilter);
                 materialFilter.TextChanged += (_, _) => materialFilter.Tag = null;
-                var lookup = new Button
+                if (MaterialFilterPicker)
                 {
-                    Content = "...",
-                    Width = ShouTech.App.Services.VisuId.ControlHeight,
-                    Margin = new Thickness(4, 0, 0, 0),
-                    ToolTip = T("Inventory.SearchMaterial")
-                };
-                lookup.SetResourceReference(StyleProperty, "VisuButtonStyle");
-                void PickAndShow()
-                {
-                    var material = SerWin.PickMaterial(this, materialFilter.Text);
-                    if (material == null)
-                        return;
-                    materialFilter.Text = $"{material.Code} - {material.Name}";
-                    materialFilter.Tag = material.Code;
-                    _highlightValue = material.Code;
-                    _ = RefreshAndSelectFirstAsync();
+                    void PickAndShow()
+                    {
+                        var material = SerWin.PickMaterial(this, materialFilter.Text);
+                        if (material == null)
+                            return;
+                        materialFilter.Text = $"{material.Code} - {material.Name}";
+                        materialFilter.Tag = material.Code;
+                        _highlightValue = material.Code;
+                        _ = RefreshAndSelectFirstAsync();
+                    }
+                    ContextualSearchRegistry.Register(materialFilter,
+                        () => { PickAndShow(); return true; });
                 }
-                lookup.Click += (_, _) => PickAndShow();
-                ContextualSearchRegistry.Register(materialFilter,
-                    () => { PickAndShow(); return true; });
-                var picker = new DockPanel();
-                DockPanel.SetDock(lookup, Dock.Right);
-                picker.Children.Add(lookup);
-                picker.Children.Add(materialFilter);
-                filterCell = picker;
             }
 
             // Enter in any filter is wired once, centrally, by
@@ -579,7 +590,7 @@ public abstract class RptBase : BaseWin
             if (input is ComboBox combo && combo.IsDropDownOpen)
                 return; // Enter picks the highlighted choice first.
             e.Handled = true;
-            if (isMaterial && input is TextBox materialBox && materialBox.Tag is null
+            if (isMaterial && MaterialFilterPicker && input is TextBox materialBox && materialBox.Tag is null
                 && !string.IsNullOrWhiteSpace(materialBox.Text))
             {
                 var material = SerWin.PickMaterial(this, materialBox.Text);
@@ -635,8 +646,51 @@ public abstract class RptBase : BaseWin
         GridSearchBehavior.OpenSearch(_grid);
     }
 
+    private Action? _cancelLoad;
+    private int _loadSeq;
+
+    /// <summary>Opens a search window empty (LoadOnOpen = false):
+    /// definition, filter fields and table columns are built,
+    /// but NO data query runs until the user requests one.</summary>
+    private void InitializeEmpty()
+    {
+        try
+        {
+            _def ??= BuildDefinition();
+            if (_filterControls.Count == 0 && _def.Filters.Count > 0)
+                BuildFilters();
+            _data = new RptData
+            {
+                Columns = _def.Columns,
+                Rows = Array.Empty<IReadOnlyDictionary<string, object?>>()
+            };
+            ApplyColumnLayout();
+            BindGrid();
+            RenderTotals();
+            BindAnalysis();
+        }
+        catch (Exception exEmpty)
+        {
+            if (exEmpty is not ShouTech.Domain.AppError)
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exEmpty, "RptBase.InitializeEmpty");
+            ShowError("Report.LoadFailed", exEmpty);
+        }
+    }
+
     private async Task RefreshAsync()
     {
+        // A new request supersedes the one in flight: cancel it
+        // and let only the latest result bind, so a slow query
+        // can never overwrite a newer search or stack up behind
+        // repeated Enters (owner freeze, 2026-12-18).
+        var seq = ++_loadSeq;
+        _cancelLoad?.Invoke();
+        // Not disposed: the cancel delegate may outlive this
+        // call, and a CTS whose WaitHandle was never touched is
+        // reclaimed by the GC without disposal.
+        var cts = new CancellationTokenSource();
+        _cancelLoad = cts.Cancel;
+        var ct = cts.Token;
         _refresh.IsEnabled = false;
         try
         {
@@ -648,12 +702,15 @@ public abstract class RptBase : BaseWin
             _def ??= BuildDefinition();
             if (_filterControls.Count == 0 && _def.Filters.Count > 0)
                 BuildFilters();
-            else if (_filterControls.Count > 0)
+            else if (_filterControls.Count > 0 && HasChoiceFilters())
             {
                 // Refresh re-queries everything (owner rule
                 // 2026-12-17): filter choices are rebuilt from the
                 // database too, so masters another user just added
                 // appear, with the current filter values preserved.
+                // Text/date-only filter bars have no choices to
+                // refresh; rebuilding them would only destroy the
+                // focused search field on every Enter.
                 var values = _filterControls.ToDictionary(
                     entry => entry.Key,
                     entry => CaptureFilterValue(entry.Value),
@@ -668,15 +725,26 @@ public abstract class RptBase : BaseWin
 
             // Always a fresh database query, never the cached rows:
             // operations another user posted since the last load
-            // appear on Refresh.
-            _data = await LoadDataAsync(CollectFilters(), CancellationToken.None);
+            // appear on Refresh. For a search window this is the
+            // current request only — an empty request loads
+            // nothing (see MatListWin / MaterialSearchAsync).
+            var data = await LoadDataAsync(CollectFilters(), ct);
+            if (seq != _loadSeq)
+                return; // superseded while loading
+            _data = data;
             ApplyColumnLayout();
             BindGrid();
             RenderTotals();
             BindAnalysis();
         }
+        catch (OperationCanceledException) when (seq != _loadSeq)
+        {
+            // Superseded by a newer request; not an error.
+        }
         catch (Exception exL366)
         {
+            if (seq != _loadSeq)
+                return;
             // A cataloged AppError was already reported centrally by its
             // source (e.g. RptQuery reports DB-1005); report only the
             // failures that arrive unreported, so one failure = one log.
@@ -686,9 +754,18 @@ public abstract class RptBase : BaseWin
         }
         finally
         {
-            _refresh.IsEnabled = true;
+            if (seq == _loadSeq)
+                _refresh.IsEnabled = true;
         }
     }
+
+    private bool HasChoiceFilters()
+        => _def!.Filters.Any(flt => flt.Kind is
+            RptFltKind.Choice or RptFltKind.Warehouse or
+            RptFltKind.MaterialGroup or RptFltKind.MaterialClass or
+            RptFltKind.Customer or RptFltKind.Supplier or
+            RptFltKind.Rep or RptFltKind.CostCenter or
+            RptFltKind.Currency);
 
     /// <summary>Feeds the Analysis tab the same filtered rows the
     /// grid shows, with the visible columns as its fields.</summary>
@@ -697,7 +774,11 @@ public abstract class RptBase : BaseWin
         _analysisTab.Visibility = !HideAnalysisTab && AppHost.Permissions.Has(
             PermCat.Reporting.AnalysisView)
             ? Visibility.Visible : Visibility.Collapsed;
-        if (_data is null || _def is null)
+        // A hidden analysis tab must not still recompute its
+        // pivot/chart/slicers over every row on the UI thread —
+        // on a large result that alone froze the window
+        // (owner 2026-12-18, material search).
+        if (HideAnalysisTab || _data is null || _def is null)
             return;
         var fields = _orderedAll
             .Where(c => _visibility.GetValueOrDefault(c.Key))

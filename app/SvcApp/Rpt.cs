@@ -586,6 +586,98 @@ public static class RptQuery
             ("$toEx", DateEndExclusive(to ?? DateTime.Today)));
     }
 
+    /// <summary>Material search / material list (owner 2026-12-18):
+    /// the window opens EMPTY and loads only on an explicit
+    /// request — one material, the materials of one class (صنف,
+    /// kind='class', never items group), or all materials of one
+    /// warehouse. An all-empty request returns no rows WITHOUT
+    /// querying, so opening or refreshing the window can never
+    /// pull the whole catalogue (the freeze the owner hit: every
+    /// material, ~140 columns, plus analysis recompute, on open).
+    /// The projection is the seven displayed columns only and the
+    /// filtering happens in SQL, never by loading all materials
+    /// into memory. Service materials are sellable/purchasable so
+    /// material/class requests include them; a warehouse request
+    /// reaches a material through a stock balance there, or its
+    /// default warehouse only when stocked — a service material
+    /// is never warehouse stock. No items-group field or column
+    /// (owner 2026-12-18: not essential here) — the class
+    /// column is the classification shown.</summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialSearchAsync(
+        string? materialSearch, string? classSearch, string? warehouseSearch,
+        CancellationToken ct)
+    {
+        var mat = (materialSearch ?? string.Empty).Trim();
+        var cls = (classSearch ?? string.Empty).Trim();
+        var wh = (warehouseSearch ?? string.Empty).Trim();
+        if (mat.Length == 0 && cls.Length == 0 && wh.Length == 0)
+            return Array.Empty<IReadOnlyDictionary<string, object?>>();
+
+        DocSchema.Ensure();
+        MatRepo.EnsureSchema();
+        var pg = DatabaseRuntime.IsPostgreSql();
+        string NotDeleted(string alias) => pg
+            ? $"{alias}.is_deleted = FALSE"
+            : $"CAST({alias}.is_deleted AS TEXT) IN ('0', 'false')";
+        var sql = $"""
+            SELECT COALESCE(m.code, '') AS Code,
+                   COALESCE(NULLIF(m.name, ''), NULLIF(m.short_name, ''), m.code, '') AS Name,
+                   COALESCE(NULLIF(c.group_name, ''), m.class_code, '') AS ClassName,
+                   COALESCE(NULLIF(m.default_unit, ''), m.unit1, '') AS Unit,
+                   COALESCE(NULLIF(m.unit1_barcode, ''), m.gtin, '') AS Barcode,
+                   COALESCE(m.price_retail, 0) AS Price
+            FROM materials m
+            LEFT JOIN material_groups c
+              ON c.company_id = m.company_id AND c.group_code = m.class_code
+             AND c.kind = 'class' AND {NotDeleted("c")}
+            WHERE m.company_id = $company AND {NotDeleted("m")}
+              AND ($mat = ''
+                   OR LOWER(COALESCE(m.code, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
+                   OR LOWER(COALESCE(m.name, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
+                   OR LOWER(COALESCE(m.short_name, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
+                   OR LOWER(COALESCE(m.search_name, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
+                   OR LOWER(COALESCE(m.alt_code, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
+                   OR LOWER(COALESCE(m.gtin, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\'
+                   OR LOWER(COALESCE(m.unit1_barcode, '')) LIKE '%' || LOWER($mat) || '%' ESCAPE '\')
+              AND ($class = ''
+                   OR LOWER(COALESCE(m.class_code, '')) LIKE '%' || LOWER($class) || '%' ESCAPE '\'
+                   OR LOWER(COALESCE(c.group_name, '')) LIKE '%' || LOWER($class) || '%' ESCAPE '\'
+                   OR LOWER(COALESCE(c.group_name_en, '')) LIKE '%' || LOWER($class) || '%' ESCAPE '\')
+              AND ($wh = '' OR EXISTS (
+                   SELECT 1 FROM warehouses w
+                   WHERE w.company_id = m.company_id AND {NotDeleted("w")}
+                     AND (LOWER(CAST(COALESCE(w.warehouse_code, '') AS TEXT)) LIKE '%' || LOWER($wh) || '%' ESCAPE '\'
+                          OR LOWER(COALESCE(w.warehouse_name_ar, '')) LIKE '%' || LOWER($wh) || '%' ESCAPE '\'
+                          OR LOWER(COALESCE(w.warehouse_name_en, '')) LIKE '%' || LOWER($wh) || '%' ESCAPE '\')
+                     AND (EXISTS (
+                              SELECT 1 FROM material_stock_balances b
+                              WHERE b.company_id = m.company_id
+                                AND b.material_id = m.material_id
+                                AND b.warehouse_id = w.warehouse_id
+                                AND {NotDeleted("b")})
+                          OR (COALESCE(m.default_warehouse, '')
+                                  = CAST(COALESCE(w.warehouse_code, '') AS TEXT)
+                              AND {StockedOnly()}))))
+            ORDER BY CASE WHEN $mat <> '' AND LOWER(COALESCE(m.code, '')) = LOWER($mat) THEN 0
+                          WHEN $mat <> '' AND LOWER(COALESCE(m.name, '')) LIKE LOWER($mat) || '%' ESCAPE '\' THEN 1
+                          ELSE 2 END,
+                     Code;
+            """;
+        return await QueryAsync(sql, ct,
+            ("$company", Company),
+            ("$mat", EscapeLike(mat)),
+            ("$class", EscapeLike(cls)),
+            ("$wh", EscapeLike(wh)));
+    }
+
+    /// <summary>Escapes LIKE wildcards in typed search text so a
+    /// literal % or _ in a code/name searches literally (paired
+    /// with ESCAPE '\' in the query).</summary>
+    private static string EscapeLike(string value)
+        => value.Replace("\\", "\\\\", StringComparison.Ordinal)
+                .Replace("%", "\\%", StringComparison.Ordinal)
+                .Replace("_", "\\_", StringComparison.Ordinal);
+
     public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> StockBalancesAsync(
         string? warehouseId,
         string? materialSearch,
@@ -4890,6 +4982,12 @@ public static class RptQuery
 
         try
         {
+            // ConfigureAwait(false) throughout: the filter-choice
+            // loaders (WarehouseChoices/ClassChoices/...) block on
+            // this task with GetResult() from the UI thread while
+            // building a report's filter bar; a continuation that
+            // captured the UI context would deadlock the window
+            // (frozen, not responding) on a truly-async provider.
             await using var connection = Open(cs);
             await using var command = connection.CreateCommand();
             command.CommandText = sql;
@@ -4902,8 +5000,8 @@ public static class RptQuery
             }
 
             var result = new List<IReadOnlyDictionary<string, object?>>();
-            await using var reader = await command.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct))
+            await using var reader = await command.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
             {
                 // PostgreSQL folds unquoted SQL aliases to lowercase; report column keys use PascalCase.
                 // A case-insensitive row map keeps the same query contract on SQLite and PostgreSQL.

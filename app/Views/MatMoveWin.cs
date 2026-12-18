@@ -277,14 +277,32 @@ public sealed class MatCompareWin : RptBase
 
 // ---- merged from cod/app/src/Views/Reports/MatListWin.cs ----
 /// <summary>
-/// Phase 7B - "Material list" / "Search materials" (Inventory > Material reports).
-/// Lists every material of the current company with its group, unit,
-/// barcode and retail price. Serves as the searchable material catalogue.
+/// Material search / material list (owner redesign 2026-12-18).
+/// Exactly three top search fields — material, class (صنف),
+/// warehouse — each searching itself (no magnifier button, no
+/// items-group field or column here — Man 2026-12-18: not
+/// essential in most windows; the class column stands). The window opens with every field
+/// and the table EMPTY; rows load only when the user requests
+/// a material, a class (its materials), or a warehouse (all
+/// its materials), and Refresh re-queries that request only.
+/// The old window loaded every material (~140 columns) plus
+/// the analysis pivot on open and froze; the query is now the
+/// narrow, SQL-filtered, cancellable
+/// RptQuery.MaterialSearchAsync, run off the UI thread, with
+/// the grid virtualized by RptBase. One table, no analysis
+/// tab. Buttons follow the report family (Preview/Print/Close
+/// + Columns/More, Refresh at the top) from RptBase/BaseWin.
 /// </summary>
 public sealed class MatListWin : RptBase
 {
     // Summing unit prices across materials is meaningless.
     protected override bool AllowComputedTotals => false;
+    protected override bool HideAnalysisTab => true;
+    protected override bool LoadOnOpen => false;
+    // Enter searches the table itself; the picker window (which
+    // loads every material synchronously) is not used here.
+    protected override bool MaterialFilterPicker => false;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.MaterialList",
@@ -293,7 +311,7 @@ public sealed class MatListWin : RptBase
         {
             new() { Key = "Code", HeaderTextKey = "MatCard.Code", Type = RptColType.Text, Width = 110 },
             new() { Key = "Name", HeaderTextKey = "MatCard.Name", Type = RptColType.Text, Width = 260 },
-            new() { Key = "Group", HeaderTextKey = "MatCard.Group", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ClassName", HeaderTextKey = "Reports.Col.Class", Type = RptColType.Text, Width = 130 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
             new() { Key = "Barcode", HeaderTextKey = "MatCard.Barcode", Type = RptColType.Text, Width = 150 },
             new() { Key = "Price", HeaderTextKey = "MatCard.PriceRetail", Type = RptColType.Money, Width = 110, Format = "N2" },
@@ -301,78 +319,21 @@ public sealed class MatListWin : RptBase
         Filters = new RptFlt[]
         {
             new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
-            new() { Key = "Group", LabelTextKey = "Inventory.MaterialGroupFilter", Kind = RptFltKind.MaterialGroup },
+            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.Text },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Text },
         }
     };
 
-    protected override IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
-    {
-        var choices = new List<KeyValuePair<string, string>>
-        {
-            new("", T("Reports.Filter.All"))
-        };
-        choices.AddRange(MatRepo.LoadItemsGroups()
-            .Where(group => !group.IsDeleted)
-            .Select(group => new KeyValuePair<string, string>(
-                group.Code,
-                string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-                    ? group.Name
-                    : string.IsNullOrWhiteSpace(group.NameEn) ? group.Name : group.NameEn)));
-        return choices;
-    }
-
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var search = (filters.GetString("Material") ?? string.Empty).Trim();
-        var group = filters.GetString("Group") ?? string.Empty;
-
-        var isArabic = string.Equals(
-            App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
-
-        // Both lookups run off the UI thread.
-        var groupNames = await Task.Run(() => MatRepo.LoadItemsGroups()
-            .Where(g => !g.IsDeleted)
-            .ToDictionary(
-                g => g.Code,
-                g => isArabic || string.IsNullOrWhiteSpace(g.NameEn) ? g.Name : g.NameEn), ct);
-
-        IEnumerable<MatRepo.MatRec> materials = await Task.Run(() => MatRepo.LoadAll(), ct);
-
-        if (search.Length > 0)
-        {
-            materials = materials.Where(m => LookupSearch.MatchScore(
-                $"{m.Code} {m.Name} {m.ShortName} {m.SearchName} {m.AltCode} {m.Gtin} {m.Unit1Barcode} {m.GroupCode}",
-                search, m.Code) > 0);
-        }
-
-        if (group.Length > 0)
-        {
-            // Membership counts, not only the single group_code:
-            // materials assigned in the items-groups window live
-            // in material_group_items.
-            var memberIds = await Task.Run(
-                () => MatGroupRepo.LoadMemberIdsByCode()
-                    .GetValueOrDefault(group) ?? new HashSet<long>(), ct);
-            materials = materials.Where(m =>
-                string.Equals(m.GroupCode, group, StringComparison.OrdinalIgnoreCase)
-                || memberIds.Contains(m.Id));
-        }
-
-        var rows = materials
-            .OrderBy(m => m.Code)
-            .Select(m => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
-            {
-                ["Code"] = m.Code,
-                ["Name"] = m.Name,
-                ["Group"] = string.IsNullOrEmpty(m.GroupCode)
-                    ? string.Empty
-                    : groupNames.GetValueOrDefault(m.GroupCode, m.GroupCode),
-                ["Unit"] = m.DefaultUnit ?? m.Unit1 ?? string.Empty,
-                ["Barcode"] = m.Unit1Barcode ?? string.Empty,
-                ["Price"] = m.PriceRetail,
-            })
-            .ToList();
-
+        // Off the UI thread end to end (schema checks included);
+        // an all-empty request returns no rows without querying,
+        // so Refresh before any request stays empty too.
+        var rows = await Task.Run(() => RptQuery.MaterialSearchAsync(
+            filters.GetString("Material"),
+            filters.GetString("Class"),
+            filters.GetString("Warehouse"),
+            ct), ct);
         return new RptData
         {
             Columns = BuildDefinition().Columns,
@@ -380,13 +341,9 @@ public sealed class MatListWin : RptBase
             Totals = new Dictionary<string, object?>
             {
                 ["Name"] = T("Reports.Totals"),
-                ["Price"] = rows.Sum(x => ToDec(x["Price"])),
             }
         };
     }
-
-    private static decimal ToDec(object? v)
-        => v is null ? 0m : Convert.ToDecimal(v, CultureInfo.InvariantCulture);
 }
 
 // ---- merged from cod/app/src/Views/Reports/MatMoveChartWin.cs ----
