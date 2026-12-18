@@ -42,7 +42,6 @@ namespace ShouTech.App.Views
         public string MaterialName { get; set; } = string.Empty;
         public string Code { get; set; } = string.Empty;
         public string Class { get; set; } = string.Empty;
-        public string GroupCode { get; set; } = string.Empty;
         public bool IsEntry => !MaterialId.HasValue;
     }
 
@@ -612,7 +611,6 @@ namespace ShouTech.App.Views
                         MaterialName = material.Name,
                         Code = material.Code,
                         Class = material.Class ?? string.Empty,
-                        GroupCode = material.GroupCode ?? string.Empty
                     });
                 }
                 _materialRows.Add(new ClsMatRow());
@@ -679,7 +677,6 @@ namespace ShouTech.App.Views
                 row.MaterialName = selected.Name;
                 row.Code = selected.Code;
                 row.Class = selected.Class ?? string.Empty;
-                row.GroupCode = selected.GroupCode ?? string.Empty;
                 var ids = _materialRows.Where(r => r.MaterialId.HasValue).Select(r => r.MaterialId!.Value).Append(materialId);
                 MatGroupRepo.SaveMembers(_current.Id, ids);
                 if (_materialRows.All(r => r.MaterialId.HasValue))

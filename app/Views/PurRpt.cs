@@ -27,13 +27,13 @@ internal static class PurRptUtil
     // Purchase filters (P1): supplier / cost center / currency choice
     // combos over the company masters; empty = all.
     // Full catalog filter matrix (purchase mirror): supplier /
-    // warehouse / material / items group / cost center / currency.
+    // warehouse / material / cost center / currency. No items-group
+    // filter (owner 2026-12-18: not essential in most windows).
     public static RptFlt[] PurchaseFilters() => new RptFlt[]
     {
         new() { Key = "Supplier", LabelTextKey = "Reports.Filter.Supplier", Kind = RptFltKind.Supplier },
         new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
         new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
-        new() { Key = "MaterialGroup", LabelTextKey = "Reports.Filter.MaterialGroup", Kind = RptFltKind.MaterialGroup },
         new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
         new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
     };
@@ -47,7 +47,9 @@ internal static class PurRptUtil
         filters.GetString("Currency"),
         filters.GetString("Warehouse"),
         filters.GetString("Material"),
-        filters.GetString("MaterialGroup"));
+        // No items-group filter in any purchase report window
+        // (owner 2026-12-18); null = all groups.
+        null);
 
     /// <summary>Drill: open the row supplier's statement pre-filtered
     /// to that supplier (SupStatementWin.InitialSearch).</summary>
@@ -171,8 +173,7 @@ public sealed class PurPeriodWin : RptBase
             new() { Key = "Supplier", LabelTextKey = "Reports.Filter.Supplier", Kind = RptFltKind.Supplier },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
-            new() { Key = "MaterialGroup", LabelTextKey = "Reports.Filter.MaterialGroup", Kind = RptFltKind.MaterialGroup },
-            new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
+                new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
         }
     };

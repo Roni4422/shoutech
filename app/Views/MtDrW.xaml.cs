@@ -36,8 +36,6 @@ public string NameEn { get; init; } = "";
 
 public string? Class { get; init; }
 
-public string? GroupCode { get; init; }
-
 // Owner rule 2026-12-10/17: a material appears under the CLASS
 // chosen on its material card. The itemsGroup field is a
 // different entity and never places it in the class tree.
@@ -333,7 +331,6 @@ private void Reload(long? selectGroupId = null, long? selectMaterialId = null)
                 Code = m.Code,
                 Name = m.Name,
                 Class = m.Class,
-                GroupCode = m.GroupCode,
                 Status = m.Status,
                 ItemType = m.ItemType,
                 IsService = m.IsService,

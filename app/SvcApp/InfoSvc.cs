@@ -156,7 +156,11 @@ public static class InfoSvc
         {
             [InfoKind.Material] =
             [
-                "Code", "Name", "Barcode", "Class", "Group", "DefaultUnit",
+                // No items-group property (owner 2026-12-18: not
+                // essential outside MatCard / the group window /
+                // policy invocation); class stays. Saved visible-key
+                // prefs naming "Group" are filtered by LoadVisibleKeys.
+                "Code", "Name", "Barcode", "Class", "DefaultUnit",
                 "TotalBalance", "ProjectedBalance", "WarehouseBalances", "ReservedQty", "AvailableQty",
                 "StockValue", "AvgCost",
                 "SalePrice", "WholesalePrice", "CostPrice", "WorkPrice",
@@ -326,7 +330,6 @@ public static class InfoSvc
         if (barcodes.Count > 0)
             props.Add(Text("Barcode", string.Join(", ", barcodes.Distinct(StringComparer.OrdinalIgnoreCase))));
         if (!string.IsNullOrWhiteSpace(rec.Class)) props.Add(Text("Class", rec.Class));
-        if (!string.IsNullOrWhiteSpace(rec.GroupCode)) props.Add(Text("Group", rec.GroupCode!));
         if (!string.IsNullOrWhiteSpace(rec.DefaultUnit)) props.Add(Text("DefaultUnit", rec.DefaultUnit));
 
         using var connection = OpenConnection();
