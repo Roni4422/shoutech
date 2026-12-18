@@ -5,7 +5,7 @@
      xmlns:loc="clr-namespace:ShouTech.App.Localization"
      loc:LocProps.WindowKey="Inventory.MaterialTree"
      Title="Material Directory"
-     Width="560" Height="720"
+     Width="620" Height="860"
      MinWidth="420" MinHeight="360"
      WindowStartupLocation="CenterOwner"
      Background="{DynamicResource BackgroundBrush}"
@@ -71,6 +71,7 @@
                         Content="Search"
                         loc:LocProps.Key="Buttons.Search"
                         MinWidth="{StaticResource ButtonMinWidth}"
+                        Visibility="Collapsed"
                         Click="Search_Click"/>
             </Grid>
         </Border>
