@@ -95,6 +95,7 @@
         <Border Grid.Row="2" Style="{DynamicResource VisuSectionCardStyle}" Margin="0,12,0,0">
             <Grid>
                 <Grid x:Name="ImportPanel">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <Grid x:Name="ImportDropZone" MinHeight="64" Margin="0,0,0,10" AllowDrop="True" DragOver="ImportDropZone_DragOver" Drop="ImportDropZone_Drop">
                             <Rectangle Stroke="{DynamicResource BorderStrongBrush}" StrokeThickness="1" StrokeDashArray="4,3" Fill="{DynamicResource SurfaceSecondaryBrush}" RadiusX="8" RadiusY="8"/>
@@ -164,6 +165,7 @@
                             <Button x:Name="PackageInfoButton" Grid.Column="2" Style="{DynamicResource VisuSecondaryButtonStyle}" Content="Read file info" Height="28" Margin="8,0,0,0" Padding="10,3" Click="PackageInfoButton_Click"/>
                         </Grid>
                     </StackPanel>
+                    </ScrollViewer>
                 </Grid>
 
                 <Grid x:Name="ExportPanel" Visibility="Collapsed">
