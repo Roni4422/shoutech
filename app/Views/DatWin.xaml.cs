@@ -1553,9 +1553,9 @@ public partial class DatWin : BaseWin, IWindowMode
             Owner = this,
             Title = L("ApprovalTitle", "Approve data import"),
             Width = 520,
-            Height = 500,
+            Height = 360,
             MinWidth = 460,
-            MinHeight = 440,
+            MinHeight = 340,
             ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             WindowStyle = WindowStyle.ToolWindow,
@@ -1673,7 +1673,12 @@ public partial class DatWin : BaseWin, IWindowMode
         actions.Children.Add(approveButton);
         actions.Children.Add(cancelButton);
         panel.Children.Add(actions);
-        dialog.Content = panel;
+        dialog.Content = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = panel
+        };
 
         if (dialog.ShowDialog() != true)
         {
