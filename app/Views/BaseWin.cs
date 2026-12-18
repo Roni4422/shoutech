@@ -1574,6 +1574,7 @@ public abstract class BaseWin : Window
     private static readonly string[] PrimaryKeySegments = { "Post", "Save" };
 
     private readonly HashSet<Button> _stateHookedButtons = new();
+    private readonly HashSet<Button> _stateStyledButtons = new();
 
     private static string? MainVerbForSegment(string? segment) => segment switch
     {
@@ -1611,8 +1612,9 @@ public abstract class BaseWin : Window
 
             var accentStyle = TryFindResource("VisuAccentButtonStyle") as Style;
             var dangerStyle = TryFindResource("VisuDangerButtonStyle") as Style;
-            if ((accentStyle is not null && StyleChainContains(button.Style, accentStyle)) ||
-                (dangerStyle is not null && StyleChainContains(button.Style, dangerStyle)))
+            if (!_stateStyledButtons.Contains(button) &&
+                ((accentStyle is not null && StyleChainContains(button.Style, accentStyle)) ||
+                 (dangerStyle is not null && StyleChainContains(button.Style, dangerStyle))))
                 continue;
 
             var styleKey = verb switch
@@ -1623,6 +1625,7 @@ public abstract class BaseWin : Window
                 _ => "VisuButtonStyle"
             };
             button.SetResourceReference(StyleProperty, styleKey);
+            _stateStyledButtons.Add(button);
         }
     }
 
