@@ -33,7 +33,9 @@ public sealed class PerfBudgetT
     // 2026-12-18: +12 deliberate (v3 barcode designer surface/
     // renderer, 8 shipped encrypted barcode designs, report/
     // barcode/warehouse guard tests, stock-count research).
-    private const int MaxTrackedFiles = 1000;
+    // +6: inventory settlement service/window/tests/migrations
+    // and materials-directory research (Man 2026-12-18).
+    private const int MaxTrackedFiles = 1006;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 
