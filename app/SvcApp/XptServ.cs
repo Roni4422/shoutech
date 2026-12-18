@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -7,6 +8,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Data;
 using Microsoft.Win32;
 using ShouTech.App.Reporting;
 using ShouTech.App.Views;
@@ -299,6 +301,118 @@ public static class XptServ
             AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "XptServ.Print");
             MessageBox.Show(owner, ex.Message, model.Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
+    }
+
+    public static void PreviewGrid(
+        Window owner,
+        DataGrid grid,
+        string reportKey,
+        string title,
+        string companyName,
+        string filterSummary)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        var visibleColumns = grid.Columns
+            .Where(column => column.Visibility == Visibility.Visible)
+            .ToList();
+        if (visibleColumns.Count == 0)
+            throw new InvalidOperationException("The selected table has no visible columns.");
+
+        var firstRow = grid.Items.Cast<object>()
+            .FirstOrDefault(item => item != CollectionView.NewItemPlaceholder);
+        if (firstRow == null)
+            throw new InvalidOperationException("There are no rows to preview.");
+
+        var definitions = visibleColumns.Select((column, index) =>
+        {
+            var path = column.SortMemberPath;
+            if (string.IsNullOrWhiteSpace(path) && column is DataGridBoundColumn bound
+                && bound.Binding is Binding binding)
+                path = binding.Path?.Path;
+            if (string.IsNullOrWhiteSpace(path))
+                path = "Column" + index.ToString(CultureInfo.InvariantCulture);
+            var propertyType = ResolvePropertyType(firstRow, path);
+            return new
+            {
+                Key = path,
+                Header = Convert.ToString(column.Header, CultureInfo.CurrentCulture) ?? path,
+                Type = ResolveColumnType(propertyType),
+                Width = Math.Max(48, double.IsFinite(column.ActualWidth) ? column.ActualWidth : 120)
+            };
+        }).ToList();
+
+        var rows = grid.Items.Cast<object>()
+            .Where(item => item != CollectionView.NewItemPlaceholder)
+            .Select(item => (IReadOnlyDictionary<string, object?>)definitions.ToDictionary(
+                column => column.Key,
+                column => ReadPropertyValue(item, column.Key),
+                StringComparer.Ordinal))
+            .ToList();
+
+        var model = new ExportModel
+        {
+            ReportKey = string.IsNullOrWhiteSpace(reportKey) ? "GRID_PREVIEW" : reportKey,
+            Title = title,
+            CompanyName = companyName,
+            GeneratedBy = AppState.CurrentUser?.Username ?? string.Empty,
+            FilterSummary = filterSummary,
+            Columns = definitions.Select(column => new RptCol
+            {
+                Key = column.Key,
+                HeaderTextKey = column.Header,
+                Type = column.Type,
+                Width = column.Width
+            }).ToList(),
+            Rows = rows,
+            Rtl = owner.FlowDirection == FlowDirection.RightToLeft,
+            Translate = key => key
+        };
+        Preview(owner, model);
+    }
+
+    private static Type? ResolvePropertyType(object row, string path)
+    {
+        var currentType = row.GetType();
+        foreach (var segment in path.Split('.'))
+        {
+            var descriptor = TypeDescriptor.GetProperties(currentType).Find(segment, true);
+            if (descriptor == null)
+                return null;
+            currentType = descriptor.PropertyType;
+        }
+        return currentType;
+    }
+
+    private static object? ReadPropertyValue(object row, string path)
+    {
+        object? current = row;
+        foreach (var segment in path.Split('.'))
+        {
+            if (current == null)
+                return null;
+            if (current is System.Collections.IDictionary dictionary)
+            {
+                current = dictionary.Contains(segment) ? dictionary[segment] : null;
+                continue;
+            }
+            current = TypeDescriptor.GetProperties(current).Find(segment, true)?.GetValue(current);
+        }
+        return current;
+    }
+
+    private static RptColType ResolveColumnType(Type? type)
+    {
+        type = Nullable.GetUnderlyingType(type ?? typeof(string)) ?? type;
+        if (type == typeof(DateTime) || type == typeof(DateTimeOffset))
+            return RptColType.DateTime;
+        if (type == typeof(bool))
+            return RptColType.Boolean;
+        if (type == typeof(byte) || type == typeof(short) || type == typeof(int)
+            || type == typeof(long) || type == typeof(uint) || type == typeof(ulong))
+            return RptColType.WholeNumber;
+        if (type == typeof(decimal) || type == typeof(double) || type == typeof(float))
+            return RptColType.FractionalNumber;
+        return RptColType.Text;
     }
 
     public static void Preview(Window owner, ExportModel model)
