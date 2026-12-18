@@ -70,7 +70,7 @@
                TargetType="ComboBox"
                BasedOn="{StaticResource AppComboBoxStyle}">
 
-            <Setter Property="Height" Value="{StaticResource ControlHeight}"/>
+            <Setter Property="Height" Value="{DynamicResource FieldHeight}"/>
             <Setter Property="FontSize" Value="{DynamicResource FieldFontSize}"/>
 
             <Setter Property="Margin" Value="0,2,0,2"/>
