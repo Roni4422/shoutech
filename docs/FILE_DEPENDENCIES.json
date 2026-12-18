@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "a298d42f48c26a02330a8996235782307011f3da",
+  "generated_from_commit": "ddcc4e04ee81bea308da0f472bc1bf1178fc76c2",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1795,10 +1795,10 @@
     },
     {
       "path": "app/Views/BcdDesWin.cs",
-      "bytes": 69258,
-      "lines": 1450,
-      "sha256": "a4261628ca7a9ca9293833a791984196786b77b465cc203c937b7263b62c0d36",
-      "git_blob": "69fb115d0da761e27cc67c0be0724700affb5bdb",
+      "bytes": 69447,
+      "lines": 1453,
+      "sha256": "a1d631785f5a679b6f1a17bd20c742b44459aa7c2537acb553a54ca6c917a5e1",
+      "git_blob": "c237619529ed633870a1235cf2ab703b25c34ca2",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Design barcode\" (Inventory > Barcode). A mini label-design page: a style toolbar at the top controls label size, fonts, colors, and visible elements, with a live preview of the barcode label rendered with the real Code-128 encod"
@@ -4955,40 +4955,40 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 833903,
-      "lines": 19267,
-      "sha256": "e7f1ace97f8507669f40221ea7253603d2896a5b3efe0a3773446f02441058f7",
-      "git_blob": "1eb25319e2f5b11489223541325daf2b9ce5440f",
+      "bytes": 840083,
+      "lines": 19393,
+      "sha256": "6a5e44756c365b0f5a95b13fccf168839c58b52f6c7e3da355ffbc3dc7850076",
+      "git_blob": "dac6a943161365c1e4c4caba68b65758fb998281",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "docs/FILE_IMPACT_REPORT.md",
-      "bytes": 2666,
+      "bytes": 2664,
       "lines": 59,
-      "sha256": "354ea41ca688a3b3fa29d4641b6b5e6c7304caf57591b05e00182875e8390579",
-      "git_blob": "adbbb8e5dc2e63215916d02a5a75d61a1cd1120f",
+      "sha256": "a6b793f744d2c2abd5e577f1fbc3b8d9044b4de8151c6f9cd430d2b87ed59cf1",
+      "git_blob": "f35a0696e41e0bccd1989801b0ce9339c79418c9",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 288632,
-      "lines": 1105,
-      "sha256": "ed53fb2ba7bcd96d25bce8730a4d6dc85ec2369a4eb5299a9c27beb6654e4528",
-      "git_blob": "9c9cdddd0a0df868fdc41d68b20a5eb4dbf6d71e",
+      "bytes": 291689,
+      "lines": 1119,
+      "sha256": "99bc0ae8643251dbd1a8ca005a5d30ac7041c2b09df2d23273abde8baded770d",
+      "git_blob": "ae2f466bac6668ae5950b0b820e83034c874c5cf",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 442163,
-      "lines": 14319,
-      "sha256": "ac706a49048b340164c651ff5242cd9e6a4ef97da9c8be5f9d4ffc20d70d6859",
-      "git_blob": "d4093fd9bbc0084da3cdf20b97e06aa40f6d0d29",
+      "bytes": 446250,
+      "lines": 14441,
+      "sha256": "3bc97025ca59761d71231fee8d5ee5be4130b99d28fc1a53685c1252aab35c18",
+      "git_blob": "1c24ee0552bcaa0c03e3160cf274b84bbe18bd21",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -9085,10 +9085,10 @@
     },
     {
       "path": "tests/Kern.Tests/WhWinT.cs",
-      "bytes": 21591,
-      "lines": 422,
-      "sha256": "e344fb014c1ddf416bda6ba2e36df8bd9570c5d692dc0a8f76ed562d849ea898",
-      "git_blob": "f31781eed443a37b13e1b6c0c568cb0083fa85d7",
+      "bytes": 21561,
+      "lines": 421,
+      "sha256": "3fed6bdee17978dbff7e30739ef15f1c8390b673422b421c67c2f63e065f4ffd",
+      "git_blob": "080c326d5b29bfe391b9f93e38f910a57a26c30b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Warehouse/inventory window guards (owner defect 2026-12-16: warehouse menu windows almost all did not work, no close/basic buttons; material search Enter must search/open; selection must change the table row color). Source-level guards in t"
@@ -10706,6 +10706,7 @@
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/Rptng/Pivot.cs",
       "app/Rptng/ReportModels.cs",
       "app/Rptng/ReportRepo.cs",
@@ -10889,6 +10890,7 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/InvPayWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml",
       "app/Views/Lang.xaml.cs",
       "app/Views/LangVM.cs",
@@ -11070,6 +11072,14 @@
       "dba/mig/sqlite/vch.sql",
       "dba/NAV_README.md",
       "dba/sec.sys",
+      "Designs/BARCODE_LABEL/barcode100x150.stld",
+      "Designs/BARCODE_LABEL/barcode100x50.stld",
+      "Designs/BARCODE_LABEL/barcode25x38.stld",
+      "Designs/BARCODE_LABEL/barcode38x25.stld",
+      "Designs/BARCODE_LABEL/barcode38x50.stld",
+      "Designs/BARCODE_LABEL/barcode50x30.stld",
+      "Designs/BARCODE_LABEL/barcode58x40.stld",
+      "Designs/BARCODE_LABEL/barcode80x50.stld",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -11214,6 +11224,7 @@
       "docs/SOFT_DELETE_STUDY.md",
       "docs/STARTUP_PERF_STUDY.md",
       "docs/STDEVID.md",
+      "docs/STOCK_COUNT_RESEARCH_2026-12-18.md",
       "docs/STOCK_RESERVATION_STUDY.md",
       "docs/STPWIZ_DB_STUDY.md",
       "docs/STRUCTURE_AUDIT.md",
@@ -11509,6 +11520,7 @@
       "tests/Kern.Tests/ReplT.cs",
       "tests/Kern.Tests/RowFillT.cs",
       "tests/Kern.Tests/RptCatT.cs",
+      "tests/Kern.Tests/RptDesT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RptFxT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
@@ -11631,6 +11643,7 @@
       "app/SvcApp/Data.cs",
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
       "app/SvcApp/Permissions.cs",
@@ -11650,8 +11663,7 @@
       "src/Infra/JrnRp.cs",
       "src/Infra/PartyLedger.cs",
       "tests/Kern.Tests/TstMig.cs",
-      "tools/SqlMig/Program.cs",
-      "tools/StDbConv/Program.cs"
+      "tools/SqlMig/Program.cs"
     ],
     "docs/FILE_INDEX.md": [
       "app/AppConfig.cs",
@@ -11708,6 +11720,7 @@
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/Rptng/Pivot.cs",
       "app/Rptng/ReportModels.cs",
       "app/Rptng/ReportRepo.cs",
@@ -11891,6 +11904,7 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/InvPayWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml",
       "app/Views/Lang.xaml.cs",
       "app/Views/LangVM.cs",
@@ -12072,6 +12086,14 @@
       "dba/mig/sqlite/vch.sql",
       "dba/NAV_README.md",
       "dba/sec.sys",
+      "Designs/BARCODE_LABEL/barcode100x150.stld",
+      "Designs/BARCODE_LABEL/barcode100x50.stld",
+      "Designs/BARCODE_LABEL/barcode25x38.stld",
+      "Designs/BARCODE_LABEL/barcode38x25.stld",
+      "Designs/BARCODE_LABEL/barcode38x50.stld",
+      "Designs/BARCODE_LABEL/barcode50x30.stld",
+      "Designs/BARCODE_LABEL/barcode58x40.stld",
+      "Designs/BARCODE_LABEL/barcode80x50.stld",
       "dev/LicCr/Cli.cs",
       "dev/LicCr/CrApp.xaml",
       "dev/LicCr/CrApp.xaml.cs",
@@ -12216,6 +12238,7 @@
       "docs/SOFT_DELETE_STUDY.md",
       "docs/STARTUP_PERF_STUDY.md",
       "docs/STDEVID.md",
+      "docs/STOCK_COUNT_RESEARCH_2026-12-18.md",
       "docs/STOCK_RESERVATION_STUDY.md",
       "docs/STPWIZ_DB_STUDY.md",
       "docs/STRUCTURE_AUDIT.md",
@@ -12511,6 +12534,7 @@
       "tests/Kern.Tests/ReplT.cs",
       "tests/Kern.Tests/RowFillT.cs",
       "tests/Kern.Tests/RptCatT.cs",
+      "tests/Kern.Tests/RptDesT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RptFxT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
@@ -12640,6 +12664,7 @@
       "app/Rptng/FrmEng.cs",
       "app/Rptng/InvTpl.cs",
       "app/Rptng/LabelDesign.cs",
+      "app/Rptng/LabelDesignRenderer.cs",
       "app/Rptng/Pivot.cs",
       "app/Rptng/ReportModels.cs",
       "app/Rptng/ReportRepo.cs",
@@ -12823,6 +12848,7 @@
       "app/Views/InvoiceWin.cs",
       "app/Views/InvPayWin.cs",
       "app/Views/JrnWin.cs",
+      "app/Views/LabelDesignSurface.cs",
       "app/Views/Lang.xaml",
       "app/Views/Lang.xaml.cs",
       "app/Views/LicenseWin.cs",
@@ -13186,6 +13212,7 @@
       "tests/Kern.Tests/ReplT.cs",
       "tests/Kern.Tests/RowFillT.cs",
       "tests/Kern.Tests/RptCatT.cs",
+      "tests/Kern.Tests/RptDesT.cs",
       "tests/Kern.Tests/RptFrmT.cs",
       "tests/Kern.Tests/RptFxT.cs",
       "tests/Kern.Tests/RtrMfT.cs",
@@ -13205,6 +13232,7 @@
       "tests/Kern.Tests/UsrPfT.cs",
       "tests/Kern.Tests/ValEnT.cs",
       "tests/Kern.Tests/WhBinT.cs",
+      "tests/Kern.Tests/WhWinT.cs",
       "tests/Kern.Tests/WthTxT.cs",
       "tools/AdvT/AdvHarness.csproj",
       "tools/AdvT/Program.cs",
@@ -13974,6 +14002,38 @@
     ]
   },
   "explicit_path_dependents": {
+    "Designs/BARCODE_LABEL/barcode100x150.stld": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode100x50.stld": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode25x38.stld": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode38x25.stld": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode38x50.stld": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode50x30.stld": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode58x40.stld": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "Designs/BARCODE_LABEL/barcode80x50.stld": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
     "Properties/PublishProfiles/WinX64.pubxml": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -14220,6 +14280,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Rptng/LabelDesign.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
+    "app/Rptng/LabelDesignRenderer.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
@@ -14474,6 +14539,7 @@
     ],
     "app/SvcApp/Inventory.cs": [
       "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
@@ -15290,6 +15356,11 @@
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/new_look_coverage.tsv"
+    ],
+    "app/Views/LabelDesignSurface.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
     "app/Views/Lang.xaml": [
       "docs/FILE_DEPENDENCIES.json",
@@ -17095,7 +17166,9 @@
       "pkg/build-installer.ps1"
     ],
     "docs/STOCK_COUNT_RESEARCH_2026-12-18.md": [
-      "app/Views/WhsWin.xaml.cs"
+      "app/Views/WhsWin.xaml.cs",
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
     ],
     "docs/STOCK_RESERVATION_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
@@ -18748,6 +18821,11 @@
       "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/REPORTS_CATALOG_2026-12-11.md"
     ],
+    "tests/Kern.Tests/RptDesT.cs": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+    ],
     "tests/Kern.Tests/RptFrmT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
@@ -18865,6 +18943,7 @@
     "tests/Kern.Tests/WhWinT.cs": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md",
+      "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "docs/WAREHOUSE_WINDOWS_AUDIT.md"
     ],
     "tests/Kern.Tests/WpfTmpT.cs": [
@@ -19183,7 +19262,6 @@
     ],
     "tools/StDbConv/Program.cs": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_IMPACT_REPORT.md",
       "docs/FILE_INDEX.md",
       "docs/FILE_SEMANTIC_DEPENDENCIES.json"
     ],
