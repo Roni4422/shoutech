@@ -29,6 +29,7 @@ public partial class MatGroupWin : BaseWin
     private long? _preferredGroupId;
     private bool _saving;
     private bool _isDirty;
+    private bool _updatingMaterialRow;
     private long? _loadedGroupId;
 
     public MatGroupWin()
@@ -454,19 +455,30 @@ public partial class MatGroupWin : BaseWin
         if (sender is not GroupMaterialRow row)
             return;
 
+        if (_updatingMaterialRow)
+            return;
+
         if (e.PropertyName == nameof(GroupMaterialRow.MaterialId))
         {
-            if (row.MaterialId is long id && _materialOptionsById.TryGetValue(id, out var option))
+            _updatingMaterialRow = true;
+            try
             {
-                row.DisplayName = option.DisplayName;
-                row.Code = option.Code;
-                row.Status = option.Status;
+                if (row.MaterialId is long id && _materialOptionsById.TryGetValue(id, out var option))
+                {
+                    row.DisplayName = option.DisplayName;
+                    row.Code = option.Code;
+                    row.Status = option.Status;
+                }
+                else
+                {
+                    row.DisplayName = string.Empty;
+                    row.Code = string.Empty;
+                    row.Status = string.Empty;
+                }
             }
-            else
+            finally
             {
-                row.DisplayName = string.Empty;
-                row.Code = string.Empty;
-                row.Status = string.Empty;
+                _updatingMaterialRow = false;
             }
         }
 
