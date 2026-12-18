@@ -535,7 +535,8 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("protected virtual bool LoadOnOpen => true;", reportBase);
         Assert.Contains("if (LoadOnOpen)", reportBase);
         Assert.Contains("protected override bool LoadOnOpen => false;", materialList);
-        Assert.Contains("if (search.Length == 0 && group.Length == 0)", materialList);
+        Assert.Contains("if (search.Length == 0)", materialList);
+        Assert.DoesNotContain("MaterialGroupFilter", materialList);
     }
 
 }
