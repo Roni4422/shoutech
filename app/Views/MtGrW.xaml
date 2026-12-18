@@ -1,4 +1,4 @@
-﻿<views:BaseWin x:Class="ShouTech.App.Views.MatGroupWin"
+﻿<views:BaseWin x:Class="ShouTech.App.Views.ItemsGroupWin"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:ShouTech.App.Views"
@@ -114,13 +114,13 @@
         </Grid>
 
         <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,6,0,0">
-            <Button x:Name="BtnNew" Tag="MatGroupWin.New" MinWidth="{StaticResource ButtonMinWidth}"
+            <Button x:Name="BtnNew" Tag="ItemsGroupWin.New" MinWidth="{StaticResource ButtonMinWidth}"
                     Margin="4" Click="BtnNew_Click" Style="{DynamicResource VisuButtonStyle}"/>
-            <Button x:Name="BtnSave" Tag="MatGroupWin.Save" MinWidth="{StaticResource ButtonMinWidth}"
+            <Button x:Name="BtnSave" Tag="ItemsGroupWin.Save" MinWidth="{StaticResource ButtonMinWidth}"
                     Margin="4" Click="BtnSave_Click" Style="{DynamicResource VisuAccentButtonStyle}"/>
-            <Button x:Name="BtnRefresh" Tag="MatGroupWin.Refresh" MinWidth="{StaticResource ButtonMinWidth}"
+            <Button x:Name="BtnRefresh" Tag="ItemsGroupWin.Refresh" MinWidth="{StaticResource ButtonMinWidth}"
                     Margin="4" Click="BtnRefresh_Click" Style="{DynamicResource VisuButtonStyle}"/>
-            <Button x:Name="BtnClose" Tag="MatGroupWin.Close" MinWidth="{StaticResource ButtonMinWidth}"
+            <Button x:Name="BtnClose" Tag="ItemsGroupWin.Close" MinWidth="{StaticResource ButtonMinWidth}"
                     Margin="4" Click="BtnClose_Click" Style="{DynamicResource VisuButtonStyle}"/>
         </WrapPanel>
         <TextBlock Grid.Row="2" x:Name="LayoutFooter" Visibility="Collapsed"/>
