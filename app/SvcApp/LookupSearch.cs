@@ -35,6 +35,8 @@ public static class LookupSearch
             {
                 '\u0622' or '\u0623' or '\u0625' or '\u0671' => '\u0627',
                 '\u0649' => '\u064A',
+                >= '\u0660' and <= '\u0669' => (char)('0' + (ch - '\u0660')),
+                >= '\u06F0' and <= '\u06F9' => (char)('0' + (ch - '\u06F0')),
                 _ => char.ToLowerInvariant(ch)
             };
 
