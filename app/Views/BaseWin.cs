@@ -246,10 +246,10 @@ public abstract class BaseWin : Window
                 e.Handled = true;
                 AppHost.ResolveCompanyService<JrnWin>().Show();
             }
-            else if (shift && key == Key.F5 && this is not MatGroupWin)
+            else if (shift && key == Key.F5 && this is not ItemsGroupWin)
             {
                 e.Handled = true;
-                new MatGroupWin { Owner = this }.Show();
+                new ItemsGroupWin { Owner = this }.Show();
             }
             else if (key == Key.F5 && !shift && !ctrl && this is not CstCard)
             {
