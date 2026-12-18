@@ -243,7 +243,7 @@ public class DataExchangeStep10Tests
         Assert.DoesNotContain("category_name", columns);
         Assert.DoesNotContain("category_name_en", columns);
 
-        db.Exec($"INSERT INTO cls_cat (cls_cat_id, company_id, category_code, name, category_level, is_active, is_deleted, created_at) VALUES ('CAT-1', '{CompanyGuid}', 'CAT-01', 'Fasteners', 1, 1, 0, '2026-01-01T00:00:00')");
+        db.Exec($"INSERT INTO cls_cat (cls_id, company_id, category_code, name, category_level, is_active, is_deleted, created_at) VALUES ('CAT-1', '{CompanyGuid}', 'CAT-01', 'Fasteners', 1, 1, 0, '2026-01-01T00:00:00')");
         AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
         AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co");
 
