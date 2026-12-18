@@ -3276,6 +3276,45 @@ internal static class MatRepo
 	}
 
 	/// <summary>
+	/// Returns unit names already referenced by persisted sales or purchase documents.
+	/// The check intentionally includes historical and reversed document lines: once a
+	/// unit has participated in a transaction, its conversion meaning must remain stable.
+	/// </summary>
+	public static HashSet<string> GetUsedUnitNames(long materialId)
+	{
+		if (materialId <= 0)
+			throw new ArgumentOutOfRangeException(nameof(materialId));
+
+		var cs = DatabaseRuntime.GetConnectionString();
+		if (string.IsNullOrWhiteSpace(cs))
+			throw new InvalidOperationException("The company database is not available to validate material unit history.");
+
+		var company = AppState.CurrentCompanyCode ?? string.Empty;
+		using var conn = Open(cs);
+		using var cmd = conn.CreateCommand();
+		cmd.CommandText = @"
+			SELECT unit FROM sales_document_lines
+			WHERE company_id = $company AND cls_id = $material
+			  AND COALESCE(TRIM(unit), '') <> ''
+			UNION
+			SELECT unit FROM purchase_document_lines
+			WHERE company_id = $company AND cls_id = $material
+			  AND COALESCE(TRIM(unit), '') <> '';";
+		Add(cmd, "$company", company);
+		Add(cmd, "$material", materialId);
+
+		var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		using var reader = cmd.ExecuteReader();
+		while (reader.Read())
+		{
+			var name = reader.IsDBNull(0) ? string.Empty : reader.GetValue(0)?.ToString()?.Trim() ?? string.Empty;
+			if (name.Length > 0)
+				used.Add(name);
+		}
+		return used;
+	}
+
+	/// <summary>
 	/// Persists unit names typed on the material card into the units
 	/// master (units_of_measure) so a newly typed unit becomes a saved
 	/// unit that contextual search offers afterwards. Existing names
