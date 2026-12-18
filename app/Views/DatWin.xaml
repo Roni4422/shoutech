@@ -135,6 +135,7 @@
                             <DataGrid x:Name="ImportMappingGrid" Grid.Row="1" Margin="0,4,0,0" Height="112"
                                       AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                                       CanUserReorderColumns="False" HeadersVisibility="Column" IsReadOnly="False"
+                                      RowHeight="22" ColumnHeaderHeight="24" FontSize="11"
                                       SelectionMode="Single" SelectionUnit="FullRow"
                                       >
                                 <DataGrid.Columns>
@@ -147,7 +148,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                         <DataGridTemplateColumn.CellEditingTemplate>
                                             <DataTemplate>
-                                                <ComboBox ItemsSource="{Binding AllowedFields}"
+                                                <ComboBox Style="{DynamicResource VisuComboBoxStyle}" ItemsSource="{Binding AllowedFields}"
                                                           SelectedItem="{Binding TargetField, UpdateSourceTrigger=PropertyChanged}"
                                                           MinHeight="22"/>
                                             </DataTemplate>
