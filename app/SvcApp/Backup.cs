@@ -115,6 +115,8 @@ internal sealed class SteiPackage
 }
 
 internal sealed record SteiResult(bool Success, bool Partial, long Rows, long FailedRows, int Tables, int FailedTables, IReadOnlyList<string> Errors, string Message, long SkippedDuplicates = 0);
+internal sealed record SteiTableInfo(string Name, long Rows, IReadOnlyList<string> Fields);
+internal sealed record SteiPackagePreview(SteiManifest Manifest, IReadOnlyList<SteiTableInfo> Tables);
 
     // ========== SteiCrypto.cs ==========
 internal static class SteiCrypto
@@ -399,6 +401,70 @@ internal static class SteiSvc
         IProgress<(long done, long total)>? progress = null,
         CancellationToken ct = default)
         => ImportCoreAsync(inputPath, password, simulation, null, null, enforceImportGate: true, progress, ct: ct);
+    
+    /// <summary>
+    /// Authenticates and inspects a STEI package without changing the database.
+    /// Metadata is returned only after the password, payload hash, and package
+    /// signature have all been verified.
+    /// </summary>
+    public static async Task<SteiPackagePreview> InspectPackageAsync(
+        string inputPath,
+        string password,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+            throw new ArgumentException("A package password is required.", nameof(password));
+
+        var container = await ReadContainerAsync(inputPath, ct);
+        var manifest = container.Manifest;
+        ValidateManifest(manifest);
+
+        var fingerprint = SteiCrypto.Fingerprint(container.PublicKey);
+        if (!string.Equals(fingerprint, manifest.SigningKeyFingerprint, StringComparison.OrdinalIgnoreCase))
+            throw new CryptographicException("The STEI signing key fingerprint does not match the manifest.");
+
+        var payload = SteiCrypto.Decrypt(
+            container.Cipher,
+            password,
+            Convert.FromBase64String(manifest.Salt),
+            Convert.FromBase64String(manifest.Nonce),
+            container.Tag);
+        var hash = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(hash),
+                Encoding.UTF8.GetBytes(manifest.PayloadHash)))
+            throw new CryptographicException("The STEI payload hash does not match the manifest.");
+
+        var signatureData = BuildSignatureData(manifest, payload);
+        if (!SteiCrypto.Verify(
+                container.PublicKey,
+                signatureData,
+                Convert.FromBase64String(manifest.Signature)))
+            throw new CryptographicException("The STEI digital signature is invalid.");
+
+        var tables = JsonSerializer.Deserialize<Dictionary<string, List<Dictionary<string, JsonElement>>>>(payload)
+            ?? throw new InvalidDataException("The STEI payload is empty or invalid.");
+        var rowCount = tables.Values.Sum(rows => (long)rows.Count);
+        if (tables.Count != manifest.TableCount || rowCount != manifest.RowCount)
+            throw new InvalidDataException("The STEI manifest counts do not match the authenticated payload.");
+
+        if (!string.Equals(manifest.DataScope, "CompanyData", StringComparison.Ordinal) &&
+            !manifest.DataScope.StartsWith("Dataset:", StringComparison.Ordinal))
+            throw new InvalidDataException("The STEI package data scope is invalid.");
+
+        var summaries = tables
+            .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(pair => new SteiTableInfo(
+                pair.Key,
+                pair.Value.Count,
+                pair.Value.SelectMany(row => row.Keys)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(field => field, StringComparer.OrdinalIgnoreCase)
+                    .ToArray()))
+            .ToArray();
+
+        return new SteiPackagePreview(manifest, summaries);
+    }
 
     /// <summary>
     /// Backup-restore entry point (Step 10): identical engine, but the
