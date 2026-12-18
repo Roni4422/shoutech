@@ -68,6 +68,8 @@ ALLOW = {
     ("MWin.xaml", 'Canvas.Left="24"'): "recycle-bin default position is resolved in code",
     ("MWin.xaml.cs", "Canvas.SetLeft"): "draggable recycle-bin position",
     ("MWin.xaml.cs", "Canvas.GetLeft"): "draggable recycle-bin bounds check",
+    # Financial trend bars and month labels are plotted in chronological order; the chart surface is intentionally LTR in every UI language.
+    ("FinAnW.cs", "Canvas.SetLeft"): "chronological financial time-series coordinates, intentionally LTR",
     ("DashVw.xaml", 'FlowDirection="LeftToRight"'): "digital clock digits keep chronological order in RTL layouts",
     ("DashVw.xaml", 'HorizontalAlignment="Left"'): "flip clock initial side; ApplyClockSide mirrors opposite language direction (owner correction 2026-12-10)",
     ("DashVw.xaml", 'HorizontalAlignment="Right"'): "daily information initial Arabic side; ApplyClockSide keeps language-direction side, only clock moves opposite (owner correction 2026-12-10)",
