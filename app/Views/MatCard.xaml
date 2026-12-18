@@ -644,9 +644,9 @@
 
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="{StaticResource FormLabelColumnWidth}"/>
-                                <ColumnDefinition Width="3*"/>
+                                <ColumnDefinition Width="4*"/>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1.2*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
