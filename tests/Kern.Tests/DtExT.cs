@@ -345,12 +345,12 @@ public class DataExchangeStep10Tests
                 ["Internal ID"] = "material_id"
             };
             var preview = await DataExportSvc.PreviewExcelAsync(
-                workbook, option, columnMappings: mappings);
+                workbook, option, columnMappings: mappings, replaceMode: false);
             Assert.Empty(preview.Issues);
             Assert.Equal(1, preview.NewRows);
 
             var imported = await DataExportSvc.ImportExcelAsync(
-                workbook, option, CompanyCode, columnMappings: mappings);
+                workbook, option, CompanyCode, replaceMode: false, columnMappings: mappings);
             Assert.Equal(1, imported.UpsertedRows);
             Assert.Equal("Mapped material", db.Scalar("SELECT name FROM cls WHERE code = 'MAT-MAPPED-01'"));
         }
