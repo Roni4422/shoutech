@@ -16,8 +16,10 @@ namespace ShouTech.App.Views;
 /// Financial analysis window: ratios are
 /// computed live and deterministically from the same RptQuery data the
 /// standard reports use — trial balance and income statement classified
-/// by account types and inherited system roles from the chart of accounts,
-/// plus customer balances (receivables). Current ratios require explicit
+/// by account types and inherited system roles from the chart of accounts.
+/// Inventory turnover uses the period opening/closing average. Receivables
+/// days are withheld until historical average balances and credit-sales-only
+/// totals can be queried. Current ratios require explicit
 /// current-asset and current-liability roles. Every ratio row shows its inputs, so
 /// no number is a black box. This is deterministic analysis, labeled as
 /// such — it is not a machine-learning model.
