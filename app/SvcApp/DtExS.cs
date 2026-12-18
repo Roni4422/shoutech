@@ -1572,6 +1572,7 @@ public static class DataExportSvc
         var visibleHeaders = sheet.Headers
             .Where((_, index) => index != identityColumnIndex)
             .ToArray();
+        ValidateColumnMappings(columnMappings, visibleHeaders, identity, option);
         if (visibleHeaders.Any(string.IsNullOrWhiteSpace) ||
             visibleHeaders.Distinct(StringComparer.OrdinalIgnoreCase).Count() != visibleHeaders.Length)
             throw new InvalidDataException("The workbook contains empty or duplicate column headers.");
@@ -2516,8 +2517,10 @@ public static class DataExportSvc
             if (match is not null && !columns.Contains(match, StringComparer.OrdinalIgnoreCase) &&
                 !(option.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase) && GetMaterialUnitFieldType(match) is not null))
                 throw new InvalidDataException($"Mapped field '{match}' is not part of the selected dataset.");
-            if (match == null || !used.Add(match))
+            if (match == null)
                 continue;
+            if (!used.Add(match))
+                throw new InvalidDataException($"More than one source column maps to '{match}'. Keep only one mapping for each target field.");
             keepIndexes.Add(i);
             headers.Add(header);
             fields.Add(match);
@@ -2569,6 +2572,41 @@ public static class DataExportSvc
                 skipped.Add(sheet.Headers[i]);
         }
         return (identity, new ExcelSheet(headers, rows), skipped);
+    }
+
+    private static void ValidateColumnMappings(
+        IReadOnlyDictionary<string, string>? mappings,
+        IReadOnlyList<string> sourceHeaders,
+        DatasetIdentity identity,
+        DataExportOption option)
+    {
+        if (mappings is null || mappings.Count == 0)
+            return;
+
+        var usedTargets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var protectedFields = BalanceColumnsByTable.TryGetValue(option.TableName, out var blocked)
+            ? blocked
+            : [];
+        foreach (var mapping in mappings)
+        {
+            if (!sourceHeaders.Contains(mapping.Key, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Mapped source column '{mapping.Key}' is not present in the workbook.");
+            var target = mapping.Value?.Trim();
+            if (string.IsNullOrWhiteSpace(target) ||
+                !identity.Fields.Contains(target, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Mapped target field '{mapping.Value}' is not part of the selected dataset.");
+            if (target.Equals("company_id", StringComparison.OrdinalIgnoreCase) ||
+                target.Equals("created_at", StringComparison.OrdinalIgnoreCase) ||
+                target.Equals("updated_at", StringComparison.OrdinalIgnoreCase) ||
+                target.Equals("is_deleted", StringComparison.OrdinalIgnoreCase) ||
+                target.Equals("deleted_at", StringComparison.OrdinalIgnoreCase) ||
+                target.Equals("deleted_by", StringComparison.OrdinalIgnoreCase) ||
+                target.Equals("deleted_reason", StringComparison.OrdinalIgnoreCase) ||
+                protectedFields.Contains(target, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Field '{target}' is managed by ShouTech and cannot be assigned through an import mapping.");
+            if (!usedTargets.Add(target))
+                throw new InvalidDataException($"More than one source column maps to '{target}'.");
+        }
     }
 
     internal static string? ResolveImportField(
