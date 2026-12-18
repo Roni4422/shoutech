@@ -111,7 +111,7 @@ public abstract class RptBase : BaseWin
         Height = 620;
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
         BuildLayout();
         Loaded += async (_, _) =>
         {
