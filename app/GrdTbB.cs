@@ -977,6 +977,11 @@ public static class DataGridTableBehavior
             return;
         }
 
+        if (effectiveKey == Key.Enter && !ctrl && !alt
+            && ShouTech.App.Views.ContextualSearchRegistry.OwnsEnter(
+                Keyboard.FocusedElement as DependencyObject))
+            return;
+
         var navigationKey = effectiveKey is Key.Left or Key.Right or Key.Up or Key.Down
             or Key.Home or Key.End or Key.PageUp or Key.PageDown or Key.Enter;
 
@@ -1246,6 +1251,14 @@ public static class DataGridTableBehavior
     /// during the commit is entered naturally. The target computation itself
     /// lives in <see cref="GridCellNavigator"/> and is unit-tested there.
     /// </summary>
+    public static void CommitAndAdvance(
+        DataGrid grid, object? originItem, DataGridColumn? originColumn, int direction = 1)
+    {
+        grid.CommitEdit(DataGridEditingUnit.Cell, true);
+        grid.CommitEdit(DataGridEditingUnit.Row, true);
+        MoveToNextEditableCell(grid, originItem, originColumn, edit: true, direction);
+    }
+
     private static void MoveToNextEditableCell(
         DataGrid grid, object? originItem, DataGridColumn? originColumn, bool edit = true, int direction = 1)
     {
