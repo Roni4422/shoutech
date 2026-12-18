@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "240db4692fb21bebea1a8fde21f67616b867cb6d",
+  "generated_from_commit": "af3da89d89e64bb202342ae461f8c78f92f48939",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -545,40 +545,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 375657,
-      "lines": 6764,
-      "sha256": "39f5faad0a0f8d2594dc5eaa3925bef2a030178f6ebfbce74284a085cc7fa95e",
-      "git_blob": "ec04d9cc2aeb9e5a06d67f3a7edb75a882f4b298",
+      "bytes": 375933,
+      "lines": 6766,
+      "sha256": "b699315ae8299f65e007cd1b22958b2d927bb9faaad6836ceb7c6041cb56f07f",
+      "git_blob": "3dc89161c19bc987d892d3985dbb360b3bbc27b1",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 281672,
-      "lines": 6622,
-      "sha256": "43318eb1975cd04fb08f372981b09ac0be50fe8246b397c10e248d20e671fcf1",
-      "git_blob": "d78eb91ace31c23e3cb8ee794381a632aead4997",
+      "bytes": 281859,
+      "lines": 6624,
+      "sha256": "7a05c99af7de54ed5af7276a459930b662719c733e821265f5b3d88d1b4f6087",
+      "git_blob": "95d23520e6a710e39fcf47c90bcdb5a6cc2d7f61",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 313512,
-      "lines": 6639,
-      "sha256": "6f8e8b2bf89e6c870cee3b1d269b50271bc3719875a15833e2d751fa9948d0bd",
-      "git_blob": "44b479b606826ac5013e198124ebaff378fe548d",
+      "bytes": 313735,
+      "lines": 6641,
+      "sha256": "734dd3f344050e5ce761bc77f7c31d96c6b259adcc17c8f17b727894ed8220df",
+      "git_blob": "2c40922e3769167ab7e0c571fab3bdfe6d550039",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 295671,
-      "lines": 6639,
-      "sha256": "3a7bbda989b9b7845fb2ca58c061fdedf75a12e258aff561c5975af78842333b",
-      "git_blob": "7d1dca0dbdaa5936da7aa6f3d8d76a9df203a1d8",
+      "bytes": 295877,
+      "lines": 6641,
+      "sha256": "15d5cb5abbe9aee6e409c5ddd467c7dcc7c8621820ec2e5e225d75b5bd4c093f",
+      "git_blob": "86c502d17187e913640cb62303f4346c428c558b",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -595,10 +595,10 @@
     },
     {
       "path": "app/Rptng/FinMetricEngine.cs",
-      "bytes": 7098,
-      "lines": 224,
-      "sha256": "e256dac4c48ecb7fbce9cea94fd55bcdaa1382a6087df4fb8b0f88a553634dad",
-      "git_blob": "81f810b1f705f7cfb7922747946ddb9c4167b82a",
+      "bytes": 7524,
+      "lines": 238,
+      "sha256": "2321a567ce36f5e86edd9e5e9bf2fa9f546b19d63288978851bddc9720620e4d",
+      "git_blob": "4b878840146e5a710860381496118c20dee52d83",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Evaluates user-authored financial metric expressions without dynamic compilation, reflection, SQL, or access to application objects. Supported operators are +, -, *, /, unary signs, and parentheses."
@@ -2335,10 +2335,10 @@
     },
     {
       "path": "app/Views/FinAnW.cs",
-      "bytes": 10029,
-      "lines": 207,
-      "sha256": "daca6ccbce0a3f89ba1e00621242ec4a0d53f913ea9aee8e59c1debd2ec3d609",
-      "git_blob": "91ed7bee6fcc317828cc4a8c8b9c6907c89b69a9",
+      "bytes": 14101,
+      "lines": 301,
+      "sha256": "107ed6d4d8872f74a6f6cd67008fbc87c12a18542dabe1b8231dfa32f443f0aa",
+      "git_blob": "59806855a537ba0ea23ddd9340a6c2a65c636305",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Financial analysis window: ratios are computed live and deterministically from the same RptQuery data the standard reports use — trial balance and income statement classified by account types and inherited system roles from the chart of acc"
@@ -4465,10 +4465,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 752344,
-      "lines": 17547,
-      "sha256": "702dc4ccbad66d2fcaf4c14cea83acba3f1525646983b68b9e4c8316e4fd2a5d",
-      "git_blob": "dd9fb3e0eba950e5d34f72f01ebb5b93a4b656a8",
+      "bytes": 753400,
+      "lines": 17573,
+      "sha256": "8b20f3ad92f72b4821bf20fb1213f123fbefd7a4b19245eb5277c3d739851deb",
+      "git_blob": "21a90aad9f49bddecf0868f776077d9b6463531b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4477,18 +4477,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "616c772c44b87b66c0b863635c7983873567081464f1e2852a56a19156126265",
-      "git_blob": "6c7023f90ec20dbb7f6e5a8ae9d3c8e06065c92c",
+      "sha256": "7fdc51d43beea381b132383d42ff88bcce1f5438ad52f1aebc3da9885cc68ee0",
+      "git_blob": "9ce93d7704dfdb956f187810f80d78e98767b610",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 257857,
-      "lines": 1009,
-      "sha256": "1fecdec26062a40f1e88ace3e5a7b5d05147661a59516c7ed2f0f33cde377b46",
-      "git_blob": "8549a6115c053b28814a9a8fb446713a2e61cd30",
+      "bytes": 258071,
+      "lines": 1010,
+      "sha256": "be5d5c0b6a553d68d1caa5e4803270a47fc7be31cb0b03bca731f4f41ad5bf9d",
+      "git_blob": "10b3a9b632813a6282128a7ffc86c4db4374bf51",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 409933,
       "lines": 13304,
-      "sha256": "84130151dcf85005f7341165425cf6a81c86ca835a9038d5b089a7ff59959301",
-      "git_blob": "36e138d3e221932da0a1347f98571ebcfb710199",
+      "sha256": "f963ca7e68190aca60a4ac83b46ec17fdbe6b7ce474c75599f8e9804a35fee2a",
+      "git_blob": "dceb008e03fdc31bd64fb991c5a6001eb7742cc4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7505,10 +7505,10 @@
     },
     {
       "path": "tests/Kern.Tests/FinMetricEngineT.cs",
-      "bytes": 2976,
-      "lines": 86,
-      "sha256": "043871c12dbb121662b27d36e8ffdde1a62abaa20ce9f1d74b0ba616d83fca25",
-      "git_blob": "ea11386f06195931e20a8a2b292e204b48fd7c1d",
+      "bytes": 3390,
+      "lines": 94,
+      "sha256": "928e1e38504f7dbf45aa2b38d7003fee7cd636ad7b4d385e0388ea8ba20522b6",
+      "git_blob": "2a7a7ca5d424e6805f330883013f4450af37af82",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Declares FinMetricEngineT"
@@ -10047,6 +10047,7 @@
       "docs/new_look_coverage.tsv",
       "docs/NEW_LOOK_STUDY.md",
       "docs/NUMBERING_STUDY.md",
+      "docs/OFFLINE_FINANCIAL_ANALYTICS.md",
       "docs/OPTIONS_STAGE10_2026-12-08.md",
       "docs/OPTWIN_SECTIONS.md",
       "docs/PERIOD_CLOSE_STUDY.md",
@@ -10955,6 +10956,7 @@
       "docs/new_look_coverage.tsv",
       "docs/NEW_LOOK_STUDY.md",
       "docs/NUMBERING_STUDY.md",
+      "docs/OFFLINE_FINANCIAL_ANALYTICS.md",
       "docs/OPTIONS_STAGE10_2026-12-08.md",
       "docs/OPTWIN_SECTIONS.md",
       "docs/PERIOD_CLOSE_STUDY.md",
@@ -15257,6 +15259,10 @@
       "tools/audit_new_look.py"
     ],
     "docs/NUMBERING_STUDY.md": [
+      "docs/FILE_DEPENDENCIES.json",
+      "docs/FILE_INDEX.md"
+    ],
+    "docs/OFFLINE_FINANCIAL_ANALYTICS.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
     ],
