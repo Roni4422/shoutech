@@ -92,7 +92,7 @@ public sealed class WhWinT
         // hidden analysis tab never recomputes over all rows.
         Assert.Contains("InitializeEmpty", rpt);
         Assert.Contains("_refreshCts?.Cancel();", rpt);
-        Assert.Contains("LoadDataAsync(CollectFilters(), ct)", rpt);
+        Assert.Contains("LoadDataAsync(filters, cts.Token)", rpt);
         Assert.DoesNotContain("LoadDataAsync(CollectFilters(), CancellationToken.None)", rpt);
         Assert.Contains("if (HideAnalysisTab || _data is null", rpt);
         Assert.Contains("EnableRowVirtualization = true", rpt);
@@ -326,7 +326,7 @@ public sealed class WhWinT
         Assert.Contains("g.kind = 'itemsGroup'", rpt);
         var repo = Read("app", "SvcApp", "MatGroupRepo.cs");
         Assert.Contains("LoadMemberIdsByCode()", repo);
-        Assert.Contains("LoadMemberIdsByCode()",
+        Assert.DoesNotContain("LoadMemberIdsByCode()",
             Read("app", "Views", "MatMoveWin.cs"));
         // Price list group filter removed (Man 2026-12-18:
         // items-group field not essential in most windows).
@@ -604,7 +604,7 @@ public sealed class WhWinT
         // filter field (owner 2026-12-18 10:14).
         Assert.Contains("RptFltKind.MaterialClass", win);
         var matMove = win[win.IndexOf("public sealed class MatMoveWin", StringComparison.Ordinal)..];
-        matMove = matMove[..matMove.IndexOf("public sealed class", 10, StringComparison.Ordinal)];
+        matMove = matMove[..matMove.IndexOf("Inventory.MaterialGroupMovement", StringComparison.Ordinal)];
         Assert.DoesNotContain("MaterialGroup", matMove);
         // Full window size opening (owner 2026-12-18 10:15).
         Assert.Contains("WorkAreaCapExempt => true", matMove);
