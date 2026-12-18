@@ -394,6 +394,36 @@ public class ChequeMfgServiceTests
     private static string NumWordsCheck(decimal amount, string currency)
         => ShouTech.App.Services.NumWords.ToWords(amount, currency);
 
+    [Fact]
+    public void NumWords_ArabicTafqeet()
+    {
+        var ar = (decimal a, string c) =>
+            ShouTech.App.Services.NumWords.ToWords(a, c, "ar");
+        Assert.Equal("فقط صفر دينار لا غير", ar(0m, "KWD"));
+        Assert.Equal("فقط دينار واحد لا غير", ar(1m, "KWD"));
+        Assert.Equal("فقط ديناران لا غير", ar(2m, "KWD"));
+        Assert.Equal("فقط أحد عشر دينارًا لا غير", ar(11m, "KWD"));
+        Assert.Equal("فقط مائة دينار لا غير", ar(100m, "KWD"));
+        Assert.Equal("فقط ألف دينار لا غير", ar(1000m, "KWD"));
+        Assert.Equal("فقط مليون دينار لا غير", ar(1000000m, "KWD"));
+        Assert.Equal("فقط اثنا عشر دينارًا وسبعمائة وخمسون فلسًا لا غير", ar(12.750m, "KWD"));
+        Assert.Equal("فقط ثلاثة ريالات وثلاث هللات لا غير", ar(3.03m, "SAR"));
+        // KWD three decimals in English too.
+        Assert.Equal("Twelve Dinars and Seven Hundred Fifty Fils Only",
+            ShouTech.App.Services.NumWords.ToWords(12.750m, "KWD"));
+    }
+
+    [Fact]
+    public void NumWords_PartyDebitCreditContext()
+    {
+        var ctx = ShouTech.App.Services.NumWords.WithPartyContext;
+        Assert.StartsWith("العميل مدين بمبلغ فقط", ctx("C", true, 100m, "KWD", "ar"));
+        Assert.StartsWith("العميل دائن بمبلغ فقط", ctx("C", false, 100m, "KWD", "ar"));
+        Assert.StartsWith("المورد دائن بمبلغ فقط", ctx("S", false, 100m, "KWD", "ar"));
+        Assert.StartsWith("المورد مدين بمبلغ فقط", ctx("S", true, 100m, "KWD", "ar"));
+        Assert.StartsWith("The customer is debit by", ctx("C", true, 100m, "USD", "en"));
+    }
+
     // ------------------------------------------------------------------
     // Builders / doubles
     // ------------------------------------------------------------------
