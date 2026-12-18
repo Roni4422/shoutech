@@ -3282,8 +3282,7 @@ internal static class MatRepo
 	/// </summary>
 	public static HashSet<string> GetUsedUnitNames(long materialId)
 	{
-		if (materialId <= 0)
-			throw new ArgumentOutOfRangeException(nameof(materialId));
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(materialId);
 
 		var cs = DatabaseRuntime.GetConnectionString();
 		if (string.IsNullOrWhiteSpace(cs))
