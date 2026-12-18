@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "d2c16571767d3c38586bf291cad23ee7c922aacc",
+  "generated_from_commit": "7fa284731de6b70d5bba641e86a75b5cc34f3102",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -2595,10 +2595,10 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 85048,
-      "lines": 1936,
-      "sha256": "9200d79a61da8b4914396c8222e4d82c71bc9acd4343710b808d4b149d905a5f",
-      "git_blob": "b1f63d45e3b5f3a4fc60f92e515accfdd67c38ba",
+      "bytes": 85349,
+      "lines": 1939,
+      "sha256": "c6585412dc62df3d42464c3c9ecaeea35da79eeb66c1b7f69ef05fd6ce2fba1e",
+      "git_blob": "6db49d227122534f4ebddcf431624a6d5755739c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 751437,
       "lines": 17535,
-      "sha256": "3d0a1577d2a22251aa6b510da861a42299a5d171c8e5954d7bcd5e1d3b3cc073",
-      "git_blob": "c010895da3a00894e647a8ce5d470f07874a7451",
+      "sha256": "e4d8129879f97666f270f580f825089c1231215ff266ce3898213f57080009c4",
+      "git_blob": "cd103fef78ef69bb380c93d2761162a7f5e09c0f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "2accf31404ae22d0aaf183918ad6225cff0da17e7792e9189d41e23bd25cfe8e",
-      "git_blob": "2176df4b09fa2dd35ccb4012bc8606e29dc95fe1",
+      "sha256": "0d8126b9f0c4292fac265fb8bf672c40898e247dc290ca7870bade7881d15616",
+      "git_blob": "ed45721c56669a277e9fd218591e04d690b3d98f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 257263,
       "lines": 1007,
-      "sha256": "922c53697ddba1232a09364ee84b121ec2a4f6c10f87edff0b5dd3d0cd2b5e4a",
-      "git_blob": "87bcaff28437bc9605023cc2d9ba2d8b15483f1f",
+      "sha256": "66adae9476c52da3dd531a22449ebecce1b74e4b67913fd204448a27dcf0f065",
+      "git_blob": "a6d8b2c73efcabf5cf99f33eea2020d51521ed0b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 409411,
       "lines": 13296,
-      "sha256": "8ee5273c29c133ab5a08e159797abfd2fb8e0d4cd9f20a550096b684a9095fc4",
-      "git_blob": "bb68ddc1613ab5a02117c0bca288cd2418259b44",
+      "sha256": "3ecfb390f5ba1f2d2ee495ff9bdc22c99c897c32e05b8bda11315b8151d91e54",
+      "git_blob": "26a9b5d376bcc7e020085b8b52716f6b44cc858e",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
