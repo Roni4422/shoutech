@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1e7f713317a216c75672e8a3f2301f7468e2e83d",
+  "generated_from_commit": "aef925b86eaec14399c881786ecad278983f49ed",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -4485,10 +4485,10 @@
     },
     {
       "path": "docs/FILE_DEPENDENCIES.json",
-      "bytes": 755150,
+      "bytes": 755149,
       "lines": 17613,
-      "sha256": "87018c0ab9972c7f2e8e83127b49a5717c908423022457d7c759e56815162eed",
-      "git_blob": "b65c3e020434755c16d9218ab714bd664a547bc3",
+      "sha256": "b28fbd319b7225a32852cf63e1e21d6e1efebb070f1616a0defa4e01960ad32d",
+      "git_blob": "b35eb6a073f13cde9b4771b2296b9c52cf9eae47",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,18 +4497,18 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "853bca06601e8eb4185305091f4b2a63b5cf13c7eca9f24fd28fcb02a9d3ae97",
-      "git_blob": "24b06da7c31e91700f905abebebe4ce1a97dbeb5",
+      "sha256": "2e23c0ad7426e13679a206f9500d2a5f70f5b4d8fd6feb5687663af67d5fd126",
+      "git_blob": "418d74673e9e9be60c600e13ed3fefade774d5a1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
     },
     {
       "path": "docs/FILE_INDEX.md",
-      "bytes": 258486,
+      "bytes": 258485,
       "lines": 1012,
-      "sha256": "52b1f9f7ce48bd4c1aeb0247f486af4bd46b454d5289a88e64e0b2a2dbe2a9c0",
-      "git_blob": "3e3491299bd23637f18537d4625375be2234435c",
+      "sha256": "c74c7f7499a22cbb2d0edd01f5a4aa79304cd284f06c5ced46e94f0d364859f9",
+      "git_blob": "ffb9215c4aff874670da7004aeefa4a40f3ca781",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "c264813ff73ed03371ce3c1ffaf7743619c53103f0298b9f1ba18950d534dd95",
-      "git_blob": "ad78433765a34c288a7b68bba779e601d9656159",
+      "sha256": "881c68bbe73217a379dcad85c594023ae9bfea17e7fbde7fcf9434289a2f64ff",
+      "git_blob": "a33038c2139b0d6b1ce33e9863ac9355abfbc755",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7415,10 +7415,10 @@
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 41388,
-      "lines": 710,
-      "sha256": "f3eb3f98594e561ed00e3191805c1be6bb83770e8b75fc7812ffa6e6b1a4cdd8",
-      "git_blob": "4150e7cd82b492dfb4333b1ade9bb4fedde5c387",
+      "bytes": 41200,
+      "lines": 707,
+      "sha256": "401843c9b458eb441e0e71de005bc639e3fe42d5a99c565fe11222048b3c91af",
+      "git_blob": "b8d846dd4fbe68c8c203f3a9e6bfa1814f215d75",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -7585,10 +7585,10 @@
     },
     {
       "path": "tests/Kern.Tests/GrnAgT.cs",
-      "bytes": 27595,
+      "bytes": 27625,
       "lines": 447,
-      "sha256": "eb46a6a51a8f5231c929c9969cd25049bd050af38d512758a01616d99e4083d5",
-      "git_blob": "12eb63336a29e0a077ccadbe0b9e248f5f2f82b5",
+      "sha256": "435628ff5d95a51274a9a90ad8b3d4199cf9120bc3ee10119741359c2353d9cf",
+      "git_blob": "4a40c41a47792a9a963ec93af8a34e2ed7c4390b",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Purchase-cycle completion, workstream A2 (Y2 GRNI exceptions + Y3 payable aging by due date), against real migrated SQLite databases: * the GRNI detail query returns an aged open receipt with its remaining qty/value and reports ZERO remaini"
@@ -8345,10 +8345,10 @@
     },
     {
       "path": "tools/FinT/Program.cs",
-      "bytes": 21623,
+      "bytes": 21633,
       "lines": 342,
-      "sha256": "106f0efd304db7a1759a259f62fee464475f72157e177047113b7901efeca160",
-      "git_blob": "77de1893c5895c7dc91022f44fb52d2e6fd1d9f2",
+      "sha256": "25ad12e90014c7c93d6844a807f147576e0926d98fd59a585832f73074fd7e26",
+      "git_blob": "82bf506bab166b8cc8260c5fe0c0a359308e6635",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8465,10 +8465,10 @@
     },
     {
       "path": "tools/Info/Program.cs",
-      "bytes": 18227,
+      "bytes": 18262,
       "lines": 241,
-      "sha256": "9be69cb2aa058d58700c908410a2a10096475dcac778d8a779d3ecfe6b79b5f5",
-      "git_blob": "29fcae45def18c8225c7ecfd1e78bf0714fc9c83",
+      "sha256": "4e5760c65bb39035e3faedb099970d2ccb33ae284969ea108808d42291691ae3",
+      "git_blob": "c4c358b7c4fc8dd0df29db3de9001af887ca24c7",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
@@ -8605,10 +8605,10 @@
     },
     {
       "path": "tools/Period/Program.cs",
-      "bytes": 30339,
+      "bytes": 30344,
       "lines": 454,
-      "sha256": "42a5e1762a28e16dcf666d1ba99a14fd1918c096420e1e143728f47e1727f76c",
-      "git_blob": "25f218900b80fc756430c7659d0112655576da14",
+      "sha256": "59848a1826bf8db5d909611d750807586f672226205a764591f3489557bd2b77",
+      "git_blob": "e3e560c073ef6a274b712442e0e11cd9d518f385",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Developer tooling, migration runner and verification harnesses",
       "description": "C# implementation; no XML summary or top-level type declaration detected"
