@@ -1991,7 +1991,6 @@
 
                 <UniformGrid Grid.Column="2"
                              Columns="6"
-                             HorizontalAlignment="Right"
                              Style="{StaticResource FooterActions}"
                              VerticalAlignment="Center">
 
