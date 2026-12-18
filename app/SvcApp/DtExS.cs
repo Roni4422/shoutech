@@ -236,7 +236,7 @@ public static class DataExportSvc
     private static readonly Dictionary<string, string[]> BalanceColumnsByTable =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ["cls"] = ["qty_on_hand", "avg_cost"],
+            ["cls"] = ["qty_on_hand", "avg_cost", "cost", "standard_cost", "last_purchase_cost", "landed_cost", "last_purchase_date"],
             ["sales_rep_targets"] = ["actual_sales", "commission_earned"]
         };
 
@@ -1041,6 +1041,8 @@ public static class DataExportSvc
         }
         if (replaceMode && option.Policy != DatasetImportPolicy.Master)
             throw new InvalidOperationException("Replace mode is only available for master-data datasets.");
+        if (replaceMode && IsMaterialsTable(option.TableName))
+            throw new InvalidOperationException("Material imports use safe upsert only. Removing rows from a material workbook must never delete or archive materials.");
 
         if (identity.Headers.Length == 0 ||
             identity.Headers.Length != identity.Fields.Length ||
@@ -1234,7 +1236,8 @@ public static class DataExportSvc
                 {
                     ValidateDatasetRow(option, values);
                     processed += await UpsertExcelRowAsync(
-                        connection, transaction, option.TableName, values, columns, keyColumns, ct);
+                        connection, transaction, option.TableName, values, columns, keyColumns,
+                        companyColumn, companyScopeValue, ct);
                     if (replaceMode)
                         importedKeys.Add(BuildCompositeKey(values, keyColumns));
                 }
@@ -2150,6 +2153,8 @@ public static class DataExportSvc
         Dictionary<string, object?> row,
         IReadOnlyList<string> columns,
         IReadOnlyList<string> primaryKeys,
+        string? companyColumn,
+        object? companyScopeValue,
         CancellationToken ct)
     {
         var selected = columns.Where(row.ContainsKey).ToArray();
@@ -2163,13 +2168,13 @@ public static class DataExportSvc
         command.Transaction = transaction;
         var placeholders = selected.Select((_, index) => $"@p{index}").ToArray();
         const string prefix = "INSERT";
+        var companyGuard = !string.IsNullOrWhiteSpace(companyColumn) && companyScopeValue is not null
+            ? $" WHERE {QuoteIdentifier(table)}.{QuoteIdentifier(companyColumn)} = EXCLUDED.{QuoteIdentifier(companyColumn)}"
+            : string.Empty;
         var suffix = nonKeys.Length == 0
             ? " ON CONFLICT DO NOTHING"
-            : DatabaseRuntime.IsPostgreSql()
-                ? " ON CONFLICT DO UPDATE SET " + string.Join(",", nonKeys.Select(column =>
-                    $"{QuoteIdentifier(column)}=EXCLUDED.{QuoteIdentifier(column)}"))
-                : " ON CONFLICT DO UPDATE SET " + string.Join(",", nonKeys.Select(column =>
-                    $"{QuoteIdentifier(column)}=excluded.{QuoteIdentifier(column)}"));
+            : " ON CONFLICT DO UPDATE SET " + string.Join(",", nonKeys.Select(column =>
+                $"{QuoteIdentifier(column)}=EXCLUDED.{QuoteIdentifier(column)}")) + companyGuard;
         command.CommandText = $"{prefix} INTO {QuoteIdentifier(table)} ({string.Join(",", selected.Select(QuoteIdentifier))}) VALUES ({string.Join(",", placeholders)}){suffix}";
         for (var i = 0; i < selected.Length; i++)
         {
@@ -2178,7 +2183,11 @@ public static class DataExportSvc
             parameter.Value = row[selected[i]] ?? DBNull.Value;
             command.Parameters.Add(parameter);
         }
-        return await command.ExecuteNonQueryAsync(ct);
+        var affected = await command.ExecuteNonQueryAsync(ct);
+        if (affected == 0 && !string.IsNullOrWhiteSpace(companyColumn) && companyScopeValue is not null)
+            throw new InvalidDataException(
+                "The imported record conflicts with an existing key owned by another company. No record was changed.");
+        return affected;
     }
 
     private static DbConnection CreateConnection()

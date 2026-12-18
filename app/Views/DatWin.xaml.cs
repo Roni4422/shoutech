@@ -467,6 +467,18 @@ public partial class DatWin : BaseWin, IWindowMode
     {
         if (!IsInitialized)
             return;
+
+        var isMaterialDataset = ImportDatasetBox.SelectedItem is DataExportOption selectedOption &&
+            selectedOption.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase);
+        if (ImportReplaceRadio != null)
+        {
+            ImportReplaceRadio.Visibility = isMaterialDataset ? Visibility.Collapsed : Visibility.Visible;
+            if (isMaterialDataset && ImportReplaceRadio.IsChecked == true && ImportUpsertRadio != null)
+                ImportUpsertRadio.IsChecked = true;
+        }
+        if (ImportReplaceHintText != null)
+            ImportReplaceHintText.Visibility = isMaterialDataset ? Visibility.Collapsed : Visibility.Visible;
+
         var path = ImportPathBox.Text.Trim();
         if (string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
             _ = PreviewImportAsync(path);
