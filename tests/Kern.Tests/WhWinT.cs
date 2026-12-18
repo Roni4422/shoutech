@@ -525,7 +525,7 @@ public sealed class WhWinT
         Exec($"""
             INSERT INTO materials (material_id, company_id, code, name, class_code, group_code, default_unit, unit1, unit1_barcode, price_retail, default_warehouse, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES
             (1, '{co}', 'M-001', 'Orange Juice', 'CLS-JUICE', 'GRP-OFFER', 'bottle', 'bottle', '111', 5, 'WH-01', 1, 0, 'WeightedAvg', 0, 0),
-            (2, '{co}', 'M-002', 'Apple Juice', 'CLS-JUICE', 'CLS-DAIRY', 'bottle', 'bottle', '222', 6, NULL, 1, 0, 'WeightedAvg', 0, 0),
+            (2, '{co}', 'M-002', 'Apple Juice', 'CLS-JUICE', 'CLS-DAIRY', 'bottle', 'bottle', '987654', 6, NULL, 1, 0, 'WeightedAvg', 0, 0),
             (3, '{co}', 'M-003', 'Cheese', 'CLS-DAIRY', NULL, 'kg', 'kg', '333', 20, NULL, 1, 0, 'WeightedAvg', 0, 0),
             (4, '{co}', 'M-004', 'Delivery Service', 'CLS-DAIRY', NULL, 'trip', 'trip', '', 10, 'WH-01', 0, 1, 'WeightedAvg', 0, 0),
             (5, '{co}', 'M-005', 'Milk', 'CLS-DAIRY', NULL, 'liter', 'liter', '555', 3, 'WH-02', 1, 0, 'WeightedAvg', 0, 0),
@@ -557,7 +557,7 @@ public sealed class WhWinT
         Assert.Equal(new[] { "M-001" }, Codes(orange));
         Assert.Equal("Juices", Convert.ToString(orange[0]["ClassName"]));
         Assert.False(orange[0].ContainsKey("ItemsGroup"));
-        var byBarcode = await RptQuery.MaterialSearchAsync("222", null, null, CancellationToken.None);
+        var byBarcode = await RptQuery.MaterialSearchAsync("987654", null, null, CancellationToken.None);
         Assert.Equal(new[] { "M-002" }, Codes(byBarcode));
 
         // A class loads its materials; an items-group name is
