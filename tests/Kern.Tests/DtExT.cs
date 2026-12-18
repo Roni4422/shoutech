@@ -360,6 +360,48 @@ public class DataExchangeStep10Tests
         }
     }
 
+    [Fact]
+    public async Task ExcelImport_MaterialStaging_SkipsOnlyRowsFlaggedByCurrentPreflight()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppHost.Permissions.GrantAllCatalogPermissions("u1");
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+
+        var workbook = WriteWorkbook(db.Root,
+            ["Material Name", "SKU", "Internal ID"],
+            [["Staged material", "MAT-STAGED-01", null], [null, "MAT-INVALID-01", null]]);
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
+        var mappings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Material Name"] = "name",
+            ["SKU"] = "code",
+            ["Internal ID"] = "material_id"
+        };
+        try
+        {
+            var preview = await DataExportSvc.PreviewExcelAsync(
+                workbook, option, columnMappings: mappings, replaceMode: false);
+            var issue = Assert.Single(preview.Issues);
+            Assert.Equal(3, issue.RowNumber);
+
+            var result = await DataExportSvc.ImportExcelAsync(
+                workbook, option, CompanyCode, replaceMode: false,
+                columnMappings: mappings, skippedRows: new HashSet<int> { 3 });
+
+            Assert.Equal(1, result.UpsertedRows);
+            Assert.Equal(1, result.SkippedRows);
+            Assert.Equal("Staged material", db.Scalar("SELECT name FROM cls WHERE code = 'MAT-STAGED-01'"));
+            Assert.Equal(0, db.ScalarLong("SELECT COUNT(*) FROM cls WHERE code = 'MAT-INVALID-01'"));
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+        }
+    }
+
     // ------------------------------------------------------------ gating
 
     [Fact]
