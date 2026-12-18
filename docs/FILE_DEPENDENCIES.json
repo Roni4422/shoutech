@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "1dcab321601e27190fdaf91e245f519528771990",
+  "generated_from_commit": "d2c16571767d3c38586bf291cad23ee7c922aacc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1115,10 +1115,10 @@
     },
     {
       "path": "app/SvcApp/InfoSvc.cs",
-      "bytes": 54418,
+      "bytes": 54413,
       "lines": 1110,
-      "sha256": "ad225d245ca63dec658e07e84583e8e694501abd18029057fe842a483d02eb85",
-      "git_blob": "6b18a1b070371e5f144eda5ca2f9b8d20c16490b",
+      "sha256": "326f241dc4e244f79e388bd0198177c0ed9ece637c7ebbc6aeb3cd9e6194ccd7",
+      "git_blob": "0cd16acf688f791032d50f141af5a0896134548c",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Entity kinds the global Information Window can describe."
@@ -2595,10 +2595,10 @@
     },
     {
       "path": "app/Views/LookupSuggest.cs",
-      "bytes": 84565,
-      "lines": 1928,
-      "sha256": "87a1073f74217215c9fbacd718af03b368d0f9125168dd0d08070325f61277e7",
-      "git_blob": "5fa92350aa7fff1795227727e2fc7c0ca831fe70",
+      "bytes": 85048,
+      "lines": 1936,
+      "sha256": "9200d79a61da8b4914396c8222e4d82c71bc9acd4343710b808d4b149d905a5f",
+      "git_blob": "b1f63d45e3b5f3a4fc60f92e515accfdd67c38ba",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Central F9 dispatch: a designated lookup field registers its contextual-search opener here so BaseWin's window-level F9 (Information) routes to the field's search instead of swallowing the key in the preview tunnel."
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 751437,
       "lines": 17535,
-      "sha256": "bb795fb557d845db768eb74d3f0e94c3fcac657e6f6ea51b9df32d1c1079d40a",
-      "git_blob": "64548b49ddecf175c839f7c3a65fb69dd8ece806",
+      "sha256": "3d0a1577d2a22251aa6b510da861a42299a5d171c8e5954d7bcd5e1d3b3cc073",
+      "git_blob": "c010895da3a00894e647a8ce5d470f07874a7451",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "a16017fbe8bdd3196f8d53e339da1b046fc6cdbd67d18c8f6df0a4147524db8e",
-      "git_blob": "76f4fe7d38e35b2a5fb3fc87ea9791445ae991a2",
+      "sha256": "2accf31404ae22d0aaf183918ad6225cff0da17e7792e9189d41e23bd25cfe8e",
+      "git_blob": "2176df4b09fa2dd35ccb4012bc8606e29dc95fe1",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 257263,
       "lines": 1007,
-      "sha256": "562d40241851ec8bf884f87369b390e0e73b281bb5ee9bcc95b0f2372d7b032a",
-      "git_blob": "5189c4805fc88488a3aa0baf3984493e5353e7be",
+      "sha256": "922c53697ddba1232a09364ee84b121ec2a4f6c10f87edff0b5dd3d0cd2b5e4a",
+      "git_blob": "87bcaff28437bc9605023cc2d9ba2d8b15483f1f",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 409411,
       "lines": 13296,
-      "sha256": "25aeaf975189a6af16cebdd38aea9e1debbb18eb2eca82e16f760f244639cbe0",
-      "git_blob": "62985cafc221f79921ed6218b5b910c42ad53e07",
+      "sha256": "8ee5273c29c133ab5a08e159797abfd2fb8e0d4cd9f20a550096b684a9095fc4",
+      "git_blob": "bb68ddc1613ab5a02117c0bca288cd2418259b44",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
