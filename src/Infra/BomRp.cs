@@ -365,7 +365,7 @@ public sealed class BomRepository : IBomRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT m.cls_id, m.code, COALESCE(NULLIF(m.name, ''), m.code), m.unit1, m.avg_cost, m.standard_cost, m.last_purchase_cost FROM cls m WHERE m.company_id = @company AND m.{NotDeleted} ORDER BY m.code");
+            $"SELECT m.material_id, m.code, COALESCE(NULLIF(m.name, ''), m.code), m.unit1, m.avg_cost, m.standard_cost, m.last_purchase_cost FROM cls m WHERE m.company_id = @company AND m.{NotDeleted} ORDER BY m.code");
         Add(command, "@company", companyId.Trim());
         var result = new List<MfgMaterialOption>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -526,7 +526,7 @@ public sealed class BomRepository : IBomRepository
     internal async Task<decimal> CurrentBaseRateAsync(DbConnection connection, DbTransaction? transaction, string companyId, long materialId, CancellationToken cancellationToken)
     {
         await using var balances = CreateCommand(connection, transaction,
-            $"SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0) FROM cls_stock_balances WHERE company_id = @company AND cls_id = @material AND {NotDeleted}");
+            $"SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0) FROM cls_stock_balances WHERE company_id = @company AND material_id = @material AND {NotDeleted}");
         Add(balances, "@company", companyId.Trim());
         Add(balances, "@material", materialId);
         await using (var reader = await balances.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
@@ -539,7 +539,7 @@ public sealed class BomRepository : IBomRepository
             }
         }
         await using var card = CreateCommand(connection, transaction,
-            $"SELECT avg_cost, last_purchase_cost, standard_cost FROM cls WHERE company_id = @company AND cls_id = @material AND {NotDeleted} LIMIT 1");
+            $"SELECT avg_cost, last_purchase_cost, standard_cost FROM cls WHERE company_id = @company AND material_id = @material AND {NotDeleted} LIMIT 1");
         Add(card, "@company", companyId.Trim());
         Add(card, "@material", materialId);
         await using var cardReader = await card.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -559,7 +559,7 @@ public sealed class BomRepository : IBomRepository
         if (string.IsNullOrWhiteSpace(itemCode))
             throw new InvalidOperationException("A material code is required.");
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT cls_id FROM cls WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT material_id FROM cls WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", itemCode.Trim());
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);

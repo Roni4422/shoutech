@@ -119,10 +119,10 @@ public sealed class DefinitionRepository : IDefinitionRepository
         {
             if (!values.TryGetValue(column.Name, out var raw) || raw is null)
                 continue;
-            if (string.Equals(column.Name, "cls_id", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(column.Name, "material_id", StringComparison.OrdinalIgnoreCase))
             {
                 await using var check = CreateCommand(connection, transaction,
-                    "SELECT COUNT(*) FROM cls WHERE company_id = @company AND cls_id = @id");
+                    "SELECT COUNT(*) FROM cls WHERE company_id = @company AND material_id = @id");
                 Add(check, "@company", companyId.Trim());
                 Add(check, "@id", Convert.ToInt64(raw, CultureInfo.InvariantCulture));
                 if (Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)

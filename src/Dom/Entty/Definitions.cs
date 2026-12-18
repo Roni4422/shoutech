@@ -291,7 +291,7 @@ public static class DefSets
             OrderByColumn = "uom_code"
         },
         // Canonical table (migration 160): attr_id INTEGER PK, company_id,
-        // cls_id, attr_key, attr_value, attr_group, sort_order — the table
+        // material_id, attr_key, attr_value, attr_group, sort_order — the table
         // has NO is_active / is_deleted columns, so this set hard-deletes and
         // has no activate toggle (documented deviation from the generic shape).
         [MaterialSpecs] = new DefSet
@@ -302,16 +302,16 @@ public static class DefSets
             IdIsText = false,
             Columns = new[]
             {
-                new DefColumn("cls_id", DefColumnType.Integer, Required: true, IsLookup: true),
+                new DefColumn("material_id", DefColumnType.Integer, Required: true, IsLookup: true),
                 T("attr_key", required: true), T("attr_value") with { HasDefault = true }, T("attr_group") with { HasDefault = true }, I("sort_order") with { HasDefault = true }
             },
-            UniqueKeys = new[] { "cls_id", "attr_key" },
+            UniqueKeys = new[] { "material_id", "attr_key" },
             PermissionView = "SYS.SETTINGS.VIEW",
             PermissionManage = "SYS.SETTINGS.UPDATE",
             HasActive = false,
             HasSoftDelete = false,
             HasAuditColumns = false,
-            OrderByColumn = "cls_id"
+            OrderByColumn = "material_id"
         }
     };
 
