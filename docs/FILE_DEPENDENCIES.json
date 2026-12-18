@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "8b9cd8ca3d0e4296b8b3ee722cce04b056d9628d",
+  "generated_from_commit": "ec0d7a1d918a5d48ac932b5834118e176fc88593",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1095,10 +1095,10 @@
     },
     {
       "path": "app/SvcApp/InvPrn.cs",
-      "bytes": 43368,
-      "lines": 958,
-      "sha256": "2601df6219b08c35581612534d5fab09f7270ba54712e5a1b42c19eee2da5b97",
-      "git_blob": "4310b46ccefefaeaabbb96af3eac435e17ddf976",
+      "bytes": 44220,
+      "lines": 979,
+      "sha256": "9bf82bf0ebacda18cd489d7ab3267b1e562aa9a72262f89cf4ba818e91a10ab9",
+      "git_blob": "4e3a99123c49f3beb65b3d54753fd7279ff0da01",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Invoice print / PDF pipeline. Renders a professional bilingual-capable invoice visual then reuses / ."
@@ -1185,10 +1185,10 @@
     },
     {
       "path": "app/SvcApp/NumWords.cs",
-      "bytes": 4096,
-      "lines": 102,
-      "sha256": "e20bdd27d08f7c872e0149b804a69db3e91e39db2495bf64725b6cfec06c5b86",
-      "git_blob": "d915aae9c8f6e59e8e8d4b402cf0f94e6707a786",
+      "bytes": 15236,
+      "lines": 316,
+      "sha256": "bcbb0a90562b824251ec086f65b5d690faacf13d9ef53fc72f1afc31277d93c3",
+      "git_blob": "1648069098337d0e8eb5d18c26e6db4d33746af1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "English amount-in-words for printed vouchers (Chunk C). Currency-aware: the major/minor unit names follow the ISO code (SAR Riyal/Halala, USD Dollar/Cent, EUR Euro/Cent, GBP Pound/Penny, AED Dirham/Fils, KWD Dinar/Fils, EGP Pound/Piaster); "
@@ -1285,10 +1285,10 @@
     },
     {
       "path": "app/SvcApp/PrnPg.cs",
-      "bytes": 46933,
-      "lines": 922,
-      "sha256": "878fd24661166ba0ba486001c5656198214a84d8d40ec4d7b6786e817b26fb1f",
-      "git_blob": "3214b92b83b3f1242faa120a15679e45a8b378c4",
+      "bytes": 47253,
+      "lines": 927,
+      "sha256": "059795ad742c09bfd4d44338679309feab012be6fcf886199a725e199460900e",
+      "git_blob": "6d92fb89891999d74a810c0828816a9fa1af2110",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Unified print page setup + design targets (unified print designer). One page-setup contract drives invoice, voucher/form, report and label printing: sheet papers (A4/A5/A3/Letter/Legal/ custom), thermal rolls and adhesive label rolls. Each "
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 164932,
-      "lines": 3770,
-      "sha256": "81e71d4a1dc15f10570edcbc85a8c4757cff28d9b1011c28f2c9c42c292dc385",
-      "git_blob": "984559a4377e050ef1dcd3d9840e93f840b8c1e9",
+      "bytes": 165479,
+      "lines": 3781,
+      "sha256": "69e9ad032544590ef91b9bc522d5b52e5b171b7edd03c33df32c1a70d9d2ceed",
+      "git_blob": "191c079deb43c21f2be27527939710007ee8c587",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2165,10 +2165,10 @@
     },
     {
       "path": "app/Views/CshWin.cs",
-      "bytes": 65453,
+      "bytes": 65478,
       "lines": 1352,
-      "sha256": "4a2f8bcd35a9dd230003f092752070625d4755cf3eba828f6809b3f25cd61633",
-      "git_blob": "3438952a3ac81dafb0d8c1458c2ec33366cefe66",
+      "sha256": "12813baac8c708391ecc9f9ee2ab3648f5d9d6cd003c3cec64ced8ed3f24c4bd",
+      "git_blob": "c116d25b9b84c715919555fb1c018c710e2363bc",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Cash voucher (RS-3): Receipt / Payment over the journal engine. Save creates a balanced draft through JournalService (Receipt: Dr Box, Cr lines; Payment mirrored). Posting is blocked while the header Amount differs from the sum of lines (ER"
@@ -4997,8 +4997,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 850383,
       "lines": 19627,
-      "sha256": "da57b6a2256c0f381cf29f8be7962b085ce9c8e58775c6c878f900e7afc154ec",
-      "git_blob": "d6fc934488b9761cebff87628ed4061d7f4fbdbf",
+      "sha256": "f43deeecced5d57f1dd0600ec9561fd9066fbf9cbd74154c7d0d019465b2124e",
+      "git_blob": "4f6527459fd7c6df9d06c0906bfe3356578969bf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5007,8 +5007,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "93f58398e3a54309ae5ec65b7322523c955a80d8abb52fbf78a5986aeac14a5d",
-      "git_blob": "730c67fd03c3edc014a4b75965c71a0b666c8ef0",
+      "sha256": "78c5ea456f4de8f37e787e2ac24b359116c4ffa4e1088d94071f0a68a6dbc227",
+      "git_blob": "65ab866e520537e14534b6afcfc30c08e12e63b6",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5017,8 +5017,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 294498,
       "lines": 1128,
-      "sha256": "abdc5bbe989b76dfe5cd6476baf8ed3c7bba4d31d0ff5541c357f99ebb0de639",
-      "git_blob": "bf9c0e75aefd8242a102c979cba0284feb7ab93c",
+      "sha256": "f8707de199a49785f781edd4d51fe731f6b2fe4b690620891ace5c869821ae5d",
+      "git_blob": "615dcac1369fb637fdff882c2af5e74ebd065bcc",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5027,8 +5027,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 448992,
       "lines": 14531,
-      "sha256": "99daddd18b0c7a6a60721a663ad5888148690220a93fef512407f48bf1ef741e",
-      "git_blob": "6552c86e06dd18c0ae325199a73cb6e60015edf8",
+      "sha256": "dbc2bb1171c462fedfa34761341c6095575219635a8d142c78939590da440677",
+      "git_blob": "b59d931b39e2d0bbc13d2438422ef1a75772e18c",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5992,6 +5992,16 @@
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: SVC1 study — Tools/Services coverage + OptWin completion (2026-11-24)"
+    },
+    {
+      "path": "docs/TAFQEET_RESEARCH_2026-12-18.md",
+      "bytes": 1090,
+      "lines": 19,
+      "sha256": "8b8572352291b9d522435039c00a289760265218429ec06eadead4634340bbcf",
+      "git_blob": "e823c3c7fd7a6bda3d779db58f38cdb3b36ca68c",
+      "role": "Engineering or product documentation",
+      "area": "Architecture, engineering, product and user documentation",
+      "description": "Documentation: Tafqeet (amount in words) research — 2026-12-18"
     },
     {
       "path": "docs/TaxRoadmap.md",
@@ -8125,10 +8135,10 @@
     },
     {
       "path": "tests/Kern.Tests/ChMfT.cs",
-      "bytes": 42794,
-      "lines": 732,
-      "sha256": "79b817f67095e56e72e1cf1d03a9036d86b67c0e985579d0002787a94f5cc56c",
-      "git_blob": "10e496c2a2481d432d1e09582a9f580984097b89",
+      "bytes": 44647,
+      "lines": 762,
+      "sha256": "d119a6114f1a83cb297418a5e9789dfe6a692d1e1c1af9fb4e46e309e04ae2ae",
+      "git_blob": "56646b9dfe6f396925ce2446b6678dcce3436ba5",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Chunk C coverage (ribbon completion): cheque CRUD + duplicate-number guard + lifecycle transition legality (service over a real SQLite ChequeRepository with an in-memory IJournalRepository double, following the UnitTest1 InMemoryJournalRepo"
@@ -10255,6 +10265,9 @@
     ],
     "app/SvcApp/Localization.cs": [
       "docs/STARTUP_PERF_STUDY.md"
+    ],
+    "app/SvcApp/NumWords.cs": [
+      "docs/TAFQEET_RESEARCH_2026-12-18.md"
     ],
     "app/SvcApp/PosPosting.cs": [
       "docs/BUILD_POS.md"
@@ -17336,6 +17349,9 @@
     "docs/SVC1_STUDY.md": [
       "docs/FILE_DEPENDENCIES.json",
       "docs/FILE_INDEX.md"
+    ],
+    "docs/TAFQEET_RESEARCH_2026-12-18.md": [
+      "app/SvcApp/NumWords.cs"
     ],
     "docs/TELEMETRY_BACKUP_STUDY.md": [
       "app/SvcApp/CheckIn.cs",
