@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
+using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -36,6 +38,22 @@ public partial class DatWin : BaseWin, IWindowMode
     private List<DataExportOption> _allExportOptions = [];
     private readonly HashSet<string> _selectedExportKeys = new(StringComparer.OrdinalIgnoreCase);
     private bool _refreshingExportList;
+    private readonly ObservableCollection<ImportMappingRow> _importMappingRows = [];
+    private List<ImportProjectProfile> _importProjects = [];
+
+    private sealed class ImportMappingRow
+    {
+        public string SourceHeader { get; init; } = string.Empty;
+        public string? TargetField { get; set; }
+        public IReadOnlyList<string> AllowedFields { get; init; } = [];
+    }
+
+    private sealed record ImportProjectProfile(
+        string Name,
+        string DatasetKey,
+        bool ReplaceMode,
+        Dictionary<string, string> ColumnMappings,
+        DateTime UpdatedUtc);
 
     public DatWin() : this(ExchangeMode.Import)
     {
@@ -56,6 +74,8 @@ public partial class DatWin : BaseWin, IWindowMode
             ApplyMode();
             RefreshMetadata();
             _ = LoadExportOptionsAsync();
+            LoadImportProjects();
+            ImportMappingGrid.ItemsSource = _importMappingRows;
         };
     }
 
@@ -153,6 +173,12 @@ public partial class DatWin : BaseWin, IWindowMode
         ImportDatasetLabel.Text = L("DatasetType", "Dataset type");
         if (TemplateButton != null)
             TemplateButton.Content = L("DownloadTemplate", "Download blank template");
+        if (ImportMappingTitle != null)
+            ImportMappingTitle.Text = L("ColumnMapping", "Column mapping");
+        if (SaveImportProjectButton != null)
+            SaveImportProjectButton.Content = L("SaveProject", "Save project");
+        if (ImportProjectNameBox != null)
+            ImportProjectNameBox.ToolTip = L("ProjectName", "Import project name");
         ImportHintText.Text = L("ImportDatasetHint", "Choose a .stei package or Excel file. For materials, download the blank template; leave Internal ID blank for new materials and keep it unchanged to update existing cards. Fill only fields you intend to change.");
         if (ImportModeLabel != null)
             ImportModeLabel.Text = L("ImportModeLabel", "Import mode for master data (e.g. material cards)");
@@ -934,7 +960,23 @@ public partial class DatWin : BaseWin, IWindowMode
 
         try
         {
-            var preview = await DataExportSvc.PreviewExcelAsync(path, option);
+            var mappingOptions = await DataExportSvc.GetExcelColumnMappingsAsync(path, option);
+            var existingMappings = GetSelectedColumnMappings();
+            _importMappingRows.Clear();
+            foreach (var mapping in mappingOptions)
+            {
+                var selected = existingMappings.TryGetValue(mapping.SourceHeader, out var configured)
+                    ? configured
+                    : mapping.TargetField;
+                _importMappingRows.Add(new ImportMappingRow
+                {
+                    SourceHeader = mapping.SourceHeader,
+                    TargetField = selected,
+                    AllowedFields = mapping.AllowedFields
+                });
+            }
+            var activeMappings = GetSelectedColumnMappings();
+            var preview = await DataExportSvc.PreviewExcelAsync(path, option, columnMappings: activeMappings);
             if (preview.HasIdentityMarker && preview.DatasetDiffersFromSelection)
             {
                 var match = (ImportDatasetBox.ItemsSource as IEnumerable<DataExportOption>)?
@@ -1239,7 +1281,8 @@ public partial class DatWin : BaseWin, IWindowMode
                         importOption,
                         AppState.CurrentCompanyCode ?? string.Empty,
                         replaceMode: replaceMode,
-                        ct: CancellationToken.None);
+                        ct: CancellationToken.None,
+                        columnMappings: GetSelectedColumnMappings());
 
                     var finishedAt = DateTime.Now;
                     ResultStatusText.Text = L("Success", "Completed successfully");
@@ -1463,6 +1506,126 @@ public partial class DatWin : BaseWin, IWindowMode
             builder.Append(invalid.Contains(ch) ? '_' : ch);
 
         return builder.ToString();
+    }
+
+    private Dictionary<string, string> GetSelectedColumnMappings()
+        => _importMappingRows
+            .Where(row => !string.IsNullOrWhiteSpace(row.SourceHeader) &&
+                          !string.IsNullOrWhiteSpace(row.TargetField))
+            .GroupBy(row => row.SourceHeader, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Last().TargetField!, StringComparer.OrdinalIgnoreCase);
+
+    private string GetImportProjectsPath()
+    {
+        var directory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ShouTech", "DataExchange", "Projects");
+        Directory.CreateDirectory(directory);
+        var company = SanitizeFilePart(GetCurrentCompanyCode());
+        var user = SanitizeFilePart(GetCurrentUserName());
+        return Path.Combine(directory, $"{company}_{user}.json");
+    }
+
+    private void LoadImportProjects()
+    {
+        try
+        {
+            var path = GetImportProjectsPath();
+            _importProjects = File.Exists(path)
+                ? JsonSerializer.Deserialize<List<ImportProjectProfile>>(File.ReadAllText(path)) ?? []
+                : [];
+            ImportProjectBox.ItemsSource = _importProjects;
+            ImportProjectBox.SelectedIndex = -1;
+        }
+        catch (Exception ex)
+        {
+            _importProjects = [];
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DatWin.LoadImportProjects");
+        }
+    }
+
+    private void SaveImportProjectButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (ImportDatasetBox.SelectedItem is not DataExportOption option || option.Key == "$FullPackage")
+        {
+            MessageBox.Show(L("SelectDataset", "Select a dataset before saving an import project."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var name = ImportProjectNameBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            MessageBox.Show(L("ProjectNameRequired", "Enter a name for this import project."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            ImportProjectNameBox.Focus();
+            return;
+        }
+
+        try
+        {
+            var profile = new ImportProjectProfile(
+                name,
+                option.Key,
+                ImportReplaceRadio?.IsChecked == true,
+                GetSelectedColumnMappings(),
+                DateTime.UtcNow);
+            _importProjects.RemoveAll(item => item.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            _importProjects.Add(profile);
+            File.WriteAllText(GetImportProjectsPath(),
+                JsonSerializer.Serialize(_importProjects, new JsonSerializerOptions { WriteIndented = true }));
+            ImportProjectBox.ItemsSource = null;
+            ImportProjectBox.ItemsSource = _importProjects;
+            ImportProjectBox.SelectedItem = profile;
+            ResultStatusText.Text = L("ProjectSaved", "Import project saved");
+            ResultTextBox.Text = $"{name} | {option.DisplayName} | {GetCurrentCompanyCode()}";
+            LogOp("ImportProject.Save", $"name={name} | dataset={option.Key} | mappings={profile.ColumnMappings.Count}");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "DatWin.SaveImportProject");
+            MessageBox.Show(ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void ImportProjectBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ImportProjectBox.SelectedItem is not ImportProjectProfile profile)
+            return;
+
+        var option = _allExportOptions.FirstOrDefault(item => item.Key.Equals(profile.DatasetKey, StringComparison.OrdinalIgnoreCase));
+        if (option is null)
+        {
+            MessageBox.Show(L("ProjectDatasetUnavailable", "The saved project dataset is not available in this company database."),
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        ImportDatasetBox.SelectedItem = option;
+        if (ImportReplaceRadio is not null)
+            ImportReplaceRadio.IsChecked = profile.ReplaceMode;
+        if (ImportUpsertRadio is not null)
+            ImportUpsertRadio.IsChecked = !profile.ReplaceMode;
+
+        foreach (var row in _importMappingRows)
+        {
+            if (profile.ColumnMappings.TryGetValue(row.SourceHeader, out var target) &&
+                row.AllowedFields.Contains(target, StringComparer.OrdinalIgnoreCase))
+                row.TargetField = target;
+        }
+        ImportMappingGrid.Items.Refresh();
+        ImportProjectNameBox.Text = profile.Name;
+        ResultStatusText.Text = L("ProjectLoaded", "Import project loaded");
+        ResultTextBox.Text = $"{profile.Name} | {option.DisplayName} | {profile.ColumnMappings.Count} mappings";
+        LogOp("ImportProject.Load", $"name={profile.Name} | dataset={profile.DatasetKey}");
+    }
+
+    private async void RefreshImportMappingButton_Click(object sender, RoutedEventArgs e)
+    {
+        var path = ImportPathBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            return;
+        await PreviewImportAsync(path);
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
