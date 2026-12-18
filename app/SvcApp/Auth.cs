@@ -882,7 +882,7 @@ public sealed class AuthServ : IAuthSvc
     /// without changing the active application session or its permission set.
     /// The approver must be a different active user and hold DATA.VALIDATE.
     /// </summary>
-    public async Task<UserInfo?> VerifyDataImportApproverAsync(
+    public static async Task<UserInfo?> VerifyDataImportApproverAsync(
         string username,
         string password,
         string importingUserId,
