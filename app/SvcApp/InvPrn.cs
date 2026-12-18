@@ -466,7 +466,8 @@ public static class InvPrn
         // keep their historic behavior.
         var setup = PrintSetSvc.LoadTargetPageSetup(PrnTgts.PosReceipt.Key);
         var visual = BuildReceiptPage(doc, tenders, change, companyName, sessionNo, cashier, settings, setup);
-        var paginator = new InvDocumentPaginator(visual)
+        var paginator = new InvDocumentPaginator(() =>
+            BuildReceiptPage(doc, tenders, change, companyName, sessionNo, cashier, settings, setup))
         {
             PageSize = setup?.SizeDip() ?? new Size(MmToDip(settings.ReceiptWidthMm), 1123)
         };
