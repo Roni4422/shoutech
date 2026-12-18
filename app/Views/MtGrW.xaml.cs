@@ -28,10 +28,6 @@ public partial class MatGroupWin : BaseWin
     private bool _saving;
     private bool _isDirty;
     private long? _loadedGroupId;
-    private readonly List<MatRepo.CatMatRec> _promotionMaterials = new();
-    private string? _promotionId;
-    private bool _promotionDirty;
-    private bool _loadingPromotion;
 
     public MatGroupWin()
     {
@@ -42,20 +38,7 @@ public partial class MatGroupWin : BaseWin
         GridEngine.ApplyStandard(GridMaterials, showRowNumbers: true);
         GridMaterials.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
-        _promotionMaterials.AddRange(MatRepo.LoadCategoryMaterials());
-        CmbGiftMaterial.ItemsSource = _promotionMaterials;
-        CmbOfferType.Items.Add(new ComboBoxItem { Content = L("Discount", "Discount"), Tag = "DISCOUNT" });
-        CmbOfferType.Items.Add(new ComboBoxItem { Content = L("Gift", "Gift"), Tag = "GIFT" });
-        CmbOfferType.SelectedIndex = 0;
-        CmbOfferType.SelectionChanged += (_, _) => { UpdatePromotionFields(); MarkPromotionDirty(); };
         TxtGroupName.TextChanged += (_, _) => { if (!_loading) _isDirty = true; };
-        foreach (var field in new[] { TxtOfferTitle, TxtDiscountPct, TxtMinQty, TxtGiftQty, TxtCustomerCode, TxtOfferFromTime, TxtOfferToTime, TxtOfferPriority })
-            field.TextChanged += (_, _) => MarkPromotionDirty();
-        CmbGiftMaterial.SelectionChanged += (_, _) => MarkPromotionDirty();
-        DpOfferFrom.SelectedDateChanged += (_, _) => MarkPromotionDirty();
-        DpOfferTo.SelectedDateChanged += (_, _) => MarkPromotionDirty();
-        ChkOfferActive.Checked += (_, _) => MarkPromotionDirty();
-        ChkOfferActive.Unchecked += (_, _) => MarkPromotionDirty();
         _view = CollectionViewSource.GetDefaultView(_rows);
         _view.Filter = FilterRow;
         Loaded += OnWindowLoaded;
@@ -70,24 +53,6 @@ public partial class MatGroupWin : BaseWin
         BtnSelectVisible.Content = L("SelectVisible", "Select visible");
         BtnClearVisible.Content = L("ClearVisible", "Clear visible");
         BtnNew.Content = L("New", "New");
-        GrpPromotion.Header = L("Promotion", "Promotion conditions");
-        LblOfferName.Text = L("OfferName", "Offer name");
-        LblOfferType.Text = L("OfferType", "Offer type");
-        LblDiscount.Text = L("DiscountPct", "Discount %");
-        LblMinQty.Text = L("MinQty", "Min qty");
-        LblGiftMaterial.Text = L("GiftMaterial", "Gift material");
-        LblGiftQty.Text = L("GiftQty", "Gift qty");
-        LblCustomer.Text = L("Customer", "Customer");
-        LblOfferFrom.Text = L("Start", "Start");
-        LblOfferTo.Text = L("End", "End");
-        LblPriority.Text = L("Priority", "Priority");
-        ChkOfferActive.Content = L("Active", "Active");
-        if (CmbOfferType.Items.Count >= 2)
-        {
-            ((ComboBoxItem)CmbOfferType.Items[0]).Content = L("Discount", "Discount");
-            ((ComboBoxItem)CmbOfferType.Items[1]).Content = L("Gift", "Gift");
-        }
-        UpdatePromotionFields();
         BtnRefresh.Content = L("Refresh", "Refresh");
         BtnSave.Content = L("Save", "Save");
         BtnClose.Content = L("Close", "Close");
@@ -181,9 +146,7 @@ public partial class MatGroupWin : BaseWin
         }
         else
         {
-            LoadPromotionEditor(0);
         }
-        GrpPromotion.IsEnabled = AppHost.Permissions.Has(PermCat.Sales.PromotionManage);
     }
 
     private static string ResolveGroupName(MatRepo.MatGroupRec group)
@@ -253,7 +216,6 @@ public partial class MatGroupWin : BaseWin
         {
             _loading = false;
         }
-        LoadPromotionEditor(groupId);
     }
 
     private bool FilterRow(object value)
@@ -274,7 +236,7 @@ public partial class MatGroupWin : BaseWin
     {
         if (_loading || GridGroups.SelectedItem is not GroupOption group)
             return;
-        if ((_isDirty || _promotionDirty || _isNewGroup) && !ConfirmDiscard())
+        if ((_isDirty || _isNewGroup) && !ConfirmDiscard())
         {
             _loading = true;
             GridGroups.SelectedItem = _groups.FirstOrDefault(item => item.Id == _loadedGroupId);
@@ -290,7 +252,9 @@ public partial class MatGroupWin : BaseWin
 
     private void BtnNew_Click(object sender, RoutedEventArgs e)
     {
-        if ((_isDirty || _promotionDirty || _isNewGroup) && !ConfirmDiscard())
+        if (!AppHost.Permissions.Require(PermCat.Inventory.ItemCreate, "INVENTORY"))
+            return;
+        if ((_isDirty || _isNewGroup) && !ConfirmDiscard())
             return;
         _loading = true;
         GridGroups.SelectedItem = null;
@@ -340,7 +304,7 @@ public partial class MatGroupWin : BaseWin
 
     private void BtnRefresh_Click(object sender, RoutedEventArgs e)
     {
-        if ((_isDirty || _promotionDirty || _isNewGroup) && !ConfirmDiscard())
+        if ((_isDirty || _isNewGroup) && !ConfirmDiscard())
             return;
 
         TxtSearch.Clear();
@@ -353,9 +317,12 @@ public partial class MatGroupWin : BaseWin
     {
         if (_saving)
             return;
-        if (!AppHost.Permissions.Require(PermCat.Sales.PromotionManage, "SALES"))
-            return;
         var group = GridGroups.SelectedItem as GroupOption;
+        var permission = _isNewGroup || group is null
+            ? PermCat.Inventory.ItemCreate
+            : PermCat.Inventory.ItemUpdate;
+        if (!AppHost.Permissions.Require(permission, "INVENTORY"))
+            return;
         var groupName = LangDirSv.WesternDigits((TxtGroupName.Text ?? string.Empty).Trim());
         if (string.IsNullOrWhiteSpace(groupName))
         {
@@ -404,12 +371,10 @@ public partial class MatGroupWin : BaseWin
                 }
             }
             MatGroupRepo.SaveMembers(groupId, _rows.Where(row => row.IsAssigned).Select(row => row.Id));
-            SavePromotion(groupId);
             _isNewGroup = false;
             ReloadGroups(groupId);
             _isDirty = false;
-            _promotionDirty = false;
-            TxtStatus.Text = L("Saved", "Material group and promotion settings saved.");
+            TxtStatus.Text = L("Saved", "Material group and membership saved.");
             UpdateSelectionCount();
         }
         catch (Exception ex)
@@ -431,154 +396,6 @@ public partial class MatGroupWin : BaseWin
     }
 
 
-    private void LoadPromotionEditor(long groupId)
-    {
-        _loadingPromotion = true;
-        _promotionDirty = false;
-        _promotionId = null;
-        if (groupId <= 0)
-        {
-            var now = DateTime.Now;
-            var end = now.AddDays(1);
-            TxtOfferTitle.Text = string.Empty;
-            CmbOfferType.SelectedIndex = 0;
-            TxtDiscountPct.Text = "0";
-            TxtMinQty.Text = "0";
-            CmbGiftMaterial.SelectedItem = null;
-            CmbGiftMaterial.Text = string.Empty;
-            TxtGiftQty.Text = "0";
-            TxtCustomerCode.Clear();
-            DpOfferFrom.SelectedDate = now.Date;
-            TxtOfferFromTime.Text = now.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
-            DpOfferTo.SelectedDate = end.Date;
-            TxtOfferToTime.Text = end.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
-            TxtOfferPriority.Text = "100";
-            ChkOfferActive.IsChecked = true;
-            UpdatePromotionFields();
-            _loadingPromotion = false;
-            return;
-        }
-
-        try
-        {
-            var row = GroupPromotionRepo.Load(groupId).OrderBy(item => item.Priority).FirstOrDefault();
-            if (row is null)
-            {
-                LoadPromotionEditor(0);
-                return;
-            }
-
-            _promotionId = row.Id;
-            TxtOfferTitle.Text = row.Title;
-            CmbOfferType.SelectedIndex = row.OfferType == "GIFT" ? 1 : 0;
-            TxtDiscountPct.Text = row.DiscountPct.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            TxtMinQty.Text = row.MinQty.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            CmbGiftMaterial.SelectedValue = row.GiftMaterialCode;
-            TxtGiftQty.Text = row.GiftQty.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            TxtCustomerCode.Text = row.CustomerCode ?? string.Empty;
-            var from = ParsePromotionDateTime(row.ValidFrom);
-            var to = ParsePromotionDateTime(row.ValidTo);
-            DpOfferFrom.SelectedDate = from?.Date;
-            TxtOfferFromTime.Text = from?.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
-            DpOfferTo.SelectedDate = to?.Date;
-            TxtOfferToTime.Text = to?.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
-            TxtOfferPriority.Text = row.Priority.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            ChkOfferActive.IsChecked = row.IsActive;
-            UpdatePromotionFields();
-            _loadingPromotion = false;
-        }
-        catch (Exception ex)
-        {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "MatGroupWin.LoadPromotionEditor");
-            TxtStatus.Text = L("PromotionLoadFailed", "Promotion settings could not be loaded.");
-            _loadingPromotion = false;
-        }
-    }
-
-    private void SavePromotion(long groupId)
-    {
-        if (!AppHost.Permissions.Require(PermCat.Sales.PromotionManage, "SALES"))
-            throw new UnauthorizedAccessException("Sales promotion management permission is required.");
-
-        var type = (CmbOfferType.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "DISCOUNT";
-        var title = TxtOfferTitle.Text.Trim();
-        if (string.IsNullOrWhiteSpace(title))
-            title = (TxtGroupName.Text.Trim() + " Offer").Trim();
-        var discount = ParsePromotionNumber(TxtDiscountPct.Text, "Discount");
-        var minQty = ParsePromotionNumber(TxtMinQty.Text, "Minimum quantity");
-        var giftQty = ParsePromotionNumber(TxtGiftQty.Text, "Gift quantity");
-        if (!int.TryParse(TxtOfferPriority.Text, System.Globalization.NumberStyles.Integer,
-                System.Globalization.CultureInfo.InvariantCulture, out var priority) || priority < 1 || priority > 9999)
-            throw new InvalidOperationException("Promotion priority must be between 1 and 9999.");
-
-        var from = BuildPromotionDateTime(DpOfferFrom.SelectedDate, TxtOfferFromTime.Text, "Start");
-        var to = BuildPromotionDateTime(DpOfferTo.SelectedDate, TxtOfferToTime.Text, "End");
-        if (to <= from)
-            throw new InvalidOperationException("The promotion end date and time must be later than its start date and time.");
-
-        var giftCode = CmbGiftMaterial.SelectedValue?.ToString();
-        if (type == "GIFT" && string.IsNullOrWhiteSpace(giftCode))
-            throw new InvalidOperationException("Select a valid gift material.");
-
-        var row = new GroupPromotionRepo.PromotionRec(
-            _promotionId ?? Guid.NewGuid().ToString("N"), groupId, title,
-            type, type == "DISCOUNT" ? discount : 0m, minQty,
-            type == "GIFT" ? giftCode : null, type == "GIFT" ? giftQty : 0m,
-            string.IsNullOrWhiteSpace(TxtCustomerCode.Text) ? null : TxtCustomerCode.Text.Trim(),
-            from.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
-            to.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
-            priority, ChkOfferActive.IsChecked == true);
-        GroupPromotionRepo.Save(row);
-        _promotionId = row.Id;
-        _promotionDirty = false;
-    }
-
-    private void MarkPromotionDirty()
-    {
-        if (_loadingPromotion || _loading)
-            return;
-        _promotionDirty = true;
-        TxtStatus.Text = L("UnsavedPromotion", "You have unsaved group or promotion changes.");
-    }
-
-    private void UpdatePromotionFields()
-    {
-        if (CmbOfferType is null)
-            return;
-        var gift = (CmbOfferType.SelectedItem as ComboBoxItem)?.Tag?.ToString() == "GIFT";
-        TxtDiscountPct.IsEnabled = !gift;
-        CmbGiftMaterial.IsEnabled = gift;
-        TxtGiftQty.IsEnabled = gift;
-    }
-
-    private static decimal ParsePromotionNumber(string value, string field)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return 0m;
-        if (decimal.TryParse(value, System.Globalization.NumberStyles.Any,
-                System.Globalization.CultureInfo.CurrentCulture, out var result)
-            || decimal.TryParse(value, System.Globalization.NumberStyles.Any,
-                System.Globalization.CultureInfo.InvariantCulture, out result))
-        {
-            if (result >= 0m)
-                return result;
-        }
-        throw new InvalidOperationException(field + " must be a valid non-negative number.");
-    }
-
-    private static DateTime BuildPromotionDateTime(DateTime? date, string time, string field)
-    {
-        if (date is null || !DateTime.TryParseExact(time?.Trim(), "HH:mm:ss",
-                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed))
-            throw new InvalidOperationException(field + " requires a date and a time in HH:mm:ss format.");
-        return date.Value.Date.Add(parsed.TimeOfDay);
-    }
-
-    private static DateTime? ParsePromotionDateTime(string? value)
-        => DateTime.TryParseExact(value, "yyyy-MM-dd'T'HH:mm:ss",
-            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var parsed)
-            ? DateTime.SpecifyKind(parsed, DateTimeKind.Utc).ToLocalTime() : null;
-
     private void UpdateSelectionCount()
     {
         if (TxtSelectionCount is null)
@@ -595,11 +412,11 @@ public partial class MatGroupWin : BaseWin
     }
 
     private bool ConfirmDiscard()
-        => DlgSvc.ConfirmDestructive(this, L("ConfirmDiscard", "Discard unsaved material group or promotion changes?"), Title);
+        => DlgSvc.ConfirmDestructive(this, L("ConfirmDiscard", "Discard unsaved material group changes?"), Title);
 
     protected override void OnClosing(CancelEventArgs e)
     {
-        if ((_isDirty || _promotionDirty || _isNewGroup) && !ConfirmDiscard())
+        if ((_isDirty || _isNewGroup) && !ConfirmDiscard())
         {
             e.Cancel = true;
             return;
