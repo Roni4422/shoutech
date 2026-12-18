@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "9b6a091ee3575c233e02398595b3d10c5c1de284",
+  "generated_from_commit": "852ded88cbaac1d462cdee45209b07f83e1fe2a4",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -925,10 +925,10 @@
     },
     {
       "path": "app/SvcApp/DtExS.cs",
-      "bytes": 160998,
-      "lines": 3127,
-      "sha256": "97ab109efca64af0f029d80bfdad4eae8909ffc5de829e608c9c27aac03bc3c3",
-      "git_blob": "7d45c87d9ba9880d681a0ff956b1670d2a627a60",
+      "bytes": 160805,
+      "lines": 3125,
+      "sha256": "1b4a77f3c9ac34ba3c5a1a09c0f468bc02b13d1fe2e2f50fb98b9eccae485c55",
+      "git_blob": "3a069a9dd5d11fe07c91058c9bbb5ec5d82c54fa",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "A user-facing export item backed by a known business table."
@@ -2275,10 +2275,10 @@
     },
     {
       "path": "app/Views/DatWin.xaml.cs",
-      "bytes": 71254,
+      "bytes": 71261,
       "lines": 1376,
-      "sha256": "8f3b8f050098857361cedddd7c0df7aa48e10667deccba52d35ab70ca743a234",
-      "git_blob": "904a936a974fd236696241df16985d2426fe639b",
+      "sha256": "1837d0f5a4ad1148025eeb5f6821e44fc13e485f688d9dd14d721ef925c3c7c7",
+      "git_blob": "5390dc80e25b4e5bf00f19835b10b70d2987de3a",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Compact ShouTech data exchange window. The UI deliberately does not claim a successful import/export until the data engine completes it."
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 755148,
       "lines": 17613,
-      "sha256": "a2dc562f93c00f30f3c988de865f55070438a784f5d1d97591cb98ea7b278abb",
-      "git_blob": "0f47d88b51ebec9331f3778c15a212e0f6fa61c2",
+      "sha256": "d8261ed37ace456cec3d6069bc5ab3ffcbd823cd29dc447f5b4fd1db848d6bc1",
+      "git_blob": "6cdc6fd0df10efb41b45a08775f5ac3fea03d14b",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "9db3c3a096f25e3d937889e0c6fbfc76e4a75cbb6fbdbd00aee639e6c4c7dc8a",
-      "git_blob": "d0ab65f152370af5b51093c59755da2507f81cb8",
+      "sha256": "b3ceb5f2dd0564391a5c48b95da12dafb06025c3aedc988d78ca1c513816645d",
+      "git_blob": "87d43182cf1dda15a6d8a582cb0fd5944e15203a",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4507,8 +4507,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258484,
       "lines": 1012,
-      "sha256": "bfa1cd6b47498ad38c6b055693f3793fbf42d5da2c2092a5d4717d633ee6c978",
-      "git_blob": "a713e562cc3242abf4ec4fabcb906d9d4dd03c15",
+      "sha256": "a62d42021854cac6fe597b00b36ebba5a753f5296aa25816066f025320804f6c",
+      "git_blob": "0be3a2f7343ede308274625f01f5d8a54e6deaab",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "605a5a8be4c2c477a698075548c206ffcb3c0bb87f30126aa23c896adab22632",
-      "git_blob": "07de754150bd33b61aaa17ab16d40f37cf2467a1",
+      "sha256": "e0260c502a10b1eb150c00012f0402f5cafe3ea2683e501e26b385b748bd18af",
+      "git_blob": "ec6fcde22a65ae55a69c65aebfbf5dd4b633c065",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
