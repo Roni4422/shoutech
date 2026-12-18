@@ -3938,7 +3938,8 @@
     "NoCurrentSplit": "Hesap planında dönen varlıklar ve kısa vadeli yükümlülükler eşlenmeden cari oran hesaplanamaz.",
     "CurrentAssets": "Dönen varlıklar",
     "CurrentLiabilities": "Kısa vadeli yükümlülükler",
-    "SalesTrend": "Aylık net satışlar"
+    "SalesTrend": "Aylık net satışlar",
+    "ReceivablesMetricUnavailable": "Alacak gün sayısı, dönem ortalaması alacaklar ve yalnızca vadeli satış toplamları sağlanana kadar gösterilmez."
   },
   "Analysis": {
     "Title": "Analiz",
