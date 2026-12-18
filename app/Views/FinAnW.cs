@@ -6,6 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using ShouTech.App.Services;
 
 namespace ShouTech.App.Views;
@@ -37,6 +39,9 @@ public sealed class FinancialAnalysisWin : BaseWin
     private readonly DatePicker _from = new();
     private readonly DatePicker _to = new();
     private readonly DataGrid _grid = new();
+    private readonly Canvas _trendCanvas = new() { Height = 156, MinWidth = 420, ClipToBounds = true };
+    private readonly TextBlock _trendTitle = new();
+    private IReadOnlyList<IReadOnlyDictionary<string, object?>> _trendRows = Array.Empty<IReadOnlyDictionary<string, object?>>();
     private readonly TextBlock _note = new();
     private readonly TextBlock _statusBar = new();
     private readonly Button _refreshButton = new();
@@ -91,6 +96,25 @@ public sealed class FinancialAnalysisWin : BaseWin
         DockPanel.SetDock(_note, Dock.Top);
         content.Children.Add(_note);
 
+        _trendTitle.FontWeight = FontWeights.SemiBold;
+        _trendTitle.Margin = new Thickness(0, 0, 0, 4);
+        _trendTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        var trendPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+        trendPanel.Children.Add(_trendTitle);
+        var trendFrame = new Border
+        {
+            Padding = new Thickness(8, 6, 8, 2),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            Child = _trendCanvas
+        };
+        trendFrame.SetResourceReference(Border.BackgroundProperty, "ShellContentBackgroundBrush");
+        trendFrame.SetResourceReference(Border.BorderBrushProperty, "ShellContentBorderBrush");
+        trendPanel.Children.Add(trendFrame);
+        _trendCanvas.SizeChanged += (_, _) => DrawSalesTrend();
+        DockPanel.SetDock(trendPanel, Dock.Top);
+        content.Children.Add(trendPanel);
+
         F2Ui.ConfigureGrid(_grid);
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Ratio", nameof(RatioRow.Ratio), 210));
         _grid.Columns.Add(F2Ui.TextCol(_headers, "FinAnalysis.Value", nameof(RatioRow.Value), 120, numeric: true));
@@ -106,6 +130,7 @@ public sealed class FinancialAnalysisWin : BaseWin
     {
         Title = T("FinAnalysis.Title");
         _note.Text = T("FinAnalysis.DeterministicNote");
+        _trendTitle.Text = T("FinAnalysis.SalesTrend");
         F2Ui.ApplyTexts(_labels, _headers, new[] { _refreshButton, _closeButton }, T);
     }
 
@@ -121,6 +146,8 @@ public sealed class FinancialAnalysisWin : BaseWin
             var income = await RptQuery.IncomeStatementAsync(from, to, cts.Token);
             var statementTotals = RptQuery.CalculateIncomeStatementTotals(income);
             var customers = await RptQuery.CustomerBalancesAsync(cts.Token);
+            _trendRows = await RptQuery.SalesByPeriodAsync(from, to, "Month", null, cts.Token);
+            DrawSalesTrend();
 
             string AccountType(IReadOnlyDictionary<string, object?> row)
                 => Convert.ToString(row.GetValueOrDefault("Type"), CultureInfo.InvariantCulture) ?? string.Empty;
@@ -196,6 +223,77 @@ public sealed class FinancialAnalysisWin : BaseWin
         catch (Exception ex)
         {
             ReportWindowError(ex);
+        }
+    }
+
+
+    private void DrawSalesTrend()
+    {
+        _trendCanvas.Children.Clear();
+        var width = _trendCanvas.ActualWidth;
+        if (width < 80 || _trendRows.Count == 0)
+            return;
+
+        var values = _trendRows.Select(row => new
+        {
+            Period = Convert.ToString(row.GetValueOrDefault("Period"), CultureInfo.InvariantCulture) ?? string.Empty,
+            Net = Dec(row, "Net")
+        }).ToArray();
+        if (values.Length == 0)
+            return;
+
+        const double top = 8;
+        const double bottom = 126;
+        const double labelTop = 132;
+        var baseline = bottom;
+        var maxAbs = Math.Max(1m, values.Max(item => Math.Abs(item.Net)));
+        var slot = width / values.Length;
+        var barWidth = Math.Max(3, Math.Min(28, slot * 0.58));
+        var zeroY = top + (bottom - top) / 2;
+        var scaleHeight = (bottom - top) / 2 - 4;
+
+        var zeroLine = new System.Windows.Shapes.Line
+        {
+            X1 = 0, X2 = width, Y1 = zeroY, Y2 = zeroY,
+            StrokeThickness = 1,
+            Opacity = 0.55
+        };
+        zeroLine.SetResourceReference(Shape.StrokeProperty, "TextTertiaryBrush");
+        _trendCanvas.Children.Add(zeroLine);
+
+        for (var i = 0; i < values.Length; i++)
+        {
+            var item = values[i];
+            var magnitude = (double)(Math.Abs(item.Net) / maxAbs) * scaleHeight;
+            var height = Math.Max(1, magnitude);
+            var x = i * slot + (slot - barWidth) / 2;
+            var y = item.Net >= 0 ? zeroY - height : zeroY;
+            var bar = new Rectangle
+            {
+                Width = barWidth,
+                Height = height,
+                RadiusX = 1,
+                RadiusY = 1,
+                ToolTip = $"{item.Period}: {F2Ui.Fmt(item.Net)}"
+            };
+            bar.SetResourceReference(Shape.FillProperty,
+                item.Net >= 0 ? "PrimaryBrush" : "DangerBrush");
+            Canvas.SetLeft(bar, x);
+            Canvas.SetTop(bar, y);
+            _trendCanvas.Children.Add(bar);
+
+            var label = new TextBlock
+            {
+                Text = item.Period.Length >= 7 ? item.Period.Substring(5, 2) : item.Period,
+                FontSize = 10,
+                Width = slot,
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiaryBrush");
+            Canvas.SetLeft(label, i * slot);
+            Canvas.SetTop(label, labelTop);
+            _trendCanvas.Children.Add(label);
         }
     }
 
