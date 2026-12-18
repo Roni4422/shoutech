@@ -1104,7 +1104,8 @@ internal static class ContextualSearchAutoWire
     private static readonly HashSet<string> ExcludedWindows = new(StringComparer.Ordinal)
     {
         "InfoWin", "HelpWin", "PickWin", "PartySearchWin", "SerWin",
-        "CoaWin", "DocSearchWin", "ComWin", "StpWiz", "LogWin", "Lang"
+        "CoaWin", "DocSearchWin", "ComWin", "StpWiz", "LogWin", "Lang",
+        "MatListWin"
     };
 
     // One designated header field and the siblings a selection in
