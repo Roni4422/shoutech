@@ -988,12 +988,18 @@ public static class DataExportSvc
         return result;
     }
 
+    public static Task<ExcelImportPreview> PreviewExcelAsync(
+        string path,
+        DataExportOption option,
+        CancellationToken ct = default)
+        => PreviewExcelAsync(path, option, null, false, ct);
+
     public static async Task<ExcelImportPreview> PreviewExcelAsync(
         string path,
         DataExportOption option,
-        CancellationToken ct = default,
-        IReadOnlyDictionary<string, string>? columnMappings = null,
-        bool replaceMode = false)
+        IReadOnlyDictionary<string, string>? columnMappings,
+        bool replaceMode,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(option);
         var sheet = ReadExcelSheet(path);
@@ -1399,13 +1405,21 @@ public static class DataExportSvc
         return options.FirstOrDefault(option => string.Equals(option.Key, key, StringComparison.Ordinal));
     }
 
-    public static async Task<ExcelImportResult> ImportExcelAsync(
+    public static Task<ExcelImportResult> ImportExcelAsync(
         string path,
         DataExportOption option,
         string companyCode,
         bool replaceMode = false,
-        CancellationToken ct = default,
-        IReadOnlyDictionary<string, string>? columnMappings = null)
+        CancellationToken ct = default)
+        => ImportExcelAsync(path, option, companyCode, replaceMode, null, ct);
+
+    public static async Task<ExcelImportResult> ImportExcelAsync(
+        string path,
+        DataExportOption option,
+        string companyCode,
+        bool replaceMode,
+        IReadOnlyDictionary<string, string>? columnMappings,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(option);
         // Step 10 (DX-03): service-layer DATA.IMPORT gate — before any
