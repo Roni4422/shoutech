@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "215d58e9bedc14648c124ea333e55f96538ca035",
+  "generated_from_commit": "cea1a26517730f051eae839b82790ba8ff1ac2a8",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -765,10 +765,10 @@
     },
     {
       "path": "app/SvcApp/BatSrC.cs",
-      "bytes": 12859,
+      "bytes": 12899,
       "lines": 258,
-      "sha256": "001b99d1fb976cb22ed5fc7f1f46150ad813aeb37d07c482d24766a3c9c63a9a",
-      "git_blob": "4b344078b9e4aa9bf573bb368e850ad3d90a5a39",
+      "sha256": "68c17b2dc7c33b8e8a7ebde15dea199de0634c677444a89786fce50567f7168b",
+      "git_blob": "61d06e83afcf6a758e105563fa09098115845557",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Posting-time batch/serial capture (Phase B 054): before a document posts, every tracked line is offered the BatchSerialPickerWin — receipts capture batch numbers/expiry and serials, issues confirm or override the FEFO/FIFO suggestion and na"
@@ -3595,10 +3595,10 @@
     },
     {
       "path": "dba/mig/checksums.json",
-      "bytes": 126111,
-      "lines": 2715,
-      "sha256": "e18531234b7017d0f48874c4d3c6bf6e0e999eab2d120025379fdeaa36bee313",
-      "git_blob": "9600e39d93b8f1dc894fafa18a65f030f6c9ef23",
+      "bytes": 121953,
+      "lines": 2661,
+      "sha256": "7ae6ef07f278bbfd67692424df4e9997bd0f6b094aacabd7920ca6baa300e868",
+      "git_blob": "58b6f73c43d91b4ada6ca182a2ef3c36b5831a36",
       "role": "Structured configuration, localization, or data",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Structured configuration, localization, or data"
@@ -3607,8 +3607,8 @@
       "path": "dba/mig/postgresql/acc.sql",
       "bytes": 91413,
       "lines": 1132,
-      "sha256": "92e44350b2ce48c1a76f7b95709aa67a062e70b40bce27c24afa61ad082c0be2",
-      "git_blob": "531d8dcd2ba696e7d3f40a712fe388d47d36daac",
+      "sha256": "3c18476ce6b043701602a2d842443e700ad70d9c19cefc6c50988ff14961b56d",
+      "git_blob": "96cda0e10f58da47e89a5559ebfe5ba3e7dcff45",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3617,8 +3617,8 @@
       "path": "dba/mig/postgresql/card.sql",
       "bytes": 38939,
       "lines": 824,
-      "sha256": "4eeb977188449b50b3a0c31a79475dda96b21c9d052b29fee244c4e8d2ceacde",
-      "git_blob": "504f4c1c473406040ee01a3ac1edb039d64ac2c3",
+      "sha256": "64c0cff528775954eadb183160358ddbad5fa750f80193ab317c36a7f7f1e292",
+      "git_blob": "91bdd6c529acfea27b7ff04de856a7ca6d6663aa",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3627,8 +3627,8 @@
       "path": "dba/mig/postgresql/hr.sql",
       "bytes": 33726,
       "lines": 523,
-      "sha256": "ada588c50f06f95bcbd1ecccbac4c55d7ac107deb69d3c1eea647274e8a3625f",
-      "git_blob": "3eb8cb18b223a725e67562346217fe22daf865ab",
+      "sha256": "35f96c431484bbd507ae2fc050799f14599adbce366723f779a13d51b0114dd7",
+      "git_blob": "5d6990c2039f2a982effee49ba8def61168c8c16",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3637,8 +3637,8 @@
       "path": "dba/mig/postgresql/inv.sql",
       "bytes": 57153,
       "lines": 910,
-      "sha256": "0a9f52c151e741c4fa2cda8b11fb2c0f641f79c2d0c10fe4071600f1c4c385fd",
-      "git_blob": "0da800d79ecbef0878745005f8a8ed289ddc311f",
+      "sha256": "b5b046d2502398c8beefe1b08b763d89b2d6be5efd032012534f06853577123f",
+      "git_blob": "591d80010517f767d38d8ff67b7172b978d48da7",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3647,8 +3647,8 @@
       "path": "dba/mig/postgresql/mfg.sql",
       "bytes": 35444,
       "lines": 554,
-      "sha256": "8d7b8912f1b9b4b7f792c40307d6abbbeac351f5e09986d3158303affecbe0a6",
-      "git_blob": "074e150ec588c16b70c8cd455d4dd368ec24f8c7",
+      "sha256": "5564fa2671b04d9153c18b6e5cd4354137d880930613ead402630ef32c6b3447",
+      "git_blob": "57e1aaa6264396662e7fc12959a4a6822202bda2",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3657,8 +3657,8 @@
       "path": "dba/mig/postgresql/pos_tax.sql",
       "bytes": 53618,
       "lines": 888,
-      "sha256": "97f8a4b145a132309c01795de1dbf72e15026b6b831390214c96f59e221840f1",
-      "git_blob": "3c99d8956677c7fc77b0320351540e4fe7193fa7",
+      "sha256": "f8458b6c826563d271e94287374c6fdc381e493f06a6371b746b40497db22432",
+      "git_blob": "8ae0042046537a038cbd60d59848c9320db5c023",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3667,8 +3667,8 @@
       "path": "dba/mig/postgresql/pur.sql",
       "bytes": 47922,
       "lines": 669,
-      "sha256": "295e33a2c4a1d939da91568c0f961541ea0e0d1580633bfdc3c1091dfecf4794",
-      "git_blob": "8d61fd2a550b5076f044c867b9bd027b3fe8db51",
+      "sha256": "582b83a75db6b4c1cce5bd57a7eefe58b4a5c05f7f488ec3d12f0ad210f77d0f",
+      "git_blob": "e48d11ed3de70991932d5e836dc1a2e3746a1b53",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3677,8 +3677,8 @@
       "path": "dba/mig/postgresql/sal_crm.sql",
       "bytes": 81659,
       "lines": 1223,
-      "sha256": "16351bf5f9d3c638c76abe138afdc96175ee525ec178ad7ec6af300e1ed8e0ef",
-      "git_blob": "89d1f28a6e531467c5348c14bf6b14626f665aeb",
+      "sha256": "ed7f9df0a47217524432ff2360a074887847d9accbf2723fc86e317abe03f2de",
+      "git_blob": "22dd65d7ec66c110b7abc22cc2acd48d1c3c3c55",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3687,8 +3687,8 @@
       "path": "dba/mig/postgresql/sys.sql",
       "bytes": 348282,
       "lines": 2223,
-      "sha256": "1f03fc10146576a2daa3464d604704abdc7b7cc108b569babd8b175eb8a488c9",
-      "git_blob": "16dcc6513e64f400aad368810ecddd291e1464eb",
+      "sha256": "a619e50980dfa9933862b53522d3f04b8b77cec494663bc83c8373adc4906875",
+      "git_blob": "7c9ae9fad526cb2a0b827bfdbe4e0b59e5cf41e1",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -3697,8 +3697,8 @@
       "path": "dba/mig/postgresql/vch.sql",
       "bytes": 36225,
       "lines": 656,
-      "sha256": "f3d028f78f65c146b70330c337cc6e0a8a790d61166f69b7a7d058c97afc9932",
-      "git_blob": "e1af936919c5c8ac5876bd9eb94f524d38b7ab46",
+      "sha256": "4ec30dea7c5efbb20bee0ff400614ffa4fd0d80b07badcefa4f25bf2d21b259d",
+      "git_blob": "bbaf435f34ccc342ed725bae3d67592c45a8fbaf",
       "role": "Database schema or migration SQL",
       "area": "Canonical database definitions and forward-only migrations",
       "description": "Database schema or migration SQL"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 755148,
       "lines": 17613,
-      "sha256": "b9be81b26335f3ec70b6aec5091a080fb748a33cb1f93400355aff256601c992",
-      "git_blob": "ddb745f2f4d6459e62906d1a06b3d0984540a95d",
+      "sha256": "e3e297a3c3283914a37d1b70aba1b9f9219482f600e7e4b20942f43013caa68d",
+      "git_blob": "6526dab45297d92b46673b9115243dd2d9e1157f",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4497,8 +4497,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "5fb28a475cdb948ad0653d7a5c546e20d553d51728fb969240da1082bf6f8ca9",
-      "git_blob": "9d86260ff16c5d3a07774fcc260d666aca93d62a",
+      "sha256": "f0c6a2a742df54986a479a26ad055bd7bf8a8e3d3c1fd8c8bff93b4b4c1c1de9",
+      "git_blob": "9b8dafdfbf3e588f3b4b3b353ae7824e58b6c603",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4507,8 +4507,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 258484,
       "lines": 1012,
-      "sha256": "8104845b8198c161b40c537d8391d1e9de9efff92df8236553378e98ecc474d4",
-      "git_blob": "dfae9c44d246877cc62331b7fa433a2d1dccbbbe",
+      "sha256": "7b394499bdec0ec3b1b018ada8cfee57d6a7808758c2d62a489a19ac545a1810",
+      "git_blob": "624f6ca02d171bdf2362d336ee1717b5e54fba0b",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4517,8 +4517,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 410677,
       "lines": 13328,
-      "sha256": "a6a97643c55391a6b7a4b9f9ef52080d46054e4774178346d1a6aca391ee0928",
-      "git_blob": "3e4f48671ee875b9c7a19ab70ba710611b91a219",
+      "sha256": "eea771af213853fded3cf938c320ba2048d1979a02d2407971440979ef78a232",
+      "git_blob": "605aa3e2ae97994fa0e79f8b9ca98ad1cc639b89",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7385,10 +7385,10 @@
     },
     {
       "path": "tests/Kern.Tests/BtSerT.cs",
-      "bytes": 26718,
+      "bytes": 26733,
       "lines": 548,
-      "sha256": "3ee7814757810a842f9a1e7a509f45ded351d9b6d927d249c7b962914212628a",
-      "git_blob": "a00489fc7b6fc9974350ce0e6fcc0985f8444f46",
+      "sha256": "c8bccabc816ab7886fc79cbb7b8032556e2cfb1dbcc4c13e4e2d1cfd899b6ef9",
+      "git_blob": "72fa9690c2765f4863c0494601f8cddd3fd3e0e1",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Phase B 054 — batch/serial tracking (migration 054). Pins, against real migrated SQLite databases, the engine's allocation contract: * FEFO issue allocation (earliest expiry first, receipt order as tie-break) with allocations recorded and p"
