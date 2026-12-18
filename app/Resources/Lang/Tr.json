@@ -1835,6 +1835,15 @@
     "StockBalancesRemainUnchanged": "Stok bakiyeleri, rezervasyonlar ve kaydedilmiş hareketler değişmeden kalır.",
     "PreviewingDatasetProgress": "Denetleniyor {0}/{1}: {2}",
     "Datasets": "Veri kümeleri"
+  ,
+    "ColumnMapping": "Sütun eşleştirme",
+    "SaveProject": "Projeyi kaydet",
+    "ProjectName": "İçe aktarma projesi adı",
+    "ProjectNameRequired": "Bu içe aktarma projesi için bir ad girin.",
+    "ProjectSaved": "İçe aktarma projesi kaydedildi",
+    "ProjectLoaded": "İçe aktarma projesi yüklendi",
+    "ProjectDatasetUnavailable": "Kaydedilen veri kümesi bu şirketin veritabanında kullanılamıyor.",
+    "Recheck": "Yeniden denetle"
   },
   "Backup": {
     "Title": "Yedekleme",
