@@ -207,13 +207,14 @@ public class DataExchangeStep10Tests : IDisposable
                 "Name", "Item No", "Cls Id", "Items Group Code", "Item Type",
                 "Category", "Brand", "Model", "Color", "Size Spec",
                 "Manufacturer", "Origin Country", "Source", "Alt Code", "Gtin",
-                "Supplier Code", "Abc Class", "Status", "Is Stocked", "Is Purchased"
+                "Supplier Code", "Abc Class", "Status", "Is Stocked", "Is Purchased",
+                "Shelf Bin", "My Own Notes"
             ],
             [[
                 "Updated Widget", "MAT-1", 1L, "GRP-01", "Stock",
                 "CAT-01", "Brand A", "Model X", "Blue", "10x20",
                 "Maker", "KW", "Local", "ALT-1", "1234567890123",
-                "SUP-01", "A", "Active", true, true
+                "SUP-01", "A", "Active", true, true, "B-7", "free text"
             ]]);
         var option = new DataExportOption("Products", "Product cards and directory", "items");
         try
@@ -225,6 +226,12 @@ public class DataExchangeStep10Tests : IDisposable
             var preview = await DataExportSvc.PreviewExcelAsync(xlsx, option);
             Assert.Contains("item_id", preview.MatchedColumns);
             Assert.Contains("code", preview.MatchedColumns);
+            // Pre-import check vs database columns: extra column
+            // with a database place, unknown reported, valid file.
+            Assert.True(preview.IsValid);
+            Assert.Contains("shelf_bin", preview.MatchedColumns);
+            Assert.Contains("My Own Notes", preview.SkippedColumns);
+            Assert.Empty(preview.MissingRequired);
 
             var result = await DataExportSvc.ImportExcelAsync(xlsx, option, CompanyCode);
             Assert.Equal(1, result.UpsertedRows);
@@ -246,6 +253,10 @@ public class DataExchangeStep10Tests : IDisposable
             Assert.Equal("Active", db.Scalar("SELECT status FROM items WHERE item_id = 1"));
             Assert.Equal("1", db.Scalar("SELECT CAST(is_stocked AS TEXT) FROM items WHERE item_id = 1"));
             Assert.Equal("1", db.Scalar("SELECT CAST(is_purchased AS TEXT) FROM items WHERE item_id = 1"));
+            // Added column with a database home imports into its
+            // field; unknown column is reported, not silent.
+            Assert.Equal("B-7", db.Scalar("SELECT shelf_bin FROM items WHERE item_id = 1"));
+            Assert.Contains("My Own Notes", result.SkippedColumns);
         }
         finally { AppHost.Permissions.Clear(); }
     }

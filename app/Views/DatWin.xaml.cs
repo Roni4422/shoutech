@@ -399,12 +399,23 @@ public partial class DatWin : BaseWin, IWindowMode
             };
             if (preview.MatchedColumns.Count > 0)
                 lines.Add(string.Join(", ", preview.MatchedColumns.Take(12)) + (preview.MatchedColumns.Count > 12 ? ", ..." : ""));
+            if (preview.ExtraColumns.Count > 0)
+            {
+                lines.Add($"{L("ExtraColumns", "Extra columns with a database place")}: {preview.ExtraColumns.Count.ToString(CultureInfo.CurrentCulture)}");
+                lines.Add(string.Join(", ", preview.ExtraColumns.Take(8)));
+            }
             if (preview.SkippedColumns.Count > 0)
             {
                 lines.Add($"{L("SkippedColumns", "Ignored columns")}: {preview.SkippedColumns.Count.ToString(CultureInfo.CurrentCulture)}");
                 lines.Add(string.Join(", ", preview.SkippedColumns.Take(8)));
             }
-            ResultStatusText.Text = L("PreviewReady", "File checked — ready to import");
+            if (preview.MissingRequired.Count > 0)
+                lines.Add($"{L("MissingRequired", "Missing required columns")}: {string.Join(", ", preview.MissingRequired)}");
+            foreach (var error in preview.ValidationErrors.Take(8))
+                lines.Add(error);
+            ResultStatusText.Text = preview.IsValid
+                ? L("PreviewReady", "File checked — ready to import")
+                : L("PreviewFailed", "This workbook cannot be imported yet");
             ResultTextBox.Text = string.Join(Environment.NewLine, lines);
         }
         catch (Exception ex)
@@ -616,6 +627,30 @@ public partial class DatWin : BaseWin, IWindowMode
                             Title, "Common.Replace", "Replace"))
                             return;
                     }
+
+                    // Check first, compare against database columns,
+                    // insert only after validation + user confirms.
+                    var preview = await DataExportSvc.PreviewExcelAsync(path, importOption);
+                    if (!preview.IsValid)
+                    {
+                        ResultStatusText.Text = L("PreviewFailed", "This workbook cannot be imported yet");
+                        ResultTextBox.Text = string.Join(Environment.NewLine,
+                            preview.MissingRequired.Select(m => $"{L("MissingRequired", "Missing required columns")}: {m}")
+                                .Concat(preview.ValidationErrors));
+                        return;
+                    }
+                    var confirmLines = new List<string>
+                    {
+                        $"{L("Rows", "Rows")}: {preview.DataRows.ToString("N0", CultureInfo.CurrentCulture)}",
+                        $"{L("MatchedColumns", "Matched columns")}: {preview.MatchedColumns.Count.ToString(CultureInfo.CurrentCulture)}"
+                    };
+                    if (preview.ExtraColumns.Count > 0)
+                        confirmLines.Add($"{L("ExtraColumns", "Extra columns with a database place")}: {string.Join(", ", preview.ExtraColumns.Take(8))}");
+                    if (preview.SkippedColumns.Count > 0)
+                        confirmLines.Add($"{L("SkippedColumns", "Ignored columns")}: {string.Join(", ", preview.SkippedColumns.Take(8))}");
+                    if (MessageBox.Show(string.Join(Environment.NewLine, confirmLines),
+                            Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
+                        return;
 
                     var actor = GetCurrentUserName();
                     var company = GetCurrentCompanyCode();

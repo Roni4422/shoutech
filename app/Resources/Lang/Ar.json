@@ -1976,6 +1976,8 @@
     "SelectDatasetBeforePreview": "اختر نوع البيانات المطابق للملف حتى تُفحص الأعمدة.",
     "MatchedColumns": "الأعمدة المطابقة",
     "SkippedColumns": "أعمدة تم تجاهلها",
+    "ExtraColumns": "أعمدة إضافية لها مكان في قاعدة البيانات",
+    "MissingRequired": "أعمدة مطلوبة مفقودة",
     "FollowedIdentity": "أُخذ نوع البيانات من الملف نفسه وليس من القائمة.",
     "InvalidExtension": "ملف الاستيراد يجب أن يكون بامتداد .stei.",
     "Datasets": {

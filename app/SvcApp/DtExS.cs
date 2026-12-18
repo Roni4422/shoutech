@@ -114,7 +114,18 @@ public sealed record ExcelImportPreview(
     int DataRows,
     IReadOnlyList<string> MatchedColumns,
     IReadOnlyList<string> SkippedColumns,
-    bool DatasetDiffersFromSelection);
+    bool DatasetDiffersFromSelection)
+{
+    /// <summary>Added columns that have a place in the database
+    /// and will be imported into their fields (owner 2026-12-18).</summary>
+    public IReadOnlyList<string> ExtraColumns { get; init; } = [];
+    /// <summary>Required columns missing from the file.</summary>
+    public IReadOnlyList<string> MissingRequired { get; init; } = [];
+    /// <summary>Pre-import validation errors (duplicates, type /
+    /// decimal errors). Nothing is inserted while any exist.</summary>
+    public IReadOnlyList<string> ValidationErrors { get; init; } = [];
+    public bool IsValid => ValidationErrors.Count == 0 && MissingRequired.Count == 0;
+}
 
 
 /// <summary>
@@ -695,12 +706,14 @@ public static class DataExportSvc
         ArgumentNullException.ThrowIfNull(option);
         var sheet = ReadExcelSheet(path);
         var marker = sheet.Headers.FirstOrDefault(header => header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal));
-        if (marker != null)
+        DatasetIdentity identity;
+        var hasMarker = marker != null;
+        IReadOnlyList<string> plainSkipped = [];
+        if (hasMarker)
         {
-            DatasetIdentity identity;
             try
             {
-                var bytes = Convert.FromBase64String(marker[DatasetIdentityPrefix.Length..]);
+                var bytes = Convert.FromBase64String(marker![DatasetIdentityPrefix.Length..]);
                 identity = JsonSerializer.Deserialize<DatasetIdentity>(XptCry.Decrypt(bytes, XptCry.KindDatasetIdentity))
                     ?? throw new InvalidDataException("The workbook dataset identity is empty.");
             }
@@ -708,27 +721,117 @@ public static class DataExportSvc
             {
                 throw new InvalidDataException("The workbook dataset identity is invalid or belongs to another installation.", ex);
             }
-
-            var dataRows = sheet.Rows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell)));
-            return new ExcelImportPreview(
-                true,
-                identity.Key,
-                identity.TableName,
-                dataRows,
-                identity.Fields,
-                [],
-                !string.Equals(identity.Key, option.Key, StringComparison.Ordinal));
+            identity = identity with
+            {
+                Key = NormalizeLegacyDatasetKey(identity.Key),
+                Fields = identity.Fields.Select(NormalizeLegacyField).ToArray()
+            };
+        }
+        else
+        {
+            var (plain, _, skipped) = await BuildPlainWorkbookIdentityAsync(sheet, option, ct);
+            identity = plain;
+            plainSkipped = skipped;
         }
 
-        var (plain, filtered, skipped) = await BuildPlainWorkbookIdentityAsync(sheet, option, ct);
+        // Owner 2026-12-18: BEFORE inserting, check the file and
+        // compare it against the database columns — matched, extra
+        // columns with a database place, unknown columns, missing
+        // required, duplicates, type/decimal errors. Nothing is
+        // inserted until validation passes and the user confirms;
+        // the insert itself is one transaction.
+        var tableName = hasMarker ? identity.TableName : option.TableName;
+        var errors = new List<string>();
+        var matched = new List<string>();
+        var extra = new List<string>();
+        var unknown = new List<string>(plainSkipped);
+        var missing = new List<string>();
+        await using var connection = CreateConnection();
+        await connection.OpenAsync(ct);
+        var columns = await GetColumnNamesAsync(connection, tableName, ct);
+        if (columns.Count == 0)
+        {
+            errors.Add($"Table '{tableName}' is not available in the current database.");
+        }
+        else
+        {
+            var declaredTypes = await GetColumnTypeMapAsync(connection, tableName, ct);
+            var identityTypes = identity.Fields
+                .Select((f, i) => (f, t: i < identity.Types.Length ? identity.Types[i] : "Text"))
+                .ToDictionary(x => x.f, x => x.t, StringComparer.OrdinalIgnoreCase);
+            var seenFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var mappings = new List<(int Index, string Header, string Field, string Type)>();
+            for (var i = 0; i < sheet.Headers.Count; i++)
+            {
+                var header = sheet.Headers[i];
+                if (string.IsNullOrWhiteSpace(header) ||
+                    header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal))
+                    continue;
+                var field = ResolveImportField(header, identity.Headers, identity.Fields, tableName)
+                    ?? ResolveImportField(header, columns, columns, tableName);
+                if (field == null)
+                {
+                    if (!unknown.Contains(header, StringComparer.OrdinalIgnoreCase))
+                        unknown.Add(header);
+                    continue;
+                }
+                if (!seenFields.Add(field))
+                {
+                    errors.Add($"Column '{header}' duplicates field '{field}'.");
+                    continue;
+                }
+                var type = identityTypes.TryGetValue(field, out var identityType)
+                    ? identityType
+                    : declaredTypes.TryGetValue(field, out var declared)
+                        ? declared
+                        : IsDynamicUnitField(field) &&
+                          (field.EndsWith("_factor", StringComparison.OrdinalIgnoreCase) ||
+                           field.Contains("_price_", StringComparison.OrdinalIgnoreCase))
+                            ? RptColType.FractionalNumber.ToString()
+                            : RptColType.Text.ToString();
+                mappings.Add((i, header, field, type));
+                matched.Add(field);
+                if (!identity.Fields.Contains(field, StringComparer.OrdinalIgnoreCase))
+                    extra.Add($"{header} -> {field}");
+            }
+            var keyColumns = await GetPrimaryKeyColumnsAsync(connection, tableName, ct);
+            foreach (var key in keyColumns)
+                if (!seenFields.Contains(key))
+                    missing.Add(key);
+            if (IsItemsTable(tableName) && !seenFields.Contains("name"))
+                missing.Add("name");
+            // Type / decimal check of every cell before any insert.
+            for (var r = 0; r < sheet.Rows.Count && errors.Count < 20; r++)
+            {
+                var row = sheet.Rows[r];
+                if (row.All(string.IsNullOrWhiteSpace))
+                    continue;
+                foreach (var (index, header, field, type) in mappings)
+                {
+                    var cell = index < row.Count ? row[index] : null;
+                    try { ParseExcelValue(cell, type); }
+                    catch (InvalidDataException ex)
+                    {
+                        errors.Add($"Row {r + 2}, column '{header}' ({field}): {ex.Message}");
+                        if (errors.Count >= 20) break;
+                    }
+                }
+            }
+        }
+
         return new ExcelImportPreview(
-            false,
-            option.Key,
-            option.TableName,
-            filtered.Rows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell))),
-            plain.Fields,
-            skipped,
-            false);
+            hasMarker,
+            identity.Key,
+            tableName,
+            sheet.Rows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell))),
+            matched,
+            unknown,
+            hasMarker && !string.Equals(identity.Key, option.Key, StringComparison.Ordinal))
+        {
+            ExtraColumns = extra,
+            MissingRequired = missing,
+            ValidationErrors = errors
+        };
     }
 
     // Legacy dataset keys from exports made before the
@@ -825,9 +928,12 @@ public static class DataExportSvc
             var result = rowsResult with
             {
                 DataRows = sheet.Rows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell))),
-                MatchedColumns = identity.Fields,
+                MatchedColumns = rowsResult.MatchedColumns.Count > 0
+                    ? rowsResult.MatchedColumns : identity.Fields,
                 SkippedColumns = plainSkipped
+                    .Concat(rowsResult.SkippedColumns)
                     .Concat(rowsResult.RejectedBalanceColumns.Select(c => $"{c} (balance - not imported)"))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray(),
                 FollowedWorkbookIdentity = markerIndexes.Length == 1 &&
                     !string.Equals(identity.Key, selectedKey, StringComparison.Ordinal)
@@ -1076,21 +1182,40 @@ public static class DataExportSvc
             .ToDictionary(x => x.field, x => x.type, StringComparer.OrdinalIgnoreCase);
         var headerToField = new Dictionary<string, (string field, string type)>(StringComparer.Ordinal);
         var matchedFields = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var unknownColumns = new List<string>();
+        var declaredTypes = await GetColumnTypeMapAsync(connection, option.TableName, ct);
         foreach (var header in visibleHeaders)
         {
             // Keep the encrypted identity authoritative for known exported
-            // headers, while allowing users to remove columns or append their
-            // own notes/calculated columns in Excel. Unknown columns are
-            // ignored; duplicate mappings remain an error to prevent one
-            // visible value from ambiguously overwriting a database field.
+            // headers, while allowing users to remove columns or append
+            // columns in Excel. Owner 2026-12-18: an added column that
+            // has a place in the database is imported into its field
+            // (mapped by header name); a column with no database home
+            // is reported as skipped, never silently lost and never a
+            // dead-end for the whole import. Duplicate mappings remain
+            // an error to prevent ambiguous overwriting.
             var field = ResolveImportField(
-                header, identity.Headers, identity.Fields, option.TableName);
+                header, identity.Headers, identity.Fields, option.TableName)
+                ?? ResolveImportField(header, columns, columns, option.TableName);
             if (field == null)
+            {
+                unknownColumns.Add(header);
                 continue;
-            if (!fieldTypes.TryGetValue(field, out var type) || !matchedFields.Add(field))
-                throw new InvalidDataException($"Column '{header}' maps more than once or does not belong to the exported dataset.");
+            }
+            if (!matchedFields.Add(field))
+                throw new InvalidDataException($"Column '{header}' maps more than once.");
+            if (!fieldTypes.TryGetValue(field, out var type))
+                type = declaredTypes.TryGetValue(field, out var declared)
+                    ? declared
+                    : IsDynamicUnitField(field) &&
+                      (field.EndsWith("_factor", StringComparison.OrdinalIgnoreCase) ||
+                       field.Contains("_price_", StringComparison.OrdinalIgnoreCase))
+                        ? RptColType.FractionalNumber.ToString()
+                        : RptColType.Text.ToString();
             headerToField.Add(header, (field, type));
         }
+        if (unknownColumns.Count > 0)
+            LogInfo($"Import skipped unknown columns | table={option.TableName} | columns={string.Join(",", unknownColumns)}");
         if (headerToField.Count == 0)
             throw new InvalidDataException("No editable columns in this workbook match the exported dataset.");
 
@@ -1215,6 +1340,8 @@ public static class DataExportSvc
             await transaction.CommitAsync(ct);
             return new ExcelImportResult(processed, deleted, replaceMode, option.Key, option.TableName)
             {
+                MatchedColumns = headerToField.Values.Select(m => m.field).ToArray(),
+                SkippedColumns = unknownColumns,
                 RejectedBalanceColumns = rejectedBalanceColumns
             };
         }
