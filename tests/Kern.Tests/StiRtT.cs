@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -70,6 +71,74 @@ public class SteiRoundTripTests
 
         Assert.ThrowsAny<CryptographicException>(() =>
             SteiCrypto.Decrypt(cipher, "wrong password", salt, nonce, tag));
+    }
+
+    [Fact]
+    public async Task SteiImport_RejectsUnexpectedContainerEntries()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "stei-container-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var packagePath = Path.Combine(root, "unexpected-entry.stei");
+        try
+        {
+            using (var file = new FileStream(packagePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var archive = new ZipArchive(file, ZipArchiveMode.Create))
+            {
+                WriteEntry(archive, "format.txt", Encoding.UTF8.GetBytes("SHOUTECH-STEI\n"));
+                WriteEntry(archive, "manifest.json", Encoding.UTF8.GetBytes("{}"));
+                WriteEntry(archive, "payload.bin", new byte[] { 1 });
+                WriteEntry(archive, "payload.tag", new byte[16]);
+                WriteEntry(archive, "signing-public.key", new byte[] { 1 });
+                WriteEntry(archive, "unexpected.bin", new byte[] { 1 });
+            }
+
+            var error = await Assert.ThrowsAsync<InvalidDataException>(
+                () => SteiSvc.ImportAsync(packagePath, "password123", simulation: true));
+            Assert.Contains("missing, duplicate, or unexpected", error.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch (Exception cleanupEx) { Console.WriteLine($"Temp cleanup failed: {cleanupEx.Message}"); }
+        }
+    }
+
+    [Fact]
+    public async Task SteiImport_RejectsUnsupportedPasswordDerivationParameters()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "stei-crypto-metadata-tests-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var packagePath = Path.Combine(root, "invalid-kdf.stei");
+        try
+        {
+            var manifest = System.Text.Json.JsonSerializer.Serialize(new SteiManifest
+            {
+                Iterations = 1
+            });
+            using (var file = new FileStream(packagePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var archive = new ZipArchive(file, ZipArchiveMode.Create))
+            {
+                WriteEntry(archive, "format.txt", Encoding.UTF8.GetBytes("SHOUTECH-STEI\n"));
+                WriteEntry(archive, "manifest.json", Encoding.UTF8.GetBytes(manifest));
+                WriteEntry(archive, "payload.bin", new byte[] { 1 });
+                WriteEntry(archive, "payload.tag", new byte[16]);
+                WriteEntry(archive, "signing-public.key", new byte[] { 1 });
+            }
+
+            var error = await Assert.ThrowsAsync<CryptographicException>(
+                () => SteiSvc.ImportAsync(packagePath, "password123", simulation: true));
+            Assert.Contains("password-derivation", error.Message, StringComparison.OrdinalIgnoreCase);
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch (Exception cleanupEx) { Console.WriteLine($"Temp cleanup failed: {cleanupEx.Message}"); }
+        }
+    }
+
+    private static void WriteEntry(ZipArchive archive, string name, byte[] content)
+    {
+        var entry = archive.CreateEntry(name);
+        using var stream = entry.Open();
+        stream.Write(content);
     }
 
     [Fact]
