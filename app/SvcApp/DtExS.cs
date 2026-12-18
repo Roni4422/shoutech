@@ -945,7 +945,11 @@ public static class DataExportSvc
               protectedFields.Contains(field, StringComparer.OrdinalIgnoreCase)))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
-        var markerIndex = sheet.Headers.FindIndex(header => header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal));
+        var markerIndex = sheet.Headers.Select((header, index) => (header, index))
+            .Where(item => item.header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal))
+            .Select(item => item.index)
+            .DefaultIfEmpty(-1)
+            .First();
         var result = new List<ExcelColumnMappingOption>();
         for (var index = 0; index < sheet.Headers.Count; index++)
         {
