@@ -53,7 +53,7 @@
                                  Checked="SearchKind_Checked"/>
                     <RadioButton x:Name="RbSearchCategory"
                                  GroupName="MatDirSearchKind"
-                                 Content="Category"
+                                 Content="Class"
                                  loc:LocProps.Key="Inventory.MaterialTreeTexts.SearchCategory"
                                  VerticalAlignment="Center"
                                  Checked="SearchKind_Checked"/>
