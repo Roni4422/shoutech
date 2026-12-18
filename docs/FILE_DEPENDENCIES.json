@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "3b49c7c868362dd0dc0d643ff1bcef9baef313d8",
+  "generated_from_commit": "1dcab321601e27190fdaf91e245f519528771990",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -3165,10 +3165,10 @@
     },
     {
       "path": "app/Views/RptBase.cs",
-      "bytes": 38028,
+      "bytes": 38008,
       "lines": 942,
-      "sha256": "ffa40953858aa454019e3c8d4961f450b8e8a61ef4e1f8e7c7132d2224dac46b",
-      "git_blob": "d8d9a1baf4765c0e0d9db5da63470e009f7df8bd",
+      "sha256": "1b9546e9794dba76a0bfb524166a095ea05939815c9733bdddcd7dbb6647703f",
+      "git_blob": "670825e477a43dba53b820b16a081e0a02e511a6",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Base window for every report in ShouTech ERP. Each report is an independent window class (per product decision) that inherits this base and only supplies: - columns + filters - rows for the current filter values The base provides, uniformly"
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 751437,
       "lines": 17535,
-      "sha256": "e4cb6c1bf62389dc88d41eb1adcccad07d6ae3e41dfe9d43afafef77aec9d8ab",
-      "git_blob": "f17d6e6ab4a054b1d965c1fc36bc6e598322ea01",
+      "sha256": "bb795fb557d845db768eb74d3f0e94c3fcac657e6f6ea51b9df32d1c1079d40a",
+      "git_blob": "64548b49ddecf175c839f7c3a65fb69dd8ece806",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "b66dbf3452167962426ab652ec698ab18e432c481418a6c2100410a425583401",
-      "git_blob": "51764271bee55743a363daf6aa01d4f2f990033d",
+      "sha256": "a16017fbe8bdd3196f8d53e339da1b046fc6cdbd67d18c8f6df0a4147524db8e",
+      "git_blob": "76f4fe7d38e35b2a5fb3fc87ea9791445ae991a2",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 257263,
       "lines": 1007,
-      "sha256": "9b7ec592f6eddf0942e6500251c8baaa95930eb261f8f5a3e5e44dc3504f02ce",
-      "git_blob": "74acab9013272124cbf0e7d2cf4ba59ba714e0d2",
+      "sha256": "562d40241851ec8bf884f87369b390e0e73b281bb5ee9bcc95b0f2372d7b032a",
+      "git_blob": "5189c4805fc88488a3aa0baf3984493e5353e7be",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 409411,
       "lines": 13296,
-      "sha256": "e8f167bdccd597e39a4102e3437ee330360e071857d806682c9762a4bf58386a",
-      "git_blob": "2087ce8d6c6c0def1e84b37c0cec6e90516227f2",
+      "sha256": "25aeaf975189a6af16cebdd38aea9e1debbb18eb2eca82e16f760f244639cbe0",
+      "git_blob": "62985cafc221f79921ed6218b5b910c42ad53e07",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
