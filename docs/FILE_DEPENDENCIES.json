@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "719d7776a261d9b6df4e9665345dd23c305acf31",
+  "generated_from_commit": "924d919eef2cea5c4494372f074e31f69e0ef3fc",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -592,6 +592,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Maps ribbon tab identifiers to ERP module categories for navigation context. Display text is never matched or produced in a hard-coded language: tab headers are resolved through the locale-neutral label index built from the language catalog"
+    },
+    {
+      "path": "app/Rptng/FinMetricEngine.cs",
+      "bytes": 6726,
+      "lines": 218,
+      "sha256": "66cb79afe6c36fecc88cf20be34fed47e5dc6a5d2739998bbf22ee60cd361e27",
+      "git_blob": "5102a74b09e7556fab3369ec6b0f6c6c1fa0e91f",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Desktop presentation layer and user interaction",
+      "description": "Evaluates user-authored financial metric expressions without dynamic compilation, reflection, SQL, or access to application objects. Supported operators are +, -, *, /, unary signs, and parentheses."
     },
     {
       "path": "app/Rptng/FrmEng.cs",
@@ -4457,8 +4467,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 751336,
       "lines": 17529,
-      "sha256": "789d05e6bdc406fb83bb2686305ab3b40109376b04df071df6c08142b0d9100b",
-      "git_blob": "b27cdccec2b1e4218814ceeab4ec6f52763cb1d5",
+      "sha256": "6145f3727d1902ff5d9be6e9c264f486dee3e3883dc30bd0ffc7c852bb926aa6",
+      "git_blob": "67b60981aac2f50aa5e0ec3200d0b028562b8981",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4477,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "406b680ff78dfa2a6c8c5aa24735a5284e91ba4f9223d2d66de50d7eda8bac1d",
-      "git_blob": "5e2fe76f046fa12adc7203e3462d35afa32589aa",
+      "sha256": "e1650e16ea54a45a9606cd9efac8f256d60f0fb533f054c8455938a0878d9850",
+      "git_blob": "51e6c4b14dbcfbd077e81f9faee267e8055347f4",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,18 +4487,18 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 257282,
       "lines": 1007,
-      "sha256": "6f0b1c8352853f7d1c06334dfd0258553af6e0bcb26953520b5e59f5b75f9d30",
-      "git_blob": "8a3beaa581aa14f453d9ba8e8d68f788ea60076d",
+      "sha256": "37b8302fcd5d8f0102c4f7560847dd3b3488761b611d11516ca5dea157090190",
+      "git_blob": "276f1e0f7fbc87ca3e05208cf7aba06b12a05f1c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
     },
     {
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
-      "bytes": 409672,
+      "bytes": 409747,
       "lines": 13298,
-      "sha256": "5162b1617236216c50328a8da85792f604369137bb5db678d1f83784f772b0b5",
-      "git_blob": "0216166b6b80f643fbc68f37686eebc3b43704f4",
+      "sha256": "f076fd8e308e33fa27bc1b1982f911401429a633192927adfdd19729f3948d45",
+      "git_blob": "1a88b74e714e570bebdbdee8a347945caa523cf4",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -7482,6 +7492,16 @@
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "EULA phase (2026-12-10): scroll-to-bottom acceptance gate, bilingual draft parity, installer contract, and the compared-program name audit of shipped/user-visible text."
+    },
+    {
+      "path": "tests/Kern.Tests/FinMetricEngineT.cs",
+      "bytes": 2634,
+      "lines": 78,
+      "sha256": "10cf6cb04c67d9a35b9442fb9cd6d152ae3edbe7843034e442ada9acbb1efa42",
+      "git_blob": "4ad033d93bf107c5c6aa8037a2cff35423d07a6a",
+      "role": "C# source; inspect declarations and callers for semantic impact",
+      "area": "Automated regression, contract and integration tests",
+      "description": "Declares FinMetricEngineT"
     },
     {
       "path": "tests/Kern.Tests/FinStmtT.cs",
@@ -11625,7 +11645,6 @@
       "app/Views/UpdatesWin.cs",
       "app/Views/VendorPgWin.cs",
       "app/Views/WarrantyWin.cs",
-      "app/Views/WhsWin.xaml",
       "app/Views/WhsWin.xaml.cs",
       "app/VwMdl/LogWinVM.cs",
       "app/VwMdl/MainShVM.cs",
@@ -14484,8 +14503,7 @@
     ],
     "app/Views/WhsWin.xaml": [
       "docs/FILE_DEPENDENCIES.json",
-      "docs/FILE_INDEX.md",
-      "docs/FILE_SEMANTIC_DEPENDENCIES.json"
+      "docs/FILE_INDEX.md"
     ],
     "app/Views/WhsWin.xaml.cs": [
       "docs/FILE_DEPENDENCIES.json",
