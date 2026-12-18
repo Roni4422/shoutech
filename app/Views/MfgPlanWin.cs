@@ -42,7 +42,7 @@ public sealed class MfgPlanWin : BaseWin
     private readonly DataGrid _feasibilityGrid = new();
     private readonly TextBlock _statusBar = new();
     private readonly TextBlock _feasibilityVerdict = new();
-    private readonly ComboBox _feasibilityMaterial = new() { IsEditable = true };
+    private readonly ComboBox _feasibilityItem = new() { IsEditable = true };
     private readonly TextBox _feasibilityQty = new() { Text = "1" };
     private readonly Button _runButton = new();
     private readonly Button _convertPlannedButton = new();
@@ -129,8 +129,8 @@ public sealed class MfgPlanWin : BaseWin
         content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(2, GridUnitType.Star) });
 
         ConfigureGrid(_plannedGrid);
-        _plannedGrid.Columns.Add(TextCol(_plannedHeaders, "Invoice.Col.Code", nameof(PlannedOrder.MaterialCode), 120));
-        _plannedGrid.Columns.Add(TextCol(_plannedHeaders, "Invoice.Col.Description", nameof(PlannedOrder.MaterialName), 180));
+        _plannedGrid.Columns.Add(TextCol(_plannedHeaders, "Invoice.Col.Code", nameof(PlannedOrder.ItemCode), 120));
+        _plannedGrid.Columns.Add(TextCol(_plannedHeaders, "Invoice.Col.Description", nameof(PlannedOrder.ItemName), 180));
         _plannedGrid.Columns.Add(TextCol(_plannedHeaders, "MfgOrder.Quantity", nameof(PlannedOrder.Qty), 90));
         _plannedGrid.Columns.Add(TextCol(_plannedHeaders, "MfgOrder.Unit", nameof(PlannedOrder.UnitCode), 60));
         _plannedGrid.Columns.Add(TextCol(_plannedHeaders, "MfgPlan.Col.DueDate", nameof(PlannedOrder.DueDate), 100));
@@ -143,8 +143,8 @@ public sealed class MfgPlanWin : BaseWin
         content.Children.Add(plannedPanel);
 
         ConfigureGrid(_suggestionGrid);
-        _suggestionGrid.Columns.Add(TextCol(_suggestionHeaders, "Invoice.Col.Code", nameof(PurchaseSuggestion.MaterialCode), 120));
-        _suggestionGrid.Columns.Add(TextCol(_suggestionHeaders, "Invoice.Col.Description", nameof(PurchaseSuggestion.MaterialName), 180));
+        _suggestionGrid.Columns.Add(TextCol(_suggestionHeaders, "Invoice.Col.Code", nameof(PurchaseSuggestion.ItemCode), 120));
+        _suggestionGrid.Columns.Add(TextCol(_suggestionHeaders, "Invoice.Col.Description", nameof(PurchaseSuggestion.ItemName), 180));
         _suggestionGrid.Columns.Add(TextCol(_suggestionHeaders, "MfgOrder.Quantity", nameof(PurchaseSuggestion.Qty), 90));
         _suggestionGrid.Columns.Add(TextCol(_suggestionHeaders, "MfgOrder.Unit", nameof(PurchaseSuggestion.UnitCode), 60));
         _suggestionGrid.Columns.Add(TextCol(_suggestionHeaders, "MfgPlan.Col.Source", nameof(PurchaseSuggestion.Source), 120));
@@ -159,15 +159,15 @@ public sealed class MfgPlanWin : BaseWin
         var feasibilityPanel = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         var feasRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
         feasRow.Children.Add(new TextBlock { Text = T("MfgPlan.Feasibility"), Tag = "MfgPlan.Feasibility", FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
-        _feasibilityMaterial.MinWidth = 160;
-        feasRow.Children.Add(_feasibilityMaterial);
+        _feasibilityItem.MinWidth = 160;
+        feasRow.Children.Add(_feasibilityItem);
         _feasibilityQty.Width = 80;
         _feasibilityQty.Margin = new Thickness(8, 0, 0, 0);
         feasRow.Children.Add(_feasibilityQty);
         StyleButton(_checkButton, "MfgPlan.Check");
         _checkButton.Click += async (_, _) => await CheckFeasibilityAsync();
-        // Enter in material/qty runs the feasibility check.
-        F2Ui.OnEnter(_feasibilityMaterial, () => _ = CheckFeasibilityAsync());
+        // Enter in item/qty runs the feasibility check.
+        F2Ui.OnEnter(_feasibilityItem, () => _ = CheckFeasibilityAsync());
         F2Ui.OnEnter(_feasibilityQty, () => _ = CheckFeasibilityAsync());
         feasRow.Children.Add(_checkButton);
         _feasibilityVerdict.Margin = new Thickness(12, 0, 0, 0);
@@ -177,7 +177,7 @@ public sealed class MfgPlanWin : BaseWin
         DockPanel.SetDock(feasRow, Dock.Top);
         feasibilityPanel.Children.Add(feasRow);
         ConfigureGrid(_feasibilityGrid);
-        _feasibilityGrid.Columns.Add(TextCol(_feasibilityHeaders, "Invoice.Col.Code", nameof(FeasibilityRow.MaterialCode), 120));
+        _feasibilityGrid.Columns.Add(TextCol(_feasibilityHeaders, "Invoice.Col.Code", nameof(FeasibilityRow.ItemCode), 120));
         _feasibilityGrid.Columns.Add(TextCol(_feasibilityHeaders, "MfgPlan.Col.Required", nameof(FeasibilityRow.RequiredBaseQty), 100));
         _feasibilityGrid.Columns.Add(TextCol(_feasibilityHeaders, "MfgPlan.Col.OnHand", nameof(FeasibilityRow.OnHandBaseQty), 100));
         _feasibilityGrid.Columns.Add(TextCol(_feasibilityHeaders, "MfgPlan.Col.Incoming", nameof(FeasibilityRow.IncomingBaseQty), 100));
@@ -229,8 +229,8 @@ public sealed class MfgPlanWin : BaseWin
             }
             if (_bomService is not null)
             {
-                var materials = await _bomService.GetMaterialOptionsAsync(CurrentCompanyCode);
-                _feasibilityMaterial.ItemsSource = materials.Select(m => m.Code).ToList();
+                var items = await _bomService.GetItemOptionsAsync(CurrentCompanyCode);
+                _feasibilityItem.ItemsSource = items.Select(m => m.Code).ToList();
             }
             var runs = await _service.GetRunsAsync(CurrentCompanyCode);
             _runs.ItemsSource = runs;
@@ -288,7 +288,7 @@ public sealed class MfgPlanWin : BaseWin
             if (!AppHost.Permissions.Has(PermCat.Manufacturing.PlanningConvert))
                 throw new InvalidOperationException(T("MfgPlan.PermissionDenied"));
             var orderId = await _service.ConvertPlannedOrderAsync(CurrentCompanyCode, planned.Id, CurrentUserId);
-            _statusBar.Text = Tf("MfgPlan.ConvertedOrderLine", planned.MaterialCode, orderId.ToString("D"));
+            _statusBar.Text = Tf("MfgPlan.ConvertedOrderLine", planned.ItemCode, orderId.ToString("D"));
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -306,7 +306,7 @@ public sealed class MfgPlanWin : BaseWin
             if (!AppHost.Permissions.Has(PermCat.Manufacturing.PlanningConvert))
                 throw new InvalidOperationException(T("MfgPlan.PermissionDenied"));
             var (docId, docNo) = await _service.ConvertSuggestionAsync(CurrentCompanyCode, suggestion.Id, CurrentUserId);
-            _statusBar.Text = Tf("MfgPlan.ConvertedSuggestionLine", suggestion.MaterialCode, docNo);
+            _statusBar.Text = Tf("MfgPlan.ConvertedSuggestionLine", suggestion.ItemCode, docNo);
             await RefreshAsync();
         }
         catch (Exception ex)
@@ -321,9 +321,9 @@ public sealed class MfgPlanWin : BaseWin
         {
             if (_service is null)
                 throw new InvalidOperationException(T("MfgPlan.ServiceUnavailable"));
-            var code = _feasibilityMaterial.Text.Trim();
+            var code = _feasibilityItem.Text.Trim();
             if (string.IsNullOrWhiteSpace(code))
-                throw new InvalidOperationException(T("MfgPlan.SelectMaterial"));
+                throw new InvalidOperationException(T("MfgPlan.SelectItem"));
             var qty = decimal.TryParse(_feasibilityQty.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0m;
             if (qty <= 0)
                 throw new InvalidOperationException(T("MfgPlan.QtyInvalid"));

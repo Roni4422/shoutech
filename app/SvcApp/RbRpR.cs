@@ -9,7 +9,7 @@ namespace ShouTech.App.Services;
 /// approximations one by one: where the mapped report IS the
 /// requested report in substance, the mapping is now a formal
 /// adoption (recorded per case below and in docs/RIBBON_AUDIT.md);
-/// the one genuinely distinct report — material GROUP movement —
+/// the one genuinely distinct report — item GROUP movement —
 /// got its dedicated window (GroupMoveWin) and is routed there.
 /// </summary>
 public static class RibbonReportRouter
@@ -18,15 +18,15 @@ public static class RibbonReportRouter
     {
         switch (actionKey?.Trim())
         {
-            // ADOPTED (R3): material profits ARE the item
+            // ADOPTED (R3): item profits ARE the item
             // profitability report — same concept, same data.
-            case "Inventory.MaterialProfits":
+            case "Inventory.ItemProfits":
                 RptNav.OpenItemProfitability(owner);
                 return true;
 
             // Dedicated window (R3): group-aggregated movement
-            // is not the per-material movement report.
-            case "Inventory.MaterialGroupMovementReport":
+            // is not the per-item movement report.
+            case "Inventory.ItemGroupMovementReport":
                 RptNav.OpenGroupMoves(owner);
                 return true;
 

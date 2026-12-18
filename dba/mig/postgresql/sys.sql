@@ -877,7 +877,7 @@ CREATE INDEX IF NOT EXISTS ix_journal_entry_lines_account
     ON journal_entry_lines(account_id);
 CREATE INDEX IF NOT EXISTS ix_document_reversals_company_original
     ON document_reversals(company_id, original_doc_kind, original_doc_id);
--- @shoutech-migration 036_definitions.sql 9AA3BC341579420F7926088540D23AF4BE7EB194CFBEBC6935F68CD51FC9D6E3 C4DE66F5F2F503CDB1EFF8BF7C5FCBAC906FF9E2B96A2D9FFD2AF8E37833F988 C4DE66F5F2F503CDB1EFF8BF7C5FCBAC906FF9E2B96A2D9FFD2AF8E37833F988 C4DE66F5F2F503CDB1EFF8BF7C5FCBAC906FF9E2B96A2D9FFD2AF8E37833F988
+-- @shoutech-migration 036_definitions.sql DDDFB0713BDD5A10B4A824B7098759AA986EC4C2EF23E8A14A0A40CF735472AC 5CCE43238E2BCA99D010E82A1604670C7CEBA8052377D8223F335577E52370D5 5CCE43238E2BCA99D010E82A1604670C7CEBA8052377D8223F335577E52370D5 5CCE43238E2BCA99D010E82A1604670C7CEBA8052377D8223F335577E52370D5
 -- Migration 036 (PostgreSQL): Definitions framework tables (ribbon completion F1). PostgreSQL counterpart of sqlite/036_definitions.sql.
 -- Owns: doc-type definitions, payment methods (+ global seed rows), POS
 -- terminals, areas, targets, discount rules, customer prices, loyalty
@@ -999,7 +999,7 @@ CREATE INDEX IF NOT EXISTS ix_targets_company_owner
 CREATE TABLE IF NOT EXISTS discount_rules (
     id TEXT PRIMARY KEY,
     company_id TEXT NOT NULL,
-    scope TEXT NOT NULL CHECK (scope IN ('MATERIAL','CUSTOMER','POS')),
+    scope TEXT NOT NULL CHECK (scope IN ('ITEM','CUSTOMER','POS')),
     target_code TEXT NOT NULL,
     discount_pct REAL NOT NULL CHECK (discount_pct >= 0 AND discount_pct <= 100),
     min_qty REAL NOT NULL DEFAULT 0,
@@ -1017,7 +1017,7 @@ CREATE TABLE IF NOT EXISTS customer_prices (
     id TEXT PRIMARY KEY,
     company_id TEXT NOT NULL,
     party_code TEXT NOT NULL,
-    material_code TEXT NOT NULL,
+    item_code TEXT NOT NULL,
     price REAL NOT NULL CHECK (price >= 0),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     is_deleted BOOLEAN NOT NULL DEFAULT FALSE,
@@ -1026,8 +1026,8 @@ CREATE TABLE IF NOT EXISTS customer_prices (
     updated_by TEXT,
     updated_at TIMESTAMPTZ
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_customer_prices_company_party_material
-    ON customer_prices(company_id, party_code, material_code) WHERE is_deleted = FALSE;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_customer_prices_company_party_item
+    ON customer_prices(company_id, party_code, item_code) WHERE is_deleted = FALSE;
 
 CREATE TABLE IF NOT EXISTS loyalty_accounts (
     id TEXT PRIMARY KEY,
@@ -1955,7 +1955,7 @@ WHERE NOT EXISTS (SELECT 1 FROM permission_templates WHERE company_id IS NULL AN
 INSERT INTO permission_template_grants (template_id, permission_id)
 SELECT t.template_id, p.permission_id FROM permission_templates t CROSS JOIN permissions p
 WHERE t.company_id IS NULL AND t.template_code = 'SYS_ACCOUNTANT' AND p.is_active = TRUE AND (p.group_code IN ('ACCOUNTING','VOUCHERS','BANKING') OR p.permission_code IN ('REPORT.VIEW','REPORT.PRINT','REPORT.EXPORT')) ON CONFLICT DO NOTHING;
--- @shoutech-migration 140_migration_variant_convergence.sql 641F8869548F35C82604C19A879747E9832EF78654397793467F6C744D54FF6D 970292B9375DBE837C474D8EA8BF98F279E9782EE0C6B718F1C875EDCEBA478A 970292B9375DBE837C474D8EA8BF98F279E9782EE0C6B718F1C875EDCEBA478A 970292B9375DBE837C474D8EA8BF98F279E9782EE0C6B718F1C875EDCEBA478A
+-- @shoutech-migration 140_migration_variant_convergence.sql 66263D1177ACB067D373D6A75ADB59E136FEFD5D83EA21E1DBCDC27924E2332A 5E52C089D9F7B73E5843DD2D959BD5FDCCF5504A7E6E6DFBF1E09E227769FC1D 5E52C089D9F7B73E5843DD2D959BD5FDCCF5504A7E6E6DFBF1E09E227769FC1D 5E52C089D9F7B73E5843DD2D959BD5FDCCF5504A7E6E6DFBF1E09E227769FC1D
 -- 140 - Converge databases that applied earlier shipped migration variants.
 -- Earlier variants of 001/015 created language-split name columns, and
 -- earlier variants of 076/082/085/086/128 lacked objects the canonical
@@ -1978,24 +1978,24 @@ UPDATE products SET product_name = product_code WHERE TRIM(COALESCE(product_name
 ALTER TABLE products DROP COLUMN IF EXISTS product_name_en;
 ALTER TABLE products DROP COLUMN IF EXISTS product_name_ar;
 
--- materials: one language-neutral name (canonical 015/070/127 intent).
-DROP TRIGGER IF EXISTS trg_materials_name_sync ON materials;
-DROP FUNCTION IF EXISTS sync_material_language_neutral_name();
-ALTER TABLE materials ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT '';
+-- items: one language-neutral name (canonical 015/070/127 intent).
+DROP TRIGGER IF EXISTS trg_items_name_sync ON items;
+DROP FUNCTION IF EXISTS sync_item_language_neutral_name();
+ALTER TABLE items ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT '';
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'materials' AND column_name = 'name_ar') THEN
-        EXECUTE 'UPDATE materials SET name = name_ar WHERE TRIM(COALESCE(name, '''')) = '''' AND TRIM(COALESCE(name_ar, '''')) <> ''''';
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'items' AND column_name = 'name_ar') THEN
+        EXECUTE 'UPDATE items SET name = name_ar WHERE TRIM(COALESCE(name, '''')) = '''' AND TRIM(COALESCE(name_ar, '''')) <> ''''';
     END IF;
-    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'materials' AND column_name = 'name_en') THEN
-        EXECUTE 'UPDATE materials SET name = name_en WHERE TRIM(COALESCE(name, '''')) = '''' AND TRIM(COALESCE(name_en, '''')) <> ''''';
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'items' AND column_name = 'name_en') THEN
+        EXECUTE 'UPDATE items SET name = name_en WHERE TRIM(COALESCE(name, '''')) = '''' AND TRIM(COALESCE(name_en, '''')) <> ''''';
     END IF;
 END $$;
-UPDATE materials SET name = code WHERE TRIM(COALESCE(name, '')) = '';
-ALTER TABLE materials DROP COLUMN IF EXISTS name_print_en;
-ALTER TABLE materials DROP COLUMN IF EXISTS name_print_ar;
-ALTER TABLE materials DROP COLUMN IF EXISTS name_en;
-ALTER TABLE materials DROP COLUMN IF EXISTS name_ar;
+UPDATE items SET name = code WHERE TRIM(COALESCE(name, '')) = '';
+ALTER TABLE items DROP COLUMN IF EXISTS name_print_en;
+ALTER TABLE items DROP COLUMN IF EXISTS name_print_ar;
+ALTER TABLE items DROP COLUMN IF EXISTS name_en;
+ALTER TABLE items DROP COLUMN IF EXISTS name_ar;
 
 -- 076: durable posting recovery keys on commercial documents.
 ALTER TABLE sales_documents ADD COLUMN IF NOT EXISTS posting_operation_key TEXT;
@@ -2045,7 +2045,7 @@ DROP INDEX IF EXISTS ux_journal_entries_company_document_number;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_journal_entries_company_period_document_number
     ON journal_entries(company_id, fiscal_period_id, document_number)
     WHERE document_number IS NOT NULL AND length(trim(document_number)) > 0;
--- @shoutech-migration 144_company_options.sql 6875E87B442C1431EA9DBD9BD3909D4B5938FD5B620DA5705EABF48208278946 1A0063201EEE8F2890C9B443B707EF279E9EAB023EB2D2D31FEB31A6C5E73268 1A0063201EEE8F2890C9B443B707EF279E9EAB023EB2D2D31FEB31A6C5E73268 1A0063201EEE8F2890C9B443B707EF279E9EAB023EB2D2D31FEB31A6C5E73268
+-- @shoutech-migration 144_company_options.sql 804E34B334E289CD7D596C10655025381DF9E6743A59011CEBF3A108402E97F6 B81274D7E68F9B12D512DFB9BE55DA028AD20791A18AB54D63260D240BDCD3B3 B81274D7E68F9B12D512DFB9BE55DA028AD20791A18AB54D63260D240BDCD3B3 B81274D7E68F9B12D512DFB9BE55DA028AD20791A18AB54D63260D240BDCD3B3
 -- 144 - Company file options (PostgreSQL): Al-Ameen file-manager
 -- options governed from OptWin (docs/ALAMEEN_OPTIONS_STUDY.md).
 -- One row per company; absence of a row means the defaults.
@@ -2058,7 +2058,7 @@ CREATE TABLE IF NOT EXISTS company_options (
     require_expiry_per_line BOOLEAN NOT NULL DEFAULT FALSE,
     require_class_per_line BOOLEAN NOT NULL DEFAULT FALSE,
     require_cost_center_per_line BOOLEAN NOT NULL DEFAULT FALSE,
-    allow_duplicate_material_name BOOLEAN NOT NULL DEFAULT TRUE,
+    allow_duplicate_item_name BOOLEAN NOT NULL DEFAULT TRUE,
     expiry_fifo BOOLEAN NOT NULL DEFAULT FALSE,
     group_invoices_by_type BOOLEAN NOT NULL DEFAULT FALSE,
     restore_price_on_unit_change BOOLEAN NOT NULL DEFAULT TRUE,

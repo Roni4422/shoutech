@@ -1,8 +1,8 @@
 namespace ShouTech.Domain.Entities;
 
 /// <summary>
-/// A versioned bill of materials (migration 058): the reusable recipe for
-/// one finished material. Exactly one version per material is normally
+/// A versioned bill of items (migration 058): the reusable recipe for
+/// one finished item. Exactly one version per item is normally
 /// flagged <see cref="Bom.IsDefault"/>; several versions may be active.
 /// A component line may itself have a BOM — explosion expands multi-level
 /// and refuses cycles with MFG-1001.
@@ -10,20 +10,20 @@ namespace ShouTech.Domain.Entities;
 public sealed class Bom
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public string MaterialCode { get; set; } = string.Empty;
-    public string? MaterialName { get; set; }
-    /// <summary>Version number within (company, material); starts at 1.</summary>
+    public string ItemCode { get; set; } = string.Empty;
+    public string? ItemName { get; set; }
+    /// <summary>Version number within (company, item); starts at 1.</summary>
     public int Version { get; set; } = 1;
     public bool IsActive { get; set; } = true;
     public bool IsDefault { get; set; }
-    /// <summary>Batch size: the quantity of finished material this BOM
+    /// <summary>Batch size: the quantity of finished item this BOM
     /// produces; line quantities are stated per this output quantity.</summary>
     public decimal OutputQty { get; set; } = 1m;
     public string OutputUnit { get; set; } = "PCS";
     public string? Notes { get; set; }
     public List<BomLine> Lines { get; set; } = new();
     /// <summary>Routing steps (migration 147): the operations that turn
-    /// the components into the finished material, in step order.</summary>
+    /// the components into the finished item, in step order.</summary>
     public List<BomOperation> Operations { get; set; } = new();
 
     /// <summary>Planned operation cost of one output batch at the work
@@ -33,7 +33,7 @@ public sealed class Bom
 
     /// <summary>Rolled standard cost of one output batch: component lines
     /// at their snapshot standard costs INCLUDING the scrap allowance
-    /// (qty x (1 + scrap%) x standard unit cost — P1: scrap material is
+    /// (qty x (1 + scrap%) x standard unit cost — P1: scrap item is
     /// consumed and paid for, so excluding it understated every rolled
     /// standard) plus the planned operation cost.</summary>
     public decimal StandardBatchCost => Lines.Sum(l => decimal.Round(l.Qty * (1m + l.ScrapPct / 100m) * l.StandardUnitCost, 2)) + OperationBatchCost;
@@ -70,10 +70,10 @@ public sealed class BomLine
 /// <summary>One LEAF requirement produced by BOM explosion: a component
 /// with no (active) BOM of its own, with the fully multiplied quantity.
 /// Qty is in the leaf line's display unit; BaseQty is the same quantity
-/// in the material's base (first) unit — the unit stock is kept in.</summary>
+/// in the item's base (first) unit — the unit stock is kept in.</summary>
 public sealed record BomRequirement(
-    string MaterialCode,
-    string? MaterialName,
+    string ItemCode,
+    string? ItemName,
     decimal Qty,
     string? UnitCode,
     decimal BaseQty,
@@ -87,11 +87,11 @@ public sealed record BomRequirement(
 }
 
 /// <summary>The result of exploding one BOM for a requested output
-/// quantity: leaf requirements aggregated per material + warehouse, and
+/// quantity: leaf requirements aggregated per item + warehouse, and
 /// the rolled standard cost of the whole explosion.</summary>
 public sealed record BomExplosion(
     Guid BomId,
-    string MaterialCode,
+    string ItemCode,
     int BomVersion,
     decimal RequestedQty,
     IReadOnlyList<BomRequirement> Requirements)
@@ -99,10 +99,10 @@ public sealed record BomExplosion(
     public decimal TotalStandardCost => Requirements.Sum(r => r.StandardAmount);
 }
 
-/// <summary>A material as the BOM / manufacturing pickers offer it:
+/// <summary>A item as the BOM / manufacturing pickers offer it:
 /// code, display name, base (first) unit and current valuation rate.</summary>
-public sealed record MfgMaterialOption(
-    string Code, string? Name, string? BaseUnit, decimal CurrentCost, long MaterialId);
+public sealed record MfgItemOption(
+    string Code, string? Name, string? BaseUnit, decimal CurrentCost, long ItemId);
 
 /// <summary>A warehouse as the manufacturing pickers offer it.</summary>
 public sealed record MfgWarehouseOption(long WarehouseId, string Code, string? Name);

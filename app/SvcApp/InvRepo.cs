@@ -221,7 +221,7 @@ public static class InvRepo
     {
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
         var drafts = doc.Lines.Select(l => new CommercialLineDraft(
-            l.MaterialId, l.MaterialCode, l.Description, l.Unit, l.Qty, l.UnitPrice,
+            l.ItemId, l.ItemCode, l.Description, l.Unit, l.Qty, l.UnitPrice,
             l.DiscountPct, l.TaxRate, l.WarehouseId, l.LineNo)).ToList();
         var expanded = SalesPriceResolver.Default.ExpandBonusLines(
             connection, tx, provider, Company, doc.PartyCode, drafts,
@@ -231,13 +231,13 @@ public static class InvRepo
         // order) and appends the free lines; rebuild the doc lines from
         // the surviving originals plus the appended companions.
         var surviving = new List<InvLine>();
-        var paidMaterials = new HashSet<long>(doc.Lines
-            .Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
-            .Select(l => l.MaterialId!.Value));
+        var paidItems = new HashSet<long>(doc.Lines
+            .Where(l => l.ItemId is > 0 && l.UnitPrice > 0m)
+            .Select(l => l.ItemId!.Value));
         foreach (var line in doc.Lines)
         {
             if (line.UnitPrice == 0m
-                && ((line.MaterialId is > 0 && paidMaterials.Contains(line.MaterialId.Value))
+                && ((line.ItemId is > 0 && paidItems.Contains(line.ItemId.Value))
                     || GroupPromotionMath.IsGeneratedGiftDescription(line.Description)))
                 continue; // generated gift companions are regenerated below
             surviving.Add(line);
@@ -246,8 +246,8 @@ public static class InvRepo
         {
             surviving.Add(new InvLine
             {
-                MaterialId = free.MaterialId,
-                MaterialCode = free.MaterialCode ?? string.Empty,
+                ItemId = free.ItemId,
+                ItemCode = free.ItemCode ?? string.Empty,
                 Description = free.Description,
                 Unit = free.Unit ?? string.Empty,
                 Qty = free.Qty,
@@ -267,7 +267,7 @@ public static class InvRepo
         var provider = DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
         SalesPriceGuard.Validate(connection, tx, provider, Company, doc.KindCode, doc.DocNo, docId,
             doc.Lines.Select(l => new PriceGuardLine(
-                l.LineNo, l.MaterialId, l.MaterialCode, l.Qty, l.UnitPrice, l.DiscountPct,
+                l.LineNo, l.ItemId, l.ItemCode, l.Qty, l.UnitPrice, l.DiscountPct,
                 IsBonusFree: l.UnitPrice == 0m &&
                     GroupPromotionMath.IsGeneratedGiftDescription(l.Description))).ToList(),
             CurrentPriceOverride());
@@ -294,7 +294,7 @@ public static class InvRepo
         var headerTable = doc.IsSalesSide ? "sales_documents" : "purchase_documents";
         var lineTable = doc.IsSalesSide ? "sales_document_lines" : "purchase_document_lines";
         var originalByLine = new Dictionary<int, (string Code, decimal Rate, string Mode)>();
-        var originalByMaterial = new Dictionary<string, (string Code, decimal Rate, string Mode)>(StringComparer.OrdinalIgnoreCase);
+        var originalByItem = new Dictionary<string, (string Code, decimal Rate, string Mode)>(StringComparer.OrdinalIgnoreCase);
 
         if (doc.Kind is InvDocKind.SalesReturn or InvDocKind.PurchaseReturn &&
             doc.OriginalDocId is long originalId && originalId > 0)
@@ -311,7 +311,7 @@ public static class InvRepo
             using var originalLines = connection.CreateCommand();
             originalLines.Transaction = tx;
             originalLines.CommandText = $"""
-                SELECT line_no, COALESCE(material_code, ''), COALESCE(tax_code, ''),
+                SELECT line_no, COALESCE(item_code, ''), COALESCE(tax_code, ''),
                        COALESCE(tax_rate, 0), COALESCE(tax_calculation_mode, 'Exclusive')
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
                 """;
@@ -324,9 +324,9 @@ public static class InvRepo
                     Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture),
                     Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? "Exclusive");
                 originalByLine[Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture)] = entry;
-                var materialCode = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
-                if (materialCode.Length > 0 && !originalByMaterial.ContainsKey(materialCode))
-                    originalByMaterial[materialCode] = entry;
+                var itemCode = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty;
+                if (itemCode.Length > 0 && !originalByItem.ContainsKey(itemCode))
+                    originalByItem[itemCode] = entry;
             }
         }
 
@@ -344,10 +344,10 @@ public static class InvRepo
                 (string Code, decimal Rate, string Mode)? inherited = null;
                 if (originalByLine.TryGetValue(line.LineNo, out var byLine) && byLine.Code.Length > 0)
                     inherited = byLine;
-                else if (!string.IsNullOrWhiteSpace(line.MaterialCode) &&
-                         originalByMaterial.TryGetValue(line.MaterialCode.Trim(), out var byMaterial) &&
-                         byMaterial.Code.Length > 0)
-                    inherited = byMaterial;
+                else if (!string.IsNullOrWhiteSpace(line.ItemCode) &&
+                         originalByItem.TryGetValue(line.ItemCode.Trim(), out var byItem) &&
+                         byItem.Code.Length > 0)
+                    inherited = byItem;
 
                 if (inherited is { } source)
                 {
@@ -585,7 +585,7 @@ public static class InvRepo
 
         EnsureUniqueSupplierInvoiceReference(connection, tx, doc);
 
-        // Group/material gifts are expanded for both sales invoices
+        // Group/item gifts are expanded for both sales invoices
         // and POS sales at the native save boundary. The sales-invoice
         // price guard remains specific to invoice entry; POS applies its
         // own cashier/supervisor discount authority.
@@ -815,7 +815,7 @@ public static class InvRepo
             cmd.Transaction = tx;
             cmd.CommandText = $"""
                 INSERT INTO {lineTable}
-                (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+                (doc_id, line_no, item_id, item_code, description, unit, qty, unit_price,
                  discount_pct, tax_code, tax_rate, tax_calculation_mode, line_subtotal, line_tax, line_total, warehouse_id, warehouse_name
                  {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)})
                 VALUES
@@ -832,8 +832,8 @@ public static class InvRepo
                 Add(cmd, "$notes", line.Notes);
             Add(cmd, "$doc", docId);
             Add(cmd, "$no", line.LineNo);
-            Add(cmd, "$mid", line.MaterialId);
-            Add(cmd, "$mcode", line.MaterialCode);
+            Add(cmd, "$mid", line.ItemId);
+            Add(cmd, "$mcode", line.ItemCode);
             Add(cmd, "$desc", line.Description);
             Add(cmd, "$unit", line.Unit);
             Add(cmd, "$qty", line.Qty);
@@ -1187,7 +1187,7 @@ public static class InvRepo
             cmd.Transaction = tx;
             cmd.CommandText = $"""
                 INSERT INTO purchase_document_lines
-                (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+                (doc_id, line_no, item_id, item_code, description, unit, qty, unit_price,
                  discount_pct, tax_code, tax_rate, tax_calculation_mode, line_subtotal, line_tax, line_total, warehouse_id, warehouse_name
                  {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)})
                 VALUES
@@ -1203,8 +1203,8 @@ public static class InvRepo
             if (hasLineNotes) Add(cmd, "$notes", line.Notes);
             Add(cmd, "$doc", docId);
             Add(cmd, "$no", line.LineNo);
-            Add(cmd, "$mid", line.MaterialId);
-            Add(cmd, "$mcode", line.MaterialCode);
+            Add(cmd, "$mid", line.ItemId);
+            Add(cmd, "$mcode", line.ItemCode);
             Add(cmd, "$desc", line.Description);
             Add(cmd, "$unit", line.Unit);
             Add(cmd, "$qty", line.Qty);
@@ -1443,7 +1443,7 @@ public static class InvRepo
             using var lineCmd = connection.CreateCommand();
             lineCmd.Transaction = tx;
             lineCmd.CommandText = $"""
-                SELECT line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_no, item_id, item_code, description, unit, qty, unit_price,
                        discount_pct, tax_code, tax_rate, tax_calculation_mode, warehouse_id
                        {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
@@ -1455,8 +1455,8 @@ public static class InvRepo
                 doc.Lines.Add(new InvLine
                 {
                     LineNo = Convert.ToInt32(lr.GetValue(0), CultureInfo.InvariantCulture),
-                    MaterialId = lr.IsDBNull(1) ? null : Convert.ToInt64(lr.GetValue(1), CultureInfo.InvariantCulture),
-                    MaterialCode = lr.IsDBNull(2) ? "" : Convert.ToString(lr.GetValue(2), CultureInfo.InvariantCulture) ?? "",
+                    ItemId = lr.IsDBNull(1) ? null : Convert.ToInt64(lr.GetValue(1), CultureInfo.InvariantCulture),
+                    ItemCode = lr.IsDBNull(2) ? "" : Convert.ToString(lr.GetValue(2), CultureInfo.InvariantCulture) ?? "",
                     Description = Convert.ToString(lr.GetValue(3), CultureInfo.InvariantCulture) ?? "",
                     Unit = lr.IsDBNull(4) ? "" : Convert.ToString(lr.GetValue(4), CultureInfo.InvariantCulture) ?? "",
                     Qty = Convert.ToDecimal(lr.GetValue(5), CultureInfo.InvariantCulture),
@@ -1536,7 +1536,7 @@ public static class InvRepo
         // per-line selections (keyed by line number) into the loaded
         // lines so StkPost hands them to the valuation engine's
         // allocator. Lines without a capture entry post untracked —
-        // for a tracked material the allocator then fails the posting
+        // for a tracked item the allocator then fails the posting
         // with INV-6005 rather than skipping silently.
         if (batchSerialByLine is not null)
         {
@@ -2044,20 +2044,20 @@ public static class InvRepo
         foreach (var line in doc.Lines)
         {
             var classification = "Unknown";
-            if (line.MaterialId is long materialId && materialId > 0)
+            if (line.ItemId is long itemId && itemId > 0)
             {
                 using var cmd = connection.CreateCommand();
                 cmd.Transaction = tx;
                 var notDeleted = provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
                 cmd.CommandText = $"""
                     SELECT is_stocked, is_service, item_type
-                    FROM materials
-                    WHERE material_id = $material
+                    FROM items
+                    WHERE item_id = $item
                       AND (company_id = $company OR company_id = $guid)
                       AND {notDeleted}
                     LIMIT 1;
                     """;
-                Add(cmd, "$material", materialId);
+                Add(cmd, "$item", itemId);
                 Add(cmd, "$company", Company);
                 Add(cmd, "$guid", guidKey);
                 using var reader = cmd.ExecuteReader();
@@ -2078,7 +2078,7 @@ public static class InvRepo
             }
             if (classification != "Service")
                 allService = false;
-            lineKinds.Add(new { lineNo = line.LineNo, materialId = line.MaterialId, classification });
+            lineKinds.Add(new { lineNo = line.LineNo, itemId = line.ItemId, classification });
         }
 
         var manualClassification = allService ? "Service" : "StockOrUnknown";
@@ -3432,15 +3432,15 @@ public static class InvRepo
             foreach (var line in doc.Lines)
             {
                 if (line.Qty == 0) continue;
-                var materialId = ResolveLineMaterialId(connection, tx, line);
-                var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, materialId, line.Unit, line.Qty, line.UnitPrice);
+                var itemId = ResolveLineItemId(connection, tx, line);
+                var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, itemId, line.Unit, line.Qty, line.UnitPrice);
                 if (baseQty <= 0)
-                    throw new StkPost.StockTransferException("INV-TRF-001", $"Enter a valid positive quantity for '{line.MaterialCode}'.");
-                lines.Add(new StkPost.StockTransferLine(materialId, line.MaterialCode, baseQty));
+                    throw new StkPost.StockTransferException("INV-TRF-001", $"Enter a valid positive quantity for '{line.ItemCode}'.");
+                lines.Add(new StkPost.StockTransferLine(itemId, line.ItemCode, baseQty));
             }
         }
         if (lines.Count == 0)
-            throw new StkPost.StockTransferException("INV-TRF-001", "Add at least one material quantity to transfer.");
+            throw new StkPost.StockTransferException("INV-TRF-001", "Add at least one item quantity to transfer.");
 
         return StkPost.PostTransfer(sourceId, targetId, doc.DocDate, reason, lines, operationKey);
     }
@@ -3462,9 +3462,9 @@ public static class InvRepo
                 // A counted quantity of zero is a real count (the shelf
                 // is empty) — it posts the negative delta through
                 // PostCount like any other line; only lines with no
-                // material identity at all are unusable.
-                var materialId = ResolveLineMaterialId(connection, tx, line);
-                var (baseQty, baseUnitCost) = StkPost.ToBaseUnits(connection, tx, materialId, line.Unit, line.Qty, line.UnitPrice);
+                // item identity at all are unusable.
+                var itemId = ResolveLineItemId(connection, tx, line);
+                var (baseQty, baseUnitCost) = StkPost.ToBaseUnits(connection, tx, itemId, line.Unit, line.Qty, line.UnitPrice);
                 // Batch capture (054) restated per base unit like the
                 // counted quantity itself.
                 IReadOnlyList<ShouTech.Infrastructure.BatchAllocationRequest>? countBatches = null;
@@ -3473,13 +3473,13 @@ public static class InvRepo
                     var converted = new List<ShouTech.Infrastructure.BatchAllocationRequest>();
                     foreach (var b in line.BatchAllocations)
                     {
-                        var (bBase, _) = StkPost.ToBaseUnits(connection, tx, materialId, line.Unit, b.Qty, 0m);
+                        var (bBase, _) = StkPost.ToBaseUnits(connection, tx, itemId, line.Unit, b.Qty, 0m);
                         converted.Add(new ShouTech.Infrastructure.BatchAllocationRequest(
                             b.BatchNo, bBase, b.ExpiryDate, b.MfgDate, b.SupplierBatchNo));
                     }
                     countBatches = converted;
                 }
-                lines.Add(new StkPost.StockCountLine(materialId, line.MaterialCode, baseQty, baseUnitCost,
+                lines.Add(new StkPost.StockCountLine(itemId, line.ItemCode, baseQty, baseUnitCost,
                     countBatches,
                     line.Serials.Count > 0 ? line.Serials : null));
             }
@@ -3490,26 +3490,26 @@ public static class InvRepo
         StkPost.PostCount(warehouseId, doc.DocDate, reason, lines, operationKey);
     }
 
-    /// <summary>The material id for a document line: the stored id when
+    /// <summary>The item id for a document line: the stored id when
     /// present, else resolved from the typed code in the current company
     /// (the same resolution StkPost.ApplyDocument performs). An
     /// unresolvable line fails the post honestly instead of moving the
     /// wrong stock.</summary>
-    private static long ResolveLineMaterialId(DbConnection connection, DbTransaction tx, InvLine line)
+    private static long ResolveLineItemId(DbConnection connection, DbTransaction tx, InvLine line)
     {
-        if (line.MaterialId is long id && id > 0) return id;
-        if (string.IsNullOrWhiteSpace(line.MaterialCode))
-            throw new InvalidOperationException("A document line does not identify a material.");
+        if (line.ItemId is long id && id > 0) return id;
+        if (string.IsNullOrWhiteSpace(line.ItemCode))
+            throw new InvalidOperationException("A document line does not identify a item.");
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;"
-            : "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
+            ? "SELECT item_id FROM items WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;"
+            : "SELECT item_id FROM items WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
         Add(cmd, "$c", Company);
-        Add(cmd, "$code", line.MaterialCode.Trim());
+        Add(cmd, "$code", line.ItemCode.Trim());
         var value = cmd.ExecuteScalar();
         if (value is null or DBNull)
-            throw new InvalidOperationException($"Material '{line.MaterialCode}' does not exist in the current company.");
+            throw new InvalidOperationException($"Item '{line.ItemCode}' does not exist in the current company.");
         return Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }
 
@@ -4082,7 +4082,7 @@ public static class InvRepo
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText = $"""
-                SELECT line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_no, item_id, item_code, description, unit, qty, unit_price,
                        discount_pct, tax_code, tax_rate, tax_calculation_mode, warehouse_id, warehouse_name
                        {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)}
                 FROM {lineTable} WHERE doc_id=$id ORDER BY line_no;
@@ -4094,8 +4094,8 @@ public static class InvRepo
                 doc.Lines.Add(new InvLine
                 {
                     LineNo = Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture),
-                    MaterialId = reader.IsDBNull(1) ? null : Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
-                    MaterialCode = reader.IsDBNull(2) ? "" : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
+                    ItemId = reader.IsDBNull(1) ? null : Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                    ItemCode = reader.IsDBNull(2) ? "" : Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
                     Description = Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
                     Unit = reader.IsDBNull(4) ? "" : Convert.ToString(reader.GetValue(4), CultureInfo.InvariantCulture) ?? "",
                     Qty = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture),
@@ -4422,8 +4422,8 @@ public static class InvRepo
                 Notes = $"Automatic reversal of {original.DocNo} (ID {original.DocId}). Reason: {reason}",
                 Lines = original.Lines.Select(line => new InvLine
                 {
-                    MaterialId = line.MaterialId,
-                    MaterialCode = line.MaterialCode,
+                    ItemId = line.ItemId,
+                    ItemCode = line.ItemCode,
                     Description = line.Description,
                     Unit = line.Unit,
                     Qty = line.Qty,
@@ -4590,7 +4590,7 @@ public static class InvRepo
     ///   A CNT reversal never re-runs the count engine (that would
     ///   wipe downstream movements back to the pre-count quantity):
     ///   it mirrors the count's own delta movements exactly.
-    /// - Stock is mirrored PER ORIGINAL MOVEMENT (material, warehouse,
+    /// - Stock is mirrored PER ORIGINAL MOVEMENT (item, warehouse,
     ///   base quantity), never re-derived from the lines, so a QC
     ///   quarantine diversion or a quarantine draw reverses from the
     ///   warehouse the stock actually sits in. TRN/CNT movements live
@@ -4619,7 +4619,7 @@ public static class InvRepo
     /// unwound here — the RCV rule), incomplete/inconsistent movement
     /// history for the stockable lines (TRN: both legs cover every
     /// line at the header warehouses with equal leg costs; CNT: at
-    /// most one delta movement per counted material at the count
+    /// most one delta movement per counted item at the count
     /// warehouse), an inactive TRN/CNT warehouse, a closed period
     /// covering the reversal date (today, like the invoice
     /// reversal). Downstream consumption blocks through the
@@ -4808,7 +4808,7 @@ public static class InvRepo
             // restored document carries BIN: neutralize/reinstate pairs
             // under the same number; only the posting movements are
             // the document's own).
-            var movements = new List<(long Id, long MaterialId, long WarehouseId,
+            var movements = new List<(long Id, long ItemId, long WarehouseId,
                 decimal QtyIn, decimal QtyOut, decimal Cost, string Type)>();
             using (var cmd = connection.CreateCommand())
             {
@@ -4821,12 +4821,12 @@ public static class InvRepo
                     _ => "movement_type = $code"
                 };
                 cmd.CommandText = $"""
-                    SELECT stock_movement_id, material_id, warehouse_id,
+                    SELECT stock_movement_id, item_id, warehouse_id,
                            qty_in, qty_out,
                            COALESCE(cost_amount,
                                unit_cost * CASE WHEN qty_in > 0 THEN qty_in ELSE qty_out END, 0),
                            movement_type
-                    FROM material_stock_movements
+                    FROM item_stock_movements
                     WHERE company_id=$company AND document_no=$docNo
                       AND {typeFilter} AND {notDeleted}
                       AND (note IS NULL OR note NOT LIKE 'BIN:%')
@@ -4864,31 +4864,31 @@ public static class InvRepo
             }
 
             // Movement history must cover every stockable line exactly
-            // (per material, base units): a legacy document without
+            // (per item, base units): a legacy document without
             // movements would strand stock while its compensating
             // document claims the reversal happened. Service /
             // non-stock lines never moved stock and expect none. A
             // CNT line's quantity is the COUNTED quantity (zero is a
-            // real count), so it names the materials that may carry
+            // real count), so it names the items that may carry
             // a delta movement rather than an expected movement qty.
-            var expectedByMaterial = new Dictionary<long, decimal>();
+            var expectedByItem = new Dictionary<long, decimal>();
             foreach (var line in original.Lines)
             {
                 if (originalKind == InvDocKind.InventoryCount ? line.Qty < 0m : line.Qty <= 0m)
                     continue;
-                var materialId = line.MaterialId is > 0
-                    ? line.MaterialId.Value
-                    : StkPost.ResolveMaterialId(connection, tx, company, line.MaterialCode)
+                var itemId = line.ItemId is > 0
+                    ? line.ItemId.Value
+                    : StkPost.ResolveItemId(connection, tx, company, line.ItemCode)
                       ?? throw new AppError(ErrorCodes.StockDocumentNotReversible,
-                          $"Stock document '{original.DocNo}' cannot be reversed: material '{line.MaterialCode}' does not exist in the current company.",
+                          $"Stock document '{original.DocNo}' cannot be reversed: item '{line.ItemCode}' does not exist in the current company.",
                           original.DocNo);
-                if (!StkPost.TryGetStockableMaterial(connection, tx, company, materialId, line.MaterialCode, out _))
+                if (!StkPost.TryGetStockableItem(connection, tx, company, itemId, line.ItemCode, out _))
                     continue;
-                var equivalent = StkPost.ResolveUnitEquivalent(connection, tx, company, materialId, line.Unit);
-                expectedByMaterial[materialId] =
-                    expectedByMaterial.GetValueOrDefault(materialId) + line.Qty * equivalent;
+                var equivalent = StkPost.ResolveUnitEquivalent(connection, tx, company, itemId, line.Unit);
+                expectedByItem[itemId] =
+                    expectedByItem.GetValueOrDefault(itemId) + line.Qty * equivalent;
             }
-            if (movements.Any(m => !expectedByMaterial.ContainsKey(m.MaterialId)))
+            if (movements.Any(m => !expectedByItem.ContainsKey(m.ItemId)))
                 throw new AppError(ErrorCodes.StockDocumentNotReversible,
                     $"Stock document '{original.DocNo}' cannot be reversed: its stock movement history does not cover its stockable lines.",
                     original.DocNo);
@@ -4901,12 +4901,12 @@ public static class InvRepo
                     throw new AppError(ErrorCodes.StockDocumentNotReversible,
                         $"Stock transfer '{original.DocNo}' cannot be reversed: its source/destination warehouses are missing or identical.",
                         original.DocNo);
-                foreach (var (materialId, expected) in expectedByMaterial)
+                foreach (var (itemId, expected) in expectedByItem)
                 {
                     var outLegs = movements.Where(m =>
-                        m.MaterialId == materialId && m.Type == "TRANSFER_OUT").ToList();
+                        m.ItemId == itemId && m.Type == "TRANSFER_OUT").ToList();
                     var inLegs = movements.Where(m =>
-                        m.MaterialId == materialId && m.Type == "TRANSFER_IN").ToList();
+                        m.ItemId == itemId && m.Type == "TRANSFER_IN").ToList();
                     // Both legs cover the line exactly, at the header
                     // warehouses, and the value that left the source
                     // is the value that entered the destination —
@@ -4929,19 +4929,19 @@ public static class InvRepo
                         $"Inventory count '{original.DocNo}' cannot be reversed: its warehouse is missing.",
                         original.DocNo);
                 // The count engine writes at most one delta movement
-                // per material, at the count warehouse. A zero-delta
+                // per item, at the count warehouse. A zero-delta
                 // line legitimately has none.
                 if (movements.Any(m => m.WarehouseId != countWarehouseId)
-                    || movements.GroupBy(m => m.MaterialId).Any(g => g.Count() > 1))
+                    || movements.GroupBy(m => m.ItemId).Any(g => g.Count() > 1))
                     throw new AppError(ErrorCodes.StockDocumentNotReversible,
                         $"Inventory count '{original.DocNo}' cannot be reversed: its count movements are inconsistent with its lines and warehouse.",
                         original.DocNo);
             }
             else
             {
-                foreach (var (materialId, expected) in expectedByMaterial)
+                foreach (var (itemId, expected) in expectedByItem)
                 {
-                    var moved = movements.Where(m => m.MaterialId == materialId)
+                    var moved = movements.Where(m => m.ItemId == itemId)
                         .Sum(m => isReceiptOriginal ? m.QtyIn : m.QtyOut);
                     if (Math.Abs(moved - expected) > 0.000001m)
                         throw new AppError(ErrorCodes.StockDocumentNotReversible,
@@ -5029,8 +5029,8 @@ public static class InvRepo
                 Lines = original.Lines.Select(line => new InvLine
                 {
                     LineNo = line.LineNo,
-                    MaterialId = line.MaterialId,
-                    MaterialCode = line.MaterialCode,
+                    ItemId = line.ItemId,
+                    ItemCode = line.ItemCode,
                     Description = line.Description,
                     Unit = line.Unit,
                     Qty = line.Qty,
@@ -5101,7 +5101,7 @@ public static class InvRepo
                 cmd.Transaction = tx;
                 cmd.CommandText = $"""
                     INSERT INTO purchase_document_lines
-                    (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+                    (doc_id, line_no, item_id, item_code, description, unit, qty, unit_price,
                      discount_pct, tax_code, tax_rate, tax_calculation_mode, line_subtotal, line_tax, line_total, warehouse_id, warehouse_name
                      {(hasW6Lines ? ", return_condition, return_reason_code" : string.Empty)}{(hasLineNotes ? ", notes" : string.Empty)})
                     VALUES
@@ -5118,8 +5118,8 @@ public static class InvRepo
                     Add(cmd, "$notes", line.Notes);
                 Add(cmd, "$doc", reversalId);
                 Add(cmd, "$no", line.LineNo);
-                Add(cmd, "$mid", line.MaterialId);
-                Add(cmd, "$mcode", line.MaterialCode);
+                Add(cmd, "$mid", line.ItemId);
+                Add(cmd, "$mcode", line.ItemCode);
                 Add(cmd, "$desc", line.Description);
                 Add(cmd, "$unit", line.Unit);
                 Add(cmd, "$qty", line.Qty);
@@ -5190,7 +5190,7 @@ public static class InvRepo
                 };
                 StockValuationEngine.Apply(connection, tx, provider,
                     new StockMovementRequest(
-                        company, movement.WarehouseId, movement.MaterialId,
+                        company, movement.WarehouseId, movement.ItemId,
                         reversalDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         mirrorType,
                         isDedicated ? reversalEngineDocNo : reversal.DocNo,
@@ -5364,7 +5364,7 @@ public static class InvRepo
     /// Guards for reversing a posted sales return into a re-invoice
     /// (docs/REVERSAL_MATRIX.md). Runs before the reversal reservation
     /// so a refusal never locks the document. Only an invoice-sourced,
-    /// good-condition, untracked-material return whose credit-note
+    /// good-condition, untracked-item return whose credit-note
     /// allocations are plain same-currency rows can be mirrored
     /// exactly by a re-invoice; every other shape is refused with the
     /// reason instead of being approximated.
@@ -5420,22 +5420,22 @@ public static class InvRepo
         {
             using var cmd = connection.CreateCommand();
             cmd.CommandText = $"""
-                SELECT code FROM materials
+                SELECT code FROM items
                 WHERE company_id = $company AND {notDeleted}
                   AND is_stocked = {(provider == "PostgreSQL" ? "TRUE" : "1")}
                   AND is_service = {(provider == "PostgreSQL" ? "FALSE" : "0")}
                   AND (has_batch = {(provider == "PostgreSQL" ? "TRUE" : "1")}
                        OR has_lot = {(provider == "PostgreSQL" ? "TRUE" : "1")}
                        OR has_serial = {(provider == "PostgreSQL" ? "TRUE" : "1")})
-                  AND (($id IS NOT NULL AND material_id = $id) OR code = $code)
+                  AND (($id IS NOT NULL AND item_id = $id) OR code = $code)
                 LIMIT 1;
                 """;
             Add(cmd, "$company", Company);
-            Add(cmd, "$id", line.MaterialId is > 0 ? (object)line.MaterialId.Value : DBNull.Value);
-            Add(cmd, "$code", line.MaterialCode ?? string.Empty);
+            Add(cmd, "$id", line.ItemId is > 0 ? (object)line.ItemId.Value : DBNull.Value);
+            Add(cmd, "$code", line.ItemCode ?? string.Empty);
             if (cmd.ExecuteScalar() is string tracked)
                 throw new InvalidOperationException(
-                    $"Material '{tracked}' is batch/lot/serial tracked; reversing its sales return needs batch/serial capture, which this workflow does not offer.");
+                    $"Item '{tracked}' is batch/lot/serial tracked; reversing its sales return needs batch/serial capture, which this workflow does not offer.");
         }
         var allocations = LoadCreditNoteAllocations(connection, null, original);
         RequireTransferableCreditAllocations(original, allocations);
@@ -5899,7 +5899,7 @@ public static class InvRepo
 
     // ------------------------------------------------------------------
     // Step 3 GL mapping (J-2). Account codes are the canonical chart
-    // codes of the seeded templates (GlAccounts); a material's acc_*
+    // codes of the seeded templates (GlAccounts); a item's acc_*
     // columns override the revenue / purchases / COGS / inventory legs
     // when they hold a code. Tax is split to the VAT accounts ONLY when
     // the company configured them postable (the seeded templates carry
@@ -5908,10 +5908,10 @@ public static class InvRepo
     // the document layer produced. Full table: docs/FIX_PHASE_STEP1.md.
     // ------------------------------------------------------------------
 
-    private sealed record MaterialGlInfo(
+    private sealed record ItemGlInfo(
         string? AccSales, string? AccSalesReturn, string? AccCogs,
         string? AccPurchase, string? AccPurchaseReturn, string? AccInventory,
-        string? TaxAccount, bool Stockable, decimal AvgCost, long? MaterialId = null);
+        string? TaxAccount, bool Stockable, decimal AvgCost, long? ItemId = null);
 
     private static Guid ResolveCompanyGuid(DbConnection connection, DbTransaction tx)
     {
@@ -5925,23 +5925,23 @@ public static class InvRepo
         return guid;
     }
 
-    private static MaterialGlInfo LoadMaterialGl(DbConnection connection, DbTransaction tx, InvLine line, int? docWarehouseId)
+    private static ItemGlInfo LoadItemGl(DbConnection connection, DbTransaction tx, InvLine line, int? docWarehouseId)
     {
-        var materialId = line.MaterialId;
-        if ((materialId is null or 0) && !string.IsNullOrWhiteSpace(line.MaterialCode))
+        var itemId = line.ItemId;
+        if ((itemId is null or 0) && !string.IsNullOrWhiteSpace(line.ItemCode))
         {
             using var find = connection.CreateCommand();
             find.Transaction = tx;
-            find.CommandText = "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
+            find.CommandText = "SELECT item_id FROM items WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;";
             if (DatabaseRuntime.IsPostgreSql())
-                find.CommandText = "SELECT material_id FROM materials WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;";
+                find.CommandText = "SELECT item_id FROM items WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;";
             Add(find, "$c", Company);
-            Add(find, "$code", line.MaterialCode.Trim());
+            Add(find, "$code", line.ItemCode.Trim());
             var found = find.ExecuteScalar();
-            materialId = found is null or DBNull ? null : Convert.ToInt64(found, CultureInfo.InvariantCulture);
+            itemId = found is null or DBNull ? null : Convert.ToInt64(found, CultureInfo.InvariantCulture);
         }
-        if (materialId is null or 0)
-            return new MaterialGlInfo(null, null, null, null, null, null, null, false, 0m, null);
+        if (itemId is null or 0)
+            return new ItemGlInfo(null, null, null, null, null, null, null, false, 0m, null);
 
         string? accSales = null, accSalesReturn = null, accCogs = null, accPurchase = null,
             accPurchaseReturn = null, accInventory = null, taxAccount = null;
@@ -5953,16 +5953,16 @@ public static class InvRepo
             cmd.CommandText = """
                 SELECT acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return,
                        acc_inventory, tax_account, is_stocked, is_service, item_type, avg_cost, cost
-                FROM materials WHERE company_id=$c AND material_id=$m AND is_deleted=0;
+                FROM items WHERE company_id=$c AND item_id=$m AND is_deleted=0;
                 """;
             if (DatabaseRuntime.IsPostgreSql())
                 cmd.CommandText = """
                     SELECT acc_sales, acc_sales_return, acc_cogs, acc_purchase, acc_purchase_return,
                            acc_inventory, tax_account, is_stocked, is_service, item_type, avg_cost, cost
-                    FROM materials WHERE company_id=$c AND material_id=$m AND is_deleted=FALSE;
+                    FROM items WHERE company_id=$c AND item_id=$m AND is_deleted=FALSE;
                     """;
             Add(cmd, "$c", Company);
-            Add(cmd, "$m", materialId.Value);
+            Add(cmd, "$m", itemId.Value);
             using var reader = cmd.ExecuteReader();
             if (reader.Read())
             {
@@ -5982,18 +5982,18 @@ public static class InvRepo
 
         // Prefer the live balance average for the line's warehouse (the
         // stock layer's current cost figure — Step 6 owns costing method
-        // unification); fall back to the material card average above.
+        // unification); fall back to the item card average above.
         var warehouseId = line.WarehouseId ?? docWarehouseId;
-        if (warehouseId is not null && materialId is not null)
+        if (warehouseId is not null && itemId is not null)
         {
             using var bal = connection.CreateCommand();
             bal.Transaction = tx;
-            bal.CommandText = "SELECT average_cost FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0 LIMIT 1;";
+            bal.CommandText = "SELECT average_cost FROM item_stock_balances WHERE company_id=$c AND warehouse_id=$w AND item_id=$m AND is_deleted=0 LIMIT 1;";
             if (DatabaseRuntime.IsPostgreSql())
-                bal.CommandText = "SELECT average_cost FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE LIMIT 1;";
+                bal.CommandText = "SELECT average_cost FROM item_stock_balances WHERE company_id=$c AND warehouse_id=$w AND item_id=$m AND is_deleted=FALSE LIMIT 1;";
             Add(bal, "$c", Company);
             Add(bal, "$w", warehouseId.Value);
-            Add(bal, "$m", materialId.Value);
+            Add(bal, "$m", itemId.Value);
             var value = bal.ExecuteScalar();
             if (value is not null and not DBNull)
             {
@@ -6001,7 +6001,7 @@ public static class InvRepo
                 if (balanceAvg > 0) avgCost = balanceAvg;
             }
         }
-        return new MaterialGlInfo(accSales, accSalesReturn, accCogs, accPurchase, accPurchaseReturn, accInventory, taxAccount, stockable, avgCost, materialId);
+        return new ItemGlInfo(accSales, accSalesReturn, accCogs, accPurchase, accPurchaseReturn, accInventory, taxAccount, stockable, avgCost, itemId);
     }
 
     private static string CodeOr(string? configured, string fallback)
@@ -6116,7 +6116,7 @@ public static class InvRepo
         var grand = doc.PostingTotal;
         var tax = doc.PostingTaxAmount;
 
-        var infos = doc.Lines.Select(l => LoadMaterialGl(connection, tx, l, doc.WarehouseId)).ToList();
+        var infos = doc.Lines.Select(l => LoadItemGl(connection, tx, l, doc.WarehouseId)).ToList();
 
         // Tax is split by legal treatment. Output tax is always a liability;
         // recoverable input tax is an asset; non-recoverable input tax remains
@@ -6124,7 +6124,7 @@ public static class InvRepo
         var isSalesDocument = doc.Kind.IsSales() || doc.Kind == InvDocKind.PosSale;
         // The chosen tax system governs the GL split: rule account,
         // then program account, then the generic VAT account. A
-        // material card's tax_account never overrides the system.
+        // item card's tax_account never overrides the system.
         var taxAccountCode = isSalesDocument ? GlAccounts.OutputVat : GlAccounts.InputVat;
         var companyGuid = ResolveCompanyGuid(connection, tx);
         var taxAccountGroups = new List<(string Account, decimal Amount)>();
@@ -6259,7 +6259,7 @@ public static class InvRepo
         // (− discount + extra, plus any stored-vs-lines residue) is a
         // revenue/purchase adjustment in accounting terms: it is
         // allocated across the lines in proportion to |line subtotal|,
-        // with the rounding residue on the largest line, so per-material
+        // with the rounding residue on the largest line, so per-item
         // account overrides (acc_sales / acc_purchase / …) still carry
         // their share and the aggregated entry balances on the stored
         // total to the last 0.0001.
@@ -6301,7 +6301,7 @@ public static class InvRepo
 
         // COGS from the valuation engine (Step 6): StkPost applied this
         // document's stock effects earlier in THIS transaction, so the
-        // movements' cost_amount IS the COGS — valued per material
+        // movements' cost_amount IS the COGS — valued per item
         // cost_method, in base units, at the moment of posting. (Before
         // Step 6 this read the balance average_cost before posting and
         // multiplied the raw line quantity, understating cost for
@@ -6316,13 +6316,13 @@ public static class InvRepo
                 InvDocKind.PosSale => "POS",
                 _ => "SAL"
             };
-            var byMaterial = new Dictionary<long, decimal>();
+            var byItem = new Dictionary<long, decimal>();
             using (var mc = connection.CreateCommand())
             {
                 mc.Transaction = tx;
                 mc.CommandText = DatabaseRuntime.IsPostgreSql()
-                    ? "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=FALSE GROUP BY material_id;"
-                    : "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=0 GROUP BY material_id;";
+                    ? "SELECT item_id, COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=FALSE GROUP BY item_id;"
+                    : "SELECT item_id, COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type=$t AND is_deleted=0 GROUP BY item_id;";
                 // NB: the static Add(DbCommand, ...) helper is shadowed
                 // by BuildGlLines' local Add(string, ...) GL helper.
                 foreach (var (name, value) in new (string, object)[]
@@ -6337,7 +6337,7 @@ public static class InvRepo
                 while (mr.Read())
                 {
                     var mat = Convert.ToInt64(mr.GetValue(0), CultureInfo.InvariantCulture);
-                    byMaterial[mat] = Convert.ToDecimal(mr.GetValue(1), CultureInfo.InvariantCulture);
+                    byItem[mat] = Convert.ToDecimal(mr.GetValue(1), CultureInfo.InvariantCulture);
                 }
             }
 
@@ -6349,7 +6349,7 @@ public static class InvRepo
             // the rate here makes the COGS leg's base amount land
             // EXACTLY on the engine's cost (rate 1 documents are
             // unchanged), instead of inflating COGS by the rate.
-            void EmitCost(MaterialGlInfo info, decimal cost)
+            void EmitCost(ItemGlInfo info, decimal cost)
             {
                 if (cost <= 0) return;
                 if (effectiveRate != 1m)
@@ -6367,15 +6367,15 @@ public static class InvRepo
                 else { Add(cogs, cost, 0); Add(inventory, 0, cost); }
             }
 
-            // Every material's grouped movement cost is consumed
+            // Every item's grouped movement cost is consumed
             // EXACTLY ONCE across the document's lines for that
-            // material, for sales / POS exactly as for sales returns.
+            // item, for sales / POS exactly as for sales returns.
             // The grouped SUM above already contains every duplicate
             // line's movement (and any split across warehouses, e.g. a
             // quarantine draw or a quarantine-routed return), so
             // emitting it per line — the old native SAL/POS path —
             // multiplied COGS by the number of duplicate lines. The
-            // total is shared across the material's eligible lines by
+            // total is shared across the item's eligible lines by
             // BASE quantity (line qty x unit equivalent, the quantity
             // StkPost actually moved), rounding residue on the last
             // line, so the shares sum to the movement cost exactly.
@@ -6383,23 +6383,23 @@ public static class InvRepo
             // line wrote no movement and posts NO cost leg — the
             // original sale's COGS stands as the write-off loss.
             decimal BaseQty(int index)
-                => doc.Lines[index].Qty * (infos[index].MaterialId is long materialId
+                => doc.Lines[index].Qty * (infos[index].ItemId is long itemId
                     ? StkPost.ResolveUnitEquivalent(
-                        connection, tx, Company, materialId, doc.Lines[index].Unit)
+                        connection, tx, Company, itemId, doc.Lines[index].Unit)
                     : 1m);
 
-            var eligibleByMaterial = doc.Lines
+            var eligibleByItem = doc.Lines
                 .Select((line, index) => (line, index))
                 .Where(x => infos[x.index].Stockable && x.line.Qty != 0
-                    && infos[x.index].MaterialId is not null
+                    && infos[x.index].ItemId is not null
                     && !(reverse && x.line.ReturnCondition == "Damaged"))
-                .GroupBy(x => infos[x.index].MaterialId!.Value);
-            foreach (var group in eligibleByMaterial)
+                .GroupBy(x => infos[x.index].ItemId!.Value);
+            foreach (var group in eligibleByItem)
             {
                 var members = group.Select(x => x.index).ToList();
-                if (!byMaterial.TryGetValue(group.Key, out var moved))
+                if (!byItem.TryGetValue(group.Key, out var moved))
                 {
-                    // No movement for this material at all (legacy
+                    // No movement for this item at all (legacy
                     // rows): the average-cost fallback, on the BASE
                     // quantity the line represents — avg cost is per
                     // base unit, so the raw line qty understated cost
@@ -6435,7 +6435,7 @@ public static class InvRepo
         // and goods-account fields are honored when they resolve to a
         // real chart account. The settlement leg uses the header
         // account for cash/checks documents; the goods legs use the
-        // header goods account as the fallback behind each material's
+        // header goods account as the fallback behind each item's
         // own account. Unresolved legacy free text keeps the previous
         // constant behavior, so old documents post exactly as before.
         var usesHeaderSettlement = doc.PaymentMethod == InvPaymentMethod.Cash ||
@@ -6479,8 +6479,8 @@ public static class InvRepo
 
         // Manual purchase legs follow the chain receipt's split
         // (OrdDcR): a STOCKABLE line (is_stocked, not a service, not
-        // typed Service — LoadMaterialGl's Stockable) debits Inventory
-        // (the material's acc_inventory, else 1203), because the same
+        // typed Service — LoadItemGl's Stockable) debits Inventory
+        // (the item's acc_inventory, else 1203), because the same
         // posting raises stock and a later sale credits Inventory
         // through COGS; debiting Purchases 402 instead left Inventory
         // GL permanently short of stock value. Only service /
@@ -6590,7 +6590,7 @@ public static class InvRepo
                     // postable 1215 fall back to Inventory (1203), the
                     // B4 delivery pattern; when the fallback makes both
                     // legs the same account the entry is a wash that
-                    // keeps the audit trail uniform. Per-material
+                    // keeps the audit trail uniform. Per-item
                     // inventory overrides (acc_inventory) still win for
                     // the debit leg, aggregated by account.
                     var deliveredAccount = GlPosting.TryResolveAccount(connection, tx, provider, companyGuid,
@@ -6602,8 +6602,8 @@ public static class InvRepo
                     {
                         mc.Transaction = tx;
                         mc.CommandText = DatabaseRuntime.IsPostgreSql()
-                            ? "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=FALSE GROUP BY material_id;"
-                            : "SELECT material_id, COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=0 GROUP BY material_id;";
+                            ? "SELECT item_id, COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=FALSE GROUP BY item_id;"
+                            : "SELECT item_id, COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id=$c AND document_no=$doc AND movement_type='SRT' AND is_deleted=0 GROUP BY item_id;";
                         foreach (var (name, value) in new (string, object)[]
                                  { ("$c", Company), ("$doc", doc.DocNo ?? string.Empty) })
                         {
@@ -6618,7 +6618,7 @@ public static class InvRepo
                             var mat = Convert.ToInt64(mr.GetValue(0), CultureInfo.InvariantCulture);
                             var amount = Convert.ToDecimal(mr.GetValue(1), CultureInfo.InvariantCulture);
                             if (amount <= 0) continue;
-                            var info = infos.FirstOrDefault(x => x.MaterialId == mat);
+                            var info = infos.FirstOrDefault(x => x.ItemId == mat);
                             var inventoryAccount = CodeOr(info?.AccInventory, GlAccounts.Inventory);
                             reliefByAccount[inventoryAccount] = reliefByAccount.GetValueOrDefault(inventoryAccount) + amount;
                         }
@@ -7283,13 +7283,13 @@ public static class InvRepo
                 // receipt line cost/rate and invoice line cost/rate are
                 // the same snapshots MatchPurchaseInvoiceToReceipts
                 // originally stored.
-                long materialId = 0;
+                long itemId = 0;
                 decimal receiptCost = 0m, receiptRate = 1m, invoiceCost = 0m, invoiceRate = 1m;
                 using (var cmd = connection.CreateCommand())
                 {
                     cmd.Transaction = tx;
                     cmd.CommandText = """
-                        SELECT rl.material_id, rl.unit_price * (1 - rl.discount_pct / 100), rd.exchange_rate,
+                        SELECT rl.item_id, rl.unit_price * (1 - rl.discount_pct / 100), rd.exchange_rate,
                                il.unit_price * (1 - il.discount_pct / 100), idoc.exchange_rate, dl.source_doc_id
                         FROM purchase_document_lines rl
                         JOIN purchase_documents rd ON rd.doc_id = rl.doc_id
@@ -7304,7 +7304,7 @@ public static class InvRepo
                     using var reader = cmd.ExecuteReader();
                     if (!reader.Read())
                         throw new InvalidOperationException("The original receipt/invoice lines for a match re-wind were not found.");
-                    materialId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                    itemId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
                     receiptCost = Convert.ToDecimal(reader.GetValue(1), CultureInfo.InvariantCulture);
                     receiptRate = Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture);
                     invoiceCost = Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture);
@@ -7318,10 +7318,10 @@ public static class InvRepo
                 ins.CommandText = """
                     INSERT INTO purchase_receipt_invoice_matches
                         (match_id, company_id, purchase_order_id, receipt_doc_id, receipt_line_id,
-                         invoice_doc_id, invoice_line_id, material_id, matched_qty, receipt_unit_cost,
+                         invoice_doc_id, invoice_line_id, item_id, matched_qty, receipt_unit_cost,
                          receipt_exchange_rate, invoice_unit_cost, invoice_exchange_rate,
                          receipt_base_amount, invoice_base_amount, variance_base_amount, created_by)
-                    VALUES ($match, $company, $po, $receiptDoc, $receiptLine, $inv, $invLine, $material, $qty,
+                    VALUES ($match, $company, $po, $receiptDoc, $receiptLine, $inv, $invLine, $item, $qty,
                             $receiptCost, $receiptRate, $invoiceCost, $invoiceRate,
                             $receiptBase, $invoiceBase, $variance, $actor);
                     """;
@@ -7332,7 +7332,7 @@ public static class InvRepo
                 Add(ins, "$receiptLine", unwind.ReceiptLineId);
                 Add(ins, "$inv", unwind.InvoiceDocId);
                 Add(ins, "$invLine", unwind.InvoiceLineId);
-                Add(ins, "$material", materialId);
+                Add(ins, "$item", itemId);
                 Add(ins, "$qty", unwind.Qty);
                 Add(ins, "$receiptCost", receiptCost);
                 Add(ins, "$receiptRate", receiptRate <= 0m ? 1m : receiptRate);
@@ -7810,13 +7810,13 @@ public static class InvRepo
         if (returnDoc.PaidAmount < 0m || returnDoc.PaidAmount > returnDoc.GrandTotal)
             throw new InvalidOperationException("The supplier refund cannot exceed the purchase debit note total.");
 
-        var sourceLines = new Dictionary<int, (long LineId, long? MaterialId, string Unit, decimal Qty,
+        var sourceLines = new Dictionary<int, (long LineId, long? ItemId, string Unit, decimal Qty,
             decimal UnitPrice, decimal DiscountPct, string TaxCode, decimal TaxRate, string TaxMode, int? WarehouseId)>();
         using (var lines = connection.CreateCommand())
         {
             lines.Transaction = transaction;
             lines.CommandText = """
-                SELECT line_id, line_no, material_id, unit, qty, unit_price, discount_pct,
+                SELECT line_id, line_no, item_id, unit, qty, unit_price, discount_pct,
                        tax_code, tax_rate, tax_calculation_mode, warehouse_id
                 FROM purchase_document_lines
                 WHERE doc_id = $originalId
@@ -7876,21 +7876,21 @@ public static class InvRepo
         if (returnDoc.LinesDiscountAmount != expectedDiscount || returnDoc.LinesExtraAmount != expectedExtra)
             throw new InvalidOperationException("The purchase return must allocate the original invoice discount and extra charges proportionally.");
 
-        var allocations = new List<(long ReturnLineId, long OriginalLineId, long MaterialId, decimal Quantity)>();
+        var allocations = new List<(long ReturnLineId, long OriginalLineId, long ItemId, decimal Quantity)>();
         foreach (var line in returnDoc.Lines)
         {
             if (!sourceLines.TryGetValue(line.LineNo, out var source))
                 throw new InvalidOperationException($"Return line {line.LineNo} does not exist on original supplier invoice '{originalDocNo}'.");
-            if (source.MaterialId is not long materialId)
-                throw new InvalidOperationException("Purchase return lineage requires a material or service card on every returned invoice line.");
-            if (line.MaterialId != source.MaterialId ||
+            if (source.ItemId is not long itemId)
+                throw new InvalidOperationException("Purchase return lineage requires a item or service card on every returned invoice line.");
+            if (line.ItemId != source.ItemId ||
                 !string.Equals(line.Unit ?? string.Empty, source.Unit, StringComparison.OrdinalIgnoreCase) ||
                 line.UnitPrice != source.UnitPrice ||
                 line.DiscountPct != source.DiscountPct ||
                 !string.Equals(line.TaxCode ?? string.Empty, source.TaxCode, StringComparison.OrdinalIgnoreCase) ||
                 line.TaxRate != source.TaxRate ||
                 !string.Equals(line.TaxCalculationMode ?? "Exclusive", source.TaxMode, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"Return line {line.LineNo} must retain the original material, unit, price, discount and tax settings.");
+                throw new InvalidOperationException($"Return line {line.LineNo} must retain the original item, unit, price, discount and tax settings.");
             if (line.Qty <= 0m ||
                 previouslyReturned.GetValueOrDefault(source.LineId) + line.Qty > source.Qty)
                 throw new InvalidOperationException(
@@ -7905,7 +7905,7 @@ public static class InvRepo
             if (returnLineValue is null or DBNull)
                 throw new InvalidOperationException($"Saved purchase return line {line.LineNo} could not be found for lineage allocation.");
             allocations.Add((Convert.ToInt64(returnLineValue, CultureInfo.InvariantCulture),
-                source.LineId, materialId, line.Qty));
+                source.LineId, itemId, line.Qty));
         }
 
         foreach (var allocation in allocations)
@@ -7915,10 +7915,10 @@ public static class InvRepo
             insert.CommandText = """
                 INSERT INTO purchase_return_line_allocations
                     (allocation_id, company_id, return_doc_id, return_line_id, original_doc_id,
-                     original_line_id, material_id, returned_qty, created_by, created_at)
+                     original_line_id, item_id, returned_qty, created_by, created_at)
                 VALUES
                     ($id, $company, $returnDoc, $returnLine, $originalDoc,
-                     $originalLine, $material, $quantity, $actor, $createdAt)
+                     $originalLine, $item, $quantity, $actor, $createdAt)
                 """;
             Add(insert, "$id", Guid.NewGuid().ToString("D"));
             Add(insert, "$company", Company);
@@ -7926,7 +7926,7 @@ public static class InvRepo
             Add(insert, "$returnLine", allocation.ReturnLineId);
             Add(insert, "$originalDoc", originalDocId);
             Add(insert, "$originalLine", allocation.OriginalLineId);
-            Add(insert, "$material", allocation.MaterialId);
+            Add(insert, "$item", allocation.ItemId);
             Add(insert, "$quantity", allocation.Quantity);
             Add(insert, "$actor", string.IsNullOrWhiteSpace(userId) ? Environment.UserName : userId.Trim());
             Add(insert, "$createdAt", DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture));
@@ -8001,13 +8001,13 @@ public static class InvRepo
             !string.Equals(returnDoc.OriginalDocNo.Trim(), originalDocNo, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("The original sales invoice number does not match its document id.");
 
-        var sourceLines = new Dictionary<int, (long? MaterialId, string Unit, decimal Qty,
+        var sourceLines = new Dictionary<int, (long? ItemId, string Unit, decimal Qty,
             decimal UnitPrice, decimal DiscountPct, string TaxCode, decimal TaxRate, string TaxMode, int? WarehouseId)>();
         using (var lines = connection.CreateCommand())
         {
             lines.Transaction = transaction;
             lines.CommandText = """
-                SELECT line_no, material_id, unit, qty, unit_price, discount_pct,
+                SELECT line_no, item_id, unit, qty, unit_price, discount_pct,
                        tax_code, tax_rate, tax_calculation_mode, warehouse_id
                 FROM sales_document_lines
                 WHERE doc_id = $originalId
@@ -8149,7 +8149,7 @@ public static class InvRepo
         {
             if (!sourceLines.TryGetValue(line.LineNo, out var source))
                 throw new InvalidOperationException($"Return line {line.LineNo} does not exist on original invoice '{originalDocNo}'.");
-            if (line.MaterialId != source.MaterialId ||
+            if (line.ItemId != source.ItemId ||
                 !string.Equals(line.Unit ?? string.Empty, source.Unit, StringComparison.OrdinalIgnoreCase) ||
                 line.UnitPrice != source.UnitPrice ||
                 line.DiscountPct != source.DiscountPct ||
@@ -8157,7 +8157,7 @@ public static class InvRepo
                 line.TaxRate != source.TaxRate ||
                 !string.Equals(line.TaxCalculationMode ?? "Exclusive", source.TaxMode, StringComparison.OrdinalIgnoreCase) ||
                 line.WarehouseId != source.WarehouseId)
-                throw new InvalidOperationException($"Return line {line.LineNo} must retain the original material, unit, price, discount and tax settings.");
+                throw new InvalidOperationException($"Return line {line.LineNo} must retain the original item, unit, price, discount and tax settings.");
             if (line.Qty <= 0m)
                 throw new InvalidOperationException(
                     $"Return quantity for original line {line.LineNo} must be positive.");
@@ -8287,12 +8287,12 @@ public static class InvRepo
         if (returnDoc.LinesDiscountAmount != 0m || returnDoc.LinesExtraAmount != 0m)
             throw new InvalidOperationException("A delivery return cannot carry header discount or extra charges.");
 
-        var sourceLines = new Dictionary<int, (long? MaterialId, string Unit, decimal Qty, int? WarehouseId)>();
+        var sourceLines = new Dictionary<int, (long? ItemId, string Unit, decimal Qty, int? WarehouseId)>();
         using (var lines = connection.CreateCommand())
         {
             lines.Transaction = transaction;
             lines.CommandText = """
-                SELECT line_no, material_id, unit, qty, warehouse_id
+                SELECT line_no, item_id, unit, qty, warehouse_id
                 FROM sales_document_lines
                 WHERE doc_id = $deliveryId
                 ORDER BY line_no
@@ -8346,10 +8346,10 @@ public static class InvRepo
         {
             if (!sourceLines.TryGetValue(line.LineNo, out var source))
                 throw new InvalidOperationException($"Return line {line.LineNo} does not exist on delivery '{deliveryDocNo}'.");
-            if (line.MaterialId != source.MaterialId ||
+            if (line.ItemId != source.ItemId ||
                 !string.Equals(line.Unit ?? string.Empty, source.Unit, StringComparison.OrdinalIgnoreCase) ||
                 line.WarehouseId != source.WarehouseId)
-                throw new InvalidOperationException($"Return line {line.LineNo} must retain the original material, unit and warehouse of delivery '{deliveryDocNo}'.");
+                throw new InvalidOperationException($"Return line {line.LineNo} must retain the original item, unit and warehouse of delivery '{deliveryDocNo}'.");
             if (line.Qty <= 0m)
                 throw new InvalidOperationException($"Return quantity for delivery line {line.LineNo} must be positive.");
             if (line.ReturnCondition is not ("Good" or "Quarantine" or "Damaged"))

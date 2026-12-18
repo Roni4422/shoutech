@@ -131,7 +131,7 @@ public sealed class MfgOpsRepository : IMfgOpsRepository
                 $"AND status IN ('Pending','InProgress') AND {NotDeleted})",
                 companyId, workCenterId, cancellationToken).ConfigureAwait(false);
             if (inUse > 0)
-                throw new InvalidOperationException("The work center is still used by a bill-of-materials routing or an open job card.");
+                throw new InvalidOperationException("The work center is still used by a bill-of-items routing or an open job card.");
 
             await using var command = CreateCommand(connection, transaction,
                 $"UPDATE mfg_work_centers SET is_deleted = {(_provider == "PostgreSQL" ? "true" : "1")}, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");

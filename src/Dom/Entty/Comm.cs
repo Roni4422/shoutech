@@ -22,15 +22,15 @@ public static class CommRepScopes
     public static readonly IReadOnlyList<string> AllScopes = new[] { All, SpecificRep };
 }
 
-/// <summary>Product scope of a commission policy: every material, one
-/// material, or one items group (materials.group_code).</summary>
+/// <summary>Product scope of a commission policy: every item, one
+/// item, or one items group (items.group_code).</summary>
 public static class CommProductScopes
 {
     public const string All = "All";
-    public const string Material = "Material";
+    public const string Item = "Item";
     public const string Group = "Group";
 
-    public static readonly IReadOnlyList<string> AllScopes = new[] { All, Material, Group };
+    public static readonly IReadOnlyList<string> AllScopes = new[] { All, Item, Group };
 }
 
 /// <summary>Customer scope of a commission policy. SpecificParty keys on
@@ -93,7 +93,7 @@ public static class CommSourceKinds
 /// sco_commission_policies). Policies vary by company, rep, product,
 /// customer, territory and period (spec section 9). Rate resolution
 /// picks the MOST SPECIFIC matching active policy:
-/// rep+material &gt; rep+group &gt; rep+party &gt; rep-only &gt; company
+/// rep+item &gt; rep+group &gt; rep+party &gt; rep-only &gt; company
 /// default; a tier slab overrides the flat rate when one applies.</summary>
 public sealed class CommPolicy
 {
@@ -104,8 +104,8 @@ public sealed class CommPolicy
     public string RepScope { get; set; } = CommRepScopes.All;
     public string? RepCode { get; set; }
     public string ProductScope { get; set; } = CommProductScopes.All;
-    public long? MaterialId { get; set; }
-    public string? MaterialGroupCode { get; set; }
+    public long? ItemId { get; set; }
+    public string? ItemGroupCode { get; set; }
     public string CustomerScope { get; set; } = CommCustomerScopes.All;
     public long? PartyId { get; set; }
     public string? AreaCode { get; set; }
@@ -198,10 +198,10 @@ public interface ICommRepository
 
 /// <summary>Pure policy resolution (spec section 9): among the ACTIVE
 /// policies of the requested basis whose scopes all match, the most
-/// specific wins — rep+material &gt; rep+group &gt; rep+party &gt;
+/// specific wins — rep+item &gt; rep+group &gt; rep+party &gt;
 /// rep-only &gt; company default. A policy matches when its rep scope is
 /// All or the document's rep, its product scope is All / the line's
-/// material / the line's items group, its customer scope is All or
+/// item / the line's items group, its customer scope is All or
 /// the document's party, its territory is unset or the document's area,
 /// and the document date falls inside its validity window. Ties keep
 /// the earliest-loaded policy (policies load in creation order).</summary>
@@ -209,7 +209,7 @@ public static class CommPolicyResolver
 {
     public static CommPolicy? Resolve(
         IReadOnlyList<CommPolicy> policies, string basis, string repCode,
-        long? materialId, string? materialGroupCode, long? partyId,
+        long? itemId, string? itemGroupCode, long? partyId,
         string? areaCode, string documentDate)
     {
         CommPolicy? best = null;
@@ -218,7 +218,7 @@ public static class CommPolicyResolver
         {
             if (!policy.IsActive) continue;
             if (!string.Equals(policy.Basis, basis, StringComparison.OrdinalIgnoreCase)) continue;
-            var score = MatchScore(policy, repCode, materialId, materialGroupCode, partyId, areaCode, documentDate);
+            var score = MatchScore(policy, repCode, itemId, itemGroupCode, partyId, areaCode, documentDate);
             if (score > bestScore)
             {
                 bestScore = score;
@@ -231,8 +231,8 @@ public static class CommPolicyResolver
     /// <summary>Specificity score of a policy for one document line, or
     /// -1 when the policy does not match at all.</summary>
     public static int MatchScore(
-        CommPolicy policy, string repCode, long? materialId,
-        string? materialGroupCode, long? partyId, string? areaCode, string documentDate)
+        CommPolicy policy, string repCode, long? itemId,
+        string? itemGroupCode, long? partyId, string? areaCode, string documentDate)
     {
         var repSpecific = false;
         if (policy.RepScope == CommRepScopes.SpecificRep)
@@ -243,15 +243,15 @@ public static class CommPolicyResolver
         }
 
         var productScore = 0;
-        if (policy.ProductScope == CommProductScopes.Material)
+        if (policy.ProductScope == CommProductScopes.Item)
         {
-            if (materialId is null || policy.MaterialId != materialId) return -1;
+            if (itemId is null || policy.ItemId != itemId) return -1;
             productScore = 40;
         }
         else if (policy.ProductScope == CommProductScopes.Group)
         {
-            if (string.IsNullOrWhiteSpace(materialGroupCode) ||
-                !string.Equals(policy.MaterialGroupCode, materialGroupCode, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(itemGroupCode) ||
+                !string.Equals(policy.ItemGroupCode, itemGroupCode, StringComparison.OrdinalIgnoreCase))
                 return -1;
             productScore = 30;
         }

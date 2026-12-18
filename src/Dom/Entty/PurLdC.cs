@@ -70,8 +70,8 @@ public sealed record PurchaseLandedCostReceiptLineOption(
     string ReceiptDocumentNumber,
     long ReceiptLineId,
     int LineNo,
-    long MaterialId,
-    string? MaterialCode,
+    long ItemId,
+    string? ItemCode,
     string Description,
     decimal BaseQuantity,
     decimal BaseGoodsAmount);

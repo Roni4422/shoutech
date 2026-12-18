@@ -15,7 +15,7 @@ return/receipt chain with line-keyed partials, stock reservation
 engine with BXGY and min-price/margin/discount enforcement, commissions,
 contracts, recurring documents, RMA/warranty, POS integration, one
 invoice window for all invoice kinds, stock entry/exit documents with
-inventory effect only and no GL, service/non-stock materials never
+inventory effect only and no GL, service/non-stock items never
 moving stock, unit-equivalent deductions.
 
 Gaps found and built in this stage are below. Remaining named gaps:

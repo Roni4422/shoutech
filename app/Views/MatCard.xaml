@@ -4,8 +4,8 @@
         xmlns:local="clr-namespace:ShouTech.App.Views"
         xmlns:loc="clr-namespace:ShouTech.App.Localization"
         xmlns:interaction="clr-namespace:ShouTech.App.Interaction"
-        loc:LocProps.WindowKey="Inventory.MaterialCard"
-        Title="Material Card"
+        loc:LocProps.WindowKey="Inventory.ItemCard"
+        Title="Item Card"
         Width="830"
         Height="560"
         MinWidth="660"
@@ -374,7 +374,7 @@
                     <Border Grid.Row="0"
                             Style="{StaticResource SideHeader}">
 
-                        <TextBlock Text="Material Sections"
+                        <TextBlock Text="Item Sections"
                                    loc:LocProps.Key="MatCard.Sections"
                                    FontWeight="SemiBold"
                                    FontSize="{DynamicResource FontSize12}"
@@ -387,7 +387,7 @@
                                 Margin="0,2,0,0">
 
                         <Button x:Name="NavDesc"
-                                Content="Material Description"
+                                Content="Item Description"
                                 loc:LocProps.Key="MatCard.TabGeneral"
                                 Style="{StaticResource SecBtnOn}"
                                 Tag="0"
@@ -611,8 +611,8 @@
                         BorderThickness="0,0,0,1"
                         Padding="8,6">
 
-                    <TextBlock Text="Material Card"
-                               loc:LocProps.Key="Inventory.MaterialCard"
+                    <TextBlock Text="Item Card"
+                               loc:LocProps.Key="Inventory.ItemCard"
                                FontSize="{DynamicResource FontSize16}"
                                FontWeight="SemiBold"
                                HorizontalAlignment="Center"
@@ -622,7 +622,7 @@
 
 
                 <!-- =================================================
-                     MATERIAL HEADER
+                     ITEM HEADER
                      ================================================= -->
 
                 <!-- Header + section panels scroll together at the
@@ -891,7 +891,7 @@
                             <TextBlock Grid.Row="0"
                                        Grid.Column="0"
                                        Grid.ColumnSpan="4"
-                                       Text="Material Description"
+                                       Text="Item Description"
                                        loc:LocProps.Key="MatCard.DescHeader"
                                        FontWeight="SemiBold"
                                        FontSize="{DynamicResource FontSize13}"
@@ -2082,7 +2082,7 @@
                 </Grid.ColumnDefinitions>
 
 
-                <!-- The material actions are kept together on the right. -->
+                <!-- The item actions are kept together on the right. -->
 
 
                 <!-- Status -->
@@ -2136,8 +2136,8 @@
                             Click="New_Click"/>
 
                     <Button x:Name="BtnEdit"
-                            Content="Edit Material"
-                            loc:LocProps.Key="MatCard.EditMaterial"
+                            Content="Edit Item"
+                            loc:LocProps.Key="MatCard.EditItem"
                             Style="{StaticResource FootBtn}"
                             Click="Edit_Click"/>
 

@@ -13,8 +13,8 @@ using ShouTech.Infrastructure;
 //      9 len 3; 12-digit label incl. check digit).
 //   G: the store + the REAL scan consumer chain — BcdTplSvc
 //      round-trip, TaxSvc.ParseScan splitting a scanned label,
-//      and MatchMaterial resolving the extracted code to the
-//      seeded material (what POS and the invoice grid then fill).
+//      and MatchItem resolving the extracted code to the
+//      seeded item (what POS and the invoice grid then fill).
 internal static class BarcodeChecks
 {
     private static readonly BarcodeTemplate Evidence =
@@ -65,7 +65,7 @@ internal static class BarcodeChecks
 
             Exec(connectionString, $"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en) VALUES ('{Guid.NewGuid():D}', '{company}', 'Barcode Co', 'Barcode Co');");
             Exec(connectionString,
-                "INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (77, 'BCD1', '1234', 'Weighed cheese', 1, 0, 'WeightedAvg', 0, 0)");
+                "INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (77, 'BCD1', '1234', 'Weighed cheese', 1, 0, 'WeightedAvg', 0, 0)");
 
             check("G1 template round-trips through the store",
                 BcdTplSvc.Save(Evidence, true, "harness") && BcdTplSvc.Load() == Evidence, "");
@@ -81,9 +81,9 @@ internal static class BarcodeChecks
             var (plainCode, plainQty) = TaxSvc.ParseScan("1234");
             check("G4 a plain code passes ParseScan unchanged",
                 plainCode == "1234" && plainQty is null, "");
-            var match = TaxSvc.MatchMaterial(scanCode);
-            check("G5 the extracted code resolves to the material (the fill both consumers do)",
-                match is { Kind: TaxSvc.MaterialMatchKind.Exact } && match.Code == "1234",
+            var match = TaxSvc.MatchItem(scanCode);
+            check("G5 the extracted code resolves to the item (the fill both consumers do)",
+                match is { Kind: TaxSvc.ItemMatchKind.Exact } && match.Code == "1234",
                 match?.Kind.ToString() ?? "null");
             check("G6 clearing the template disables parsing",
                 BcdTplSvc.Save(null, false, "harness") &&

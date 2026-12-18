@@ -2,16 +2,16 @@ namespace ShouTech.Domain.Entities;
 public sealed record PurchaseRequisitionApprovalStep(int StepNo,string ApproverUserId);
 
 /// <summary>Requisition purpose (migration 107, R5), modelled on the
-/// ERPNext Material Request types ShouTech supports. Stored as text on
+/// ERPNext Item Request types ShouTech supports. Stored as text on
 /// the document header; only Purchase converts to RFQ/PO in this build.</summary>
 public static class PurchaseRequisitionRequestTypes
 {
     public const string Purchase = "Purchase";
-    public const string MaterialTransfer = "MaterialTransfer";
+    public const string ItemTransfer = "ItemTransfer";
     public const string MaterialIssue = "MaterialIssue";
     public const string Manufacture = "Manufacture";
 
-    public static readonly IReadOnlyList<string> All = new[] { Purchase, MaterialTransfer, MaterialIssue, Manufacture };
+    public static readonly IReadOnlyList<string> All = new[] { Purchase, ItemTransfer, MaterialIssue, Manufacture };
 
     public static string Normalize(string? value)
         => All.FirstOrDefault(x => string.Equals(x, value?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? Purchase;

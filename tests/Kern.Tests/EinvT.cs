@@ -34,7 +34,7 @@ public sealed class EinvXmlTests
             {
                 new InvLine
                 {
-                    LineNo = 1, MaterialCode = "MAT-42", Description = "Item 42",
+                    LineNo = 1, ItemCode = "MAT-42", Description = "Item 42",
                     Unit = "pcs", Qty = 2m, UnitPrice = 1000m, TaxRate = rate
                 }
             }

@@ -90,15 +90,15 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
         var stockCompanyCode = PartyLedger.ResolveCompanyCode(connection, null, _provider, company);
         var rows = new List<PurchaseLandedCostReceiptLineOption>();
         using var command = Cmd(connection, null, $"""
-            SELECT l.line_id, l.line_no, l.material_id, l.material_code, l.description,
+            SELECT l.line_id, l.line_no, l.item_id, l.item_code, l.description,
                    sm.qty_in, sm.cost_amount, COUNT(sm.stock_movement_id)
             FROM purchase_document_lines l
-            JOIN material_stock_movements sm
+            JOIN item_stock_movements sm
               ON sm.company_id = @stockCompany AND sm.source_document_line_id = l.line_id
              AND sm.document_no = @receiptNo AND sm.movement_type = 'RCV'
              AND sm.qty_in > 0 AND sm.is_deleted = {(Pg ? "FALSE" : "0")}
             WHERE l.doc_id = @receipt
-            GROUP BY l.line_id, l.line_no, l.material_id, l.material_code, l.description, sm.qty_in, sm.cost_amount
+            GROUP BY l.line_id, l.line_no, l.item_id, l.item_code, l.description, sm.qty_in, sm.cost_amount
             ORDER BY l.line_no
             """);
         Add(command, "@stockCompany", stockCompanyCode);
@@ -537,10 +537,10 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
                 using var insert = Cmd(connection, transaction, """
                     INSERT INTO purchase_landed_cost_allocations
                         (allocation_id, landed_cost_id, charge_id, company_id, receipt_doc_id,
-                         receipt_line_id, material_id, warehouse_id, base_quantity,
+                         receipt_line_id, item_id, warehouse_id, base_quantity,
                          allocated_base_amount, unit_cost_addition)
                     VALUES (@id, @landed, @charge, @company, @receipt, @line,
-                            @material, @warehouse, @qty, @amount, @unitCost)
+                            @item, @warehouse, @qty, @amount, @unitCost)
                     """);
                 Add(insert, "@id", Id(Guid.NewGuid()));
                 Add(insert, "@landed", Id(landedCostId));
@@ -548,7 +548,7 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
                 Add(insert, "@company", company);
                 Add(insert, "@receipt", line.ReceiptId);
                 Add(insert, "@line", line.LineId);
-                Add(insert, "@material", line.MaterialId);
+                Add(insert, "@item", line.ItemId);
                 Add(insert, "@warehouse", line.WarehouseId);
                 Add(insert, "@qty", line.BaseQuantity);
                 Add(insert, "@amount", allocation.AllocatedBaseAmount);
@@ -755,9 +755,9 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
                 insert.ExecuteNonQuery();
             }
 
-            var originalAllocations = new List<(Guid Charge, long Receipt, long Line, long Material, long Warehouse, decimal Qty, decimal Amount, decimal Unit, decimal? Inventory, decimal? Consumed)>();
+            var originalAllocations = new List<(Guid Charge, long Receipt, long Line, long Item, long Warehouse, decimal Qty, decimal Amount, decimal Unit, decimal? Inventory, decimal? Consumed)>();
             using (var allocations = Cmd(connection, transaction, """
-                SELECT charge_id, receipt_doc_id, receipt_line_id, material_id, warehouse_id, base_quantity,
+                SELECT charge_id, receipt_doc_id, receipt_line_id, item_id, warehouse_id, base_quantity,
                        allocated_base_amount, unit_cost_addition, inventory_amount, consumed_amount
                 FROM purchase_landed_cost_allocations WHERE landed_cost_id = @id
                 """))
@@ -786,10 +786,10 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
                 using var insert = Cmd(connection, transaction, """
                     INSERT INTO purchase_landed_cost_allocations
                         (allocation_id, landed_cost_id, charge_id, company_id, receipt_doc_id,
-                         receipt_line_id, material_id, warehouse_id, base_quantity,
+                         receipt_line_id, item_id, warehouse_id, base_quantity,
                          allocated_base_amount, unit_cost_addition, inventory_amount, consumed_amount)
                     VALUES (@id, @landed, @charge, @company, @receipt, @line,
-                            @material, @warehouse, @qty, @amount, @unit, @inventory, @consumed)
+                            @item, @warehouse, @qty, @amount, @unit, @inventory, @consumed)
                     """);
                 Add(insert, "@id", Id(Guid.NewGuid()));
                 Add(insert, "@landed", Id(reversalId));
@@ -797,7 +797,7 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
                 Add(insert, "@company", company);
                 Add(insert, "@receipt", item.Receipt);
                 Add(insert, "@line", item.Line);
-                Add(insert, "@material", item.Material);
+                Add(insert, "@item", item.Item);
                 Add(insert, "@warehouse", item.Warehouse);
                 Add(insert, "@qty", item.Qty);
                 Add(insert, "@amount", -item.Amount);
@@ -916,21 +916,21 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
         }
 
         var stockCompanyCode = PartyLedger.ResolveCompanyCode(connection, transaction, _provider, company);
-        var allocations = new List<(Guid Id, long Line, long Material, long Warehouse, decimal Amount, string ExpenseAccount, long Movement, decimal? StoredInventory)>();
+        var allocations = new List<(Guid Id, long Line, long Item, long Warehouse, decimal Amount, string ExpenseAccount, long Movement, decimal? StoredInventory)>();
         using (var query = Cmd(connection, transaction, $"""
-            SELECT a.allocation_id, a.receipt_line_id, a.material_id, a.warehouse_id,
+            SELECT a.allocation_id, a.receipt_line_id, a.item_id, a.warehouse_id,
                    a.base_quantity, a.allocated_base_amount, c.expense_account_code,
-                   (SELECT COUNT(*) FROM material_stock_movements sm
+                   (SELECT COUNT(*) FROM item_stock_movements sm
                     WHERE sm.company_id = @stockCompany
                       AND sm.source_document_line_id = a.receipt_line_id
                       AND sm.document_no = d.doc_no AND sm.movement_type = 'RCV'
                       AND sm.qty_in > 0 AND sm.is_deleted = {(Pg ? "FALSE" : "0")}) AS MovementCount,
-                   (SELECT MIN(sm.stock_movement_id) FROM material_stock_movements sm
+                   (SELECT MIN(sm.stock_movement_id) FROM item_stock_movements sm
                     WHERE sm.company_id = @stockCompany
                       AND sm.source_document_line_id = a.receipt_line_id
                       AND sm.document_no = d.doc_no AND sm.movement_type = 'RCV'
                       AND sm.qty_in > 0 AND sm.is_deleted = {(Pg ? "FALSE" : "0")}) AS MovementId,
-                   (SELECT MIN(sm.qty_in) FROM material_stock_movements sm
+                   (SELECT MIN(sm.qty_in) FROM item_stock_movements sm
                     WHERE sm.company_id = @stockCompany
                       AND sm.source_document_line_id = a.receipt_line_id
                       AND sm.document_no = d.doc_no AND sm.movement_type = 'RCV'
@@ -978,7 +978,7 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
         {
             var result = StockValuationEngine.ApplyLandedCostAdjustment(connection, transaction, _provider,
                 company, stockCompanyCode, landedCostId, allocation.Id, allocation.Movement,
-                allocation.Warehouse, allocation.Material, allocation.Amount, actor,
+                allocation.Warehouse, allocation.Item, allocation.Amount, actor,
                 allocation.StoredInventory);
             inventoryBase += result.InventoryAdjustment;
             consumedBase += result.ConsumedCostAdjustment;
@@ -1131,16 +1131,16 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
     {
         var lines = new List<ReceiptCostLine>();
         using var command = Cmd(connection, transaction, $"""
-            SELECT l.line_id, l.material_id, sm.warehouse_id, sm.qty_in, sm.cost_amount,
+            SELECT l.line_id, l.item_id, sm.warehouse_id, sm.qty_in, sm.cost_amount,
                    COALESCE(m.weight_net, 0), COALESCE(m.volume, 0), COUNT(sm.stock_movement_id)
             FROM purchase_document_lines l
-            JOIN material_stock_movements sm
+            JOIN item_stock_movements sm
               ON sm.company_id = @company AND sm.source_document_line_id = l.line_id
              AND sm.document_no = @receiptNo AND sm.movement_type = 'RCV'
              AND sm.qty_in > 0 AND sm.is_deleted = {(Pg ? "FALSE" : "0")}
-            LEFT JOIN materials m ON m.company_id = @company AND m.material_id = l.material_id
+            LEFT JOIN items m ON m.company_id = @company AND m.item_id = l.item_id
             WHERE l.doc_id = @receipt
-            GROUP BY l.line_id, l.material_id, sm.warehouse_id, sm.qty_in, sm.cost_amount, m.weight_net, m.volume
+            GROUP BY l.line_id, l.item_id, sm.warehouse_id, sm.qty_in, sm.cost_amount, m.weight_net, m.volume
             ORDER BY l.line_id
             """);
         Add(command, "@company", company);
@@ -1165,7 +1165,7 @@ public sealed class PurchaseLandedCostRepository : IPurchaseLandedCostRepository
         return lines;
     }
 
-    private sealed record ReceiptCostLine(long ReceiptId, long LineId, long MaterialId, long WarehouseId,
+    private sealed record ReceiptCostLine(long ReceiptId, long LineId, long ItemId, long WarehouseId,
         decimal BaseQuantity, decimal BaseGoodsAmount, decimal Weight, decimal Volume);
 
     private void AddEvent(DbConnection connection, DbTransaction transaction, string company,

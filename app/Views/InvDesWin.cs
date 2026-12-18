@@ -660,8 +660,8 @@ public sealed class InvDesWin : BaseWin
         doc.Lines.Add(new InvLine
         {
             LineNo = 1,
-            MaterialCode = "M-001",
-            Description = "Sample material A",
+            ItemCode = "M-001",
+            Description = "Sample item A",
             Unit = "pcs",
             Qty = 2,
             UnitPrice = 150m,
@@ -671,8 +671,8 @@ public sealed class InvDesWin : BaseWin
         doc.Lines.Add(new InvLine
         {
             LineNo = 2,
-            MaterialCode = "M-002",
-            Description = "Sample material B",
+            ItemCode = "M-002",
+            Description = "Sample item B",
             Unit = "pcs",
             Qty = 3,
             UnitPrice = 40m,

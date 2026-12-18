@@ -15,36 +15,36 @@ namespace ShouTech.App.Services;
 /// <summary>
 /// Posts inventory effects for commercial documents.
 /// Sales: qty out; Sales return: qty in; Purchase: qty in; Purchase return: qty out.
-/// Updates the material stock ledger and appends movement audit rows.
+/// Updates the item stock ledger and appends movement audit rows.
 /// </summary>
 public static class StkPost
 {
     public sealed record StockTransferLine(
-        long MaterialId,
-        string MaterialCode,
+        long ItemId,
+        string ItemCode,
         decimal Quantity);
 
     public sealed record StockCountLine(
-        long MaterialId,
-        string MaterialCode,
+        long ItemId,
+        string ItemCode,
         decimal CountedQty,
         decimal UnitCost,
-        // Batch/serial capture for tracked materials (Phase B 054):
+        // Batch/serial capture for tracked items (Phase B 054):
         // a surplus receipt needs them exactly like any receipt; a
         // shortage without them allocates FEFO/FIFO in the engine.
         IReadOnlyList<BatchAllocationRequest>? BatchAllocations = null,
         IReadOnlyList<SerialSelection>? Serials = null);
 
-    public sealed record MaterialHistoryMoveResult(int DocumentLines, int Movements)
+    public sealed record ItemHistoryMoveResult(int DocumentLines, int Movements)
     {
         public int Total => DocumentLines + Movements;
     }
 
-    public sealed class MaterialHistoryMoveException : InvalidOperationException
+    public sealed class ItemHistoryMoveException : InvalidOperationException
     {
         public string ErrorCode { get; }
 
-        public MaterialHistoryMoveException(string errorCode, string message, Exception? innerException = null)
+        public ItemHistoryMoveException(string errorCode, string message, Exception? innerException = null)
             : base(message, innerException)
         {
             ErrorCode = errorCode;
@@ -153,23 +153,23 @@ public static class StkPost
         {
             var line = doc.Lines[lineIndex];
             if (line.Qty == 0) continue;
-            var productId = line.MaterialId;
+            var productId = line.ItemId;
             if (productId is null or 0)
             {
-                productId = ResolveMaterialId(connection, tx, company, line.MaterialCode);
+                productId = ResolveItemId(connection, tx, company, line.ItemCode);
                 if (productId is null)
                     throw new InvalidOperationException(
-                        $"Material '{line.MaterialCode}' does not exist in the current company.");
+                        $"Item '{line.ItemCode}' does not exist in the current company.");
             }
 
             var warehouseId = line.WarehouseId ?? doc.WarehouseId ?? EnsureDefaultWarehouse(connection, tx, company);
             EnsureWarehouseIsActive(connection, tx, company, warehouseId);
-            if (!TryGetStockableMaterial(
-                    connection, tx, company, productId.Value, line.MaterialCode, out var allowNegative))
+            if (!TryGetStockableItem(
+                    connection, tx, company, productId.Value, line.ItemCode, out var allowNegative))
                 continue;
 
             // Unit equivalence (owner definition, 2026-11-17): stock is kept in
-            // the material's FIRST (base) unit. A line entered in another unit
+            // the item's FIRST (base) unit. A line entered in another unit
             // moves base_qty = line_qty x equivalent(chosen unit), and its unit
             // price (quoted per chosen unit) is restated per base unit so the
             // movement's qty x unit_cost stays the line's value.
@@ -211,7 +211,7 @@ public static class StkPost
                     ? line.UnitPrice
                     : decimal.Round(line.UnitPrice / equivalent, 6, MidpointRounding.AwayFromZero);
 
-            // Quality gate (Phase B 056): the material's QC profile
+            // Quality gate (Phase B 056): the item's QC profile
             // decides diversion (incoming), the outgoing check, and
             // whether a sale may draw from quarantine. A pre-056
             // database disables the gate (all-off profile).
@@ -220,7 +220,7 @@ public static class StkPost
             var dateText = doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
             // Outgoing gate (decision Q4): a delivery/sale of an
-            // outgoing-required material needs an accepted outgoing
+            // outgoing-required item needs an accepted outgoing
             // inspection (Stop refuses, Warn posts + raises it; a
             // Rejected inspection blocks in both modes).
             if (qtyOut > 0 && qcProfile.OutgoingRequired
@@ -258,14 +258,14 @@ public static class StkPost
                 var available = ReadAvailableQty(connection, tx, company, warehouseId, productId.Value);
                 if (available - qtyOut < 0)
                     throw new InvalidOperationException(
-                        $"Insufficient stock for material '{line.MaterialCode}'.");
+                        $"Insufficient stock for item '{line.ItemCode}'.");
             }
 
             // Valuation (Step 6, Phase B 053): the ONE StockValuationEngine
             // writes the movement (with its valuation record), the balance
             // and the layer queue. Receipts enter at their actual cost
             // (unitCost above); issues are valued by the engine from the
-            // balance/queue per the material's cost_method — the line's
+            // balance/queue per the item's cost_method — the line's
             // selling price NEVER values an outbound movement again, and
             // a linked sales return re-enters at the original sale's
             // issue rate (sweep RC-1).
@@ -303,13 +303,13 @@ public static class StkPost
             // a DAMAGED line never re-enters stock — no movement is
             // written, so valuation and the Inventory GL both stay
             // put and the original sale's COGS stands as the loss.
-            // (Service / non-stock materials already returned above
-            // via TryGetStockableMaterial: they never move either.)
+            // (Service / non-stock items already returned above
+            // via TryGetStockableItem: they never move either.)
             if (qtyIn > 0 && doc.Kind == InvDocKind.SalesReturn && line.ReturnCondition == "Damaged")
                 continue;
 
             // Incoming diversion (Phase B 056, decision Q2): a receipt
-            // of a QC-required material lands in the QUARANTINE
+            // of a QC-required item lands in the QUARANTINE
             // warehouse — not in sellable stock — and a Draft
             // inspection is created against the receipt below, in this
             // same transaction. Completion releases it (QualityGate).
@@ -402,7 +402,7 @@ public static class StkPost
 
     /// <summary>
     /// Step 9: restates a document line's quantity and unit price in the
-    /// material's BASE unit — the conversion the dedicated engines
+    /// item's BASE unit — the conversion the dedicated engines
     /// (PostTransfer / PostCount) require, since they take base-unit
     /// quantities. Uses the exact rule <see cref="ApplyDocument"/>
     /// applies to invoice documents: base_qty = qty × equivalent(chosen
@@ -410,10 +410,10 @@ public static class StkPost
     /// per base unit so qty × cost keeps the line's value.
     /// </summary>
     public static (decimal BaseQty, decimal BaseUnitCost) ToBaseUnits(
-        DbConnection connection, DbTransaction tx, long materialId, string? unit, decimal qty, decimal unitPrice)
+        DbConnection connection, DbTransaction tx, long itemId, string? unit, decimal qty, decimal unitPrice)
     {
         var company = AppState.CurrentCompanyCode ?? string.Empty;
-        var equivalent = ResolveUnitEquivalent(connection, tx, company, materialId, unit);
+        var equivalent = ResolveUnitEquivalent(connection, tx, company, itemId, unit);
         var baseQty = qty * equivalent;
         var baseUnitCost = equivalent == 1m
             ? unitPrice
@@ -424,16 +424,16 @@ public static class StkPost
     private static string ProviderName => DatabaseRuntime.IsPostgreSql() ? "PostgreSQL" : "SQLite";
 
     private static decimal ReadAvailableQty(
-        DbConnection connection, DbTransaction tx, string company, long warehouseId, long materialId)
+        DbConnection connection, DbTransaction tx, string company, long warehouseId, long itemId)
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT available_qty FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE LIMIT 1;"
-            : "SELECT available_qty FROM material_stock_balances WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0 LIMIT 1;";
+            ? "SELECT available_qty FROM item_stock_balances WHERE company_id=$c AND warehouse_id=$w AND item_id=$m AND is_deleted=FALSE LIMIT 1;"
+            : "SELECT available_qty FROM item_stock_balances WHERE company_id=$c AND warehouse_id=$w AND item_id=$m AND is_deleted=0 LIMIT 1;";
         Add(cmd, "$c", company);
         Add(cmd, "$w", warehouseId);
-        Add(cmd, "$m", materialId);
+        Add(cmd, "$m", itemId);
         var value = cmd.ExecuteScalar();
         return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
     }
@@ -458,15 +458,15 @@ public static class StkPost
 
     /// <summary>
     /// Resolves the equivalence of a document line's chosen unit relative to
-    /// the material's first (base) unit, from the unit rows saved on the
-    /// material card (units_json carries the complete list; the
+    /// the item's first (base) unit, from the unit rows saved on the
+    /// item card (units_json carries the complete list; the
     /// unit1..unit5 column pairs are the fallback for legacy rows).
     /// Rules: no unit chosen, the base unit itself, an unknown or free-typed
     /// unit, or a stored equivalent of 0 or less all resolve to 1 — the
     /// quantity is then already expressed in base units.
     /// </summary>
     internal static decimal ResolveUnitEquivalent(
-        DbConnection connection, DbTransaction tx, string company, long materialId, string? unitName)
+        DbConnection connection, DbTransaction tx, string company, long itemId, string? unitName)
     {
         if (string.IsNullOrWhiteSpace(unitName)) return 1m;
         var wanted = unitName.Trim();
@@ -478,11 +478,11 @@ public static class StkPost
             cmd.CommandText = """
                 SELECT unit1, unit1_factor, unit2, unit2_factor, unit3, unit3_factor,
                        unit4, unit4_factor, unit5, unit5_factor, units_json
-                FROM materials
-                WHERE company_id=$c AND material_id=$m;
+                FROM items
+                WHERE company_id=$c AND item_id=$m;
                 """;
             Add(cmd, "$c", company);
-            Add(cmd, "$m", materialId);
+            Add(cmd, "$m", itemId);
             using var reader = cmd.ExecuteReader();
             if (!reader.Read()) return 1m;
 
@@ -533,7 +533,7 @@ public static class StkPost
         return 1m;
     }
 
-    /// <summary>One unit row as serialized into materials.units_json by the material card.</summary>
+    /// <summary>One unit row as serialized into items.units_json by the item card.</summary>
     private sealed class UnitFactorRow
     {
         public string? UnitName { get; set; }
@@ -558,11 +558,11 @@ public static class StkPost
         if (string.IsNullOrWhiteSpace(company))
             throw new InvalidOperationException("No current company is selected.");
 
-        var materialIds = new HashSet<long>();
+        var itemIds = new HashSet<long>();
         foreach (var line in lines)
         {
-            if (line.MaterialId <= 0 || string.IsNullOrWhiteSpace(line.MaterialCode))
-                throw new ArgumentException("Every stock count line must identify a material.", nameof(lines));
+            if (line.ItemId <= 0 || string.IsNullOrWhiteSpace(line.ItemCode))
+                throw new ArgumentException("Every stock count line must identify a item.", nameof(lines));
             if (line.CountedQty < 0)
                 throw new ArgumentOutOfRangeException(nameof(lines), "Counted quantity cannot be negative.");
             if (line.UnitCost < 0)
@@ -571,8 +571,8 @@ public static class StkPost
                 throw new ArgumentOutOfRangeException(nameof(lines), "Unit cost supports up to six decimal places.");
             if (decimal.Round(line.CountedQty, 4) != line.CountedQty)
                 throw new ArgumentOutOfRangeException(nameof(lines), "Counted quantity supports up to four decimal places.");
-            if (!materialIds.Add(line.MaterialId))
-                throw new ArgumentException($"Material '{line.MaterialCode}' appears more than once.", nameof(lines));
+            if (!itemIds.Add(line.ItemId))
+                throw new ArgumentException($"Item '{line.ItemCode}' appears more than once.", nameof(lines));
         }
 
         MatRepo.EnsureSchema();
@@ -604,7 +604,7 @@ public static class StkPost
 
         foreach (var line in lines)
         {
-            EnsureMaterialExists(connection, tx, company, line.MaterialId, line.MaterialCode);
+            EnsureItemExists(connection, tx, company, line.ItemId, line.ItemCode);
 
             decimal currentQty;
             decimal currentCost;
@@ -614,20 +614,20 @@ public static class StkPost
                 read.CommandText = DatabaseRuntime.IsPostgreSql()
                     ? """
                       SELECT available_qty, average_cost
-                      FROM material_stock_balances
-                      WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE
+                      FROM item_stock_balances
+                      WHERE company_id=$c AND warehouse_id=$w AND item_id=$m AND is_deleted=FALSE
                       LIMIT 1
                       FOR UPDATE;
                       """
                     : """
                       SELECT available_qty, average_cost
-                      FROM material_stock_balances
-                      WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0
+                      FROM item_stock_balances
+                      WHERE company_id=$c AND warehouse_id=$w AND item_id=$m AND is_deleted=0
                       LIMIT 1;
                       """;
                 Add(read, "$c", company);
                 Add(read, "$w", warehouseId);
-                Add(read, "$m", line.MaterialId);
+                Add(read, "$m", line.ItemId);
                 using var reader = read.ExecuteReader();
                 if (reader.Read())
                 {
@@ -655,7 +655,7 @@ public static class StkPost
             // the newest layers first, per the design).
             StockValuationEngine.Apply(connection, tx, ProviderName,
                 new StockMovementRequest(
-                    company, warehouseId, line.MaterialId, date,
+                    company, warehouseId, line.ItemId, date,
                     "COUNT_CLOSE", documentNo,
                     QtyIn: Math.Max(delta, 0), QtyOut: Math.Max(-delta, 0),
                     ReceiptUnitCost: line.UnitCost,
@@ -674,20 +674,20 @@ public static class StkPost
         return posted;
     }
 
-    public static MaterialHistoryMoveResult MoveMaterialHistory(long sourceMaterialId, long targetMaterialId)
+    public static ItemHistoryMoveResult MoveItemHistory(long sourceItemId, long targetItemId)
     {
-        if (sourceMaterialId <= 0 || targetMaterialId <= 0 || sourceMaterialId == targetMaterialId)
-            throw new MaterialHistoryMoveException("INV-MRG-001", "Choose two different valid materials.");
+        if (sourceItemId <= 0 || targetItemId <= 0 || sourceItemId == targetItemId)
+            throw new ItemHistoryMoveException("INV-MRG-001", "Choose two different valid items.");
 
         var company = AppState.CurrentCompanyCode?.Trim();
         if (string.IsNullOrWhiteSpace(company))
-            throw new MaterialHistoryMoveException("INV-MRG-002", "No current company is selected.");
+            throw new ItemHistoryMoveException("INV-MRG-002", "No current company is selected.");
 
         MatRepo.EnsureSchema();
         DocSchema.Ensure();
         var connectionString = DatabaseRuntime.GetConnectionString();
         if (string.IsNullOrWhiteSpace(connectionString))
-            throw new MaterialHistoryMoveException("INV-MRG-002", "No connection to the current company database.");
+            throw new ItemHistoryMoveException("INV-MRG-002", "No connection to the current company database.");
 
         try
         {
@@ -699,52 +699,52 @@ public static class StkPost
                 ? connection.BeginTransaction(System.Data.IsolationLevel.Serializable)
                 : connection.BeginTransaction();
 
-            var materials = new Dictionary<long, MaterialIdentity>();
+            var items = new Dictionary<long, ItemIdentity>();
             using (var command = connection.CreateCommand())
             {
                 command.Transaction = tx;
                 command.CommandText = DatabaseRuntime.IsPostgreSql()
                     ? """
-                      SELECT material_id, code, name,
+                      SELECT item_id, code, name,
                              COALESCE(TRIM(unit1), ''), COALESCE(unit1_factor, 1)
-                      FROM materials
-                      WHERE company_id=$c AND is_deleted=FALSE AND material_id IN ($source, $target)
-                      ORDER BY material_id
+                      FROM items
+                      WHERE company_id=$c AND is_deleted=FALSE AND item_id IN ($source, $target)
+                      ORDER BY item_id
                       FOR UPDATE;
                       """
                     : """
-                      SELECT material_id, code, name,
+                      SELECT item_id, code, name,
                              COALESCE(TRIM(unit1), ''), COALESCE(unit1_factor, 1)
-                      FROM materials
-                      WHERE company_id=$c AND is_deleted=0 AND material_id IN ($source, $target)
-                      ORDER BY material_id;
+                      FROM items
+                      WHERE company_id=$c AND is_deleted=0 AND item_id IN ($source, $target)
+                      ORDER BY item_id;
                       """;
                 Add(command, "$c", company);
-                Add(command, "$source", sourceMaterialId);
-                Add(command, "$target", targetMaterialId);
+                Add(command, "$source", sourceItemId);
+                Add(command, "$target", targetItemId);
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
                 {
-                    var material = new MaterialIdentity(
+                    var item = new ItemIdentity(
                         Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? "",
                         Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? "",
                         Convert.ToString(reader.GetValue(3), CultureInfo.InvariantCulture) ?? "",
                         Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture));
-                    materials[Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture)] = material;
+                    items[Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture)] = item;
                 }
             }
 
-            if (!materials.TryGetValue(sourceMaterialId, out var source) ||
-                !materials.TryGetValue(targetMaterialId, out var target))
-                throw new MaterialHistoryMoveException("INV-MRG-001", "Both materials must be active in the current company.");
+            if (!items.TryGetValue(sourceItemId, out var source) ||
+                !items.TryGetValue(targetItemId, out var target))
+                throw new ItemHistoryMoveException("INV-MRG-001", "Both items must be active in the current company.");
             // Owner rule 2026-12-18: FIRST units must match
             // EXACTLY — «1 كغ» vs «1 كيلوغرام» is a mismatch and
             // the transfer is refused, same meaning or not.
             if (string.IsNullOrWhiteSpace(source.Unit) ||
                 !string.Equals(source.Unit.Trim(), target.Unit.Trim(), StringComparison.Ordinal) ||
                 source.Factor != target.Factor)
-                throw new MaterialHistoryMoveException("INV-MRG-003",
-                    "The first units of the two materials must match exactly.");
+                throw new ItemHistoryMoveException("INV-MRG-003",
+                    "The first units of the two items must match exactly.");
 
             var documentLines = 0;
             foreach (var lineTable in new[] { "sales_document_lines", "purchase_document_lines" })
@@ -753,23 +753,23 @@ public static class StkPost
                 command.Transaction = tx;
                 command.CommandText = $"""
                     UPDATE {lineTable}
-                    SET material_id=$target, material_code=$targetCode,
+                    SET item_id=$target, item_code=$targetCode,
                         description=CASE
                             WHEN description=$sourceName THEN $targetName
                             WHEN description=$sourceCode THEN $targetCode
                             ELSE description
                         END
-                    WHERE material_id=$source
+                    WHERE item_id=$source
                       AND doc_id IN (
                           SELECT doc_id FROM {(lineTable == "sales_document_lines" ? "sales_documents" : "purchase_documents")}
                           WHERE company_id=$c);
                     """;
-                Add(command, "$target", targetMaterialId);
+                Add(command, "$target", targetItemId);
                 Add(command, "$targetCode", target.Code);
                 Add(command, "$targetName", target.Name);
                 Add(command, "$sourceName", source.Name);
                 Add(command, "$sourceCode", source.Code);
-                Add(command, "$source", sourceMaterialId);
+                Add(command, "$source", sourceItemId);
                 Add(command, "$c", company);
                 documentLines += command.ExecuteNonQuery();
             }
@@ -779,76 +779,76 @@ public static class StkPost
             {
                 command.Transaction = tx;
                 command.CommandText = """
-                    UPDATE material_stock_movements
-                    SET material_id=$target
-                    WHERE company_id=$c AND material_id=$source;
+                    UPDATE item_stock_movements
+                    SET item_id=$target
+                    WHERE company_id=$c AND item_id=$source;
                     """;
-                Add(command, "$target", targetMaterialId);
-                Add(command, "$source", sourceMaterialId);
+                Add(command, "$target", targetItemId);
+                Add(command, "$source", sourceItemId);
                 Add(command, "$c", company);
                 movements = command.ExecuteNonQuery();
             }
 
-            // Stock reservations (migration 139) follow the material:
+            // Stock reservations (migration 139) follow the item:
             // order lines now name the target, so their holds must too.
             using (var command = connection.CreateCommand())
             {
                 command.Transaction = tx;
                 command.CommandText = """
                     UPDATE stock_reservations
-                    SET material_id=$target, material_code=$targetCode
-                    WHERE company_code=$c AND material_id=$source;
+                    SET item_id=$target, item_code=$targetCode
+                    WHERE company_code=$c AND item_id=$source;
                     """;
-                Add(command, "$target", targetMaterialId);
+                Add(command, "$target", targetItemId);
                 Add(command, "$targetCode", target.Code);
-                Add(command, "$source", sourceMaterialId);
+                Add(command, "$source", sourceItemId);
                 Add(command, "$c", company);
                 command.ExecuteNonQuery();
             }
 
             // Every other movement/operation table follows the
-            // material in the SAME transaction (owner 2026-12-18:
+            // item in the SAME transaction (owner 2026-12-18:
             // purchases, sales, returns, entry/exit, orders, POS,
             // manufacturing, adjustments, serial/batch/expiry).
             // Master definitions (attributes, barcodes, groups,
             // prices, suppliers) stay with their own card.
-            var transferred = TransferMaterialReferences(
+            var transferred = TransferItemReferences(
                 connection, tx, company, source, target,
-                sourceMaterialId, targetMaterialId);
+                sourceItemId, targetItemId);
             movements += transferred;
 
             if (documentLines == 0 && movements == 0)
-                throw new MaterialHistoryMoveException("INV-MRG-004", "No material history was found to move.");
+                throw new ItemHistoryMoveException("INV-MRG-004", "No item history was found to move.");
 
-            MoveMaterialBalances(connection, tx, company, sourceMaterialId, targetMaterialId);
+            MoveItemBalances(connection, tx, company, sourceItemId, targetItemId);
             AuditTx.WriteAsync(connection, tx,
                     DatabaseRuntime.IsPostgreSql() ? "postgresql" : "sqlite",
                     company, AppState.CurrentUser?.Username,
-                    "MaterialHistoryMove",
+                    "ItemHistoryMove",
                     $"from={source.Code} to={target.Code} documentLines={documentLines} movements={movements}")
                 .GetAwaiter().GetResult();
             tx.Commit();
-            return new MaterialHistoryMoveResult(documentLines, movements);
+            return new ItemHistoryMoveResult(documentLines, movements);
         }
-        catch (MaterialHistoryMoveException)
+        catch (ItemHistoryMoveException)
         {
             throw;
         }
         catch (Exception ex)
         {
-            throw new MaterialHistoryMoveException(
+            throw new ItemHistoryMoveException(
                 "INV-MRG-005",
-                "The material history move failed and was rolled back.",
+                "The item history move failed and was rolled back.",
                 ex);
         }
     }
 
-    private static int TransferMaterialReferences(
+    private static int TransferItemReferences(
         DbConnection connection, DbTransaction tx, string company,
-        MaterialIdentity source, MaterialIdentity target,
-        long sourceMaterialId, long targetMaterialId)
+        ItemIdentity source, ItemIdentity target,
+        long sourceItemId, long targetItemId)
     {
-        // (table, company column or null, has material_code)
+        // (table, company column or null, has item_code)
         var tables = new (string Table, string? CompanyCol, bool HasCode)[]
         {
             ("bin_reservations", "company_id", false),
@@ -882,13 +882,13 @@ public static class StkPost
             using var command = connection.CreateCommand();
             command.Transaction = tx;
             command.CommandText =
-                $"UPDATE {table} SET material_id=$target" +
-                (hasCode ? ", material_code=$targetCode" : "") +
-                " WHERE material_id=$source" +
+                $"UPDATE {table} SET item_id=$target" +
+                (hasCode ? ", item_code=$targetCode" : "") +
+                " WHERE item_id=$source" +
                 (companyCol is null ? "" : $" AND {companyCol}=$c");
-            Add(command, "$target", targetMaterialId);
+            Add(command, "$target", targetItemId);
             if (hasCode) Add(command, "$targetCode", target.Code);
-            Add(command, "$source", sourceMaterialId);
+            Add(command, "$source", sourceItemId);
             if (companyCol is not null) Add(command, "$c", company);
             total += command.ExecuteNonQuery();
         }
@@ -899,8 +899,8 @@ public static class StkPost
             using var command = connection.CreateCommand();
             command.Transaction = tx;
             command.CommandText =
-                $"UPDATE {table} SET material_code=$targetCode " +
-                "WHERE material_code=$sourceCode AND company_id=$c";
+                $"UPDATE {table} SET item_code=$targetCode " +
+                "WHERE item_code=$sourceCode AND company_id=$c";
             Add(command, "$targetCode", target.Code);
             Add(command, "$sourceCode", source.Code);
             Add(command, "$c", company);
@@ -920,42 +920,42 @@ public static class StkPost
         return Convert.ToInt64(command.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) > 0;
     }
 
-    private static void MoveMaterialBalances(
+    private static void MoveItemBalances(
         DbConnection connection,
         DbTransaction tx,
         string company,
-        long sourceMaterialId,
-        long targetMaterialId)
+        long sourceItemId,
+        long targetItemId)
     {
-        var balances = new Dictionary<(long WarehouseId, long MaterialId), MaterialBalance>();
+        var balances = new Dictionary<(long WarehouseId, long ItemId), ItemBalance>();
         using (var command = connection.CreateCommand())
         {
             command.Transaction = tx;
             command.CommandText = DatabaseRuntime.IsPostgreSql()
                 ? """
-                  SELECT stock_balance_id, warehouse_id, material_id, available_qty, reserved_qty,
+                  SELECT stock_balance_id, warehouse_id, item_id, available_qty, reserved_qty,
                          average_cost, last_cost, is_deleted, stock_value
-                  FROM material_stock_balances
-                  WHERE company_id=$c AND material_id IN ($source, $target)
+                  FROM item_stock_balances
+                  WHERE company_id=$c AND item_id IN ($source, $target)
                   FOR UPDATE;
                   """
                 : """
-                  SELECT stock_balance_id, warehouse_id, material_id, available_qty, reserved_qty,
+                  SELECT stock_balance_id, warehouse_id, item_id, available_qty, reserved_qty,
                          average_cost, last_cost, is_deleted, stock_value
-                  FROM material_stock_balances
-                  WHERE company_id=$c AND material_id IN ($source, $target);
+                  FROM item_stock_balances
+                  WHERE company_id=$c AND item_id IN ($source, $target);
                   """;
             Add(command, "$c", company);
-            Add(command, "$source", sourceMaterialId);
-            Add(command, "$target", targetMaterialId);
+            Add(command, "$source", sourceItemId);
+            Add(command, "$target", targetItemId);
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                var balance = new MaterialBalance
+                var balance = new ItemBalance
                 {
                     Id = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                     WarehouseId = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
-                    MaterialId = Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture),
+                    ItemId = Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture),
                     Available = Convert.ToDecimal(reader.GetValue(3), CultureInfo.InvariantCulture),
                     Reserved = Convert.ToDecimal(reader.GetValue(4), CultureInfo.InvariantCulture),
                     AverageCost = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture),
@@ -963,31 +963,31 @@ public static class StkPost
                     IsDeleted = Convert.ToBoolean(reader.GetValue(7), CultureInfo.InvariantCulture),
                     StockValue = reader.IsDBNull(8) ? 0m : Convert.ToDecimal(reader.GetValue(8), CultureInfo.InvariantCulture)
                 };
-                balances[(balance.WarehouseId, balance.MaterialId)] = balance;
+                balances[(balance.WarehouseId, balance.ItemId)] = balance;
             }
         }
 
-        // Step 6: the FIFO/LIFO layer queue follows the material, like
-        // the movements above — otherwise the target material would
+        // Step 6: the FIFO/LIFO layer queue follows the item, like
+        // the movements above — otherwise the target item would
         // inherit balances whose layers still belong to the source.
         using (var layers = connection.CreateCommand())
         {
             layers.Transaction = tx;
             layers.CommandText = """
                 UPDATE stock_cost_layers
-                SET material_id=$target
-                WHERE company_id=$c AND material_id=$source;
+                SET item_id=$target
+                WHERE company_id=$c AND item_id=$source;
                 """;
-            Add(layers, "$target", targetMaterialId);
-            Add(layers, "$source", sourceMaterialId);
+            Add(layers, "$target", targetItemId);
+            Add(layers, "$source", sourceItemId);
             Add(layers, "$c", company);
             layers.ExecuteNonQuery();
         }
 
         foreach (var sourceBalance in balances.Values
-                     .Where(x => x.MaterialId == sourceMaterialId && !x.IsDeleted))
+                     .Where(x => x.ItemId == sourceItemId && !x.IsDeleted))
         {
-            balances.TryGetValue((sourceBalance.WarehouseId, targetMaterialId), out var targetBalance);
+            balances.TryGetValue((sourceBalance.WarehouseId, targetItemId), out var targetBalance);
             var targetActive = targetBalance is not null && !targetBalance.IsDeleted;
             var available = sourceBalance.Available + (targetActive ? targetBalance!.Available : 0m);
             var reserved = sourceBalance.Reserved + (targetActive ? targetBalance!.Reserved : 0m);
@@ -1008,15 +1008,15 @@ public static class StkPost
                 using var insert = connection.CreateCommand();
                 insert.Transaction = tx;
                 insert.CommandText = $"""
-                    INSERT INTO material_stock_balances
-                    (company_id, warehouse_id, material_id, available_qty, reserved_qty,
+                    INSERT INTO item_stock_balances
+                    (company_id, warehouse_id, item_id, available_qty, reserved_qty,
                      average_cost, last_cost, stock_value, last_updated, is_deleted)
                     VALUES ($c, $w, $target, $available, $reserved, $average, $last, $value, {now},
                             {(DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0")});
                     """;
                 Add(insert, "$c", company);
                 Add(insert, "$w", sourceBalance.WarehouseId);
-                Add(insert, "$target", targetMaterialId);
+                Add(insert, "$target", targetItemId);
                 Add(insert, "$available", available);
                 Add(insert, "$reserved", reserved);
                 Add(insert, "$average", averageCost);
@@ -1029,7 +1029,7 @@ public static class StkPost
                 using var updateTarget = connection.CreateCommand();
                 updateTarget.Transaction = tx;
                 updateTarget.CommandText = $"""
-                    UPDATE material_stock_balances
+                    UPDATE item_stock_balances
                     SET available_qty=$available, reserved_qty=$reserved,
                         average_cost=$average, last_cost=$last, stock_value=$value, last_updated={now},
                         is_deleted={(DatabaseRuntime.IsPostgreSql() ? "FALSE" : "0")}
@@ -1047,7 +1047,7 @@ public static class StkPost
             using var clearSource = connection.CreateCommand();
             clearSource.Transaction = tx;
             clearSource.CommandText = $"""
-                UPDATE material_stock_balances
+                UPDATE item_stock_balances
                 SET available_qty=0, reserved_qty=0, stock_value=0, last_updated={now},
                     is_deleted={(DatabaseRuntime.IsPostgreSql() ? "TRUE" : "1")}
                 WHERE stock_balance_id=$id;
@@ -1057,11 +1057,11 @@ public static class StkPost
         }
     }
 
-    private sealed class MaterialBalance
+    private sealed class ItemBalance
     {
         public long Id { get; init; }
         public long WarehouseId { get; init; }
-        public long MaterialId { get; init; }
+        public long ItemId { get; init; }
         public decimal Available { get; init; }
         public decimal Reserved { get; init; }
         public decimal AverageCost { get; init; }
@@ -1070,7 +1070,7 @@ public static class StkPost
         public decimal StockValue { get; init; }
     }
 
-    private sealed record MaterialIdentity(string Code, string Name, string Unit, decimal Factor);
+    private sealed record ItemIdentity(string Code, string Name, string Unit, decimal Factor);
 
     public static string PostTransfer(
         long sourceWarehouseId,
@@ -1088,24 +1088,24 @@ public static class StkPost
         if (string.IsNullOrWhiteSpace(reason))
             throw new StockTransferException("INV-TRF-001", "A transfer reason is required.");
         if (lines.Count == 0)
-            throw new StockTransferException("INV-TRF-001", "Add at least one material quantity to transfer.");
+            throw new StockTransferException("INV-TRF-001", "Add at least one item quantity to transfer.");
 
         var company = AppState.CurrentCompanyCode?.Trim();
         if (string.IsNullOrWhiteSpace(company))
             throw new StockTransferException("INV-TRF-002", "No current company is selected.");
 
-        var materialIds = new HashSet<long>();
+        var itemIds = new HashSet<long>();
         foreach (var line in lines)
         {
-            if (line.MaterialId <= 0 || string.IsNullOrWhiteSpace(line.MaterialCode) ||
+            if (line.ItemId <= 0 || string.IsNullOrWhiteSpace(line.ItemCode) ||
                 line.Quantity <= 0 || decimal.Round(line.Quantity, 4) != line.Quantity)
                 throw new StockTransferException(
                     "INV-TRF-001",
-                    $"Enter a valid positive quantity (up to four decimals) for '{line.MaterialCode}'.");
-            if (!materialIds.Add(line.MaterialId))
+                    $"Enter a valid positive quantity (up to four decimals) for '{line.ItemCode}'.");
+            if (!itemIds.Add(line.ItemId))
                 throw new StockTransferException(
                     "INV-TRF-001",
-                    $"Material '{line.MaterialCode}' appears more than once.");
+                    $"Item '{line.ItemCode}' appears more than once.");
         }
 
         MatRepo.EnsureSchema();
@@ -1140,15 +1140,15 @@ public static class StkPost
 
             foreach (var line in lines)
             {
-                _ = EnsureMaterialExists(
-                    connection, tx, company, line.MaterialId, line.MaterialCode);
+                _ = EnsureItemExists(
+                    connection, tx, company, line.ItemId, line.ItemCode);
 
                 var source = ReadBalance(
-                    connection, tx, company, sourceWarehouseId, line.MaterialId);
+                    connection, tx, company, sourceWarehouseId, line.ItemId);
                 if (source is null || source.Value.Quantity < line.Quantity)
                     throw new StockTransferException(
                         "INV-TRF-004",
-                        $"Insufficient stock for material '{line.MaterialCode}'.");
+                        $"Insufficient stock for item '{line.ItemCode}'.");
 
                 // Valuation (Step 6, Phase B 053): both legs go through
                 // the ONE engine. Out at the source's method rate; in at
@@ -1157,7 +1157,7 @@ public static class StkPost
                 // move with the stock at identical rates.
                 var outbound = StockValuationEngine.Apply(connection, tx, ProviderName,
                     new StockMovementRequest(
-                        company, sourceWarehouseId, line.MaterialId, movementDate,
+                        company, sourceWarehouseId, line.ItemId, movementDate,
                         "TRANSFER_OUT", documentNo,
                         QtyIn: 0m, QtyOut: line.Quantity,
                         Note: $"{reason.Trim()} → {targetWarehouseId.ToString(CultureInfo.InvariantCulture)}",
@@ -1168,7 +1168,7 @@ public static class StkPost
                 // numbers across the transfer.
                 StockValuationEngine.Apply(connection, tx, ProviderName,
                     new StockMovementRequest(
-                        company, targetWarehouseId, line.MaterialId, movementDate,
+                        company, targetWarehouseId, line.ItemId, movementDate,
                         "TRANSFER_IN", documentNo,
                         QtyIn: line.Quantity, QtyOut: 0m,
                         ReceiptCostAmount: -outbound.CostAmount,
@@ -1200,7 +1200,7 @@ public static class StkPost
         {
             throw new StockTransferException(
                 "INV-TRF-005",
-                "The material transfer failed and was rolled back.",
+                "The item transfer failed and was rolled back.",
                 ex);
         }
     }
@@ -1305,26 +1305,26 @@ public static class StkPost
         DbTransaction tx,
         string company,
         long warehouseId,
-        long materialId)
+        long itemId)
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText = DatabaseRuntime.IsPostgreSql()
             ? """
               SELECT stock_balance_id, available_qty, average_cost, last_cost
-              FROM material_stock_balances
-              WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=FALSE
+              FROM item_stock_balances
+              WHERE company_id=$c AND warehouse_id=$w AND item_id=$m AND is_deleted=FALSE
               LIMIT 1 FOR UPDATE;
               """
             : """
               SELECT stock_balance_id, available_qty, average_cost, last_cost
-              FROM material_stock_balances
-              WHERE company_id=$c AND warehouse_id=$w AND material_id=$m AND is_deleted=0
+              FROM item_stock_balances
+              WHERE company_id=$c AND warehouse_id=$w AND item_id=$m AND is_deleted=0
               LIMIT 1;
               """;
         Add(command, "$c", company);
         Add(command, "$w", warehouseId);
-        Add(command, "$m", materialId);
+        Add(command, "$m", itemId);
         using var reader = command.ExecuteReader();
         if (!reader.Read())
             return null;
@@ -1361,12 +1361,12 @@ public static class StkPost
             throw new InvalidOperationException("The selected warehouse is unavailable or inactive.");
     }
 
-    private static bool EnsureMaterialExists(
+    private static bool EnsureItemExists(
         DbConnection connection,
         DbTransaction tx,
         string company,
-        long materialId,
-        string? materialCode = null)
+        long itemId,
+        string? itemCode = null)
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
@@ -1374,55 +1374,55 @@ public static class StkPost
         var stockable = postgres
             ? "is_deleted=FALSE AND is_stocked=TRUE AND is_service=FALSE AND LOWER(COALESCE(item_type, '')) <> 'service'"
             : "is_deleted=0 AND is_stocked=1 AND is_service=0 AND LOWER(COALESCE(item_type, '')) <> 'service'";
-        var codeFilter = string.IsNullOrWhiteSpace(materialCode) ? "" : "AND code=$code";
+        var codeFilter = string.IsNullOrWhiteSpace(itemCode) ? "" : "AND code=$code";
         command.CommandText = $"""
-            SELECT allow_negative FROM materials
-            WHERE company_id=$c AND material_id=$m AND {stockable}
+            SELECT allow_negative FROM items
+            WHERE company_id=$c AND item_id=$m AND {stockable}
               {codeFilter};
             """;
         Add(command, "$c", company);
-        Add(command, "$m", materialId);
-        if (!string.IsNullOrWhiteSpace(materialCode))
-            Add(command, "$code", materialCode.Trim());
+        Add(command, "$m", itemId);
+        if (!string.IsNullOrWhiteSpace(itemCode))
+            Add(command, "$code", itemCode.Trim());
         var value = command.ExecuteScalar();
         if (value is null or DBNull)
             throw new InvalidOperationException(
-                string.IsNullOrWhiteSpace(materialCode)
-                    ? $"Material {materialId} is no longer available for stock."
-                    : $"Material '{materialCode}' is no longer available for stock.");
+                string.IsNullOrWhiteSpace(itemCode)
+                    ? $"Item {itemId} is no longer available for stock."
+                    : $"Item '{itemCode}' is no longer available for stock.");
         return Convert.ToBoolean(value, CultureInfo.InvariantCulture);
     }
 
-    internal static bool TryGetStockableMaterial(
+    internal static bool TryGetStockableItem(
         DbConnection connection,
         DbTransaction tx,
         string company,
-        long materialId,
-        string? materialCode,
+        long itemId,
+        string? itemCode,
         out bool allowNegative)
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
         var postgres = DatabaseRuntime.IsPostgreSql();
         var active = postgres ? "is_deleted=FALSE" : "is_deleted=0";
-        var codeFilter = string.IsNullOrWhiteSpace(materialCode) ? "" : "AND code=$code";
+        var codeFilter = string.IsNullOrWhiteSpace(itemCode) ? "" : "AND code=$code";
         command.CommandText = $"""
             SELECT is_stocked, is_service, allow_negative, item_type
-            FROM materials
-            WHERE company_id=$c AND material_id=$m AND {active}
+            FROM items
+            WHERE company_id=$c AND item_id=$m AND {active}
               {codeFilter};
             """;
         Add(command, "$c", company);
-        Add(command, "$m", materialId);
-        if (!string.IsNullOrWhiteSpace(materialCode))
-            Add(command, "$code", materialCode.Trim());
+        Add(command, "$m", itemId);
+        if (!string.IsNullOrWhiteSpace(itemCode))
+            Add(command, "$code", itemCode.Trim());
 
         using var reader = command.ExecuteReader();
         if (!reader.Read())
             throw new InvalidOperationException(
-                $"Material '{materialCode ?? materialId.ToString(CultureInfo.InvariantCulture)}' does not exist in the current company.");
+                $"Item '{itemCode ?? itemId.ToString(CultureInfo.InvariantCulture)}' does not exist in the current company.");
 
-        // Service-material rule (owner, 2026-11-17): a service material is
+        // Service-item rule (owner, 2026-11-17): a service item is
         // non-stock and must never move stock. The card keeps the type and
         // the flags in agreement, but a legacy or imported row may carry
         // the Service TYPE with inconsistent flags — honor any of the
@@ -1440,18 +1440,18 @@ public static class StkPost
         return true;
     }
 
-    internal static long? ResolveMaterialId(DbConnection connection, DbTransaction tx, string company, string code)
+    internal static long? ResolveItemId(DbConnection connection, DbTransaction tx, string company, string code)
     {
         if (string.IsNullOrWhiteSpace(code)) return null;
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
             ? """
-              SELECT material_id FROM materials
+              SELECT item_id FROM items
               WHERE company_id=$c AND code=$code AND is_deleted=FALSE LIMIT 1;
               """
             : """
-              SELECT material_id FROM materials
+              SELECT item_id FROM items
               WHERE company_id=$c AND code=$code AND is_deleted=0 LIMIT 1;
               """;
         Add(cmd, "$c", company);

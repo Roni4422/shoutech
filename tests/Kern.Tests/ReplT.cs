@@ -15,7 +15,7 @@ public class ReplenishmentTests
     [Fact]
     public void EffectiveLevel_IsHighestFloorSet()
     {
-        var levels = new MaterialLevels(MinQty: 100m, MaxQty: 500m,
+        var levels = new ItemLevels(MinQty: 100m, MaxQty: 500m,
             ReorderPoint: 80m, SafetyStock: 120m);
         Assert.Equal(120m, levels.EffectiveLevel);
         Assert.False(ReplenishEval.Evaluate(levels, 121m).Triggered);
@@ -26,7 +26,7 @@ public class ReplenishmentTests
     [Fact]
     public void Needed_TargetsMaxWhenSet()
     {
-        var levels = new MaterialLevels(100m, 200m, 0m, 120m);
+        var levels = new ItemLevels(100m, 200m, 0m, 120m);
         var result = ReplenishEval.Evaluate(levels, 90m);
         Assert.True(result.Triggered);
         Assert.Equal(110m, result.NeededQty); // up to max, not to level
@@ -35,7 +35,7 @@ public class ReplenishmentTests
     [Fact]
     public void Needed_AtLeastShortfallAndEoq_RoundedToLotAndMultiple()
     {
-        var levels = new MaterialLevels(100m, 0m, 0m, 0m,
+        var levels = new ItemLevels(100m, 0m, 0m, 0m,
             EconomicOrderQty: 60m, LotSize: 25m, OrderMultiple: 10m);
         // Shortfall 10, EOQ 60 -> lot round 75 -> multiple round 80.
         Assert.Equal(80m, ReplenishEval.Evaluate(levels, 90m).NeededQty);
@@ -44,7 +44,7 @@ public class ReplenishmentTests
     [Fact]
     public void Needed_NeverAboveMax()
     {
-        var levels = new MaterialLevels(100m, 130m, 0m, 0m,
+        var levels = new ItemLevels(100m, 130m, 0m, 0m,
             EconomicOrderQty: 500m, LotSize: 40m);
         Assert.Equal(40m, ReplenishEval.Evaluate(levels, 90m).NeededQty);
     }
@@ -52,7 +52,7 @@ public class ReplenishmentTests
     [Fact]
     public void NoLevel_NeverTriggers()
     {
-        var result = ReplenishEval.Evaluate(new MaterialLevels(0m, 0m, 0m, 0m), -5m);
+        var result = ReplenishEval.Evaluate(new ItemLevels(0m, 0m, 0m, 0m), -5m);
         Assert.False(result.Triggered);
         Assert.Equal(0m, result.NeededQty);
     }
@@ -61,13 +61,13 @@ public class ReplenishmentTests
     public void Validate_RefusesNegativeAndMaxBelowLevel()
     {
         Assert.Contains("MaxBelowLevel",
-            ReplenishEval.Validate(new MaterialLevels(100m, 90m, 0m, 0m)));
+            ReplenishEval.Validate(new ItemLevels(100m, 90m, 0m, 0m)));
         Assert.Contains("MaxBelowLevel",
-            ReplenishEval.Validate(new MaterialLevels(0m, 90m, 0m, 120m)));
+            ReplenishEval.Validate(new ItemLevels(0m, 90m, 0m, 120m)));
         Assert.Contains("SafetyStockNegative",
-            ReplenishEval.Validate(new MaterialLevels(0m, 0m, 0m, -1m)));
-        Assert.Empty(ReplenishEval.Validate(new MaterialLevels(100m, 100m, 80m, 50m)));
-        Assert.Empty(ReplenishEval.Validate(new MaterialLevels(0m, 0m, 0m, 0m)));
+            ReplenishEval.Validate(new ItemLevels(0m, 0m, 0m, -1m)));
+        Assert.Empty(ReplenishEval.Validate(new ItemLevels(100m, 100m, 80m, 50m)));
+        Assert.Empty(ReplenishEval.Validate(new ItemLevels(0m, 0m, 0m, 0m)));
     }
 
     [Fact]

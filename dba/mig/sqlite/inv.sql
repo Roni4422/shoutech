@@ -18,10 +18,10 @@ CREATE INDEX IF NOT EXISTS ix_stock_balances_company_warehouse_active
 
 -- SQLite NUMERIC affinity does not enforce scale, but this documents the canonical precision.
 -- Application validation remains responsible for limiting quantities to six decimal places.
--- @shoutech-migration 013_inventory_schema.sql 3B7C879F4855E73C54BC61DD7B09A94045E55DA65F3AF84770992C903A46106A 115CA5ECFA251DB82597BF78FF294BE427F1556B6D975DC76EB284A08CFA51DD 115CA5ECFA251DB82597BF78FF294BE427F1556B6D975DC76EB284A08CFA51DD 115CA5ECFA251DB82597BF78FF294BE427F1556B6D975DC76EB284A08CFA51DD
+-- @shoutech-migration 013_inventory_schema.sql 274D0DF01D751F09EE39C39CD56717E7732790D41C4B56EB0E0323D3E02DF09D 1E383745F5A5047F072646E4D5154794788A6F801F34F3FC4358F60F066D082F 1E383745F5A5047F072646E4D5154794788A6F801F34F3FC4358F60F066D082F 1E383745F5A5047F072646E4D5154794788A6F801F34F3FC4358F60F066D082F
 -- Inventory schema is owned by DBA migrations. Service code must not create tables.
-        CREATE TABLE IF NOT EXISTS materials (
-            material_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+        CREATE TABLE IF NOT EXISTS items (
+            item_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
             company_id TEXT NOT NULL DEFAULT '',
             code TEXT NOT NULL,
             name_ar TEXT NOT NULL,
@@ -188,51 +188,51 @@ CREATE INDEX IF NOT EXISTS ix_stock_balances_company_warehouse_active
             updated_by TEXT,
             UNIQUE(company_id, code)
         );
-        CREATE INDEX IF NOT EXISTS ix_materials_code ON materials(company_id, code);
-        CREATE INDEX IF NOT EXISTS ix_materials_group ON materials(company_id, group_code);
-        CREATE TABLE IF NOT EXISTS material_attributes (
+        CREATE INDEX IF NOT EXISTS ix_items_code ON items(company_id, code);
+        CREATE INDEX IF NOT EXISTS ix_items_group ON items(company_id, group_code);
+        CREATE TABLE IF NOT EXISTS item_attributes (
             attr_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
-            material_id INTEGER NOT NULL, attr_key TEXT NOT NULL, attr_value TEXT NOT NULL DEFAULT '',
+            item_id INTEGER NOT NULL, attr_key TEXT NOT NULL, attr_value TEXT NOT NULL DEFAULT '',
             attr_group TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0,
-            UNIQUE(company_id, material_id, attr_key));
-        CREATE TABLE IF NOT EXISTS material_extra_barcodes (
+            UNIQUE(company_id, item_id, attr_key));
+        CREATE TABLE IF NOT EXISTS item_extra_barcodes (
             barcode_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
-            material_id INTEGER NOT NULL, barcode TEXT NOT NULL, barcode_type TEXT NOT NULL DEFAULT 'EAN',
+            item_id INTEGER NOT NULL, barcode TEXT NOT NULL, barcode_type TEXT NOT NULL DEFAULT 'EAN',
             unit_name TEXT, UNIQUE(company_id, barcode));
-        CREATE TABLE IF NOT EXISTS material_price_list (
+        CREATE TABLE IF NOT EXISTS item_price_list (
             price_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
-            material_id INTEGER NOT NULL, price_level TEXT NOT NULL, price NUMERIC NOT NULL DEFAULT 0,
+            item_id INTEGER NOT NULL, price_level TEXT NOT NULL, price NUMERIC NOT NULL DEFAULT 0,
             currency TEXT NOT NULL DEFAULT '', unit_name TEXT, valid_from TEXT, valid_to TEXT);
-        CREATE TABLE IF NOT EXISTS material_suppliers (
+        CREATE TABLE IF NOT EXISTS item_suppliers (
             id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL DEFAULT '',
-            material_id INTEGER NOT NULL, supplier_code TEXT NOT NULL, supplier_item_code TEXT,
+            item_id INTEGER NOT NULL, supplier_code TEXT NOT NULL, supplier_item_code TEXT,
             lead_time_days INTEGER NOT NULL DEFAULT 0, min_order_qty NUMERIC NOT NULL DEFAULT 0,
             is_preferred INTEGER NOT NULL DEFAULT 0);
-        CREATE TABLE IF NOT EXISTS material_stock_balances (
+        CREATE TABLE IF NOT EXISTS item_stock_balances (
             stock_balance_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-            company_id TEXT NOT NULL, warehouse_id INTEGER NOT NULL, material_id INTEGER NOT NULL,
+            company_id TEXT NOT NULL, warehouse_id INTEGER NOT NULL, item_id INTEGER NOT NULL,
             available_qty NUMERIC NOT NULL DEFAULT 0, reserved_qty NUMERIC NOT NULL DEFAULT 0,
             average_cost NUMERIC NOT NULL DEFAULT 0, last_cost NUMERIC NOT NULL DEFAULT 0,
             last_updated TEXT NOT NULL DEFAULT (datetime('now')), is_deleted INTEGER NOT NULL DEFAULT 0,
-            UNIQUE(company_id, warehouse_id, material_id));
-        CREATE INDEX IF NOT EXISTS ix_material_stock_balances_wh_mat
-            ON material_stock_balances(company_id, warehouse_id, material_id)
+            UNIQUE(company_id, warehouse_id, item_id));
+        CREATE INDEX IF NOT EXISTS ix_item_stock_balances_wh_mat
+            ON item_stock_balances(company_id, warehouse_id, item_id)
             WHERE is_deleted = 0;
-        CREATE TABLE IF NOT EXISTS material_stock_movements (
+        CREATE TABLE IF NOT EXISTS item_stock_movements (
             stock_movement_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-            company_id TEXT NOT NULL, warehouse_id INTEGER NOT NULL, material_id INTEGER NOT NULL,
+            company_id TEXT NOT NULL, warehouse_id INTEGER NOT NULL, item_id INTEGER NOT NULL,
             movement_date TEXT NOT NULL, movement_type TEXT NOT NULL, document_no TEXT NOT NULL,
             qty_in NUMERIC NOT NULL DEFAULT 0, qty_out NUMERIC NOT NULL DEFAULT 0,
             unit_cost NUMERIC NOT NULL DEFAULT 0, note TEXT, is_deleted INTEGER NOT NULL DEFAULT 0);
-        CREATE INDEX IF NOT EXISTS ix_material_stock_movements_wh_mat_date
-            ON material_stock_movements(company_id, warehouse_id, material_id, movement_date);
--- @if-column-missing materials.deleted_at
-ALTER TABLE materials ADD COLUMN deleted_at TEXT;
--- @if-column-missing materials.deleted_by
-ALTER TABLE materials ADD COLUMN deleted_by TEXT;
--- @shoutech-migration 016_material_groups_warehouses.sql 94596F24179223152EDB0A091BE8EA3D6E7030106FA1A4B0DD5640B7FA5D0057 B95FECFBECCF53E312B16D1437EC0F13508CBD99262A441C46AD099E76E28C60 B95FECFBECCF53E312B16D1437EC0F13508CBD99262A441C46AD099E76E28C60 B95FECFBECCF53E312B16D1437EC0F13508CBD99262A441C46AD099E76E28C60
+        CREATE INDEX IF NOT EXISTS ix_item_stock_movements_wh_mat_date
+            ON item_stock_movements(company_id, warehouse_id, item_id, movement_date);
+-- @if-column-missing items.deleted_at
+ALTER TABLE items ADD COLUMN deleted_at TEXT;
+-- @if-column-missing items.deleted_by
+ALTER TABLE items ADD COLUMN deleted_by TEXT;
+-- @shoutech-migration 016_item_groups_warehouses.sql E912C400832A863A18403F0357977D5BE30A8408BA44ADFCD66975979B8BAB7B 13D69143B8DDCCC9BB7A482AEFEC6106401AB7B73681ED1C6A0ADC9A3C1F4C0B 13D69143B8DDCCC9BB7A482AEFEC6106401AB7B73681ED1C6A0ADC9A3C1F4C0B 13D69143B8DDCCC9BB7A482AEFEC6106401AB7B73681ED1C6A0ADC9A3C1F4C0B
 -- Items groups, card sequences, and warehouses are DBA-owned schema.
-CREATE TABLE IF NOT EXISTS material_groups (
+CREATE TABLE IF NOT EXISTS item_groups (
     group_id INTEGER PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL DEFAULT '',
     card_no INTEGER,
@@ -252,48 +252,48 @@ CREATE TABLE IF NOT EXISTS material_groups (
     updated_by TEXT,
     updated_at TEXT
 );
--- @if-column-missing material_groups.deleted_at
-ALTER TABLE material_groups ADD COLUMN deleted_at TEXT;
--- @if-column-missing material_groups.deleted_by
-ALTER TABLE material_groups ADD COLUMN deleted_by TEXT;
--- @if-column-missing material_groups.card_no
-ALTER TABLE material_groups ADD COLUMN card_no INTEGER;
--- @if-column-missing material_groups.general_specs
-ALTER TABLE material_groups ADD COLUMN general_specs TEXT NOT NULL DEFAULT '';
--- @if-column-missing material_groups.image_path
-ALTER TABLE material_groups ADD COLUMN image_path TEXT;
--- @if-column-missing material_groups.parent_code
-ALTER TABLE material_groups ADD COLUMN parent_code TEXT;
--- @if-column-missing material_groups.warehouse
-ALTER TABLE material_groups ADD COLUMN warehouse TEXT;
--- @if-column-missing material_groups.notes
-ALTER TABLE material_groups ADD COLUMN notes TEXT NOT NULL DEFAULT '';
--- @if-column-missing material_groups.group_name_en
-ALTER TABLE material_groups ADD COLUMN group_name_en TEXT NOT NULL DEFAULT '';
--- @if-column-missing material_groups.status
-ALTER TABLE material_groups ADD COLUMN status TEXT NOT NULL DEFAULT 'Active';
--- @if-column-missing material_groups.is_sales_class
-ALTER TABLE material_groups ADD COLUMN is_sales_class INTEGER NOT NULL DEFAULT 0;
--- @if-column-missing material_groups.is_deleted
-ALTER TABLE material_groups ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0;
--- @if-column-missing material_groups.created_by
-ALTER TABLE material_groups ADD COLUMN created_by TEXT;
--- @if-column-missing material_groups.created_at
-ALTER TABLE material_groups ADD COLUMN created_at TEXT;
--- @if-column-missing material_groups.updated_by
-ALTER TABLE material_groups ADD COLUMN updated_by TEXT;
--- @if-column-missing material_groups.updated_at
-ALTER TABLE material_groups ADD COLUMN updated_at TEXT;
--- @if-column-missing material_groups.deleted_at
-ALTER TABLE material_groups ADD COLUMN deleted_at TEXT;
--- @if-column-missing material_groups.deleted_by
-ALTER TABLE material_groups ADD COLUMN deleted_by TEXT;
-CREATE TABLE IF NOT EXISTS material_group_sequences (
+-- @if-column-missing item_groups.deleted_at
+ALTER TABLE item_groups ADD COLUMN deleted_at TEXT;
+-- @if-column-missing item_groups.deleted_by
+ALTER TABLE item_groups ADD COLUMN deleted_by TEXT;
+-- @if-column-missing item_groups.card_no
+ALTER TABLE item_groups ADD COLUMN card_no INTEGER;
+-- @if-column-missing item_groups.general_specs
+ALTER TABLE item_groups ADD COLUMN general_specs TEXT NOT NULL DEFAULT '';
+-- @if-column-missing item_groups.image_path
+ALTER TABLE item_groups ADD COLUMN image_path TEXT;
+-- @if-column-missing item_groups.parent_code
+ALTER TABLE item_groups ADD COLUMN parent_code TEXT;
+-- @if-column-missing item_groups.warehouse
+ALTER TABLE item_groups ADD COLUMN warehouse TEXT;
+-- @if-column-missing item_groups.notes
+ALTER TABLE item_groups ADD COLUMN notes TEXT NOT NULL DEFAULT '';
+-- @if-column-missing item_groups.group_name_en
+ALTER TABLE item_groups ADD COLUMN group_name_en TEXT NOT NULL DEFAULT '';
+-- @if-column-missing item_groups.status
+ALTER TABLE item_groups ADD COLUMN status TEXT NOT NULL DEFAULT 'Active';
+-- @if-column-missing item_groups.is_sales_class
+ALTER TABLE item_groups ADD COLUMN is_sales_class INTEGER NOT NULL DEFAULT 0;
+-- @if-column-missing item_groups.is_deleted
+ALTER TABLE item_groups ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0;
+-- @if-column-missing item_groups.created_by
+ALTER TABLE item_groups ADD COLUMN created_by TEXT;
+-- @if-column-missing item_groups.created_at
+ALTER TABLE item_groups ADD COLUMN created_at TEXT;
+-- @if-column-missing item_groups.updated_by
+ALTER TABLE item_groups ADD COLUMN updated_by TEXT;
+-- @if-column-missing item_groups.updated_at
+ALTER TABLE item_groups ADD COLUMN updated_at TEXT;
+-- @if-column-missing item_groups.deleted_at
+ALTER TABLE item_groups ADD COLUMN deleted_at TEXT;
+-- @if-column-missing item_groups.deleted_by
+ALTER TABLE item_groups ADD COLUMN deleted_by TEXT;
+CREATE TABLE IF NOT EXISTS item_group_sequences (
     company_id TEXT PRIMARY KEY,
     last_card_no INTEGER NOT NULL DEFAULT 0
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_material_groups_company_card
-    ON material_groups(company_id, card_no);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_item_groups_company_card
+    ON item_groups(company_id, card_no);
 CREATE TABLE IF NOT EXISTS warehouses (
     warehouse_id INTEGER PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL DEFAULT '',
@@ -367,14 +367,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_warehouses_company_cardno
     ON warehouses(company_id, card_no) WHERE card_no > 0 AND is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_warehouses_company
     ON warehouses(company_id, is_active) WHERE is_deleted = 0;
--- @shoutech-migration 053_valuation_engine.sql A05D7BF20ECD795649421AA5DE63711BE5D89658A9C7A74D5679111633171651 1934698311C37E803072FB813E80A5074EFF7C9DC8A07E1F562E3C14DE06395C 1934698311C37E803072FB813E80A5074EFF7C9DC8A07E1F562E3C14DE06395C 1934698311C37E803072FB813E80A5074EFF7C9DC8A07E1F562E3C14DE06395C
+-- @shoutech-migration 053_valuation_engine.sql 4E9D575520186616BF7625B0FF1DAEB0D7659F87E96B8EF42D61DB77E10D21BD 3ABCC8DE2ED7F791EADD7F5811C80DB0E2DBF07FA704230CDEE244A84CFAEA4D 3ABCC8DE2ED7F791EADD7F5811C80DB0E2DBF07FA704230CDEE244A84CFAEA4D 3ABCC8DE2ED7F791EADD7F5811C80DB0E2DBF07FA704230CDEE244A84CFAEA4D
 -- ============================================================================
 -- 053 - Stock valuation engine (SQLite)
 --
 -- Fix Phase Step 6 / Phase B design section 1 (migration 053): ONE
 -- StockValuationEngine owns every stock balance mutation. This migration
 -- gives the engine its storage:
---   * material_stock_movements gains the valuation record of every
+--   * item_stock_movements gains the valuation record of every
 --     movement: the rate actually applied (valuation_rate), the signed
 --     value of the movement (cost_amount: + receipt value, - issue COGS),
 --     the balance quantity and stock value AFTER the movement
@@ -382,13 +382,13 @@ CREATE INDEX IF NOT EXISTS ix_warehouses_company
 --     pattern that makes as-of valuation a lookup instead of a replay),
 --     a snapshot of the method used (valuation_method) and the
 --     recalculation batch that last rewrote the row (repost_batch_id).
---   * material_stock_balances gains stock_value: the value of the
+--   * item_stock_balances gains stock_value: the value of the
 --     available quantity, maintained by the engine on every movement, so
 --     every report reads ONE value in O(1) instead of deriving its own.
 --     average_cost remains the display rate (the moving-average rate for
 --     WeightedAvg; stock_value / available_qty for the layer methods).
 --   * stock_cost_layers: the FIFO/LIFO layer queue per
---     (company, warehouse, material). 054 (batch/serial) extends the
+--     (company, warehouse, item). 054 (batch/serial) extends the
 --     movement contract, not this table.
 --   * stock_revaluation_jobs: the Recalculate Costs job record
 --     (Al-Ameen regenerate-costs / ERPNext repost pattern, made manual
@@ -408,29 +408,29 @@ CREATE INDEX IF NOT EXISTS ix_warehouses_company
 -- ============================================================================
 
 -- ---- Movement valuation columns -------------------------------------------
--- @if-column-missing material_stock_movements.balance_qty_after
-ALTER TABLE material_stock_movements ADD COLUMN balance_qty_after NUMERIC;
--- @if-column-missing material_stock_movements.valuation_rate
-ALTER TABLE material_stock_movements ADD COLUMN valuation_rate NUMERIC;
--- @if-column-missing material_stock_movements.stock_value_after
-ALTER TABLE material_stock_movements ADD COLUMN stock_value_after NUMERIC;
--- @if-column-missing material_stock_movements.cost_amount
-ALTER TABLE material_stock_movements ADD COLUMN cost_amount NUMERIC;
--- @if-column-missing material_stock_movements.valuation_method
-ALTER TABLE material_stock_movements ADD COLUMN valuation_method TEXT;
--- @if-column-missing material_stock_movements.repost_batch_id
-ALTER TABLE material_stock_movements ADD COLUMN repost_batch_id TEXT;
+-- @if-column-missing item_stock_movements.balance_qty_after
+ALTER TABLE item_stock_movements ADD COLUMN balance_qty_after NUMERIC;
+-- @if-column-missing item_stock_movements.valuation_rate
+ALTER TABLE item_stock_movements ADD COLUMN valuation_rate NUMERIC;
+-- @if-column-missing item_stock_movements.stock_value_after
+ALTER TABLE item_stock_movements ADD COLUMN stock_value_after NUMERIC;
+-- @if-column-missing item_stock_movements.cost_amount
+ALTER TABLE item_stock_movements ADD COLUMN cost_amount NUMERIC;
+-- @if-column-missing item_stock_movements.valuation_method
+ALTER TABLE item_stock_movements ADD COLUMN valuation_method TEXT;
+-- @if-column-missing item_stock_movements.repost_batch_id
+ALTER TABLE item_stock_movements ADD COLUMN repost_batch_id TEXT;
 
 -- ---- Balance stock value ---------------------------------------------------
--- @if-column-missing material_stock_balances.stock_value
-ALTER TABLE material_stock_balances ADD COLUMN stock_value NUMERIC NOT NULL DEFAULT 0;
+-- @if-column-missing item_stock_balances.stock_value
+ALTER TABLE item_stock_balances ADD COLUMN stock_value NUMERIC NOT NULL DEFAULT 0;
 
 -- ---- FIFO/LIFO layer queue --------------------------------------------------
 CREATE TABLE IF NOT EXISTS stock_cost_layers (
     layer_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL,
     warehouse_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     source_movement_id INTEGER,
     layer_date TEXT NOT NULL DEFAULT '',
     qty_in NUMERIC NOT NULL DEFAULT 0,
@@ -440,14 +440,14 @@ CREATE TABLE IF NOT EXISTS stock_cost_layers (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS ix_stock_cost_layers_queue
-    ON stock_cost_layers(company_id, warehouse_id, material_id, is_open, layer_date, layer_id);
+    ON stock_cost_layers(company_id, warehouse_id, item_id, is_open, layer_date, layer_id);
 
 -- ---- Recalculate Costs job record -------------------------------------------
 CREATE TABLE IF NOT EXISTS stock_revaluation_jobs (
     job_id TEXT NOT NULL PRIMARY KEY,
     company_id TEXT NOT NULL,
     warehouse_id INTEGER,
-    material_id INTEGER,
+    item_id INTEGER,
     from_date TEXT NOT NULL,
     reason TEXT,
     status TEXT NOT NULL DEFAULT 'Pending',
@@ -466,7 +466,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_revaluation_jobs_company
 -- writers ever maintained. Rows the engine has already valued carry a
 -- non-zero stock_value (or a genuinely zero value at zero average) and
 -- are untouched on any re-run.
-UPDATE material_stock_balances
+UPDATE item_stock_balances
 SET stock_value = available_qty * average_cost
 WHERE stock_value = 0 AND average_cost <> 0;
 
@@ -474,36 +474,36 @@ WHERE stock_value = 0 AND average_cost <> 0;
 -- there is (selling price on sales, zero on chain deliveries - the
 -- sweep's RC-1). Stamp it as the legacy valuation so report fallbacks
 -- have one definition; Recalculate Costs rewrites these rows properly.
-UPDATE material_stock_movements
+UPDATE item_stock_movements
 SET valuation_rate = unit_cost,
     cost_amount = (qty_in - qty_out) * unit_cost,
     valuation_method = 'Legacy'
 WHERE valuation_rate IS NULL;
 
--- Opening layer for FIFO/LIFO materials that already hold stock: one
--- layer at the balance average, dated at the material's last movement,
--- so the first engine issue has a queue to consume. Materials of other
+-- Opening layer for FIFO/LIFO items that already hold stock: one
+-- layer at the balance average, dated at the item's last movement,
+-- so the first engine issue has a queue to consume. Items of other
 -- methods need no layers. Guarded by NOT EXISTS so a re-run (or a
 -- database the engine already serves) never duplicates a layer.
 INSERT INTO stock_cost_layers
-    (company_id, warehouse_id, material_id, source_movement_id, layer_date,
+    (company_id, warehouse_id, item_id, source_movement_id, layer_date,
      qty_in, qty_remaining, unit_cost, is_open)
-SELECT b.company_id, b.warehouse_id, b.material_id, NULL,
-       COALESCE((SELECT MAX(x.movement_date) FROM material_stock_movements x
+SELECT b.company_id, b.warehouse_id, b.item_id, NULL,
+       COALESCE((SELECT MAX(x.movement_date) FROM item_stock_movements x
                   WHERE x.company_id = b.company_id
                     AND x.warehouse_id = b.warehouse_id
-                    AND x.material_id = b.material_id
+                    AND x.item_id = b.item_id
                     AND x.is_deleted = 0), date('now')),
        b.available_qty, b.available_qty, b.average_cost, 1
-FROM material_stock_balances b
-JOIN materials m
-  ON m.company_id = b.company_id AND m.material_id = b.material_id
+FROM item_stock_balances b
+JOIN items m
+  ON m.company_id = b.company_id AND m.item_id = b.item_id
 WHERE b.is_deleted = 0 AND b.available_qty > 0
   AND COALESCE(m.cost_method, 'WeightedAvg') IN ('FIFO', 'LIFO')
   AND NOT EXISTS (SELECT 1 FROM stock_cost_layers l
                   WHERE l.company_id = b.company_id
                     AND l.warehouse_id = b.warehouse_id
-                    AND l.material_id = b.material_id);
+                    AND l.item_id = b.item_id);
 
 -- ---- Permissions (028/038 pattern) -------------------------------------------
 INSERT OR IGNORE INTO permissions(permission_code,permission_name,group_code,feature_code,operation_code,name_ar,name_en,description,display_order,is_sensitive) VALUES ('INV.VALUATION.VIEW','Inventory Valuation - View','INVENTORY','VALUATION','VIEW','Inventory Valuation - View','Inventory Valuation - View','View inventory valuation (Phase B 053)',340,0);
@@ -520,22 +520,22 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('INV.VALUATION.VIEW');
--- @shoutech-migration 054_batch_serial.sql 5948DDA323C245300895EF52C37A3BE16D6C4E155CC87927774F23385CD9A7C7 7DE09ABAFF0791B46D984696432DD5FABDC940C9F84866D090A5A4431E8D88E9 7DE09ABAFF0791B46D984696432DD5FABDC940C9F84866D090A5A4431E8D88E9 7DE09ABAFF0791B46D984696432DD5FABDC940C9F84866D090A5A4431E8D88E9
+-- @shoutech-migration 054_batch_serial.sql 0DA70E94F529AA4D2E8A281EC8AA4E8340F17F2F7CAA1B3B46F17C69CD8390EE 1371F895AEF7EC90C4E1826B794E530D75A8EBAAE4B92DE617C3B175E4750DDC 1371F895AEF7EC90C4E1826B794E530D75A8EBAAE4B92DE617C3B175E4750DDC 1371F895AEF7EC90C4E1826B794E530D75A8EBAAE4B92DE617C3B175E4750DDC
 -- ============================================================================
 -- 054 - Batch / serial tracking (SQLite)
 --
 -- Phase B design section 2 (migration 054): the instance layer behind the
--- material-card tracking flags that have existed since 013 and were honored
--- by nothing (materials.has_batch / has_lot / has_serial / has_expiry /
+-- item-card tracking flags that have existed since 013 and were honored
+-- by nothing (items.has_batch / has_lot / has_serial / has_expiry /
 -- shelf_life_days / alert_before_expiry_days). has_batch and has_lot are ONE
 -- concept (batch), matching Odoo's unification and ERPNext practice.
 --
---   * stock_batches: one row per (company, material, batch_no) - the batch
+--   * stock_batches: one row per (company, item, batch_no) - the batch
 --     master (ERPNext Batch / Odoo stock.lot pattern): manufacturing and
 --     expiry dates, the document that created it, the supplier's own batch
 --     number kept alongside the internal one (owner decision B4), status.
 --   * stock_batch_balances: on-hand per (company, warehouse, batch) -
---     mirrors material_stock_balances so batch stock reports are O(1);
+--     mirrors item_stock_balances so batch stock reports are O(1);
 --     maintained by the same posting code that writes allocations.
 --   * stock_serials: one row per physical unit (Phenix-style duplicate
 --     prevention enforced by the UNIQUE constraint, not the UI): status
@@ -545,20 +545,20 @@ WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.
 --     (ERPNext pattern): one row per batch (signed qty) or per serial
 --     (qty = +/-1) per movement, so every movement is traceable to its
 --     batches/serials and every batch/serial to its movements.
---   * materials.removal_strategy: FIFO / FEFO picking order (Odoo removal
---     strategy). FEFO auto-applies to has_expiry materials at picking time.
+--   * items.removal_strategy: FIFO / FEFO picking order (Odoo removal
+--     strategy). FEFO auto-applies to has_expiry items at picking time.
 --
 -- EXISTING STOCK: no batches or serials are fabricated for pre-054
--- balances (owner decision B3): on-hand quantities of tracked materials
+-- balances (owner decision B3): on-hand quantities of tracked items
 -- gain batch/serial identity through opening / count documents whose
--- postings write allocations. Materials without tracking flags post
+-- postings write allocations. Items without tracking flags post
 -- exactly as before - the pre-054 engine behavior is the regression
 -- baseline and this migration changes no existing row's meaning.
 --
 -- NUMBERING NOTE: like 053, this file sorts before the already-shipped
 -- 059-064 files; the migrator applies pending migrations in filename
 -- order and skips by checksum. 054 depends only on 013-era objects
--- (materials, warehouses) plus roles/permissions (002-004), never on
+-- (items, warehouses) plus roles/permissions (002-004), never on
 -- 059-064 objects, so it applies cleanly on a database that already
 -- ran them.
 --
@@ -567,15 +567,15 @@ WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.
 -- IGNORE + UPDATE, and the checksum ledger skips a re-run.
 -- ============================================================================
 
--- ---- Picking strategy on the material card --------------------------------
--- @if-column-missing materials.removal_strategy
-ALTER TABLE materials ADD COLUMN removal_strategy TEXT NOT NULL DEFAULT 'FIFO';
+-- ---- Picking strategy on the item card --------------------------------
+-- @if-column-missing items.removal_strategy
+ALTER TABLE items ADD COLUMN removal_strategy TEXT NOT NULL DEFAULT 'FIFO';
 
 -- ---- Batch master -----------------------------------------------------------
 CREATE TABLE IF NOT EXISTS stock_batches (
     batch_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     batch_no TEXT NOT NULL,
     supplier_batch_no TEXT,
     mfg_date TEXT,
@@ -590,10 +590,10 @@ CREATE TABLE IF NOT EXISTS stock_batches (
     updated_at TEXT,
     created_by TEXT,
     updated_by TEXT,
-    UNIQUE(company_id, material_id, batch_no)
+    UNIQUE(company_id, item_id, batch_no)
 );
-CREATE INDEX IF NOT EXISTS ix_stock_batches_material
-    ON stock_batches(company_id, material_id, is_deleted);
+CREATE INDEX IF NOT EXISTS ix_stock_batches_item
+    ON stock_batches(company_id, item_id, is_deleted);
 CREATE INDEX IF NOT EXISTS ix_stock_batches_expiry
     ON stock_batches(company_id, expiry_date, status)
     WHERE is_deleted = 0;
@@ -615,7 +615,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_batch_balances_batch
 CREATE TABLE IF NOT EXISTS stock_serials (
     serial_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     serial_no TEXT NOT NULL,
     batch_id INTEGER,
     status TEXT NOT NULL DEFAULT 'InStock',
@@ -629,10 +629,10 @@ CREATE TABLE IF NOT EXISTS stock_serials (
     updated_at TEXT,
     created_by TEXT,
     updated_by TEXT,
-    UNIQUE(company_id, material_id, serial_no)
+    UNIQUE(company_id, item_id, serial_no)
 );
-CREATE INDEX IF NOT EXISTS ix_stock_serials_material_status
-    ON stock_serials(company_id, material_id, status, is_deleted);
+CREATE INDEX IF NOT EXISTS ix_stock_serials_item_status
+    ON stock_serials(company_id, item_id, status, is_deleted);
 CREATE INDEX IF NOT EXISTS ix_stock_serials_batch
     ON stock_serials(company_id, batch_id);
 
@@ -714,30 +714,30 @@ CREATE TABLE IF NOT EXISTS stock_posting_operations (
 
 ALTER TABLE sales_documents ADD COLUMN posting_operation_key TEXT;
 ALTER TABLE purchase_documents ADD COLUMN posting_operation_key TEXT;
--- @shoutech-migration 089_smdl.sql E9E323C07801E73ED55D866EFD19E7A42B138403F7EE434D06CE680C7C11148E 828987B4B90D51736EAD42727823CEAEF94EB281012B4A7CB1679E31CAB57546 828987B4B90D51736EAD42727823CEAEF94EB281012B4A7CB1679E31CAB57546 828987B4B90D51736EAD42727823CEAEF94EB281012B4A7CB1679E31CAB57546
+-- @shoutech-migration 089_smdl.sql D63F2F51F6BD9D2B00D6646641EBAF967B7C96382D8DF00CA91BF3483A21E15A 64EB9C06ED1DD6C43E74AECAB27C04FA8FC4ED8EF6341C01C48F0105D5319A21 64EB9C06ED1DD6C43E74AECAB27C04FA8FC4ED8EF6341C01C48F0105D5319A21 64EB9C06ED1DD6C43E74AECAB27C04FA8FC4ED8EF6341C01C48F0105D5319A21
 -- 089 - Preserve the exact commercial document line on stock movements (SQLite).
 -- Landed-cost allocation and traceability must target the receipt line's own cost layer.
--- @if-column-missing material_stock_movements.source_document_line_id
-ALTER TABLE material_stock_movements ADD COLUMN source_document_line_id INTEGER;
+-- @if-column-missing item_stock_movements.source_document_line_id
+ALTER TABLE item_stock_movements ADD COLUMN source_document_line_id INTEGER;
 -- @endif
 CREATE INDEX IF NOT EXISTS ix_stock_movements_source_line
-    ON material_stock_movements(company_id, source_document_line_id);
--- @shoutech-migration 089_sml.sql 2890EE286F00AF11562319A29B35A73E9874A177D87AD4B55F0B842AB9FC3884 FBF6543B52D0285191B8B1F80FA27CD74F1E632BBF1493F9861E6ACBAD92B769 FBF6543B52D0285191B8B1F80FA27CD74F1E632BBF1493F9861E6ACBAD92B769 FBF6543B52D0285191B8B1F80FA27CD74F1E632BBF1493F9861E6ACBAD92B769
+    ON item_stock_movements(company_id, source_document_line_id);
+-- @shoutech-migration 089_sml.sql 4487446A86F98969B5FC6D8A70D30CF1C46F3A651FABD42865AE5C95599DCFCB 5234A55204968D85A5650FE9D6135C675D05A0D3146DA5FF2B920B23A61BC29D 5234A55204968D85A5650FE9D6135C675D05A0D3146DA5FF2B920B23A61BC29D 5234A55204968D85A5650FE9D6135C675D05A0D3146DA5FF2B920B23A61BC29D
 -- 089 - Preserve the exact commercial source line on stock movements (SQLite).
 -- Required for landed-cost matching, returns, and traceable receipt valuation.
--- @if-column-missing material_stock_movements.source_document_line_id
-ALTER TABLE material_stock_movements ADD COLUMN source_document_line_id INTEGER;
+-- @if-column-missing item_stock_movements.source_document_line_id
+ALTER TABLE item_stock_movements ADD COLUMN source_document_line_id INTEGER;
 CREATE INDEX IF NOT EXISTS ix_stock_movements_source_line
-    ON material_stock_movements(company_id, source_document_line_id, stock_movement_id);
--- @shoutech-migration 090_osml.sql C25472440DA24E25565736E396C0497E889955694A297A9AE68B3B2903BB448C 499EA877375A1788C263D8F055ED0CE287CD2E74C63B17F404D7C3B84A611385 499EA877375A1788C263D8F055ED0CE287CD2E74C63B17F404D7C3B84A611385 499EA877375A1788C263D8F055ED0CE287CD2E74C63B17F404D7C3B84A611385
+    ON item_stock_movements(company_id, source_document_line_id, stock_movement_id);
+-- @shoutech-migration 090_osml.sql 957E90A83081991ACF8BEBBD6DAE4C1EE3378181CB54B33C5AD71108EEF659A1 56F6C08CA602008A0AB061E5F70953DC56E802B01E49968E6FDC73DB3726C6D8 56F6C08CA602008A0AB061E5F70953DC56E802B01E49968E6FDC73DB3726C6D8 56F6C08CA602008A0AB061E5F70953DC56E802B01E49968E6FDC73DB3726C6D8
 -- 090 - Persist the exact source receipt line on linked return movements (SQLite).
 -- Enables FIFO landed-cost consumption to distinguish returns of this receipt
--- from unrelated supplier returns for the same material.
--- @if-column-missing material_stock_movements.original_source_document_line_id
-ALTER TABLE material_stock_movements ADD COLUMN original_source_document_line_id INTEGER;
+-- from unrelated supplier returns for the same item.
+-- @if-column-missing item_stock_movements.original_source_document_line_id
+ALTER TABLE item_stock_movements ADD COLUMN original_source_document_line_id INTEGER;
 CREATE INDEX IF NOT EXISTS ix_stock_movements_original_line
-    ON material_stock_movements(company_id, original_source_document_line_id, stock_movement_id);
--- @shoutech-migration 094_stock_delivered_not_billed.sql 8B1D9F114C21AA233711448EC0FD96E5B38A4ACB1A45E4602106DC7D435BE799 D2A8918A3FCC6D43513DDBE77D0E1C929828347E5EFA06785183EB01A1A36DD8 D2A8918A3FCC6D43513DDBE77D0E1C929828347E5EFA06785183EB01A1A36DD8 D2A8918A3FCC6D43513DDBE77D0E1C929828347E5EFA06785183EB01A1A36DD8
+    ON item_stock_movements(company_id, original_source_document_line_id, stock_movement_id);
+-- @shoutech-migration 094_stock_delivered_not_billed.sql E806FE7B0A06E6129858CD88B77D699EA37ADC20893F5C4B45E4486ED452B371 558E6A77E28E04EB5FFBE4EC48198BFC5E81B0ED37073D33FC52D4A44951740A 558E6A77E28E04EB5FFBE4EC48198BFC5E81B0ED37073D33FC52D4A44951740A 558E6A77E28E04EB5FFBE4EC48198BFC5E81B0ED37073D33FC52D4A44951740A
 -- ============================================================================
 -- 094 - Stock Delivered But Not Billed account (SQLite)
 --
@@ -753,7 +753,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_movements_original_line
 -- already "Prepaid Expenses" in every seeded COA template and
 -- chart_of_accounts enforces UNIQUE(company_id, account_code) — reusing
 -- 1204 would have posted delivery cost into Prepaid Expenses. 1215 is
--- the first free code in the inventory family (1210 Raw Materials,
+-- the first free code in the inventory family (1210 Raw Items,
 -- 1211 WIP, 1212 Finished Goods, 1213 Spare Parts) and is used instead;
 -- GlAccounts.StockDeliveredNotBilled carries the same code.
 --
@@ -788,18 +788,18 @@ FROM companies c
 WHERE EXISTS (SELECT 1 FROM chart_of_accounts x WHERE x.company_id = c.company_id)
   AND NOT EXISTS (SELECT 1 FROM chart_of_accounts x
                   WHERE x.company_id = c.company_id AND x.account_code = '1215');
--- @shoutech-migration 131_recalc_gl_restatement.sql D9D3A0A9F2FAFB084304EE2237F9E0F48C8F9A523B86CE47F57B11A362D803DE C5363C1E633C1F1DE8696A91365DE7D5AAD1C235DD0560D56786E4FA9B5FEF8C C5363C1E633C1F1DE8696A91365DE7D5AAD1C235DD0560D56786E4FA9B5FEF8C C5363C1E633C1F1DE8696A91365DE7D5AAD1C235DD0560D56786E4FA9B5FEF8C
+-- @shoutech-migration 131_recalc_gl_restatement.sql 25F822829B4FF15D6D3D455844C19257B19BC4B351DEBFECF3E1D1239C383F59 C942E36ED67500C07EEE90FDB592C202B8CA30D9D6A00AF95DE1BF4B5AD346BA C942E36ED67500C07EEE90FDB592C202B8CA30D9D6A00AF95DE1BF4B5AD346BA C942E36ED67500C07EEE90FDB592C202B8CA30D9D6A00AF95DE1BF4B5AD346BA
 -- 131 - Recalculate Costs GL restatement (feat/recalc-costs-gl).
 -- The recalculation run record gains the range end date and the list
 -- of journal entries its approved adjustments posted; the new lines
--- table carries every cost change of a run (per warehouse + material)
--- and the journal entry that restated that material, so each posted
+-- table carries every cost change of a run (per warehouse + item)
+-- and the journal entry that restated that item, so each posted
 -- adjustment traces back to the exact cost changes that produced it.
 CREATE TABLE IF NOT EXISTS stock_revaluation_job_lines (
     job_id           TEXT    NOT NULL,
     company_id       TEXT    NOT NULL,
     warehouse_id     INTEGER NOT NULL,
-    material_id      INTEGER NOT NULL,
+    item_id      INTEGER NOT NULL,
     qty_on_hand      NUMERIC NOT NULL DEFAULT 0,
     old_avg_cost     NUMERIC NOT NULL DEFAULT 0,
     new_avg_cost     NUMERIC NOT NULL DEFAULT 0,
@@ -807,7 +807,7 @@ CREATE TABLE IF NOT EXISTS stock_revaluation_job_lines (
     new_value        NUMERIC NOT NULL DEFAULT 0,
     value_delta      NUMERIC NOT NULL DEFAULT 0,
     journal_entry_id TEXT    NULL,
-    PRIMARY KEY (job_id, warehouse_id, material_id)
+    PRIMARY KEY (job_id, warehouse_id, item_id)
 );
 CREATE INDEX IF NOT EXISTS ix_stock_revaluation_job_lines_job
     ON stock_revaluation_job_lines(job_id);
@@ -816,11 +816,11 @@ CREATE INDEX IF NOT EXISTS ix_stock_revaluation_job_lines_job
 ALTER TABLE stock_revaluation_jobs ADD COLUMN to_date TEXT;
 -- @if-column-missing stock_revaluation_jobs.gl_entry_ids
 ALTER TABLE stock_revaluation_jobs ADD COLUMN gl_entry_ids TEXT;
--- @shoutech-migration 139_stock_reservations.sql EE0B1DA8201D58A51A312EFF6D93919E37C11AFC145B5569A45605D92C245E75 57DE5BF0B1F9D5BD020BAA99858FC69B7550369CCB3C29F9465A1BBACB585456 57DE5BF0B1F9D5BD020BAA99858FC69B7550369CCB3C29F9465A1BBACB585456 57DE5BF0B1F9D5BD020BAA99858FC69B7550369CCB3C29F9465A1BBACB585456
+-- @shoutech-migration 139_stock_reservations.sql E33302234C1AD672B18BEF73EFF1BA584F0C53E04D91E7F39C889461E2C3B307 881B8A8A2B118E4A148C21F6242D06E925CC3B63E518B5F2ED5D222283CB1393 881B8A8A2B118E4A148C21F6242D06E925CC3B63E518B5F2ED5D222283CB1393 881B8A8A2B118E4A148C21F6242D06E925CC3B63E518B5F2ED5D222283CB1393
 -- 139 - Stock reservation order flow (SQLite).
--- One reservation row per sales-order line / warehouse / material, plus an
+-- One reservation row per sales-order line / warehouse / item, plus an
 -- append-only event ledger. Quantities are base units. The aggregate hold
--- lives in material_stock_balances.reserved_qty and is maintained in the
+-- lives in item_stock_balances.reserved_qty and is maintained in the
 -- same transactions as this ledger.
 CREATE TABLE IF NOT EXISTS stock_reservations (
     reservation_id TEXT NOT NULL PRIMARY KEY,
@@ -831,8 +831,8 @@ CREATE TABLE IF NOT EXISTS stock_reservations (
     source_line_no INTEGER NOT NULL,
     source_line_id INTEGER,
     warehouse_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
-    material_code TEXT,
+    item_id INTEGER NOT NULL,
+    item_code TEXT,
     ordered_qty NUMERIC NOT NULL DEFAULT 0 CHECK (ordered_qty >= 0),
     reserved_qty NUMERIC NOT NULL DEFAULT 0 CHECK (reserved_qty >= 0),
     consumed_qty NUMERIC NOT NULL DEFAULT 0 CHECK (consumed_qty >= 0),
@@ -846,12 +846,12 @@ CREATE TABLE IF NOT EXISTS stock_reservations (
     closed_by TEXT,
     closed_at TEXT,
     close_reason TEXT,
-    UNIQUE (company_id, sales_order_id, source_line_no, warehouse_id, material_id)
+    UNIQUE (company_id, sales_order_id, source_line_no, warehouse_id, item_id)
 );
 CREATE INDEX IF NOT EXISTS ix_stock_reservations_order
     ON stock_reservations (company_id, sales_order_id, status);
 CREATE INDEX IF NOT EXISTS ix_stock_reservations_balance
-    ON stock_reservations (company_code, warehouse_id, material_id, status);
+    ON stock_reservations (company_code, warehouse_id, item_id, status);
 
 CREATE TABLE IF NOT EXISTS stock_reservation_events (
     event_id TEXT NOT NULL PRIMARY KEY,
@@ -871,7 +871,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_reservation_events_reservation
     ON stock_reservation_events (reservation_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_stock_reservation_events_source
     ON stock_reservation_events (company_id, source_doc_kind, source_doc_id);
--- @shoutech-migration 166_warehouse_bins.sql 1C9633AB767A83A3523973BC71427CF438467C051FC711557F15A3D60A8AC939 15A6588F69C9C3E4FA661A0A563C846F4F61E37123047CA4D7D47FDB562B3412 15A6588F69C9C3E4FA661A0A563C846F4F61E37123047CA4D7D47FDB562B3412 15A6588F69C9C3E4FA661A0A563C846F4F61E37123047CA4D7D47FDB562B3412
+-- @shoutech-migration 166_warehouse_bins.sql 1C27B2AF7A8AE486E30E6C66E1CA7204CE170A085E94A122AABE57D124FE0FCF F676559A3801A54BF5C8FED4A9A536A8333EEF0499A58A8BE60D9ED268B05B38 F676559A3801A54BF5C8FED4A9A536A8333EEF0499A58A8BE60D9ED268B05B38 F676559A3801A54BF5C8FED4A9A536A8333EEF0499A58A8BE60D9ED268B05B38
 -- 166 - Warehouse bins, putaway rules, goods in transit (SQLite).
 -- Design (compared Dynamics 365 Business Central / ERPNext / Odoo,
 -- adapted as ShouTech's own): bins are an optional sub-location layer
@@ -879,7 +879,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_reservation_events_source
 -- warehouse with warehouses.bin_mandatory; a warehouse without bins
 -- keeps working exactly as before. Bin balances/movements are the
 -- bin-level ledger under the warehouse stock ledger - they never
--- change warehouse totals. Putaway rules route a material (most
+-- change warehouse totals. Putaway rules route a item (most
 -- specific), its class, or its group into a bin by priority with
 -- an optional capacity. Goods in transit are a shipped-not-received
 -- state between two warehouses: still owned, never sellable from
@@ -917,20 +917,20 @@ CREATE TABLE IF NOT EXISTS bin_stock_balances (
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     qty NUMERIC NOT NULL DEFAULT 0,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(company_id, bin_id, material_id)
+    UNIQUE(company_id, bin_id, item_id)
 );
 CREATE INDEX IF NOT EXISTS ix_bin_stock_balances_mat
-    ON bin_stock_balances(company_id, material_id, warehouse_id);
+    ON bin_stock_balances(company_id, item_id, warehouse_id);
 
 CREATE TABLE IF NOT EXISTS bin_stock_movements (
     bin_movement_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     movement_date TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     movement_type TEXT NOT NULL,
     document_no TEXT NOT NULL DEFAULT '',
@@ -940,14 +940,14 @@ CREATE TABLE IF NOT EXISTS bin_stock_movements (
     created_by TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_bin_stock_movements_bin_mat
-    ON bin_stock_movements(company_id, bin_id, material_id, movement_date);
+    ON bin_stock_movements(company_id, bin_id, item_id, movement_date);
 
 CREATE TABLE IF NOT EXISTS putaway_rules (
     rule_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
-    material_id INTEGER,
+    item_id INTEGER,
     class_code TEXT,
     group_code TEXT,
     priority INTEGER NOT NULL DEFAULT 100,
@@ -955,7 +955,7 @@ CREATE TABLE IF NOT EXISTS putaway_rules (
     is_active INTEGER NOT NULL DEFAULT 1,
     created_by TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CHECK (material_id IS NOT NULL OR class_code IS NOT NULL OR group_code IS NOT NULL)
+    CHECK (item_id IS NOT NULL OR class_code IS NOT NULL OR group_code IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS ix_putaway_rules_wh
     ON putaway_rules(company_id, warehouse_id, is_active, priority);
@@ -968,7 +968,7 @@ CREATE TABLE IF NOT EXISTS stock_in_transit (
     to_warehouse_id INTEGER NOT NULL,
     from_bin_id INTEGER,
     to_bin_id INTEGER,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     qty NUMERIC NOT NULL CHECK (qty > 0),
     received_qty NUMERIC NOT NULL DEFAULT 0 CHECK (received_qty >= 0),
     unit_cost NUMERIC NOT NULL DEFAULT 0,
@@ -995,46 +995,46 @@ UPDATE permissions SET group_code='INVENTORY',feature_code='BIN',operation_code=
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_ADMINISTRATOR', 'ROLE_USER') AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('INV.BIN.VIEW', 'INV.BIN.MANAGE');
--- @shoutech-migration 167_legacy_material_groups.sql 6F9DF373A8B56BD78AC7E81FCF5259E68D727A77FD2288B91144ADF65AF12564 619354FF78F345464DADDEC4D4206D5E6310DFF1A7AA22C058FBECD1A7E01047 619354FF78F345464DADDEC4D4206D5E6310DFF1A7AA22C058FBECD1A7E01047 619354FF78F345464DADDEC4D4206D5E6310DFF1A7AA22C058FBECD1A7E01047
+-- @shoutech-migration 167_legacy_item_groups.sql 994978BE8E473B66554A8D6CAC50FFE302D14E6178F880007F2C29D4DFBF5703 32106C7F736708514E5D6820E00138C9CA8C0112CCC85B212C1317AA2BCD03B7 32106C7F736708514E5D6820E00138C9CA8C0112CCC85B212C1317AA2BCD03B7 32106C7F736708514E5D6820E00138C9CA8C0112CCC85B212C1317AA2BCD03B7
 -- 167 - Legacy items group codes become real groups (SQLite).
--- Materials saved before group membership sync could carry a free-text
--- group_code with no material_groups row; saving such a material now
+-- Items saved before group membership sync could carry a free-text
+-- group_code with no item_groups row; saving such a item now
 -- (correctly) requires the group to exist. Backfill one Active group
 -- per distinct legacy code and link membership, idempotently.
-INSERT INTO material_groups (company_id, group_code, group_name, group_name_en, status, is_deleted, created_by, created_at)
+INSERT INTO item_groups (company_id, group_code, group_name, group_name_en, status, is_deleted, created_by, created_at)
 SELECT DISTINCT m.company_id, TRIM(m.group_code), TRIM(m.group_code), TRIM(m.group_code), 'Active', 0, 'migration-167', CURRENT_TIMESTAMP
-FROM materials m
+FROM items m
 WHERE COALESCE(TRIM(m.group_code), '') <> ''
   AND COALESCE(m.is_deleted, 0) = 0
   AND NOT EXISTS (
-      SELECT 1 FROM material_groups g
+      SELECT 1 FROM item_groups g
       WHERE g.company_id = m.company_id
         AND g.group_code = TRIM(m.group_code)
         AND COALESCE(g.is_deleted, 0) = 0);
-INSERT OR IGNORE INTO material_group_items (company_id, group_id, material_id, created_at, created_by)
-SELECT m.company_id, g.group_id, m.material_id, CURRENT_TIMESTAMP, 'migration-167'
-FROM materials m
-INNER JOIN material_groups g
+INSERT OR IGNORE INTO item_group_items (company_id, group_id, item_id, created_at, created_by)
+SELECT m.company_id, g.group_id, m.item_id, CURRENT_TIMESTAMP, 'migration-167'
+FROM items m
+INNER JOIN item_groups g
     ON g.company_id = m.company_id
    AND g.group_code = TRIM(m.group_code)
 WHERE COALESCE(TRIM(m.group_code), '') <> ''
   AND COALESCE(m.is_deleted, 0) = 0
   AND COALESCE(g.is_deleted, 0) = 0;
--- @shoutech-migration 171_bin_fefo_reservation.sql 66F19B43EC219DAF72202BC4AADC93CCF8769F8CA3BE422091AC19A861E80144 A50276092D6090709F82B6FC323DF1C3391BB0A8E816A6DADD7E8F885B0A46B9 A50276092D6090709F82B6FC323DF1C3391BB0A8E816A6DADD7E8F885B0A46B9 A50276092D6090709F82B6FC323DF1C3391BB0A8E816A6DADD7E8F885B0A46B9
+-- @shoutech-migration 171_bin_fefo_reservation.sql DCFC4E5B48FA38A654AF925B84416367C6317B06AD45085B10CFD9EC19FB6C80 C499A627559412F62CB43AF0AFAF122BFECF0D787A323C1425F46BEACF973607 C499A627559412F62CB43AF0AFAF122BFECF0D787A323C1425F46BEACF973607 C499A627559412F62CB43AF0AFAF122BFECF0D787A323C1425F46BEACF973607
 -- 171 - Bin FEFO lots and bin-level reservation (SQLite).
 -- Design (compared Dynamics 365 Business Central directed pick with
 -- FEFO, ERPNext stock reservation, Odoo removal strategies FEFO/FIFO,
 -- adapted as ShouTech's own): bin_stock_balances (166) stays the
--- bin x material aggregate; bin_stock_lots is its batch/expiry
+-- bin x item aggregate; bin_stock_lots is its batch/expiry
 -- sub-ledger so directed picking can take the earliest-expiry lot
 -- first inside and across bins. Untracked stock is the empty-batch
 -- lot with no expiry and is picked last. bin_reservations is the
 -- bin-level hold ledger under the warehouse-level stock_reservations
--- (139): a hold names its owner (kind/id/line), bin, material and
+-- (139): a hold names its owner (kind/id/line), bin, item and
 -- lot, and reserved quantity is not pickable by any other owner.
 -- Holds are consumed on fulfilment and released on cancel/close;
 -- they never move stock or change warehouse totals. Service /
--- non-stock materials never enter lots or holds (owner rule).
+-- non-stock items never enter lots or holds (owner rule).
 -- PostgreSQL counterpart: postgresql/171_bin_fefo_reservation.sql.
 
 CREATE TABLE IF NOT EXISTS bin_stock_lots (
@@ -1042,21 +1042,21 @@ CREATE TABLE IF NOT EXISTS bin_stock_lots (
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     batch_no TEXT NOT NULL DEFAULT '',
     expiry_date TEXT,
     qty NUMERIC NOT NULL DEFAULT 0 CHECK (qty >= 0),
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(company_id, bin_id, material_id, batch_no)
+    UNIQUE(company_id, bin_id, item_id, batch_no)
 );
 CREATE INDEX IF NOT EXISTS ix_bin_stock_lots_fefo
-    ON bin_stock_lots(company_id, warehouse_id, material_id, expiry_date, bin_id);
+    ON bin_stock_lots(company_id, warehouse_id, item_id, expiry_date, bin_id);
 
 -- Existing bin balances become untracked lots so FEFO picking and
 -- lot accounting cover stock received before this migration.
 INSERT OR IGNORE INTO bin_stock_lots
-    (company_id, warehouse_id, bin_id, material_id, batch_no, expiry_date, qty)
-SELECT company_id, warehouse_id, bin_id, material_id, '', NULL, qty
+    (company_id, warehouse_id, bin_id, item_id, batch_no, expiry_date, qty)
+SELECT company_id, warehouse_id, bin_id, item_id, '', NULL, qty
 FROM bin_stock_balances WHERE qty > 0;
 
 CREATE TABLE IF NOT EXISTS bin_reservations (
@@ -1064,7 +1064,7 @@ CREATE TABLE IF NOT EXISTS bin_reservations (
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     bin_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     batch_no TEXT NOT NULL DEFAULT '',
     expiry_date TEXT,
     owner_kind TEXT NOT NULL,
@@ -1085,41 +1085,41 @@ CREATE TABLE IF NOT EXISTS bin_reservations (
 CREATE INDEX IF NOT EXISTS ix_bin_reservations_owner
     ON bin_reservations(company_id, owner_kind, owner_id, owner_line_no, status);
 CREATE INDEX IF NOT EXISTS ix_bin_reservations_bin_mat
-    ON bin_reservations(company_id, bin_id, material_id, status);
+    ON bin_reservations(company_id, bin_id, item_id, status);
 CREATE INDEX IF NOT EXISTS ix_bin_reservations_wh_mat
-    ON bin_reservations(company_id, warehouse_id, material_id, status);
--- @shoutech-migration 192_material_group_kind.sql 6EA713740EE73725B7100F860BFF9F7617843AEBFFD92B458F98A98F6CDE0747 074784BB3A708D9425A6BAE5CE901AAE206A6D8D703413E0FBFA9C4CC1E9F21A 074784BB3A708D9425A6BAE5CE901AAE206A6D8D703413E0FBFA9C4CC1E9F21A 074784BB3A708D9425A6BAE5CE901AAE206A6D8D703413E0FBFA9C4CC1E9F21A
+    ON bin_reservations(company_id, warehouse_id, item_id, status);
+-- @shoutech-migration 192_item_group_kind.sql 318E070AF9E5DEE22C5D6528C6C45E6353047646E1D50A5F4560A17B59547E81 CD0ACDB90B2EB9459E71544FF091A9D0CAD2CF73E20444A98FCD25FB6EB6487C CD0ACDB90B2EB9459E71544FF091A9D0CAD2CF73E20444A98FCD25FB6EB6487C CD0ACDB90B2EB9459E71544FF091A9D0CAD2CF73E20444A98FCD25FB6EB6487C
 -- 192 - Separate class (صنف, ClsWin/Class Card) from itemsGroup
 -- (مجموعات المواد, MatGroupWin): both entities historically shared
--- material_groups with no discriminator, so the MatCard material
+-- item_groups with no discriminator, so the MatCard item
 -- group field listed classes (owner live defect 2026-12-17).
 -- kind defaults to 'class'; backfill marks rows proven itemsGroup
 -- by usage: referenced by a promotion rule, or used as a
--- material's group_code without also being used as its class
+-- item's group_code without also being used as its class
 -- (class). Tree rows (parent/children) stay class.
--- @if-column-missing material_groups.kind
-ALTER TABLE material_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'class';
-UPDATE material_groups SET kind = 'itemsGroup'
+-- @if-column-missing item_groups.kind
+ALTER TABLE item_groups ADD COLUMN kind TEXT NOT NULL DEFAULT 'class';
+UPDATE item_groups SET kind = 'itemsGroup'
 WHERE kind = 'class'
   AND (
     EXISTS (SELECT 1 FROM group_promotion_rules r
-            WHERE r.company_id = material_groups.company_id
-              AND r.group_id = material_groups.group_id)
+            WHERE r.company_id = item_groups.company_id
+              AND r.group_id = item_groups.group_id)
     OR (
-      EXISTS (SELECT 1 FROM materials m
-              WHERE m.company_id = material_groups.company_id
-                AND m.group_code = material_groups.group_code)
-      AND NOT EXISTS (SELECT 1 FROM materials m
-              WHERE m.company_id = material_groups.company_id
-                AND m.class_code = material_groups.group_code)
-      AND NOT EXISTS (SELECT 1 FROM material_groups c
-              WHERE c.company_id = material_groups.company_id
-                AND c.parent_code = material_groups.group_code)
+      EXISTS (SELECT 1 FROM items m
+              WHERE m.company_id = item_groups.company_id
+                AND m.group_code = item_groups.group_code)
+      AND NOT EXISTS (SELECT 1 FROM items m
+              WHERE m.company_id = item_groups.company_id
+                AND m.class_code = item_groups.group_code)
+      AND NOT EXISTS (SELECT 1 FROM item_groups c
+              WHERE c.company_id = item_groups.company_id
+                AND c.parent_code = item_groups.group_code)
     )
   );
-CREATE INDEX IF NOT EXISTS ix_material_groups_company_kind
-    ON material_groups(company_id, kind);
--- @shoutech-migration 192_inventory_settlement.sql 11C20D989F0DD42F74A04FF11E57F96C6DE11F6E0AAAF817131648BADFA47050 F65AFA499EC2085B3B92D68DB11777C8143A623A0587F367D0AA943A62DBE1C6 F65AFA499EC2085B3B92D68DB11777C8143A623A0587F367D0AA943A62DBE1C6 F65AFA499EC2085B3B92D68DB11777C8143A623A0587F367D0AA943A62DBE1C6
+CREATE INDEX IF NOT EXISTS ix_item_groups_company_kind
+    ON item_groups(company_id, kind);
+-- @shoutech-migration 192_inventory_settlement.sql EB187F5B74E11D81BCC74BC9DDD44ADAEA030F13ED35A250A3EE4A60AF9E6D5C C08F7730AB9D1780C97D4F7D10B666D323308E79E99D2B9FA0591110ED78EE77 C08F7730AB9D1780C97D4F7D10B666D323308E79E99D2B9FA0591110ED78EE77 C08F7730AB9D1780C97D4F7D10B666D323308E79E99D2B9FA0591110ED78EE77
 -- 192 - Inventory settlement (taswiya jardiya): comparison of
 -- program (book) count vs actual count; Save issues a stock entry
 -- invoice for negative differences (program < actual) and/or a
@@ -1160,9 +1160,9 @@ CREATE TABLE IF NOT EXISTS inventory_settlement_lines (
     settlement_id TEXT NOT NULL,
     line_no INTEGER NOT NULL,
     company_id TEXT NOT NULL,
-    material_id INTEGER NOT NULL,
-    material_code TEXT NOT NULL DEFAULT '',
-    material_name TEXT NOT NULL DEFAULT '',
+    item_id INTEGER NOT NULL,
+    item_code TEXT NOT NULL DEFAULT '',
+    item_name TEXT NOT NULL DEFAULT '',
     unit TEXT NOT NULL DEFAULT '',
     unit_factor NUMERIC NOT NULL DEFAULT 1,
     program_qty NUMERIC NOT NULL DEFAULT 0,

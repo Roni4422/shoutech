@@ -1,4 +1,4 @@
--- @shoutech-migration 078_purchase_receipt_invoice_matches.sql 698760CC3CE59C3CB079B48FD5D3954501958F5384FA5F21A1AB0A7141D1F182 DC791C05B747C57D3819B234E325BFEEEAD3EC7ACE74D21638A2C4CA95612D75 DC791C05B747C57D3819B234E325BFEEEAD3EC7ACE74D21638A2C4CA95612D75 DC791C05B747C57D3819B234E325BFEEEAD3EC7ACE74D21638A2C4CA95612D75
+-- @shoutech-migration 078_purchase_receipt_invoice_matches.sql DCEC729F9FAB8AE9A3E425A7266CDCF86C4895B2B4D52008B1FDA875318C5052 87AACC1C7FF75389365AEBD391572AD554A5FC48808284C67DEF3C4432570FF4 87AACC1C7FF75389365AEBD391572AD554A5FC48808284C67DEF3C4432570FF4 87AACC1C7FF75389365AEBD391572AD554A5FC48808284C67DEF3C4432570FF4
 -- PostgreSQL counterpart of sqlite/078_purchase_receipt_invoice_matches.sql.
 -- Cost and FX snapshots make GRNI clearing and purchase-price variance auditable.
 CREATE TABLE IF NOT EXISTS purchase_receipt_invoice_matches (
@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS purchase_receipt_invoice_matches (
     receipt_line_id BIGINT NOT NULL,
     invoice_doc_id BIGINT NOT NULL,
     invoice_line_id BIGINT NOT NULL,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     matched_qty NUMERIC NOT NULL CHECK (matched_qty > 0),
     receipt_unit_cost NUMERIC NOT NULL CHECK (receipt_unit_cost >= 0),
     receipt_exchange_rate NUMERIC NOT NULL CHECK (receipt_exchange_rate > 0),
@@ -28,8 +28,8 @@ CREATE INDEX IF NOT EXISTS ix_purchase_receipt_matches_receipt
 CREATE INDEX IF NOT EXISTS ix_purchase_receipt_matches_invoice
     ON purchase_receipt_invoice_matches(company_id, invoice_doc_id);
 CREATE INDEX IF NOT EXISTS ix_purchase_receipt_matches_order
-    ON purchase_receipt_invoice_matches(company_id, purchase_order_id, material_id);
--- @shoutech-migration 080_purchase_return_line_allocations.sql 3DC9BA6A4D5D8D888E5756AB347BE877EC18324096120BFB53E250561D1A74E8 DFEAABF49032B52B091D63531B99D6FDFFB9BD9F2A8335CEDDF8C4B74AC03C8C DFEAABF49032B52B091D63531B99D6FDFFB9BD9F2A8335CEDDF8C4B74AC03C8C DFEAABF49032B52B091D63531B99D6FDFFB9BD9F2A8335CEDDF8C4B74AC03C8C
+    ON purchase_receipt_invoice_matches(company_id, purchase_order_id, item_id);
+-- @shoutech-migration 080_purchase_return_line_allocations.sql 33430C8DA4DD8D870789A2BDBFE7FC427A19275A88D94359816CE5768C2DBCBB 786329101A4D61F42932625C740E7FEA9F1B513FD8C528ACF1F1CAD40444318F 786329101A4D61F42932625C740E7FEA9F1B513FD8C528ACF1F1CAD40444318F 786329101A4D61F42932625C740E7FEA9F1B513FD8C528ACF1F1CAD40444318F
 -- Purchase return lineage: each posted return line consumes quantity from one original invoice line.
 -- Kept separate from document_links because quantity allocation is line-level and cumulative.
 CREATE TABLE IF NOT EXISTS purchase_return_line_allocations (
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS purchase_return_line_allocations (
     return_line_id BIGINT NOT NULL,
     original_doc_id BIGINT NOT NULL,
     original_line_id BIGINT NOT NULL,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     returned_qty NUMERIC(20, 6) NOT NULL CHECK (returned_qty > 0),
     created_by TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -54,7 +54,7 @@ CREATE INDEX IF NOT EXISTS ix_purchase_return_source_line
 CREATE INDEX IF NOT EXISTS ix_purchase_return_document
     ON purchase_return_line_allocations
        (company_id, return_doc_id);
--- @shoutech-migration 081_purchase_receipt_return_line_allocations.sql 5B21A7AF7949BD5D062145018169E1804149BA788023AE4CF0E5D2E1FB09ED27 A293D57A541D28A236C37F141F94C5D38FC00958103B45E806A7412A1A24AD3B A293D57A541D28A236C37F141F94C5D38FC00958103B45E806A7412A1A24AD3B A293D57A541D28A236C37F141F94C5D38FC00958103B45E806A7412A1A24AD3B
+-- @shoutech-migration 081_purchase_receipt_return_line_allocations.sql F4BE90C4168813D8D23C10C023222B61D769924C4B0C48BA631ED2D0807EDF14 D73446B8AF4D4637E6744FB4C9FDB7505D72B6B3CD5D661A3977DCE4A7CDD434 D73446B8AF4D4637E6744FB4C9FDB7505D72B6B3CD5D661A3977DCE4A7CDD434 D73446B8AF4D4637E6744FB4C9FDB7505D72B6B3CD5D661A3977DCE4A7CDD434
 -- PostgreSQL counterpart of sqlite/081_purchase_receipt_return_line_allocations.sql.
 CREATE TABLE IF NOT EXISTS purchase_receipt_return_line_allocations (
     allocation_id UUID PRIMARY KEY,
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS purchase_receipt_return_line_allocations (
     return_line_id BIGINT NOT NULL,
     original_doc_id BIGINT NOT NULL,
     original_line_id BIGINT NOT NULL,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     returned_qty NUMERIC NOT NULL CHECK (returned_qty > 0),
     created_by TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -256,7 +256,7 @@ VALUES('PUR.ATTACH.DELETE','Purchase Attachment - Delete','PURCHASING','ATTACHME
 INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_ADMINISTRATOR' AND p.permission_code IN ('PUR.ATTACH.VIEW','PUR.ATTACH.UPLOAD','PUR.ATTACH.DELETE') ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_USER' AND p.permission_code IN ('PUR.ATTACH.VIEW','PUR.ATTACH.UPLOAD') ON CONFLICT DO NOTHING;
 INSERT INTO role_permissions(role_id,permission_id) SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p WHERE r.role_code='ROLE_VIEWER' AND p.permission_code='PUR.ATTACH.VIEW' ON CONFLICT DO NOTHING;
--- @shoutech-migration 087_purchase_landed_costs.sql F55EB113E74639DF0CB130FCDB40FDDB550C8EAC4BDA1252177D1B631B9FA6A2 9A7B466DF816F0F0B3970F9C4ADFDC8951891F1042977D9A6E20173004749E9D 9A7B466DF816F0F0B3970F9C4ADFDC8951891F1042977D9A6E20173004749E9D 9A7B466DF816F0F0B3970F9C4ADFDC8951891F1042977D9A6E20173004749E9D
+-- @shoutech-migration 087_purchase_landed_costs.sql F5FC0BF588E1BB95DFA8FA530A62487EB4CE5056905843D79B3CA2F7CD03B6A0 3BDE2165160B595E426B47FF059048F1E4BFDE61F705B328C92E59F49314DB71 3BDE2165160B595E426B47FF059048F1E4BFDE61F705B328C92E59F49314DB71 3BDE2165160B595E426B47FF059048F1E4BFDE61F705B328C92E59F49314DB71
 -- 087 - Landed cost voucher and line allocation ledger (PostgreSQL).
 -- PostgreSQL counterpart of sqlite/087_purchase_landed_costs.sql.
 CREATE TABLE IF NOT EXISTS purchase_landed_costs (
@@ -306,7 +306,7 @@ CREATE TABLE IF NOT EXISTS purchase_landed_cost_allocations (
     company_id TEXT NOT NULL,
     receipt_doc_id BIGINT NOT NULL,
     receipt_line_id BIGINT NOT NULL,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     warehouse_id BIGINT,
     base_quantity NUMERIC NOT NULL CHECK (base_quantity > 0),
     allocated_base_amount NUMERIC NOT NULL,
@@ -350,7 +350,7 @@ INSERT INTO role_permissions(role_id,permission_id)
 SELECT r.role_id,p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code='ROLE_VIEWER' AND p.permission_code='PUR.LANDEDCOST.VIEW'
 ON CONFLICT DO NOTHING;
--- @shoutech-migration 088_lcsa.sql 54EC0BD9687A5570307F61AFF400D7F2A3DC362C6FC8E74A812EB998B71A2C26 C13F99A293CF2038E14C9454D7E7B639FC561CC0621D9081C60FA274BEA0FF2E C13F99A293CF2038E14C9454D7E7B639FC561CC0621D9081C60FA274BEA0FF2E C13F99A293CF2038E14C9454D7E7B639FC561CC0621D9081C60FA274BEA0FF2E
+-- @shoutech-migration 088_lcsa.sql 3A21AA9FE90D663A2675586B492E642644BE5F80DD41F2CD8B850FDE39E0B0F1 8CBBB94DC7B7508179FE316BE9165B902784E5B3096720A5E7844B390B11FC8E 8CBBB94DC7B7508179FE316BE9165B902784E5B3096720A5E7844B390B11FC8E 8CBBB94DC7B7508179FE316BE9165B902784E5B3096720A5E7844B390B11FC8E
 -- 088 - Persist the inventory / consumed-cost split for landed-cost postings (PostgreSQL).
 -- This ledger is written in the same transaction as the stock revaluation and GL entry.
 CREATE TABLE IF NOT EXISTS purchase_landed_cost_stock_adjustments (
@@ -360,7 +360,7 @@ CREATE TABLE IF NOT EXISTS purchase_landed_cost_stock_adjustments (
     allocation_id UUID NOT NULL,
     source_movement_id BIGINT NOT NULL,
     warehouse_id BIGINT NOT NULL,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     allocated_base_amount NUMERIC NOT NULL,
     original_quantity NUMERIC NOT NULL CHECK (original_quantity > 0),
     remaining_quantity NUMERIC NOT NULL CHECK (remaining_quantity >= 0 AND remaining_quantity <= original_quantity),
@@ -374,27 +374,27 @@ CREATE TABLE IF NOT EXISTS purchase_landed_cost_stock_adjustments (
     FOREIGN KEY(landed_cost_id) REFERENCES purchase_landed_costs(landed_cost_id),
     FOREIGN KEY(allocation_id) REFERENCES purchase_landed_cost_allocations(allocation_id)
 );
-CREATE INDEX IF NOT EXISTS ix_lc_stock_adj_material
-    ON purchase_landed_cost_stock_adjustments(company_id, material_id, warehouse_id, created_at);
--- @shoutech-migration 090_lcbf.sql 60D0A9E5FCDC40D745182A8694314A029486AC6B53FEA3434F07B988A7224DB9 A05A8D55B7945F520AF53152BC7AB6C6207F3ED632E8EDD3C2C6C9325013775D A05A8D55B7945F520AF53152BC7AB6C6207F3ED632E8EDD3C2C6C9325013775D A05A8D55B7945F520AF53152BC7AB6C6207F3ED632E8EDD3C2C6C9325013775D
+CREATE INDEX IF NOT EXISTS ix_lc_stock_adj_item
+    ON purchase_landed_cost_stock_adjustments(company_id, item_id, warehouse_id, created_at);
+-- @shoutech-migration 090_lcbf.sql 99114408715959EAA38F665806F237F8BC5C54CB91DD388049304BCDA13654CA BFB95B551CB6A2A3692F899397D91B14412FEBB191F1BC2822ECE884D8DA041F BFB95B551CB6A2A3692F899397D91B14412FEBB191F1BC2822ECE884D8DA041F BFB95B551CB6A2A3692F899397D91B14412FEBB191F1BC2822ECE884D8DA041F
 -- 090 - Backfill exact source receipt lines for legacy stock movements (PostgreSQL).
--- Only unambiguous receipt-line matches are populated; duplicate material/warehouse lines remain untouched.
+-- Only unambiguous receipt-line matches are populated; duplicate item/warehouse lines remain untouched.
 WITH candidates AS (
     SELECT sm.stock_movement_id, MIN(l.line_id) AS line_id, COUNT(*) AS match_count
-    FROM material_stock_movements sm
+    FROM item_stock_movements sm
     JOIN companies co ON co.company_code = sm.company_id
     JOIN purchase_documents d
       ON d.company_id = CAST(co.company_id AS TEXT)
      AND d.doc_kind = 'RCV' AND d.doc_no = sm.document_no
     JOIN purchase_document_lines l
       ON l.doc_id = d.doc_id
-     AND l.material_id = sm.material_id
+     AND l.item_id = sm.item_id
      AND COALESCE(l.warehouse_id, d.warehouse_id) = sm.warehouse_id
     WHERE sm.movement_type = 'RCV'
       AND sm.source_document_line_id IS NULL
     GROUP BY sm.stock_movement_id
 )
-UPDATE material_stock_movements sm
+UPDATE item_stock_movements sm
 SET source_document_line_id = candidates.line_id
 FROM candidates
 WHERE sm.stock_movement_id = candidates.stock_movement_id

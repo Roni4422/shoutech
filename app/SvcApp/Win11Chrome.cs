@@ -33,7 +33,7 @@ namespace ShouTech.App.Services;
 /// </summary>
 public static class Win11Chrome
 {
-    /// <summary>Backdrop material requested for a window.</summary>
+    /// <summary>Backdrop item requested for a window.</summary>
     public enum BackdropKind
     {
         None = 0,

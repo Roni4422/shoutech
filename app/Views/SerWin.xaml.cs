@@ -146,12 +146,12 @@ public partial class SerWin : BaseWin
             {
                 Payload = serial,
                 Id = serial.SerialId,
-                SearchText = $"{serial.SerialNo} {serial.MaterialCode} {serial.MaterialName} {serial.Status} {serial.Warehouse}",
+                SearchText = $"{serial.SerialNo} {serial.ItemCode} {serial.ItemName} {serial.Status} {serial.Warehouse}",
                 Values = new Dictionary<string, object?>
                 {
                     ["SerialNo"] = serial.SerialNo,
-                    ["MaterialCode"] = serial.MaterialCode,
-                    ["MaterialName"] = serial.MaterialName,
+                    ["ItemCode"] = serial.ItemCode,
+                    ["ItemName"] = serial.ItemName,
                     ["Status"] = serial.Status,
                     ["Warehouse"] = serial.Warehouse
                 }
@@ -159,8 +159,8 @@ public partial class SerWin : BaseWin
             var columns = new[]
             {
                 new SerWinColumn { Key = "SerialNo", Header = Loc.Get("Reports.Col.SerialNo", "Serial No"), Width = 170 },
-                new SerWinColumn { Key = "MaterialCode", Header = Loc.Get("Reports.Col.MaterialCode", "Material Code"), Width = 110 },
-                new SerWinColumn { Key = "MaterialName", Header = Loc.Get("Reports.Col.MaterialName", "Material Name"), Fill = true },
+                new SerWinColumn { Key = "ItemCode", Header = Loc.Get("Reports.Col.ItemCode", "Item Code"), Width = 110 },
+                new SerWinColumn { Key = "ItemName", Header = Loc.Get("Reports.Col.ItemName", "Item Name"), Fill = true },
                 new SerWinColumn { Key = "Status", Header = Loc.Get("Reports.Col.Status", "Status"), Width = 100 },
                 new SerWinColumn { Key = "Warehouse", Header = Loc.Get("Reports.Col.Warehouse", "Warehouse"), Width = 110 }
             };
@@ -378,43 +378,43 @@ public partial class SerWin : BaseWin
         return ok == true ? dlg.SelectedItem : null;
     }
 
-    internal static MatRepo.MatRec? PickMaterial(Window? owner, string initialQuery = "")
+    internal static MatRepo.MatRec? PickItem(Window? owner, string initialQuery = "")
     {
-        var picked = PickMaterials(owner, initialQuery);
+        var picked = PickItems(owner, initialQuery);
         return picked.Count > 0 ? picked[0] : null;
     }
 
-    internal static IReadOnlyList<MatRepo.MatRec> PickMaterials(Window? owner, string initialQuery = "")
+    internal static IReadOnlyList<MatRepo.MatRec> PickItems(Window? owner, string initialQuery = "")
     {
-        var materials = MatRepo.LoadAll();
-        // Balance + price beside the material (owner POS video,
+        var records = MatRepo.LoadAll();
+        // Balance + price beside the item (owner POS video,
         // 2026-12-17): live available stock across warehouses and
-        // the retail price; service materials show no balance.
+        // the retail price; service items show no balance.
         Dictionary<long, decimal> balances;
         try { balances = MatRepo.StockBalanceMap(); }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SerWin.PickMaterials.StockBalanceMap");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "SerWin.PickItems.StockBalanceMap");
             balances = new Dictionary<long, decimal>();
         }
-        var items = materials.Select(material => new SerWinItem
+        var items = records.Select(item => new SerWinItem
         {
-            Payload = material,
-            Id = material.Id,
-            SearchText = BuildMaterialSearchText(material),
+            Payload = item,
+            Id = item.Id,
+            SearchText = BuildItemSearchText(item),
             Values = new Dictionary<string, object?>
             {
-                ["ID"] = material.Id,
-                ["Code"] = material.Code,
-                ["Name"] = material.Name,
-                ["Barcode"] = !string.IsNullOrWhiteSpace(material.Gtin)
-                    ? material.Gtin
-                    : MatRepo.FirstUnitBarcode(material),
-                ["Group"] = material.GroupCode,
-                ["Balance"] = material.IsService ? null
-                    : balances.TryGetValue(material.Id, out var balance) ? balance : material.QtyOnHand,
-                ["Price"] = material.PriceRetail,
-                ["Status"] = material.Status
+                ["ID"] = item.Id,
+                ["Code"] = item.Code,
+                ["Name"] = item.Name,
+                ["Barcode"] = !string.IsNullOrWhiteSpace(item.Gtin)
+                    ? item.Gtin
+                    : MatRepo.FirstUnitBarcode(item),
+                ["Group"] = item.GroupCode,
+                ["Balance"] = item.IsService ? null
+                    : balances.TryGetValue(item.Id, out var balance) ? balance : item.QtyOnHand,
+                ["Price"] = item.PriceRetail,
+                ["Status"] = item.Status
             }
         }).ToList();
 
@@ -429,13 +429,13 @@ public partial class SerWin : BaseWin
             new SerWinColumn
             {
                 Key = "Code",
-                Header = Loc.Get("Reports.Col.MaterialCode", "Material Code"),
+                Header = Loc.Get("Reports.Col.ItemCode", "Item Code"),
                 Width = 120
             },
             new SerWinColumn
             {
                 Key = "Name",
-                Header = Loc.Get("Reports.Col.MaterialName", "Material Name"),
+                Header = Loc.Get("Reports.Col.ItemName", "Item Name"),
                 Fill = true
             },
             new SerWinColumn
@@ -474,7 +474,7 @@ public partial class SerWin : BaseWin
 
         return PickMany(
             owner,
-            Loc.Get("Inventory.SearchMaterial", "Search Material"),
+            Loc.Get("Inventory.SearchItem", "Search Item"),
             items,
             columns,
             initialQuery)
@@ -483,7 +483,7 @@ public partial class SerWin : BaseWin
             .ToList();
     }
 
-    private static string BuildMaterialSearchText(MatRepo.MatRec material)
+    private static string BuildItemSearchText(MatRepo.MatRec item)
     {
         var values = new List<string>();
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
@@ -524,12 +524,12 @@ public partial class SerWin : BaseWin
                 }
                 catch (Exception ex)
                 {
-                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "SerWin.BuildMaterialSearchText");
+                    AppHost.Errors.Report(ErrorCodes.NonFatalInternalFailure, ex, "SerWin.BuildItemSearchText");
                 }
             }
         }
 
-        AddValue(material, 0);
+        AddValue(item, 0);
         return string.Join(" ", values.Where(value => !string.IsNullOrWhiteSpace(value)));
     }
 
@@ -559,7 +559,7 @@ public partial class SerWin : BaseWin
         dlg.DgResults.SelectionMode = DataGridSelectionMode.Extended;
         dlg.TxtSearch.ToolTip = Loc.Get(
             "SerWin.MultiSelectHint",
-            "Click each row to select or clear it. Use OK to add all selected materials.");
+            "Click each row to select or clear it. Use OK to add all selected items.");
         dlg.Title = title ?? "Search";
         dlg.Configure(items, columns, initialQuery);
         dlg._isModal = true;
@@ -860,7 +860,7 @@ public partial class SerWin : BaseWin
         {
             var selected = _multiSelection.ToList();
             // Enter with nothing toggled yet picks the current
-            // (highlighted) material instead of doing nothing.
+            // (highlighted) item instead of doing nothing.
             if (selected.Count == 0 &&
                 _currentIndex >= 0 && _currentIndex < _view.Count)
                 selected.Add(_view[_currentIndex]);
@@ -920,7 +920,7 @@ public partial class SerWin : BaseWin
         var root = new StackPanel { Margin = new Thickness(12) };
         root.Children.Add(new TextBlock
         {
-            Text = $"{serial.MaterialCode} - {serial.MaterialName}",
+            Text = $"{serial.ItemCode} - {serial.ItemName}",
             Margin = new Thickness(0, 0, 0, 8)
         });
         root.Children.Add(input);
@@ -947,7 +947,7 @@ public partial class SerWin : BaseWin
             if (!MatRepo.RenameSerial(serial.SerialId, input.Text))
             {
                 MessageBox.Show(this,
-                    Loc.Get("Inventory.SerialEditDuplicate", "That serial number is empty or already used for this material."),
+                    Loc.Get("Inventory.SerialEditDuplicate", "That serial number is empty or already used for this item."),
                     Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

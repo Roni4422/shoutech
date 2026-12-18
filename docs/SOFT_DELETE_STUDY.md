@@ -35,7 +35,7 @@ of the phase, per the owner's phase-gate rule.
   the application.
 
 ### Al-Ameen / Phenix
-- No recycle-bin concept is documented in any public material found (help
+- No recycle-bin concept is documented in any public item found (help
   text, vendor pages, the screenshot/video evidence gathered this session).
   Their delete model is permission-guarded direct delete with an activity
   recorder. **A full bin with restore is therefore a differentiator, not a
@@ -46,7 +46,7 @@ of the phase, per the owner's phase-gate rule.
 - **Cards already soft-delete.** `is_deleted` (+ `deleted_at`/`deleted_by` on
   the newer tables) is set by AccRepo.Delete, Inventory.SoftDelete /
   SoftDeleteWarehouse / SoftDeleteGroup, MasterCardRepository,
-  DefinitionRepository, MaterialClassRepo, PosTermRepo, and others.
+  DefinitionRepository, ItemClassRepo, PosTermRepo, and others.
 - **A bin exists.** `RecycleBinSvc` lists/restores/purges a reviewed catalog
   of master-data tables; `BinWin` (BaseWin, Bronze tint, bottom buttons)
   opens from the shell; `deletion_audit_log` (migration 011) plus DB
@@ -146,7 +146,7 @@ balances. Binning is therefore allowed for closed-period documents
   corrections run through POS returns/voids. Named exclusion, BIN-8204
   if attempted programmatically.
 - **Restore conflict (cards)**: if a live row reuses the binned row's
-  unique key (e.g. material code), restore fails with BIN-8206 instead of
+  unique key (e.g. item code), restore fails with BIN-8206 instead of
   a raw constraint error.
 - **Purge of a still-referenced card** fails with BIN-8207.
 - **Purge of a posted journal entry** is blocked (BIN-8205) — Odoo and
@@ -206,8 +206,8 @@ policy, not a default). Recorded as a named non-goal.
 ## 4. Schema (migration 122, both dialects)
 - `deleted_at` / `deleted_by` added where missing: `sales_documents`,
   `purchase_documents`, `parties`, `units_of_measure`, `cheques`,
-  `pos_sessions`, `products`, `branches`, `brands`, `material_classes`,
-  `material_groups` (guarded `@if-column-missing`, additive only).
+  `pos_sessions`, `products`, `branches`, `brands`, `item_classes`,
+  `item_groups` (guarded `@if-column-missing`, additive only).
 - `journal_entries`: `is_deleted` (0/FALSE default), `deleted_at`,
   `deleted_by` added.
 - New table `bin_posting_events` + index on (company_id, doc_table, doc_id).

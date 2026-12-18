@@ -240,7 +240,7 @@ namespace ShouTech.App.Common
     }
 
     /// <summary>
-    /// Builds and prints material barcode labels through the system print
+    /// Builds and prints item barcode labels through the system print
     /// dialog. Fully offline; no external dependencies.
     /// </summary>
     /// <summary>
@@ -272,7 +272,7 @@ namespace ShouTech.App.Common
         // (2026-12-16): company name, phone, address, item code,
         // unit, wholesale price, class, brand, expiry,
         // production and print dates. Values are filled by the
-        // printing window from the material + company records.
+        // printing window from the item + company records.
         public bool ShowCompanyName { get; init; }
         public bool ShowPhone { get; init; }
         public bool ShowAddress { get; init; }
@@ -329,38 +329,38 @@ namespace ShouTech.App.Common
                 : Code128.BuildVisual(code, moduleWidth, barHeight, quietZone, barBrush, backgroundBrush);
 
         /// <summary>
-        /// Builds a printable label visual containing the material name,
+        /// Builds a printable label visual containing the item name,
         /// the Code-128 barcode, the human-readable code and an optional
         /// price line.
         /// </summary>
         public static FrameworkElement BuildLabel(
-            string materialName,
+            string itemName,
             string code,
             string? priceText = null)
-            => BuildLabel(materialName, code, priceText, null);
+            => BuildLabel(itemName, code, priceText, null);
 
         /// <summary>Styled variant (B4): honors a saved label
         /// design's symbology, sizes, colors and visible elements.</summary>
         public static FrameworkElement BuildLabel(
-            string materialName,
+            string itemName,
             string code,
             string? priceText,
             LabelStyle? style)
-            => BuildLabel(materialName, code, priceText, style, null);
+            => BuildLabel(itemName, code, priceText, style, null);
 
         /// <summary>Values variant: the printing window supplies
         /// every label variable (company, item, prices, dates...)
         /// so a free-form design prints the data it was designed
         /// with, not just name/code/price.</summary>
         public static FrameworkElement BuildLabel(
-            string materialName,
+            string itemName,
             string code,
             string? priceText,
             LabelStyle? style,
             IReadOnlyDictionary<string, string>? values)
         {
             if (style == null)
-                return BuildHistoricLabel(materialName, code, priceText);
+                return BuildHistoricLabel(itemName, code, priceText);
 
             if (style.Elements is { Count: > 0 })
             {
@@ -379,8 +379,8 @@ namespace ShouTech.App.Common
                 var data = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 if (values is not null)
                     foreach (var pair in values) data[pair.Key] = pair.Value;
-                data.TryAdd("MATERIAL_NAME", materialName);
-                data.TryAdd("MATERIAL_CODE", code);
+                data.TryAdd("ITEM_NAME", itemName);
+                data.TryAdd("ITEM_CODE", code);
                 data.TryAdd("BARCODE", code);
                 data.TryAdd("SALE_PRICE", priceText ?? string.Empty);
                 return LabelDesignRenderer.BuildVisual(design, data);
@@ -398,11 +398,11 @@ namespace ShouTech.App.Common
                 ClipToBounds = true
             };
 
-            if (style.ShowName && !string.IsNullOrWhiteSpace(materialName))
+            if (style.ShowName && !string.IsNullOrWhiteSpace(itemName))
             {
                 layout.Children.Add(new TextBlock
                 {
-                    Text = materialName,
+                    Text = itemName,
                     FontSize = style.FontSize,
                     FontWeight = style.Bold ? FontWeights.Bold : FontWeights.Normal,
                     Foreground = textColor,
@@ -532,7 +532,7 @@ namespace ShouTech.App.Common
         }
 
         private static StackPanel BuildHistoricLabel(
-            string materialName,
+            string itemName,
             string code,
             string? priceText)
         {
@@ -542,11 +542,11 @@ namespace ShouTech.App.Common
                 Margin = new Thickness(12)
             };
 
-            if (!string.IsNullOrWhiteSpace(materialName))
+            if (!string.IsNullOrWhiteSpace(itemName))
             {
                 layout.Children.Add(new TextBlock
                 {
-                    Text = materialName,
+                    Text = itemName,
                     FontSize = 13,
                     FontWeight = FontWeights.SemiBold,
                     Foreground = Brushes.Black,
@@ -591,10 +591,10 @@ namespace ShouTech.App.Common
         /// <summary>
         /// Builds one printable page visual containing several copies of the
         /// same label laid out in fixed columns. Used by "Print Barcode"
-        /// (print N copies of one material) and by the bulk generator.
+        /// (print N copies of one item) and by the bulk generator.
         /// </summary>
         public static FrameworkElement BuildCopiesPage(
-            string materialName,
+            string itemName,
             string code,
             string? priceText,
             int copies,
@@ -611,7 +611,7 @@ namespace ShouTech.App.Common
 
             for (var i = 0; i < copies; i++)
             {
-                page.Children.Add(BuildLabel(materialName, code, priceText));
+                page.Children.Add(BuildLabel(itemName, code, priceText));
             }
 
             page.Measure(new Size(760, double.PositiveInfinity));
@@ -627,7 +627,7 @@ namespace ShouTech.App.Common
         public static bool Print(
             Window? owner,
             string jobTitle,
-            string materialName,
+            string itemName,
             string code,
             string? priceText = null)
         {
@@ -652,7 +652,7 @@ namespace ShouTech.App.Common
 
             if (result != true) return false;
 
-            var label = BuildLabel(materialName, code, priceText);
+            var label = BuildLabel(itemName, code, priceText);
 
             try
             {
@@ -680,14 +680,14 @@ namespace ShouTech.App.Common
         public static bool PrintCopies(
             Window? owner,
             string jobTitle,
-            string materialName,
+            string itemName,
             string code,
             string? priceText,
             int copies,
             int columns = 3)
         {
             if (copies <= 1)
-                return Print(owner, jobTitle, materialName, code, priceText);
+                return Print(owner, jobTitle, itemName, code, priceText);
 
             var dialog = new PrintDialog();
 
@@ -710,7 +710,7 @@ namespace ShouTech.App.Common
 
             if (result != true) return false;
 
-            var page = BuildCopiesPage(materialName, code, priceText, copies, columns);
+            var page = BuildCopiesPage(itemName, code, priceText, copies, columns);
 
             try
             {

@@ -71,7 +71,7 @@ Sources read for this study (accessed 2026-12-01):
 Al-Ameen V10 and Phenix v10: no public documentation of bank
 statement file import was found, and the owner's local Al-Ameen help
 dump and Phenix evidence notes contain no bank-statement-import
-material. Every Al-Ameen/Phenix cell above is therefore marked
+item. Every Al-Ameen/Phenix cell above is therefore marked
 unverifiable rather than guessed. ShouTech's own statement model
 (063) already follows the shared accounting pattern those products
 use for manual reconciliation; this batch adds the file-import layer

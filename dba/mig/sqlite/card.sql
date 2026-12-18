@@ -1,7 +1,7 @@
--- @shoutech-migration 014_core_runtime_schema.sql AB5C2D4A1EEDFF2CA2E301B37B71D40F1384A3C34BE16CD3938022DFF1EDAA80 E68381E94EF4F65236D25BFE01C4FBB840434F9A199ACEBCBFFC5989EE9658E9 E68381E94EF4F65236D25BFE01C4FBB840434F9A199ACEBCBFFC5989EE9658E9 E68381E94EF4F65236D25BFE01C4FBB840434F9A199ACEBCBFFC5989EE9658E9
+-- @shoutech-migration 014_core_runtime_schema.sql EA4F6DB6A85D2B28E4B275DB393ABC4DA4B9EB9F1277E0BC23A49277F747EF95 1EC643D5E7EE3CBAEAAD4D78A73C91CE232612D48709C2D6FE52052F043986CF 1EC643D5E7EE3CBAEAAD4D78A73C91CE232612D48709C2D6FE52052F043986CF 1EC643D5E7EE3CBAEAAD4D78A73C91CE232612D48709C2D6FE52052F043986CF
 -- These two lookup tables were historically created by Data.cs and were absent
 -- from the ordered SQLite migration chain. They are now DBA-owned.
-CREATE TABLE IF NOT EXISTS material_classes (
+CREATE TABLE IF NOT EXISTS item_classes (
     class_id TEXT NOT NULL PRIMARY KEY,
     company_id TEXT NOT NULL,
     parent_class_id TEXT,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS material_classes (
     modified_by TEXT,
     UNIQUE(company_id, class_code),
     FOREIGN KEY(company_id) REFERENCES companies(company_id),
-    FOREIGN KEY(parent_class_id) REFERENCES material_classes(class_id)
+    FOREIGN KEY(parent_class_id) REFERENCES item_classes(class_id)
 );
 
 CREATE TABLE IF NOT EXISTS brands (
@@ -44,34 +44,34 @@ CREATE TABLE IF NOT EXISTS brands (
     UNIQUE(company_id, brand_code),
     FOREIGN KEY(company_id) REFERENCES companies(company_id)
 );
--- @shoutech-migration 018_material_group_items.sql 6D161B281AC0E662375C3AC9170EB74F3730462A36D392B3C38C0489801FC97A A7DD9CCBCB7FB48D5BA4186EBBDCF4D0ACB7ED0E4EA341E7EB0DE4704F07ED8E A7DD9CCBCB7FB48D5BA4186EBBDCF4D0ACB7ED0E4EA341E7EB0DE4704F07ED8E A7DD9CCBCB7FB48D5BA4186EBBDCF4D0ACB7ED0E4EA341E7EB0DE4704F07ED8E
--- Material-to-group membership is many-to-many. Group headers remain in material_groups.
-CREATE TABLE IF NOT EXISTS material_group_items (
+-- @shoutech-migration 018_item_group_items.sql F4E84F5BDF4BFCA6B28FC270290D75A511ED86CB1097608352592362DDF54FB5 182B20F72E33CA674E42FF2B79E11D04599C036D65F5FECD8E9D63FD1D6BB334 182B20F72E33CA674E42FF2B79E11D04599C036D65F5FECD8E9D63FD1D6BB334 182B20F72E33CA674E42FF2B79E11D04599C036D65F5FECD8E9D63FD1D6BB334
+-- Item-to-group membership is many-to-many. Group headers remain in item_groups.
+CREATE TABLE IF NOT EXISTS item_group_items (
     company_id TEXT NOT NULL,
     group_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
+    item_id INTEGER NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_by TEXT,
-    PRIMARY KEY (company_id, group_id, material_id),
+    PRIMARY KEY (company_id, group_id, item_id),
     FOREIGN KEY (group_id, company_id)
-        REFERENCES material_groups(group_id, company_id)
+        REFERENCES item_groups(group_id, company_id)
         ON DELETE CASCADE,
-    FOREIGN KEY (material_id, company_id)
-        REFERENCES materials(material_id, company_id)
+    FOREIGN KEY (item_id, company_id)
+        REFERENCES items(item_id, company_id)
         ON DELETE CASCADE
 );
-CREATE UNIQUE INDEX IF NOT EXISTS ux_material_groups_id_company
-    ON material_groups(group_id, company_id);
-CREATE UNIQUE INDEX IF NOT EXISTS ux_materials_id_company
-    ON materials(material_id, company_id);
-CREATE INDEX IF NOT EXISTS ix_material_group_items_material
-    ON material_group_items(company_id, material_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_item_groups_id_company
+    ON item_groups(group_id, company_id);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_items_id_company
+    ON items(item_id, company_id);
+CREATE INDEX IF NOT EXISTS ix_item_group_items_item
+    ON item_group_items(company_id, item_id);
 
-INSERT OR IGNORE INTO material_group_items
-    (company_id, group_id, material_id, created_at, created_by)
-SELECT m.company_id, g.group_id, m.material_id, CURRENT_TIMESTAMP, m.created_by
-FROM materials m
-INNER JOIN material_groups g
+INSERT OR IGNORE INTO item_group_items
+    (company_id, group_id, item_id, created_at, created_by)
+SELECT m.company_id, g.group_id, m.item_id, CURRENT_TIMESTAMP, m.created_by
+FROM items m
+INNER JOIN item_groups g
     ON g.company_id = m.company_id
    AND g.group_code = m.group_code
 WHERE COALESCE(m.group_code, '') <> ''
@@ -283,7 +283,7 @@ CREATE TABLE IF NOT EXISTS sales_rep_groups (
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_sales_rep_groups_company_code
     ON sales_rep_groups(company_id, code) WHERE is_deleted = 0;
--- @shoutech-migration 050_card_manufacturing_persistence.sql B1BD92ACD90420A3C84DFBAB0383AD8E0C4A43FC6D43AB697AB5548451F7B424 E2763868A84F988504AFDEE0BA14A471BD00AA9E929A268869E2D816BD49127B E2763868A84F988504AFDEE0BA14A471BD00AA9E929A268869E2D816BD49127B E2763868A84F988504AFDEE0BA14A471BD00AA9E929A268869E2D816BD49127B
+-- @shoutech-migration 050_card_manufacturing_persistence.sql 8A42282C53E98C285610050A0BCAE8BCB5FB90308A1BDA43345B354588E71B4F 6E2B2916E3772277BF8C03039AD39526269CB885D01CE1120F83F04F9AF742F9 6E2B2916E3772277BF8C03039AD39526269CB885D01CE1120F83F04F9AF742F9 6E2B2916E3772277BF8C03039AD39526269CB885D01CE1120F83F04F9AF742F9
 -- Legacy windows rebuild (persistence completion): creates the master-data
 -- tables the card windows (CstCard, BnkCard, CurCard, RepCard) and the
 -- manufacturing order window (MfgWin) write to. customers/suppliers were
@@ -457,9 +457,9 @@ CREATE TABLE IF NOT EXISTS manufacturing_orders (
     company_id TEXT NOT NULL,
     order_no TEXT NOT NULL,
     order_date TEXT NOT NULL,
-    finished_material_id INTEGER,
-    finished_material_code TEXT NOT NULL DEFAULT '',
-    finished_material_name TEXT NOT NULL DEFAULT '',
+    finished_item_id INTEGER,
+    finished_item_code TEXT NOT NULL DEFAULT '',
+    finished_item_name TEXT NOT NULL DEFAULT '',
     quantity NUMERIC NOT NULL DEFAULT 0 CHECK (quantity >= 0),
     unit_code TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER,
@@ -484,9 +484,9 @@ CREATE TABLE IF NOT EXISTS manufacturing_order_lines (
     company_id TEXT NOT NULL,
     order_id INTEGER NOT NULL,
     line_no INTEGER NOT NULL,
-    material_id INTEGER,
-    material_code TEXT NOT NULL DEFAULT '',
-    material_name TEXT NOT NULL DEFAULT '',
+    item_id INTEGER,
+    item_code TEXT NOT NULL DEFAULT '',
+    item_name TEXT NOT NULL DEFAULT '',
     unit_code TEXT NOT NULL DEFAULT '',
     quantity NUMERIC NOT NULL DEFAULT 0,
     unit_cost NUMERIC NOT NULL DEFAULT 0,
@@ -495,8 +495,8 @@ CREATE TABLE IF NOT EXISTS manufacturing_order_lines (
 );
 CREATE INDEX IF NOT EXISTS ix_manufacturing_order_lines_order
     ON manufacturing_order_lines(company_id, order_id, line_no);
--- @shoutech-migration 070_material_language_neutral_name.sql EECC3F40FBD41C6C43AACB26AE25B01F5ABAAD73BA2B462ACCF8A6B098F03561 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579
--- Material names are stored in one language-neutral column (materials.name).
+-- @shoutech-migration 070_item_language_neutral_name.sql A5E3B48E2FBA0D42DC47C1BAE0D7AA60F27F57165E8544794C80458F916E8C09 9EDD18C81D4EE7E376DB9F8BBDAAA1FEB2BCD6FDB8795ADDF8F751075D6B5430 9EDD18C81D4EE7E376DB9F8BBDAAA1FEB2BCD6FDB8795ADDF8F751075D6B5430 9EDD18C81D4EE7E376DB9F8BBDAAA1FEB2BCD6FDB8795ADDF8F751075D6B5430
+-- Item names are stored in one language-neutral column (items.name).
 -- Fresh databases receive this definition from the inventory base schema.
 -- Legacy development databases are intentionally discarded; no compatibility migration is required.
 -- @shoutech-migration 095_party_structure.sql 8E67182E9707C7E7F5EE31A49BC5C7C153A9868517C7F363164AFB549B185FFB 885FBDDD3C2D0D6B323149F69A621E294E8C9C69F9537BE20730C45CFC84BA38 885FBDDD3C2D0D6B323149F69A621E294E8C9C69F9537BE20730C45CFC84BA38 885FBDDD3C2D0D6B323149F69A621E294E8C9C69F9537BE20730C45CFC84BA38
@@ -705,32 +705,32 @@ CREATE TABLE IF NOT EXISTS barcode_templates (
     updated_by      TEXT    NULL,
     updated_at      TEXT    NULL
 );
--- @shoutech-migration 127_material_name_is_language_neutral.sql EECC3F40FBD41C6C43AACB26AE25B01F5ABAAD73BA2B462ACCF8A6B098F03561 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579 9BF6E4C0B5307FEE9FC713B68E26E74BEEF5FDD77F6C82BECEE775D53664F579
--- Material names are stored in one language-neutral column (materials.name).
+-- @shoutech-migration 127_item_name_is_language_neutral.sql A5E3B48E2FBA0D42DC47C1BAE0D7AA60F27F57165E8544794C80458F916E8C09 9EDD18C81D4EE7E376DB9F8BBDAAA1FEB2BCD6FDB8795ADDF8F751075D6B5430 9EDD18C81D4EE7E376DB9F8BBDAAA1FEB2BCD6FDB8795ADDF8F751075D6B5430 9EDD18C81D4EE7E376DB9F8BBDAAA1FEB2BCD6FDB8795ADDF8F751075D6B5430
+-- Item names are stored in one language-neutral column (items.name).
 -- Fresh databases receive this definition from the inventory base schema.
 -- Legacy development databases are intentionally discarded; no compatibility migration is required.
--- @shoutech-migration 129_material_class_language_neutral_name.sql 2EC310C7DDF857E759D752F20A7E4CF7D7218FC8C532DE30DA2686FF06524AA2 112DD493C8FA5FC827099D2BB8A5E3AC8F592F7CAD1AD94DFE16E94169490C75 112DD493C8FA5FC827099D2BB8A5E3AC8F592F7CAD1AD94DFE16E94169490C75 112DD493C8FA5FC827099D2BB8A5E3AC8F592F7CAD1AD94DFE16E94169490C75
+-- @shoutech-migration 129_item_class_language_neutral_name.sql 264C76955753176B7BEA856BDC0EEC86C7314E98A063731BF156FF7155A6597D AB5DAA3DC14181646276C2B3461DDC594E630B3528E1A8757050C7CE308DD520 AB5DAA3DC14181646276C2B3461DDC594E630B3528E1A8757050C7CE308DD520 AB5DAA3DC14181646276C2B3461DDC594E630B3528E1A8757050C7CE308DD520
 -- Product class names are user-language data, not separate Arabic/English fields.
 -- Preserve the existing Arabic value when present; otherwise retain the English value.
-ALTER TABLE material_classes RENAME COLUMN class_name_ar TO name;
-UPDATE material_classes
+ALTER TABLE item_classes RENAME COLUMN class_name_ar TO name;
+UPDATE item_classes
 SET name = class_name_en
 WHERE TRIM(COALESCE(name, '')) = ''
   AND TRIM(COALESCE(class_name_en, '')) <> '';
 -- The recycle-bin audit triggers snapshot every column, so they still
 -- reference class_name_en; drop them before the column drop.
 -- RecycleBinSvc recreates them against the neutral schema.
-DROP TRIGGER IF EXISTS trg_audit_soft_delete_material_classes;
-DROP TRIGGER IF EXISTS trg_audit_hard_delete_material_classes;
-ALTER TABLE material_classes DROP COLUMN class_name_en;
+DROP TRIGGER IF EXISTS trg_audit_soft_delete_item_classes;
+DROP TRIGGER IF EXISTS trg_audit_hard_delete_item_classes;
+ALTER TABLE item_classes DROP COLUMN class_name_en;
 -- @shoutech-migration 143_party_address_structure.sql B17E78806733D993F49D9B18BB66F4691333A1B28F6E568E0C02FFADB83720DD 26520B10DD6D64A65D688A0D917E8FD51EC52FB72BCBF6EC8F57EBB2B7604847 26520B10DD6D64A65D688A0D917E8FD51EC52FB72BCBF6EC8F57EBB2B7604847 26520B10DD6D64A65D688A0D917E8FD51EC52FB72BCBF6EC8F57EBB2B7604847
 -- 143 - Structured party address for e-invoicing (SQLite): Saudi
 -- standard invoices require the buyer building number (4 digits) and
 -- district; party_addresses gains both columns.
 ALTER TABLE party_addresses ADD COLUMN building_no TEXT;
 ALTER TABLE party_addresses ADD COLUMN district TEXT;
--- @shoutech-migration 187_material_unit_usage.sql 4807D2E0791803A71A3EF0915E65A6CC9A5A51FEF8FEADC06CB7459C0269A86D 9BFA1CD2BE40F2C8CA30CDDDDA28594F6E3CC19C486E54DD9EEF7B76D5D1C671 9BFA1CD2BE40F2C8CA30CDDDDA28594F6E3CC19C486E54DD9EEF7B76D5D1C671 9BFA1CD2BE40F2C8CA30CDDDDA28594F6E3CC19C486E54DD9EEF7B76D5D1C671
--- 187 - Material unit usage flag (SQLite).
+-- @shoutech-migration 187_item_unit_usage.sql 3FD9829625ED231CD7C6C733CE78C922C4FCEC7872BE40431810F47747FD33CB 4B6C18EE2B3785850C6AD9613CCB4C89B004DD8F2CFC6D6809901766697C6067 4B6C18EE2B3785850C6AD9613CCB4C89B004DD8F2CFC6D6809901766697C6067 4B6C18EE2B3785850C6AD9613CCB4C89B004DD8F2CFC6D6809901766697C6067
+-- 187 - Item unit usage flag (SQLite).
 -- Phenix units-table last column (owner 2026-12-17): each unit row
 -- carries Sale, Purchase, Sale+Purchase (Both) or empty. Empty is
 -- the legacy default and appears on both sides, so existing cards
@@ -739,53 +739,53 @@ ALTER TABLE party_addresses ADD COLUMN district TEXT;
 -- units_json carries the flag for every row (MatUnitRow.Usage);
 -- these columns mirror the first five rows for SQL-side filtering
 -- (POS product search) and legacy cards without units_json.
--- PostgreSQL counterpart: postgresql/187_material_unit_usage.sql.
+-- PostgreSQL counterpart: postgresql/187_item_unit_usage.sql.
 
--- @if-column-missing materials.unit1_usage
-ALTER TABLE materials ADD COLUMN unit1_usage TEXT NOT NULL DEFAULT ''
+-- @if-column-missing items.unit1_usage
+ALTER TABLE items ADD COLUMN unit1_usage TEXT NOT NULL DEFAULT ''
     CHECK (unit1_usage IN ('', 'Sale', 'Purchase', 'Both'));
 
--- @if-column-missing materials.unit2_usage
-ALTER TABLE materials ADD COLUMN unit2_usage TEXT NOT NULL DEFAULT ''
+-- @if-column-missing items.unit2_usage
+ALTER TABLE items ADD COLUMN unit2_usage TEXT NOT NULL DEFAULT ''
     CHECK (unit2_usage IN ('', 'Sale', 'Purchase', 'Both'));
 
--- @if-column-missing materials.unit3_usage
-ALTER TABLE materials ADD COLUMN unit3_usage TEXT NOT NULL DEFAULT ''
+-- @if-column-missing items.unit3_usage
+ALTER TABLE items ADD COLUMN unit3_usage TEXT NOT NULL DEFAULT ''
     CHECK (unit3_usage IN ('', 'Sale', 'Purchase', 'Both'));
 
--- @if-column-missing materials.unit4_usage
-ALTER TABLE materials ADD COLUMN unit4_usage TEXT NOT NULL DEFAULT ''
+-- @if-column-missing items.unit4_usage
+ALTER TABLE items ADD COLUMN unit4_usage TEXT NOT NULL DEFAULT ''
     CHECK (unit4_usage IN ('', 'Sale', 'Purchase', 'Both'));
 
--- @if-column-missing materials.unit5_usage
-ALTER TABLE materials ADD COLUMN unit5_usage TEXT NOT NULL DEFAULT ''
+-- @if-column-missing items.unit5_usage
+ALTER TABLE items ADD COLUMN unit5_usage TEXT NOT NULL DEFAULT ''
     CHECK (unit5_usage IN ('', 'Sale', 'Purchase', 'Both'));
--- @shoutech-migration 188_material_price_fields.sql A245479BA62E0D116A233F03FFE15EBF3499107F9FFE838A2A5F630A2089488E 89D3517C597A740E7D40B743459E69C71339F7265295A22031FE0D721A79ACDD 89D3517C597A740E7D40B743459E69C71339F7265295A22031FE0D721A79ACDD 89D3517C597A740E7D40B743459E69C71339F7265295A22031FE0D721A79ACDD
--- 188 - Material cost/work/supplier/approved price fields (SQLite).
+-- @shoutech-migration 188_item_price_fields.sql 962A1EBEAE92CE776B69A0CB21BC664F8D2267C61EDB2CB05B5CAFAABC181B11 CAE76A495E5D7001170B669F828BCB862DB5F1B83452AFBA3C343456208F09C2 CAE76A495E5D7001170B669F828BCB862DB5F1B83452AFBA3C343456208F09C2 CAE76A495E5D7001170B669F828BCB862DB5F1B83452AFBA3C343456208F09C2
+-- 188 - Item cost/work/supplier/approved price fields (SQLite).
 -- The invoice price dropdown (owner 2026-12-17) offers sale, purchase,
 -- cost, work, last purchase, supplier and approved prices, but only
 -- sale/purchase had real stored fields: cost was mapped to
 -- avg_cost/standard_cost, work to standard_cost, supplier to a
 -- supplier price-list row or last purchase, and approved to any valid
 -- price-list row. These columns give each kind its own persisted
--- card value (mirroring unit 1 of the material card's units grid,
+-- card value (mirroring unit 1 of the item card's units grid,
 -- like price_list/price_retail; other units carry theirs in
 -- units_json). Zero means "not set": the resolver then falls back to
 -- the previous mapping, so existing cards keep their behaviour.
--- PostgreSQL counterpart: postgresql/188_material_price_fields.sql.
+-- PostgreSQL counterpart: postgresql/188_item_price_fields.sql.
 
--- @if-column-missing materials.price_cost
-ALTER TABLE materials ADD COLUMN price_cost NUMERIC NOT NULL DEFAULT 0
+-- @if-column-missing items.price_cost
+ALTER TABLE items ADD COLUMN price_cost NUMERIC NOT NULL DEFAULT 0
     CHECK (price_cost >= 0);
 
--- @if-column-missing materials.price_work
-ALTER TABLE materials ADD COLUMN price_work NUMERIC NOT NULL DEFAULT 0
+-- @if-column-missing items.price_work
+ALTER TABLE items ADD COLUMN price_work NUMERIC NOT NULL DEFAULT 0
     CHECK (price_work >= 0);
 
--- @if-column-missing materials.price_supplier
-ALTER TABLE materials ADD COLUMN price_supplier NUMERIC NOT NULL DEFAULT 0
+-- @if-column-missing items.price_supplier
+ALTER TABLE items ADD COLUMN price_supplier NUMERIC NOT NULL DEFAULT 0
     CHECK (price_supplier >= 0);
 
--- @if-column-missing materials.price_approved
-ALTER TABLE materials ADD COLUMN price_approved NUMERIC NOT NULL DEFAULT 0
+-- @if-column-missing items.price_approved
+ALTER TABLE items ADD COLUMN price_approved NUMERIC NOT NULL DEFAULT 0
     CHECK (price_approved >= 0);

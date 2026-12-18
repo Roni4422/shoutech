@@ -42,7 +42,7 @@ public static class BinRepo
     /// <summary>
     /// Bin effects of a posting document, inside the posting
     /// transaction (friend-review bin integration): receipts put away
-    /// into the suggested bin (material/class/group rule, else
+    /// into the suggested bin (item/class/group rule, else
     /// default), carrying the line's batch/expiry capture into FEFO
     /// lots (migration 171); issues pick directed FEFO across bins
     /// (earliest expiry first, untracked last), never taking quantity
@@ -61,25 +61,25 @@ public static class BinRepo
         if (!inbound && !outbound) return;
         foreach (var line in doc.Lines)
         {
-            if (line.MaterialId is not long materialId || line.Qty <= 0m) continue;
+            if (line.ItemId is not long itemId || line.Qty <= 0m) continue;
             var warehouseId = (long?)(line.WarehouseId ?? doc.WarehouseId);
             if (warehouseId is not long wh) continue;
-            if (!IsStockable(connection, transaction, provider, materialId)) continue;
+            if (!IsStockable(connection, transaction, provider, itemId)) continue;
             // Bins hold BASE-unit quantity, exactly like stock balances:
             // a line entered in another unit moves qty x equivalent(unit)
             // (the StkPost rule), and its batch captures restate the same.
             var equivalent = StkPost.ResolveUnitEquivalent(
-                connection, transaction, company, materialId, line.Unit);
+                connection, transaction, company, itemId, line.Unit);
             var baseQty = line.Qty * equivalent;
             var batches = line.BatchAllocations
                 .Select(b => ((string?)b.BatchNo, b.ExpiryDate, b.Qty * equivalent)).ToList();
             WarehouseBins.ApplyPostingLineAsync(connection, transaction, provider, company,
-                wh, materialId, baseQty, inbound, doc.DocNo, actor,
+                wh, itemId, baseQty, inbound, doc.DocNo, actor,
                 batchAllocations: batches).GetAwaiter().GetResult();
         }
     }
 
-    private static bool IsStockable(DbConnection connection, DbTransaction transaction, string provider, long materialId)
+    private static bool IsStockable(DbConnection connection, DbTransaction transaction, string provider, long itemId)
     {
         // is_service / is_stocked are BOOLEAN on PostgreSQL, INTEGER on
         // SQLite: COALESCE(bool, 0/1) crashes on PG.
@@ -87,11 +87,11 @@ public static class BinRepo
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = isPg
-            ? "SELECT COALESCE(is_service, FALSE), COALESCE(is_stocked, TRUE) FROM materials WHERE material_id = @m"
-            : "SELECT COALESCE(is_service, 0), COALESCE(is_stocked, 1) FROM materials WHERE material_id = @m";
+            ? "SELECT COALESCE(is_service, FALSE), COALESCE(is_stocked, TRUE) FROM items WHERE item_id = @m"
+            : "SELECT COALESCE(is_service, 0), COALESCE(is_stocked, 1) FROM items WHERE item_id = @m";
         var parameter = command.CreateParameter();
         parameter.ParameterName = "@m";
-        parameter.Value = materialId;
+        parameter.Value = itemId;
         command.Parameters.Add(parameter);
         using var reader = command.ExecuteReader();
         if (!reader.Read()) return false;

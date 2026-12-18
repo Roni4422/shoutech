@@ -19,7 +19,7 @@ public sealed record QualityLineEvaluationInput(
 /// manufacturing completions, CommercialDocumentRepository for chain
 /// deliveries):
 ///
-///   * INCOMING / IN-PROCESS DIVERSION — a receipt of a material with
+///   * INCOMING / IN-PROCESS DIVERSION — a receipt of a item with
 ///     quality_check_required lands in the company's quarantine
 ///     warehouse (decision Q2) instead of sellable stock, and a Draft
 ///     inspection is created against the receipt in the same
@@ -42,7 +42,7 @@ public sealed record QualityLineEvaluationInput(
 ///     surface). QC_GATE_MODE is per company (quality_settings,
 ///     decision Q1; default Warn).
 ///   * OUTGOING (decision Q4) — a delivery of a qc_outgoing_required
-///     material needs an accepted outgoing inspection: Stop refuses
+///     item needs an accepted outgoing inspection: Stop refuses
 ///     (INV-6013), Warn posts and raises the pending inspection. A
 ///     REJECTED inspection blocks in both modes (both competitors
 ///     agree; INV-6011).
@@ -58,22 +58,22 @@ public static class QualityGate
     public const int InspectionDueDays = 3;
 
     // ------------------------------------------------------------------
-    // Material QC profile
+    // Item QC profile
     // ------------------------------------------------------------------
     public sealed record QcProfile(
         bool QualityCheckRequired, bool OutgoingRequired,
         Guid? TemplateInId, Guid? TemplateOutId, string Code);
 
-    /// <summary>The material's QC wiring, or an all-off profile when
-    /// the material or the 056 columns do not exist.</summary>
+    /// <summary>The item's QC wiring, or an all-off profile when
+    /// the item or the 056 columns do not exist.</summary>
     public static QcProfile LoadProfile(
-        DbConnection connection, DbTransaction transaction, string provider, string companyId, long materialId)
+        DbConnection connection, DbTransaction transaction, string provider, string companyId, long itemId)
     {
         var prov = GlPosting.NormalizeProvider(provider);
         var isPg = prov == "PostgreSQL";
         if (!PartyLedger.TableExists(connection, transaction, prov, "quality_inspections"))
-            return new QcProfile(false, false, null, null, materialId.ToString(CultureInfo.InvariantCulture));
-        var hasOutgoing = PartyLedger.ColumnExists(connection, transaction, prov, "materials", "qc_outgoing_required");
+            return new QcProfile(false, false, null, null, itemId.ToString(CultureInfo.InvariantCulture));
+        var hasOutgoing = PartyLedger.ColumnExists(connection, transaction, prov, "items", "qc_outgoing_required");
         // quality_check_required is BOOLEAN on PostgreSQL, INTEGER on
         // SQLite: COALESCE(bool, 0) crashes on PG, so the fallback literal
         // is provider-correct. qc_outgoing_required is INTEGER on both.
@@ -84,10 +84,10 @@ public static class QualityGate
         foreach (var scoped in new[] { true, false })
         {
             using var cmd = GlPosting.CreateCommand(connection, transaction, scoped
-                ? $"SELECT {cols} FROM materials WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
-                : $"SELECT {cols} FROM materials WHERE material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
+                ? $"SELECT {cols} FROM items WHERE company_id = @c AND item_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
+                : $"SELECT {cols} FROM items WHERE item_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
             if (scoped) GlPosting.Add(cmd, "@c", companyId.Trim());
-            GlPosting.Add(cmd, "@m", materialId);
+            GlPosting.Add(cmd, "@m", itemId);
             using var reader = cmd.ExecuteReader();
             if (!reader.Read()) continue;
             return new QcProfile(
@@ -95,9 +95,9 @@ public static class QualityGate
                 Truthy(reader.GetValue(2)),
                 ParseGuidOrNull(reader.GetValue(3)),
                 ParseGuidOrNull(reader.GetValue(4)),
-                ValuationText.ToText(reader.GetValue(0)) ?? materialId.ToString(CultureInfo.InvariantCulture));
+                ValuationText.ToText(reader.GetValue(0)) ?? itemId.ToString(CultureInfo.InvariantCulture));
         }
-        return new QcProfile(false, false, null, null, materialId.ToString(CultureInfo.InvariantCulture));
+        return new QcProfile(false, false, null, null, itemId.ToString(CultureInfo.InvariantCulture));
     }
 
     // ------------------------------------------------------------------
@@ -176,19 +176,19 @@ public static class QualityGate
     // Incoming diversion + inspection creation
     // ------------------------------------------------------------------
     /// <summary>Creates (or returns the existing) Draft inspection for
-    /// one diverted receipt quantity, snapshotting the material's
+    /// one diverted receipt quantity, snapshotting the item's
     /// template lines as the inspection lines. Idempotent per
-    /// (document, material, batch): a re-run inside a retried posting
+    /// (document, item, batch): a re-run inside a retried posting
     /// never duplicates the inspection.</summary>
     public static Guid EnsureInspection(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyId, string inspectionType, string refDocKind, string refDocId, string refDocNo,
-        long materialId, long? batchId, long destinationWarehouseId, long? quarantineWarehouseId,
+        long itemId, long? batchId, long destinationWarehouseId, long? quarantineWarehouseId,
         long? partyId, decimal totalQty, string movementDate, string actor)
     {
         var prov = GlPosting.NormalizeProvider(provider);
         var isPg = prov == "PostgreSQL";
-        var profile = LoadProfile(connection, transaction, prov, companyId, materialId);
+        var profile = LoadProfile(connection, transaction, prov, companyId, itemId);
         var templateId = inspectionType == QualityInspectionTypes.Outgoing
             ? profile.TemplateOutId
             : profile.TemplateInId;
@@ -196,7 +196,7 @@ public static class QualityGate
         using (var find = GlPosting.CreateCommand(connection, transaction, $"""
             SELECT inspection_id FROM quality_inspections
             WHERE company_id = @c AND ref_doc_kind = @kind AND ref_doc_no = @doc
-              AND material_id = @m AND inspection_type = @type
+              AND item_id = @m AND inspection_type = @type
               AND {(isPg ? "COALESCE(batch_id, 0)" : "COALESCE(batch_id, 0)")} = @batch
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """))
@@ -204,7 +204,7 @@ public static class QualityGate
             GlPosting.Add(find, "@c", companyId.Trim());
             GlPosting.Add(find, "@kind", refDocKind);
             GlPosting.Add(find, "@doc", refDocNo);
-            GlPosting.Add(find, "@m", materialId);
+            GlPosting.Add(find, "@m", itemId);
             GlPosting.Add(find, "@type", inspectionType);
             GlPosting.Add(find, "@batch", batchId ?? 0L);
             var existing = find.ExecuteScalar();
@@ -217,7 +217,7 @@ public static class QualityGate
         using (var ins = GlPosting.CreateCommand(connection, transaction, """
             INSERT INTO quality_inspections
                 (inspection_id, company_id, inspection_type, template_id, ref_doc_kind, ref_doc_id,
-                 ref_doc_no, material_id, batch_id, warehouse_id, quarantine_warehouse_id, party_id,
+                 ref_doc_no, item_id, batch_id, warehouse_id, quarantine_warehouse_id, party_id,
                  total_qty, sample_qty, status, due_date, created_by)
             VALUES (@id, @c, @type, @template, @kind, @docId, @doc, @m, @batch, @w, @qw, @party,
                     @qty, @qty, 'Draft', @due, @actor)
@@ -230,7 +230,7 @@ public static class QualityGate
             GlPosting.Add(ins, "@kind", refDocKind);
             GlPosting.Add(ins, "@docId", refDocId ?? string.Empty);
             GlPosting.Add(ins, "@doc", refDocNo);
-            GlPosting.Add(ins, "@m", materialId);
+            GlPosting.Add(ins, "@m", itemId);
             GlPosting.Add(ins, "@batch", (object?)batchId ?? DBNull.Value);
             GlPosting.Add(ins, "@w", destinationWarehouseId);
             GlPosting.Add(ins, "@qw", (object?)quarantineWarehouseId ?? DBNull.Value);
@@ -329,7 +329,7 @@ public static class QualityGate
     // ------------------------------------------------------------------
     internal sealed record InspectionHead(
         Guid Id, string InspectionType, string RefDocKind, string RefDocNo,
-        long MaterialId, long? BatchId, long WarehouseId, long? QuarantineWarehouseId,
+        long ItemId, long? BatchId, long WarehouseId, long? QuarantineWarehouseId,
         long? PartyId, decimal TotalQty, string Status);
 
     internal static InspectionHead? LoadHead(
@@ -337,7 +337,7 @@ public static class QualityGate
     {
         var isPg = prov == "PostgreSQL";
         using var cmd = GlPosting.CreateCommand(connection, transaction, $"""
-            SELECT inspection_type, ref_doc_kind, ref_doc_no, material_id, batch_id,
+            SELECT inspection_type, ref_doc_kind, ref_doc_no, item_id, batch_id,
                    warehouse_id, quarantine_warehouse_id, party_id, total_qty, status
             FROM quality_inspections
             WHERE company_id = @c AND inspection_id = @id AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
@@ -376,12 +376,12 @@ public static class QualityGate
         }
         var docNo = $"QC-REL-{head.RefDocNo}";
         var outbound = StockValuationEngine.Apply(connection, transaction, provider,
-            new StockMovementRequest(companyId.Trim(), quarantineId, head.MaterialId, dateText,
+            new StockMovementRequest(companyId.Trim(), quarantineId, head.ItemId, dateText,
                 "TRANSFER_OUT", docNo, QtyIn: 0m, QtyOut: qty,
                 Note: note, BatchAllocations: batchAllocs,
                 AutoAllocateSerials: true, Actor: actor));
         StockValuationEngine.Apply(connection, transaction, provider,
-            new StockMovementRequest(companyId.Trim(), head.WarehouseId, head.MaterialId, dateText,
+            new StockMovementRequest(companyId.Trim(), head.WarehouseId, head.ItemId, dateText,
                 "TRANSFER_IN", docNo, QtyIn: qty, QtyOut: 0m,
                 ReceiptCostAmount: -outbound.CostAmount,
                 Note: note, SourceMovementId: outbound.MovementId, Actor: actor));
@@ -404,7 +404,7 @@ public static class QualityGate
                 batchAllocs = new[] { new BatchAllocationRequest(batchNo, qty) };
         }
         var result = StockValuationEngine.Apply(connection, transaction, provider,
-            new StockMovementRequest(companyId.Trim(), quarantineId, head.MaterialId, dateText,
+            new StockMovementRequest(companyId.Trim(), quarantineId, head.ItemId, dateText,
                 movementType, $"QC-{head.RefDocNo}", QtyIn: 0m, QtyOut: qty,
                 Note: note, BatchAllocations: batchAllocs,
                 AutoAllocateSerials: true, PartyId: head.PartyId, Actor: actor));
@@ -514,7 +514,7 @@ public static class QualityGate
         {
             alertId = Guid.NewGuid();
             InsertAlert(connection, transaction, prov, companyId, alertId.Value,
-                QualityAlertTypes.FailedInspection, inspectionId, head.MaterialId, head.BatchId, head.PartyId,
+                QualityAlertTypes.FailedInspection, inspectionId, head.ItemId, head.BatchId, head.PartyId,
                 $"Inspection of document '{head.RefDocNo}' rejected {rejectedQty} (disposition: {disposition}).",
                 owner: inspector, dueDate: ComputeDueDate(dateText), actor: inspector);
         }
@@ -523,12 +523,12 @@ public static class QualityGate
 
     internal static void InsertAlert(
         DbConnection connection, DbTransaction transaction, string prov, string companyId,
-        Guid alertId, string alertType, Guid? inspectionId, long? materialId, long? batchId,
+        Guid alertId, string alertType, Guid? inspectionId, long? itemId, long? batchId,
         long? partyId, string message, string? owner, string? dueDate, string actor)
     {
         using var cmd = GlPosting.CreateCommand(connection, transaction, """
             INSERT INTO quality_alerts
-                (alert_id, company_id, alert_type, inspection_id, material_id, batch_id,
+                (alert_id, company_id, alert_type, inspection_id, item_id, batch_id,
                  party_id, message, status, owner, due_date, created_by)
             VALUES (@id, @c, @type, @insp, @m, @b, @party, @msg, 'Open', @owner, @due, @actor)
             """);
@@ -536,7 +536,7 @@ public static class QualityGate
         GlPosting.Add(cmd, "@c", companyId.Trim());
         GlPosting.Add(cmd, "@type", alertType);
         GlPosting.Add(cmd, "@insp", inspectionId is Guid g ? GlPosting.FormatGuid(prov, g) : DBNull.Value);
-        GlPosting.Add(cmd, "@m", (object?)materialId ?? DBNull.Value);
+        GlPosting.Add(cmd, "@m", (object?)itemId ?? DBNull.Value);
         GlPosting.Add(cmd, "@b", (object?)batchId ?? DBNull.Value);
         GlPosting.Add(cmd, "@party", (object?)partyId ?? DBNull.Value);
         GlPosting.Add(cmd, "@msg", message);
@@ -551,17 +551,17 @@ public static class QualityGate
     // ------------------------------------------------------------------
     public static decimal BalanceQty(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long materialId)
+        string companyId, long warehouseId, long itemId)
     {
         var isPg = GlPosting.NormalizeProvider(provider) == "PostgreSQL";
         using var cmd = GlPosting.CreateCommand(connection, transaction, $"""
-            SELECT COALESCE(available_qty, 0) FROM material_stock_balances
-            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m
+            SELECT COALESCE(available_qty, 0) FROM item_stock_balances
+            WHERE company_id = @c AND warehouse_id = @w AND item_id = @m
               AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1
             """);
         GlPosting.Add(cmd, "@c", companyId.Trim());
         GlPosting.Add(cmd, "@w", warehouseId);
-        GlPosting.Add(cmd, "@m", materialId);
+        GlPosting.Add(cmd, "@m", itemId);
         var value = cmd.ExecuteScalar();
         return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
     }
@@ -575,29 +575,29 @@ public static class QualityGate
     /// shortfall is returned and a GateWarning alert is recorded.</summary>
     public static decimal PlanQuarantineDraw(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, long warehouseId, long materialId, decimal qty,
+        string companyId, long warehouseId, long itemId, decimal qty,
         string documentNo, string actor)
     {
         var prov = GlPosting.NormalizeProvider(provider);
         if (!PartyLedger.TableExists(connection, transaction, prov, "quality_inspections"))
             return 0m;
-        var sellable = BalanceQty(connection, transaction, prov, companyId, warehouseId, materialId);
+        var sellable = BalanceQty(connection, transaction, prov, companyId, warehouseId, itemId);
         if (sellable >= qty) return 0m;
         var quarantineId = FindQuarantineWarehouse(connection, transaction, prov, companyId);
         if (quarantineId is null || quarantineId.Value == warehouseId) return 0m;
         var shortfall = qty - sellable;
-        var quarantined = BalanceQty(connection, transaction, prov, companyId, quarantineId.Value, materialId);
+        var quarantined = BalanceQty(connection, transaction, prov, companyId, quarantineId.Value, itemId);
         if (quarantined < shortfall) return 0m;
 
-        var profile = LoadProfile(connection, transaction, prov, companyId, materialId);
+        var profile = LoadProfile(connection, transaction, prov, companyId, itemId);
         var mode = GetGateMode(connection, transaction, prov, companyId);
         if (mode == QualityGateModes.Stop)
             throw new AppError(ErrorCodes.QualityQuarantinedSale,
-                $"Material '{profile.Code}' has {shortfall} of the requested {qty} in quarantine awaiting quality inspection; quarantined stock is not sellable in Stop gate mode (document '{documentNo}').",
+                $"Item '{profile.Code}' has {shortfall} of the requested {qty} in quarantine awaiting quality inspection; quarantined stock is not sellable in Stop gate mode (document '{documentNo}').",
                 profile.Code, documentNo);
         InsertAlert(connection, transaction, prov, companyId, Guid.NewGuid(),
-            QualityAlertTypes.GateWarning, null, materialId, null, null,
-            $"Sale of document '{documentNo}' drew {shortfall} of material '{profile.Code}' from quarantine under Warn gate mode.",
+            QualityAlertTypes.GateWarning, null, itemId, null, null,
+            $"Sale of document '{documentNo}' drew {shortfall} of item '{profile.Code}' from quarantine under Warn gate mode.",
             owner: actor, dueDate: null, actor: actor);
         return shortfall;
     }
@@ -610,7 +610,7 @@ public static class QualityGate
     public static bool CheckOutgoing(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyId, string refDocKind, string refDocId, string refDocNo,
-        long materialId, long warehouseId, long? partyId, string movementDate, string actor)
+        long itemId, long warehouseId, long? partyId, string movementDate, string actor)
     {
         var prov = GlPosting.NormalizeProvider(provider);
         var isPg = prov == "PostgreSQL";
@@ -621,18 +621,18 @@ public static class QualityGate
             using var cmd = GlPosting.CreateCommand(connection, transaction, $"""
                 SELECT COUNT(*) FROM quality_inspections
                 WHERE company_id = @c AND inspection_type = 'Outgoing' AND ref_doc_no = @doc
-                  AND material_id = @m AND status = @status AND is_deleted = {(isPg ? "FALSE" : "0")}
+                  AND item_id = @m AND status = @status AND is_deleted = {(isPg ? "FALSE" : "0")}
                 """);
             GlPosting.Add(cmd, "@c", companyId.Trim());
             GlPosting.Add(cmd, "@doc", refDocNo);
-            GlPosting.Add(cmd, "@m", materialId);
+            GlPosting.Add(cmd, "@m", itemId);
             GlPosting.Add(cmd, "@status", status);
             return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
         }
-        var profile = LoadProfile(connection, transaction, prov, companyId, materialId);
+        var profile = LoadProfile(connection, transaction, prov, companyId, itemId);
         if (CountByStatus(QualityInspectionStatuses.Rejected) > 0)
             throw new AppError(ErrorCodes.QualityGateBlocked,
-                $"An outgoing quality inspection for material '{profile.Code}' on document '{refDocNo}' was REJECTED; the delivery is blocked.",
+                $"An outgoing quality inspection for item '{profile.Code}' on document '{refDocNo}' was REJECTED; the delivery is blocked.",
                 profile.Code, refDocNo);
         if (CountByStatus(QualityInspectionStatuses.Accepted) > 0
             || CountByStatus(QualityInspectionStatuses.PartiallyAccepted) > 0)
@@ -640,14 +640,14 @@ public static class QualityGate
         var mode = GetGateMode(connection, transaction, prov, companyId);
         if (mode == QualityGateModes.Stop)
             throw new AppError(ErrorCodes.QualityOutgoingInspectionRequired,
-                $"Material '{profile.Code}' requires an accepted outgoing quality inspection before document '{refDocNo}' can be delivered (Stop gate mode).",
+                $"Item '{profile.Code}' requires an accepted outgoing quality inspection before document '{refDocNo}' can be delivered (Stop gate mode).",
                 profile.Code, refDocNo);
         EnsureInspection(connection, transaction, prov, companyId,
             QualityInspectionTypes.Outgoing, refDocKind, refDocId, refDocNo,
-            materialId, null, warehouseId, null, partyId, 0m, movementDate, actor);
+            itemId, null, warehouseId, null, partyId, 0m, movementDate, actor);
         InsertAlert(connection, transaction, prov, companyId, Guid.NewGuid(),
-            QualityAlertTypes.GateWarning, null, materialId, null, partyId,
-            $"Document '{refDocNo}' was delivered without an outgoing inspection for material '{profile.Code}' under Warn gate mode.",
+            QualityAlertTypes.GateWarning, null, itemId, null, partyId,
+            $"Document '{refDocNo}' was delivered without an outgoing inspection for item '{profile.Code}' under Warn gate mode.",
             owner: actor, dueDate: ComputeDueDate(movementDate), actor: actor);
         return true;
     }

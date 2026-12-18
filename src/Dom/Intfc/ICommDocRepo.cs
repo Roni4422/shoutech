@@ -100,16 +100,16 @@ public interface ICommercialDocumentRepository
 
     /// <summary>
     /// Sums the line quantities of posted target documents (targetDocKind) linked from the
-    /// source document, grouped by material id. Used to compute remaining fulfillment quantities.
+    /// source document, grouped by item id. Used to compute remaining fulfillment quantities.
     /// </summary>
     Task<IReadOnlyDictionary<long, decimal>> GetFulfilledQuantitiesAsync(Guid companyId, long sourceDocId, string targetDocKind, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sums the line quantities of posted target documents (targetDocKind) linked from the
     /// source document, keyed by SOURCE line number. Chain-created target lines persist
-    /// line_no = source line number, so duplicate-material source lines are tracked
+    /// line_no = source line number, so duplicate-item source lines are tracked
     /// independently; quantities on legacy target lines whose line number matches no
-    /// source line are distributed over the source lines of the same material in
+    /// source line are distributed over the source lines of the same item in
     /// line-number order (the purchase branch's fallback in OrderDocumentRepository).
     /// </summary>
     Task<IReadOnlyDictionary<int, decimal>> GetFulfilledQuantitiesBySourceLineAsync(Guid companyId, long sourceDocId, string targetDocKind, CancellationToken cancellationToken = default);

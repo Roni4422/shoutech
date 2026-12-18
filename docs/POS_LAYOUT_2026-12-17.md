@@ -19,7 +19,7 @@ totals panel, mirrored LTR layout.
 | Area | Screenshot | Before | Now |
 |---|---|---|---|
 | Header | company-POS + invoice number | brand + scan + session | brand, company — POS centred, invoice number (preview, no allocation), session, scan row |
-| Table | # / code / material / qty / unit / unit price / total | barcode / product / stock / qty / price / disc% / tax / total (no #, no unit) | # / code / material / qty / **unit** / price / disc% / tax / total; stock moved to price check + info window |
+| Table | # / code / item / qty / unit / unit price / total | barcode / product / stock / qty / price / disc% / tax / total (no #, no unit) | # / code / item / qty / **unit** / price / disc% / tax / total; stock moved to price check + info window |
 | Side commands | 16 buttons, two columns | none (summary rail tasks only) | all 16 plus class card and protection screen (18), two columns, wired (below) |
 | Bottom zone | totals block, keypad, payment buttons, customer prompt + currency/rate, command stack, small icons + close, status bar | summary rail right; no keypad; no tender entry | fixed bottom zone: command stack \| customer+payment \| keypad \| totals; task rail as small-command cluster; status bar user/company/database/date-time/close |
 | Totals | total qty, line discount, invoice discount, lines total, big total | subtotal, tax, bill discount, big total + words | total qty, line discount, invoice discount (editable), lines total, tax, big total + words — always visible (fixed row, table shrinks) |
@@ -49,17 +49,17 @@ information window, switch user (standalone: close → logout →
 login; shell: confirmed close), price check (resolve + customer
 price + tax + stock/service, no cart change), edit quantity
 (POS.QUANTITY.OVERRIDE), service screen (service/non-stock
-materials only, `PosProduct.IsService` from `materials.is_service`),
-advanced material search (contextual material picker → scan path),
+items only, `PosProduct.IsService` from `items.is_service`),
+advanced item search (contextual item picker → scan path),
 close cashbox (POS.SESSION.CLOSE; blocked with a live cart;
-PosSessionWin counted close), print barcode (BarWin), material
-movement (MatMoveWin), material card (MatCard opened on the
+PosSessionWin counted close), print barcode (BarWin), item
+movement (MatMoveWin), item card (MatCard opened on the
 selected line).
 
 Owner video follow-up (same day): protection screen (covers the
 till, only the signed-in user's password lifts it via the real
 login path, switch-user escape, sale untouched), class card
-(ClsWin), material partial search shows live stock balance +
+(ClsWin), item partial search shows live stock balance +
 retail price, customer partial search shows ledger balance +
 loyalty points + price tier, customer balance/points/earn
 preview under the customer entry, and invoice discount as a
@@ -68,10 +68,10 @@ discount entry converts percent to amount).
 
 Bottom stack: choose customer (contextual party picker), choose
 rep (sales-rep picker → `SalesRepName` on the posted document),
-switch material (replace selected line, price/tax re-resolved),
-print gift invoice (gift receipt: materials+quantities, **no
+switch item (replace selected line, price/tax re-resolved),
+print gift invoice (gift receipt: items+quantities, **no
 prices/totals/tenders**, from current cart or last posted bill),
-cancel material (POS.ITEM.DELETE).
+cancel item (POS.ITEM.DELETE).
 
 ## Neighbour defects fixed
 
@@ -93,8 +93,8 @@ cancel material (POS.ITEM.DELETE).
 
 - Sales rep is not persisted in the cart draft / held bill (no
   column); a crash-restore or recall loses the rep selection.
-- Material movement opens unfiltered (MatMoveWin has no
-  preselect-filter API); the cashier filters by material there.
+- Item movement opens unfiltered (MatMoveWin has no
+  preselect-filter API); the cashier filters by item there.
 - Currency/rate shows the session currency with rate 1.000 (the
   till sells in the session currency; no FX conversion at POS).
 - Print-design binding for the gift receipt follows the POS
@@ -135,8 +135,8 @@ tabs, exit (sales) / returns invoice types, cashbox + close
 account, currency, customer group and print designs were
 already persisted. Implemented (migration 191): touch enable
 (strip off = scan/keyboard only), show items groups (group
-headings on the touch strip), customize materials (per-point
-assortment table; browse strip shows only assigned materials,
+headings on the touch strip), customize items (per-point
+assortment table; browse strip shows only assigned items,
 typed search still reaches the catalog), POS-fields button
 (customer/rep/discount visibility at the till), POS-invoice
 design button (opens the invoice designer from the printing

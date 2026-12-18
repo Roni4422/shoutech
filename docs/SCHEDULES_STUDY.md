@@ -16,7 +16,7 @@ copied.
   semantics are barely documented there. Marked plainly: Al-Ameen
   keyboard behavior below is inferred from its schedule structure,
   not from a key map.
-- Phenix v10: vendor material + owner screenshots (evidence notes
+- Phenix v10: vendor item + owner screenshots (evidence notes
   under `~/workspace/research_notes/phenix-tools-tab-inventory-20261124-1335/`):
   numbered grid rows, per-user column show/hide, totals block under
   the grid, lookup-driven cell entry. Key-level behavior is

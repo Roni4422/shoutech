@@ -81,12 +81,12 @@ posting/linking/downstream effect; complete pillars).
   (3), CcCard (3), CcListWin (3), CstCard (4), CurCard (4), RepCard
   (3), DefManagerWin (4), GroupManagerWin (2), PartyManagerWin (2);
   CurCard swallows a configuration-load failure silently.
-- Tests: MasterCardServiceTests, MaterialCardRoundTripTests,
+- Tests: MasterCardServiceTests, ItemCardRoundTripTests,
   DefinitionServiceTests, PartyUnificationTests. Gap: no harness
   proving card save→reload round-trips on Linux.
 - UI: shared form grid, per-window tints, MatDirWin/CoaWin trees.
   Gap: ClsWin parent picker removed by PR #18 (owner decision).
-- Operations: service-material rule enforced; group/class store
+- Operations: service-item rule enforced; group/class store
   separation still needs a migration decision (owner).
 
 ### 3. Invoices and vouchers
@@ -142,7 +142,7 @@ posting/linking/downstream effect; complete pillars).
 - Code: weighted-average valuation, batch/serial + FEFO, transfers,
   counts. Gap: MessageBox-only catches in RepostWin (2).
 - Tests: ValuationEngineTests, BatchSerialEngineTests,
-  UnitEquivalentPostingTests, ServiceMaterialPostingTests,
+  UnitEquivalentPostingTests, ServiceItemPostingTests,
   RecalcHarness. Strong.
 - UI: MatDirWin tree picker program-wide. Gap: maintenance wizards
   explain/fix/report only partially.

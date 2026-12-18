@@ -65,11 +65,11 @@ string ScalarText(string sql)
     return Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
 }
 
-decimal OnHand(long materialId, string company = CompanyCode)
-    => Scalar($"SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE company_id='{company}' AND warehouse_id=1 AND material_id={materialId}");
+decimal OnHand(long itemId, string company = CompanyCode)
+    => Scalar($"SELECT COALESCE(available_qty,0) FROM item_stock_balances WHERE company_id='{company}' AND warehouse_id=1 AND item_id={itemId}");
 
-decimal Reserved(long materialId, string company = CompanyCode, long warehouseId = 1)
-    => Scalar($"SELECT COALESCE(reserved_qty,0) FROM material_stock_balances WHERE company_id='{company}' AND warehouse_id={warehouseId} AND material_id={materialId}");
+decimal Reserved(long itemId, string company = CompanyCode, long warehouseId = 1)
+    => Scalar($"SELECT COALESCE(reserved_qty,0) FROM item_stock_balances WHERE company_id='{company}' AND warehouse_id={warehouseId} AND item_id={itemId}");
 
 decimal ResvQty(long orderId, int lineNo, string column)
     => Scalar($"SELECT COALESCE({column},0) FROM stock_reservations WHERE sales_order_id={orderId} AND source_line_no={lineNo}");
@@ -115,15 +115,15 @@ foreach (var (id, code) in new[] { (companyId, CompanyCode), (company2Id, Compan
 }
 
 Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, credit_limit, is_active, is_deleted, created_by, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'C', 'CUS-1', 'Reservation Customer', 1000000, 1, 0, '{Actor}', 7);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (43, '{CompanyCode}', 'MAT-43', 'Item 43', 1, 0, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (44, '{CompanyCode}', 'SVC-44', 'Service 44', 0, 1, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted, unit1, unit1_factor, unit2, unit2_factor) VALUES (45, '{CompanyCode}', 'MAT-45', 'Item 45', 1, 0, 'WeightedAvg', 0, 0, 'KG', 1, 'G', 0.001);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (142, '{Company2Code}', 'MAT-142', 'Item 142', 1, 0, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 0, 10, 10, 1000, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 43, 10, 0, 5, 5, 50, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 45, 100, 0, 2, 2, 200, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{Company2Code}', 2, 142, 20, 0, 3, 3, 60, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item 42', 1, 0, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (43, '{CompanyCode}', 'MAT-43', 'Item 43', 1, 0, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (44, '{CompanyCode}', 'SVC-44', 'Service 44', 0, 1, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted, unit1, unit1_factor, unit2, unit2_factor) VALUES (45, '{CompanyCode}', 'MAT-45', 'Item 45', 1, 0, 'WeightedAvg', 0, 0, 'KG', 1, 'G', 0.001);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (142, '{Company2Code}', 'MAT-142', 'Item 142', 1, 0, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 42, 100, 0, 10, 10, 1000, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 43, 10, 0, 5, 5, 50, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 45, 100, 0, 2, 2, 200, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{Company2Code}', 2, 142, 20, 0, 3, 3, 60, 0);");
 
 var orders = new OrderDocumentRepository("SQLite", cs);
 var chain = new CommercialDocumentRepository("SQLite", cs);
@@ -186,7 +186,7 @@ Check("refused issue changed nothing", OnHand(42) == 100m && Reserved(42) == 100
 
 // ------------------------------------------------- report availability
 var reportRows = await RptQuery.StockBalancesAsync(null, "MAT-42", null, null, CancellationToken.None);
-var reportRow = reportRows.FirstOrDefault(r => Convert.ToString(r.GetValueOrDefault("MaterialCode"), CultureInfo.InvariantCulture) == "MAT-42");
+var reportRow = reportRows.FirstOrDefault(r => Convert.ToString(r.GetValueOrDefault("ItemCode"), CultureInfo.InvariantCulture) == "MAT-42");
 Check("stock report: free 0, reserved 100, on-hand 100 (no double count)",
     reportRow is not null
     && Convert.ToDecimal(reportRow.GetValueOrDefault("Qty"), CultureInfo.InvariantCulture) == 0m
@@ -293,12 +293,12 @@ Check("document events record allocations",
 
 
 // ------------------------------------------------- stage 4 inventory
-// Service-material rule at the engine choke point + shortage list on
+// Service-item rule at the engine choke point + shortage list on
 // free stock (available - reserved), legacy Service item_type honored.
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, item_type, min_qty, cost_method, allow_negative, is_deleted) VALUES (46, '{CompanyCode}', 'LEG-SVC', 'Legacy service type', 1, 0, 'Service', 10, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 46, 3, 0, 5, 5, 15, 0);");
-Exec($"UPDATE materials SET min_qty = 5 WHERE material_id = 43;");
-Exec($"UPDATE materials SET min_qty = 10 WHERE material_id = 44;");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, item_type, min_qty, cost_method, allow_negative, is_deleted) VALUES (46, '{CompanyCode}', 'LEG-SVC', 'Legacy service type', 1, 0, 'Service', 10, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 46, 3, 0, 5, 5, 15, 0);");
+Exec($"UPDATE items SET min_qty = 5 WHERE item_id = 43;");
+Exec($"UPDATE items SET min_qty = 10 WHERE item_id = 44;");
 
 Exception? svcEx = null;
 using (var connection = new SqliteConnection(cs))
@@ -313,10 +313,10 @@ using (var connection = new SqliteConnection(cs))
     }
     catch (Exception ex) { svcEx = ex; tx.Rollback(); }
 }
-Check("engine refuses stock receipt for service material INV-6020",
+Check("engine refuses stock receipt for service item INV-6020",
     svcEx is AppError { Code: "INV-6020" }
-    && Scalar($"SELECT COUNT(*) FROM material_stock_movements WHERE material_id=44") == 0
-    && Scalar($"SELECT COUNT(*) FROM material_stock_balances WHERE material_id=44") == 0,
+    && Scalar($"SELECT COUNT(*) FROM item_stock_movements WHERE item_id=44") == 0
+    && Scalar($"SELECT COUNT(*) FROM item_stock_balances WHERE item_id=44") == 0,
     svcEx?.GetType().Name ?? "no exception");
 
 Exception? legacyEx = null;
@@ -340,16 +340,16 @@ Check("engine refuses legacy Service item_type despite stocked flags INV-6020",
 // (gross available 10 would have hidden it).
 var shortages = await RptQuery.ShortagesAsync(null, null, null, CancellationToken.None);
 string ShortCode(IReadOnlyDictionary<string, object?> r) =>
-    Convert.ToString(r.GetValueOrDefault("MaterialCode"), CultureInfo.InvariantCulture) ?? string.Empty;
+    Convert.ToString(r.GetValueOrDefault("ItemCode"), CultureInfo.InvariantCulture) ?? string.Empty;
 var shortage43 = shortages.FirstOrDefault(r => ShortCode(r) == "MAT-43");
 Check("shortage list uses free stock (10 - 6 reserved = 4 <= min 5)",
     shortage43 is not null
     && Convert.ToDecimal(shortage43.GetValueOrDefault("AvailableQty"), CultureInfo.InvariantCulture) == 4m);
-Check("shortage list excludes service and legacy Service-type materials",
+Check("shortage list excludes service and legacy Service-type items",
     shortages.All(r => ShortCode(r) != "SVC-44" && ShortCode(r) != "LEG-SVC"));
 var balanceRows = await RptQuery.StockBalancesAsync(null, "LEG-SVC", null, null, CancellationToken.None);
-Check("stock balance report excludes legacy Service-type material",
-    balanceRows.All(r => Convert.ToString(r.GetValueOrDefault("MaterialCode"), CultureInfo.InvariantCulture) != "LEG-SVC"));
+Check("stock balance report excludes legacy Service-type item",
+    balanceRows.All(r => Convert.ToString(r.GetValueOrDefault("ItemCode"), CultureInfo.InvariantCulture) != "LEG-SVC"));
 
 Console.WriteLine($"--- {pass} PASS / {fail} FAIL ---");
 return fail == 0 ? 0 : 1;

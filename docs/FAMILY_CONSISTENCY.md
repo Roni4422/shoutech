@@ -34,7 +34,7 @@ family template locally with different sizes or spacing.
   guard test `FamT.VoucherWindowsDeclareEssentialActions`.
 - Cards (2026-12-11): the code-built cards (customer/supplier,
   bank, cost center, currency, sales rep) now carry the serial
-  navigator like material/account/class/warehouse. Identity on
+  navigator like item/account/class/warehouse. Identity on
   these cards is a user code, not a stored numeric serial, so —
   the account card's model — the serial is the record's one-based
   position in code order: the window opens as New previewing

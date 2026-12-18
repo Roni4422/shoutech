@@ -20,10 +20,10 @@ namespace ShouTech.App.Views;
 
 /// <summary>
 /// Phase 7B - "Generate barcode" (Inventory > Barcode).
-/// Automatically assigns a unique EAN-13 barcode to ALL materials loaded
-/// from the live materials repository. Materials that already carry a
+/// Automatically assigns a unique EAN-13 barcode to ALL items loaded
+/// from the live items repository. Items that already carry a
 /// barcode are skipped by default (regenerate mode can overwrite them),
-/// and generated barcodes are written back to the material cards.
+/// and generated barcodes are written back to the item cards.
 /// </summary>
 public sealed class BcdGenWin : BaseWin
 {
@@ -77,7 +77,7 @@ public sealed class BcdGenWin : BaseWin
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         BuildUi();
-        LoadMaterials();
+        LoadItems();
         ApplyFilter();
         Loaded += async (_, _) =>
         {
@@ -117,7 +117,7 @@ public sealed class BcdGenWin : BaseWin
         _txtCopies.SetResourceReference(StyleProperty, "VisuTextBoxStyle");
         toolbar.Children.Add(_txtCopies);
 
-        StyleButton(_btnGenerateMissing, L("BarcodeGen.GenerateMissing", "Generate for materials without barcode"),
+        StyleButton(_btnGenerateMissing, L("BarcodeGen.GenerateMissing", "Generate for items without barcode"),
             "BarcodeGen.GenerateMissing");
         _btnGenerateMissing.Click += (_, _) => Generate(overwrite: false);
         toolbar.Children.Add(_btnGenerateMissing);
@@ -149,7 +149,7 @@ public sealed class BcdGenWin : BaseWin
         toolbar.Children.Add(_btnPrintDesigns);
 
         StyleButton(_btnRefresh, T("Common.Refresh"), "Common.Refresh");
-        _btnRefresh.Click += (_, _) => LoadMaterials();
+        _btnRefresh.Click += (_, _) => LoadItems();
         toolbar.Children.Add(_btnRefresh);
 
         StyleButton(_btnSelectAll, T("Common.SelectAll"), "Common.SelectAll");
@@ -209,7 +209,7 @@ public sealed class BcdGenWin : BaseWin
         // grid. DockPanel fills its LAST child, so adding the action
         // bar last made it swallow the remaining space instead of
         // sitting at the bottom — the window looked like a bare
-        // materials table with no buttons.
+        // items table with no buttons.
         _status.Margin = new Thickness(0, 8, 0, 0);
         _status.FontWeight = FontWeights.SemiBold;
         _status.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
@@ -262,15 +262,15 @@ public sealed class BcdGenWin : BaseWin
     // ------------------------------------------------------------------
 
     private static List<(string Unit, string Barcode, decimal? Price, decimal? Wholesale)>
-        MaterialUnits(MatRepo.MatRec material)
+        ItemUnits(MatRepo.MatRec item)
     {
         var rows = new List<(string, string, decimal?, decimal?)>();
-        if (!string.IsNullOrWhiteSpace(material.UnitsJson))
+        if (!string.IsNullOrWhiteSpace(item.UnitsJson))
         {
             try
             {
                 var saved = System.Text.Json.JsonSerializer
-                    .Deserialize<List<MatUnitRow>>(material.UnitsJson) ?? new();
+                    .Deserialize<List<MatUnitRow>>(item.UnitsJson) ?? new();
                 rows.AddRange(saved
                     .Where(u => !string.IsNullOrWhiteSpace(u.UnitName))
                     .Select(u => (u.UnitName.Trim(),
@@ -285,60 +285,60 @@ public sealed class BcdGenWin : BaseWin
         if (rows.Count == 0)
             rows.AddRange(new[]
             {
-                (material.Unit1, material.Unit1Barcode),
-                (material.Unit2, material.Unit2Barcode),
-                (material.Unit3, material.Unit3Barcode),
-                (material.Unit4, material.Unit4Barcode),
-                (material.Unit5, material.Unit5Barcode)
+                (item.Unit1, item.Unit1Barcode),
+                (item.Unit2, item.Unit2Barcode),
+                (item.Unit3, item.Unit3Barcode),
+                (item.Unit4, item.Unit4Barcode),
+                (item.Unit5, item.Unit5Barcode)
             }
             .Where(u => !string.IsNullOrWhiteSpace(u.Item1))
             .Select(u => (u.Item1!.Trim(), (u.Item2 ?? string.Empty).Trim(),
                 (decimal?)null, (decimal?)null)));
         if (rows.Count == 0)
-            rows.Add((material.DefaultUnit ?? string.Empty,
-                material.Unit1Barcode ?? string.Empty, null, null));
+            rows.Add((item.DefaultUnit ?? string.Empty,
+                item.Unit1Barcode ?? string.Empty, null, null));
         return rows;
     }
 
-    private async void LoadMaterials()
+    private async void LoadItems()
     {
         SetBusy(true);
         try
         {
-            // Load off the UI thread — material tables can hold tens of
+            // Load off the UI thread — item tables can hold tens of
             // thousands of rows in production databases.
-            var materials = await Task.Run(() => MatRepo.LoadAll());
+            var items = await Task.Run(() => MatRepo.LoadAll());
 
             _rows.Clear();
-            foreach (var material in materials)
+            foreach (var item in items)
             {
                 // One row per unit, unlimited: every unit lists
                 // with its own barcode and price. Legacy cards
                 // without units_json fall back to their saved
                 // unit columns.
-                var units = MaterialUnits(material);
+                var units = ItemUnits(item);
                 for (var i = 0; i < units.Count; i++)
                 {
                     var unit = units[i];
                     _rows.Add(new MatRow
                     {
-                        Id = material.Id,
+                        Id = item.Id,
                         IsFirstUnit = i == 0,
-                        Code = material.Code,
-                        Name = DisplayName(material),
+                        Code = item.Code,
+                        Name = DisplayName(item),
                         Barcode = unit.Barcode,
-                        Price = (unit.Price ?? material.PriceRetail)
+                        Price = (unit.Price ?? item.PriceRetail)
                             .ToString("0.00", CultureInfo.InvariantCulture),
-                        WholesalePrice = (unit.Wholesale ?? material.PriceWholesale)
+                        WholesalePrice = (unit.Wholesale ?? item.PriceWholesale)
                             .ToString("0.00", CultureInfo.InvariantCulture),
                         Unit = unit.Unit,
-                        Class = material.Class ?? string.Empty,
-                        Brand = material.Brand ?? string.Empty,
+                        Class = item.Class ?? string.Empty,
+                        Brand = item.Brand ?? string.Empty,
                         // Production date is the label-printing day;
                         // expiry derives from the card shelf life.
                         ProductionDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        ExpiryDate = material.HasExpiry && material.ShelfLifeDays > 0
-                            ? DateTime.Today.AddDays(material.ShelfLifeDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                        ExpiryDate = item.HasExpiry && item.ShelfLifeDays > 0
+                            ? DateTime.Today.AddDays(item.ShelfLifeDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                             : string.Empty
                     });
                     _rows[^1].PropertyChanged += (_, e) =>
@@ -351,7 +351,7 @@ public sealed class BcdGenWin : BaseWin
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdGenWin.LoadMaterials");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "BcdGenWin.LoadItems");
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
@@ -384,9 +384,9 @@ public sealed class BcdGenWin : BaseWin
         _grid.IsEnabled = !busy;
     }
 
-    private static string DisplayName(Services.MatRepo.MatRec material)
+    private static string DisplayName(Services.MatRepo.MatRec item)
     {
-        return material.Name;
+        return item.Name;
     }
 
     private void ApplyFilter()
@@ -406,7 +406,7 @@ public sealed class BcdGenWin : BaseWin
         var missing = source.Count(r => string.IsNullOrWhiteSpace(r.Barcode));
         _status.Text = FormatLocalized(
                 "BarcodeGen.Summary",
-                "{0} of {1} material(s) shown. Missing barcode: {2}.",
+                "{0} of {1} item(s) shown. Missing barcode: {2}.",
                 source.Count, _rows.Count, missing)
             + " " + FormatLocalized(
                 "BarcodeGen.SelectedSummary", "Selected: {0}.",
@@ -467,7 +467,7 @@ public sealed class BcdGenWin : BaseWin
 
         _status.Text = FormatLocalized(
             "BarcodeGen.Result",
-            "Barcodes generated: {0}. Skipped (already coded): {1}. Total materials: {2}. Use Save to write them to the material cards.",
+            "Barcodes generated: {0}. Skipped (already coded): {1}. Total items: {2}. Use Save to write them to the item cards.",
             generated, skipped, selected.Count);
 
         _grid.Items.Refresh();
@@ -479,13 +479,13 @@ public sealed class BcdGenWin : BaseWin
 
     private async void SaveGenerated()
     {
-        // Owner defect 2026-12-18: Save with selected materials
+        // Owner defect 2026-12-18: Save with selected items
         // lacking barcodes said "no data"; generate missing first.
         if (_rows.Any(r => r.Include && string.IsNullOrWhiteSpace(r.Barcode)))
             Generate(overwrite: false);
         // SaveBarcode persists the first unit's barcode; other
         // units' generated barcodes print from here and persist
-        // through the material card's units table.
+        // through the item card's units table.
         var changed = _rows.Where(r => r.Include && r.IsFirstUnit
             && !string.IsNullOrWhiteSpace(r.Barcode)).ToList();
         if (changed.Count == 0)
@@ -521,7 +521,7 @@ public sealed class BcdGenWin : BaseWin
                     {
                         AppHost.Logging?.LogError(
                             "BarcodeGeneration",
-                            $"Failed to persist generated barcode | MaterialId={id}",
+                            $"Failed to persist generated barcode | ItemId={id}",
                             ex);
                         results[id] = false;
                     }
@@ -544,7 +544,7 @@ public sealed class BcdGenWin : BaseWin
 
         _status.Text = FormatLocalized(
             "BarcodeGen.SavedSummary",
-            "Saved to material cards: {0}. Failed: {1}.",
+            "Saved to item cards: {0}. Failed: {1}.",
             saved, failed);
 
         // Never display a success message when every write failed or some writes failed.
@@ -568,7 +568,7 @@ public sealed class BcdGenWin : BaseWin
     private List<MatRow> PrintableRows()
         => _rows.Where(r => r.Include && !string.IsNullOrWhiteSpace(r.Barcode)).ToList();
 
-    private int CopiesPerMaterial()
+    private int CopiesPerItem()
     {
         var text = LangDirSv.WesternDigits(_txtCopies.Text ?? string.Empty).Trim();
         _txtCopies.Text = text;
@@ -579,7 +579,7 @@ public sealed class BcdGenWin : BaseWin
 
     private List<MatRow> ExpandedLabels()
     {
-        var copies = CopiesPerMaterial();
+        var copies = CopiesPerItem();
         return PrintableRows().SelectMany(row => Enumerable.Repeat(row, copies)).ToList();
     }
 
@@ -758,8 +758,8 @@ public sealed class BcdGenWin : BaseWin
                     },
                     new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                     {
-                        ["MATERIAL_NAME"] = slice[i].Name,
-                        ["MATERIAL_CODE"] = slice[i].Code,
+                        ["ITEM_NAME"] = slice[i].Name,
+                        ["ITEM_CODE"] = slice[i].Code,
                         ["BARCODE"] = slice[i].Barcode,
                         ["SALE_PRICE"] = slice[i].Price,
                         ["WHOLESALE_PRICE"] = slice[i].WholesalePrice,
@@ -846,7 +846,7 @@ public sealed class BcdGenWin : BaseWin
     protected override void ApplyLocalizedText()
     {
         Title = L("Inventory.GenerateBarcode", "Generate barcode");
-        _btnGenerateMissing.Content = L("BarcodeGen.GenerateMissing", "Generate for materials without barcode");
+        _btnGenerateMissing.Content = L("BarcodeGen.GenerateMissing", "Generate for items without barcode");
         _btnGenerateAll.Content = L("BarcodeGen.RegenerateAll", "Regenerate all");
         _btnSave.Content = T("Common.Save");
         _btnPreview.Content = L("BarcodeGen.Preview", "Preview");

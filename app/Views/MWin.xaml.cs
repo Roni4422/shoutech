@@ -113,11 +113,11 @@ namespace ShouTech.App.Views
                     viewModel.DockedWindows.CollectionChanged +=
                         OnDockedWindowsChanged;
 
-                    viewModel.RequestOpenMaterialCard +=
-                        OnRequestOpenMaterialCard;
+                    viewModel.RequestOpenItemCard +=
+                        OnRequestOpenItemCard;
 
-                    viewModel.RequestOpenMaterialGroups +=
-                        OnRequestOpenMaterialGroups;
+                    viewModel.RequestOpenItemGroups +=
+                        OnRequestOpenItemGroups;
                 }
 
                 SizeChanged += OnMainWindowSizeChanged;
@@ -171,11 +171,11 @@ namespace ShouTech.App.Views
                         vm.DockedWindows.CollectionChanged -=
                             OnDockedWindowsChanged;
 
-                        vm.RequestOpenMaterialCard -=
-                            OnRequestOpenMaterialCard;
+                        vm.RequestOpenItemCard -=
+                            OnRequestOpenItemCard;
 
-                        vm.RequestOpenMaterialGroups -=
-                            OnRequestOpenMaterialGroups;
+                        vm.RequestOpenItemGroups -=
+                            OnRequestOpenItemGroups;
 
                         vm.Dispose();
                     }
@@ -1282,9 +1282,9 @@ namespace ShouTech.App.Views
                 // Quick routes whose ribbon counterparts are
                 // special-cased in OnRibbonButtonClick open the same
                 // real window here, not a router fallback.
-                if (string.Equals(actionKey, "Inventory.MaterialCard", StringComparison.Ordinal))
+                if (string.Equals(actionKey, "Inventory.ItemCard", StringComparison.Ordinal))
                 {
-                    OpenMaterialCard();
+                    OpenItemCard();
                     return;
                 }
 
@@ -1701,14 +1701,14 @@ namespace ShouTech.App.Views
             }
 
             // =====================================================
-            // Material Card (Inventory)
+            // Item Card (Inventory)
             // =====================================================
 
             if (ReferenceEquals(
                     button,
-                    RibbonMaterialCardButton))
+                    RibbonItemCardButton))
             {
-                OpenMaterialCard();
+                OpenItemCard();
                 return;
             }
 
@@ -1718,17 +1718,17 @@ namespace ShouTech.App.Views
 
             if (ReferenceEquals(
                     button,
-                    RibbonMaterialGroupsButton))
+                    RibbonItemGroupsButton))
             {
-                OpenMaterialGroups();
+                OpenItemGroups();
                 return;
             }
 
             if (ReferenceEquals(
                     button,
-                    RibbonMaterialTreeButton))
+                    RibbonItemTreeButton))
             {
-                OpenMaterialDirectory();
+                OpenItemDirectory();
                 return;
             }
 
@@ -1743,7 +1743,7 @@ namespace ShouTech.App.Views
 
             if (string.Equals(
                     LocProps.GetKey(button),
-                    "Inventory.TransferMaterial",
+                    "Inventory.TransferItem",
                     StringComparison.Ordinal))
             {
                 MatMergeWin.Open(this);
@@ -2403,12 +2403,12 @@ namespace ShouTech.App.Views
             ActivateMainWindow();
         }
 
-        private void OnRequestOpenMaterialCard(
+        private void OnRequestOpenItemCard(
             object? sender,
             EventArgs e) =>
-            OpenMaterialCard();
+            OpenItemCard();
 
-        private void OpenMaterialCard()
+        private void OpenItemCard()
         {
             try
             {
@@ -2443,10 +2443,10 @@ namespace ShouTech.App.Views
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.OpenMaterialCard");
+                AppHost.Errors.Report(ErrorCodes.ShellOperationFailed, ex, "MWin.xaml.OpenItemCard");
                 MessageBox.Show(
                     this,
-                    "Couldn't Open Materials card:\n" +
+                    "Couldn't Open Items card:\n" +
                     ex.Message,
                     "ShouTech ERP",
                     MessageBoxButton.OK,
@@ -2522,24 +2522,24 @@ namespace ShouTech.App.Views
 			win.Activate();
 		}
 
-        private void OnRequestOpenMaterialDirectory(
+        private void OnRequestOpenItemDirectory(
             object? sender,
             EventArgs e) =>
-            OpenMaterialDirectory();
+            OpenItemDirectory();
 
-        private void OpenMaterialDirectory()
+        private void OpenItemDirectory()
         {
-            // Materials directory is search + tree only; class and
-            // material cards open as separate windows from its nodes.
+            // Items directory is search + tree only; class and
+            // item cards open as separate windows from its nodes.
             WindowActivator.Show(MatDirWin.CreateDirectory(), this);
         }
 
-        private void OnRequestOpenMaterialGroups(
+        private void OnRequestOpenItemGroups(
             object? sender,
             EventArgs e) =>
-            OpenMaterialGroups();
+            OpenItemGroups();
 
-        private void OpenMaterialGroups()
+        private void OpenItemGroups()
         {
             var existing = WpfApp.Current.Windows
                 .OfType<MatGroupWin>()

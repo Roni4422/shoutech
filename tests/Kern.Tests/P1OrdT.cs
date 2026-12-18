@@ -94,8 +94,8 @@ public sealed class P1OrdT
                 Exec("INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ($id, $c, $code, $name, $type, 1, 1, 0);",
                     ("$id", Guid.NewGuid().ToString("D")), ("$c", companyId.ToString("D")), ("$code", code), ("$name", name), ("$type", type));
             Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CO}', 1, 'Main', 'Main', 1, 0);");
-            Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, is_deleted, allow_negative, unit1, unit1_factor) VALUES (42, '{CO}', 'MAT-42', 'Item', 1, 0, 0, 0, 'PCS', 1);");
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CO}', 1, 42, 1000, 40, 40);");
+            Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, is_deleted, allow_negative, unit1, unit1_factor) VALUES (42, '{CO}', 'MAT-42', 'Item', 1, 0, 0, 0, 'PCS', 1);");
+            Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost) VALUES ('{CO}', 1, 42, 1000, 40, 40);");
             Exec($"INSERT INTO sales_reps (id, company_id, code, name_en) VALUES ('{Guid.NewGuid():D}', '{CO}', 'REP-1', 'Rania');");
         }
 
@@ -274,7 +274,7 @@ public sealed class P1OrdT
             using var line = connection.CreateCommand();
             line.CommandText = $"""
                 INSERT INTO sales_document_lines
-                    (doc_id, line_no, material_id, material_code, description, unit, qty, unit_price,
+                    (doc_id, line_no, item_id, item_code, description, unit, qty, unit_price,
                      discount_pct, tax_rate, line_subtotal, line_tax, line_total, warehouse_id)
                 VALUES ({invoiceId}, 1, 42, 'MAT-42', 'Item', 'PCS', 10, 100, 0, 15, 1000, 150, 1150, 1);
                 INSERT INTO payment_allocations

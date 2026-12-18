@@ -7,7 +7,7 @@ namespace Kern.Tests;
 /// <summary>Warehouse Inventory (جرد المستودعات) guards, owner
 /// 2026-12-18: rich top filters, header filter/sort, full main
 /// window bounds, no freeze (off-thread + cancellable + paged),
-/// click material opens movement, class filter without an
+/// click item opens movement, class filter without an
 /// items-group top field (10:14 directive). Source-level guards:
 /// the WPF window cannot run on this host, so the wiring that
 /// guarantees the behaviour is pinned.</summary>
@@ -32,14 +32,14 @@ public sealed class WhInvT
         var win = StkBal();
         foreach (var key in new[]
                  {
-                     "Material", "Warehouse", "Class", "Unit", "State",
+                     "Item", "Warehouse", "Class", "Unit", "State",
                      "From", "To", "Ranking", "Top", "QtyFrom", "QtyTo",
                      "PriceBasis", "PriceFrom", "PriceTo", "PageSize"
                  })
             Assert.Contains($"Key = \"{key}\"", win);
         // Man 2026-12-18 10:14: no items-group top filter; class remains.
-        Assert.DoesNotContain("Kind = RptFltKind.MaterialGroup", win);
-        Assert.Contains("Kind = RptFltKind.MaterialClass", win);
+        Assert.DoesNotContain("Kind = RptFltKind.ItemGroup", win);
+        Assert.Contains("Kind = RptFltKind.ItemClass", win);
         Assert.Contains("MOST_QTY", win);
         Assert.Contains("STAGNANT", win);
         // Fields search themselves: editable combos, no side button.
@@ -90,15 +90,15 @@ public sealed class WhInvT
     }
 
     [Fact]
-    public void ClickMaterialOpensMovementAndContextCommands()
+    public void ClickItemOpensMovementAndContextCommands()
     {
         var win = StkBal();
-        Assert.Contains("columnKey is \"MaterialCode\" or \"MaterialName\"", win);
+        Assert.Contains("columnKey is \"ItemCode\" or \"ItemName\"", win);
         Assert.Contains("new MatMoveWin(", win);
         Assert.Contains("BuildRowContextActions", win);
         Assert.Contains("Reports.Context.OnlyWarehouse", win);
         Assert.Contains("Reports.Context.OnlyClass", win);
-        Assert.Contains("Inventory.MaterialCard", win);
+        Assert.Contains("Inventory.ItemCard", win);
     }
 
     [Fact]

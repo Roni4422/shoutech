@@ -14,14 +14,14 @@ public static class MatGroupRepo
 {
     public sealed record MatGroupRec(long Id, string Code, string Name, string NameEn, string? ParentCode, string Status);
 
-    public sealed record MatGroupMember(long GroupId, long MaterialId);
+    public sealed record MatGroupMember(long GroupId, long ItemId);
 
     /// <summary>
     /// All items groups of the current company. This is the
     /// method MatDirWin's group loading always expected — it did
     /// not exist, so the directory's Groups mode silently rendered
     /// nothing (the call went through reflection and found no
-    /// method). The material directory tree consumes it directly.
+    /// method). The item directory tree consumes it directly.
     /// </summary>
     public static List<MatGroupRec> LoadAll()
     {
@@ -30,7 +30,7 @@ public static class MatGroupRepo
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT group_id, group_code, group_name, group_name_en, parent_code, status
-            FROM material_groups
+            FROM item_groups
             WHERE company_id = @company
               AND kind = 'itemsGroup'
               AND COALESCE(is_deleted, 0) = 0
@@ -53,7 +53,7 @@ public static class MatGroupRepo
         return result;
     }
 
-    /// <summary>Every (group, material) membership pair of the
+    /// <summary>Every (group, item) membership pair of the
     /// current company — the tree's child linkage.</summary>
     public static List<MatGroupMember> LoadMembership()
     {
@@ -61,10 +61,10 @@ public static class MatGroupRepo
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT group_id, material_id
-            FROM material_group_items
+            SELECT group_id, item_id
+            FROM item_group_items
             WHERE company_id = @company
-            ORDER BY group_id, material_id;
+            ORDER BY group_id, item_id;
             """;
         Add(command, "@company", company);
 
@@ -79,11 +79,11 @@ public static class MatGroupRepo
         return result;
     }
 
-    /// <summary>Member material ids keyed by items-group CODE
+    /// <summary>Member item ids keyed by items-group CODE
     /// (kind='itemsGroup' only, never classes). Report group
-    /// filters must match membership as well as the material's
-    /// single group_code: a material assigned in the items-groups
-    /// window lives in material_group_items and may carry a
+    /// filters must match membership as well as the item's
+    /// single group_code: a item assigned in the items-groups
+    /// window lives in item_group_items and may carry a
     /// different (or no) group_code, so filtering on group_code
     /// alone silently hid it from its own group.</summary>
     public static Dictionary<string, HashSet<long>> LoadMemberIdsByCode()
@@ -92,13 +92,13 @@ public static class MatGroupRepo
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT g.group_code, gi.material_id
-            FROM material_group_items gi
-            INNER JOIN material_groups g
+            SELECT g.group_code, gi.item_id
+            FROM item_group_items gi
+            INNER JOIN item_groups g
               ON g.company_id = gi.company_id AND g.group_id = gi.group_id
              AND g.kind = 'itemsGroup' AND COALESCE(g.is_deleted, 0) = 0
             WHERE gi.company_id = @company
-            ORDER BY g.group_code, gi.material_id;
+            ORDER BY g.group_code, gi.item_id;
             """;
         Add(command, "@company", company);
 
@@ -123,11 +123,11 @@ public static class MatGroupRepo
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT material_id
-            FROM material_group_items
+            SELECT item_id
+            FROM item_group_items
             WHERE company_id = @company
               AND group_id = @groupId
-            ORDER BY material_id;
+            ORDER BY item_id;
             """;
         Add(command, "@company", company);
         Add(command, "@groupId", groupId);
@@ -140,14 +140,14 @@ public static class MatGroupRepo
         return result;
     }
 
-    public static void SaveMembers(long groupId, IEnumerable<long> materialIds)
+    public static void SaveMembers(long groupId, IEnumerable<long> itemIds)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(groupId);
 
-        ArgumentNullException.ThrowIfNull(materialIds);
+        ArgumentNullException.ThrowIfNull(itemIds);
 
         var company = RequireCompany();
-        var ids = materialIds.Where(id => id > 0).Distinct().OrderBy(id => id).ToArray();
+        var ids = itemIds.Where(id => id > 0).Distinct().OrderBy(id => id).ToArray();
 
         using var connection = OpenConnection();
         using var transaction = connection.BeginTransaction();
@@ -159,7 +159,7 @@ public static class MatGroupRepo
                 groupCheck.Transaction = transaction;
                 groupCheck.CommandText = """
                     SELECT COUNT(*)
-                    FROM material_groups
+                    FROM item_groups
                     WHERE company_id = @company
                       AND group_id = @groupId
                       AND COALESCE(is_deleted, 0) = 0;
@@ -174,7 +174,7 @@ public static class MatGroupRepo
             {
                 delete.Transaction = transaction;
                 delete.CommandText = """
-                    DELETE FROM material_group_items
+                    DELETE FROM item_group_items
                     WHERE company_id = @company
                       AND group_id = @groupId;
                     """;
@@ -183,32 +183,32 @@ public static class MatGroupRepo
                 delete.ExecuteNonQuery();
             }
 
-            foreach (var materialId in ids)
+            foreach (var itemId in ids)
             {
                 using var insert = connection.CreateCommand();
                 insert.Transaction = transaction;
-                var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+                var activeItemPredicate = DatabaseRuntime.IsPostgreSql()
                     ? "is_deleted = FALSE"
                     : "COALESCE(is_deleted, 0) = 0";
                 insert.CommandText = $"""
-                    INSERT INTO material_group_items
-                        (company_id, group_id, material_id, created_at, created_by)
-                    SELECT @company, @groupId, material_id, @createdAt, @createdBy
-                    FROM materials
+                    INSERT INTO item_group_items
+                        (company_id, group_id, item_id, created_at, created_by)
+                    SELECT @company, @groupId, item_id, @createdAt, @createdBy
+                    FROM items
                     WHERE company_id = @company
-                      AND material_id = @materialId
-                      AND {activeMaterialPredicate};
+                      AND item_id = @itemId
+                      AND {activeItemPredicate};
                     """;
                 Add(insert, "@company", company);
                 Add(insert, "@groupId", groupId);
-                Add(insert, "@materialId", materialId);
+                Add(insert, "@itemId", itemId);
                 Add(insert, "@createdAt", DatabaseRuntime.IsPostgreSql()
                     ? DateTimeOffset.UtcNow
                     : DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
                 Add(insert, "@createdBy", AppState.CurrentUser?.Username ?? string.Empty);
 
                 if (insert.ExecuteNonQuery() != 1)
-                    throw new InvalidOperationException($"Material {materialId} is not available in the selected company.");
+                    throw new InvalidOperationException($"Item {itemId} is not available in the selected company.");
             }
 
             transaction.Commit();
@@ -224,16 +224,16 @@ public static class MatGroupRepo
     /// <summary>
     /// Central itemsGroup default-warehouse policy, invoked by invoice
     /// line entry (purchase and sales) instead of each window reading
-    /// group tables itself. The material's primary group
-    /// (materials.group_code, kept in sync by MatCard) wins; otherwise
-    /// the lowest-coded active group the material belongs to that
+    /// group tables itself. The item's primary group
+    /// (items.group_code, kept in sync by MatCard) wins; otherwise
+    /// the lowest-coded active group the item belongs to that
     /// defines a warehouse. Only a warehouse that still exists and is
     /// not deleted is returned; null means "keep the document
     /// warehouse". Inactive groups never supply defaults.
     /// </summary>
-    public static string? DefaultWarehouseCodeFor(long materialId)
+    public static string? DefaultWarehouseCodeFor(long itemId)
     {
-        if (materialId <= 0)
+        if (itemId <= 0)
             return null;
         try
         {
@@ -242,18 +242,18 @@ public static class MatGroupRepo
             using var command = connection.CreateCommand();
             command.CommandText = """
                 SELECT g.warehouse
-                FROM material_group_items gi
-                INNER JOIN material_groups g
+                FROM item_group_items gi
+                INNER JOIN item_groups g
                     ON g.company_id = gi.company_id
                    AND g.group_id = gi.group_id
                    AND g.kind = 'itemsGroup'
                    AND COALESCE(g.is_deleted, 0) = 0
                    AND g.status = 'Active'
-                INNER JOIN materials m
+                INNER JOIN items m
                     ON m.company_id = gi.company_id
-                   AND m.material_id = gi.material_id
+                   AND m.item_id = gi.item_id
                 WHERE gi.company_id = @company
-                  AND gi.material_id = @materialId
+                  AND gi.item_id = @itemId
                   AND g.warehouse IS NOT NULL
                   AND TRIM(g.warehouse) <> ''
                   AND EXISTS (
@@ -268,7 +268,7 @@ public static class MatGroupRepo
                 LIMIT 1;
                 """;
             Add(command, "@company", company);
-            Add(command, "@materialId", materialId);
+            Add(command, "@itemId", itemId);
             var value = command.ExecuteScalar()?.ToString()?.Trim();
             return string.IsNullOrWhiteSpace(value) ? null : value;
         }

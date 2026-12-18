@@ -28,9 +28,9 @@ reconcile AR, revenue, tax, COGS and stock; support return/refund/reversal.*
   (`SalesChainService.cs:40-138`, `CommercialDocumentRepository.cs:193-275`).
 - Delivery posting enforces the sales-order ceiling transactionally for linked
   deliveries (`CommercialDocumentRepository.cs:769-895`, PG `FOR UPDATE`),
-  issues stock through `StockValuationEngine` at the material's cost method,
+  issues stock through `StockValuationEngine` at the item's cost method,
   applies unit equivalence and the outgoing QC gate, and exempts
-  service/non-stock materials (`PostSalesAsync:458-548`).
+  service/non-stock items (`PostSalesAsync:458-548`).
 - Invoice GL is balanced and stored-total based: Dr Receivable / Cr Revenue /
   Cr Output VAT, plus Dr COGS / Cr Inventory from delivery movement cost
   (`CommercialDocumentRepository.cs:545-605`, `GlPosting.cs:15-28`); the native
@@ -61,8 +61,8 @@ reconcile AR, revenue, tax, COGS and stock; support return/refund/reversal.*
 | Opportunity | Items table flows into the quotation; status from stage; converts to Quotation with lines | Stage-derived status, history audit — solid; **no items table** (`057_crm.sql` has none), so the quotation conversion fabricates one line (title × expected amount) and the UI forces full re-entry in InvoiceWin (`CrmRepository.cs:650-652`, `CrmOppWin.cs:437`) | GAP → G3 |
 | Quotation | Valid-until date settable; Open/Expired/Lost/Cancelled statuses; price list + pricing rules apply; converts to SO with all header context | `valid_till` column exists but **no sales UI can set it** (InvoiceWin has zero `ValidTill` references) so front-end quotes never expire; **no Expired status**; CRM-created quotes force tax=0, discount=0, exchange_rate=1, doc number by `COUNT(*)+1`; **no price-list resolution** in any quote path | GAP → G4, G5, G6, G7 |
 | Quotation → SO | Lines + header (delivery date, terms, rep) carry over; duplicate conversion guarded | Lines/price/discount/tax copied, link recorded; **header fields dropped** (`PartyCode, DeliveryDate, ValidTill, CostCenter, Branch, SalesRep, Warehouse` — `SalesChainService.cs:125-138`); no explicit duplicate guard | PARTIAL → G8 |
-| Sales Order | Stored `per_delivered`/`per_billed` (amount-weighted); derived status To Deliver / To Bill / Completed; per-line delivered/billed qty; per-line delivery dates | Percentages **computed on read only**, quantity-weighted, and **by material, not by source line** (sales branch of `GetProgressAsync`); no stored columns; no derived status outside one report label; no per-line dates; closing is manual and unconditional | GAP → G9, G10 |
-| Delivery Note | Created per order line with remaining qty; posts COGS at delivery (Dr COGS via Stock Delivered But Not Billed / Cr Inventory under perpetual inventory); batch/serial selectable; cancellable with full reversal | Per-line remaining pre-fill exists in the window, but the creation API is **keyed by material** — duplicate-material lines collapse (`SalesDeliveryWin.cs:331-333` GroupBy); chain lines never carry `SourceLineNo`; **no GL at delivery** — inventory GL and stock ledger diverge for delivered-unbilled orders; serials auto-picked (FEFO), no selection UI; **a posted DLV cannot be reversed at all**, and a draft DLV cannot be cancelled from the UI | GAP → G11, G12, G13 |
+| Sales Order | Stored `per_delivered`/`per_billed` (amount-weighted); derived status To Deliver / To Bill / Completed; per-line delivered/billed qty; per-line delivery dates | Percentages **computed on read only**, quantity-weighted, and **by item, not by source line** (sales branch of `GetProgressAsync`); no stored columns; no derived status outside one report label; no per-line dates; closing is manual and unconditional | GAP → G9, G10 |
+| Delivery Note | Created per order line with remaining qty; posts COGS at delivery (Dr COGS via Stock Delivered But Not Billed / Cr Inventory under perpetual inventory); batch/serial selectable; cancellable with full reversal | Per-line remaining pre-fill exists in the window, but the creation API is **keyed by item** — duplicate-item lines collapse (`SalesDeliveryWin.cs:331-333` GroupBy); chain lines never carry `SourceLineNo`; **no GL at delivery** — inventory GL and stock ledger diverge for delivered-unbilled orders; serials auto-picked (FEFO), no selection UI; **a posted DLV cannot be reversed at all**, and a draft DLV cannot be cancelled from the UI | GAP → G11, G12, G13 |
 | Sales Invoice (from DLV) | Partial invoicing of a delivery across multiple invoices; COGS recognised proportionally | **Partial invoicing is blocked outright**: a DLV must be billed completely in one invoice or posting throws (`GetDeliveryCogsForInvoiceAsync:1002-1022`); drafts can be created but cannot post | GAP → G14 |
 | Sales Invoice (direct) | SO→SI with remaining unbilled qty, stock issued at invoice if no DN | Exists (`ConvertToInvoiceAsync`) — posts revenue with no COGS issue path differences vs native invoices; header discount on chain drafts is **hardcoded to 0** at creation (`CommercialDocumentRepository.cs:317-335`) | PARTIAL → G15 |
 | Payment Entry | One document: pay against invoices, advances, partial, overpayment → outstanding updated | Functionally complete but two-step: RCV voucher (GL+ledger, one txn) then separate allocation; advances net AR directly (**matches ERPNext's party-account advance treatment** — accepted); overpayment stays as unallocated credit, no warning workflow | PARTIAL (accepted, see §4) |
@@ -89,7 +89,7 @@ Build workstreams (parallel sub-branches, merged back into this branch):
   conversions carry `SourceLineNo` and the full header (party code, delivery
   date, valid-till, cost center, branch, sales rep, warehouse, notes);
   line-keyed (per-source-line) delivery/invoice creation replacing the
-  material-keyed dictionary in service + SalesDeliveryWin; sales progress
+  item-keyed dictionary in service + SalesDeliveryWin; sales progress
   computed by source line (mirroring the purchase branch); stored
   `per_delivered`/`per_billed` on `sales_documents` (migration, both DBs)
   recomputed transactionally at every chain posting/conversion, with a derived
@@ -244,7 +244,7 @@ Phases 01/02/03/04/05/06/07/12/13).
 | §14 Permissions & Audit | Partial | Keys exist for most actions; ABSENT: `SALES.CREDIT.OVERRIDE` (hard block by design, documented in `PartyCreditGuard.cs`), discount limits, `SALES.RETURN.APPROVE`; **no unified document-events table**, no sales cancellation reasons, **no denied-access logging** |
 | §15 Ribbon | No Sales tab | Sales is spread over Invoices/POS/Orders/Customers/SalesRep/Bonds tabs. Deliveries, Commissions, Contracts groups have **zero ribbon presence** |
 | §16 Database | Mostly conforms | Standalone SQL in `dba/mig/{sqlite,postgresql}` 000–091. Spec prefixes not adopted (accepted — existing tables cover cus/sin/spr/pos; sqt/sor/sdl/srt/sre are kind-rows in shared tables by design). **sco and sct have no tables at all; sau (sales audit) absent** |
-| Appendix L3 | Partial | CRM pipeline/leads/activities exist (057); campaigns = free-text field only; loyalty EXISTS (036); territories + visit routes + targets EXIST. Warranty = a `warranty_months` material attribute only; RMA ABSENT; after-sales = internal support tickets, not customer service |
+| Appendix L3 | Partial | CRM pipeline/leads/activities exist (057); campaigns = free-text field only; loyalty EXISTS (036); territories + visit routes + targets EXIST. Warranty = a `warranty_months` item attribute only; RMA ABSENT; after-sales = internal support tickets, not customer service |
 | Appendix L4 | Absent | Intercompany, multi-country sales structure, drop shipping, consignment, subscriptions, e-commerce, sales forecasting — none exist |
 
 ## Phase-2 build plan (§17 order; after B1–B5 merge)
@@ -276,8 +276,8 @@ Phases 01/02/03/04/05/06/07/12/13).
   (`SALES.RETURN.APPROVE`); authorized no-invoice returns (permission-gated);
   delivery-sourced returns for uninvoiced deliveries.
 - **W7a — Pricing & promotions (Phase 08):** one price-resolution path
-  (contract → customer_prices → material_price_list by validity/unit/currency
-  → tier columns → material price) consulted at InvoiceWin/OrdWin/POS entry;
+  (contract → customer_prices → item_price_list by validity/unit/currency
+  → tier columns → item price) consulted at InvoiceWin/OrdWin/POS entry;
   quantity-break + volume-discount application from `discount_rules`; BXGY
   from the dormant `bonus_*` fields; enforcement of `price_min`,
   `discount_max_pct`, `margin_target_pct` with `SALES.PRICE.OVERRIDE` /
@@ -386,7 +386,7 @@ Windows), **[B]** build/migrator/audit gate, **[C]** code inspection.
 | 3 | Sales order functions | **GAP (one sub-function)** | Built: line-keyed partial fulfilment, stored per_delivered/per_billed + derived statuses, credit check at order stage, amendments via revision (W23), cancellation with reason, recurring orders (W11), contract draw-down (W7c), picking generation (W4). **Missing: stock reservation** — `reserved_qty` exists in the schema and SAL-7011 is registered, but no order flow writes reservations; posting an order does not reserve stock. This is the one §3 sub-function not delivered. |
 | 4 | Approval workflows | **PROVEN** | W23: QUO/SO/invoice approval (Draft → Pending → Approved/Rejected-with-reason, history, separated-duty permissions) behind a company flag default OFF; W6: return approval (SALES.RETURN.APPROVE). [T] Note: two per-area flags exist (`sau_sales_settings`, `srt_return_settings`) — consolidation candidate, both default OFF. |
 | 5 | Delivery and warehouse functions | **PROVEN** (minor note) | W4 (mig 096): picking with over-pick guard SAL-7012, dispatch with driver/vehicle, proof of delivery (receiver + timestamp + signature bytes), returned-delivery flow via chain reversal, delivery performance reporting. Note: packing remains a printout, not a scanned verification step (appendix L2 "Packing Verification" not built). |
-| 6 | Invoice types (all 10) | **PROVEN** | Cash, credit, order-based, delivery-based, direct, partial (B-chain), consolidated (W5), recurring (W11), export (W5 header fields), service (service-material path). [H][T] |
+| 6 | Invoice types (all 10) | **PROVEN** | Cash, credit, order-based, delivery-based, direct, partial (B-chain), consolidated (W5), recurring (W11), export (W5 header fields), service (service-item path). [H][T] |
 | 7 | Return and credit note functions | **PROVEN** | B3 (origin-invoice settlement in-transaction, allocatable credit notes, capped cash refunds), W6 (reasons master, Good/Quarantine/Damaged routing, inspection SAL-7022, approval, no-invoice returns, delivery-sourced returns relieving 1215, cumulative caps SAL-7021), W10 RMA front-end. [T] |
 | 8 | Customer receipt functions | **PROVEN** | Advances + on-account (pre-existing, verified), allocation incl. credit notes (B3), W8: settlement discounts (permission-gated, posted in-allocation), cross-currency allocation with realized FX gain/loss, due-date FIFO suggestion + multi-invoice distribution; bounced-cheque reversal and refunds verified present, not rebuilt. [H 15/15] |
 | 9 | Pricing and promotional functions | **PROVEN** (minor note) | W7a: single resolution engine (contract → customer_prices → tier price list → tier columns → card) with provenance, discount_rules quantity breaks, BXGY (mig 099 `bonus_buy_qty`), price_min/margin/discount_max enforcement at save + post with audited overrides, price-change history. Note: no dedicated promotion-performance *report*; the data (rules + history + overrides) exists. MatCard has no `bonus_buy_qty` field yet (DB/import only). |

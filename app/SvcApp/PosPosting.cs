@@ -653,8 +653,8 @@ public static class PosPosting
             lines.Add(new InvLine
             {
                 LineNo = source.LineNo,
-                MaterialId = source.MaterialId,
-                MaterialCode = source.MaterialCode,
+                ItemId = source.ItemId,
+                ItemCode = source.ItemCode,
                 Description = source.Description,
                 Unit = source.Unit ?? string.Empty,
                 Qty = qty,

@@ -208,7 +208,7 @@ public sealed class SalesReturnWin : BaseWin
 
     /// <summary>Editable cells: ReturnQty + Condition always; Code +
     /// Price only for walk-in lines (sourced lines must retain the
-    /// source document's material and price — InvRepo revalidates).</summary>
+    /// source document's item and price — InvRepo revalidates).</summary>
     private void RefreshGridEditability()
     {
         var walkIn = Mode == "NONE";
@@ -383,7 +383,7 @@ public sealed class SalesReturnWin : BaseWin
                 _rows.Add(new ReturnRow
                 {
                     LineNo = line.LineNo,
-                    Code = line.MaterialCode,
+                    Code = line.ItemCode,
                     Description = line.Description,
                     Unit = line.Unit ?? string.Empty,
                     Sold = line.Qty,
@@ -428,7 +428,7 @@ public sealed class SalesReturnWin : BaseWin
                 _rows.Add(new ReturnRow
                 {
                     LineNo = line.LineNo,
-                    Code = line.MaterialCode,
+                    Code = line.ItemCode,
                     Description = line.Description,
                     Unit = line.Unit ?? string.Empty,
                     Sold = line.Qty,
@@ -556,7 +556,7 @@ public sealed class SalesReturnWin : BaseWin
             Lines = _rows.Where(row => row.ReturnQty > 0m).Select(row => new InvLine
             {
                 LineNo = row.LineNo,
-                MaterialCode = row.Code,
+                ItemCode = row.Code,
                 Description = row.Description,
                 Unit = row.Unit,
                 Qty = row.ReturnQty,
@@ -591,7 +591,7 @@ public sealed class SalesReturnWin : BaseWin
                 foreach (var line in doc.Lines)
                 {
                     var source = _delivery.Lines.Single(l => l.LineNo == line.LineNo);
-                    line.MaterialId = source.MaterialId;
+                    line.ItemId = source.ItemId;
                     line.DiscountPct = source.DiscountPct;
                     line.TaxRate = 0m;
                     line.WarehouseId = source.WarehouseId;
@@ -612,7 +612,7 @@ public sealed class SalesReturnWin : BaseWin
                 foreach (var line in doc.Lines)
                 {
                     line.TaxRate = 0m;
-                    if (string.IsNullOrWhiteSpace(line.MaterialCode))
+                    if (string.IsNullOrWhiteSpace(line.ItemCode))
                         throw new InvalidOperationException(T("SalesReturn.SelectQuantity"));
                 }
                 break;
@@ -657,7 +657,7 @@ public sealed class SalesReturnWin : BaseWin
                 foreach (var line in doc.Lines)
                 {
                     var source = _original.Lines.Single(l => l.LineNo == line.LineNo);
-                    line.MaterialId = source.MaterialId;
+                    line.ItemId = source.ItemId;
                     line.Description = source.Description;
                     line.Unit = source.Unit;
                     line.UnitPrice = source.UnitPrice;

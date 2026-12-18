@@ -25,18 +25,18 @@ public static class WarnGate
 
     private static Configuration.UsrPref UsrPrefLoad() => Configuration.UsrPref.Load();
 
-    /// <summary>Invoice warnings: date, duplicate materials and
+    /// <summary>Invoice warnings: date, duplicate items and
     /// stock levels for stock-out kinds. Stock facts use base
     /// units (qty × unit equivalent, the StkPost rule) and the
-    /// material_stock_balances available quantity.</summary>
+    /// item_stock_balances available quantity.</summary>
     public static IReadOnlyList<WarnHit> InvoiceWarnings(InvDoc doc)
     {
         var s = Settings;
         var hits = new List<WarnHit>();
         hits.AddRange(WarnEval.DateWarnings(s,
             DateOnly.FromDateTime(doc.DocDate), DateOnly.FromDateTime(DateTime.Today)));
-        hits.AddRange(WarnEval.DuplicateMaterialWarnings(s,
-            doc.Lines.Select(l => l.MaterialCode)));
+        hits.AddRange(WarnEval.DuplicateItemWarnings(s,
+            doc.Lines.Select(l => l.ItemCode)));
         if (IsStockOut(doc.Kind) || IsStockIn(doc.Kind))
             hits.AddRange(WarnEval.StockWarnings(s, StockFacts(doc)));
         return hits;
@@ -54,14 +54,14 @@ public static class WarnGate
         var facts = new List<LineRequireEval.LineFacts>();
         foreach (var line in doc.Lines)
         {
-            var mat = MaterialFacts(line.MaterialId, line.MaterialCode);
+            var mat = ItemFacts(line.ItemId, line.ItemCode);
             var warehouse = line.WarehouseId ?? doc.WarehouseId;
             DateOnly? expiry = line.BatchAllocations
                 .Select(b => DateOnly.TryParse(b.ExpiryDate, CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out var d) ? d : (DateOnly?)null)
                 .FirstOrDefault(d => d is not null);
             facts.Add(new LineRequireEval.LineFacts(
-                line.MaterialCode,
+                line.ItemCode,
                 warehouse is > 0 ? warehouse.Value.ToString(CultureInfo.InvariantCulture) : null,
                 expiry,
                 mat?.Class,
@@ -85,15 +85,15 @@ public static class WarnGate
     public static IReadOnlyList<WarnHit> PaymentWarnings(decimal payment, decimal openDebt) =>
         WarnEval.PaymentWarnings(Settings, payment, openDebt);
 
-    /// <summary>Unit equivalent vs the material's first unit (the
+    /// <summary>Unit equivalent vs the item's first unit (the
     /// StkPost rule), for unit-change price behavior.</summary>
-    public static decimal UnitEquivalent(long materialId, string? unit)
+    public static decimal UnitEquivalent(long itemId, string? unit)
     {
         try
         {
             using var connection = OpenConnection();
             using var tx = connection.BeginTransaction();
-            var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, materialId, unit, 1m, 0m);
+            var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, itemId, unit, 1m, 0m);
             tx.Rollback();
             return baseQty <= 0 ? 1m : baseQty;
         }
@@ -107,9 +107,9 @@ public static class WarnGate
     /// <summary>Purchase default price under the governed price
     /// basis (Options -> Defaults): Max / Middle (average cost) /
     /// LastPurchase, falling back to the card price.</summary>
-    public static decimal PurchaseDefaultPrice(long? materialId, decimal cardPrice)
+    public static decimal PurchaseDefaultPrice(long? itemId, decimal cardPrice)
     {
-        if (materialId is not > 0) return cardPrice;
+        if (itemId is not > 0) return cardPrice;
         try
         {
             using var connection = OpenConnection();
@@ -119,10 +119,10 @@ public static class WarnGate
                 SELECT avg_cost, last_purchase_cost,
                        {maxFn}(price_retail, price_wholesale, price_special, price_list,
                            price_export, price_distributor, price_online)
-                FROM materials WHERE company_id=@company AND material_id=@id AND is_deleted=0;
+                FROM items WHERE company_id=@company AND item_id=@id AND is_deleted=0;
                 """;
             Add(command, "@company", AppState.CurrentCompanyCode);
-            Add(command, "@id", materialId.Value);
+            Add(command, "@id", itemId.Value);
             using var reader = command.ExecuteReader();
             if (!reader.Read()) return cardPrice;
             return PriceBasisEval.Resolve(
@@ -179,14 +179,14 @@ public static class WarnGate
         decimal MinQty, decimal MaxQty, decimal ReorderQty, decimal SafetyStock,
         decimal QtyOnHand);
 
-    private static MatFacts? MaterialFacts(long? materialId, string code)
+    private static MatFacts? ItemFacts(long? itemId, string code)
     {
         try
         {
             using var connection = OpenConnection();
             using var command = connection.CreateCommand();
             // On-hand comes from the live stock balances, never
-            // materials.qty_on_hand: the valuation engine maintains
+            // items.qty_on_hand: the valuation engine maintains
             // balances, not that denormalized card column, so warning
             // facts read from it were stale (often zero).
             var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted=FALSE" : "is_deleted=0";
@@ -194,17 +194,17 @@ public static class WarnGate
                 SELECT m.is_stocked, m.is_service, m.has_expiry, m.class_code,
                        m.min_qty, m.max_qty, m.reorder_qty, m.safety_stock,
                        COALESCE((SELECT SUM(b.available_qty)
-                                 FROM material_stock_balances b
+                                 FROM item_stock_balances b
                                  WHERE b.company_id=m.company_id
-                                   AND b.material_id=m.material_id
+                                   AND b.item_id=m.item_id
                                    AND b.{notDeleted}), 0)
-                FROM materials m
+                FROM items m
                 WHERE m.company_id=@company AND m.{notDeleted}
-                  AND (@id IS NOT NULL AND m.material_id=@id OR @id IS NULL AND m.code=@code)
+                  AND (@id IS NOT NULL AND m.item_id=@id OR @id IS NULL AND m.code=@code)
                 LIMIT 1;
                 """;
             Add(command, "@company", AppState.CurrentCompanyCode);
-            Add(command, "@id", materialId);
+            Add(command, "@id", itemId);
             Add(command, "@code", code ?? string.Empty);
             using var reader = command.ExecuteReader();
             if (!reader.Read()) return null;
@@ -219,7 +219,7 @@ public static class WarnGate
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WarnGate.MaterialFacts");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "WarnGate.ItemFacts");
             return null;
         }
     }
@@ -234,18 +234,18 @@ public static class WarnGate
             using var tx = connection.BeginTransaction();
             foreach (var line in doc.Lines)
             {
-                var mat = MaterialFacts(line.MaterialId, line.MaterialCode);
+                var mat = ItemFacts(line.ItemId, line.ItemCode);
                 if (mat is null || !mat.IsStocked) continue;
-                var materialId = line.MaterialId ?? ResolveMaterialId(connection, tx, line.MaterialCode);
-                if (materialId is null) continue;
+                var itemId = line.ItemId ?? ResolveItemId(connection, tx, line.ItemCode);
+                if (itemId is null) continue;
                 var (baseQty, _) = StkPost.ToBaseUnits(
-                    connection, tx, materialId.Value, line.Unit, line.Qty, line.UnitPrice);
+                    connection, tx, itemId.Value, line.Unit, line.Qty, line.UnitPrice);
                 var warehouseId = line.WarehouseId ?? doc.WarehouseId;
                 var warehouseOnHand = warehouseId is > 0
-                    ? WarehouseAvailable(connection, tx, warehouseId.Value, materialId.Value)
+                    ? WarehouseAvailable(connection, tx, warehouseId.Value, itemId.Value)
                     : mat.QtyOnHand;
                 facts.Add(new StockLineFact(
-                    line.MaterialCode, stockIn ? -baseQty : baseQty,
+                    line.ItemCode, stockIn ? -baseQty : baseQty,
                     mat.QtyOnHand, warehouseOnHand,
                     mat.MinQty, mat.MaxQty, mat.ReorderQty, true,
                     mat.SafetyStock, stockIn));
@@ -259,12 +259,12 @@ public static class WarnGate
         return facts;
     }
 
-    private static long? ResolveMaterialId(DbConnection connection, DbTransaction tx, string code)
+    private static long? ResolveItemId(DbConnection connection, DbTransaction tx, string code)
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText =
-            "SELECT material_id FROM materials WHERE company_id=@company AND code=@code AND is_deleted=0 LIMIT 1;";
+            "SELECT item_id FROM items WHERE company_id=@company AND code=@code AND is_deleted=0 LIMIT 1;";
         Add(command, "@company", AppState.CurrentCompanyCode);
         Add(command, "@code", code ?? string.Empty);
         var value = command.ExecuteScalar();
@@ -272,16 +272,16 @@ public static class WarnGate
     }
 
     private static decimal WarehouseAvailable(
-        DbConnection connection, DbTransaction tx, long warehouseId, long materialId)
+        DbConnection connection, DbTransaction tx, long warehouseId, long itemId)
     {
         using var command = connection.CreateCommand();
         command.Transaction = tx;
         command.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT available_qty FROM material_stock_balances WHERE company_id=@c AND warehouse_id=@w AND material_id=@m AND is_deleted=FALSE LIMIT 1;"
-            : "SELECT available_qty FROM material_stock_balances WHERE company_id=@c AND warehouse_id=@w AND material_id=@m AND is_deleted=0 LIMIT 1;";
+            ? "SELECT available_qty FROM item_stock_balances WHERE company_id=@c AND warehouse_id=@w AND item_id=@m AND is_deleted=FALSE LIMIT 1;"
+            : "SELECT available_qty FROM item_stock_balances WHERE company_id=@c AND warehouse_id=@w AND item_id=@m AND is_deleted=0 LIMIT 1;";
         Add(command, "@c", AppState.CurrentCompanyCode);
         Add(command, "@w", warehouseId);
-        Add(command, "@m", materialId);
+        Add(command, "@m", itemId);
         var value = command.ExecuteScalar();
         return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
     }

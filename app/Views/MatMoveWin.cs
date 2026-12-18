@@ -66,8 +66,8 @@ public sealed class BatchBalWin : RptBase
         TitleTextKey = "Reports.BatchBalances",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 200 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 200 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
             new() { Key = "BatchNo", HeaderTextKey = "Reports.Col.BatchNo", Type = RptColType.Text, Width = 120 },
             new() { Key = "SupplierBatchNo", HeaderTextKey = "Reports.Col.SupplierBatchNo", Type = RptColType.Text, Width = 130 },
@@ -89,7 +89,7 @@ public sealed class BatchBalWin : RptBase
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName")
         };
     }
 }
@@ -100,13 +100,13 @@ public sealed class BranchMatWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.BranchMaterials",
-        TitleTextKey = "Reports.BranchMaterials",
+        ReportKey = "Inv.BranchItems",
+        TitleTextKey = "Reports.BranchItems",
         Columns = new RptCol[]
         {
             new() { Key = "Branch", HeaderTextKey = "Reports.Col.Branch", Type = RptColType.Text, Width = 200 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "Qty", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "Value", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120 }
@@ -116,14 +116,14 @@ public sealed class BranchMatWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.BranchMaterialsAsync(ct);
+        var raw = await RptQuery.BranchItemsAsync(ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName", "AvgCost")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName", "AvgCost")
         };
     }
 }
@@ -168,26 +168,26 @@ public sealed class DormantWin : RptBase
 
 // ---- merged from cod/app/src/Views/Reports/ExpiredWin.cs ----
 /// <summary>
-/// Expired / near-expiry materials BY BATCH (Phase B 054 rebuild).
+/// Expired / near-expiry items BY BATCH (Phase B 054 rebuild).
 /// Every row is a real batch from stock_batches with stock on hand in
 /// stock_batch_balances: its recorded expiry_date has passed, or falls
-/// within the material's alert_before_expiry_days. The pre-054 version
+/// within the item's alert_before_expiry_days. The pre-054 version
 /// inferred an expiry from the last movement date + shelf life because
 /// no batch expiry existed anywhere; that inference is retired — this
 /// window never fabricates a date. The data rule lives in
-/// RptQuery.ExpiredMaterialsAsync and is mirrored by
+/// RptQuery.ExpiredItemsAsync and is mirrored by
 /// BatchSerialService.GetExpiredBatches (the headless-provable copy).
 /// </summary>
 public sealed class ExpiredWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.ExpiredMaterials",
-        TitleTextKey = "Reports.ExpiredMaterials",
+        ReportKey = "Inv.ExpiredItems",
+        TitleTextKey = "Reports.ExpiredItems",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 200 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 200 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
             new() { Key = "BatchNo", HeaderTextKey = "Reports.Col.BatchNo", Type = RptColType.Text, Width = 120 },
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 110 },
@@ -201,7 +201,7 @@ public sealed class ExpiredWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.ExpiredMaterialsAsync(ct);
+        var raw = await RptQuery.ExpiredItemsAsync(ct);
         var def = BuildDefinition();
         var rows = new List<IReadOnlyDictionary<string, object?>>();
         foreach (var r in raw)
@@ -209,8 +209,8 @@ public sealed class ExpiredWin : RptBase
             var isExpired = (int)RptWinUtil.Dec(r.GetValueOrDefault("IsExpired")) != 0;
             rows.Add(new Dictionary<string, object?>
             {
-                ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
-                ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+                ["ItemCode"] = r.GetValueOrDefault("ItemCode"),
+                ["ItemName"] = r.GetValueOrDefault("ItemName"),
                 ["Unit"] = r.GetValueOrDefault("Unit"),
                 ["BatchNo"] = r.GetValueOrDefault("BatchNo"),
                 ["Warehouse"] = r.GetValueOrDefault("Warehouse"),
@@ -224,23 +224,23 @@ public sealed class ExpiredWin : RptBase
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName")
         };
     }
 }
 
 // ---- merged from cod/app/src/Views/Reports/MatCompareWin.cs ----
-/// <summary>Two-period comparison of net movement qty and value per material.</summary>
+/// <summary>Two-period comparison of net movement qty and value per item.</summary>
 public sealed class MatCompareWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.MaterialComparison",
-        TitleTextKey = "Reports.MaterialComparison",
+        ReportKey = "Inv.ItemComparison",
+        TitleTextKey = "Reports.ItemComparison",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "Qty1", HeaderTextKey = "Reports.Col.QtyP1", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "Value1", HeaderTextKey = "Reports.Col.ValueP1", Type = RptColType.Money, Width = 110 },
             new() { Key = "Qty2", HeaderTextKey = "Reports.Col.QtyP2", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
@@ -263,50 +263,50 @@ public sealed class MatCompareWin : RptBase
         var to = filters.GetDateOr("To", DateTime.Today);
         var from2 = filters.GetDateOr("From2", new DateTime(DateTime.Today.Year - 1, 1, 1));
         var to2 = filters.GetDateOr("To2", new DateTime(DateTime.Today.Year - 1, 12, 31));
-        var raw = await RptQuery.MaterialComparisonAsync(from, to, from2, to2, ct);
+        var raw = await RptQuery.ItemComparisonAsync(from, to, from2, to2, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName")
         };
     }
 }
 
 // ---- merged from cod/app/src/Views/Reports/MatListWin.cs ----
 /// <summary>
-/// Material search / material list (owner redesign 2026-12-18).
-/// Exactly three top search fields — material, class (صنف),
+/// Item search / item list (owner redesign 2026-12-18).
+/// Exactly three top search fields — item, class (صنف),
 /// warehouse — each searching itself (no magnifier button, no
 /// items-group field or column here — Man 2026-12-18: not
 /// essential in most windows; the class column stands). The window opens with every field
 /// and the table EMPTY; rows load only when the user requests
-/// a material, a class (its materials), or a warehouse (all
-/// its materials), and Refresh re-queries that request only.
-/// The old window loaded every material (~140 columns) plus
+/// a item, a class (its items), or a warehouse (all
+/// its items), and Refresh re-queries that request only.
+/// The old window loaded every item (~140 columns) plus
 /// the analysis pivot on open and froze; the query is now the
 /// narrow, SQL-filtered, cancellable
-/// RptQuery.MaterialSearchAsync, run off the UI thread, with
+/// RptQuery.ItemSearchAsync, run off the UI thread, with
 /// the grid virtualized by RptBase. One table, no analysis
 /// tab. Buttons follow the report family (Preview/Print/Close
 /// + Columns/More, Refresh at the top) from RptBase/BaseWin.
 /// </summary>
 public sealed class MatListWin : RptBase
 {
-    // Summing unit prices across materials is meaningless.
+    // Summing unit prices across items is meaningless.
     protected override bool AllowComputedTotals => false;
     protected override bool HideAnalysisTab => true;
     protected override bool LoadOnOpen => false;
     // Enter searches the table itself; the picker window (which
-    // loads every material synchronously) is not used here.
-    protected override bool MaterialFilterPicker => false;
+    // loads every item synchronously) is not used here.
+    protected override bool ItemFilterPicker => false;
 
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.MaterialList",
-        TitleTextKey = "Inventory.MaterialList",
+        ReportKey = "Inv.ItemList",
+        TitleTextKey = "Inventory.ItemList",
         Columns = new RptCol[]
         {
             new() { Key = "Code", HeaderTextKey = "MatCard.Code", Type = RptColType.Text, Width = 110 },
@@ -318,7 +318,7 @@ public sealed class MatListWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
             new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.Text },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Text },
         }
@@ -329,8 +329,8 @@ public sealed class MatListWin : RptBase
         // Off the UI thread end to end (schema checks included);
         // an all-empty request returns no rows without querying,
         // so Refresh before any request stays empty too.
-        var rows = await Task.Run(() => RptQuery.MaterialSearchAsync(
-            filters.GetString("Material"),
+        var rows = await Task.Run(() => RptQuery.ItemSearchAsync(
+            filters.GetString("Item"),
             filters.GetString("Class"),
             filters.GetString("Warehouse"),
             ct), ct);
@@ -347,17 +347,17 @@ public sealed class MatListWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/MatMoveChartWin.cs ----
-/// <summary>Per-material monthly movement schedule (qty in/out) for a chosen year.</summary>
+/// <summary>Per-item monthly movement schedule (qty in/out) for a chosen year.</summary>
 public sealed class MatMoveChartWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.MaterialMovementChart",
-        TitleTextKey = "Reports.MaterialMovementChart",
+        ReportKey = "Inv.ItemMovementChart",
+        TitleTextKey = "Reports.ItemMovementChart",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "Month", HeaderTextKey = "Reports.Col.Month", Type = RptColType.Text, Width = 90 },
             new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "QtyOut", HeaderTextKey = "Reports.Col.QtyOut", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
@@ -373,20 +373,20 @@ public sealed class MatMoveChartWin : RptBase
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var year = RptWinUtil.ParseInt(filters.GetString("Year"), DateTime.Today.Year);
-        var raw = await RptQuery.MaterialMovementChartAsync(year, ct);
+        var raw = await RptQuery.ItemMovementChartAsync(year, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName")
         };
     }
 }
 
 /// <summary>
-/// Pure filter semantics for Material Movement (owner 2026-12-18),
+/// Pure filter semantics for Item Movement (owner 2026-12-18),
 /// kept UI-free so guard tests prove them: operation families map
 /// to movement-type codes, EVERY family starts checked (default =
 /// everything), and the three filter tabs' date ranges intersect.
@@ -451,55 +451,55 @@ public static class MatMoveFlt
 
 
 /// <summary>
-/// Central right-mouse entry registry for Material Movement
-/// (owner 2026-12-18: requestable ANYWHERE a material appears via
+/// Central right-mouse entry registry for Item Movement
+/// (owner 2026-12-18: requestable ANYWHERE a item appears via
 /// right-mouse). BaseWin's central context menu and the central
 /// grid menu both resolve through here — no per-window wiring.
-/// Resolution order: the window's published material selection
+/// Resolution order: the window's published item selection
 /// (IInfoContextProvider / InfoContextHub), then the clicked grid
-/// row's MaterialCode / MaterialId. No material = no menu item
+/// row's ItemCode / ItemId. No item = no menu item
 /// (never a dead entry).
 /// </summary>
 public static class MatMoveEntry
 {
     public static string? ResolveCode(InfoRef? reference, object? row = null)
     {
-        if (reference is { Kind: InfoKind.Material } &&
+        if (reference is { Kind: InfoKind.Item } &&
             !string.IsNullOrWhiteSpace(reference.Code))
             return reference.Code.Trim();
-        if (reference is { Kind: InfoKind.Material, Id: long id })
+        if (reference is { Kind: InfoKind.Item, Id: long id })
             return MatRepo.LoadById(id, includeChildren: false)?.Code;
-        return RowMaterialCode(row);
+        return RowItemCode(row);
     }
 
-    public static string? RowMaterialCode(object? row)
+    public static string? RowItemCode(object? row)
     {
         if (row is null)
             return null;
         if (row is IReadOnlyDictionary<string, object?> dict)
         {
-            if (dict.TryGetValue("MaterialCode", out var code) &&
+            if (dict.TryGetValue("ItemCode", out var code) &&
                 code?.ToString() is { Length: > 0 } text)
                 return text.Trim();
-            if (dict.TryGetValue("MaterialId", out var idValue) &&
+            if (dict.TryGetValue("ItemId", out var idValue) &&
                 idValue is not null &&
                 long.TryParse(idValue.ToString(), out var dictId))
                 return MatRepo.LoadById(dictId, includeChildren: false)?.Code;
             return null;
         }
         var type = row.GetType();
-        if (type.GetProperty("MaterialCode")?.GetValue(row)?.ToString()
+        if (type.GetProperty("ItemCode")?.GetValue(row)?.ToString()
                 is { Length: > 0 } propCode)
             return propCode.Trim();
-        if (type.GetProperty("MaterialId")?.GetValue(row) is { } idObj &&
+        if (type.GetProperty("ItemId")?.GetValue(row) is { } idObj &&
             long.TryParse(idObj.ToString(), out var propId) && propId > 0)
             return MatRepo.LoadById(propId, includeChildren: false)?.Code;
         return null;
     }
 
-    public static void Open(System.Windows.Window? owner, string materialCode)
+    public static void Open(System.Windows.Window? owner, string itemCode)
     {
-        var window = new MatMoveWin(materialCode);
+        var window = new MatMoveWin(itemCode);
         if (owner is not null)
             window.Owner = owner;
         window.Show();
@@ -507,9 +507,9 @@ public static class MatMoveEntry
 }
 
 /// <summary>
-/// Material Movement (حركة مادة, owner 2026-12-18): ALL movements
-/// on a material, requestable anywhere a material appears via the
-/// central right-mouse menu (preset material), Phenix-style small
+/// Item Movement (حركة مادة, owner 2026-12-18): ALL movements
+/// on a item, requestable anywhere a item appears via the
+/// central right-mouse menu (preset item), Phenix-style small
 /// filter tabs above the fields — each tab with several filters /
 /// search fields and date from-to — operation families checked by
 /// default (everything), big table, double-click opens the source
@@ -521,9 +521,9 @@ public sealed class MatMoveWin : RptBase
 {
     private const string TabOperation = "Reports.MatMove.Tab.Operation";
     private const string TabDocument = "Reports.MatMove.Tab.Document";
-    private const string TabMaterial = "Reports.MatMove.Tab.Material";
+    private const string TabItem = "Reports.MatMove.Tab.Item";
 
-    private readonly string? _presetMaterial;
+    private readonly string? _presetItem;
     private readonly DateTime? _presetFrom;
     private readonly DateTime? _presetTo;
 
@@ -537,11 +537,11 @@ public sealed class MatMoveWin : RptBase
     protected override bool WorkAreaCapExempt => true;
 
     public MatMoveWin(
-        string? presetMaterial = null,
+        string? presetItem = null,
         DateTime? presetFrom = null,
         DateTime? presetTo = null)
     {
-        _presetMaterial = presetMaterial;
+        _presetItem = presetItem;
         _presetFrom = presetFrom;
         _presetTo = presetTo;
         var area = System.Windows.SystemParameters.WorkArea;
@@ -560,16 +560,16 @@ public sealed class MatMoveWin : RptBase
 
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.MaterialMoves",
-        TitleTextKey = "Reports.MaterialMoves",
+        ReportKey = "Inv.ItemMoves",
+        TitleTextKey = "Reports.ItemMoves",
         Columns = new RptCol[]
         {
             new() { Key = "MoveDate", HeaderTextKey = "Reports.Col.Date", Type = RptColType.Date, Width = 100 },
             new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 120 },
             new() { Key = "MoveType", HeaderTextKey = "Reports.Col.MoveType", Type = RptColType.Text, Width = 110 },
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 130 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 200 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 200 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
             new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "QtyOut", HeaderTextKey = "Reports.Col.QtyOut", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
@@ -584,9 +584,9 @@ public sealed class MatMoveWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            // Tab 1 — operation: material search, dates, and the
+            // Tab 1 — operation: item search, dates, and the
             // operation families, ALL checked by default.
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material, DefaultValue = _presetMaterial, TabTextKey = TabOperation },
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item, DefaultValue = _presetItem, TabTextKey = TabOperation },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = TabOperation },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? DateTime.Today, TabTextKey = TabOperation },
             Check("Sales", "Inventory.MoveType.Sale"),
@@ -604,12 +604,12 @@ public sealed class MatMoveWin : RptBase
             new() { Key = "User", LabelTextKey = "Reports.Col.User", Kind = RptFltKind.Text, TabTextKey = TabDocument },
             new() { Key = "DocFrom", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, TabTextKey = TabDocument },
             new() { Key = "DocTo", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, TabTextKey = TabDocument },
-            // Tab 3 — material: class (صنف) + warehouse + dates.
+            // Tab 3 — item: class (صنف) + warehouse + dates.
             // No Items-group field (owner 2026-12-18: not essential).
-            new() { Key = "Class", LabelTextKey = "Reports.MatMove.Filter.Class", Kind = RptFltKind.MaterialClass, TabTextKey = TabMaterial },
-            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse, TabTextKey = TabMaterial },
-            new() { Key = "MatFrom", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, TabTextKey = TabMaterial },
-            new() { Key = "MatTo", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, TabTextKey = TabMaterial },
+            new() { Key = "Class", LabelTextKey = "Reports.MatMove.Filter.Class", Kind = RptFltKind.ItemClass, TabTextKey = TabItem },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse, TabTextKey = TabItem },
+            new() { Key = "MatFrom", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, TabTextKey = TabItem },
+            new() { Key = "MatTo", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, TabTextKey = TabItem },
         }
     };
 
@@ -633,8 +633,8 @@ public sealed class MatMoveWin : RptBase
                 "0" => false,
                 _ => null
             });
-        var raw = await RptQuery.MaterialMovesAsync(new RptQuery.MatMoveQuery(
-            filters.GetString("Material"),
+        var raw = await RptQuery.ItemMovesAsync(new RptQuery.MatMoveQuery(
+            filters.GetString("Item"),
             filters.GetString("Warehouse"),
             types,
             filters.GetString("Document"),
@@ -656,8 +656,8 @@ public sealed class MatMoveWin : RptBase
                 isArabic
                     ? r.GetValueOrDefault("WarehouseName")?.ToString()
                     : r.GetValueOrDefault("WarehouseNameEn")?.ToString()),
-            ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
-            ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+            ["ItemCode"] = r.GetValueOrDefault("ItemCode"),
+            ["ItemName"] = r.GetValueOrDefault("ItemName"),
             ["Unit"] = r.GetValueOrDefault("Unit"),
             ["QtyIn"] = ToDec(r.GetValueOrDefault("QtyIn")),
             ["QtyOut"] = ToDec(r.GetValueOrDefault("QtyOut")),
@@ -681,7 +681,7 @@ public sealed class MatMoveWin : RptBase
             Rows = rows,
             Totals = new Dictionary<string, object?>
             {
-                ["MaterialName"] = T("Reports.Totals"),
+                ["ItemName"] = T("Reports.Totals"),
                 ["QtyIn"] = rows.Sum(x => ToDec(x["QtyIn"])),
                 ["QtyOut"] = rows.Sum(x => ToDec(x["QtyOut"])),
                 ["MoveValue"] = rows.Sum(x => ToDec(x["MoveValue"])),
@@ -753,11 +753,11 @@ public sealed class MatMoveWin : RptBase
 }
 
 /// <summary>
-/// Material GROUP movement report (R3 — the dedicated window behind
-/// Inventory.MaterialGroupMovementReport, replacing the router's
-/// approximation to the per-material movement report): period stock
+/// Item GROUP movement report (R3 — the dedicated window behind
+/// Inventory.ItemGroupMovementReport, replacing the router's
+/// approximation to the per-item movement report): period stock
 /// movement aggregated per items group, with an Ungrouped bucket
-/// for materials in no group. A material in several groups
+/// for items in no group. A item in several groups
 /// contributes to each (membership semantics, see
 /// RptQuery.GroupMovesAsync).
 /// </summary>
@@ -771,7 +771,7 @@ public sealed class GroupMoveWin : RptBase
         {
             new() { Key = "GroupCode", HeaderTextKey = "Reports.Col.GroupCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "GroupName", HeaderTextKey = "Reports.Col.GroupName", Type = RptColType.Text, Width = 220 },
-            new() { Key = "MaterialCount", HeaderTextKey = "Reports.Col.MaterialCount", Type = RptColType.WholeNumber, Width = 100 },
+            new() { Key = "ItemCount", HeaderTextKey = "Reports.Col.ItemCount", Type = RptColType.WholeNumber, Width = 100 },
             new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
             new() { Key = "QtyOut", HeaderTextKey = "Reports.Col.QtyOut", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
             new() { Key = "NetQty", HeaderTextKey = "Reports.Col.NetQty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
@@ -814,7 +814,7 @@ public sealed class GroupMoveWin : RptBase
                         : string.IsNullOrWhiteSpace(r.GetValueOrDefault("GroupNameEn")?.ToString())
                             ? r.GetValueOrDefault("GroupName")
                             : r.GetValueOrDefault("GroupNameEn"),
-                ["MaterialCount"] = ToDec(r.GetValueOrDefault("MaterialCount")),
+                ["ItemCount"] = ToDec(r.GetValueOrDefault("ItemCount")),
                 ["QtyIn"] = qtyIn,
                 ["QtyOut"] = qtyOut,
                 ["NetQty"] = qtyIn - qtyOut,
@@ -846,17 +846,17 @@ public sealed class GroupMoveWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/MatStatsWin.cs ----
-/// <summary>Per-material statistics: qty sold/purchased, revenue, cost at average cost, and margin.</summary>
+/// <summary>Per-item statistics: qty sold/purchased, revenue, cost at average cost, and margin.</summary>
 public sealed class MatStatsWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.MaterialStatistics",
-        TitleTextKey = "Reports.MaterialStatistics",
+        ReportKey = "Inv.ItemStatistics",
+        TitleTextKey = "Reports.ItemStatistics",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "QtySold", HeaderTextKey = "Reports.Col.QtySold", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "Revenue", HeaderTextKey = "Reports.Col.Revenue", Type = RptColType.Money, Width = 120 },
             new() { Key = "QtyPurchased", HeaderTextKey = "Reports.Col.QtyPurchased", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
@@ -876,30 +876,30 @@ public sealed class MatStatsWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.MaterialStatisticsAsync(from, to, ct);
+        var raw = await RptQuery.ItemStatisticsAsync(from, to, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName")
         };
     }
 }
 
 // ---- merged from cod/app/src/Views/Reports/MostActiveWin.cs ----
-/// <summary>Most active materials by movement quantity/value in the period (top N).</summary>
+/// <summary>Most active items by movement quantity/value in the period (top N).</summary>
 public sealed class MostActiveWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.MostActiveMaterials",
-        TitleTextKey = "Reports.MostActiveMaterials",
+        ReportKey = "Inv.MostActiveItems",
+        TitleTextKey = "Reports.MostActiveItems",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "MoveCount", HeaderTextKey = "Reports.Col.MoveCount", Type = RptColType.WholeNumber, Width = 100 },
             new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "QtyOut", HeaderTextKey = "Reports.Col.QtyOut", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
@@ -919,20 +919,20 @@ public sealed class MostActiveWin : RptBase
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
         var limit = RptWinUtil.ParseInt(filters.GetString("Limit"), 50);
-        var raw = await RptQuery.MostActiveMaterialsAsync(limit, from, to, ct);
+        var raw = await RptQuery.MostActiveItemsAsync(limit, from, to, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName")
         };
     }
 }
 
 // ---- merged from cod/app/src/Views/Reports/NegativeStockWin.cs ----
-/// <summary>Materials/warehouses whose movement balance is negative.</summary>
+/// <summary>Items/warehouses whose movement balance is negative.</summary>
 public sealed class NegativeStockWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
@@ -942,8 +942,8 @@ public sealed class NegativeStockWin : RptBase
         Columns = new RptCol[]
         {
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "Value", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120 }
@@ -960,13 +960,13 @@ public sealed class NegativeStockWin : RptBase
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName", "AvgCost")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName", "AvgCost")
         };
     }
 }
 
 // ---- merged from cod/app/src/Views/Reports/PackingListWin.cs ----
-/// <summary>Packing list per posted sales/delivery document: qty with net/gross weights from material cards.</summary>
+/// <summary>Packing list per posted sales/delivery document: qty with net/gross weights from item cards.</summary>
 public sealed class PackingListWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
@@ -978,8 +978,8 @@ public sealed class PackingListWin : RptBase
             new() { Key = "DocDate", HeaderTextKey = "Reports.Col.Date", Type = RptColType.Date, Width = 100 },
             new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 120 },
             new() { Key = "PartyName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 200 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 200 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 200 },
             new() { Key = "Qty", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
             new() { Key = "WeightNet", HeaderTextKey = "Reports.Col.WeightNet", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
@@ -1009,21 +1009,21 @@ public sealed class PackingListWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/PriceHistoryWin.cs ----
-/// <summary>Price history per material from posted sales and purchase document lines.</summary>
+/// <summary>Price history per item from posted sales and purchase document lines.</summary>
 public sealed class PriceHistoryWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.MaterialPriceHistory",
-        TitleTextKey = "Reports.MaterialPriceHistory",
+        ReportKey = "Inv.ItemPriceHistory",
+        TitleTextKey = "Reports.ItemPriceHistory",
         Columns = new RptCol[]
         {
             new() { Key = "DocDate", HeaderTextKey = "Reports.Col.Date", Type = RptColType.Date, Width = 100 },
             new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 120 },
             new() { Key = "Kind", HeaderTextKey = "Reports.Col.DocKind", Type = RptColType.Text, Width = 70 },
             new() { Key = "PartyName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 200 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 200 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 200 },
             new() { Key = "Qty", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "UnitPrice", HeaderTextKey = "Reports.Col.UnitPrice", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "Total", HeaderTextKey = "Reports.Col.Total", Type = RptColType.Money, Width = 120 }
@@ -1032,7 +1032,7 @@ public sealed class PriceHistoryWin : RptBase
         {
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material }
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item }
         }
     };
 
@@ -1040,7 +1040,7 @@ public sealed class PriceHistoryWin : RptBase
     {
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var mat = filters.GetString("Material");
+        var mat = filters.GetString("Item");
         var raw = await RptQuery.PriceHistoryAsync(mat, from, to, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
@@ -1054,17 +1054,17 @@ public sealed class PriceHistoryWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/ServiceMatWin.cs ----
-/// <summary>Service materials (is_service) with their movement totals and sales revenue.</summary>
+/// <summary>Service items (is_service) with their movement totals and sales revenue.</summary>
 public sealed class ServiceMatWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.ServiceMaterials",
-        TitleTextKey = "Reports.ServiceMaterials",
+        ReportKey = "Inv.ServiceItems",
+        TitleTextKey = "Reports.ServiceItems",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 240 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 240 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
             new() { Key = "MoveCount", HeaderTextKey = "Reports.Col.MoveCount", Type = RptColType.WholeNumber, Width = 100 },
             new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
@@ -1076,14 +1076,14 @@ public sealed class ServiceMatWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var raw = await RptQuery.ServiceMaterialsAsync(ct);
+        var raw = await RptQuery.ServiceItemsAsync(ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName")
         };
     }
 }
@@ -1091,7 +1091,7 @@ public sealed class ServiceMatWin : RptBase
 // ---- merged from cod/app/src/Views/Reports/ShortListWin.cs ----
 /// <summary>
 /// Phase 7B - "Shortage list" (Inventory > Movements).
-/// Lists every warehouse/material line whose on-hand quantity has fallen
+/// Lists every warehouse/item line whose on-hand quantity has fallen
 /// to or below its minimum (reorder) level, together with the shortfall
 /// quantity and the replenishment value at average cost.
 /// </summary>
@@ -1104,8 +1104,8 @@ public sealed class ShortListWin : RptBase
         Columns = new RptCol[]
         {
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 120 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 120 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 240 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 120 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 240 },
             new() { Key = "ClassName", HeaderTextKey = "Reports.Col.Class", Type = RptColType.Text, Width = 130 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
             new() { Key = "OnHand", HeaderTextKey = "Reports.Col.OnHand", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
@@ -1116,12 +1116,12 @@ public sealed class ShortListWin : RptBase
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "NeededValue", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120, Format = "N2" },
         },
-        // Owner design 2026-12-18: material, CLASS (صنف — not
+        // Owner design 2026-12-18: item, CLASS (صنف — not
         // items group), from date, to date, warehouse.
         Filters = new RptFlt[]
         {
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
-            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.MaterialClass },
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
+            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.ItemClass },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
             new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
@@ -1137,15 +1137,15 @@ public sealed class ShortListWin : RptBase
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var wh = filters.GetString("Warehouse");
-        var material = filters.GetString("Material");
+        var item = filters.GetString("Item");
         var classCode = filters.GetString("Class");
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
 
         // Shortages come from the dedicated query: available quantity
-        // only (reserved stock is not available), including materials
+        // only (reserved stock is not available), including items
         // with a minimum but no balance row.
-        var raw = await RptQuery.ShortagesAsync(wh, material, classCode, ct, from, to);
+        var raw = await RptQuery.ShortagesAsync(wh, item, classCode, ct, from, to);
 
         // Needed quantity comes from the one replenishment evaluator
         // (effective level, max target, EOQ, lot/multiple rounding),
@@ -1154,7 +1154,7 @@ public sealed class ShortListWin : RptBase
             .Select(r =>
             {
                 var onHand = ToDec(r.GetValueOrDefault("AvailableQty"));
-                var levels = new MaterialLevels(
+                var levels = new ItemLevels(
                     ToDec(r.GetValueOrDefault("MinQty")),
                     ToDec(r.GetValueOrDefault("MaxQty")),
                     ToDec(r.GetValueOrDefault("ReorderPoint")),
@@ -1167,8 +1167,8 @@ public sealed class ShortListWin : RptBase
                 return (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
                 {
                     ["Warehouse"] = r.GetValueOrDefault("Warehouse"),
-                    ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
-                    ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+                    ["ItemCode"] = r.GetValueOrDefault("ItemCode"),
+                    ["ItemName"] = r.GetValueOrDefault("ItemName"),
                     ["ClassName"] = r.GetValueOrDefault("ClassName"),
                     ["QtyIn"] = ToDec(r.GetValueOrDefault("QtyIn")),
                     ["QtyOut"] = ToDec(r.GetValueOrDefault("QtyOut")),
@@ -1180,7 +1180,7 @@ public sealed class ShortListWin : RptBase
                     ["NeededValue"] = result.NeededQty * avgCost,
                 };
             })
-            .OrderBy(x => x["MaterialCode"])
+            .OrderBy(x => x["ItemCode"])
             .ToList();
 
         return new RptData
@@ -1189,7 +1189,7 @@ public sealed class ShortListWin : RptBase
             Rows = rows,
             Totals = new Dictionary<string, object?>
             {
-                ["MaterialName"] = T("Reports.Totals"),
+                ["ItemName"] = T("Reports.Totals"),
                 ["Needed"] = rows.Sum(x => ToDec(x["Needed"])),
                 ["NeededValue"] = rows.Sum(x => ToDec(x["NeededValue"])),
             }
@@ -1206,13 +1206,13 @@ public sealed class StagnantWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Inv.StagnantMaterials",
-        TitleTextKey = "Reports.StagnantMaterials",
+        ReportKey = "Inv.StagnantItems",
+        TitleTextKey = "Reports.StagnantItems",
         Columns = new RptCol[]
         {
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "OnHand", HeaderTextKey = "Reports.Col.OnHand", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "Value", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120 },
@@ -1227,14 +1227,14 @@ public sealed class StagnantWin : RptBase
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var days = RptWinUtil.ParseInt(filters.GetString("Days"), 90);
-        var raw = await RptQuery.StagnantMaterialsAsync(days, ct);
+        var raw = await RptQuery.StagnantItemsAsync(days, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
         return new RptData
         {
             Columns = def.Columns,
             Rows = rows,
-            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName", "AvgCost")
+            Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName", "AvgCost")
         };
     }
 }
@@ -1252,8 +1252,8 @@ public sealed class StkAdjRptWin : RptBase
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Width = 110 },
             new() { Key = "MoveType", HeaderTextKey = "Reports.Col.MoveType", Width = 80 },
             new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Width = 120 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Width = 200 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Width = 200 },
             new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "QtyOut", HeaderTextKey = "Reports.Col.QtyOut", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "UnitCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 90, Format = "N4" },
@@ -1262,7 +1262,7 @@ public sealed class StkAdjRptWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material },
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new() { Key = "Document", LabelTextKey = "Reports.Col.DocNo", Kind = RptFltKind.Text },
             new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
@@ -1275,20 +1275,20 @@ public sealed class StkAdjRptWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var material = filters.GetString("Material");
+        var item = filters.GetString("Item");
         var warehouse = filters.GetString("Warehouse");
         var document = filters.GetString("Document");
         var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
         var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.StockAdjustmentsAsync(material, warehouse, document, from, to, ct);
+        var raw = await RptQuery.StockAdjustmentsAsync(item, warehouse, document, from, to, ct);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
             ["MoveDate"] = r.GetValueOrDefault("MoveDate"),
             ["Warehouse"] = FormatWarehouse(r),
             ["MoveType"] = r.GetValueOrDefault("MoveType"),
             ["DocNo"] = r.GetValueOrDefault("DocNo"),
-            ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
-            ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+            ["ItemCode"] = r.GetValueOrDefault("ItemCode"),
+            ["ItemName"] = r.GetValueOrDefault("ItemName"),
             ["QtyIn"] = Dec(r.GetValueOrDefault("QtyIn")),
             ["QtyOut"] = Dec(r.GetValueOrDefault("QtyOut")),
             ["UnitCost"] = Dec(r.GetValueOrDefault("UnitCost")),
@@ -1302,7 +1302,7 @@ public sealed class StkAdjRptWin : RptBase
             Rows = rows,
             Totals = new Dictionary<string, object?>
             {
-                ["MaterialName"] = T("Reports.Totals"),
+                ["ItemName"] = T("Reports.Totals"),
                 ["QtyIn"] = rows.Sum(x => Dec(x["QtyIn"])),
                 ["QtyOut"] = rows.Sum(x => Dec(x["QtyOut"])),
                 ["MoveValue"] = rows.Sum(x => Dec(x["MoveValue"])),
@@ -1328,29 +1328,29 @@ public sealed class StkAdjRptWin : RptBase
 // ---- merged from cod/app/src/Views/Reports/StkBalWin.cs ----
 /// <summary>
 /// Warehouse Inventory (جرد المستودعات, owner 2026-12-18): the
-/// very important stock window. Rich top filters (material,
+/// very important stock window. Rich top filters (item,
 /// warehouse, class صنف and items group as distinct entities,
 /// unit with equivalent conversion, stock status, sales-period
 /// dates, most-sold/stagnant ranking + Top N, quantity and price
 /// ranges), header click sort + header filter popup, a big table
 /// with many addable columns (column chooser, saved per user),
-/// researched right-mouse commands, and clicking a material opens
-/// its Material Movement (حركة مادة). Opens filling the full
+/// researched right-mouse commands, and clicking a item opens
+/// its Item Movement (حركة مادة). Opens filling the full
 /// bounds of the main window; loads off the UI thread, cancellable
-/// and paged, so it never freezes. Service/non-stock materials
+/// and paged, so it never freezes. Service/non-stock items
 /// never appear as stock rows. Comparison:
 /// docs/WAREHOUSE_INVENTORY_2026-12-18.md.
 /// </summary>
 public sealed class StkBalWin : RptBase
 {
-    private readonly string? _presetMaterial;
+    private readonly string? _presetItem;
     private int _pageSize = 1000;
     private IReadOnlyList<KeyValuePair<string, string>>? _warehouseChoices;
     private IReadOnlyList<KeyValuePair<string, string>>? _classChoices;
     private IReadOnlyList<KeyValuePair<string, string>>? _unitChoices;
 
-    public StkBalWin(string? presetMaterial = null)
-        => _presetMaterial = presetMaterial;
+    public StkBalWin(string? presetItem = null)
+        => _presetItem = presetItem;
 
     // Full bounds of the main window on every open (owner
     // 2026-12-18: «كامل حدود النافذة الرئيسية»).
@@ -1367,10 +1367,10 @@ public sealed class StkBalWin : RptBase
         Columns = new RptCol[]
         {
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 120 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 120, AllowHide = false },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 240, AllowHide = false },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 120, AllowHide = false },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 240, AllowHide = false },
             new() { Key = "Class", HeaderTextKey = "Reports.Col.Class", Type = RptColType.Text, Width = 130 },
-            new() { Key = "ItemsGroup", HeaderTextKey = "Inventory.MaterialGroupFilter", Type = RptColType.Text, Width = 130, VisibleByDefault = false },
+            new() { Key = "ItemsGroup", HeaderTextKey = "Inventory.ItemGroupFilter", Type = RptColType.Text, Width = 130, VisibleByDefault = false },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
             new() { Key = "Equivalent", HeaderTextKey = "Reports.Col.Equivalent", Type = RptColType.FractionalNumber, Width = 90, Format = "N4", VisibleByDefault = false },
             new() { Key = "UnitsCount", HeaderTextKey = "Reports.Col.UnitsCount", Type = RptColType.WholeNumber, Width = 80, VisibleByDefault = false },
@@ -1397,9 +1397,9 @@ public sealed class StkBalWin : RptBase
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material, DefaultValue = _presetMaterial },
+            new() { Key = "Item", LabelTextKey = "Inventory.ItemFilter", Kind = RptFltKind.Item, DefaultValue = _presetItem },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
-            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.MaterialClass },
+            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.ItemClass },
             // No Items-group top filter (Man 2026-12-18 10:14: the
             // field is not essential in most windows, and research
             // does not prove it essential here — class is the
@@ -1510,13 +1510,13 @@ public sealed class StkBalWin : RptBase
         })
     };
 
-    // Clicking a material (code or name) opens its movement
+    // Clicking a item (code or name) opens its movement
     // window for the chosen period; double-click/Enter anywhere
     // on the row does the same.
     protected override void OnCellClick(
         IReadOnlyDictionary<string, object?> row, string columnKey)
     {
-        if (columnKey is "MaterialCode" or "MaterialName")
+        if (columnKey is "ItemCode" or "ItemName")
             OpenMovement(row);
     }
 
@@ -1525,7 +1525,7 @@ public sealed class StkBalWin : RptBase
 
     private void OpenMovement(IReadOnlyDictionary<string, object?> row)
     {
-        var code = row.GetValueOrDefault("MaterialCode")?.ToString();
+        var code = row.GetValueOrDefault("ItemCode")?.ToString();
         if (string.IsNullOrWhiteSpace(code))
             return;
         var filters = CurrentFilters();
@@ -1543,19 +1543,19 @@ public sealed class StkBalWin : RptBase
     protected override IReadOnlyList<ReportAction> BuildRowContextActions(
         IReadOnlyDictionary<string, object?> row) => new[]
     {
-        new ReportAction("Inventory.MaterialMovement", () =>
+        new ReportAction("Inventory.ItemMovement", () =>
         {
             OpenMovement(row);
             return Task.CompletedTask;
         }),
-        new ReportAction("Inventory.MaterialCard", () =>
+        new ReportAction("Inventory.ItemCard", () =>
         {
-            if (row.GetValueOrDefault("MaterialId") is { } id &&
+            if (row.GetValueOrDefault("ItemId") is { } id &&
                 long.TryParse(Convert.ToString(id, CultureInfo.InvariantCulture),
-                    out var materialId))
+                    out var itemId))
             {
                 var card = new MatCard { Owner = this };
-                card.OpenMaterial(materialId);
+                card.OpenItem(itemId);
                 card.Show();
             }
             return Task.CompletedTask;
@@ -1582,7 +1582,7 @@ public sealed class StkBalWin : RptBase
         var pageSize = ParseInt(filters.GetString("PageSize"), 1000);
         var limit = pageSize <= 0 ? 0 : Math.Max(pageSize, _pageSize);
         var page = await RptQuery.WarehouseInventoryAsync(new WhInvFlt(
-            Material: filters.GetString("Material"),
+            Item: filters.GetString("Item"),
             Warehouse: filters.GetString("Warehouse"),
             Class: filters.GetString("Class"),
             ItemsGroup: null, // no items-group filter (Man 2026-12-18 10:14)
@@ -1641,7 +1641,7 @@ public sealed class StkBalWin : RptBase
                 : null,
             Totals = new Dictionary<string, object?>
             {
-                ["MaterialName"] = T("Reports.Totals"),
+                ["ItemName"] = T("Reports.Totals"),
                 ["OnHand"] = rows.Sum(x => ToDec(x["OnHand"])),
                 ["Reserved"] = rows.Sum(x => ToDec(x["Reserved"])),
                 ["Qty"] = rows.Sum(x => ToDec(x["Qty"])),
@@ -1678,8 +1678,8 @@ public sealed class SerialMoveWin : RptBase
         {
             new() { Key = "MoveDate", HeaderTextKey = "Reports.Col.Date", Type = RptColType.Date, Width = 100 },
             new() { Key = "SerialNo", HeaderTextKey = "Reports.Col.SerialNo", Type = RptColType.Text, Width = 160 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 200 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 200 },
             new() { Key = "MoveType", HeaderTextKey = "Reports.Col.MoveType", Type = RptColType.Text, Width = 90 },
             new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 120 },
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 110 },
@@ -1700,6 +1700,6 @@ public sealed class SerialMoveWin : RptBase
         var raw = await RptQuery.SerialMovesAsync(from, to, ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
-        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName") };
+        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName") };
     }
 }

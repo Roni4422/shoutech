@@ -30,7 +30,7 @@ internal static class SalRptUtil
     // choice combos over the company masters; empty = all. No
     // project filter: sales_documents has no project column.
     // Full catalog filter matrix: customer / rep / warehouse /
-    // material / cost center / currency. No items-group filter:
+    // item / cost center / currency. No items-group filter:
     // owner 2026-12-18, the group field is not essential in most
     // windows (kept only on MatCard, the items-group window and
     // group-policy invocation). Status is
@@ -41,7 +41,7 @@ internal static class SalRptUtil
         new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
         new() { Key = "Rep", LabelTextKey = "Reports.Filter.Rep", Kind = RptFltKind.Rep },
         new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
-        new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
+        new() { Key = "Item", LabelTextKey = "Reports.Filter.Item", Kind = RptFltKind.Item },
         new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
         new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
     };
@@ -82,7 +82,7 @@ internal static class SalRptUtil
         filters.GetString("CostCenter"),
         filters.GetString("Currency"),
         filters.GetString("Warehouse"),
-        filters.GetString("Material"),
+        filters.GetString("Item"),
         // No items-group filter in any sales report window (owner
         // 2026-12-18); the backend parameter stays null = all, so
         // saved filter preferences naming it are simply ignored.
@@ -122,7 +122,7 @@ public sealed class SalPeriodWin : RptBase
             new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },
             new() { Key = "Rep", LabelTextKey = "Reports.Filter.Rep", Kind = RptFltKind.Rep },
             new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
-            new() { Key = "Material", LabelTextKey = "Reports.Filter.Material", Kind = RptFltKind.Material },
+            new() { Key = "Item", LabelTextKey = "Reports.Filter.Item", Kind = RptFltKind.Item },
                 new() { Key = "CostCenter", LabelTextKey = "Reports.Filter.CostCenter", Kind = RptFltKind.CostCenter },
             new() { Key = "Currency", LabelTextKey = "Reports.Filter.Currency", Kind = RptFltKind.Currency },
         }
@@ -315,17 +315,17 @@ public sealed class SalByGroupWin : RptBase
     }
 }
 
-/// <summary>Net posted sales grouped by material (P1 sales gap).</summary>
+/// <summary>Net posted sales grouped by item (P1 sales gap).</summary>
 public sealed class SalByMatWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
     {
-        ReportKey = "Sales.ByMaterial",
-        TitleTextKey = "Reports.SalesByMaterial",
+        ReportKey = "Sales.ByItem",
+        TitleTextKey = "Reports.SalesByItem",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 115 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 115 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
             new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 90 },
             new() { Key = "CustomerCount", HeaderTextKey = "Reports.Col.CustomerCount", Type = RptColType.WholeNumber, Width = 95 },
@@ -342,14 +342,14 @@ public sealed class SalByMatWin : RptBase
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
         var (from, to) = SalRptUtil.Dates(filters);
-        var raw = await RptQuery.SalesByMaterialAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
+        var raw = await RptQuery.SalesByItemAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
-        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName", "AvgPrice") };
+        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName", "AvgPrice") };
     }
 }
 
-/// <summary>Price and discount analysis by material (spec: pricing).</summary>
+/// <summary>Price and discount analysis by item (spec: pricing).</summary>
 public sealed class SalPricingWin : RptBase
 {
     protected override RptDef BuildDefinition() => new()
@@ -358,8 +358,8 @@ public sealed class SalPricingWin : RptBase
         TitleTextKey = "Reports.SalesPricing",
         Columns = new RptCol[]
         {
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 115 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 220 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 115 },
+            new() { Key = "ItemName", HeaderTextKey = "Reports.Col.ItemName", Type = RptColType.Text, Width = 220 },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 70 },
             new() { Key = "DocCount", HeaderTextKey = "Reports.Col.DocCount", Type = RptColType.WholeNumber, Width = 90 },
             new() { Key = "Qty", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
@@ -380,7 +380,7 @@ public sealed class SalPricingWin : RptBase
         var raw = await RptQuery.SalesPricingAsync(from, to, SalRptUtil.SalFltFrom(filters), ct);
         var def = BuildDefinition();
         var rows = RptWinUtil.Map(raw, def.Columns);
-        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "MaterialName", "DiscountPct", "AvgPrice", "MinPrice", "MaxPrice") };
+        return new RptData { Columns = def.Columns, Rows = rows, Totals = RptWinUtil.SumTotals(rows, def.Columns, T("Reports.Totals"), "ItemName", "DiscountPct", "AvgPrice", "MinPrice", "MaxPrice") };
     }
 }
 
@@ -473,7 +473,7 @@ public sealed class CustCollectionsWin : RptBase
             new() { Key = "CollectionPct", HeaderTextKey = "Reports.Col.CollectionPct", Type = RptColType.Percent, Width = 110 },
         },
         // Ledger rows carry customer + currency only; offering rep /
-        // warehouse / material here would be a decorative filter.
+        // warehouse / item here would be a decorative filter.
         Filters = SalRptUtil.DateFilters().Concat(new RptFlt[]
         {
             new() { Key = "Customer", LabelTextKey = "Reports.Filter.Customer", Kind = RptFltKind.Customer },

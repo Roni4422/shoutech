@@ -339,8 +339,8 @@ public sealed class InvPostCorrectnessTests
                 new InvLine
                 {
                     LineNo = 1,
-                    MaterialId = original.Lines[0].MaterialId,
-                    MaterialCode = original.Lines[0].MaterialCode,
+                    ItemId = original.Lines[0].ItemId,
+                    ItemCode = original.Lines[0].ItemCode,
                     Description = original.Lines[0].Description,
                     Unit = original.Lines[0].Unit,
                     Qty = quantity,
@@ -424,8 +424,8 @@ public sealed class InvPostCorrectnessTests
                 new InvLine
                 {
                     LineNo = 1,
-                    MaterialId = original.Lines[0].MaterialId,
-                    MaterialCode = original.Lines[0].MaterialCode,
+                    ItemId = original.Lines[0].ItemId,
+                    ItemCode = original.Lines[0].ItemCode,
                     Description = original.Lines[0].Description,
                     Unit = original.Lines[0].Unit,
                     Qty = 2m,
@@ -460,7 +460,7 @@ public sealed class InvPostCorrectnessTests
         var rmaId = SrtRepo.CreateRma(
             party.LedgerId, party.NameEn, "INV", original.DocId, original.DocNo,
             "DEFECTIVE", "Two units failed in the first week",
-            new[] { new SrtRepo.RmaLine(1, original.Lines[0].MaterialId, original.Lines[0].MaterialCode,
+            new[] { new SrtRepo.RmaLine(1, original.Lines[0].ItemId, original.Lines[0].ItemCode,
                 original.Lines[0].Description, original.Lines[0].Unit, 2m, original.Lines[0].UnitPrice) },
             Actor);
         var requested = SrtRepo.GetRma(rmaId);
@@ -487,7 +487,7 @@ public sealed class InvPostCorrectnessTests
         var line = Assert.Single(draft.Lines);
         Assert.Equal(1, line.LineNo);
         Assert.Equal(2m, line.Qty);
-        Assert.Equal(original.Lines[0].MaterialId, line.MaterialId);
+        Assert.Equal(original.Lines[0].ItemId, line.ItemId);
         Assert.Equal("Quarantine", line.ReturnCondition); // DEFECTIVE routes to Quarantine (W6)
 
         var converted = SrtRepo.GetRma(rmaId);
@@ -549,8 +549,8 @@ public sealed class InvPostCorrectnessTests
                 new InvLine
                 {
                     LineNo = 1,
-                    MaterialId = original.Lines[0].MaterialId,
-                    MaterialCode = original.Lines[0].MaterialCode,
+                    ItemId = original.Lines[0].ItemId,
+                    ItemCode = original.Lines[0].ItemCode,
                     Description = original.Lines[0].Description,
                     Unit = original.Lines[0].Unit,
                     Qty = quantity,
@@ -594,7 +594,7 @@ public sealed class InvPostCorrectnessTests
         // stands as the write-off loss (migration 100 treatment).
         Assert.Equal(995m, StockQty(db));
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{damaged.DocNo}';"));
+            $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{damaged.DocNo}';"));
         var gl = SingleEntry(db, "SRT", damaged.DocId).Lines;
         Assert.Equal(60m, gl.Single(l => l.Code == "302").Debit);
         Assert.Equal(60m, gl.Single(l => l.Code == "1201").Credit);
@@ -623,8 +623,8 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(995m, StockQty(db));
         var quarantineQty = Scalar(db, $"""
             SELECT COALESCE(b.available_qty, 0) FROM warehouses w
-            LEFT JOIN material_stock_balances b
-              ON b.warehouse_id = w.warehouse_id AND b.company_id = '{CompanyCode}' AND b.material_id = 42
+            LEFT JOIN item_stock_balances b
+              ON b.warehouse_id = w.warehouse_id AND b.company_id = '{CompanyCode}' AND b.item_id = 42
             WHERE w.company_id = '{CompanyCode}' AND w.is_quarantine = 1;
             """);
         Assert.Equal(2m, quarantineQty);
@@ -699,7 +699,7 @@ public sealed class InvPostCorrectnessTests
             {
                 new InvLine
                 {
-                    LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Description = "Item",
+                    LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Description = "Item",
                     Qty = 3m, UnitPrice = 50m, ReturnCondition = "Good"
                 }
             }
@@ -773,7 +773,7 @@ public sealed class InvPostCorrectnessTests
             {
                 new InvLine
                 {
-                    LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Description = "Item 42",
+                    LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Description = "Item 42",
                     Unit = "PCS", Qty = qty, UnitPrice = 25m, WarehouseId = 1, ReturnCondition = "Good"
                 }
             }
@@ -854,8 +854,8 @@ public sealed class InvPostCorrectnessTests
                 new InvLine
                 {
                     LineNo = 1,
-                    MaterialId = original.Lines[0].MaterialId,
-                    MaterialCode = original.Lines[0].MaterialCode,
+                    ItemId = original.Lines[0].ItemId,
+                    ItemCode = original.Lines[0].ItemCode,
                     Description = original.Lines[0].Description,
                     Unit = original.Lines[0].Unit,
                     Qty = quantity,
@@ -919,8 +919,8 @@ public sealed class InvPostCorrectnessTests
                 new InvLine
                 {
                     LineNo = 1,
-                    MaterialId = original.Lines[0].MaterialId,
-                    MaterialCode = original.Lines[0].MaterialCode,
+                    ItemId = original.Lines[0].ItemId,
+                    ItemCode = original.Lines[0].ItemCode,
                     Description = original.Lines[0].Description,
                     Unit = original.Lines[0].Unit,
                     Qty = 3m,
@@ -1009,9 +1009,9 @@ public sealed class InvPostCorrectnessTests
 
         Assert.Equal(998m, StockQty(db));
         Assert.Equal(-80m, Scalar(db,
-            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{deliveryNo}' AND material_id = 42;"));
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{deliveryNo}' AND item_id = 42;"));
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{invoiceNo}' AND material_id = 42;"));
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{invoiceNo}' AND item_id = 42;"));
 
         var gl = SingleEntry(db, "SAL", invoiceId).Lines.ToDictionary(
             line => line.Code, line => (line.Debit, line.Credit), StringComparer.OrdinalIgnoreCase);
@@ -1159,7 +1159,7 @@ public sealed class InvPostCorrectnessTests
         var ledgerCount = Scalar(db,
             $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};");
         var movementCount = Scalar(db,
-            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{doc.DocNo}';");
+            $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{doc.DocNo}';");
 
         Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
 
@@ -1171,7 +1171,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(ledgerCount, Scalar(db,
             $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};"));
         Assert.Equal(movementCount, Scalar(db,
-            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{doc.DocNo}';"));
+            $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{doc.DocNo}';"));
     }
 
     [Fact]
@@ -1258,8 +1258,8 @@ public sealed class InvPostCorrectnessTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText = $"""
-                INSERT INTO materials
-                    (material_id, company_id, code, name, is_stocked, is_service, item_type, avg_cost, is_deleted)
+                INSERT INTO items
+                    (item_id, company_id, code, name, is_stocked, is_service, item_type, avg_cost, is_deleted)
                 VALUES (43, '{CompanyCode}', 'SVC-43', 'Service', 0, 1, 'service', 0, 0);
                 """;
             cmd.ExecuteNonQuery();
@@ -1267,8 +1267,8 @@ public sealed class InvPostCorrectnessTests
         var supplier = await SavePartyAsync(db, "S", "SUP-MANUAL-SERVICE", 0m);
         var doc = BuildDoc(InvDocKind.PurchaseInvoice, supplier.LedgerId, supplier.Code,
             qty: 1m, price: 100m, taxRate: 0m, discount: 0m, extra: 0m, paid: 0m);
-        doc.Lines[0].MaterialId = 43;
-        doc.Lines[0].MaterialCode = "SVC-43";
+        doc.Lines[0].ItemId = 43;
+        doc.Lines[0].ItemCode = "SVC-43";
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
@@ -1424,7 +1424,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(string.Empty, loaded.JournalDocNo);
         Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM party_ledger WHERE doc_id = {doc.DocId};"));
         Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM journal_entries WHERE source_doc_type = 'QUO' AND source_doc_id = '{doc.DocId}';"));
-        Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE document_no = '{doc.DocNo}';"));
+        Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM item_stock_movements WHERE document_no = '{doc.DocNo}';"));
         Assert.Equal(stockBefore, StockQty(db));
     }
 
@@ -1528,7 +1528,7 @@ public sealed class InvPostCorrectnessTests
     // ------------------------------------------------------------ stock document reversal (ENT/EXT/OPN)
 
     private static decimal StockValue(TestDb db)
-        => Scalar(db, "SELECT COALESCE(stock_value, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 1 AND material_id = 42;");
+        => Scalar(db, "SELECT COALESCE(stock_value, 0) FROM item_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 1 AND item_id = 42;");
 
     [Fact]
     public async Task StockInReversal_CreatesLinkedStockOut_AtOriginalMovementCost()
@@ -1559,7 +1559,7 @@ public sealed class InvPostCorrectnessTests
         // Original stays Posted; the pair nets.
         Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, InvDocKind.StockIn)!.Status);
         Assert.Equal(-50m, Scalar(db,
-            $"SELECT cost_amount FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{reversal.DocNo}' AND movement_type = 'EXT';"));
+            $"SELECT cost_amount FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{reversal.DocNo}' AND movement_type = 'EXT';"));
         Assert.Equal(1m, Scalar(db,
             $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_kind = 'StockIn' AND original_doc_id = {doc.DocId} AND reversal_doc_kind = 'StockOut' AND reversal_doc_id = {reversalId} AND status = 'Completed' AND reason = 'Entered twice' AND actor = '{Actor}';"));
         // Inventory-only: no journal, no party ledger for either side.
@@ -1606,7 +1606,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(doc.DocNo, reversal.OriginalDocNo);
         // Movement costs net to zero across the pair.
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no IN ('{doc.DocNo}', '{reversal.DocNo}');"));
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no IN ('{doc.DocNo}', '{reversal.DocNo}');"));
         Assert.Equal(1m, Scalar(db,
             $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {doc.DocId} AND reversal_doc_id = {reversalId} AND status = 'Completed';"));
     }
@@ -1665,7 +1665,7 @@ public sealed class InvPostCorrectnessTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = $"UPDATE materials SET has_batch = 1, has_serial = 1 WHERE company_id = '{CompanyCode}' AND material_id = 42;";
+            cmd.CommandText = $"UPDATE items SET has_batch = 1, has_serial = 1 WHERE company_id = '{CompanyCode}' AND item_id = 42;";
             cmd.ExecuteNonQuery();
         }
         var doc = BuildDoc(InvDocKind.StockIn, null, string.Empty,
@@ -1696,7 +1696,7 @@ public sealed class InvPostCorrectnessTests
             "SELECT COUNT(*) FROM stock_serials WHERE serial_no IN ('S-REV-1', 'S-REV-2') AND status = 'Delivered';"));
         var reversal = InvRepo.Load(reversalId, InvDocKind.StockOut);
         Assert.Equal(-20m, Scalar(db,
-            $"SELECT cost_amount FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{reversal!.DocNo}' AND movement_type = 'EXT';"));
+            $"SELECT cost_amount FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{reversal!.DocNo}' AND movement_type = 'EXT';"));
     }
 
     [Fact]
@@ -1732,7 +1732,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(1000m, StockQty(db));
         Assert.Equal(40000m, StockValue(db));
         Assert.Equal(-50m, Scalar(db,
-            $"SELECT cost_amount FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{reversal!.DocNo}' AND movement_type = 'EXT';"));
+            $"SELECT cost_amount FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{reversal!.DocNo}' AND movement_type = 'EXT';"));
     }
 
     // Step 9 (F-1 closure): TRN/CNT are no longer blocked with
@@ -1760,9 +1760,9 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         Assert.Equal(997m, StockQty(db));
-        Assert.Equal(3m, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND material_id = 42;"));
+        Assert.Equal(3m, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM item_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND item_id = 42;"));
         // Value is conserved: 1,000 @ 40 = 40,000 before and after.
-        Assert.Equal(40000m, Scalar(db, "SELECT COALESCE(SUM(stock_value), 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND material_id = 42;"));
+        Assert.Equal(40000m, Scalar(db, "SELECT COALESCE(SUM(stock_value), 0) FROM item_stock_balances WHERE company_id = '" + CompanyCode + "' AND item_id = 42;"));
         var posted = InvRepo.Load(doc.DocId, InvDocKind.StockTransfer);
         Assert.Equal(InvDocStatus.Posted, posted!.Status);
         Assert.StartsWith("TRF-", posted.JournalDocNo);
@@ -1791,14 +1791,14 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         var sourceAfterPost = StockQty(db);
-        var destinationAfterPost = Scalar(db, "SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND material_id = 42;");
-        var movementCountAfterPost = Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');");
+        var destinationAfterPost = Scalar(db, "SELECT COALESCE(available_qty, 0) FROM item_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND item_id = 42;");
+        var movementCountAfterPost = Scalar(db, $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');");
 
         Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
 
         Assert.Equal(sourceAfterPost, StockQty(db));
-        Assert.Equal(destinationAfterPost, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND material_id = 42;"));
-        Assert.Equal(movementCountAfterPost, Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
+        Assert.Equal(destinationAfterPost, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM item_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND item_id = 42;"));
+        Assert.Equal(movementCountAfterPost, Scalar(db, $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
         Assert.Equal(2m, movementCountAfterPost);
         Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, InvDocKind.StockTransfer)!.Status);
     }
@@ -1825,7 +1825,7 @@ public sealed class InvPostCorrectnessTests
 
         Assert.Equal(InvDocStatus.Draft, InvRepo.Load(doc.DocId, doc.Kind)!.Status);
         Assert.Equal(1000m, StockQty(db));
-        Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
+        Assert.Equal(0m, Scalar(db, $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
     }
 
     [Fact]
@@ -1841,7 +1841,7 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         Assert.Equal(1003m, StockQty(db));
-        Assert.Equal(3m, Scalar(db, $"SELECT COALESCE(SUM(qty_in), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND material_id = 42 AND movement_type = 'COUNT_CLOSE';"));
+        Assert.Equal(3m, Scalar(db, $"SELECT COALESCE(SUM(qty_in), 0) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND item_id = 42 AND movement_type = 'COUNT_CLOSE';"));
         var posted = InvRepo.Load(doc.DocId, InvDocKind.InventoryCount);
         Assert.Equal(InvDocStatus.Posted, posted!.Status);
     }
@@ -1856,12 +1856,12 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         var stockAfterPost = StockQty(db);
-        var movementCountAfterPost = Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';");
+        var movementCountAfterPost = Scalar(db, $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';");
 
         Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
 
         Assert.Equal(stockAfterPost, StockQty(db));
-        Assert.Equal(movementCountAfterPost, Scalar(db, $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
+        Assert.Equal(movementCountAfterPost, Scalar(db, $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
         Assert.Equal(1m, movementCountAfterPost);
         Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, InvDocKind.InventoryCount)!.Status);
     }
@@ -1878,10 +1878,10 @@ public sealed class InvPostCorrectnessTests
     }
 
     private static decimal WarehouseQty(TestDb db, long warehouseId)
-        => Scalar(db, $"SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = {warehouseId} AND material_id = 42;");
+        => Scalar(db, $"SELECT COALESCE(available_qty, 0) FROM item_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = {warehouseId} AND item_id = 42;");
 
     private static decimal WarehouseValue(TestDb db, long warehouseId)
-        => Scalar(db, $"SELECT COALESCE(stock_value, 0) FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = {warehouseId} AND material_id = 42;");
+        => Scalar(db, $"SELECT COALESCE(stock_value, 0) FROM item_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = {warehouseId} AND item_id = 42;");
 
     [Fact]
     public async Task StockTransferReversal_SwapsWarehouses_AndNetsQuantityAndValue()
@@ -1924,9 +1924,9 @@ public sealed class InvPostCorrectnessTests
         // Both movement pairs net to zero quantity and cost, and the
         // compensating transfer recorded its own operation receipt.
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
+            $"SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
         Assert.Equal(1m, Scalar(db,
             $"SELECT COUNT(*) FROM stock_posting_operations WHERE operation_key = 'INV:StockTransfer:{reversalId}' AND document_no = '{reversal.JournalDocNo}';"));
         Assert.Equal(1m, Scalar(db,
@@ -2026,7 +2026,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(1000m, StockQty(db));
         Assert.Equal(40000m, StockValue(db));
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
     }
 
     [Fact]
@@ -2069,7 +2069,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(1000m, StockQty(db));
         Assert.Equal(40000m, StockValue(db));
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
+            $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type = 'COUNT_CLOSE';"));
         Assert.Equal(InvDocStatus.Posted,
             InvRepo.Load(reversalId, InvDocKind.InventoryCount)!.Status);
     }
@@ -2127,8 +2127,8 @@ public sealed class InvPostCorrectnessTests
                 new InvLine
                 {
                     LineNo = 1,
-                    MaterialId = original.Lines[0].MaterialId,
-                    MaterialCode = original.Lines[0].MaterialCode,
+                    ItemId = original.Lines[0].ItemId,
+                    ItemCode = original.Lines[0].ItemCode,
                     Description = original.Lines[0].Description,
                     Unit = original.Lines[0].Unit,
                     Qty = qty,
@@ -2458,7 +2458,7 @@ public sealed class InvPostCorrectnessTests
         Assert.Equal(0m, Scalar(db,
             $"SELECT COUNT(*) FROM document_reversals WHERE original_doc_id = {damaged.DocId};"));
 
-        // Batch/serial-tracked material: refused while tracked, and
+        // Batch/serial-tracked item: refused while tracked, and
         // the refusal leaves no reservation, so reversing succeeds
         // once the guard no longer applies.
         var creditNote = BuildReturn(original, party, qty: 1m, refund: 0m, InvPaymentMethod.Credit);
@@ -2468,7 +2468,7 @@ public sealed class InvPostCorrectnessTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "UPDATE materials SET has_serial = 1 WHERE material_id = 42;";
+            cmd.CommandText = "UPDATE items SET has_serial = 1 WHERE item_id = 42;";
             cmd.ExecuteNonQuery();
         }
         var trackedError = Assert.Throws<InvalidOperationException>(() =>
@@ -2480,7 +2480,7 @@ public sealed class InvPostCorrectnessTests
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "UPDATE materials SET has_serial = 0 WHERE material_id = 42;";
+            cmd.CommandText = "UPDATE items SET has_serial = 0 WHERE item_id = 42;";
             cmd.ExecuteNonQuery();
         }
         var reversalId = InvRepo.ReversePostedInvoice(
@@ -2772,7 +2772,7 @@ public sealed class InvPostCorrectnessTests
             LinesExtraAmount = extra,
             PaidAmount = paid,
             PaymentMethod = method,
-            Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = qty, UnitPrice = price, TaxCode = taxRate > 0m ? "IP5-VAT15" : string.Empty, TaxRate = taxRate, WarehouseId = 1 } }
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = qty, UnitPrice = price, TaxCode = taxRate > 0m ? "IP5-VAT15" : string.Empty, TaxRate = taxRate, WarehouseId = 1 } }
         };
 
     private static async Task<Party> SavePartyAsync(TestDb db, string kind, string code, decimal creditLimit)
@@ -2822,7 +2822,7 @@ public sealed class InvPostCorrectnessTests
         => Scalar(db, $"SELECT COALESCE(SUM({(debit ? "debit" : "credit")}), 0) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {partyId} AND doc_kind = '{docKind}';");
 
     private static decimal StockQty(TestDb db)
-        => Scalar(db, "SELECT COALESCE(available_qty, 0) FROM material_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 1 AND material_id = 42;");
+        => Scalar(db, "SELECT COALESCE(available_qty, 0) FROM item_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 1 AND item_id = 42;");
 
     private static string ScalarText(TestDb db, string sql)
     {
@@ -2929,12 +2929,12 @@ public sealed class InvPostCorrectnessTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
             // stock_value is engine-maintained (qty x average); seed it
             // consistently or a zero-delta count (no movement, hence no
             // engine recompute) would appear to wipe the value.
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost, stock_value) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40, 40000);");
+            Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost, stock_value) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40, 40000);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };

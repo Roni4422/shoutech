@@ -8,7 +8,7 @@
 │   └── Exit
 │
 ├── Warehouses
-│   ├── Material Card
+│   ├── Item Card
 │   ├── Class Card
 │   ├── Warehouse Card
 │   ├── Items groups
@@ -19,42 +19,42 @@
 │   ├── Price List
 │   ├── Closing Stock
 │   ├── Shortage List
-│   ├── Material Movement Transfer
+│   ├── Item Movement Transfer
 │   ├── Inventory Adjustment
-│   ├── Material Reports
-│   │   ├──  Material Tree
-│   │   ├──  Material Search
+│   ├── Item Reports
+│   │   ├──  Item Tree
+│   │   ├──  Item Search
 │   │   ├──  Warehouse Inventory
-│   │   ├──  Material Movement
-│   │   ├──  Material Movement Chart
-│   │   ├──  Expired Materials
+│   │   ├──  Item Movement
+│   │   ├──  Item Movement Chart
+│   │   ├──  Expired Items
 │   │   ├──  Invoice Aging
-│   │   ├──   Material Profits
-│   │   ├──   Material Price History
-│   │   ├──   Service Material Reports
-│   │   ├──   Material Statistics
-│   │   ├──   Dormant Materials
-│   │   ├──  Most Active Materials
-│   │   ├──   Material Comparison
-│   │   ├──   Material List
-│   │   ├──   Materials and Groups Movement Report
+│   │   ├──   Item Profits
+│   │   ├──   Item Price History
+│   │   ├──   Service Item Reports
+│   │   ├──   Item Statistics
+│   │   ├──   Dormant Items
+│   │   ├──  Most Active Items
+│   │   ├──   Item Comparison
+│   │   ├──   Item List
+│   │   ├──   Items and Groups Movement Report
 │   │   └──  Negative Issue
 │   ├── Customers
-│   │   └──  Materials by Customers
+│   │   └──  Items by Customers
 │   ├── Serial Numbers
 │   │   ├──  Serial Numbers Report
 │   │   └──    Edit Serial Number
-│   ├── Branch Materials
+│   ├── Branch Items
 │   ├── Sales Report
-│   ├── Edit Material Specifications
-│   └── Material Discounts
+│   ├── Edit Item Specifications
+│   └── Item Discounts
 ├── Accounts
 │   ├── Chart of Accounts
 │   ├── Cost Center
 │   │   ├── Cost Center Card
 │   │   ├──  Link to Accounts
 │   │   ├──  Cost Center Report
-│   │   ├──  Cost Center Material Movement
+│   │   ├──  Cost Center Item Movement
 │   │   └──   Cost Center Balance
 │   ├── Currencies
 │   │   ├── Define Currency
@@ -106,8 +106,8 @@
 │   ├── Invoice
 │   │   ├── Transfer
 │   │   ├── Opening Stock Invoice
-│   │   ├── Material In Invoice
-│   │   └── Material Out Invoice
+│   │   ├── Item In Invoice
+│   │   └── Item Out Invoice
 │   ├── Purchases
 │   │   ├── Purchase Invoice
 │   │   ├── Purchase Returns Invoice
@@ -177,11 +177,11 @@
 ├──  Manufacturing
 │   ├── Manufacturing Templates
 │   ├── Manufacturing Operation
-│   ├── Manufactured Material Cost Variance
-│   ├── Raw Material Cost Variance
+│   ├── Manufactured Item Cost Variance
+│   ├── Raw Item Cost Variance
 │   ├── Overhead Cost Variance
-│   ├── Manufactured Material Overhead Variance
-│   ├── Manufactured Material Costs
+│   ├── Manufactured Item Overhead Variance
+│   ├── Manufactured Item Costs
 │   ├── Manufacturing Feasibility
 │   ├── Manufacturing Search
 │   └── Repost Manufacturing Operations
@@ -192,7 +192,7 @@
 │   ├── Bank Balances
 ├──  Reports
 │   ├── Statistics
-│   ├── Material Overview
+│   ├── Item Overview
 │   ├── Customer Overview
 │   └── Custom Reports
 │       └── Customize Reports
@@ -217,7 +217,7 @@
 │   ├── Custom Fields
 │   ├── Define Units of Measure
 │   ├── Define Payment Methods
-│   ├── Define Material Specifications
+│   ├── Define Item Specifications
 │   └── Delivery
 │       ├── Driver Card
 │       ├── Delivery Prices
@@ -226,7 +226,7 @@
 │       └── Close Driver Cash Drawer
 ├── View
 │   ├── Chart of Accounts
-│   ├── Material Tree
+│   ├── Item Tree
 │   ├── Manufacturing Tree
 │   ├── Cost Center Tree
 │   ├── Info Window

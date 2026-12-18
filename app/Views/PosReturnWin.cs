@@ -55,7 +55,7 @@ public sealed class PosReturnWin : BaseWin
     private readonly Button _postExchangeButton = new();
     private readonly DockPanel _exchangePanel = new();
     private readonly TextBox _newCode = new();
-    private LookupSuggest<MatRepo.MatLookupRec>? _newMaterialSuggest;
+    private LookupSuggest<MatRepo.MatLookupRec>? _newItemSuggest;
     private readonly TextBox _newQty = new() { Text = "1" };
     private readonly Button _addLineButton = new();
     private readonly ObservableCollection<ExchangeRow> _exchangeRows = new();
@@ -170,7 +170,7 @@ public sealed class PosReturnWin : BaseWin
     }
 
     /// <summary>The exchange panel (W9): new-sale lines (code + qty
-    /// added through the same material/price resolution as the till)
+    /// added through the same item/price resolution as the till)
     /// and the NET settlement boxes. A positive net is paid with
     /// these tenders; a negative net refunds through the return's
     /// own cash/card refund boxes above.</summary>
@@ -179,12 +179,12 @@ public sealed class PosReturnWin : BaseWin
         var addForm = F2Ui.CreateFormGrid(3);
         addForm.Margin = new Thickness(0, 4, 0, 2);
         F2Ui.AddField(_labels, addForm, 0, 0, "POS.ExchangeNewCode", _newCode);
-        _newMaterialSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
+        _newItemSuggest = new LookupSuggest<MatRepo.MatLookupRec>(
             _newCode,
             query => Task.Run<IReadOnlyList<MatRepo.MatLookupRec>>(() => MatRepo.SearchLookup(query, 8)),
-            material => $"{material.Name}  |  {material.Code}  |  {material.Gtin}",
-            material => _newCode.Text = material.Code,
-            query => ContextSearch.Material(this, query, picked => _newCode.Text = picked[0].Code));
+            item => $"{item.Name}  |  {item.Code}  |  {item.Gtin}",
+            item => _newCode.Text = item.Code,
+            query => ContextSearch.Item(this, query, picked => _newCode.Text = picked[0].Code));
         F2Ui.AddField(_labels, addForm, 0, 1, "POS.Col.Qty", _newQty);
         F2Ui.StyleButton(_addLineButton, "POS.AddItem");
         _addLineButton.Click += (_, _) => AddExchangeLine();
@@ -246,25 +246,25 @@ public sealed class PosReturnWin : BaseWin
             var qty = F2Ui.ParseDecimal(_newQty.Text);
             if (qty <= 0) { ShowWarn("POS.ExchangeNeedsQty"); return; }
             var taxProgram = TaxSvc.GetDefaultProgramCode();
-            var match = TaxSvc.MatchMaterial(code, taxProgram, DateTime.Today);
-            var material = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
+            var match = TaxSvc.MatchItem(code, taxProgram, DateTime.Today);
+            var item = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                 ? (match.Id, match.Name, match.Price, match.Unit, match.TaxRate)
-                : TaxSvc.ResolveMaterial(code, taxProgram, DateTime.Today);
-            if (material is null) { ShowWarn("POS.ExchangeItemNotFound"); return; }
-            var existing = _exchangeRows.FirstOrDefault(x => x.MaterialId == material.Value.Id
-                && string.Equals(x.Unit, material.Value.Unit, StringComparison.OrdinalIgnoreCase));
+                : TaxSvc.ResolveItem(code, taxProgram, DateTime.Today);
+            if (item is null) { ShowWarn("POS.ExchangeItemNotFound"); return; }
+            var existing = _exchangeRows.FirstOrDefault(x => x.ItemId == item.Value.Id
+                && string.Equals(x.Unit, item.Value.Unit, StringComparison.OrdinalIgnoreCase));
             if (existing is not null) existing.Qty += qty;
             else
             {
-                var resolution = TaxSvc.ResolveSalesPrice(_original?.PartyCode, material.Value.Id, code, qty, material.Value.Unit);
-                var tax = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial }
+                var resolution = TaxSvc.ResolveSalesPrice(_original?.PartyCode, item.Value.Id, code, qty, item.Value.Unit);
+                var tax = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial }
                     ? (Rate: match.TaxRate, Code: match.TaxCode, CalculationMode: match.TaxCalculationMode)
-                    : TaxSvc.ResolveRateForMaterial(material.Value.TaxRate, taxProgram, DateTime.Today);
+                    : TaxSvc.ResolveRateForItem(item.Value.TaxRate, taxProgram, DateTime.Today);
                 _exchangeRows.Add(new ExchangeRow
                 {
-                    MaterialId = material.Value.Id, Code = match is { Kind: TaxSvc.MaterialMatchKind.Exact or TaxSvc.MaterialMatchKind.UniquePartial } ? match.Code : code, Description = material.Value.Name,
-                    Unit = material.Value.Unit, Qty = qty,
-                    Price = resolution is not null && resolution.Price > 0 ? resolution.Price : material.Value.Price,
+                    ItemId = item.Value.Id, Code = match is { Kind: TaxSvc.ItemMatchKind.Exact or TaxSvc.ItemMatchKind.UniquePartial } ? match.Code : code, Description = item.Value.Name,
+                    Unit = item.Value.Unit, Qty = qty,
+                    Price = resolution is not null && resolution.Price > 0 ? resolution.Price : item.Value.Price,
                     TaxRate = tax.Rate, TaxCode = tax.Code, TaxCalculationMode = tax.CalculationMode
                 });
             }
@@ -314,7 +314,7 @@ public sealed class PosReturnWin : BaseWin
                 Notes = $"POS exchange of {_original.DocNo}. Reason: {_reason.Text.Trim()}".Trim(),
                 Lines = _exchangeRows.Select((r, i) => new InvLine
                 {
-                    LineNo = i + 1, MaterialId = r.MaterialId, MaterialCode = r.Code, Description = r.Description,
+                    LineNo = i + 1, ItemId = r.ItemId, ItemCode = r.Code, Description = r.Description,
                     Unit = r.Unit, Qty = r.Qty, UnitPrice = r.Price, TaxRate = r.TaxRate,
                     TaxCode = !string.IsNullOrWhiteSpace(r.TaxCode) ? r.TaxCode : TaxSvc.GetCodeForRate(r.TaxRate, taxProgram, DateTime.Today),
                     TaxCalculationMode = r.TaxCalculationMode,
@@ -389,7 +389,7 @@ public sealed class PosReturnWin : BaseWin
             foreach (var line in _original.Lines)
                 _rows.Add(new ReturnRow
                 {
-                    LineNo = line.LineNo, Code = line.MaterialCode, Description = line.Description,
+                    LineNo = line.LineNo, Code = line.ItemCode, Description = line.Description,
                     Unit = line.Unit ?? string.Empty, Sold = line.QtySold,
                     AlreadyReturned = line.QtyAlreadyReturned, Price = line.UnitPrice
                 });
@@ -495,7 +495,7 @@ public sealed class PosReturnWin : BaseWin
     /// cart shape.</summary>
     private sealed class ExchangeRow
     {
-        public long? MaterialId { get; set; }
+        public long? ItemId { get; set; }
         public string Code { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string Unit { get; set; } = string.Empty;

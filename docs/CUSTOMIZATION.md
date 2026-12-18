@@ -12,7 +12,7 @@ real consumer; dead toggles are defects.
   confirmations, autocomplete/focus/tooltips, auto-save/auto-lock,
   startup behavior, price basis, card code/barcode increment.
 - **Company (`company_options`, per company)**: operations lock,
-  per-line requirements, duplicate material names, expiry order,
+  per-line requirements, duplicate item names, expiry order,
   invoice grouping, unit-change price behavior, manufacturing
   scrap method (each company follows its country's law/practice),
   and entry defaults for new invoices (warehouse, currency,
@@ -47,7 +47,7 @@ pinned by the central `FlowAlign.End` binding in
 live on language switch. Windows whose header form placed the
 group in a start-side cell (orders, manufacturing, cheques,
 purchase requisitions) now place it in the end-side pairs; XAML
-cards (material, account, class, warehouse) place it in the
+cards (item, account, class, warehouse) place it in the
 end column; invoice, cash, and journal strips use the same
 central end pin. Typed serial search stays search-only and a new
 record opens at last + 1 in every serial window.

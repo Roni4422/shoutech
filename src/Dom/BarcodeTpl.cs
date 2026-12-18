@@ -5,9 +5,9 @@ namespace ShouTech.Domain;
 
 /// <summary>
 /// A composite (parsed) barcode template (OPTWIN_SECTIONS §3.4):
-/// scale-printed labels whose digits split into a material-code
+/// scale-printed labels whose digits split into a item-code
 /// segment and an embedded-weight segment at fixed positions, so a
-/// scan resolves to material + weight at once. Positions are
+/// scan resolves to item + weight at once. Positions are
 /// 1-based, matching how the segments are read off the label.
 /// Pure logic — the store (BcdTplSvc) and the scan consumers
 /// (TaxSvc.ParseScan -> POS scan box and invoice grid entry) build
@@ -62,7 +62,7 @@ public sealed record BarcodeTemplate(
 
     /// <summary>Parses one scanned string. A hit requires: exact
     /// total length, the prefix, all-digit segments, and a positive
-    /// weight. The material code keeps its leading zeros (it is a
+    /// weight. The item code keeps its leading zeros (it is a
     /// code, not a number). Weight = integer segment + fraction
     /// segment / 10^fraction-length.</summary>
     public bool TryParse(string? scanned, out string code, out decimal weight)

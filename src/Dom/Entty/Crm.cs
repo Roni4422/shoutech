@@ -196,16 +196,16 @@ public sealed class CrmOpportunity
 /// crm_opportunity_items). Mirrors sales_document_lines conventions:
 /// LineSubtotal is NET of the line discount, LineTax is computed on
 /// the net subtotal, LineTotal = subtotal + tax — all rounded to 4dp
-/// AwayFromZero, the CRM/quotation rounding path. MaterialId is the
-/// materials table's integer identity and is nullable: a free-text
-/// line is legitimate before a material is chosen.</summary>
+/// AwayFromZero, the CRM/quotation rounding path. ItemId is the
+/// items table's integer identity and is nullable: a free-text
+/// line is legitimate before a item is chosen.</summary>
 public sealed class CrmOpportunityItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid OppId { get; set; }
     public int LineNo { get; set; }
-    public long? MaterialId { get; set; }
-    public string? MaterialCode { get; set; }
+    public long? ItemId { get; set; }
+    public string? ItemCode { get; set; }
     public string Description { get; set; } = string.Empty;
     public decimal Qty { get; set; }
     public string? Unit { get; set; }
@@ -266,13 +266,13 @@ public sealed class CrmOpportunityDocument
 }
 
 /// <summary>A line for a CRM-created quotation (the caller passes real
-/// material lines when it has them; with no lines the repository
+/// item lines when it has them; with no lines the repository
 /// builds the lines from the opportunity's items — migration 092 —
 /// and only an item-less opportunity falls back to one line from its
 /// title + expected amount, which the user then edits in InvoiceWin).
 /// DiscountPct / TaxRate default to 0 for legacy callers.</summary>
 public sealed record CrmQuotationLine(
-    long? MaterialId, string? MaterialCode, string Description,
+    long? ItemId, string? ItemCode, string Description,
     string? Unit, decimal Qty, decimal UnitPrice,
     decimal DiscountPct = 0m, decimal TaxRate = 0m);
 

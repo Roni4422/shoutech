@@ -147,7 +147,7 @@ if (repoRoot != null)
     foreach (var key in new[]
              {
                  "Invoices.SalesInvoice", "POS.OpenCashier", "Orders.SalesOrder",
-                 "Inventory.MaterialCard", "View.MaterialTree",
+                 "Inventory.ItemCard", "View.ItemTree",
                  "View.ChartOfAccounts", "Accounts.Ledger", "Accounts.GeneralJournal",
                  "Bonds.JournalVoucher", "Bonds.ReceiptVoucher",
                  "Customers.CustomerCard", "Accounts.CustomerStatement", "Customers.CustomerBalance",
@@ -200,7 +200,7 @@ if (repoRoot != null)
         locCode.Contains("[\"TabHR\"] = (\"Menu.HR\""));
     var mwinCode = File.ReadAllText(Path.Combine(repoRoot, "app", "Views", "MWin.xaml.cs"));
     Check("quick special routes + backup alert wired",
-        mwinCode.Contains("\"Inventory.MaterialCard\"") &&
+        mwinCode.Contains("\"Inventory.ItemCard\"") &&
         mwinCode.Contains("\"Tools.Backup\"") &&
         mwinCode.Contains("InfoWin.ShowLast(this)") &&
         mwinCode.Contains("RefreshBackupAlert") &&

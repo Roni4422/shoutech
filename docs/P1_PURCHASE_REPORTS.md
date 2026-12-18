@@ -14,10 +14,10 @@ GRNI period-end tie-out as saved/approved evidence.
 ## Built
 
 - **Queries** (`RptQuery`, `PurFlt` mirror of `SalFlt`): purchases by
-  supplier (paid/open split, share %), by material (qty, weighted
+  supplier (paid/open split, share %), by item (qty, weighted
   avg base price, supplier count, last purchase), by period
   (day/month/year), by warehouse, by items group, purchase
-  returns (with original invoice), and sales by material (the sales
+  returns (with original invoice), and sales by item (the sales
   gap). All posted-only, PUR net of PRT (SAL/POS net of SRT), base
   currency (`grand_total * exchange_rate`), dual purchase company-key
   join (manual code key + chain Guid key), shared parameterized
@@ -28,8 +28,8 @@ GRNI period-end tie-out as saved/approved evidence.
   double-click drills to the supplier statement (by-supplier,
   returns) via a new central `RptBase` drill hook. New central
   `RptFltKind.Supplier` filter. Ribbon: new Reports ▸ Purchases
-  group (7 buttons) + Sales by material; `RptNav` gates purchases on
-  `PURCH.REPORTS.VIEW`, sales-by-material on `SALES.REPORTS.VIEW`.
+  group (7 buttons) + Sales by item; `RptNav` gates purchases on
+  `PURCH.REPORTS.VIEW`, sales-by-item on `SALES.REPORTS.VIEW`.
 - **Registry**: `RptRun` sources 28 → 36 (7 purchase/sales aggregates
   + `GrniClosings`), so the custom-report designer and scheduled
   reports run them through the same execution path.
@@ -48,7 +48,7 @@ GRNI period-end tie-out as saved/approved evidence.
 - **Localization**: all titles/columns/filters/group in en/ar/fr/tr.
 - **Tests** (`tests/Kern.Tests/PurRptT.cs`): cross-view
   reconciliation across both company-key spellings, draft/other-
-  company exclusion, filters, returns, sales-by-material, GRNI
+  company exclusion, filters, returns, sales-by-item, GRNI
   closing lifecycle, registry execution. Execution needs Windows like the rest of Kern.Tests.
   Build: first app build found 2 errors (missing Domain using in
   GrniWin.cs), fixed; the confirming rebuild was stopped on the
@@ -64,7 +64,7 @@ GRNI period-end tie-out as saved/approved evidence.
 - No maker-checker rule on GRNI approval (approver may be the saver
   if they hold both rights); separation is by permission assignment.
 - Drill-through only where a target window supports pre-filtering
-  (supplier statement); by-material/by-period have no drill target
+  (supplier statement); by-item/by-period have no drill target
   yet. Purchase returns show document-currency amounts (sales
   returns convention), not base.
 - Migration number 174 assumes 170–173 are taken by parallel work;

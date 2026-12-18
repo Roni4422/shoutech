@@ -23,7 +23,7 @@ a throwing constructor, and missing gates.
 | P-6 (MAJOR) | Destructive surfaces had **no RBAC**: BkpWin backup/restore (and the live `BkpServ` was constructed without its permission service, so its own check was dead), ComWin permanent company delete, BinWin purge, RestoreCoWin restore. | All gated at the window **and**, for backup, in the service (§4). The live `BkpServ` instance now receives the session `IPermServ` from `AppHost`. |
 | P-7 (MINOR) | Logout/company-switch never cleared permissions — a cross-company privilege leak the moment P-1/P-4 were fixed. | `AuthServ.LogoutAsync` now calls `AppHost.Permissions.Clear()`. ComWin's switch path routes through `LogoutAsync`, so a company switch drops the old company's grants before the new sign-in loads its own. |
 
-**Login-flow note (material behavior change, no window developed):** `LogWin` itself is
+**Login-flow note (item behavior change, no window developed):** `LogWin` itself is
 unchanged visually. Behaviorally, a successful sign-in now performs the permission load
 (3 small parameterized queries against the company database) before `LoginSucceeded`
 fires, and sign-out/company-switch clears the set. A permission-load failure never
@@ -752,7 +752,7 @@ Adds to `journal_entries`: `source_doc_type TEXT`, `source_doc_id TEXT`, `source
 
 ## 4. Account mapping (per document kind)
 
-Defaults are the canonical codes present in **every** seeded chart template (`cod/app/src/Resources/COA/*.shc`): Cash `131`, Bank `132`, Receivable `1201`, Inventory `1203`, Payable `2201`, Sales `301`, Sales Returns `302`, COGS `401`, Purchases `402`, Purchase Returns `403`, Depreciation Expense `505`, Accumulated Depreciation `1190`. A material's `acc_*` columns override the revenue / purchase / COGS / inventory legs **when they hold an account code**; the document header's cost center is applied to the revenue/purchase legs of invoice documents.
+Defaults are the canonical codes present in **every** seeded chart template (`cod/app/src/Resources/COA/*.shc`): Cash `131`, Bank `132`, Receivable `1201`, Inventory `1203`, Payable `2201`, Sales `301`, Sales Returns `302`, COGS `401`, Purchases `402`, Purchase Returns `403`, Depreciation Expense `505`, Accumulated Depreciation `1190`. A item's `acc_*` columns override the revenue / purchase / COGS / inventory legs **when they hold an account code**; the document header's cost center is applied to the revenue/purchase legs of invoice documents.
 
 | Kind | Debit | Credit | Notes |
 |---|---|---|---|
@@ -761,7 +761,7 @@ Defaults are the canonical codes present in **every** seeded chart template (`co
 | Sales return | Sales Returns `302` (per-line `acc_sales_return`) + Output VAT debit when split | Receivable `1201` — grand total | COGS pair reversed |
 | Purchase invoice | Purchases `402` (per-line `acc_purchase`) + Input VAT debit when split | Payable `2201` — grand total (minus paid part) + settlement account for the paid part | No COGS |
 | Purchase return | Payable `2201` — grand total | Purchase Returns `403` (per-line `acc_purchase_return`) + Input VAT credit when split | |
-| COGS (sales / POS) | COGS `401` (per-line `acc_cogs`) | Inventory `1203` (per-line `acc_inventory`) | At the stock layer's **current** cost figures: balance `average_cost` for the line's warehouse, falling back to the material card `avg_cost`/`cost`. Only for stockable materials (the StkPost service-material rule). Step 6 owns costing-method unification |
+| COGS (sales / POS) | COGS `401` (per-line `acc_cogs`) | Inventory `1203` (per-line `acc_inventory`) | At the stock layer's **current** cost figures: balance `average_cost` for the line's warehouse, falling back to the item card `avg_cost`/`cost`. Only for stockable items (the StkPost service-item rule). Step 6 owns costing-method unification |
 | COGS (sales return) | Inventory `1203` | COGS `401` | Mirror of the above |
 | Chain sales invoice (`PostSalesAsync`) | Receivable `1201` — grand total | Sales `301` (+ VAT when split) | No COGS: the chain invoice does not move stock (the delivery note did, without amounts) |
 | Order conversion (sales) | Receivable `1201` | Sales `301` (+ VAT when split) | Invoice is created already-Posted; GL is written in the conversion transaction |
@@ -772,7 +772,7 @@ Defaults are the canonical codes present in **every** seeded chart template (`co
 | Stock out (`EXT`) | COGS `401` — line totals | Inventory `1203` | |
 | Quotation, Stock Transfer, Opening Stock, Inventory Count | — no GL entry — | | Quotations are not accounting documents; a transfer moves value between warehouses of the same inventory account; opening/count adjustments are valuation events (Step 6). These kinds no longer receive a fabricated journal number — `journal_doc_no` stays empty |
 
-**Tax rule:** Output VAT `2205` / Input VAT `1205` are split out **only when the company has configured them postable** (or a material's `tax_account` names a postable account). In every seeded template `1205`/`2205` are non-postable group accounts, so by default tax stays inside the revenue/purchase leg and the entry balances on the document totals — the same totals the party ledger has always used. When a postable tax account exists, revenue/purchases post net and the tax leg carries the document's tax amount.
+**Tax rule:** Output VAT `2205` / Input VAT `1205` are split out **only when the company has configured them postable** (or a item's `tax_account` names a postable account). In every seeded template `1205`/`2205` are non-postable group accounts, so by default tax stays inside the revenue/purchase leg and the entry balances on the document totals — the same totals the party ledger has always used. When a postable tax account exists, revenue/purchases post net and the tax leg carries the document's tax amount.
 
 **Amounts dependency (Step 5):** `InvRepo.Post` builds its `InvDoc` from the document's lines and does **not** load the stored header discount/extra (the sweep's stored-`grand_total` BLOCKER). The GL entry therefore posts exactly the totals the document layer hands over today — identical to what `party_ledger` receives today — so GL and party ledger can never disagree with each other. When Step 5 fixes the totals load, both ledgers move together with no change needed here. The chain/conversion paths use their stored header totals, as they already did for `party_ledger`.
 
@@ -844,8 +844,8 @@ WPF runtime behavior (clicking Post in InvoiceWin / PosCheckoutWin, the new Asse
 ## 9. Owner flags
 
 - **F-1 — Period-close UI: ABSENT for periods (verdict: flagged, not built).** A fiscal **year**-close surface exists (`RolloverWin` → `OperationsService.CloseFiscalYearAsync`), but **no window can close a fiscal period**: `AccountingStructureRepository.ClosePeriodAsync` (with its no-drafts / balanced / sequential-close rules) has zero UI or service callers. Building it properly is a window build — period list per year, close action wired through a service, permissions, Lang keys — so per the mandate's stop rule it was **not** ballooned into this step. The posting side is fully period-safe today: every entry (manual or document) fails into a closed/missing period, and year close already requires all periods closed at the engine level.
-- **F-2 — Tax split depends on chart configuration.** With the seeded templates, VAT accounts are non-postable groups, so tax is **not** split out of revenue/purchases until the company makes a postable tax account (or sets materials' `tax_account`). If the owner wants tax always split, the chart templates' `1205`/`2205` must become postable (or gain postable children) — a template/seed decision, not a posting-code change.
-- **F-3 — Manufacturing overhead and finished-goods value.** GL inventory rises by the raw-material value only; the stock layer values finished goods at total cost **including overhead**. The difference is the Step 6 valuation unification's to close; it is recorded here so it is not discovered later as a discrepancy.
+- **F-2 — Tax split depends on chart configuration.** With the seeded templates, VAT accounts are non-postable groups, so tax is **not** split out of revenue/purchases until the company makes a postable tax account (or sets items' `tax_account`). If the owner wants tax always split, the chart templates' `1205`/`2205` must become postable (or gain postable children) — a template/seed decision, not a posting-code change.
+- **F-3 — Manufacturing overhead and finished-goods value.** GL inventory rises by the raw-item value only; the stock layer values finished goods at total cost **including overhead**. The difference is the Step 6 valuation unification's to close; it is recorded here so it is not discovered later as a discrepancy.
 - **F-4 — Stock kinds without GL.** Opening Stock and Inventory Count post no GL entry (valuation events, Step 6); they also no longer carry a fabricated journal number. If the owner wants opening balances in the GL from day one, that is a deliberate opening-entry design (Dr Inventory / Cr Opening Balance Equity) to approve separately.
 - **F-5 — Chain (DLV) COGS.** The sales chain's accounting document is the invoice, which posts revenue/receivable only; the delivery note moves stock at zero cost, so chain COGS never posts. Fixing that belongs with the chain's costing (Step 6) — the invoice-side GL here is complete for what the chain currently values.
 
@@ -859,7 +859,7 @@ Condensed from `~/workspace/research/sweep/compare-invoicing.md` and `compare-or
 |---|---|---|---|---|---|
 | Posting creates a real GL entry | ✗ fabricated `"JV-"+DocNo` stamp only | ✓ | ✓ GL Entry per invoice | ✓ journal entry | **✓** — balanced entry in `journal_entries`, linked to the document, in the posting transaction |
 | Journal/voucher number on the document | ~ fake string | ✓ opens the real voucher | ✓ | ✓ | **✓** — the real entry's document number; JrnWin can open/reverse it |
-| Accounts from material configuration | ✗ `acc_*` columns honored by nothing | ✓ | ✓ item defaults | ✓ class accounts | **✓** — `acc_sales/acc_cogs/acc_inventory/acc_purchase/…` override the canonical defaults per line |
+| Accounts from item configuration | ✗ `acc_*` columns honored by nothing | ✓ | ✓ item defaults | ✓ class accounts | **✓** — `acc_sales/acc_cogs/acc_inventory/acc_purchase/…` override the canonical defaults per line |
 | COGS + inventory relief on sales | ✗ | ✓ | ✓ | ✓ | **✓** — at current stock-layer costs (Step 6 owns the costing method) |
 | Tax split to VAT account | ✗ | ✓ | ✓ | ✓ | **◐** — split when a postable tax account is configured; otherwise tax-inclusive leg (flag F-2) |
 | Part-payment at posting (paid amount → cash/bank, remainder → control) | ✗ paid amount ignored by posting | ✓ | ✓ | ✓ | **✓** in GL (party_ledger settlement remains Step 4) |
@@ -924,7 +924,7 @@ Legend: PROVEN = evidence in §7; GAP = explicitly not done.
 - `dba/mig/sqlite/060_document_gl_posting.sql`, `dba/mig/postgresql/060_document_gl_posting.sql` (new)
 - `src/ShouTech.Infrastructure/GlPosting.cs` (new — the posting engine: document posting, shared cost-center validation, shared reversal), `src/ShouTech.Domain/Entities/GlPosting.cs` (new — request/result records), `src/ShouTech.Domain/ErrorCodes.cs` (ACC-5009…5012)
 - `src/ShouTech.Infrastructure/JournalRepository.cs` (PostAsync → shared CC validation; ReverseAsync → shared reversal core; new `PostDocumentAsync`)
-- `cod/app/src/Services/InvRepo.cs` (real GL in `Post`, per-kind line builder, material `acc_*`/cost resolution; fabricated stamp removed)
+- `cod/app/src/Services/InvRepo.cs` (real GL in `Post`, per-kind line builder, item `acc_*`/cost resolution; fabricated stamp removed)
 - `src/ShouTech.Infrastructure/CommercialDocumentRepository.cs` (chain SAL GL), `OrderDocumentRepository.cs` (conversion GL), `MfgOrderRepository.cs` (completion GL + cancellation reversal), `AssetRepository.cs` + `src/ShouTech.Domain/Interfaces/IAssetRepository.cs` + `src/ShouTech.Application/Services/AssetService.cs` (depreciation posting)
 - `cod/app/src/Views/AssetWin.cs` (Post Depreciation button), Lang catalogs ×4 (`Assets.PostDepreciation` etc.), Errors catalogs ×4 (ACC-5009…5012), `docs/ERROR_CATALOG.md`
 - `tests/Kern.Tests/GlPostingTests.cs` (new, 12 facts); fixture updates in `SalesChainPostingTests.cs`, `OrderServiceTests.cs`, `ChequeMfgServiceTests.cs`, `Phase3ServiceTests.cs`
@@ -1184,7 +1184,7 @@ repositories (the Kern facts do, on Windows).
    evaluates a posted party by id even if later deactivated
    (pre-existing behavior, unchanged).
 
-## 8. Comparison tables (materially changed windows)
+## 8. Comparison tables (itemly changed windows)
 
 Sources: `~/workspace/research/sweep/compare-parties.md`,
 `compare-cash.md`.
@@ -1314,7 +1314,7 @@ The stored total is **correct at save time**: `SaveDraft → BindHeader` writes 
 
 ### 3.1 GL leg allocation
 
-The header adjustment (−discount + extra, plus any stored-vs-lines residue reported under ACC-5013) is, in accounting terms, a revenue/purchase adjustment. `BuildGlLines` computes each line's base leg (line subtotal, plus line tax when tax is not split to a VAT account), then allocates the adjustment across lines **in proportion to |line subtotal|** with the rounding residue on the largest line. Per-material account overrides (`acc_sales`, `acc_purchase`, …) therefore keep their proportional share, the aggregated legs sum to exactly `grand − taxLeg`, and with the tax leg the entry balances on the stored total to the last 0.0001. COGS pairs are untouched (cost-based, self-balancing; Step 6 owns costing). StockIn/StockOut GL legs now carry the stored grand total directly (previously subtotal+tax recomputed).
+The header adjustment (−discount + extra, plus any stored-vs-lines residue reported under ACC-5013) is, in accounting terms, a revenue/purchase adjustment. `BuildGlLines` computes each line's base leg (line subtotal, plus line tax when tax is not split to a VAT account), then allocates the adjustment across lines **in proportion to |line subtotal|** with the rounding residue on the largest line. Per-item account overrides (`acc_sales`, `acc_purchase`, …) therefore keep their proportional share, the aggregated legs sum to exactly `grand − taxLeg`, and with the tax leg the entry balances on the stored total to the last 0.0001. COGS pairs are untouched (cost-based, self-balancing; Step 6 owns costing). StockIn/StockOut GL legs now carry the stored grand total directly (previously subtotal+tax recomputed).
 
 ## 3. Kind → effects matrix (enforced)
 
@@ -1408,7 +1408,7 @@ WPF runtime behavior (clicking Post/Reverse in InvoiceWin, the ACC-5014 message 
 - **F-4 — Standalone returns with a PaidAmount** now post a GL settlement leg (refund through cash/bank) mirroring the sales/purchase split. That is the accounting-correct reading of the field on a return; if Man intends return `paid_amount` to mean something else, the leg should be revisited.
 - **F-5 — ACC-5013 is report-only by design.** A stored-vs-recomputed disagreement posts the stored total and logs the catalog code. If Man prefers a hard block on mismatch, the report call becomes a throw — flagged because silently *changing* the number was the original defect, and blocking could strand legacy rows whose stored totals are the only correct record.
 
-## 9. Comparison table (InvoiceWin — materially changed posting behavior)
+## 9. Comparison table (InvoiceWin — itemly changed posting behavior)
 
 Changes in this step are repository-layer, **except** two behaviors a user can see: a discounted/extra-charge invoice now *posts successfully* (after Step 3 its GL entry was unbalanced and GlPosting rejected it with ACC-5001; before Step 3 it posted the wrong amount with no GL at all), and the TRN/CNT modes of InvoiceWin now refuse to post (F-1). Because behavior changes are visible, the comparison table is included (condensed from `~/workspace/research/sweep/compare-invoicing.md`; ⚠ = counterpart behavior asserted from product knowledge in the sweep, not live-verified).
 
@@ -1460,9 +1460,9 @@ delivery movements at **`unit_cost = 0`** and never touched the average,
 and `MfgOrderRepository` + `CardStore` each carried a **private copy** of
 moving-average logic. The same stock was provably worth **70.00** in the
 stock-balance report and **40.00** in the end-of-period report. Profit
-reports (RC-2) costed from `materials.avg_cost`, which **no posting path
+reports (RC-2) costed from `items.avg_cost`, which **no posting path
 ever updated** — the sweep case reported a margin of **235 on a true
-profit of 100**. `materials.cost_method` (WeightedAvg/FIFO/LIFO/Standard/
+profit of 100**. `items.cost_method` (WeightedAvg/FIFO/LIFO/Standard/
 LastPurchase) was honored by **nothing** (RC-4). And `RptQuery.QueryAsync`
 caught **every** exception and returned an empty result set (RC-5), so
 any SQL/schema/provider failure rendered as a normal-looking "0 rows"
@@ -1472,28 +1472,28 @@ report.
 
 | Design item | Disposition |
 |---|---|
-| One `StockValuationEngine`; every writer delegates | **Built.** `src/ShouTech.Infrastructure/StockValuationEngine.cs` + pure `ValuationMath.cs`. Verified mechanically: the only `INSERT INTO material_stock_movements` in the codebase is in the engine. |
+| One `StockValuationEngine`; every writer delegates | **Built.** `src/ShouTech.Infrastructure/StockValuationEngine.cs` + pure `ValuationMath.cs`. Verified mechanically: the only `INSERT INTO item_stock_movements` in the codebase is in the engine. |
 | Migration 053: movement valuation columns, balance `stock_value`, `stock_cost_layers`, revaluation jobs, permissions | **Built**, both providers, idempotent; safe on DBs already at 059–061 (see §3). |
 | FIFO layer queue (`stock_cost_layers`) | **Built.** FIFO oldest-first, LIFO newest-first, negative (deficit) layers settled by the next receipt (ERPNext queue behaviour). |
 | Recalculate Costs job for back-dating | **Built as a service** (`StockRecalculationService`). The window surface is **flagged** (F-1) — it is a window build. |
-| `materials.avg_cost` maintained by posting | **Built.** Engine refreshes the card average (company-wide Σvalue/Σqty) and `last_purchase_cost` on purchase receipts with every movement. |
+| `items.avg_cost` maintained by posting | **Built.** Engine refreshes the card average (company-wide Σvalue/Σqty) and `last_purchase_cost` on purchase receipts with every movement. |
 | V1 — LIFO | **Recommendation taken:** engine ships LIFO, kept visible (regional parity; MatCard already offers it). |
 | V2 — Back-dated policy | **Built as recommended:** posting-order valuation + manual Recalculate Costs; no automatic chronological reposting at post time. |
 | V3 — Standard-cost variance | **Built as recommended:** report-only. Issues value at `standard_cost`; the receipt-vs-standard difference stays visible in the balance value; no variance GL account is posted. |
 | V4 — GL COGS journals | The §7 table deferred this to Phase C, but the Fix Phase superseded it: Step 3 built the COGS journal (amounts from the pre-posting balance average) and **Step 6 re-sources those amounts from the engine** (§5). Step 3's account mapping is unchanged. |
-| V5 — Valuation granularity | **Built as designed:** per material × warehouse. Per-batch valuation deferred; 053's layers carry no batch columns, and Step 14a (054) extends via movement allocations without changing the engine's value identity. |
-| Batch/serial (054) | **Not built** (Step 14a). 053 leaves room: layers are per material×warehouse queues; allocations will reference movements, not rates. |
+| V5 — Valuation granularity | **Built as designed:** per item × warehouse. Per-batch valuation deferred; 053's layers carry no batch columns, and Step 14a (054) extends via movement allocations without changing the engine's value identity. |
+| Batch/serial (054) | **Not built** (Step 14a). 053 leaves room: layers are per item×warehouse queues; allocations will reference movements, not rates. |
 
 ## 3. Migration 053
 
 `dba/mig/{sqlite,postgresql}/053_valuation_engine.sql`:
 
-- `material_stock_movements` gains `balance_qty_after`, `valuation_rate`,
+- `item_stock_movements` gains `balance_qty_after`, `valuation_rate`,
   `stock_value_after`, `cost_amount` (signed: receipts +, issues −),
   `valuation_method`, `repost_batch_id`.
-- `material_stock_balances` gains `stock_value` — the valuation of record.
+- `item_stock_balances` gains `stock_value` — the valuation of record.
 - New `stock_cost_layers` (FIFO/LIFO queue; index on
-  company/warehouse/material/is_open/layer_date/layer_id) and
+  company/warehouse/item/is_open/layer_date/layer_id) and
   `stock_revaluation_jobs` (Recalculate Costs audit trail).
 - Backfills: balance `stock_value = available_qty × average_cost` where
   unset; legacy movements stamped `valuation_rate = unit_cost`,
@@ -1534,7 +1534,7 @@ report.
 runs inside the **writer's own transaction** (sync ADO, like GlPosting)
 and writes the movement (with its valuation record), the balance
 (`average_cost` = display rate value/qty), the layer queue, and the
-material card. Insufficient stock on a material with
+item card. Insufficient stock on a item with
 `allow_negative = 0` throws the cataloged **INV-6002**. New error codes:
 INV-6002 `StockValuationFailed`, INV-6003 `RecalculationFailed`,
 INV-6004 `RecalculationClosedPeriod` (all four Errors catalogs +
@@ -1547,7 +1547,7 @@ INV-6004 `RecalculationClosedPeriod` (all four Errors catalogs +
 | `StkPost.ApplyDocument` (InvRepo documents) | moving average, outbound at selling price | engine; SRT resolves the original document's rate via `TryGetDocumentRate` |
 | `StkPost.PostCount` | full-qty recount movements | engine, **delta-only** (COUNT_CLOSE); zero-delta lines write no movement (behaviour change, flagged F-4) |
 | `StkPost.PostTransfer` | private average copy | engine out + engine in with the out leg's exact `cost_amount` (value conserved across warehouses) |
-| `StkPost.MoveMaterialBalances` (card merge admin op) | re-derived value = qty × avg | merges the engine-maintained `stock_value`; layer queue re-pointed to the target material |
+| `StkPost.MoveItemBalances` (card merge admin op) | re-derived value = qty × avg | merges the engine-maintained `stock_value`; layer queue re-pointed to the target item |
 | `CommercialDocumentRepository` DLV | `unit_cost = 0`, average untouched | one engine call per line (unit-equivalence kept) |
 | `MfgOrderRepository.Post/Cancel` | private copy; GL from entered line amounts | engine for consume/produce/reverse; raw re-enters at the original consumption rate; **GL amounts are the engine's consumption costs** |
 | `CardStore.PostOrder` (MfgWin card path) | private `InsertMovement`/`ApplyBalance` copy | engine (`MFG-OUT`/`MFG-IN`); private helpers deleted |
@@ -1563,13 +1563,13 @@ quantity, and read the average **before** posting. Fallback to the
 pre-posting average remains only for a stockable line the engine wrote
 no movement for. Step 3's account mapping is untouched.
 `MfgOrderRepository`'s completion journal likewise carries engine
-consumption costs (Step 3 flag F-3 closed for the raw-material leg;
+consumption costs (Step 3 flag F-3 closed for the raw-item leg;
 overhead still enters finished stock value via the order's computed
 unit cost while the GL leg carries raw cost only — F-5).
 
 ## 6. Recalculate Costs (`StockRecalculationService`)
 
-`RecalculateAsync(companyId, warehouseId?, materialId?, fromDate,
+`RecalculateAsync(companyId, warehouseId?, itemId?, fromDate,
 reason, userId)`:
 
 - Writes a `stock_revaluation_jobs` row (Running → Done/Failed, with
@@ -1577,7 +1577,7 @@ reason, userId)`:
   job is auditable even when the replay fails.
 - **Closed-period guard (INV-6004):** refuses when any fiscal period
   ending on/after `fromDate` is non-OPEN or its year is closed.
-- Replays each (warehouse, material) movement chain in
+- Replays each (warehouse, item) movement chain in
   `(movement_date, stock_movement_id)` order through `ValuationMath`,
   restating `cost_amount` / `valuation_rate` / `stock_value_after` /
   `unit_cost` for rows ≥ `fromDate` and stamping `repost_batch_id`.
@@ -1610,22 +1610,22 @@ movement value (legacy rows fall back to their recorded cost) or the
 balance `stock_value`:
 
 - `StockBalancesAsync`: Value := `stock_value` (legacy fallback
-  qty × avg); service / non-stocked materials excluded.
+  qty × avg); service / non-stocked items excluded.
 - `EndOfPeriodAsync`: Value := Σ `cost_amount` to the as-of date;
   AvgCost = Value/Balance; boundary changed to the end-exclusive
   pattern every other report uses (the old `<= date` dropped same-day
   timestamped movements on PostgreSQL — half of the 70-vs-40 split).
-- `NegativeStockAsync`: re-sourced from `material_stock_balances`, so
+- `NegativeStockAsync`: re-sourced from `item_stock_balances`, so
   it agrees with Stock Balances' NEGATIVE filter by construction.
-- `MaterialMovesAsync`: MoveValue := `cost_amount`; new
+- `ItemMovesAsync`: MoveValue := `cost_amount`; new
   `ValuationRate` and `BalanceValue` (stock_value_after) columns in
   the result set.
-- `MostActiveMaterialsAsync`, `MaterialComparisonAsync`,
-  `StagnantMaterialsAsync`, `BranchMaterialsAsync`: values from
+- `MostActiveItemsAsync`, `ItemComparisonAsync`,
+  `StagnantItemsAsync`, `BranchItemsAsync`: values from
   `cost_amount` / `stock_value`.
-- `InvoiceProfitsAsync`, `MaterialStatisticsAsync`,
+- `InvoiceProfitsAsync`, `ItemStatisticsAsync`,
   `ItemProfitabilityAsync`: Cost := −Σ movement `cost_amount` for the
-  document/material — per cost_method, in base units, at posting
+  document/item — per cost_method, in base units, at posting
   time; sales/purchase returns are **netted** (previously ignored).
   `ItemProfitabilityAsync` gains Cost/Profit/MarginPct (its window
   gains the matching columns, §9).
@@ -1697,11 +1697,11 @@ pattern-based per that audit — vendors publish no field-level docs.)
 | Axis | Before Step 6 | After Step 6 | Al-Ameen V10 / Phenix v10 | ERPNext | Odoo |
 |---|---|---|---|---|---|
 | Stock value source | balance report: qty × avg; period report: Σ qty × recorded unit_cost — **disagreed (70 vs 40)** | ONE engine value: balance `stock_value` ≡ Σ movement `cost_amount` in every report | single inventory valuation per method | Stock Ledger Entry valuation rate; balance = Σ SLE value | AVCO/FIFO valuation layers, one value across reports |
-| Valuation method | `cost_method` stored, honored by nothing | honored per material: WeightedAvg / FIFO / LIFO / Standard / LastPurchase | تقييم by method (weighted avg / FIFO) | per-item FIFO or Moving Average | per-class Standard / AVCO / FIFO |
+| Valuation method | `cost_method` stored, honored by nothing | honored per item: WeightedAvg / FIFO / LIFO / Standard / LastPurchase | تقييم by method (weighted avg / FIFO) | per-item FIFO or Moving Average | per-class Standard / AVCO / FIFO |
 | Outbound valuation | selling price (StkPost), 0 (chain DLV) | cost only, per method, from balance/queue | cost | valuation rate from ledger | cost from layers |
 | Returns | re-enter at selling price | re-enter at the **original outbound cost** (linked rate) | original cost | linked against original SLE rate | original move value |
 | Profit reports | line qty (chosen unit) × stale card `avg_cost`; returns ignored | −Σ movement `cost_amount` (base units, posting-time, per method); returns netted | COGS from inventory valuation | Gross Profit report from SLE/bin valuation | margin from move costs |
-| Item profitability columns | Qty, Revenue, Tax, Total (no cost at all) | + Cost, Profit, Margin % with totals | material profits with cost + margin | Gross Profit per item with buying amount + margin | product margin on sales analysis |
+| Item profitability columns | Qty, Revenue, Tax, Total (no cost at all) | + Cost, Profit, Margin % with totals | item profits with cost + margin | Gross Profit per item with buying amount + margin | product margin on sales analysis |
 | Back-dated documents | later movements keep wrong values forever | Recalculate Costs job replays in posting order and restates movements (GL not restated, F-2) | إعادة احتساب التكلفة reposting | Repost Item Valuation (automatic queue) | recompute via valuation layers |
 | Report query failure | silent empty report | cataloged error (DB-1005) reported + surfaced in the window | error dialog | error/traceback surfaced | error dialog |
 
@@ -1741,7 +1741,7 @@ batch/serial dimensions (Step 14a).
   scope; job outcome recorded even on failure.
 - Downstream: **PROVEN** — reports read the restated movements.
 
-### ItemProfitWin (only materially changed window)
+### ItemProfitWin (only itemly changed window)
 - UI: **PROVEN (code)** — Cost/Profit/MarginPct columns + totals added
   with existing Lang keys ×4 (no new keys); buttons remain in the
   standard RptBase bottom bar; shell context unchanged (audit exit 0).
@@ -2400,7 +2400,7 @@ key namespace is a data-migration project of its own (see Owner flags).
 
 | ID | Defect | Closure | Proof |
 |---|---|---|---|
-| **ORD-01** (BLOCKER) | Order → invoice conversion produced a Posted invoice + party ledger + link with **zero stock movement and no COGS** | Sales conversion still issues stock through the single `StockValuationEngine` inside the invoice transaction, using the material cost method and posting Dr `401` / Cr `1203`. Purchasing is now deliberately separate: a posted PO must first create one or more RCV documents; each RCV atomically posts stock (stocked items) or expense (non-stock/service items) against GRNI `2203`. Supplier invoice creation is restricted to received, unbilled quantities, matches invoice lines FIFO to receipt lines, clears GRNI at receipt-date base cost, and posts price/FX variance to `402`. Purchase invoice posting never receives stock again. | Kern.Tests `PurchaseOrder_ReceiptThenInvoice_AccruesAndClearsGrniWithoutDoubleReceiving`, `DuplicateMaterialLines_DistributeReceiptAndInvoiceProgressBySourceLine`, `NonStockServiceReceipt_AccruesToExpenseWithoutCreatingInventory`, and `SupplierPaymentVoucher_ReconcilesAgainstGuidScopedPurchaseInvoice`. |
+| **ORD-01** (BLOCKER) | Order → invoice conversion produced a Posted invoice + party ledger + link with **zero stock movement and no COGS** | Sales conversion still issues stock through the single `StockValuationEngine` inside the invoice transaction, using the item cost method and posting Dr `401` / Cr `1203`. Purchasing is now deliberately separate: a posted PO must first create one or more RCV documents; each RCV atomically posts stock (stocked items) or expense (non-stock/service items) against GRNI `2203`. Supplier invoice creation is restricted to received, unbilled quantities, matches invoice lines FIFO to receipt lines, clears GRNI at receipt-date base cost, and posts price/FX variance to `402`. Purchase invoice posting never receives stock again. | Kern.Tests `PurchaseOrder_ReceiptThenInvoice_AccruesAndClearsGrniWithoutDoubleReceiving`, `DuplicateItemLines_DistributeReceiptAndInvoiceProgressBySourceLine`, `NonStockServiceReceipt_AccruesToExpenseWithoutCreatingInventory`, and `SupplierPaymentVoucher_ReconcilesAgainstGuidScopedPurchaseInvoice`. |
 | **ORD-07 / I-8 / DS-02** | DocSearch Open discarded the selected id and opened a **blank** SalesInvoice | `DocSearchWin.OpenSelected` rewritten: orders → `OrdWin` + `LoadOrderAsync(row.DocId)`; SAL/PUR/QUO/SRT/PRT → `new InvoiceWin(row.DocId, kind)`, then the opener **verifies** `LoadedDocumentId == row.DocId` (mismatch → window closed, `NavigationFailed` reported, status shows `DocSearch.OpenUnsupported`). Unmapped kinds refuse honestly instead of falling through to a blank invoice. `InvoiceWin(long, kind)` now **throws** when the document cannot be loaded — a blank masquerading as an open is impossible. | Harness (a): FindById returns the stored order + converted invoice (id + totals); source-chain checks (no `new InvoiceWin()` in DocSearchWin). Kern.Tests `Load_FindsGuidKeyedDocument_SoDocSearchOpensIt`. |
 | **DS-02** | Quotation → Sales Order conversion existed service-side with **no UI caller** | New **Convert to Order** button in DocSearchWin (Quotations mode only), gated by `PermCat.Sales.QuotationConvert`, calling `AppHost.Orders.ConvertQuotationToOrderAsync` → creates a DRAFT sales order with the QUO→SO link. Errors reported via `AppHost.Errors` (the window previously swallowed them / showed raw text). Lang keys `DocSearch.ConvertToOrder`, `DocSearch.ConvertedToOrder`, `DocSearch.OpenUnsupported` ×4. | Harness (d): QUO → linked DRAFT SO, total carried. Kern.Tests `Quotation_ConvertToOrder_CreatesLinkedSalesOrderDraft`. |
 | **I-6 / Step-5 F-1** | InvoiceWin StockTransfer mode wired to `InvRepo.Post`, which fabricated stock; step 5 made it refuse (ACC-5014) | `InvRepo.Post` routes TRN at the top to `PostDedicatedEngineDocument`: claim (guarded Draft→Posted) → `StkPost.PostTransfer` (two-sided, value-conserving, FIFO layers move) → compensate back to Draft on engine failure (explicit stranded-state error if the revert itself fails — the step-8 cheque saga pattern). Source = `WarehouseId`, target = the new persisted `TargetWarehouseId`, reason = Notes ?? DocNo; line quantities restated to base units via the new public `StkPost.ToBaseUnits`. The engine's `TRF-…` number is written to `journal_doc_no`. `InvPostingPolicy`: TRN → `None` (no generic effects, not blocked). | Kern.Tests `StockTransfer_PostsTwoSided_AndConservesValue` (997/3, Σ stock_value = 40,000, no ledger/GL rows). Harness (c) engine composition. |
@@ -2649,7 +2649,7 @@ new denial message on import (see "Comparison gate" below).
 The schema has a dual company-key reality (documented by Steps 2/4/9): most
 tables key rows by the company **code** (`A01`), while five FK-declaring
 tables key by the company's **internal Guid** (`chart_of_accounts`,
-`fiscal_years`, `brands`, `material_classes`, `units_of_measure`).
+`fiscal_years`, `brands`, `item_classes`, `units_of_measure`).
 Scoping therefore always matches **the company's own two keys — code OR
 Guid — and never another company's**.
 
@@ -2757,8 +2757,8 @@ enforced per dataset policy (`DatasetImportPolicy` on every catalog entry):
 
 | Policy | Datasets | Excel rule |
 |---|---|---|
-| **Master** | Products, Accounts, Customers, Suppliers, groups, Warehouses, Currencies, SalesReps, Brands, Classes, Units, Banks, CostCenters, Projects, FiscalYears | Imported (upsert or Replace). **Balance columns are stripped per row, never written**, collected into `ExcelImportResult.RejectedBalanceColumns`, surfaced in the result's skipped-columns list as `(balance - not imported)`, and named in the import audit. Stripped columns: `materials.qty_on_hand`, `materials.avg_cost` (derived caches owned by the valuation engine), `sales_rep_targets.actual_sales`, `sales_rep_targets.commission_earned` (derived actuals). (`chart_of_accounts` needs no entry: migration 059 already dropped its cached balance columns — the sweep's `accounts.balance` case is gone with the table.) |
-| **EngineOwned** | OpeningStock (`material_stock_balances`), CostLayers (`stock_cost_layers`) | **Refused** with catalog error **`DATA-4005`**. These tables *are* balances/layers; there is no master part to import. Opening balances enter through the opening-stock posting flow, layers through goods receipts. |
+| **Master** | Products, Accounts, Customers, Suppliers, groups, Warehouses, Currencies, SalesReps, Brands, Classes, Units, Banks, CostCenters, Projects, FiscalYears | Imported (upsert or Replace). **Balance columns are stripped per row, never written**, collected into `ExcelImportResult.RejectedBalanceColumns`, surfaced in the result's skipped-columns list as `(balance - not imported)`, and named in the import audit. Stripped columns: `items.qty_on_hand`, `items.avg_cost` (derived caches owned by the valuation engine), `sales_rep_targets.actual_sales`, `sales_rep_targets.commission_earned` (derived actuals). (`chart_of_accounts` needs no entry: migration 059 already dropped its cached balance columns — the sweep's `accounts.balance` case is gone with the table.) |
+| **EngineOwned** | OpeningStock (`item_stock_balances`), CostLayers (`stock_cost_layers`) | **Refused** with catalog error **`DATA-4005`**. These tables *are* balances/layers; there is no master part to import. Opening balances enter through the opening-stock posting flow, layers through goods receipts. |
 | **PackageOnly** | Company, Sales/SalesReturns/Purchases/PurchaseReturns + their lines, StockMovements, ProductionOrders(+Lines), JournalEntries(+Lines), Cheques | **Refused** with catalog error **`DATA-4006`**. Documents and journals are ledger/stock facts; they exchange only as signed, encrypted STEI dataset packages (which re-validate on import), never as raw spreadsheet rows. Replace mode is likewise Master-only. |
 
 The alternative (applying imported balances as adjustment movements through
@@ -2776,10 +2776,10 @@ the dataset importer. **Owner flag:** confirm this rule.
 real table with a real company key (proven programmatically, §7d).
 
 ### Kept unchanged (13)
-Company (`companies`), Products (`materials`), Accounts
+Company (`companies`), Products (`items`), Accounts
 (`chart_of_accounts`), Warehouses, Currencies, SalesReps, SalesRepTargets,
 Banks (`banks`), CostCenters, Projects, FiscalYears, StockMovements
-(`material_stock_movements`), Units (`units_of_measure`).
+(`item_stock_movements`), Units (`units_of_measure`).
 
 ### Fixed mappings (12)
 | Dataset | Was | Now |
@@ -2794,7 +2794,7 @@ Banks (`banks`), CostCenters, Projects, FiscalYears, StockMovements
 | Purchases | `commercial_documents` | `purchase_documents` kind PUR |
 | PurchaseLines | `commercial_document_lines` | `purchase_document_lines` via parent |
 | PurchaseReturns | `commercial_documents` | `purchase_documents` kind PRT |
-| OpeningStock | `material_balances` (never existed) | `material_stock_balances` |
+| OpeningStock | `item_balances` (never existed) | `item_stock_balances` |
 | CostLayers | `stock_layers` (never existed) | `stock_cost_layers` |
 
 ### Added (3) — closing the acceptance report's CORE gap
@@ -2850,9 +2850,9 @@ harness encryption key, SQLite-only runtime). **14/14 checks PASS:**
   table exists in the migrated schema and is company-scoped; legacy tables
   absent from schema and catalog.
 - **(e)** STEI round trip on the current schema: full package DB1→DB2 lands
-  company A's rows (material, Guid-keyed brand, sales doc + line), **zero**
+  company A's rows (item, Guid-keyed brand, sales doc + line), **zero**
   company-B rows, import audited; dataset package round trip into DB3
-  carries A's material only. A hand-built legacy package containing the
+  carries A's item only. A hand-built legacy package containing the
   dropped `accounts` table imports successfully, does **not** recreate
   `accounts`, still imports its live table, and names the skip in the
   result message and the audit row.
@@ -2877,7 +2877,7 @@ above is the executed proof on this machine.
 
 ## 9. Comparison gate
 
-DatWin is **not** materially redesigned: no layout, shape, or workflow
+DatWin is **not** itemly redesigned: no layout, shape, or workflow
 change. The only visible behavior change is that an import attempted without
 `DATA.IMPORT` now shows a localized denial message (and imports that would
 previously have silently overwritten balances or failed against phantom
@@ -3084,9 +3084,9 @@ shows the fixed SQL returning the seeded rows (§6).
   through the invoice path's own converter (`StkPost.ToBaseUnits`):
   Required and OnHand were previously compared across units (a line
   asking 4 × 250 g read as "4 required" against a kilogram balance).
-  The query also returns the line's material id (company+code join)
-  so the conversion resolves the right material; a line whose item
-  code resolves to no material keeps its raw quantity (nothing to
+  The query also returns the line's item id (company+code join)
+  so the conversion resolves the right item; a line whose item
+  code resolves to no item keeps its raw quantity (nothing to
   convert against) — visible behaviour, not a silent catch: query
   failures follow the file's established `QueryAsync` pattern
   (catalog report + `AppError`).
@@ -3107,7 +3107,7 @@ the valuation engine the **display** quantities verbatim.
 
 `src/ShouTech.Infrastructure/UnitEquivalents.cs` (new) is now the
 single Infrastructure converter: `ResolveAsync(connection,
-transaction, companyId?, materialId, unitName)` (units_json first,
+transaction, companyId?, itemId, unitName)` (units_json first,
 unit1..unit5 column pairs as fallback, first unit = base with factor
 1, base/unknown/free-typed/non-positive → 1 — the exact historical
 rule) and `ToBase(qty, unitPrice, equivalent)`. The two private
@@ -3174,7 +3174,7 @@ is unchanged by this step and lives in the sweep document.
 | Workflow step | ShouTech before Step 11 | ShouTech after Step 11 | ERPNext | Odoo | Al-Ameen / Phenix ⚠ | SAP B1 |
 |---|---|---|---|---|---|---|
 | Reserve / check components | ❌ Feasibility crashes (MFG-1) | ✅ Feasibility opens; Required in base units | ✅ reserved qty; shortage | ✅ availability check | ✅ capability ⚠ | ✅ MRP / availability |
-| Issue materials (planned vs actual) | ⚠ inside Post, **display qty** (MFG-2) | ⚠ inside Post, **base qty at engine cost** | ✅ Stock Entries | ✅ component moves | ✅ disbursement voucher ⚠ | ✅ Issue for Production |
+| Issue items (planned vs actual) | ⚠ inside Post, **display qty** (MFG-2) | ⚠ inside Post, **base qty at engine cost** | ✅ Stock Entries | ✅ component moves | ✅ disbursement voucher ⚠ | ✅ Issue for Production |
 | Receive finished | ⚠ inside Post, display qty | ⚠ inside Post, **base qty; unit cost = total ÷ base qty** | ✅ Manufacture entry, partial | ✅ Done + by-products | ✅ ⚠ | ✅ Receipt, partial |
 | Cancel / reverse | ✅ stock reversal (display qty) | ✅ stock reversal, base-symmetric | ✅ reverses SL+GL | ✅ cancel/unbuild | ✅ ⚠ | ✅ reversals |
 
@@ -3192,9 +3192,9 @@ build-phase item.)
 
 | Report | ShouTech after Step 11 | Counterpart equivalent | Verdict |
 |---|---|---|---|
-| Manufactured Material Costs | ✅ works (unchanged, regression-pinned) | ERPNext Work Order summary; Odoo Cost Analysis | Present |
+| Manufactured Item Costs | ✅ works (unchanged, regression-pinned) | ERPNext Work Order summary; Odoo Cost Analysis | Present |
 | Finished Goods Cost Variance ("Total") | ✅ **opens**; all lines, actual vs standard | ERPNext planned vs actual; SAP B1 variance | **CORE — now present** |
-| Raw Material Cost Variance ("Raw") | ✅ **opens**; RAW lines only | Per-component variance | **CORE — now present** (figures still depend on line standards being entered — MFG-4 residue, §7) |
+| Raw Item Cost Variance ("Raw") | ✅ **opens**; RAW lines only | Per-component variance | **CORE — now present** (figures still depend on line standards being entered — MFG-4 residue, §7) |
 | Overhead Cost Variance ("Overhead") | ✅ **opens**; COST lines (was: could never return a row) | Operating-cost variance | **CORE — now present** for line-level costs |
 | Finished Goods Overhead Variance ("Finished") | ✅ **opens**; header-level finished variance (was: could never match) | — | **CORE — now present** |
 | Feasibility / Capability | ✅ **opens**; Required in **base units** vs OnHand | Production Plan shortage; MO availability | **CORE — now present** |
@@ -3303,7 +3303,7 @@ green gate; GAP = known, named, not hidden.
 - Downstream/correctness: PROVEN — Required restated in base units
   via `StkPost.ToBaseUnits` (Kern.Tests fact asserts 4 × g250 →
   Required 1 against OnHand 0.5); GAP: a line whose item code
-  resolves to no material keeps its raw quantity (nothing to
+  resolves to no item keeps its raw quantity (nothing to
   convert against).
 
 ### MfgCostsWin
@@ -3411,7 +3411,7 @@ working window carries a bottom command bar (~50 DIP incl. divider), a
 slim status line (~25), window chrome/margins (~35), and must still
 show a usable slice of its schedule (grid header 34 + ≥ 3 rows ≈ 125)
 or form. 360 DIP of height meets that with the grid/form scrolling;
-anything materially smaller would hide the command bar's context or
+anything itemly smaller would hide the command bar's context or
 reduce the schedule to its header alone. Width 660 fits the widest
 fixed need among the standard windows (a 3-pair form grid: 3 × 120-DIP
 label columns + 3 usable fields) and the AccCard header strip (§4.3).
@@ -3886,7 +3886,7 @@ compose (cap opens ≤ 684×384; no minimum now resists it).
 |---|---|---|
 | 13-1 | **C-4/C-5 — CoaWin + AccCard localization-dead** (empty `ApplyLocalizedText()` stubs, 59 placeholder literals rendering as UI text, ~150 hardcoded literals, combo values doubling as display text) — `journal-coa.md`, `visual-journal-coa.md` worst #1/#2 | **CLOSED** — §2. Both windows fully wired into the central localization system (LocProps + `T()`/`Tf()`), live relocalization implemented, placeholders = 0, combo display separated from stored canonical values. |
 | 13-2 | **No primary-button distinction anywhere** (Save/Post identical to Close in nearly every window; DatWin's accent convention never generalized) — every `visual-*.md`, e.g. visual-cash #3, visual-cheques #4, visual-parties #2, visual-mfg-hr-crm #5, visual-orders #3 | **CLOSED centrally** — §3. `BaseWin.ApplyPrimaryButtonConvention` accents the one primary action (Post > Save, by localization key) in every BaseWin window; windows that already accent their own primary are respected untouched. Residual non-Save/Post primaries flagged in §8 (F-3). |
-| 13-3 | **Missing schedule tints** — named: CloseCashWin (visual-cash #4), ChqListWin (visual-cheques #2), PosWin + DocSearchWin (visual-invoicing #8), MatGroupWin (visual-materials #3), MfgListWin + DefManagerWin (visual-mfg-hr-crm #3), OrderTrackWin + DocSearchWin + DeliveryDeskWin (visual-orders #2/#3), PartyManagerWin + PartySearchWin (visual-parties #1), CustomReportsWin + FinancialAnalysisWin (visual-report-family §2), ActivityLogWin (visual-shell-admin §12 note), BinWin (visual-shell-admin §BinWin), StockCountDialog (visual-stock-reports #3) | **CLOSED** — §4. All 16 named windows claimed a unique tint; the palette was extended (16 → 43 tokens) because uniqueness is arithmetically impossible inside the old palette (15 used + Peach spare). The same standing rule was then completed for the remaining grid windows the audits did not name (12 more claims) so the proof in §7 holds app-wide. |
+| 13-3 | **Missing schedule tints** — named: CloseCashWin (visual-cash #4), ChqListWin (visual-cheques #2), PosWin + DocSearchWin (visual-invoicing #8), MatGroupWin (visual-items #3), MfgListWin + DefManagerWin (visual-mfg-hr-crm #3), OrderTrackWin + DocSearchWin + DeliveryDeskWin (visual-orders #2/#3), PartyManagerWin + PartySearchWin (visual-parties #1), CustomReportsWin + FinancialAnalysisWin (visual-report-family §2), ActivityLogWin (visual-shell-admin §12 note), BinWin (visual-shell-admin §BinWin), StockCountDialog (visual-stock-reports #3) | **CLOSED** — §4. All 16 named windows claimed a unique tint; the palette was extended (16 → 43 tokens) because uniqueness is arithmetically impossible inside the old palette (15 used + Peach spare). The same standing rule was then completed for the remaining grid windows the audits did not name (12 more claims) so the proof in §7 holds app-wide. |
 | 13-4 | **Tahoma shell font token** (`VisuId.xaml:273` `ShellChromeFontFamily` = Tahoma; MWin menu style hardcodes Tahoma at `MWin.xaml:153`) — acceptance report §13/visual-shell-admin | **CLOSED** — §5. Token now resolves to the central Segoe UI family in both dictionaries that define it (`VisuId.xaml`, `ShMenu.xaml`); MWin's literal setter routes through the token. Zero Tahoma remains in the shell/themes. Side effect, intended: BinWin/DatWin, which set their window font from this token, now render in Segoe UI like every other window (the audit's G-2 complaint). |
 | 13-5 | Other small/mechanical leftovers in the same class (§5 sweep) | **CLOSED (small):** MWin dead "Option 1/2/3" RadioPanel scaffold + its orphaned style removed (visual-shell-admin); AccCard Close button literal `MinWidth="62"`/`Padding="8,4"` → `ButtonMinWidth` token (visual-journal-coa Axis 2 note); CoaWin password dialog rebuilt beside-field on the central form grid with token sizes (visual-journal-coa Axes 1+3 #6) as part of its localization; `F2WinUi.ParseDecimal` hardcoded `"Invalid number format."` → `Common.InvalidNumberFormat` ×4 (visual-cash, CloseCashWin shared-helper note). **Larger items listed as GAPs in §8, not built.** |
 
@@ -3951,7 +3951,7 @@ Palette: `Themes/VisuId.xaml` grew from 16 → **43 `ScheduleTint*Brush` tokens*
 | CloseCashWin | Coral | audit-named (visual-cash #4) |
 | ChqListWin | Indigo | audit-named (visual-cheques #2) |
 | DocSearchWin | Denim | audit-named (visual-invoicing #8, visual-orders #2) |
-| MatGroupWin | Honey | audit-named (visual-materials #3) |
+| MatGroupWin | Honey | audit-named (visual-items #3) |
 | MfgListWin | Fern | audit-named (visual-mfg-hr-crm #3) |
 | DefManagerWin | Jade | audit-named (visual-mfg-hr-crm #3) |
 | OrderTrackWin | Cyan | audit-named (visual-orders #2) |

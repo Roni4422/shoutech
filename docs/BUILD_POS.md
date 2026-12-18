@@ -16,7 +16,7 @@ stored totals, valuation is step 6's engine, batch/serial is build
 
 - PosWin as a deliberate touch surface (48px scan field, 38–54px
   buttons, 660×360 minimum from fix step 12): barcode scan via
-  `TaxSvc.ResolveMaterial`, `*n` qty and `+n` price shortcuts, `/`
+  `TaxSvc.ResolveItem`, `*n` qty and `+n` price shortcuts, `/`
   unit chooser with per-unit prices and equivalents, Delete/remove/
   clear, cash-drawer kick on cash (`CashDrawerService`), credit
   guard at checkout for named customers.
@@ -155,12 +155,12 @@ through the normal checkout. Gated by `POS.HOLD.MANAGE`.
 
 ### Sale flow (priority 2)
 
-- **Scan** unchanged, merge fixed to (MaterialId, Unit).
+- **Scan** unchanged, merge fixed to (ItemId, Unit).
 - **Search**: a scan-box miss runs the contains search
   (`PosRepository.SearchProductsAsync`, exact code/barcode first)
   and shows product buttons; a **product strip** under the header
-  shows the top products as touch buttons with the material's
-  image where one exists (`materials.image_path`), name and price.
+  shows the top products as touch buttons with the item's
+  image where one exists (`items.image_path`), name and price.
 - **Cart**: Unit column (equivalents convert via the existing unit
   machinery), editable Qty, editable **DISC %** line discount, and
   a bill-discount amount — both flow into the step-5 stored totals
@@ -207,7 +207,7 @@ the ShouTech column is re-graded after this build.
 | 4 | Price list at till | ✗ | ✗ single retail price (unchanged) | ✓ |
 | 5 | Customer at till | ✗ | ~ code resolve on the till + walk-in + credit guard; no search dialog/balance | ✓ search + balance |
 | 6 | Cashier attribution | ~ | ✓ session cashier + user stamps | ✓ |
-| 7 | Barcode scan add | ✓ (merge defect) | ✓ merge fixed (material+unit) | ✓ |
+| 7 | Barcode scan add | ✓ (merge defect) | ✓ merge fixed (item+unit) | ✓ |
 | 8 | Product search / browse | ~ | ~ contains-search results + product strip with images; no class tree | ✓ grid + classes |
 | 9 | Qty edit | ✓ | ✓ | ✓ |
 | 10 | Unit selection per line | ✓ | ✓ | ✓ |
@@ -336,7 +336,7 @@ parity **0**; migrator double-run idempotent (harness (f)).
 
 Implemented on the stabilization branch after the original POS 066 build:
 
-- Product search now returns on-hand, reserved and sellable quantities from `material_stock_balances`, scoped by company and the active POS warehouse.
+- Product search now returns on-hand, reserved and sellable quantities from `item_stock_balances`, scoped by company and the active POS warehouse.
 - The POS product strip displays all three stock quantities. The cart shows the sellable quantity for each line, including lines entered by barcode (the stock lookup runs asynchronously so it does not block the scanner).
 - `PosWin` resolves the active warehouse in this order: open session warehouse, configured terminal warehouse, then company POS default warehouse. The same resolved warehouse is stamped on the POS document and its lines.
 - `PosSessionWin` resolves the warehouse from the active `pos_terminals.warehouse_code` definition, falling back to the configured POS default. Opening a session without a valid warehouse is refused; the application service also enforces this invariant.

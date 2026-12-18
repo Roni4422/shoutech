@@ -498,7 +498,7 @@ Changed local overrides:
   side margins.
 - `MatCard`: field, combo, and unit-text styles use the central
   alignment resources instead of local direction triggers; footer
-  actions use `FlowAlign.AlignEnd`; the material-description
+  actions use `FlowAlign.AlignEnd`; the item-description
   heading and color label carry the central text alignment.
 - `ClsWin`: field, combo, search, and tree-title alignment use the
   central alignment resources instead of local Left/Right triggers;

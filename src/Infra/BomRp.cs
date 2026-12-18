@@ -15,7 +15,7 @@ namespace ShouTech.Infrastructure;
 ///
 /// Explosion is multi-level and cycle-safe. A component that has an
 /// active default BOM of its own is expanded recursively; the recursion
-/// carries the chain of finished materials it is currently expanding,
+/// carries the chain of finished items it is currently expanding,
 /// and meeting one of them again is a cycle, refused with MFG-1001.
 /// Quantities: each line contributes qty x (output factor) x
 /// (1 + scrap%/100) in the line's own unit; the stock-facing BaseQty is
@@ -54,7 +54,7 @@ public sealed class BomRepository : IBomRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         var activeFilter = includeInactive ? string.Empty : $" AND is_active = {BoolTrue}";
         await using var command = CreateCommand(connection, null,
-            $"SELECT id, material_code, material_name, version, is_active, is_default, output_qty, output_unit, notes FROM mfg_boms WHERE company_id = @company AND {NotDeleted}{activeFilter} ORDER BY material_code, version");
+            $"SELECT id, item_code, item_name, version, is_active, is_default, output_qty, output_unit, notes FROM mfg_boms WHERE company_id = @company AND {NotDeleted}{activeFilter} ORDER BY item_code, version");
         Add(command, "@company", companyId.Trim());
         var result = new List<Bom>();
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
@@ -78,12 +78,12 @@ public sealed class BomRepository : IBomRepository
         return await LoadBomAsync(connection, null, companyId, bomId, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<Bom?> GetDefaultForMaterialAsync(string companyId, string materialCode, CancellationToken cancellationToken = default)
+    public async Task<Bom?> GetDefaultForItemAsync(string companyId, string itemCode, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        return await LoadDefaultBomAsync(connection, null, companyId, materialCode, cancellationToken).ConfigureAwait(false);
+        return await LoadDefaultBomAsync(connection, null, companyId, itemCode, cancellationToken).ConfigureAwait(false);
     }
 
     // ------------------------------------------------------------------
@@ -93,19 +93,19 @@ public sealed class BomRepository : IBomRepository
     {
         RequireCompany(companyId);
         ArgumentNullException.ThrowIfNull(bom);
-        if (string.IsNullOrWhiteSpace(bom.MaterialCode))
-            throw new InvalidOperationException("The BOM finished material code is required.");
+        if (string.IsNullOrWhiteSpace(bom.ItemCode))
+            throw new InvalidOperationException("The BOM finished item code is required.");
         if (bom.OutputQty <= 0)
             throw new InvalidOperationException("The BOM output quantity must be greater than zero.");
         if (bom.Lines.Count == 0)
-            throw new InvalidOperationException("A bill of materials requires at least one component line.");
+            throw new InvalidOperationException("A bill of items requires at least one component line.");
         foreach (var line in bom.Lines)
         {
             if (string.IsNullOrWhiteSpace(line.ComponentCode))
                 throw new InvalidOperationException("Every BOM line requires a component code.");
-            if (string.Equals(line.ComponentCode.Trim(), bom.MaterialCode.Trim(), StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(line.ComponentCode.Trim(), bom.ItemCode.Trim(), StringComparison.OrdinalIgnoreCase))
                 throw new AppError(ErrorCodes.BomCycleDetected,
-                    $"Bill of materials for '{bom.MaterialCode.Trim()}' references itself directly.", bom.MaterialCode.Trim());
+                    $"Bill of items for '{bom.ItemCode.Trim()}' references itself directly.", bom.ItemCode.Trim());
             if (line.Qty <= 0)
                 throw new InvalidOperationException($"Line quantity for '{line.ComponentCode}' must be greater than zero.");
             if (line.ScrapPct is < 0 or >= 100)
@@ -117,14 +117,14 @@ public sealed class BomRepository : IBomRepository
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            // Every referenced material must exist in this company.
-            _ = await ResolveMaterialIdAsync(connection, transaction, companyId, bom.MaterialCode, cancellationToken).ConfigureAwait(false);
+            // Every referenced item must exist in this company.
+            _ = await ResolveItemIdAsync(connection, transaction, companyId, bom.ItemCode, cancellationToken).ConfigureAwait(false);
             foreach (var line in bom.Lines)
-                _ = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ComponentCode, cancellationToken).ConfigureAwait(false);
+                _ = await ResolveItemIdAsync(connection, transaction, companyId, line.ComponentCode, cancellationToken).ConfigureAwait(false);
 
             // Transitive cycle check against the CURRENT default-BOM
             // graph with this BOM applied: expanding the finished
-            // material must never come back to it.
+            // item must never come back to it.
             await AssertNoCycleAsync(connection, transaction, companyId, bom, cancellationToken).ConfigureAwait(false);
 
             // Standard cost snapshot (P1 rolled): a component that is
@@ -136,7 +136,7 @@ public sealed class BomRepository : IBomRepository
             foreach (var line in bom.Lines)
                 line.StandardUnitCost = await RolledLineRateAsync(
                     connection, transaction, companyId, line,
-                    new HashSet<string>(StringComparer.OrdinalIgnoreCase) { bom.MaterialCode.Trim() },
+                    new HashSet<string>(StringComparer.OrdinalIgnoreCase) { bom.ItemCode.Trim() },
                     cancellationToken).ConfigureAwait(false);
 
             if (bom.Id == Guid.Empty) bom.Id = Guid.NewGuid();
@@ -147,7 +147,7 @@ public sealed class BomRepository : IBomRepository
             {
                 // P1: a BOM version is history once it is active,
                 // default, or referenced by a manufacturing order.
-                // Editing its recipe (material/output/lines/routing)
+                // Editing its recipe (item/output/lines/routing)
                 // forks a NEW version row; the old version stays
                 // exactly as the orders that used it saw it. Only an
                 // unreferenced inactive draft may be edited in place,
@@ -165,9 +165,9 @@ public sealed class BomRepository : IBomRepository
                     foreach (var line in bom.Lines) line.Id = Guid.NewGuid();
                     foreach (var operation in bom.Operations) operation.Id = Guid.NewGuid();
                     await using var maxVersion = CreateCommand(connection, transaction,
-                        $"SELECT COALESCE(MAX(version), 0) + 1 FROM mfg_boms WHERE company_id = @company AND material_code = @material AND {NotDeleted}");
+                        $"SELECT COALESCE(MAX(version), 0) + 1 FROM mfg_boms WHERE company_id = @company AND item_code = @item AND {NotDeleted}");
                     Add(maxVersion, "@company", companyId.Trim());
-                    Add(maxVersion, "@material", bom.MaterialCode.Trim());
+                    Add(maxVersion, "@item", bom.ItemCode.Trim());
                     bom.Version = Convert.ToInt32(
                         await maxVersion.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false),
                         CultureInfo.InvariantCulture);
@@ -182,10 +182,10 @@ public sealed class BomRepository : IBomRepository
             if (bom.IsDefault)
             {
                 await using var clear = CreateCommand(connection, transaction,
-                    $"UPDATE mfg_boms SET is_default = {(_provider == "PostgreSQL" ? "false" : "0")}, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND material_code = @material AND id <> @id AND {NotDeleted}");
+                    $"UPDATE mfg_boms SET is_default = {(_provider == "PostgreSQL" ? "false" : "0")}, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND item_code = @item AND id <> @id AND {NotDeleted}");
                 Add(clear, "@user", userId);
                 Add(clear, "@company", companyId.Trim());
-                Add(clear, "@material", bom.MaterialCode.Trim());
+                Add(clear, "@item", bom.ItemCode.Trim());
                 Add(clear, "@id", FormatGuid(bom.Id));
                 await clear.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
@@ -193,17 +193,17 @@ public sealed class BomRepository : IBomRepository
             if (!exists)
             {
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO mfg_boms (id, company_id, material_code, material_name, version, is_active, is_default, output_qty, output_unit, notes, created_by) VALUES (@id, @company, @material, @materialName, @version, @active, @isDefault, @outputQty, @outputUnit, @notes, @user)");
+                    "INSERT INTO mfg_boms (id, company_id, item_code, item_name, version, is_active, is_default, output_qty, output_unit, notes, created_by) VALUES (@id, @company, @item, @itemName, @version, @active, @isDefault, @outputQty, @outputUnit, @notes, @user)");
                 BindBom(insert, companyId, bom, userId);
                 await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             else
             {
                 await using var update = CreateCommand(connection, transaction,
-                    $"UPDATE mfg_boms SET material_code = @material, material_name = @materialName, version = @version, is_active = @active, is_default = @isDefault, output_qty = @outputQty, output_unit = @outputUnit, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
+                    $"UPDATE mfg_boms SET item_code = @item, item_name = @itemName, version = @version, is_active = @active, is_default = @isDefault, output_qty = @outputQty, output_unit = @outputUnit, notes = @notes, updated_by = @user, updated_at = {NowExpr} WHERE company_id = @company AND id = @id AND {NotDeleted}");
                 BindBom(update, companyId, bom, userId);
                 if (await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-                    throw new InvalidOperationException("Bill of materials could not be updated (missing or deleted).");
+                    throw new InvalidOperationException("Bill of items could not be updated (missing or deleted).");
                 await using var deleteLines = CreateCommand(connection, transaction,
                     "DELETE FROM mfg_bom_lines WHERE bom_id = @id");
                 Add(deleteLines, "@id", FormatGuid(bom.Id));
@@ -267,19 +267,19 @@ public sealed class BomRepository : IBomRepository
             }
 
             // P1 standard-cost roll: the default active BOM's rolled
-            // unit standard becomes the finished material's
+            // unit standard becomes the finished item's
             // standard_cost (per BASE unit), so standard-cost
             // valuation and variance reporting price from the recipe
             // instead of a stale card value nobody maintained.
             if (bom.IsDefault && bom.IsActive && bom.StandardUnitCost > 0m)
             {
-                var finishedId = await ResolveMaterialIdAsync(connection, transaction, companyId, bom.MaterialCode, cancellationToken).ConfigureAwait(false);
+                var finishedId = await ResolveItemIdAsync(connection, transaction, companyId, bom.ItemCode, cancellationToken).ConfigureAwait(false);
                 var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, finishedId, bom.OutputUnit, cancellationToken).ConfigureAwait(false);
                 var perBase = outputEquivalent > 0m
                     ? decimal.Round(bom.StandardUnitCost / outputEquivalent, 4, MidpointRounding.AwayFromZero)
                     : bom.StandardUnitCost;
                 await using var roll = CreateCommand(connection, transaction,
-                    $"UPDATE materials SET standard_cost = @cost WHERE company_id = @company AND material_id = @id AND {NotDeleted}");
+                    $"UPDATE items SET standard_cost = @cost WHERE company_id = @company AND item_id = @id AND {NotDeleted}");
                 Add(roll, "@cost", perBase);
                 Add(roll, "@company", companyId.Trim());
                 Add(roll, "@id", finishedId);
@@ -287,7 +287,7 @@ public sealed class BomRepository : IBomRepository
             }
             await AuditTx.WriteAsync(connection, transaction, _provider,
                 companyId, userId, "BOM_SAVED",
-                $"material={bom.MaterialCode.Trim()}; version={bom.Version}; forked_from={(forkedFromVersion > 0 ? forkedFromVersion.ToString(CultureInfo.InvariantCulture) : "-")}; default={bom.IsDefault}; active={bom.IsActive}; standard_unit_cost={bom.StandardUnitCost.ToString(CultureInfo.InvariantCulture)}",
+                $"item={bom.ItemCode.Trim()}; version={bom.Version}; forked_from={(forkedFromVersion > 0 ? forkedFromVersion.ToString(CultureInfo.InvariantCulture) : "-")}; default={bom.IsDefault}; active={bom.IsActive}; standard_unit_cost={bom.StandardUnitCost.ToString(CultureInfo.InvariantCulture)}",
                 cancellationToken).ConfigureAwait(false);
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -300,11 +300,11 @@ public sealed class BomRepository : IBomRepository
     }
 
     /// <summary>Recipe identity comparison for the version-fork rule:
-    /// material, output quantity/unit, component lines and routing
+    /// item, output quantity/unit, component lines and routing
     /// steps. Names, notes and active/default flags are metadata.</summary>
     private static bool BomContentChanged(Bom existing, Bom candidate)
     {
-        if (!string.Equals(existing.MaterialCode.Trim(), candidate.MaterialCode.Trim(), StringComparison.OrdinalIgnoreCase)
+        if (!string.Equals(existing.ItemCode.Trim(), candidate.ItemCode.Trim(), StringComparison.OrdinalIgnoreCase)
             || existing.OutputQty != candidate.OutputQty
             || !string.Equals((existing.OutputUnit ?? string.Empty).Trim(), (candidate.OutputUnit ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase)
             || existing.Lines.Count != candidate.Lines.Count
@@ -348,8 +348,8 @@ public sealed class BomRepository : IBomRepository
         DbConnection connection, DbTransaction transaction, string companyId,
         BomLine line, HashSet<string> path, CancellationToken cancellationToken)
     {
-        var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ComponentCode, cancellationToken).ConfigureAwait(false);
-        var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+        var itemId = await ResolveItemIdAsync(connection, transaction, companyId, line.ComponentCode, cancellationToken).ConfigureAwait(false);
+        var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
         var code = line.ComponentCode.Trim();
         if (!path.Contains(code))
         {
@@ -365,12 +365,12 @@ public sealed class BomRepository : IBomRepository
                 }
                 path.Remove(code);
                 var perOutputUnit = batchCost / subBom.OutputQty;
-                var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, subBom.OutputUnit, cancellationToken).ConfigureAwait(false);
+                var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, itemId, subBom.OutputUnit, cancellationToken).ConfigureAwait(false);
                 var perBase = outputEquivalent > 0m ? perOutputUnit / outputEquivalent : perOutputUnit;
                 return decimal.Round(perBase * equivalent, 4, MidpointRounding.AwayFromZero);
             }
         }
-        var baseRate = await CurrentBaseRateAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false);
+        var baseRate = await CurrentBaseRateAsync(connection, transaction, companyId, itemId, cancellationToken).ConfigureAwait(false);
         return decimal.Round(baseRate * equivalent, 4, MidpointRounding.AwayFromZero);
     }
 
@@ -388,7 +388,7 @@ public sealed class BomRepository : IBomRepository
             Add(referenced, "@id", FormatGuid(bomId));
             if (Convert.ToInt64(await referenced.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0)
                 throw new AppError(ErrorCodes.BomVersionInUse,
-                    $"Bill of materials '{bomId:D}' is referenced by manufacturing orders and cannot be deleted.",
+                    $"Bill of items '{bomId:D}' is referenced by manufacturing orders and cannot be deleted.",
                     bomId.ToString("D"));
         }
         await using var command = CreateCommand(connection, null,
@@ -397,7 +397,7 @@ public sealed class BomRepository : IBomRepository
         Add(command, "@company", companyId.Trim());
         Add(command, "@id", FormatGuid(bomId));
         if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Bill of materials was not found for this company.");
+            throw new InvalidOperationException("Bill of items was not found for this company.");
     }
 
     // ------------------------------------------------------------------
@@ -411,27 +411,27 @@ public sealed class BomRepository : IBomRepository
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         var bom = await LoadBomAsync(connection, null, companyId, bomId, cancellationToken).ConfigureAwait(false)
             ?? throw new AppError(ErrorCodes.BomNotFoundOrInactive,
-                $"Bill of materials '{bomId:D}' was not found for this company.", bomId.ToString("D"));
+                $"Bill of items '{bomId:D}' was not found for this company.", bomId.ToString("D"));
         if (!bom.IsActive)
             throw new AppError(ErrorCodes.BomNotFoundOrInactive,
-                $"Bill of materials for '{bom.MaterialCode}' version {bom.Version} is not active.", bom.MaterialCode);
+                $"Bill of items for '{bom.ItemCode}' version {bom.Version} is not active.", bom.ItemCode);
         var acc = new Dictionary<(string Code, string? Warehouse, decimal Std, string? Unit), (string? Name, decimal Qty, decimal BaseQty, int Level)>();
-        var path = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { bom.MaterialCode.Trim() };
+        var path = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { bom.ItemCode.Trim() };
         await ExplodeIntoAsync(connection, companyId, bom, outputQty, level: 0, path, acc, cancellationToken).ConfigureAwait(false);
         var requirements = acc
             .Select(kv => new BomRequirement(kv.Key.Code, kv.Value.Name, decimal.Round(kv.Value.Qty, 4), kv.Key.Unit,
                 decimal.Round(kv.Value.BaseQty, 4), kv.Key.Std, kv.Key.Warehouse, kv.Value.Level))
-            .OrderBy(r => r.Level).ThenBy(r => r.MaterialCode, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(r => r.Level).ThenBy(r => r.ItemCode, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        return new BomExplosion(bom.Id, bom.MaterialCode, bom.Version, outputQty, requirements);
+        return new BomExplosion(bom.Id, bom.ItemCode, bom.Version, outputQty, requirements);
     }
 
-    public async Task<BomExplosion> ExplodeForMaterialAsync(string companyId, string materialCode, decimal outputQty, CancellationToken cancellationToken = default)
+    public async Task<BomExplosion> ExplodeForItemAsync(string companyId, string itemCode, decimal outputQty, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
-        var bom = await GetDefaultForMaterialAsync(companyId, materialCode, cancellationToken).ConfigureAwait(false)
+        var bom = await GetDefaultForItemAsync(companyId, itemCode, cancellationToken).ConfigureAwait(false)
             ?? throw new AppError(ErrorCodes.BomNotFoundOrInactive,
-                $"Material '{materialCode.Trim()}' has no active bill of materials.", materialCode.Trim());
+                $"Item '{itemCode.Trim()}' has no active bill of items.", itemCode.Trim());
         return await ExplodeAsync(companyId, bom.Id, outputQty, cancellationToken).ConfigureAwait(false);
     }
 
@@ -451,12 +451,12 @@ public sealed class BomRepository : IBomRepository
             {
                 if (path.Contains(componentCode))
                     throw new AppError(ErrorCodes.BomCycleDetected,
-                        $"Bill of materials for '{bom.MaterialCode}' references '{componentCode}', which (transitively) produces a material already on the explosion path.",
-                        bom.MaterialCode);
-                var materialId = await ResolveMaterialIdAsync(connection, null, companyId, componentCode, cancellationToken).ConfigureAwait(false);
-                var lineEquivalent = await UnitEquivalents.ResolveAsync(connection, null, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+                        $"Bill of items for '{bom.ItemCode}' references '{componentCode}', which (transitively) produces a item already on the explosion path.",
+                        bom.ItemCode);
+                var itemId = await ResolveItemIdAsync(connection, null, companyId, componentCode, cancellationToken).ConfigureAwait(false);
+                var lineEquivalent = await UnitEquivalents.ResolveAsync(connection, null, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                 var baseQty = requiredDisplay * lineEquivalent;
-                var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, null, companyId, materialId, subBom.OutputUnit, cancellationToken).ConfigureAwait(false);
+                var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, null, companyId, itemId, subBom.OutputUnit, cancellationToken).ConfigureAwait(false);
                 var subOutputQty = outputEquivalent == 0m ? baseQty : baseQty / outputEquivalent;
                 path.Add(componentCode);
                 await ExplodeIntoAsync(connection, companyId, subBom, subOutputQty, level + 1, path, acc, cancellationToken).ConfigureAwait(false);
@@ -464,8 +464,8 @@ public sealed class BomRepository : IBomRepository
             }
             else
             {
-                var materialId = await ResolveMaterialIdAsync(connection, null, companyId, componentCode, cancellationToken).ConfigureAwait(false);
-                var equivalent = await UnitEquivalents.ResolveAsync(connection, null, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+                var itemId = await ResolveItemIdAsync(connection, null, companyId, componentCode, cancellationToken).ConfigureAwait(false);
+                var equivalent = await UnitEquivalents.ResolveAsync(connection, null, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                 var baseQty = requiredDisplay * equivalent;
                 var key = (componentCode, NullIfBlank(line.WarehouseCode), line.StandardUnitCost, NullIfBlank(line.UnitCode));
                 if (acc.TryGetValue(key, out var existing))
@@ -477,12 +477,12 @@ public sealed class BomRepository : IBomRepository
     }
 
     /// <summary>Save-time transitive cycle guard: with the candidate BOM
-    /// applied as its material's default, expanding the material must
+    /// applied as its item's default, expanding the item must
     /// never return to it. Uses the same default-BOM graph explosion
-    /// walks; other materials' saved BOMs are read as-is.</summary>
+    /// walks; other items' saved BOMs are read as-is.</summary>
     private async Task AssertNoCycleAsync(DbConnection connection, DbTransaction transaction, string companyId, Bom candidate, CancellationToken cancellationToken)
     {
-        var target = candidate.MaterialCode.Trim();
+        var target = candidate.ItemCode.Trim();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var stack = new Stack<string>();
         foreach (var line in candidate.Lines) stack.Push(line.ComponentCode.Trim());
@@ -491,13 +491,13 @@ public sealed class BomRepository : IBomRepository
             var code = stack.Pop();
             if (string.Equals(code, target, StringComparison.OrdinalIgnoreCase))
                 throw new AppError(ErrorCodes.BomCycleDetected,
-                    $"Bill of materials for '{target}' references itself through '{code}'.", target);
+                    $"Bill of items for '{target}' references itself through '{code}'.", target);
             if (!visited.Add(code)) continue;
             var sub = await LoadDefaultBomAsync(connection, transaction, companyId, code, cancellationToken).ConfigureAwait(false);
             if (sub is null) continue;
-            // If the sub-BOM IS the candidate being saved (same material
+            // If the sub-BOM IS the candidate being saved (same item
             // re-saved), its lines are the candidate's lines.
-            var lines = sub.MaterialCode.Equals(target, StringComparison.OrdinalIgnoreCase) ? candidate.Lines : sub.Lines;
+            var lines = sub.ItemCode.Equals(target, StringComparison.OrdinalIgnoreCase) ? candidate.Lines : sub.Lines;
             foreach (var line in lines) stack.Push(line.ComponentCode.Trim());
         }
     }
@@ -505,25 +505,25 @@ public sealed class BomRepository : IBomRepository
     // ------------------------------------------------------------------
     // Pickers
     // ------------------------------------------------------------------
-    public async Task<IReadOnlyList<MfgMaterialOption>> GetMaterialOptionsAsync(string companyId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<MfgItemOption>> GetItemOptionsAsync(string companyId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null,
-            $"SELECT m.material_id, m.code, COALESCE(NULLIF(m.name, ''), m.code), m.unit1, m.avg_cost, m.standard_cost, m.last_purchase_cost FROM materials m WHERE m.company_id = @company AND m.{NotDeleted} ORDER BY m.code");
+            $"SELECT m.item_id, m.code, COALESCE(NULLIF(m.name, ''), m.code), m.unit1, m.avg_cost, m.standard_cost, m.last_purchase_cost FROM items m WHERE m.company_id = @company AND m.{NotDeleted} ORDER BY m.code");
         Add(command, "@company", companyId.Trim());
-        var result = new List<MfgMaterialOption>();
+        var result = new List<MfgItemOption>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            var materialId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+            var itemId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
             var avg = ReadDecimal(reader, 4);
             var std = ReadDecimal(reader, 5);
             var last = ReadDecimal(reader, 6);
-            result.Add(new MfgMaterialOption(
+            result.Add(new MfgItemOption(
                 ReadString(reader, 1) ?? string.Empty, ReadString(reader, 2), ReadString(reader, 3),
-                avg > 0 ? avg : std > 0 ? std : last, materialId));
+                avg > 0 ? avg : std > 0 ? std : last, itemId));
         }
         return result;
     }
@@ -552,7 +552,7 @@ public sealed class BomRepository : IBomRepository
     {
         Bom? bom = null;
         await using (var command = CreateCommand(connection, transaction,
-            $"SELECT id, material_code, material_name, version, is_active, is_default, output_qty, output_unit, notes FROM mfg_boms WHERE company_id = @company AND id = @id AND {NotDeleted}"))
+            $"SELECT id, item_code, item_name, version, is_active, is_default, output_qty, output_unit, notes FROM mfg_boms WHERE company_id = @company AND id = @id AND {NotDeleted}"))
         {
             Add(command, "@company", companyId.Trim());
             Add(command, "@id", FormatGuid(bomId));
@@ -568,14 +568,14 @@ public sealed class BomRepository : IBomRepository
         return bom;
     }
 
-    internal async Task<Bom?> LoadDefaultBomAsync(DbConnection connection, DbTransaction? transaction, string companyId, string materialCode, CancellationToken cancellationToken)
+    internal async Task<Bom?> LoadDefaultBomAsync(DbConnection connection, DbTransaction? transaction, string companyId, string itemCode, CancellationToken cancellationToken)
     {
         Guid? id = null;
         await using (var command = CreateCommand(connection, transaction,
-            $"SELECT id FROM mfg_boms WHERE company_id = @company AND material_code = @material AND is_active = {BoolTrue} AND {NotDeleted} ORDER BY is_default DESC, version DESC LIMIT 1"))
+            $"SELECT id FROM mfg_boms WHERE company_id = @company AND item_code = @item AND is_active = {BoolTrue} AND {NotDeleted} ORDER BY is_default DESC, version DESC LIMIT 1"))
         {
             Add(command, "@company", companyId.Trim());
-            Add(command, "@material", materialCode.Trim());
+            Add(command, "@item", itemCode.Trim());
             var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
             if (value is not null and not DBNull)
                 id = ReadGuidValue(value);
@@ -667,14 +667,14 @@ public sealed class BomRepository : IBomRepository
     }
 
     /// <summary>The valuation engine's current rate per BASE unit for a
-    /// material: total balance value / total qty across warehouses, else
+    /// item: total balance value / total qty across warehouses, else
     /// the card fallback chain (avg, last purchase, standard).</summary>
-    internal async Task<decimal> CurrentBaseRateAsync(DbConnection connection, DbTransaction? transaction, string companyId, long materialId, CancellationToken cancellationToken)
+    internal async Task<decimal> CurrentBaseRateAsync(DbConnection connection, DbTransaction? transaction, string companyId, long itemId, CancellationToken cancellationToken)
     {
         await using var balances = CreateCommand(connection, transaction,
-            $"SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0) FROM material_stock_balances WHERE company_id = @company AND material_id = @material AND {NotDeleted}");
+            $"SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0) FROM item_stock_balances WHERE company_id = @company AND item_id = @item AND {NotDeleted}");
         Add(balances, "@company", companyId.Trim());
-        Add(balances, "@material", materialId);
+        Add(balances, "@item", itemId);
         await using (var reader = await balances.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false))
         {
             if (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -685,9 +685,9 @@ public sealed class BomRepository : IBomRepository
             }
         }
         await using var card = CreateCommand(connection, transaction,
-            $"SELECT avg_cost, last_purchase_cost, standard_cost FROM materials WHERE company_id = @company AND material_id = @material AND {NotDeleted} LIMIT 1");
+            $"SELECT avg_cost, last_purchase_cost, standard_cost FROM items WHERE company_id = @company AND item_id = @item AND {NotDeleted} LIMIT 1");
         Add(card, "@company", companyId.Trim());
-        Add(card, "@material", materialId);
+        Add(card, "@item", itemId);
         await using var cardReader = await card.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (await cardReader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -700,17 +700,17 @@ public sealed class BomRepository : IBomRepository
         return 0m;
     }
 
-    internal async Task<long> ResolveMaterialIdAsync(DbConnection connection, DbTransaction? transaction, string companyId, string itemCode, CancellationToken cancellationToken)
+    internal async Task<long> ResolveItemIdAsync(DbConnection connection, DbTransaction? transaction, string companyId, string itemCode, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(itemCode))
-            throw new InvalidOperationException("A material code is required.");
+            throw new InvalidOperationException("A item code is required.");
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT material_id FROM materials WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT item_id FROM items WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", itemCode.Trim());
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         if (value is null or DBNull)
-            throw new InvalidOperationException($"Material '{itemCode.Trim()}' does not exist in the current company.");
+            throw new InvalidOperationException($"Item '{itemCode.Trim()}' does not exist in the current company.");
         return Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }
 
@@ -725,8 +725,8 @@ public sealed class BomRepository : IBomRepository
     {
         Add(command, "@id", FormatGuid(bom.Id));
         Add(command, "@company", companyId.Trim());
-        Add(command, "@material", bom.MaterialCode.Trim());
-        Add(command, "@materialName", (object?)NullIfBlank(bom.MaterialName) ?? DBNull.Value);
+        Add(command, "@item", bom.ItemCode.Trim());
+        Add(command, "@itemName", (object?)NullIfBlank(bom.ItemName) ?? DBNull.Value);
         Add(command, "@version", bom.Version);
         Add(command, "@active", _provider == "PostgreSQL" ? (object)bom.IsActive : (bom.IsActive ? 1 : 0));
         Add(command, "@isDefault", _provider == "PostgreSQL" ? (object)bom.IsDefault : (bom.IsDefault ? 1 : 0));
@@ -739,8 +739,8 @@ public sealed class BomRepository : IBomRepository
     private Bom ReadBom(DbDataReader reader) => new()
     {
         Id = ReadGuid(reader, 0),
-        MaterialCode = ReadString(reader, 1) ?? string.Empty,
-        MaterialName = ReadString(reader, 2),
+        ItemCode = ReadString(reader, 1) ?? string.Empty,
+        ItemName = ReadString(reader, 2),
         Version = Convert.ToInt32(reader.GetValue(3), CultureInfo.InvariantCulture),
         IsActive = !reader.IsDBNull(4) && Convert.ToBoolean(reader.GetValue(4), CultureInfo.InvariantCulture),
         IsDefault = !reader.IsDBNull(5) && Convert.ToBoolean(reader.GetValue(5), CultureInfo.InvariantCulture),

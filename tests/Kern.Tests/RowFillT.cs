@@ -18,8 +18,8 @@ public sealed class RowFillT
 {
     private sealed class Line
     {
-        public long? MaterialId { get; set; }
-        public string MaterialCode { get; set; } = string.Empty;
+        public long? ItemId { get; set; }
+        public string ItemCode { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string Unit { get; set; } = string.Empty;
         public string Warehouse { get; set; } = string.Empty;
@@ -29,16 +29,16 @@ public sealed class RowFillT
         public decimal StandardUnitCost { get; set; }
     }
 
-    private static RowFillData Material(
+    private static RowFillData Item(
         long id = 7, string code = "MAT-7", string name = "Lenovo C230")
-        => new(CtxKind.Material, code, name, id,
+        => new(CtxKind.Item, code, name, id,
             Unit: "PCS", Warehouse: "WH1", Price: 250m, Cost: 180m,
             StandardCost: 175m, PurchaseUnit: "BOX", PurchasePrice: 190m,
             TaxRate: 15m, TaxCode: "VAT15");
 
     private static readonly string[] Visible =
     {
-        "MaterialCode", "Description", "Unit", "Warehouse", "Qty",
+        "ItemCode", "Description", "Unit", "Warehouse", "Qty",
         "UnitPrice", "StandardCostText"
     };
 
@@ -47,10 +47,10 @@ public sealed class RowFillT
     {
         var line = new Line();
         var written = RowFill.Apply(
-            line, Visible, Material(), (string.Empty, null));
+            line, Visible, Item(), (string.Empty, null));
 
-        Assert.Equal(7, line.MaterialId);
-        Assert.Equal("MAT-7", line.MaterialCode);
+        Assert.Equal(7, line.ItemId);
+        Assert.Equal("MAT-7", line.ItemCode);
         Assert.Equal("Lenovo C230", line.Description);
         Assert.Equal("PCS", line.Unit);
         Assert.Equal("WH1", line.Warehouse);
@@ -59,21 +59,21 @@ public sealed class RowFillT
         Assert.Equal(175m, line.StandardUnitCost);
         Assert.Equal(1m, line.Qty);
         Assert.Contains("Description", written);
-        Assert.Contains("MaterialId", written);
+        Assert.Contains("ItemId", written);
     }
 
     [Fact]
-    public void ChangedMaterialRefillsStaleCells()
+    public void ChangedItemRefillsStaleCells()
     {
         var line = new Line
         {
-            MaterialId = 3, MaterialCode = "MAT-3",
-            Description = "Old material", Unit = "KG",
+            ItemId = 3, ItemCode = "MAT-3",
+            Description = "Old item", Unit = "KG",
             Warehouse = "WH9", UnitPrice = 99m, Qty = 4m
         };
-        RowFill.Apply(line, Visible, Material(), ("MAT-3", 3));
+        RowFill.Apply(line, Visible, Item(), ("MAT-3", 3));
 
-        Assert.Equal(7, line.MaterialId);
+        Assert.Equal(7, line.ItemId);
         Assert.Equal("Lenovo C230", line.Description);
         Assert.Equal("PCS", line.Unit);
         Assert.Equal("WH1", line.Warehouse);
@@ -82,15 +82,15 @@ public sealed class RowFillT
     }
 
     [Fact]
-    public void SameMaterialPreservesManualEdits()
+    public void SameItemPreservesManualEdits()
     {
         var line = new Line
         {
-            MaterialId = 7, MaterialCode = "MAT-7",
+            ItemId = 7, ItemCode = "MAT-7",
             Description = "Custom description", Unit = "BOX",
             Warehouse = "WH2", UnitPrice = 200m
         };
-        RowFill.Apply(line, Visible, Material(), ("MAT-7", 7));
+        RowFill.Apply(line, Visible, Item(), ("MAT-7", 7));
 
         Assert.Equal("Custom description", line.Description);
         Assert.Equal("BOX", line.Unit);
@@ -103,14 +103,14 @@ public sealed class RowFillT
     {
         var line = new Line { UnitPrice = 0m, Warehouse = string.Empty };
         RowFill.Apply(
-            line, new[] { "MaterialCode", "Description" },
-            Material(), (string.Empty, null));
+            line, new[] { "ItemCode", "Description" },
+            Item(), (string.Empty, null));
 
-        Assert.Equal("MAT-7", line.MaterialCode);
+        Assert.Equal("MAT-7", line.ItemCode);
         Assert.Equal(string.Empty, line.Warehouse);
         Assert.Equal(0m, line.UnitPrice);
         // Identity fills even when its column is hidden: saves key on it.
-        Assert.Equal(7, line.MaterialId);
+        Assert.Equal(7, line.ItemId);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class RowFillT
     {
         var line = new Line();
         RowFill.Apply(
-            line, Visible, Material(), (string.Empty, null),
+            line, Visible, Item(), (string.Empty, null),
             purchaseSide: true);
 
         Assert.Equal("BOX", line.Unit);
@@ -166,15 +166,15 @@ public sealed class RowFillT
     [Theory]
     // Named row-fill gaps: BOM component/work-centre, manufacturing
     // name cell, RMA/contract description, account name cell.
-    [InlineData("ComponentCode", "BomWin", "Material", "Code")]
-    [InlineData("ComponentName", "BomWin", "Material", "Name")]
+    [InlineData("ComponentCode", "BomWin", "Item", "Code")]
+    [InlineData("ComponentName", "BomWin", "Item", "Name")]
     [InlineData("WorkCenterCode", "BomWin", "WorkCenter", "Code")]
     [InlineData("WorkCenterName", "BomWin", "WorkCenter", "Name")]
-    [InlineData("ItemName", "MfgWin", "Material", "Name")]
-    [InlineData("ItemCode", "MfgWin", "Material", "Code")]
-    [InlineData("Description", "RmaWin", "Material", "Name")]
-    [InlineData("Description", "ContractWin", "Material", "Name")]
-    [InlineData("MaterialCode", "ContractWin", "Material", "Code")]
+    [InlineData("ItemName", "MfgWin", "Item", "Name")]
+    [InlineData("ItemCode", "MfgWin", "Item", "Code")]
+    [InlineData("Description", "RmaWin", "Item", "Name")]
+    [InlineData("Description", "ContractWin", "Item", "Name")]
+    [InlineData("ItemCode", "ContractWin", "Item", "Code")]
     [InlineData("AccountName", "CshWin", "Account", "Name")]
     public void ClassifierDesignatesRowFillCells(
         string signal, string window, string kind, string value)
@@ -186,7 +186,7 @@ public sealed class RowFillT
     }
 
     [Theory]
-    // Payroll components are not materials; description stays free
+    // Payroll components are not items; description stays free
     // text outside the designated entry tables.
     [InlineData("ComponentCode", "HrPayrollWin")]
     [InlineData("ComponentName", "HrStructureWin")]
@@ -230,11 +230,11 @@ public sealed class RowFillT
             Path.Combine(root, "app", "Views", file));
 
         // Order/requisition description cells have their own search.
-        Assert.Contains("ResolveMaterialByDescription", Read("OrdWin.cs"));
-        Assert.Contains("ResolveMaterialByDescription", Read("PurRqW.cs"));
+        Assert.Contains("ResolveItemByDescription", Read("OrdWin.cs"));
+        Assert.Contains("ResolveItemByDescription", Read("PurRqW.cs"));
         // Contract lines are an entry grid, not a CSV text box.
         var contract = Read("ContractWin.cs");
-        Assert.Contains("nameof(ContractLineVm.MaterialCode)", contract);
+        Assert.Contains("nameof(ContractLineVm.ItemCode)", contract);
         Assert.DoesNotContain("ParseLines", contract);
         // Budget account/dimension are editable name-search fields.
         var budget = Read("BudgetWin.cs");

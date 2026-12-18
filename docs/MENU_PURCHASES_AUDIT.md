@@ -14,20 +14,20 @@ Windows proof (live WPF run) is still owed; this is a code audit + build.
 
 | Ribbon entry | Window | Verdict / fix |
 |---|---|---|
-| Invoices.PurchaseInvoice | InvoiceWin(PurchaseInvoice) | Opened, bottom bar, serial bar, material Enter/search + row move existed. **No window Close button** — added to bottom bar. Posting/reversal/3-way via InvRepo (existing). |
+| Invoices.PurchaseInvoice | InvoiceWin(PurchaseInvoice) | Opened, bottom bar, serial bar, item Enter/search + row move existed. **No window Close button** — added to bottom bar. Posting/reversal/3-way via InvRepo (existing). |
 | Invoices.PurchaseReturn | PurchaseReturnWin | Bottom Load/Post/Close. **Enter in invoice no. did nothing** — now loads. **DialogResult set on a modeless window threw after posting** — removed, Post disabled, window closes. First line highlighted after load. |
 | Purchasing.ReturnGoodsReceipt | PurchaseReceiptReturnWin | Bottom buttons incl. reverse receipt/return, attachments. **Enter in receipt no. did nothing** — now loads. GRNI/stock reversal via Orders repo (existing). |
 | Purchasing.MatchPolicy | PurchaseMatchPolicyWin | Bottom Save/Refresh/Release/Re-evaluate/Close; policy persists via PurchaseMatchService + audit. **History grid cell-selection: row never coloured** — full-row. |
-| Orders.PurchaseOrder | OrdWin(Purchase) | Serial bar + Enter fetch, party/material search, bottom bar. **Only "Close order" (status), no window Close** — added. Receipt/invoice conversion, amend, cancel/close status exist. |
+| Orders.PurchaseOrder | OrdWin(Purchase) | Serial bar + Enter fetch, party/item search, bottom bar. **Only "Close order" (status), no window Close** — added. Receipt/invoice conversion, amend, cancel/close status exist. |
 | Orders.RequestForQuotation | OrdWin(RFQ) + SupplierQuotationEntryWin + SupplierQuotationCompareWin | Entry: bottom buttons; **Enter on supplier fields did nothing** — opens supplier search. Compare: **cell selection broke split-award `SelectedItems` and row colour** — full-row both grids, first offer highlighted. |
-| Orders.PurchaseRequisitions | PurchaseRequisitionWin | Serial bar (last+1, Enter fetch, arrows), bottom buttons. **Supplier was raw typed id/name; material code had no search** — Enter opens supplier search; material code cell searches/fills (unique match) or opens material search. **Approvals grid was editable/add-rows** — read-only full-row. |
+| Orders.PurchaseRequisitions | PurchaseRequisitionWin | Serial bar (last+1, Enter fetch, arrows), bottom buttons. **Supplier was raw typed id/name; item code had no search** — Enter opens supplier search; item code cell searches/fills (unique match) or opens item search. **Approvals grid was editable/add-rows** — read-only full-row. |
 | Orders.LandedCosts | PurchaseLandedCostWin | Bottom buttons, create/post/reverse persist via service. **Search Enter did nothing** — searches history, first match highlighted; history full-row + double-click/Enter loads voucher; voucher GUID field read-only. Gap: document number is user-typed (no auto serial/last+1, no New button) — needs service-side numbering decision. |
 | Orders.DefineOrders | DefSets.OrderDefinitions (generic definitions window) | Opens via RibbonNav ShowDef; not purchase-specific code. Not changed. |
 | Orders.OrderReceiptDelivery | SalesDeliveryWin | Shared sales/purchase receive-deliver window; bottom bar exists. Not changed (sales-owned surface). |
 | Orders.TrackOrders | OrderTrackWin | Bottom Refresh/Open/Close. **Row never coloured (cell selection), Enter did not open** — full-row, Enter/double-click opens, first row highlighted. |
 | Orders.SearchOrders | DocSearchWin(Orders) | Bottom Search/Prev/Next/Open/Close. **Enter in search field did nothing** — searches; full-row grids; Enter opens row; first result highlighted. |
 | Orders.OrderPayments | OrderPaymentsWin (RptBase) | Report base fixes below. |
-| Reports.PurchasesBySupplier/ByMaterial/ByPeriod/ByWarehouse/ByGroup, PurchaseReturns, GrniClosings, PurchasePricing, PurchaseOrdersOpen, SupplierPayments | PurRpt.cs windows (RptBase) | See RptBase. BySupplier drill to supplier statement: **discarded if statement already open** — now re-targets it. |
+| Reports.PurchasesBySupplier/ByItem/ByPeriod/ByWarehouse/ByGroup, PurchaseReturns, GrniClosings, PurchasePricing, PurchaseOrdersOpen, SupplierPayments | PurRpt.cs windows (RptBase) | See RptBase. BySupplier drill to supplier statement: **discarded if statement already open** — now re-targets it. |
 | Reports.GoodsReceivedNotInvoiced | GrniWin (RptBase) | Detail/exceptions/reconciliation on one as-of boundary (existing). RptBase fixes. |
 | Reports.SupplierBalances / SupplierAging / SupplierStatement / PurchaseInvoiceList | SupAgingWin.cs windows (RptBase) | RptBase fixes. Statement: **InitialSearch overrode the user's Search text forever** — first-load only now. |
 
@@ -35,14 +35,14 @@ Windows proof (live WPF run) is still owed; this is a code audit + build.
 
 - **No Close button** — added at the bottom bar (Refresh/Columns/Export/Print/Close + report extras), localized `Common.Close`.
 - **Selected row never coloured / `SelectedRow` unreliable**: `SelectionUnit=FullRow` was set *before* `GridEngine.ApplyStandard`, which overwrote it with the entry-grid cell policy. Restored after.
-- **Enter in filter/search fields did nothing** — now runs the report; material filter Enter opens the material search window (or re-runs when a material is picked); choosing a material re-runs and moves to/highlights its row.
+- **Enter in filter/search fields did nothing** — now runs the report; item filter Enter opens the item search window (or re-runs when a item is picked); choosing a item re-runs and moves to/highlights its row.
 - Enter on a grid row drills/opens like double-click.
 
 ## Central
 
 - `VisuDataGridRowStyle`: entry grids select cells, so the working row never
   changed colour. Row containing the focused cell now takes
-  `TableSelectedBrush` (same as selected row), so choosing/typing a material
+  `TableSelectedBrush` (same as selected row), so choosing/typing a item
   visibly highlights its row. RTL-safe (background, no side bar).
 
 ## Verified already present (no change)

@@ -14,17 +14,17 @@ audited in code on this branch — every "exists" below names the file.
 - **Tools → Administration → File maintenance** (أدوات/إدارة/صيانة
   الملفات): reindex files; update the database (restore default
   files); compact the database; audit account balances (recompute
-  from vouchers); audit material balances & prices (negative-stock
+  from vouchers); audit item balances & prices (negative-stock
   and broken-unit report, fix what's fixable); audit FX parity rates;
   audit files.
 - **File → Backup** (and continuous/automatic backups in the cloud
   offering); **File → Close fiscal year → Roll accounts** (تدوير
   الحسابات) with options (new-year start, what rolls forward).
 - **Program Options** (خيارات البرنامج): a central options surface
-  referenced throughout the release notes (material field names, POS
+  referenced throughout the release notes (item field names, POS
   naming, per-document behavior).
 - **Report generator** (مولّد التقارير): pick sources (invoices,
-  vouchers, securities), content (account balance, material qty),
+  vouchers, securities), content (account balance, item qty),
   period; format the printed form inside the program (font, header,
   footer); save reports inside the program; export to Excel; ready
   print templates; unlimited design of commercial papers (cheques).
@@ -42,7 +42,7 @@ audited in code on this branch — every "exists" below names the file.
 | Companies / data tools | ComWin; DatWin dataset import/export (STEI/Excel/PDF) |
 | Recalculate costs | StockRecalculationService engine exists (posting-order replay, revaluation jobs) — but has NO window (standing flag from the fix phase) |
 | Report designer core | ReportDefinition/ReportColumnDef + ReportRepo (tables CustomReportDefinitions/Columns/Groupings/Filters): columns add/remove/reorder/resize, field binding, captions, data formats, visibility; **formula columns** over a real expression engine (FormulaEngine: fields, ROUND/ABS/MIN/MAX/IF/COALESCE, compile-time validation with errors); aggregates SUM/AVG/MIN/MAX/COUNT; running totals; groupings with subtotals + page breaks; filters (prompted/required); orientation; totals row; header info; save/copy/delete named designs; visibility Private/Shared/System; per-user ownership; CustomReportsWin (run/new/edit/save) with an in-window designer form; ReportGridVw; ribbon-reachable (Reports.CustomReports) |
-| Barcode | BarWin (barcode records), BcdGenWin (generate/assign for materials), BcdDesWin (label design: size, fonts, colors, visible elements, live Code-128 preview, direct print) — reachable via RptNav |
+| Barcode | BarWin (barcode records), BcdGenWin (generate/assign for items), BcdDesWin (label design: size, fonts, colors, visible elements, live Code-128 preview, direct print) — reachable via RptNav |
 | POS options | CashDrawerOptionsWin behind the Tools.Options key (POS devices only) |
 | Invoice printing | InvPrn: FIXED layout for all document kinds (InvDocKind covers sales/purchase invoices, returns, stock in/out, transfers, opening, counts, quotations); hardcoded colors/headers; totals on one line; notes. NumWords (amount-in-words) exists and is used by CshWin |
 | Settings storage | UsrPref (~30 settings: language, currency, theme, accent, font size, compact mode, toolbar/statusbar, animations, date/number formats, decimals, separators, confirmations, autosave, autocomplete, autofocus, tooltips, auto-lock, auto-open company, splash, window geometry) — persisted per user; read at apply points (App startup, VisuId) |

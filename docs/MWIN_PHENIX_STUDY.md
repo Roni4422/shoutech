@@ -11,7 +11,7 @@ Win11 styling, whole-window RTL mirroring in Arabic.
 
 | Phenix menu (photo) | ShouTech ribbon tab | Verdict |
 |---|---|---|
-| المستودعات (warehouses) | Inventory (cards, barcode, movements, material reports) | Covered, deeper |
+| المستودعات (warehouses) | Inventory (cards, barcode, movements, item reports) | Covered, deeper |
 | الحسابات (accounts) | Accounts (chart, tax, currencies, reports, statements) | Covered, deeper |
 | الفواتير (invoices) | Invoices + Bonds (vouchers, cheques) | Covered |
 | نقاط المبيع (POS) | Point of Sale | Covered |
@@ -33,15 +33,15 @@ ribbon-tab localization map (`UiLoczr.RibbonTabKeys`), so it stayed
 
 ## Quick bar vs Phenix toolbar
 
-Phenix toolbar (photo): material card, chart of accounts, ledger,
+Phenix toolbar (photo): item card, chart of accounts, ledger,
 journal, journal voucher, customer card, customer statement,
 customer overview, backup, info window, suggestions.
 
 ShouTech quick bar before: dashboard, sales invoice, POS, journal
-voucher, receipt voucher, material tree, customer card, sales order,
+voucher, receipt voucher, item tree, customer card, sales order,
 receipt cheque, banks, reports, recycle bin, accent picker.
 
-Built now (real windows, same routers as the ribbon): material card,
+Built now (real windows, same routers as the ribbon): item card,
 chart of accounts, general ledger, general journal, customer
 statement, customer balances (the overview equivalent), backup
 (opens `BkpWin`), info window (`InfoWin.ShowLast`), suggestions.

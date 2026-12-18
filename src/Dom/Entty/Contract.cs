@@ -44,7 +44,7 @@ public sealed class SalesContract
     public List<SalesContractLine> Lines { get; set; } = new();
 }
 
-/// <summary>One contracted material line (sct_contract_lines).
+/// <summary>One contracted item line (sct_contract_lines).
 /// DeliveredQty / InvoicedQty are STORED progress maintained by the
 /// repository refresh from posted chain documents (the per_delivered /
 /// per_billed pattern); RemainingQty is computed, never stored. The
@@ -56,8 +56,8 @@ public sealed class SalesContractLine
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid ContractId { get; set; }
     public int LineNo { get; set; }
-    public long MaterialId { get; set; }
-    public string? MaterialCode { get; set; }
+    public long ItemId { get; set; }
+    public string? ItemCode { get; set; }
     public string? Description { get; set; }
     public string? Unit { get; set; }
     public decimal ContractedQty { get; set; }

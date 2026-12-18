@@ -46,7 +46,7 @@ The desktop startup is at the repository root: `ShouTech.ERP.csproj`, `App.xaml`
 | `Infra` | Infrastructure | Persistence and external adapters |
 | `Jrn` | Journal | Journal entry and journal UI |
 | `Loc` | Localization | Language and localized resources |
-| `Mat` | Material | Inventory master data |
+| `Mat` | Item | Inventory master data |
 | `Mod` | Module | Module navigation and workspace |
 | `Nav` | Navigation | Navigation services and models |
 | `Pos` | Point of sale | POS operations |
@@ -170,8 +170,8 @@ These physical path changes do not rename public C# types, runtime contracts, da
 
 ## Shortened regression test paths
 
-- `tests/Kern.Tests/MatPostTests.cs` — service material posting regression tests.
-- `tests/Kern.Tests/MatCardTests.cs` — material-card round-trip regression tests.
+- `tests/Kern.Tests/MatPostTests.cs` — service item posting regression tests.
+- `tests/Kern.Tests/MatCardTests.cs` — item-card round-trip regression tests.
 - `tests/Kern.Tests/UnitPostTests.cs` — unit-equivalent posting regression tests.
 - `tests/Kern.Tests/JrnRevTests.cs` — journal reversal guard regression tests.
 - `tests/Kern.Tests/PurMatchTests.cs` — purchase matching service regression tests.
@@ -234,7 +234,7 @@ Only physical test file paths were shortened; test classes and test method names
 - `tests/Kern.Tests/ValEnT.cs` — Valuation Engine regression tests; test types and methods are unchanged.
 - `tests/Kern.Tests/WthTxT.cs` — Withholding Tax regression tests; test types and methods are unchanged.
 
-- `tests/Kern.Tests/MtCdTt.cs` — material-card round-trip regression tests; compact six-character path.
+- `tests/Kern.Tests/MtCdTt.cs` — item-card round-trip regression tests; compact six-character path.
 
 
 ## Compact developer-tool folders
@@ -350,7 +350,7 @@ Only physical test file paths were shortened; test classes and test method names
 - `src/Dom/Entty/PurMtP.cs` — Purchase match-policy domain model; declarations, public names and behavior are unchanged.
 - `src/Dom/Entty/Recon.cs` — Reconciliation domain models; declarations, public names and behavior are unchanged.
 - `src/Infra/AstRp.cs` — Asset repository; declarations, public names and behavior are unchanged.
-- `src/Infra/BomRp.cs` — Bill-of-materials repository; declarations, public names and behavior are unchanged.
+- `src/Infra/BomRp.cs` — Bill-of-items repository; declarations, public names and behavior are unchanged.
 - `src/Infra/BudRp.cs` — Budget repository; declarations, public names and behavior are unchanged.
 - `src/Infra/ChqRp.cs` — Cheque repository; declarations, public names and behavior are unchanged.
 - `src/Infra/ComRp.cs` — Commercial repository; declarations, public names and behavior are unchanged.

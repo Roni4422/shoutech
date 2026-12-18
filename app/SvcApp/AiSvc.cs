@@ -355,9 +355,9 @@ public static class AiSvc
                 var lines = new List<string>
                     { Tf("Ai.Answer.ShortageLines", "Shortage lines: {0}", rows.Count) };
                 lines.AddRange(rows.Take(15).Select(r =>
-                    $"{Txt(r, "MaterialCode")} {Txt(r, "MaterialName")}: {Fmt(Dec(r, "AvailableQty"))} / min {Fmt(Dec(r, "MinQty"))} {Txt(r, "Unit")}"));
+                    $"{Txt(r, "ItemCode")} {Txt(r, "ItemName")}: {Fmt(Dec(r, "AvailableQty"))} / min {Fmt(Dec(r, "MinQty"))} {Txt(r, "Unit")}"));
                 answer = new Answer(intent, lines, "Rpt.Shortages", null,
-                    rows.Take(8).Select(r => (Txt(r, "MaterialName"), Dec(r, "AvailableQty"))).ToList());
+                    rows.Take(8).Select(r => (Txt(r, "ItemName"), Dec(r, "AvailableQty"))).ToList());
                 break;
             }
             case Intent.Overdue:

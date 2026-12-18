@@ -36,11 +36,11 @@ public sealed class PurMenuT
         var standard = text.IndexOf("GridEngine.ApplyStandard(_grid", StringComparison.Ordinal);
         var fullRow = text.IndexOf("_grid.SelectionUnit = DataGridSelectionUnit.FullRow;", StringComparison.Ordinal);
         Assert.True(standard >= 0 && fullRow > standard);
-        // Enter in filters searches; material Enter opens search;
-        // choosing a material highlights its row.
+        // Enter in filters searches; item Enter opens search;
+        // choosing a item highlights its row.
         Assert.Contains("AttachFilterEnter(input", text);
-        Assert.Contains("SerWin.PickMaterial(this, materialBox.Text)", text);
-        Assert.Contains("_highlightValue = material.Code;", text);
+        Assert.Contains("SerWin.PickItem(this, itemBox.Text)", text);
+        Assert.Contains("_highlightValue = item.Code;", text);
         Assert.Contains("_grid.ScrollIntoView(match);", text);
     }
 
@@ -71,7 +71,7 @@ public sealed class PurMenuT
         Assert.Contains("_txtSearch.PreviewKeyDown", View("DocSearchWin.cs"));
         Assert.Contains("supplierField.PreviewKeyDown", View("SupQtW.cs"));
         Assert.Contains("PickSupplier();", View("PurRqW.cs"));
-        Assert.Contains("AttachMaterialSuggestions", View("PurRqW.cs"));
+        Assert.Contains("AttachItemSuggestions", View("PurRqW.cs"));
     }
 
     [Fact]

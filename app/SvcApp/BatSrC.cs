@@ -62,17 +62,17 @@ public static class BatchSerialCaptureSvc
         foreach (var line in doc.Lines)
         {
             if (line.Qty == 0) continue;
-            var materialId = line.MaterialId
-                ?? ResolveMaterialId(connection, tx, company, line.MaterialCode);
-            if (materialId is null) continue;
+            var itemId = line.ItemId
+                ?? ResolveItemId(connection, tx, company, line.ItemCode);
+            if (itemId is null) continue;
 
-            var flags = LoadFlags(connection, tx, materialId.Value);
+            var flags = LoadFlags(connection, tx, itemId.Value);
             if (flags is null || !flags.Value.Stockable || !flags.Value.Tracked) continue;
             if (isReturn && !string.IsNullOrWhiteSpace(doc.OriginalDocNo)) continue;
 
             var warehouseId = line.WarehouseId ?? doc.WarehouseId
                 ?? DefaultWarehouse(connection, tx, company);
-            var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, materialId.Value,
+            var (baseQty, _) = StkPost.ToBaseUnits(connection, tx, itemId.Value,
                 line.Unit, line.Qty, line.UnitPrice);
             var equivalent = line.Qty != 0 ? baseQty / line.Qty : 1m;
 
@@ -84,7 +84,7 @@ public static class BatchSerialCaptureSvc
             var serialQty = Math.Abs(baseQty);
             if (isCount)
             {
-                var current = CurrentQty(connection, tx, company, warehouseId, materialId.Value);
+                var current = CurrentQty(connection, tx, company, warehouseId, itemId.Value);
                 var delta = baseQty - current;
                 if (delta == 0) continue;
                 lineIsOut = delta < 0;
@@ -97,8 +97,8 @@ public static class BatchSerialCaptureSvc
             if (needSerial && serialQty != decimal.Truncate(serialQty))
             {
                 var ex = new AppError(ErrorCodes.BatchAllocationMismatch,
-                    $"Material '{line.MaterialCode}' is serial-tracked: the quantity must be a whole number of units.",
-                    line.MaterialCode);
+                    $"Item '{line.ItemCode}' is serial-tracked: the quantity must be a whole number of units.",
+                    line.ItemCode);
                 AppHost.Errors.Report(ex.Code, ex, "BatchSerialCaptureSvc.CaptureForPosting");
                 MessageBox.Show(owner, ex.Message, T("Common.Error"),
                     MessageBoxButton.OK, MessageBoxImage.Error);
@@ -116,14 +116,14 @@ public static class BatchSerialCaptureSvc
             {
                 if (needBatch && warehouseId is not null)
                 {
-                    available = service.GetBatchBalances(company, materialId.Value, warehouseId.Value)
+                    available = service.GetBatchBalances(company, itemId.Value, warehouseId.Value)
                         .Where(b => b.QtyOnHand > 0).ToList();
                     try
                     {
                         // The suggestion is expressed in base units;
                         // restate per line unit for the picker.
                         var baseSuggestion = service.SuggestAllocations(company, warehouseId.Value,
-                            materialId.Value, Math.Abs(baseQty),
+                            itemId.Value, Math.Abs(baseQty),
                             doc.DocDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
                         suggestion = baseSuggestion
                             .Select(s => new BatchAllocationRequest(s.BatchNo,
@@ -138,12 +138,12 @@ public static class BatchSerialCaptureSvc
                     }
                 }
                 if (needSerial && warehouseId is not null)
-                    inStockSerials = InStockSerials(connection, tx, company, warehouseId.Value, materialId.Value);
+                    inStockSerials = InStockSerials(connection, tx, company, warehouseId.Value, itemId.Value);
             }
 
             var label = string.IsNullOrWhiteSpace(line.Description)
-                ? line.MaterialCode
-                : $"{line.MaterialCode} — {line.Description}";
+                ? line.ItemCode
+                : $"{line.ItemCode} — {line.Description}";
             var picker = new BatchSerialPickerWin(
                 label,
                 isReceipt: !lineIsOut,
@@ -171,14 +171,14 @@ public static class BatchSerialCaptureSvc
     private readonly record struct Flags(
         bool Stockable, bool Tracked, bool HasBatch, bool HasSerial);
 
-    private static Flags? LoadFlags(DbConnection connection, DbTransaction tx, long materialId)
+    private static Flags? LoadFlags(DbConnection connection, DbTransaction tx, long itemId)
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT is_stocked, is_service, has_batch, has_lot, has_serial FROM materials WHERE material_id = $m AND is_deleted = FALSE LIMIT 1;"
-            : "SELECT is_stocked, is_service, has_batch, has_lot, has_serial FROM materials WHERE material_id = $m AND is_deleted = 0 LIMIT 1;";
-        Add(cmd, "$m", materialId);
+            ? "SELECT is_stocked, is_service, has_batch, has_lot, has_serial FROM items WHERE item_id = $m AND is_deleted = FALSE LIMIT 1;"
+            : "SELECT is_stocked, is_service, has_batch, has_lot, has_serial FROM items WHERE item_id = $m AND is_deleted = 0 LIMIT 1;";
+        Add(cmd, "$m", itemId);
         using var reader = cmd.ExecuteReader();
         if (!reader.Read()) return null;
         bool Flag(int i) => !reader.IsDBNull(i)
@@ -189,14 +189,14 @@ public static class BatchSerialCaptureSvc
         return new Flags(stocked, hasBatch || hasSerial, hasBatch, hasSerial);
     }
 
-    private static long? ResolveMaterialId(DbConnection connection, DbTransaction tx, string company, string? code)
+    private static long? ResolveItemId(DbConnection connection, DbTransaction tx, string company, string? code)
     {
         if (string.IsNullOrWhiteSpace(code)) return null;
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT material_id FROM materials WHERE company_id = $c AND code = $code AND is_deleted = FALSE LIMIT 1;"
-            : "SELECT material_id FROM materials WHERE company_id = $c AND code = $code AND is_deleted = 0 LIMIT 1;";
+            ? "SELECT item_id FROM items WHERE company_id = $c AND code = $code AND is_deleted = FALSE LIMIT 1;"
+            : "SELECT item_id FROM items WHERE company_id = $c AND code = $code AND is_deleted = 0 LIMIT 1;";
         Add(cmd, "$c", company);
         Add(cmd, "$code", code.Trim());
         var value = cmd.ExecuteScalar();
@@ -215,32 +215,32 @@ public static class BatchSerialCaptureSvc
         return value is null or DBNull ? null : Convert.ToInt32(value, CultureInfo.InvariantCulture);
     }
 
-    private static decimal CurrentQty(DbConnection connection, DbTransaction tx, string company, int? warehouseId, long materialId)
+    private static decimal CurrentQty(DbConnection connection, DbTransaction tx, string company, int? warehouseId, long itemId)
     {
         if (warehouseId is null) return 0m;
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT available_qty FROM material_stock_balances WHERE company_id = $c AND warehouse_id = $w AND material_id = $m AND is_deleted = FALSE LIMIT 1;"
-            : "SELECT available_qty FROM material_stock_balances WHERE company_id = $c AND warehouse_id = $w AND material_id = $m AND is_deleted = 0 LIMIT 1;";
+            ? "SELECT available_qty FROM item_stock_balances WHERE company_id = $c AND warehouse_id = $w AND item_id = $m AND is_deleted = FALSE LIMIT 1;"
+            : "SELECT available_qty FROM item_stock_balances WHERE company_id = $c AND warehouse_id = $w AND item_id = $m AND is_deleted = 0 LIMIT 1;";
         Add(cmd, "$c", company);
         Add(cmd, "$w", warehouseId.Value);
-        Add(cmd, "$m", materialId);
+        Add(cmd, "$m", itemId);
         var value = cmd.ExecuteScalar();
         return value is null or DBNull ? 0m : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
     }
 
     private static List<string> InStockSerials(
-        DbConnection connection, DbTransaction tx, string company, long warehouseId, long materialId)
+        DbConnection connection, DbTransaction tx, string company, long warehouseId, long itemId)
     {
         var serials = new List<string>();
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = DatabaseRuntime.IsPostgreSql()
-            ? "SELECT serial_no FROM stock_serials WHERE company_id = $c AND material_id = $m AND status = 'InStock' AND current_warehouse_id = $w AND is_deleted = FALSE ORDER BY serial_id;"
-            : "SELECT serial_no FROM stock_serials WHERE company_id = $c AND material_id = $m AND status = 'InStock' AND current_warehouse_id = $w AND is_deleted = 0 ORDER BY serial_id;";
+            ? "SELECT serial_no FROM stock_serials WHERE company_id = $c AND item_id = $m AND status = 'InStock' AND current_warehouse_id = $w AND is_deleted = FALSE ORDER BY serial_id;"
+            : "SELECT serial_no FROM stock_serials WHERE company_id = $c AND item_id = $m AND status = 'InStock' AND current_warehouse_id = $w AND is_deleted = 0 ORDER BY serial_id;";
         Add(cmd, "$c", company);
-        Add(cmd, "$m", materialId);
+        Add(cmd, "$m", itemId);
         Add(cmd, "$w", warehouseId);
         using var reader = cmd.ExecuteReader();
         while (reader.Read())

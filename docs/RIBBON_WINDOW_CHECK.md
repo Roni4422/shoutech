@@ -58,7 +58,7 @@ Shared-but-legitimate targets (one window, several modes): DocSearchWin
 ClosingAccountsWin (operations/trading), GroupManagerWin (party/sales-rep
 kinds), SupportWin (support/suggestion modes), RepostWin (entity picker
 incl. manufacturing), DefManagerWin (one window per definition set),
-MatDirWin for POS.DeleteMaterial (the directory carries Delete).
+MatDirWin for POS.DeleteItem (the directory carries Delete).
 
 ## Census table
 
@@ -71,42 +71,42 @@ MatDirWin for POS.DeleteMaterial (the directory carries Delete).
 | TabFile | Tools.Backup | Backup | MainShVM-system | - | a-own-window |
 | TabFile | Menu.RestoreBackup | Restore backup | MWin-named | (named-button case) | a-own-window |
 | TabFile | Menu.Exit | Exit | MainShVM-system | - | a-own-window |
-| TabInventory | Inventory.MaterialCard | Material card | MWin-named | (named-button case) | a-own-window |
+| TabInventory | Inventory.ItemCard | Item card | MWin-named | (named-button case) | a-own-window |
 | TabInventory | Inventory.ClassCard | Class card | MWin-named | (named-button case) | a-own-window |
 | TabInventory | Inventory.WarehouseCard | Warehouse card | MWin-named | (named-button case) | a-own-window |
-| TabInventory | Inventory.MaterialGroups | Items groups | MWin-named | (named-button case) | a-own-window |
+| TabInventory | Inventory.ItemGroups | Items groups | MWin-named | (named-button case) | a-own-window |
 | TabInventory | Inventory.GenerateBarcode | Generate barcode | RptNav | (action) | a-own-window |
 | TabInventory | Inventory.DesignBarcode | Design and print barcode | RptNav | (action) | a-own-window |
 | TabInventory | Inventory.CreateBarcode | Create barcode | RptNav | - | a-own-window |
 | TabInventory | Inventory.PriceList | Price list | RptNav | (action) | a-own-window |
 | TabInventory | Inventory.EndOfPeriod | End of period stock | RibbonNav | EndOfPeriodWin | a-own-window |
 | TabInventory | Inventory.ShortageList | Shortage list | RptNav | (action) | a-own-window |
-| TabInventory | Inventory.TransferMaterial | Transfer material movement | MWin-case | (named/key case) | a-own-window |
+| TabInventory | Inventory.TransferItem | Transfer item movement | MWin-case | (named/key case) | a-own-window |
 | TabInventory | Inventory.InventoryAdjustment | Inventory adjustment | MWin-case | (named/key case) | a-own-window |
-| TabInventory | Inventory.MaterialTree | Material Tree | MWin-named | (named-button case) | a-own-window |
-| TabInventory | Inventory.SearchMaterial | Search materials | RptNav | (action) | a-own-window |
+| TabInventory | Inventory.ItemTree | Item Tree | MWin-named | (named-button case) | a-own-window |
+| TabInventory | Inventory.SearchItem | Search items | RptNav | (action) | a-own-window |
 | TabInventory | Inventory.WarehouseInventory | Warehouse inventory | RptNav | - | a-own-window |
-| TabInventory | Inventory.MaterialMovement | Material movement | RptNav | - | a-own-window |
-| TabInventory | Inventory.MaterialMovementChart | Material movement chart | RibbonNav | MatMoveChartWin | a-own-window |
-| TabInventory | Inventory.ExpiredMaterials | Expired materials | RibbonNav | ExpiredWin | a-own-window |
+| TabInventory | Inventory.ItemMovement | Item movement | RptNav | - | a-own-window |
+| TabInventory | Inventory.ItemMovementChart | Item movement chart | RibbonNav | MatMoveChartWin | a-own-window |
+| TabInventory | Inventory.ExpiredItems | Expired items | RibbonNav | ExpiredWin | a-own-window |
 | TabInventory | Inventory.InvoiceAge | Invoice aging | RibbonNav | InvoiceAgeWin | a-own-window |
-| TabInventory | Inventory.MaterialProfits | Material profits | RibbonReportRouter | RptNav.OpenItemProfitability | a-own-window |
-| TabInventory | Inventory.MaterialPriceHistory | Material price history | RibbonNav | PriceHistoryWin | a-own-window |
-| TabInventory | Inventory.ServiceMaterials | Service materials reports | RibbonNav | ServiceMatWin | a-own-window |
-| TabInventory | Inventory.MaterialStatistics | Material statistics | RibbonNav | MatStatsWin | a-own-window |
-| TabInventory | Inventory.StagnantMaterials | Stagnant materials | RibbonNav | StagnantWin | a-own-window |
-| TabInventory | Inventory.MostActiveMaterials | Most active materials | RibbonNav | MostActiveWin | a-own-window |
-| TabInventory | Inventory.MaterialComparison | Material comparison | RibbonNav | MatCompareWin | a-own-window |
-| TabInventory | Inventory.MaterialList | Material list | RptNav | - | a-own-window |
-| TabInventory | Inventory.MaterialGroupMovementReport | Material and group movement report | RibbonReportRouter | RptNav.OpenGroupMoves | a-own-window |
+| TabInventory | Inventory.ItemProfits | Item profits | RibbonReportRouter | RptNav.OpenItemProfitability | a-own-window |
+| TabInventory | Inventory.ItemPriceHistory | Item price history | RibbonNav | PriceHistoryWin | a-own-window |
+| TabInventory | Inventory.ServiceItems | Service items reports | RibbonNav | ServiceMatWin | a-own-window |
+| TabInventory | Inventory.ItemStatistics | Item statistics | RibbonNav | MatStatsWin | a-own-window |
+| TabInventory | Inventory.StagnantItems | Stagnant items | RibbonNav | StagnantWin | a-own-window |
+| TabInventory | Inventory.MostActiveItems | Most active items | RibbonNav | MostActiveWin | a-own-window |
+| TabInventory | Inventory.ItemComparison | Item comparison | RibbonNav | MatCompareWin | a-own-window |
+| TabInventory | Inventory.ItemList | Item list | RptNav | - | a-own-window |
+| TabInventory | Inventory.ItemGroupMovementReport | Item and group movement report | RibbonReportRouter | RptNav.OpenGroupMoves | a-own-window |
 | TabInventory | Inventory.NegativeOutput | Negative output | RibbonNav | NegativeStockWin | a-own-window |
-| TabInventory | Inventory.Customers | Customers and material intersection | RibbonNav | InvCustomersWin | a-own-window |
+| TabInventory | Inventory.Customers | Customers and item intersection | RibbonNav | InvCustomersWin | a-own-window |
 | TabInventory | Inventory.SerialNumbersReport | Serial numbers report | RibbonNav | - | a-own-window |
 | TabInventory | Inventory.EditSerialNumber | Edit serial number | RibbonNav | SerWin | a-own-window |
-| TabInventory | Inventory.BranchMaterials | Branch materials | RibbonNav | BranchMatWin | a-own-window |
+| TabInventory | Inventory.BranchItems | Branch items | RibbonNav | BranchMatWin | a-own-window |
 | TabInventory | Inventory.SalesReport | Sales report | RibbonReportRouter | RptNav.OpenSalesInvoiceList | a-own-window |
-| TabInventory | Inventory.EditMaterialSpecs | Edit material specs | RibbonNav | DefManagerWin:MaterialSpecs | a-own-window |
-| TabInventory | Inventory.MaterialDiscounts | Material discounts | RibbonNav | DefManagerWin:MaterialDiscounts | a-own-window |
+| TabInventory | Inventory.EditItemSpecs | Edit item specs | RibbonNav | DefManagerWin:ItemSpecs | a-own-window |
+| TabInventory | Inventory.ItemDiscounts | Item discounts | RibbonNav | DefManagerWin:ItemDiscounts | a-own-window |
 | TabAccounts | Accounts.ChartOfAccounts | Chart of accounts | MWin-named | (named-button case) | a-own-window |
 | TabAccounts | AccountCard | Account card | MWin-named | (named-button case) | a-own-window |
 | TabAccounts | Accounts.CostCenter | Cost center | RibbonNav | - | a-own-window |
@@ -114,7 +114,7 @@ MatDirWin for POS.DeleteMaterial (the directory carries Delete).
 | TabAccounts | Accounts.LinkWithAccounts | Link to accounts | RibbonNav | CcListWin | a-own-window |
 | TabAccounts | Assets.Assets | Fixed assets | RptNav | (action) | a-own-window |
 | TabAccounts | Accounts.CostCenterReport | Cost center report | RibbonNav | CostCenterRptWin | a-own-window |
-| TabAccounts | Accounts.CostCenterMaterialMovement | Cost center material movement | RptNav | (action) | a-own-window |
+| TabAccounts | Accounts.CostCenterItemMovement | Cost center item movement | RptNav | (action) | a-own-window |
 | TabAccounts | Accounts.CostCenterBalance | Cost center trial balance | RibbonNav | CostCenterTrialWin | a-own-window |
 | TabAccounts | Accounts.TaxConfiguration | Tax configuration | RibbonNav | TaxSetupWin | a-own-window |
 | TabAccounts | Accounts.TaxReport | Tax period report | RibbonNav | TaxReportWin | a-own-window |
@@ -160,8 +160,8 @@ MatDirWin for POS.DeleteMaterial (the directory carries Delete).
 | TabBonds | Bonds.MonitorVouchers | Monitor and edit vouchers | RibbonNav | RptNav.OpenJournalList | a-own-window |
 | TabInvoices | Invoices.Transfer | Transfer | RptNav | - | a-own-window |
 | TabInvoices | Invoices.OpeningStock | Opening stock invoice | RptNav | - | a-own-window |
-| TabInvoices | Invoices.MaterialEntry | Material in invoice | RptNav | - | a-own-window |
-| TabInvoices | Invoices.MaterialExit | Material out invoice | RptNav | - | a-own-window |
+| TabInvoices | Invoices.ItemEntry | Item in invoice | RptNav | - | a-own-window |
+| TabInvoices | Invoices.ItemExit | Item out invoice | RptNav | - | a-own-window |
 | TabInvoices | Invoices.PurchaseInvoice | Purchase invoice | RptNav | - | a-own-window |
 | TabInvoices | Invoices.PurchaseReturn | Purchase return invoice | RptNav | - | a-own-window |
 | TabInvoices | Purchasing.ReturnGoodsReceipt | Return goods receipt | RptNav | (action) | a-own-window |
@@ -192,9 +192,9 @@ MatDirWin for POS.DeleteMaterial (the directory carries Delete).
 | TabPOS | POS.Performance | POS performance | RibbonNav | PosPerfRptWin | a-own-window |
 | TabPOS | POS.POSDiscounts | POS discounts | RibbonNav | DefManagerWin:PosDiscounts | a-own-window |
 | TabPOS | POS.SyncPOS | POS sync | RibbonNav | PosSyncWin | a-own-window |
-| TabPOS | POS.AdjustPrice | Edit material price | RibbonNav | RptNav.OpenPriceList | a-own-window |
-| TabPOS | POS.AdjustQuantity | Edit material quantity | RibbonNav | (action) | a-own-window |
-| TabPOS | POS.DeleteMaterial | Delete material | RibbonNav | MatDirWin | a-own-window |
+| TabPOS | POS.AdjustPrice | Edit item price | RibbonNav | RptNav.OpenPriceList | a-own-window |
+| TabPOS | POS.AdjustQuantity | Edit item quantity | RibbonNav | (action) | a-own-window |
+| TabPOS | POS.DeleteItem | Delete item | RibbonNav | MatDirWin | a-own-window |
 | TabOrders | Orders.PurchaseOrder | Purchase order | RptNav | - | a-own-window |
 | TabOrders | Orders.PurchaseRequisitions | Purchase requisitions | RibbonNav | PurchaseRequisitionWin | a-own-window |
 | TabOrders | Orders.LandedCosts | Landed costs | RibbonNav | PurchaseLandedCostWin | a-own-window |
@@ -245,10 +245,10 @@ MatDirWin for POS.DeleteMaterial (the directory carries Delete).
 | TabManufacturing | Manufacturing.ManufacturingFeasibility | Manufacturing capability | RibbonNav | MfgFeasibilityWin | a-own-window |
 | TabManufacturing | Manufacturing.SearchManufacturing | Search manufacturing | RibbonNav | MfgListWin | a-own-window |
 | TabManufacturing | Manufacturing.ManufacturingCostVariance | Finished goods cost variance | RibbonNav | MfgVarianceWin | a-own-window |
-| TabManufacturing | Manufacturing.RawMaterialCostVariance | Raw material cost variance | RibbonNav | MfgVarianceWin | a-own-window |
+| TabManufacturing | Manufacturing.RawItemCostVariance | Raw item cost variance | RibbonNav | MfgVarianceWin | a-own-window |
 | TabManufacturing | Manufacturing.AdditionalCostVariance | Overhead cost variance | RibbonNav | MfgVarianceWin | a-own-window |
-| TabManufacturing | Manufacturing.ManufacturedMaterialCostVariance | Finished goods overhead variance | RibbonNav | MfgVarianceWin | a-own-window |
-| TabManufacturing | Manufacturing.ManufacturedMaterialCosts | Manufactured materials costs | RibbonNav | MfgCostsWin | a-own-window |
+| TabManufacturing | Manufacturing.ManufacturedItemCostVariance | Finished goods overhead variance | RibbonNav | MfgVarianceWin | a-own-window |
+| TabManufacturing | Manufacturing.ManufacturedItemCosts | Manufactured items costs | RibbonNav | MfgCostsWin | a-own-window |
 | TabManufacturing | Manufacturing.RepostManufacturing | Repost manufacturing operations | RibbonNav | RepostWin | a-own-window |
 | TabHR | HR.Employees | Employees | RibbonNav | HrEmployeeWin | a-own-window |
 | TabHR | HR.Departments | Departments | RibbonNav | HrDeptWin | a-own-window |
@@ -271,7 +271,7 @@ MatDirWin for POS.DeleteMaterial (the directory carries Delete).
 | TabReports | Reports.CustomerAging | Customer aging | RptNav | (action) | a-own-window |
 | TabReports | Reports.SupplierAging | Supplier aging | RptNav | (action) | a-own-window |
 | TabReports | Reports.StockBalances | Stock balances | RptNav | - | a-own-window |
-| TabReports | Reports.MaterialMoves | Material movements | RptNav | - | a-own-window |
+| TabReports | Reports.ItemMoves | Item movements | RptNav | - | a-own-window |
 | TabReports | Reports.StockAdjustment | Stock movements | RptNav | (action) | a-own-window |
 | TabReports | Reports.ItemProfitability | Item profitability | RptNav | - | a-own-window |
 | TabReports | Customers.CustomerBalance | Customer balances | RptNav | - | a-own-window |
@@ -304,14 +304,14 @@ MatDirWin for POS.DeleteMaterial (the directory carries Delete).
 | TabTools | RestoreCompany.Restore | Restore company | RibbonNav | - | a-own-window |
 | TabTools | OtherTools.UnitsOfMeasure | Define units of measure | RibbonNav | DefManagerWin:UnitsOfMeasure | a-own-window |
 | TabTools | OtherTools.PaymentMethods | Define payment methods | RibbonNav | DefManagerWin:PaymentMethods | a-own-window |
-| TabTools | OtherTools.MaterialSpecs | Define material specs | RibbonNav | DefManagerWin:MaterialSpecs | a-own-window |
+| TabTools | OtherTools.ItemSpecs | Define item specs | RibbonNav | DefManagerWin:ItemSpecs | a-own-window |
 | TabTools | OtherTools.DriverCard | Driver card | RibbonNav | DefManagerWin:Drivers | a-own-window |
 | TabTools | OtherTools.DeliveryPrices | Delivery prices | RibbonNav | DefManagerWin:DeliveryPrices | a-own-window |
 | TabTools | OtherTools.PickupRequests | Receipt requests | RibbonNav | - | a-own-window |
 | TabTools | OtherTools.SearchDelivery | Search delivery | RibbonNav | - | a-own-window |
 | TabTools | OtherTools.CloseDriverCash | Close driver cash | RibbonNav | DeliveryDeskWin | a-own-window |
 | TabView | View.ChartOfAccounts | Account tree | RibbonNav | CoaWin | a-own-window |
-| TabView | View.MaterialTree | Material tree | RibbonNav | MatDirWin | a-own-window |
+| TabView | View.ItemTree | Item tree | RibbonNav | MatDirWin | a-own-window |
 | TabView | View.ManufacturingTree | Manufacturing tree | RibbonNav | MfgListWin | a-own-window |
 | TabView | View.CostCenterTree | Cost center tree | RibbonNav | CcListWin | a-own-window |
 | TabView | View.InfoWindow | Info window | RibbonNav | (action) | a-own-window |
@@ -345,7 +345,7 @@ defect was fixed at the cause in gated batches on this branch
   CshWin invoice references and party names not persisted; CstCard
   child grids could diff-delete stored rows after a failed load;
   ComWin admin/provider edits discarded; CurCard rates leaked across
-  currencies; stock-maintained material fields overwritten by stale
+  currencies; stock-maintained item fields overwritten by stale
   card saves.
 - **Missing permission gates**: purchase/stock invoice kinds, journal
   save/post/delete, order delete, POS checkout/remove/quantity.

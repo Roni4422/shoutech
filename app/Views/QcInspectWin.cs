@@ -37,7 +37,7 @@ public sealed class QcInspectWin : BaseWin
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
 
-    private List<QualityMaterialOption> _materials = new();
+    private List<QualityItemOption> _items = new();
     private QualityInspection? _current;
     private QualityInspectionLine? _currentLine;
 
@@ -61,7 +61,7 @@ public sealed class QcInspectWin : BaseWin
     private readonly TextBox _rejectedQty = new();
     private readonly ComboBox _disposition = new();
     private readonly TextBox _completeNotes = new();
-    private readonly ComboBox _newMaterial = new();
+    private readonly ComboBox _newItem = new();
     private readonly TextBox _newDocNo = new();
     private readonly Button _saveButton = new();
     private readonly Button _completeButton = new();
@@ -160,7 +160,7 @@ public sealed class QcInspectWin : BaseWin
         ConfigureGrid(_grid);
         _grid.Columns.Add(TextCol("Quality.Col.DocNo", nameof(QualityInspection.RefDocNo), 110));
         _grid.Columns.Add(TextCol("Quality.Col.Type", nameof(QualityInspection.InspectionType), 80));
-        _grid.Columns.Add(TextCol("Quality.Col.Material", nameof(QualityInspection.MaterialCode), 90));
+        _grid.Columns.Add(TextCol("Quality.Col.Item", nameof(QualityInspection.ItemCode), 90));
         _grid.Columns.Add(TextCol("Quality.Col.Batch", nameof(QualityInspection.BatchNo), 90));
         _grid.Columns.Add(TextCol("Quality.Col.TotalQty", nameof(QualityInspection.TotalQty), 80, numeric: true));
         _grid.Columns.Add(TextCol("Quality.Col.DueDate", nameof(QualityInspection.DueDate), 90));
@@ -188,7 +188,7 @@ public sealed class QcInspectWin : BaseWin
         _labels.Add((createHeader, "Quality.NewOutgoing"));
         rightPanel.Children.Add(createHeader);
         var createForm = CreateFormGrid(1);
-        AddFormField(_labels, createForm, 0, 0, "Quality.Col.Material", _newMaterial);
+        AddFormField(_labels, createForm, 0, 0, "Quality.Col.Item", _newItem);
         AddFormField(_labels, createForm, 1, 0, "Quality.Col.DocNo", _newDocNo);
         rightPanel.Children.Add(createForm);
         var rightScroll = new ScrollViewer { Content = rightPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -287,8 +287,8 @@ public sealed class QcInspectWin : BaseWin
             }
             var company = CurrentCompanyCode;
             _gateMode.SelectedItem = await _service.GetGateModeAsync(company);
-            _materials = (await _service.GetMaterialOptionsAsync(company)).ToList();
-            _newMaterial.ItemsSource = _materials.Select(m => $"{m.Code} — {m.Name}").ToList();
+            _items = (await _service.GetItemOptionsAsync(company)).ToList();
+            _newItem.ItemsSource = _items.Select(m => $"{m.Code} — {m.Name}").ToList();
             var rows = await _service.GetInspectionsAsync(company, _pendingOnly.IsChecked == true);
             _inspections.Clear();
             _inspections.AddRange(rows);
@@ -315,7 +315,7 @@ public sealed class QcInspectWin : BaseWin
             if (_current is null)
                 return;
             _detailInfo.Text =
-                $"{_current.RefDocNo} · {_current.InspectionType} · {_current.MaterialCode} {_current.MaterialName}\n" +
+                $"{_current.RefDocNo} · {_current.InspectionType} · {_current.ItemCode} {_current.ItemName}\n" +
                 $"{T("Quality.Col.TotalQty")}: {_current.TotalQty} · {T("Quality.Col.Status")}: {_current.Status}\n" +
                 $"{T("Quality.Col.DueDate")}: {_current.DueDate ?? "-"} · {T("Quality.Col.Batch")}: {_current.BatchNo ?? "-"}";
             _lines.Clear();
@@ -478,17 +478,17 @@ public sealed class QcInspectWin : BaseWin
                 throw new InvalidOperationException(T("Quality.ServiceUnavailable"));
             if (!AppHost.Permissions.Has(PermCat.Quality.InspectEdit))
                 throw new InvalidOperationException(T("Quality.PermissionDenied"));
-            if (_newMaterial.SelectedIndex < 0 || _newMaterial.SelectedIndex >= _materials.Count)
-                throw new InvalidOperationException(T("Quality.SelectMaterial"));
+            if (_newItem.SelectedIndex < 0 || _newItem.SelectedIndex >= _items.Count)
+                throw new InvalidOperationException(T("Quality.SelectItem"));
             if (string.IsNullOrWhiteSpace(_newDocNo.Text))
                 throw new InvalidOperationException(T("Quality.DocNoRequired"));
-            var material = _materials[_newMaterial.SelectedIndex];
+            var item = _items[_newItem.SelectedIndex];
             await _service.CreateInspectionAsync(CurrentCompanyCode, new QualityInspection
             {
                 InspectionType = QualityInspectionTypes.Outgoing,
                 RefDocKind = "SAL",
                 RefDocNo = _newDocNo.Text.Trim(),
-                MaterialId = material.MaterialId,
+                ItemId = item.ItemId,
                 TotalQty = 0m,
                 SampleQty = 0m
             }, CurrentUserId);

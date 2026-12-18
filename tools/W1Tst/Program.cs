@@ -138,12 +138,12 @@ foreach (var (code, name, type) in new[]
 })
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{chainCompanyId:D}', '{code}', '{name}', '{type}', 1, 1, 0);");
 
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (142, '{ChainCode}', 'MAT-42', 'Item', 1, 0, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (142, '{ChainCode}', 'MAT-42', 'Item', 1, 0, 'WeightedAvg', 0, 0);");
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (2, '{ChainCode}', 'WH-01', 'Main', 'Main', 1, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{ChainCode}', 2, 142, 100, 0, 10, 10, 1000, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{ChainCode}', 2, 142, 100, 0, 10, 10, 1000, 0);");
 
 async Task<Party> SavePartyAsync(string kind, string code)
 {
@@ -169,7 +169,7 @@ InvDoc BuildDoc(long partyId, string partyCode, decimal price, decimal taxRate, 
         PartyName = "Harness Party",
         WarehouseId = 1,
         CurrencyCode = "SAR",
-        Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 1m, UnitPrice = price, TaxCode = taxCode, TaxRate = taxRate, WarehouseId = 1 } }
+        Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = price, TaxCode = taxCode, TaxRate = taxRate, WarehouseId = 1 } }
     };
 
 long PostManual(long partyId, string partyCode, decimal price, decimal taxRate, string taxCode, string withholdingSelection)

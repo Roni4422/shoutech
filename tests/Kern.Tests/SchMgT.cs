@@ -288,7 +288,7 @@ public sealed class SchemaMigratorTests
     }
 
     [Fact]
-    public async Task MaterialClassSchema_UsesOneLanguageNeutralName()
+    public async Task ItemClassSchema_UsesOneLanguageNeutralName()
     {
         var databaseDirectory = Path.Combine(
             Path.GetTempPath(),
@@ -311,7 +311,7 @@ public sealed class SchemaMigratorTests
             await using var connection = new SqliteConnection(connectionString);
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
-            command.CommandText = "PRAGMA table_info(material_classes);";
+            command.CommandText = "PRAGMA table_info(item_classes);";
             await using var reader = await command.ExecuteReaderAsync();
             var columns = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
             while (await reader.ReadAsync())

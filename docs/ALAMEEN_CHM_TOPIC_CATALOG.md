@@ -6,7 +6,7 @@ Source file: user-provided `Al-Ameen.chm`.
 
 The CHM's internal directory/index was inspected and yielded 1,003 distinct HTML topic paths. This catalog records the topic names and directory organization that are directly visible in that index. The HTML topic bodies, screenshots, and procedural instructions have **not** yet been decoded, so this document does not claim to describe details that are only present inside those pages.
 
-The CHM is organized as an older Al-Ameen help set and includes general ERP topics as well as restaurant, hospital, laboratory, and distribution-specific material. ShouTech should adopt relevant business capabilities and workflow patterns, not copy obsolete technology or assume every industry module belongs in the default product.
+The CHM is organized as an older Al-Ameen help set and includes general ERP topics as well as restaurant, hospital, laboratory, and distribution-specific item. ShouTech should adopt relevant business capabilities and workflow patterns, not copy obsolete technology or assume every industry module belongs in the default product.
 
 ## 1. Order management topics visible in the index
 
@@ -86,7 +86,7 @@ Index topics include:
 - `Chart_of_accounts.htm`, `Account_card.htm`, `Numbering_Accounts.htm`, `normal_account.htm`, `collective_account.htm`, `distributive_account.htm`, `closing_account.htm`
 - `Customer_card.htm`, `Vendor_card.htm`
 - `Product_Card.htm`, `Product_Card_General.htm`, `Product_Card_Prices.htm`, `Product_Card_Units.htm`
-- `Group_card.htm`, `Store_card.htm`, `Chart_of_stores.htm`, `chart_of_materials.htm`
+- `Group_card.htm`, `Store_card.htm`, `Chart_of_stores.htm`, `chart_of_items.htm`
 - `Currencies.htm`, `cost_center_card.htm`, `chart_of_cost_centers.htm`
 - `pricing_policy.htm`, `unlinked_units.htm`, `vat.htm`, `options.htm`, `search.htm`, `Branches_card.htm`
 
@@ -107,7 +107,7 @@ The index separates report families for:
 
 - Accounts: account movement, account reconciliation, balances, general journal/ledger, profit and loss, budgets, accounting periods, currencies and exchange-rate variations, debts aging.
 - Customers: statements, balances, movement by bills/entries/periods, due bills, settlements, inactive and active customer analysis.
-- Materials: daily movement, material movement, group/product activity, material aging/expiry, annual trial balance, monthly activity, inactive/most-active products, negative output, inventory reconciliation, stock comparison, price lists, serial-number movement, product profitability and VAT.
+- Items: daily movement, item movement, group/product activity, item aging/expiry, annual trial balance, monthly activity, inactive/most-active products, negative output, inventory reconciliation, stock comparison, price lists, serial-number movement, product profitability and VAT.
 - Report operations: conditions, preview, print, export, and report customization.
 
 **ShouTech implication:** reports need meaningful date ranges, company/branch/warehouse/party/item filters, status and document-type filters where relevant, drill-through to source documents, and consistent preview/print/export. Reports must be backed by real query services and not placeholder windows.
@@ -120,7 +120,7 @@ The index includes:
 
 - Backup, restore, backup-copy and restore operations.
 - Import/export data, advanced options, date-range export, customized export layouts.
-- Importing customer cards and material cards, field mapping, separators, file fields, duplicate/update behavior, import results and error topics.
+- Importing customer cards and item cards, field mapping, separators, file fields, duplicate/update behavior, import results and error topics.
 - Encrypted-file import topics and their file-information / update-field / final-step pages.
 - Import/export design and label-design exchange.
 - Job scheduling and job-time/schedule-type configuration.
@@ -135,7 +135,7 @@ The index includes:
 3. **Sales cycle:** quotation, sales order, fulfilment/delivery, invoicing, returns/credit notes, customer receipts, allocation, aging and sales analysis.
 4. **Document workbench:** consistent header, lines, discounts/charges, currency, tax (only when company tax is enabled), warehouse, units, serial/batch, payment terms, attachments, validation, posting, print and export.
 5. **Inventory operations:** opening balances, transfers, adjustments, stock counts, serial/batch/expiry, packing lists, movement analysis and reconciliation.
-6. **Master data:** complete customer/supplier/material/warehouse/account/currency/unit/group/branch/cost-center cards and their setup options.
+6. **Master data:** complete customer/supplier/item/warehouse/account/currency/unit/group/branch/cost-center cards and their setup options.
 7. **Reporting:** family-specific filters, drill-through, preview, print, export and saved conditions.
 8. **Data lifecycle:** validated import/export, encrypted exchange, backup/restore, scheduling, and auditable error reporting.
 

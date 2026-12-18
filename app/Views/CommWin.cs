@@ -18,7 +18,7 @@ namespace ShouTech.App.Views;
 /// Sales commission console (owner sales spec Phase 09, migration 097,
 /// workstream W7b): the one window for the whole commission pillar —
 ///   * Policies: rate definitions (Sales / Collection / Profit basis,
-///     rep / material / group / customer / territory scopes, validity
+///     rep / item / group / customer / territory scopes, validity
 ///     window, tier slabs edited as "from = rate" lines);
 ///   * Entries: the generated commission rows with period / rep /
 ///     status filters — this grid IS the rep performance view for this
@@ -59,7 +59,7 @@ public sealed class CommWin : BaseWin
     private readonly ComboBox _repScope = new();
     private readonly TextBox _repCode = new();
     private readonly ComboBox _productScope = new();
-    private readonly TextBox _materialId = new();
+    private readonly TextBox _itemId = new();
     private readonly TextBox _groupCode = new();
     private readonly ComboBox _customerScope = new();
     private readonly TextBox _partyId = new();
@@ -198,7 +198,7 @@ public sealed class CommWin : BaseWin
         AddFormField(_labels, form, 3, 0, "Comm.Col.RepScope", _repScope);
         AddFormField(_labels, form, 4, 0, "Comm.Col.Rep", _repCode);
         AddFormField(_labels, form, 5, 0, "Comm.Col.ProductScope", _productScope);
-        AddFormField(_labels, form, 6, 0, "Comm.MaterialId", _materialId);
+        AddFormField(_labels, form, 6, 0, "Comm.ItemId", _itemId);
         AddFormField(_labels, form, 7, 0, "Comm.GroupCode", _groupCode);
         AddFormField(_labels, form, 8, 0, "Comm.Col.CustomerScope", _customerScope);
         AddFormField(_labels, form, 9, 0, "Comm.PartyId", _partyId);
@@ -421,8 +421,8 @@ public sealed class CommWin : BaseWin
         _repScope.SelectedItem = policy.RepScope;
         _repCode.Text = policy.RepCode ?? string.Empty;
         _productScope.SelectedItem = policy.ProductScope;
-        _materialId.Text = policy.MaterialId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
-        _groupCode.Text = policy.MaterialGroupCode ?? string.Empty;
+        _itemId.Text = policy.ItemId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        _groupCode.Text = policy.ItemGroupCode ?? string.Empty;
         _customerScope.SelectedItem = policy.CustomerScope;
         _partyId.Text = policy.PartyId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
         _areaCode.Text = policy.AreaCode ?? string.Empty;
@@ -444,7 +444,7 @@ public sealed class CommWin : BaseWin
         _repScope.SelectedItem = CommRepScopes.All;
         _repCode.Text = string.Empty;
         _productScope.SelectedItem = CommProductScopes.All;
-        _materialId.Text = string.Empty;
+        _itemId.Text = string.Empty;
         _groupCode.Text = string.Empty;
         _customerScope.SelectedItem = CommCustomerScopes.All;
         _partyId.Text = string.Empty;
@@ -470,8 +470,8 @@ public sealed class CommWin : BaseWin
             policy.RepScope = _repScope.SelectedItem as string ?? CommRepScopes.All;
             policy.RepCode = NullIfBlank(_repCode.Text);
             policy.ProductScope = _productScope.SelectedItem as string ?? CommProductScopes.All;
-            policy.MaterialId = ParseLongOrNull(_materialId.Text);
-            policy.MaterialGroupCode = NullIfBlank(_groupCode.Text);
+            policy.ItemId = ParseLongOrNull(_itemId.Text);
+            policy.ItemGroupCode = NullIfBlank(_groupCode.Text);
             policy.CustomerScope = _customerScope.SelectedItem as string ?? CommCustomerScopes.All;
             policy.PartyId = ParseLongOrNull(_partyId.Text);
             policy.AreaCode = NullIfBlank(_areaCode.Text);

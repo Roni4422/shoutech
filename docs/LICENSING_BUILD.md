@@ -233,7 +233,7 @@ writes; (5) signed verdicts — MISMATCH-CONFIRMED demos a valid
 license, replay/tamper/foreign verdicts rejected, CLEARED
 reactivates; (6) the real check-in cycle against the §6.1 double —
 allowlist-only report shape (exact key sets asserted, forbidden
-material absent), the request signature verifies against the
+item absent), the request signature verifies against the
 installation public key the report itself carries, the verdict in
 the report response is applied, the daily marker is recorded;
 (7) backup upload — hashed parts, resume skips server-held parts,

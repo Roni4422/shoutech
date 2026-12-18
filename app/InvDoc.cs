@@ -53,8 +53,8 @@ public enum InvPaymentMethod
 public sealed class InvLine
 {
     public int LineNo { get; set; }
-    public long? MaterialId { get; set; }
-    public string MaterialCode { get; set; } = string.Empty;
+    public long? ItemId { get; set; }
+    public string ItemCode { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string Unit { get; set; } = string.Empty;
     public decimal Qty { get; set; }

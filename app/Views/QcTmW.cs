@@ -18,10 +18,10 @@ namespace ShouTech.App.Views;
 /// Quality definitions window (Phase B 056, design section 5's
 /// QcParamWin + QcTemplateWin combined): inspection parameters
 /// (measurable characteristics), templates (parameters + acceptance
-/// criteria per line), and the material assignment that wires a
-/// material to its incoming / outgoing templates and its
+/// criteria per line), and the item assignment that wires a
+/// item to its incoming / outgoing templates and its
 /// quality_check_required / qc_outgoing_required flags — the same
-/// columns the material card's Quality checkbox writes. All writes go
+/// columns the item card's Quality checkbox writes. All writes go
 /// through <see cref="QualityService"/> (validated, transactional;
 /// template lines are replaced wholesale with the header).
 /// </summary>
@@ -33,14 +33,14 @@ public sealed class QcTemplateWin : BaseWin
     private readonly List<QualityParameter> _parameters = new();
     private readonly List<QualityTemplate> _templates = new();
     private readonly List<QualityTemplateLine> _templateLines = new();
-    private readonly List<QualityMaterialOption> _materials = new();
+    private readonly List<QualityItemOption> _items = new();
     private readonly List<(TextBlock Label, string Key)> _labels = new();
     private readonly List<(DataGridColumn Column, string Key)> _headers = new();
 
     private readonly DataGrid _paramGrid = new();
     private readonly DataGrid _templateGrid = new();
     private readonly DataGrid _lineGrid = new();
-    private readonly DataGrid _materialGrid = new();
+    private readonly DataGrid _itemGrid = new();
     private readonly TextBox _paramCode = new();
     private readonly TextBox _paramNameEn = new();
     private readonly TextBox _paramNameAr = new();
@@ -79,7 +79,7 @@ public sealed class QcTemplateWin : BaseWin
     private Guid? _selectedParamId;
     private Guid? _selectedTemplateId;
     private Guid? _selectedLineId;
-    private long? _selectedMaterialId;
+    private long? _selectedItemId;
 
     public QcTemplateWin()
     {
@@ -246,12 +246,12 @@ public sealed class QcTemplateWin : BaseWin
         _assignHeader.FontWeight = FontWeights.SemiBold;
         _assignHeader.Margin = new Thickness(0, 10, 0, 6);
         rightPanel.Children.Add(_assignHeader);
-        ConfigureGrid(_materialGrid);
-        _materialGrid.Columns.Add(TextCol("Quality.Col.Code", nameof(QualityMaterialOption.Code), 80));
-        _materialGrid.Columns.Add(TextCol("Quality.Col.Name", nameof(QualityMaterialOption.Name), 140));
-        _materialGrid.MaxHeight = 140;
-        _materialGrid.SelectionChanged += (_, _) => OnMaterialSelected();
-        rightPanel.Children.Add(_materialGrid);
+        ConfigureGrid(_itemGrid);
+        _itemGrid.Columns.Add(TextCol("Quality.Col.Code", nameof(QualityItemOption.Code), 80));
+        _itemGrid.Columns.Add(TextCol("Quality.Col.Name", nameof(QualityItemOption.Name), 140));
+        _itemGrid.MaxHeight = 140;
+        _itemGrid.SelectionChanged += (_, _) => OnItemSelected();
+        rightPanel.Children.Add(_itemGrid);
         var assignForm = CreateFormGrid(1);
         AddFormElement(assignForm, 0, 0, _assignQc);
         AddFormElement(assignForm, 1, 0, _assignOutgoing);
@@ -319,11 +319,11 @@ public sealed class QcTemplateWin : BaseWin
             _assignTemplateIn.ItemsSource = templateLabels;
             _assignTemplateOut.ItemsSource = templateLabels;
 
-            _materials.Clear();
-            _materials.AddRange(await _service.GetMaterialOptionsAsync(company));
-            _materialGrid.ItemsSource = null;
-            _materialGrid.ItemsSource = _materials;
-            _statusBar.Text = Tf("Quality.DefinitionsStatus", _parameters.Count, _templates.Count, _materials.Count);
+            _items.Clear();
+            _items.AddRange(await _service.GetItemOptionsAsync(company));
+            _itemGrid.ItemsSource = null;
+            _itemGrid.ItemsSource = _items;
+            _statusBar.Text = Tf("Quality.DefinitionsStatus", _parameters.Count, _templates.Count, _items.Count);
         }
         catch (Exception ex)
         {
@@ -516,11 +516,11 @@ public sealed class QcTemplateWin : BaseWin
         }
     }
 
-    private void OnMaterialSelected()
+    private void OnItemSelected()
     {
-        if (_materialGrid.SelectedItem is not QualityMaterialOption m)
+        if (_itemGrid.SelectedItem is not QualityItemOption m)
             return;
-        _selectedMaterialId = m.MaterialId;
+        _selectedItemId = m.ItemId;
         _assignQc.IsChecked = m.QualityCheckRequired;
         _assignOutgoing.IsChecked = m.OutgoingRequired;
         _assignTemplateIn.SelectedIndex = m.TemplateInId is Guid tin ? _templates.FindIndex(t => t.Id == tin) : -1;
@@ -531,15 +531,15 @@ public sealed class QcTemplateWin : BaseWin
     {
         try
         {
-            if (_service is null || _selectedMaterialId is not long materialId)
-                throw new InvalidOperationException(T("Quality.SelectMaterial"));
+            if (_service is null || _selectedItemId is not long itemId)
+                throw new InvalidOperationException(T("Quality.SelectItem"));
             if (!AppHost.Permissions.Has(PermCat.Quality.TemplateEdit))
                 throw new InvalidOperationException(T("Quality.PermissionDenied"));
             Guid? tin = _assignTemplateIn.SelectedIndex >= 0 && _assignTemplateIn.SelectedIndex < _templates.Count
                 ? _templates[_assignTemplateIn.SelectedIndex].Id : null;
             Guid? tout = _assignTemplateOut.SelectedIndex >= 0 && _assignTemplateOut.SelectedIndex < _templates.Count
                 ? _templates[_assignTemplateOut.SelectedIndex].Id : null;
-            await _service.SetMaterialQualityAsync(CurrentCompanyCode, materialId,
+            await _service.SetItemQualityAsync(CurrentCompanyCode, itemId,
                 _assignQc.IsChecked == true, _assignOutgoing.IsChecked == true, tin, tout, CurrentUserId);
             _statusBar.Text = T("Quality.AssignmentSaved");
             await RefreshAsync();

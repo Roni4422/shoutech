@@ -127,7 +127,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
             _linkableOptions[0].Name = T("PurchaseLandedCost.NoLinkedDocument");
         var chargeKeys = new[] { "PurchaseLandedCost.ChargeCode", "PurchaseLandedCost.Description", "PurchaseLandedCost.Amount", "PurchaseLandedCost.Basis", "PurchaseLandedCost.ManualAmounts", "PurchaseLandedCost.ExpenseAccount", "PurchaseLandedCost.Payee", "PurchaseLandedCost.CreditMode", "PurchaseLandedCost.LinkedDocument" };
         for (var i = 0; i < chargeKeys.Length && i < _grid.Columns.Count; i++) _grid.Columns[i].Header = T(chargeKeys[i]);
-        var lineKeys = new[] { "PurchaseLandedCost.ColInclude", "PurchaseLandedCost.ColReceipt", "PurchaseLandedCost.ColLineId", "PurchaseLandedCost.ColLineNo", "PurchaseLandedCost.ColMaterial", "PurchaseLandedCost.ColQty", "PurchaseLandedCost.ColGoodsAmount" };
+        var lineKeys = new[] { "PurchaseLandedCost.ColInclude", "PurchaseLandedCost.ColReceipt", "PurchaseLandedCost.ColLineId", "PurchaseLandedCost.ColLineNo", "PurchaseLandedCost.ColItem", "PurchaseLandedCost.ColQty", "PurchaseLandedCost.ColGoodsAmount" };
         for (var i = 0; i < lineKeys.Length && i < _linesGrid.Columns.Count; i++) _linesGrid.Columns[i].Header = T(lineKeys[i]);
         var historyKeys = new[] { "PurchaseLandedCost.ColNumber", "PurchaseLandedCost.ColReceipt", "PurchaseLandedCost.ColDate", "PurchaseLandedCost.ColAmount", "PurchaseLandedCost.ColStatus" };
         for (var i = 0; i < historyKeys.Length && i < _historyGrid.Columns.Count; i++) _historyGrid.Columns[i].Header = T(historyKeys[i]);
@@ -235,7 +235,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColReceipt"), Binding = new Binding(nameof(ReceiptLineRow.ReceiptNo)), Width = 110, IsReadOnly = true });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColLineId"), Binding = new Binding(nameof(ReceiptLineRow.LineId)), Width = 70, IsReadOnly = true });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColLineNo"), Binding = new Binding(nameof(ReceiptLineRow.LineNo)), Width = 60, IsReadOnly = true });
-        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColMaterial"), Binding = new Binding(nameof(ReceiptLineRow.Material)), Width = new DataGridLength(2, DataGridLengthUnitType.Star), IsReadOnly = true });
+        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColItem"), Binding = new Binding(nameof(ReceiptLineRow.Item)), Width = new DataGridLength(2, DataGridLengthUnitType.Star), IsReadOnly = true });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColQty"), Binding = new Binding(nameof(ReceiptLineRow.Quantity)), Width = 80, IsReadOnly = true });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("PurchaseLandedCost.ColGoodsAmount"), Binding = new Binding(nameof(ReceiptLineRow.Amount)), Width = 110, IsReadOnly = true });
         Grid.SetRow(_linesGrid, 2);
@@ -372,7 +372,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
                     ReceiptNo = line.ReceiptDocumentNumber,
                     LineId = line.ReceiptLineId,
                     LineNo = line.LineNo,
-                    Material = string.IsNullOrWhiteSpace(line.MaterialCode) ? line.Description : $"{line.MaterialCode} - {line.Description}",
+                    Item = string.IsNullOrWhiteSpace(line.ItemCode) ? line.Description : $"{line.ItemCode} - {line.Description}",
                     Quantity = line.BaseQuantity.ToString("N4", CultureInfo.InvariantCulture),
                     Amount = line.BaseGoodsAmount.ToString("N4", CultureInfo.InvariantCulture)
                 });
@@ -550,7 +550,7 @@ public sealed class PurchaseLandedCostWin : BaseWin
         public string ReceiptNo { get; set; } = "";
         public long LineId { get; set; }
         public int LineNo { get; set; }
-        public string Material { get; set; } = "";
+        public string Item { get; set; } = "";
         public string Quantity { get; set; } = "";
         public string Amount { get; set; } = "";
     }

@@ -33,20 +33,20 @@ CREATE TABLE IF NOT EXISTS bin_stock_balances (
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id BIGINT NOT NULL,
     bin_id BIGINT NOT NULL,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     qty NUMERIC(18,4) NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(company_id, bin_id, material_id)
+    UNIQUE(company_id, bin_id, item_id)
 );
 CREATE INDEX IF NOT EXISTS ix_bin_stock_balances_mat
-    ON bin_stock_balances(company_id, material_id, warehouse_id);
+    ON bin_stock_balances(company_id, item_id, warehouse_id);
 
 CREATE TABLE IF NOT EXISTS bin_stock_movements (
     bin_movement_id BIGSERIAL PRIMARY KEY,
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id BIGINT NOT NULL,
     bin_id BIGINT NOT NULL,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     movement_date TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     movement_type TEXT NOT NULL,
     document_no TEXT NOT NULL DEFAULT '',
@@ -56,14 +56,14 @@ CREATE TABLE IF NOT EXISTS bin_stock_movements (
     created_by TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_bin_stock_movements_bin_mat
-    ON bin_stock_movements(company_id, bin_id, material_id, movement_date);
+    ON bin_stock_movements(company_id, bin_id, item_id, movement_date);
 
 CREATE TABLE IF NOT EXISTS putaway_rules (
     rule_id BIGSERIAL PRIMARY KEY,
     company_id TEXT NOT NULL DEFAULT '',
     warehouse_id BIGINT NOT NULL,
     bin_id BIGINT NOT NULL,
-    material_id BIGINT,
+    item_id BIGINT,
     class_code TEXT,
     group_code TEXT,
     priority INTEGER NOT NULL DEFAULT 100,
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS putaway_rules (
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_by TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CHECK (material_id IS NOT NULL OR class_code IS NOT NULL OR group_code IS NOT NULL)
+    CHECK (item_id IS NOT NULL OR class_code IS NOT NULL OR group_code IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS ix_putaway_rules_wh
     ON putaway_rules(company_id, warehouse_id, is_active, priority);
@@ -84,7 +84,7 @@ CREATE TABLE IF NOT EXISTS stock_in_transit (
     to_warehouse_id BIGINT NOT NULL,
     from_bin_id BIGINT,
     to_bin_id BIGINT,
-    material_id BIGINT NOT NULL,
+    item_id BIGINT NOT NULL,
     qty NUMERIC(18,4) NOT NULL CHECK (qty > 0),
     received_qty NUMERIC(18,4) NOT NULL DEFAULT 0 CHECK (received_qty >= 0),
     unit_cost NUMERIC(18,4) NOT NULL DEFAULT 0,

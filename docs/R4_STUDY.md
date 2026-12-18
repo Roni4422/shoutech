@@ -38,10 +38,10 @@ and two field gaps:
 |---|---|---|---|
 | PaymentMethods (2) | 12 | POS/voucher tender paths (1 file) | COMPLETE |
 | PartyTargets / RepTargets (2) | 4 | targets engine (17 files) | COMPLETE |
-| MaterialDiscounts / CustomerDiscounts / PosDiscounts (3) | 3 | pricing paths (3 files) | COMPLETE (pct + min-qty is the engine's actual rule shape) |
+| ItemDiscounts / CustomerDiscounts / PosDiscounts (3) | 3 | pricing paths (3 files) | COMPLETE (pct + min-qty is the engine's actual rule shape) |
 | CustomerPrices (1) | 3 | pricing resolver (3 files) | COMPLETE |
 | Drivers (1) | 6 | delivery (1 file) | COMPLETE |
-| MaterialSpecs (2 entries) | 5 | material card paths (2 files) | COMPLETE |
+| ItemSpecs (2 entries) | 5 | item card paths (2 files) | COMPLETE |
 | UnitsOfMeasure (1) | **1 (code only)** | 5 files | **THIN — BUILD**: units have no names anywhere; benchmarks name their units (ERPNext UOM name, Al-Ameen unit names). Migration 121 adds name_en/name_ar; registry exposes them |
 | VoucherTypes / SecurityTypes / PaymentTypes / InvoiceDefinitions / OrderDefinitions (5) | 4 | **nothing reads doc_type_definitions** | FIELD-ADEQUATE, CONSUMER-MISSING: document kinds/numbering are engine-fixed (InvDocKind + repository numbering). A document-type ENGINE (user-defined types driving numbering/accounts) is a module-phase build, not a definition-set completion — recorded as a named gap; sets stay (b) |
 | Areas (1) | 4 | nothing reads areas yet | Master data ahead of its consumer (delivery zones); field-adequate (parent_id is a raw id — picker gap below). Stays (b) pending the delivery consumer |
@@ -65,7 +65,7 @@ and two field gaps:
   numbering/accounts) — module phase; the five DocTypes sets
   are its definition surface, ready when it is built.
 - Picker-backed lookup editing in DefManagerWin (accounts,
-  areas, materials as real pickers instead of validated text) —
+  areas, items as real pickers instead of validated text) —
   editor-platform improvement, commercial/module phase.
 - Consumers for Areas / Devices / DeviceRoutes /
   DeliveryPrices / CustomFields rendering — belong to the
@@ -73,7 +73,7 @@ and two field gaps:
 - (b) accounting after R4: of the 23 DefManager entries, 12
   flip to (a) (PaymentMethods ×2 entries, PartyTargets,
   RepTargets, Discounts ×3, CustomerPrices, Drivers,
-  MaterialSpecs ×2 entries, UnitsOfMeasure) and 11 stay (b)
+  ItemSpecs ×2 entries, UnitsOfMeasure) and 11 stay (b)
   with named missing consumers (DocTypes ×6 entries, Areas,
   Devices, DeviceRoutes, DeliveryPrices, CustomFields).
   Audit (b) total: 29 → 17 (11 definition entries + the 6 R5

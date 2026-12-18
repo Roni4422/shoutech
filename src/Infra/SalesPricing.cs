@@ -18,7 +18,7 @@ public interface IContractPriceSource
     decimal? TryGetPrice(
         DbConnection connection, DbTransaction transaction, string provider,
         IReadOnlyList<string> companyKeys, string? partyCode,
-        long materialId, string materialCode, string? unit, string? currency, string asOfDate);
+        long itemId, string itemCode, string? unit, string? currency, string asOfDate);
 }
 
 /// <summary>The pre-W7c contract source: no contracts exist, so no hit.</summary>
@@ -29,14 +29,14 @@ public sealed class NullContractPriceSource : IContractPriceSource
     public decimal? TryGetPrice(
         DbConnection connection, DbTransaction transaction, string provider,
         IReadOnlyList<string> companyKeys, string? partyCode,
-        long materialId, string materialCode, string? unit, string? currency, string asOfDate)
+        long itemId, string itemCode, string? unit, string? currency, string asOfDate)
         => null;
 }
 
 /// <summary>
 /// THE sales price-resolution path (sales cycle W7a, spec §12). Before
-/// this class every window took the material-card price or manual entry;
-/// the stored pricing data (customer_prices, material_price_list, party
+/// this class every window took the item-card price or manual entry;
+/// the stored pricing data (customer_prices, item_price_list, party
 /// price_tier, discount_rules, bonus fields) was written but never read.
 ///
 /// Resolution order — first hit wins, every level company-scoped and,
@@ -44,17 +44,17 @@ public sealed class NullContractPriceSource : IContractPriceSource
 /// currency:
 ///   (a) contract prices via <see cref="IContractPriceSource"/> (hook;
 ///       returns nothing until the W7c contracts module exists);
-///   (b) customer_prices for the exact (party, material);
-///   (c) material_price_list at the party's price_tier level, validity /
+///   (b) customer_prices for the exact (party, item);
+///   (c) item_price_list at the party's price_tier level, validity /
 ///       unit / currency filtered;
-///   (d) the material card's tier column for the party's price_tier
+///   (d) the item card's tier column for the party's price_tier
 ///       (Retail→price_retail, Wholesale→price_wholesale,
 ///       Distributor→price_distributor, Special→price_special,
 ///       Export→price_export, Online→price_online, List→price_list);
-///   (e) the material card fallback (price_list, then price_retail).
+///   (e) the item card fallback (price_list, then price_retail).
 /// Independently of the price level, the automatic discount is the
 /// HIGHEST qualifying discount_rules percentage among the CUSTOMER rule
-/// for the party and the MATERIAL rule for the material whose min_qty
+/// for the party and the ITEM rule for the item whose min_qty
 /// the line quantity reaches (rules never stack), and BXGY free
 /// quantity is floor(qty / bonus_buy_qty) * bonus_qty (migration 099
 /// added bonus_buy_qty; bonus_qty/bonus_item_code are from 013).
@@ -73,12 +73,12 @@ public sealed class SalesPriceResolver
 
     public PriceResolution Resolve(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyKey, string? partyCode, long materialId, string? materialCode,
+        string companyKey, string? partyCode, long itemId, string? itemCode,
         decimal qty, string? unit = null, string? currency = null, string? asOfDate = null,
         string channel = "ALL",
-        IReadOnlyList<(long MaterialId, decimal Qty)>? documentLines = null)
+        IReadOnlyList<(long ItemId, decimal Qty)>? documentLines = null)
     {
-        if (materialId <= 0 && string.IsNullOrWhiteSpace(materialCode))
+        if (itemId <= 0 && string.IsNullOrWhiteSpace(itemCode))
             return new PriceResolution(0m, PriceSources.None, 0m, 0m, null, null);
         var isPg = IsPg(provider);
         var notDeleted = isPg ? "is_deleted = FALSE" : "is_deleted = 0";
@@ -118,20 +118,20 @@ public sealed class SalesPriceResolver
             return value is null or DBNull ? null : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
         }
 
-        // ---- Material card (levels d/e + limits + bonus + cost) -------
-        long matId = materialId;
-        string matCode = materialCode?.Trim() ?? string.Empty;
+        // ---- Item card (levels d/e + limits + bonus + cost) -------
+        long matId = itemId;
+        string matCode = itemCode?.Trim() ?? string.Empty;
         decimal priceRetail = 0m, priceList = 0m, bonusQty = 0m, bonusBuyQty = 0m;
         string? bonusItemCode = null;
         string? unitsJson = null;
         var tierColumns = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-        var hasBonusBuy = PartyLedger.ColumnExists(connection, transaction, provider, "materials", "bonus_buy_qty");
+        var hasBonusBuy = PartyLedger.ColumnExists(connection, transaction, provider, "items", "bonus_buy_qty");
         using (var card = Create($"""
-            SELECT material_id, code, price_retail, price_wholesale, price_special, price_list,
+            SELECT item_id, code, price_retail, price_wholesale, price_special, price_list,
                    price_export, price_distributor, price_online, bonus_qty,
                    {(hasBonusBuy ? "bonus_buy_qty" : "0")}, bonus_item_code, units_json
-            FROM materials
-            WHERE company_id IN ({inList}) AND {(matId > 0 ? "material_id = @mat" : "code = @matCode")} AND {notDeleted}
+            FROM items
+            WHERE company_id IN ({inList}) AND {(matId > 0 ? "item_id = @mat" : "code = @matCode")} AND {notDeleted}
             LIMIT 1
             """))
         {
@@ -214,7 +214,7 @@ public sealed class SalesPriceResolver
             catch (JsonException)
             {
                 // A malformed optional unit-price payload must not block
-                // the established material-card and price-list fallbacks.
+                // the established item-card and price-list fallbacks.
             }
         }
 
@@ -252,13 +252,13 @@ public sealed class SalesPriceResolver
             if (price is not null) source = PriceSources.Contract;
         }
 
-        // (b) customer_prices for the exact party + material.
+        // (b) customer_prices for the exact party + item.
         if (price is null && !string.IsNullOrWhiteSpace(partyCode) && matCode.Length > 0
             && PartyLedger.TableExists(connection, transaction, provider, "customer_prices"))
         {
             var active = isPg ? "is_active = TRUE" : "is_active = 1";
             price = Scalar(
-                $"SELECT price FROM customer_prices WHERE company_id IN ({inList}) AND party_code = @party AND material_code = @matCode AND {active} AND {notDeleted} AND price > 0 LIMIT 1",
+                $"SELECT price FROM customer_prices WHERE company_id IN ({inList}) AND party_code = @party AND item_code = @matCode AND {active} AND {notDeleted} AND price > 0 LIMIT 1",
                 command =>
                 {
                     AddKeys(command);
@@ -268,14 +268,14 @@ public sealed class SalesPriceResolver
             if (price is not null) source = PriceSources.CustomerPrice;
         }
 
-        // (c) material_price_list at the party's tier level.
+        // (c) item_price_list at the party's tier level.
         if (price is null && !string.IsNullOrWhiteSpace(tier) && matId > 0
-            && PartyLedger.TableExists(connection, transaction, provider, "material_price_list"))
+            && PartyLedger.TableExists(connection, transaction, provider, "item_price_list"))
         {
             price = Scalar(
                 $"""
-                SELECT price FROM material_price_list
-                WHERE company_id IN ({inList}) AND material_id = @mat AND price_level = @tier
+                SELECT price FROM item_price_list
+                WHERE company_id IN ({inList}) AND item_id = @mat AND price_level = @tier
                   AND (valid_from IS NULL OR valid_from = '' OR valid_from <= @date)
                   AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
                   AND (unit_name IS NULL OR unit_name = '' OR unit_name = @unit)
@@ -299,7 +299,7 @@ public sealed class SalesPriceResolver
         // (d) The card's tier column for the party's tier. Unit rows
         // carry their own card-tier prices in units_json; prefer that
         // value for a non-default unit before falling back to the
-        // legacy material-level columns.
+        // legacy item-level columns.
         var unitTierProperty = tier?.Trim().ToUpperInvariant() switch
         {
             "SALE" or "LIST" => "PriceSale",
@@ -323,8 +323,8 @@ public sealed class SalesPriceResolver
             source = PriceSources.TierColumn;
         }
 
-        // (e) Material card fallback. A selected unit uses its own
-        // list/retail values when present; the material-level columns
+        // (e) Item card fallback. A selected unit uses its own
+        // list/retail values when present; the item-level columns
         // remain the compatibility fallback for legacy cards.
         if (price is null)
         {
@@ -333,7 +333,7 @@ public sealed class SalesPriceResolver
             price = unitListPrice > 0m ? unitListPrice
                 : unitRetailPrice > 0m ? unitRetailPrice
                 : priceList > 0m ? priceList : priceRetail;
-            source = PriceSources.MaterialCard;
+            source = PriceSources.ItemCard;
         }
 
         // ---- Automatic discount: highest qualifying rule, no stacking --
@@ -345,7 +345,7 @@ public sealed class SalesPriceResolver
                 SELECT scope, target_code, discount_pct, min_qty FROM discount_rules
                 WHERE company_id IN ({inList}) AND {active} AND {notDeleted}
                   AND ((scope = 'CUSTOMER' AND target_code = @party)
-                    OR (scope = 'MATERIAL' AND target_code = @matCode))
+                    OR (scope = 'ITEM' AND target_code = @matCode))
                 """);
             AddKeys(rules);
             Add(rules, "@party", partyCode?.Trim() ?? string.Empty);
@@ -360,41 +360,41 @@ public sealed class SalesPriceResolver
             }
         }
 
-        // ---- Material-card BXGY ----------------------------------------
+        // ---- Item-card BXGY ----------------------------------------
         var freeQty = bonusBuyQty > 0m && bonusQty > 0m && qty >= bonusBuyQty
             ? Math.Floor(qty / bonusBuyQty) * bonusQty
             : 0m;
 
         // ---- Group promotions ------------------------------------------
         // One active group rule wins by explicit priority, then newest
-        // validity start. The same material can belong to multiple groups;
+        // validity start. The same item can belong to multiple groups;
         // only one group rule is selected. A group discount competes with
-        // customer/material discounts using the best percentage; a gift
+        // customer/item discounts using the best percentage; a gift
         // may accompany an independently eligible price discount.
         string? promotionId = null;
         string? promotionTitle = null;
         var promotionExclusive = false;
         if (matId > 0
             && PartyLedger.TableExists(connection, transaction, provider, "group_promotion_rules")
-            && PartyLedger.TableExists(connection, transaction, provider, "material_group_items"))
+            && PartyLedger.TableExists(connection, transaction, provider, "item_group_items"))
         {
             var activeGroupRule = isPg ? "r.is_active = TRUE" : "r.is_active = 1";
             var notDeletedGroupRule = isPg ? "r.is_deleted = FALSE" : "r.is_deleted = 0";
             using var groupRule = Create($"""
                 SELECT r.id, r.title, r.offer_type, r.discount_pct,
-                       r.gift_material_code, r.gift_qty, r.min_qty,
+                       r.gift_item_code, r.gift_qty, r.min_qty,
                        r.group_id, r.channel, r.qty_mode, r.concurrency
                 FROM group_promotion_rules r
-                INNER JOIN material_groups g
+                INNER JOIN item_groups g
                     ON g.company_id = r.company_id
                    AND g.group_id = r.group_id
                    AND g.kind = 'itemsGroup'
                    AND COALESCE(g.is_deleted, 0) = 0
                    AND g.status = 'Active'
-                INNER JOIN material_group_items gi
+                INNER JOIN item_group_items gi
                     ON gi.company_id = r.company_id
                    AND gi.group_id = r.group_id
-                   AND gi.material_id = @materialId
+                   AND gi.item_id = @itemId
                 WHERE r.company_id IN ({inList})
                   AND {activeGroupRule}
                   AND {notDeletedGroupRule}
@@ -405,7 +405,7 @@ public sealed class SalesPriceResolver
                 ORDER BY r.priority ASC, r.min_qty DESC, COALESCE(r.valid_from, '') DESC, r.id
                 """);
             AddKeys(groupRule);
-            Add(groupRule, "@materialId", matId);
+            Add(groupRule, "@itemId", matId);
             Add(groupRule, "@party", partyCode?.Trim() ?? string.Empty);
             Add(groupRule, "@date", date);
             Add(groupRule, "@channel", string.IsNullOrWhiteSpace(channel) ? "ALL" : channel.Trim().ToUpperInvariant());
@@ -431,7 +431,7 @@ public sealed class SalesPriceResolver
             }
             // Central group policy (membership / conditions / caller are
             // separate): channel already filtered; qty_mode GROUP adds the
-            // quantities of every document line whose material belongs to
+            // quantities of every document line whose item belongs to
             // the rule's group (mixed quantities), LINE uses this line only.
             // First qualifying rule in priority order wins; EXCLUSIVE takes
             // the group discount even when an independent discount is higher.
@@ -444,7 +444,7 @@ public sealed class SalesPriceResolver
                 {
                     var memberIds = new HashSet<long>();
                     using var members = Create($"""
-                        SELECT material_id FROM material_group_items
+                        SELECT item_id FROM item_group_items
                         WHERE company_id IN ({inList}) AND group_id = @groupId
                         """);
                     AddKeys(members);
@@ -453,10 +453,10 @@ public sealed class SalesPriceResolver
                     while (memberReader.Read())
                         memberIds.Add(Convert.ToInt64(memberReader.GetValue(0), CultureInfo.InvariantCulture));
                     effectiveQty = documentLines
-                        .Where(line => memberIds.Contains(line.MaterialId))
+                        .Where(line => memberIds.Contains(line.ItemId))
                         .Sum(line => line.Qty);
-                    var first = documentLines.FirstOrDefault(line => memberIds.Contains(line.MaterialId));
-                    isFirstGroupLine = first.MaterialId == matId;
+                    var first = documentLines.FirstOrDefault(line => memberIds.Contains(line.ItemId));
+                    isFirstGroupLine = first.ItemId == matId;
                 }
                 if (effectiveQty < rule.MinQty)
                     continue;
@@ -496,19 +496,19 @@ public sealed class SalesPriceResolver
     /// <summary>
     /// Resolves one explicitly selected invoice price level. A missing value
     /// remains missing; this method never silently substitutes another tier.
-    /// Matching price-list rows take precedence over material-card tier fields,
+    /// Matching price-list rows take precedence over item-card tier fields,
     /// except cost/work/supplier/approved (migration 188), whose stored
     /// unit/card fields win and whose legacy mapping is only the fallback
     /// when those fields are empty.
     /// </summary>
     public decimal? ResolveExplicitPrice(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyKey, string? partyCode, long materialId, string? materialCode,
+        string companyKey, string? partyCode, long itemId, string? itemCode,
         string priceLevel, string? unit = null, string? currency = null,
         string? asOfDate = null)
     {
         if (string.IsNullOrWhiteSpace(priceLevel) ||
-            (materialId <= 0 && string.IsNullOrWhiteSpace(materialCode)))
+            (itemId <= 0 && string.IsNullOrWhiteSpace(itemCode)))
             return null;
 
         var isPg = IsPg(provider);
@@ -546,11 +546,11 @@ public sealed class SalesPriceResolver
         static decimal? ReadPrice(object? value)
             => value is null or DBNull ? null : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
 
-        long resolvedId = materialId;
+        long resolvedId = itemId;
         bool IsDefaultUnit()
         {
             if (string.IsNullOrWhiteSpace(unit)) return true;
-            using var defaultCommand = Create($"SELECT COALESCE(NULLIF(default_unit, ''), unit1, '') FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+            using var defaultCommand = Create($"SELECT COALESCE(NULLIF(default_unit, ''), unit1, '') FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
             Add(defaultCommand, "@mat", resolvedId);
             var defaultUnit = Convert.ToString(defaultCommand.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
             return defaultUnit.Length > 0 &&
@@ -559,7 +559,7 @@ public sealed class SalesPriceResolver
 
         decimal? ReadUnitPrice(string propertyName)
         {
-            using var unitsCommand = Create($"SELECT units_json FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+            using var unitsCommand = Create($"SELECT units_json FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
             Add(unitsCommand, "@mat", resolvedId);
             var json = Convert.ToString(unitsCommand.ExecuteScalar(), CultureInfo.InvariantCulture);
             if (string.IsNullOrWhiteSpace(json)) return null;
@@ -621,10 +621,10 @@ public sealed class SalesPriceResolver
             return null;
         }
 
-        var code = materialCode?.Trim() ?? string.Empty;
+        var code = itemCode?.Trim() ?? string.Empty;
         if (resolvedId <= 0)
         {
-            using var find = Create($"SELECT material_id FROM materials WHERE company_id IN ({inList}) AND code = @code AND {notDeleted} LIMIT 1");
+            using var find = Create($"SELECT item_id FROM items WHERE company_id IN ({inList}) AND code = @code AND {notDeleted} LIMIT 1");
             Add(find, "@code", code);
             var id = find.ExecuteScalar();
             if (id is null or DBNull) return null;
@@ -640,7 +640,7 @@ public sealed class SalesPriceResolver
                 return null;
             if (string.IsNullOrWhiteSpace(code))
             {
-                using var codeCmd = Create($"SELECT code FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+                using var codeCmd = Create($"SELECT code FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
                 Add(codeCmd, "@mat", resolvedId);
                 code = Convert.ToString(codeCmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? string.Empty;
             }
@@ -649,7 +649,7 @@ public sealed class SalesPriceResolver
             using var customer = Create($"""
                 SELECT price FROM customer_prices
                 WHERE company_id IN ({inList}) AND party_code = @party
-                  AND material_code = @code AND {active} AND {notDeleted} AND price > 0
+                  AND item_code = @code AND {active} AND {notDeleted} AND price > 0
                 LIMIT 1
                 """);
             Add(customer, "@party", partyCode.Trim());
@@ -687,9 +687,9 @@ public sealed class SalesPriceResolver
             if (ReadUnitPrice(unitPropertyName) is > 0m and var unitKindPrice)
                 return unitKindPrice;
             if (IsDefaultUnit()
-                && PartyLedger.ColumnExists(connection, transaction, provider, "materials", kindColumn))
+                && PartyLedger.ColumnExists(connection, transaction, provider, "items", kindColumn))
             {
-                using var cardKind = Create($"SELECT {kindColumn} FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+                using var cardKind = Create($"SELECT {kindColumn} FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
                 Add(cardKind, "@mat", resolvedId);
                 if (ReadPrice(cardKind.ExecuteScalar()) is > 0m and var cardKindPrice)
                     return cardKindPrice;
@@ -703,7 +703,7 @@ public sealed class SalesPriceResolver
             var columnName = level.Equals("Cost", StringComparison.OrdinalIgnoreCase)
                 ? "CASE WHEN COALESCE(avg_cost, 0) > 0 THEN avg_cost ELSE standard_cost END"
                 : "standard_cost";
-            using var cost = Create($"SELECT {columnName} FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+            using var cost = Create($"SELECT {columnName} FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
             Add(cost, "@mat", resolvedId);
             return ReadPrice(cost.ExecuteScalar());
         }
@@ -711,14 +711,14 @@ public sealed class SalesPriceResolver
         if (level.Equals("Supplier", StringComparison.OrdinalIgnoreCase)
             || level.Equals("Approved", StringComparison.OrdinalIgnoreCase))
         {
-            if (PartyLedger.TableExists(connection, transaction, provider, "material_price_list"))
+            if (PartyLedger.TableExists(connection, transaction, provider, "item_price_list"))
             {
                 var levelFilter = level.Equals("Supplier", StringComparison.OrdinalIgnoreCase)
                     ? "AND UPPER(price_level) IN ('SUPPLIER', 'VENDOR')"
                     : string.Empty;
                 using var approved = Create($"""
-                    SELECT price FROM material_price_list
-                    WHERE company_id IN ({inList}) AND material_id = @mat {levelFilter}
+                    SELECT price FROM item_price_list
+                    WHERE company_id IN ({inList}) AND item_id = @mat {levelFilter}
                       AND (valid_from IS NULL OR valid_from = '' OR valid_from <= @date)
                       AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
                       AND (unit_name IS NULL OR unit_name = '' OR unit_name = @unit)
@@ -743,7 +743,7 @@ public sealed class SalesPriceResolver
         if (level.Equals("LastPurchase", StringComparison.OrdinalIgnoreCase))
         {
             if (!IsDefaultUnit()) return null;
-            using var last = Create($"SELECT last_purchase_cost FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+            using var last = Create($"SELECT last_purchase_cost FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
             Add(last, "@mat", resolvedId);
             return ReadPrice(last.ExecuteScalar());
         }
@@ -754,11 +754,11 @@ public sealed class SalesPriceResolver
                 ? new[] { "HALFWHOLESALE", "HALF-WHOLESALE", "HALF WHOLESALE" }
                 : new[] { level.ToUpperInvariant() };
 
-        if (PartyLedger.TableExists(connection, transaction, provider, "material_price_list"))
+        if (PartyLedger.TableExists(connection, transaction, provider, "item_price_list"))
         {
             using var list = Create($"""
-                SELECT price FROM material_price_list
-                WHERE company_id IN ({inList}) AND material_id = @mat
+                SELECT price FROM item_price_list
+                WHERE company_id IN ({inList}) AND item_id = @mat
                   AND UPPER(REPLACE(REPLACE(price_level, '-', ''), ' ', '')) IN ({string.Join(", ", listLevels.Select((_, i) => $"@level{i}"))})
                   AND (valid_from IS NULL OR valid_from = '' OR valid_from <= @date)
                   AND (valid_to IS NULL OR valid_to = '' OR valid_to >= @date)
@@ -807,67 +807,67 @@ public sealed class SalesPriceResolver
             _ => null
         };
         if (column is null || !IsDefaultUnit()) return null;
-        using var card = Create($"SELECT {column} FROM materials WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted} LIMIT 1");
+        using var card = Create($"SELECT {column} FROM items WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted} LIMIT 1");
         Add(card, "@mat", resolvedId);
         return ReadPrice(card.ExecuteScalar());
     }
 
     /// <summary>
     /// BXGY line expansion (W7a): for every PAID line, resolves the
-    /// material's bonus rule and appends the earned free quantity as a
-    /// zero-price companion line (same material, or bonus_item_code's
-    /// material when set). A zero-price line moves stock and COGS
+    /// item's bonus rule and appends the earned free quantity as a
+    /// zero-price companion line (same item, or bonus_item_code's
+    /// item when set). A zero-price line moves stock and COGS
     /// through the normal posting paths at zero revenue — verified
     /// against StkPost/StockValuationEngine, which value issues from
     /// the balance, never from the selling price. Pre-existing
-    /// zero-price companion lines for a paid material are dropped and
+    /// zero-price companion lines for a paid item are dropped and
     /// regenerated, so re-saving a reloaded document never doubles the
-    /// free quantity. Lines of bonus materials that differ from the
-    /// paid material keep their own (zero) price and earn nothing.
+    /// free quantity. Lines of bonus items that differ from the
+    /// paid item keep their own (zero) price and earn nothing.
     /// </summary>
     public IReadOnlyList<CommercialLineDraft> ExpandBonusLines(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyKey, string? partyCode, IReadOnlyList<CommercialLineDraft> lines, string? asOfDate = null,
         string channel = "ALL")
     {
-        var paidMaterials = new HashSet<long>(lines
-            .Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
-            .Select(l => l.MaterialId!.Value));
+        var paidItems = new HashSet<long>(lines
+            .Where(l => l.ItemId is > 0 && l.UnitPrice > 0m)
+            .Select(l => l.ItemId!.Value));
         var kept = lines
             .Where(l => !(l.UnitPrice == 0m
-                && ((l.MaterialId is > 0 && paidMaterials.Contains(l.MaterialId.Value))
+                && ((l.ItemId is > 0 && paidItems.Contains(l.ItemId.Value))
                     || GroupPromotionMath.IsGeneratedGiftDescription(l.Description))))
             .ToList();
         var result = new List<CommercialLineDraft>(kept);
         foreach (var line in kept)
         {
-            if (line.MaterialId is not > 0 || line.UnitPrice <= 0m || line.Qty <= 0m)
+            if (line.ItemId is not > 0 || line.UnitPrice <= 0m || line.Qty <= 0m)
                 continue;
             // Caller channel + whole-document lines: channel-scoped
             // and mixed-group (qty_mode GROUP) gift rules must fire at
             // save exactly as they did at line entry.
             var resolution = Resolve(connection, transaction, provider, companyKey,
-                partyCode, line.MaterialId.Value, line.MaterialCode, line.Qty, line.Unit,
+                partyCode, line.ItemId.Value, line.ItemCode, line.Qty, line.Unit,
                 asOfDate: asOfDate, channel: channel,
-                documentLines: kept.Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
-                    .Select(l => (l.MaterialId!.Value, l.Qty)).ToList());
+                documentLines: kept.Where(l => l.ItemId is > 0 && l.UnitPrice > 0m)
+                    .Select(l => (l.ItemId!.Value, l.Qty)).ToList());
             if (resolution.BonusFreeQty <= 0m)
                 continue;
-            long? bonusId = line.MaterialId;
-            var bonusCode = line.MaterialCode;
+            long? bonusId = line.ItemId;
+            var bonusCode = line.ItemCode;
             var bonusName = line.Description;
             var bonusUnit = line.Unit;
-            if (resolution.BonusMaterialCode is { } otherCode
-                && !string.Equals(otherCode, line.MaterialCode, StringComparison.OrdinalIgnoreCase))
+            if (resolution.BonusItemCode is { } otherCode
+                && !string.Equals(otherCode, line.ItemCode, StringComparison.OrdinalIgnoreCase))
             {
-                var bonusMaterial = ResolveMaterialInfo(connection, transaction, provider, companyKey, otherCode);
-                if (bonusMaterial is null)
-                    continue; // Bonus material card missing: no free line rather than a broken one.
-                bonusId = bonusMaterial.Value.Id;
+                var bonusItem = ResolveItemInfo(connection, transaction, provider, companyKey, otherCode);
+                if (bonusItem is null)
+                    continue; // Bonus item card missing: no free line rather than a broken one.
+                bonusId = bonusItem.Value.Id;
                 bonusCode = otherCode;
-                bonusName = bonusMaterial.Value.Name;
-                if (!string.IsNullOrWhiteSpace(bonusMaterial.Value.Unit))
-                    bonusUnit = bonusMaterial.Value.Unit;
+                bonusName = bonusItem.Value.Name;
+                if (!string.IsNullOrWhiteSpace(bonusItem.Value.Unit))
+                    bonusUnit = bonusItem.Value.Unit;
             }
             var giftDescription = resolution.PromotionTitle is { Length: > 0 } title
                 ? $"{bonusName} (Promotion: {title})"
@@ -879,9 +879,9 @@ public sealed class SalesPriceResolver
         return result;
     }
 
-    private static (long Id, string Name, string Unit)? ResolveMaterialInfo(
+    private static (long Id, string Name, string Unit)? ResolveItemInfo(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyKey, string materialCode)
+        string companyKey, string itemCode)
     {
         var isPg = IsPg(provider);
         var keys = CompanyKeys(connection, transaction, provider, companyKey);
@@ -889,10 +889,10 @@ public sealed class SalesPriceResolver
         using var cmd = connection.CreateCommand();
         cmd.Transaction = transaction;
         cmd.CommandText = $"""
-            SELECT material_id,
+            SELECT item_id,
                    COALESCE(NULLIF(pos_name, ''), NULLIF(name_en, ''), NULLIF(name, ''), code),
                    COALESCE(default_unit, unit1, '')
-            FROM materials
+            FROM items
             WHERE company_id IN ({inList}) AND code = @code
               AND {(isPg ? "is_deleted = FALSE" : "is_deleted = 0")}
             LIMIT 1
@@ -906,14 +906,14 @@ public sealed class SalesPriceResolver
         }
         var cp = cmd.CreateParameter();
         cp.ParameterName = "@code";
-        cp.Value = materialCode;
+        cp.Value = itemCode;
         cmd.Parameters.Add(cp);
         using var reader = cmd.ExecuteReader();
         if (!reader.Read())
             return null;
         return (
             Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
-            Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? materialCode,
+            Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? itemCode,
             Convert.ToString(reader.GetValue(2), CultureInfo.InvariantCulture) ?? string.Empty);
     }
 
@@ -986,7 +986,7 @@ public sealed class SalesPriceResolver
 /// every seam that persists a sales invoice or sales order:
 /// CommercialDocumentRepository (chain SAL save + post),
 /// OrderDocumentRepository (SO save + post) and InvRepo (native SAL
-/// save + post). A material with a limit unset (0/NULL) is never
+/// save + post). A item with a limit unset (0/NULL) is never
 /// enforced, so pre-W7a documents and fixtures are unaffected.
 ///
 /// Per line, on the NET unit price (unit price after line discount):
@@ -1039,7 +1039,7 @@ public static class SalesPriceGuard
                 return;
             using var audit = Create("""
                 INSERT INTO spr_price_overrides
-                    (id, company_id, doc_kind, doc_no, doc_id, line_no, material_id, material_code,
+                    (id, company_id, doc_kind, doc_no, doc_id, line_no, item_id, item_code,
                      rule_code, limit_value, actual_value, unit_price, discount_pct, actor)
                 VALUES (@id, @co, @dk, @dn, @doc, @line, @mat, @matCode, @rule, @limit, @actual, @price, @disc, @actor)
                 """);
@@ -1049,8 +1049,8 @@ public static class SalesPriceGuard
             Add(audit, "@dn", (object?)docNo ?? DBNull.Value);
             Add(audit, "@doc", (object?)docId ?? DBNull.Value);
             Add(audit, "@line", line.LineNo);
-            Add(audit, "@mat", (object?)line.MaterialId ?? DBNull.Value);
-            Add(audit, "@matCode", (object?)line.MaterialCode ?? DBNull.Value);
+            Add(audit, "@mat", (object?)line.ItemId ?? DBNull.Value);
+            Add(audit, "@matCode", (object?)line.ItemCode ?? DBNull.Value);
             Add(audit, "@rule", ruleCode);
             Add(audit, "@limit", limit);
             Add(audit, "@actual", actual);
@@ -1072,37 +1072,37 @@ public static class SalesPriceGuard
                 return;
             }
             throw new AppError(ruleCode, message,
-                line.MaterialCode ?? line.MaterialId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                line.ItemCode ?? line.ItemId?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                 limit.ToString(CultureInfo.InvariantCulture),
                 actual.ToString(CultureInfo.InvariantCulture));
         }
 
-        // BXGY companion lines: a zero-price line for a material that
+        // BXGY companion lines: a zero-price line for a item that
         // also has a PAID line in the same document is a bonus-free
         // line by construction (the resolver's free quantity is added
         // as a zero-price line) — exempt from price/margin rules.
-        var paidMaterials = new HashSet<long>(lines
-            .Where(l => l.MaterialId is > 0 && l.UnitPrice > 0m)
-            .Select(l => l.MaterialId!.Value));
+        var paidItems = new HashSet<long>(lines
+            .Where(l => l.ItemId is > 0 && l.UnitPrice > 0m)
+            .Select(l => l.ItemId!.Value));
 
         foreach (var line in lines)
         {
-            if (line.MaterialId is not > 0)
+            if (line.ItemId is not > 0)
                 continue;
             var isBonusFree = line.IsBonusFree
-                || (line.UnitPrice == 0m && paidMaterials.Contains(line.MaterialId.Value));
+                || (line.UnitPrice == 0m && paidItems.Contains(line.ItemId.Value));
             decimal priceMin = 0m, marginTarget = 0m, discountMax = 0m;
             decimal avgCost = 0m, lastPurchase = 0m, standardCost = 0m, cardCost = 0m;
             using (var card = Create($"""
                 SELECT price_min, margin_target_pct, discount_max_pct, avg_cost, last_purchase_cost, standard_cost, cost
-                FROM materials
-                WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted}
+                FROM items
+                WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted}
                 LIMIT 1
                 """))
             {
                 for (var i = 0; i < keys.Count; i++)
                     Add(card, $"@co{i}", keys[i]);
-                Add(card, "@mat", line.MaterialId.Value);
+                Add(card, "@mat", line.ItemId.Value);
                 using var reader = card.ExecuteReader();
                 if (!reader.Read())
                     continue;
@@ -1117,11 +1117,11 @@ public static class SalesPriceGuard
 
             if (!isBonusFree && priceMin > 0m && net < priceMin)
                 Breach(line, ErrorCodes.PriceBelowMinimum, priceMin, net, priceRule: true,
-                    $"Line {line.LineNo}: selling price {net} is below the material minimum price {priceMin}.");
+                    $"Line {line.LineNo}: selling price {net} is below the item minimum price {priceMin}.");
 
             if (!isBonusFree && marginTarget > 0m)
             {
-                var cost = CurrentCost(connection, transaction, provider, keys, line.MaterialId.Value,
+                var cost = CurrentCost(connection, transaction, provider, keys, line.ItemId.Value,
                     avgCost, lastPurchase, standardCost, cardCost);
                 if (cost > 0m)
                 {
@@ -1130,13 +1130,13 @@ public static class SalesPriceGuard
                     var margin = net > 0m ? (net - cost) / net * 100m : -100m;
                     if (margin < marginTarget)
                         Breach(line, ErrorCodes.MarginBelowMinimum, marginTarget, margin, priceRule: true,
-                            $"Line {line.LineNo}: realized margin {margin:0.##}% is below the material target {marginTarget}%.");
+                            $"Line {line.LineNo}: realized margin {margin:0.##}% is below the item target {marginTarget}%.");
                 }
             }
 
             if (discountMax > 0m && line.DiscountPct > discountMax)
                 Breach(line, ErrorCodes.DiscountExceedsLimit, discountMax, line.DiscountPct, priceRule: false,
-                    $"Line {line.LineNo}: discount {line.DiscountPct}% exceeds the material maximum {discountMax}%.");
+                    $"Line {line.LineNo}: discount {line.DiscountPct}% exceeds the item maximum {discountMax}%.");
         }
     }
 
@@ -1145,15 +1145,15 @@ public static class SalesPriceGuard
     /// exposed for READ-ONLY consumers (W5 live margin on InvoiceWin):
     /// the valuation fallback chain (balance average, card avg_cost,
     /// last purchase, standard, card cost — the StockValuationEngine
-    /// order). Returns 0 when the material is unknown to the company or
+    /// order). Returns 0 when the item is unknown to the company or
     /// carries no cost anywhere; callers treat 0 as "cost unavailable",
     /// never as a real zero cost.
     /// </summary>
     public static decimal GetCurrentCost(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyKey, long materialId)
+        string companyKey, long itemId)
     {
-        if (materialId <= 0 || string.IsNullOrWhiteSpace(companyKey))
+        if (itemId <= 0 || string.IsNullOrWhiteSpace(companyKey))
             return 0m;
         var isPg = SalesPriceResolver.IsPg(provider);
         var notDeleted = isPg ? "is_deleted = FALSE" : "is_deleted = 0";
@@ -1166,8 +1166,8 @@ public static class SalesPriceGuard
         card.Transaction = transaction;
         card.CommandText = $"""
             SELECT avg_cost, last_purchase_cost, standard_cost, cost
-            FROM materials
-            WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted}
+            FROM items
+            WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted}
             LIMIT 1
             """;
         for (var i = 0; i < keys.Count; i++)
@@ -1179,14 +1179,14 @@ public static class SalesPriceGuard
         }
         var mp = card.CreateParameter();
         mp.ParameterName = "@mat";
-        mp.Value = materialId;
+        mp.Value = itemId;
         card.Parameters.Add(mp);
         using var reader = card.ExecuteReader();
         if (!reader.Read())
             return 0m;
         decimal Col(int i) => reader.IsDBNull(i) ? 0m : Convert.ToDecimal(reader.GetValue(i), CultureInfo.InvariantCulture);
         avgCost = Col(0); lastPurchase = Col(1); standardCost = Col(2); cardCost = Col(3);
-        return CurrentCost(connection, transaction, provider, keys, materialId,
+        return CurrentCost(connection, transaction, provider, keys, itemId,
             avgCost, lastPurchase, standardCost, cardCost);
     }
 
@@ -1205,7 +1205,7 @@ public static class SalesPriceGuard
 
     private static decimal CurrentCost(
         DbConnection connection, DbTransaction transaction, string provider,
-        IReadOnlyList<string> keys, long materialId,
+        IReadOnlyList<string> keys, long itemId,
         decimal avgCost, decimal lastPurchase, decimal standardCost, decimal cardCost)
     {
         var isPg = SalesPriceResolver.IsPg(provider);
@@ -1218,8 +1218,8 @@ public static class SalesPriceGuard
         balance.CommandText = $"""
             SELECT COALESCE(SUM(CASE WHEN stock_value > 0 THEN stock_value ELSE available_qty * average_cost END), 0),
                    COALESCE(SUM(available_qty), 0)
-            FROM material_stock_balances
-            WHERE company_id IN ({inList}) AND material_id = @mat AND {notDeleted}
+            FROM item_stock_balances
+            WHERE company_id IN ({inList}) AND item_id = @mat AND {notDeleted}
             """;
         for (var i = 0; i < keys.Count; i++)
         {
@@ -1230,7 +1230,7 @@ public static class SalesPriceGuard
         }
         var mp = balance.CreateParameter();
         mp.ParameterName = "@mat";
-        mp.Value = materialId;
+        mp.Value = itemId;
         balance.Parameters.Add(mp);
         using var reader = balance.ExecuteReader();
         if (reader.Read())
@@ -1249,8 +1249,8 @@ public static class SalesPriceGuard
 
 /// <summary>
 /// Master price-change audit (W7a): writes spr_price_history rows
-/// (old → new, actor, timestamp) for material card prices,
-/// material_price_list prices and customer_prices. Called by the save
+/// (old → new, actor, timestamp) for item card prices,
+/// item_price_list prices and customer_prices. Called by the save
 /// seams that write those masters (MatRepo.Save, DefinitionRepository
 /// customer_prices saves); a no-op when the table is absent (pre-099
 /// database) or the value did not change.

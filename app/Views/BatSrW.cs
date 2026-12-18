@@ -62,7 +62,7 @@ public sealed class BatchSerialPickerWin : BaseWin
     public bool ResultAllowExpired { get; private set; }
 
     public BatchSerialPickerWin(
-        string materialLabel,
+        string itemLabel,
         bool isReceipt,
         decimal batchRequiredQty,
         IReadOnlyList<BatchBalanceRow>? availableBatches,
@@ -82,7 +82,7 @@ public sealed class BatchSerialPickerWin : BaseWin
         MinHeight = 380;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        _header.Text = materialLabel;
+        _header.Text = itemLabel;
         _header.FontSize = 14;
         _header.Margin = new Thickness(0, 0, 0, 8);
 

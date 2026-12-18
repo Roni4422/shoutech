@@ -34,7 +34,7 @@ Flexibility: journal list + account statement cover output.
 
 ### Cards (MatCard / CstCard / CoaWin / MatDirWin)
 Strong. Tree directory + chart, units with equivalents and autocomplete,
-service-material rule enforced, attachments present. Power: compact fields
+service-item rule enforced, attachments present. Power: compact fields
 landed centrally. Completeness gap: group/class store separation still a
 schema decision (recorded, Man's call); ClsWin parent picker restoration is
 Man's word only. Flexibility: card statements/aging exist.
@@ -99,7 +99,7 @@ parallel branches; verdicts land with those branches.
    dispatch (needs email transport); terminal hardware integration (needs
    hardware evidence).
 
-### Materials menu evidence (Man, 2026-12-02, Al-Ameen)
+### Items menu evidence (Man, 2026-12-02, Al-Ameen)
 Movement/stocktake/profit/analytical/aging groups are covered (MatMoveWin,
 GroupMoveWin, MatMoveChartWin, StkBalWin, StkAdjRptWin, InvoiceProfitsWin,
 ItemProfitWin, ShortListWin, StagnantWin, MostActiveWin, NegativeStockWin,
@@ -107,9 +107,9 @@ BranchMatWin, ExpiredWin, BatchBalWin). Cross reports: by-customer covered
 (InvCustomersWin); by-price/by-unit/by-invoice movement pivots are tranche 2.
 Serial group: serials + movement allocations existed with **no report** —
 proven gap, built here (SerialMoveWin). Tools: quick search, price edits,
-invoice consolidation (CompressInvoicesWin), material limits (MatCard +
+invoice consolidation (CompressInvoicesWin), item limits (MatCard +
 ShortListWin) covered; FIFO valuation (engine is weighted-average),
-material-movement transfer, and bulk card generation are tranche 2.
+item-movement transfer, and bulk card generation are tranche 2.
 
 ### Accounts menu evidence (Man, 2026-12-02, Al-Ameen)
 Ledger, journal book, trial balance, balances, movement, cost-center
@@ -130,7 +130,7 @@ Customers: card, statement, balances, due invoices, payments covered;
 **new customers** had no report — built here. Vouchers: journal, receipt,
 payment, cheques received/paid covered. Invoice types: sales, purchase,
 returns, quotation, stock in/out, opening, transfer, packing list covered.
-**Cutting invoice (فاتورة قص) is a proven document-type gap**: materials
+**Cutting invoice (فاتورة قص) is a proven document-type gap**: items
 carry dimensions (Length/Width/Height/DimUnit on MatCard) but no document
 kind derives line quantity from cut dimensions priced per area. It needs
 InvoiceWin coordination (owned elsewhere) — tranche 2, ranked first there.
@@ -153,7 +153,7 @@ Built on `feat/formula-upgrade`:
 - Sales reports: SalPeriodWin (daily/monthly/annual net), SalByCustWin,
   SalByWhWin, SalReturnsWin (with reason names), ContractFulWin;
   SalListWin gained the Posted/Draft/Cancelled status filter.
-- Materials: SerialMoveWin (serial movement trace).
+- Items: SerialMoveWin (serial movement trace).
 - Accounts: CurrencyBalWin; AccStmtWin currency filter (currency ledger).
 - Customers: NewCustWin.
 - ComWin: database-location line under each company.

@@ -130,7 +130,7 @@ public sealed class QualityTemplateLine
 }
 
 /// <summary>A reusable inspection template (ERPNext Quality Inspection
-/// Template), attached to materials as their incoming / outgoing
+/// Template), attached to items as their incoming / outgoing
 /// template.</summary>
 public sealed class QualityTemplate
 {
@@ -175,7 +175,7 @@ public sealed class QualityInspectionLine
 }
 
 /// <summary>One inspection document: the quality record of one receipt
-/// / production / delivery quantity of one material (optionally one
+/// / production / delivery quantity of one item (optionally one
 /// batch). While Draft, its quantity sits in the quarantine warehouse;
 /// completion moves it per the accepted / rejected split.</summary>
 public sealed class QualityInspection
@@ -186,9 +186,9 @@ public sealed class QualityInspection
     public string RefDocKind { get; set; } = string.Empty;
     public string RefDocId { get; set; } = string.Empty;
     public string RefDocNo { get; set; } = string.Empty;
-    public long MaterialId { get; set; }
-    public string? MaterialCode { get; set; }
-    public string? MaterialName { get; set; }
+    public long ItemId { get; set; }
+    public string? ItemCode { get; set; }
+    public string? ItemName { get; set; }
     public long? BatchId { get; set; }
     public string? BatchNo { get; set; }
     /// <summary>Where accepted stock is released TO (the receipt's
@@ -219,8 +219,8 @@ public sealed class QualityAlert
     public Guid Id { get; set; } = Guid.NewGuid();
     public string AlertType { get; set; } = QualityAlertTypes.FailedInspection;
     public Guid? InspectionId { get; set; }
-    public long? MaterialId { get; set; }
-    public string? MaterialCode { get; set; }
+    public long? ItemId { get; set; }
+    public string? ItemCode { get; set; }
     public long? BatchId { get; set; }
     public long? PartyId { get; set; }
     public string? Message { get; set; }
@@ -232,16 +232,16 @@ public sealed class QualityAlert
     public string? DueDate { get; set; }
 }
 
-/// <summary>A material as the template-assignment editor offers it,
+/// <summary>A item as the template-assignment editor offers it,
 /// with its current QC wiring.</summary>
-public sealed record QualityMaterialOption(
-    long MaterialId, string Code, string Name,
+public sealed record QualityItemOption(
+    long ItemId, string Code, string Name,
     bool QualityCheckRequired, bool OutgoingRequired,
     Guid? TemplateInId, Guid? TemplateOutId);
 
 /// <summary>One inspection-summary row (the QcSummaryWin report):
 /// inspections, accepted / rejected quantities and the reject rate,
-/// per material (or per supplier when grouped by party).</summary>
+/// per item (or per supplier when grouped by party).</summary>
 public sealed record QualitySummaryRow(
     string GroupCode, string GroupName,
     int Inspections, decimal TotalQty, decimal AcceptedQty, decimal RejectedQty)

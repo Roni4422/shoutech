@@ -200,7 +200,7 @@
              (owner video 2026-12-17). ClipToBounds stops any
              squeezed child painting over its neighbours. -->
         <!-- Owner redesign 2026-12-17: two vertical sections, no
-             materials table. Directory of classes on the reading
+             items table. Directory of classes on the reading
              side (right in Arabic), class fields on the other side
              (left in Arabic): number, name, parent, warehouse,
              image (click box to choose), delete-image button. -->

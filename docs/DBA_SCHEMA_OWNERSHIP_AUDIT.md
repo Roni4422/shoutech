@@ -6,7 +6,7 @@ This audit records a 2026-10-15 repository snapshot. Its legacy paths and file c
 
 ## Goal
 
-The canonical definitions of application tables must live under `dba/` (preferably provider-specific, ordered SQL migrations). C# files under `cod/app/src/Services/` should contain runtime operations and migration orchestration, not embedded `CREATE TABLE` definitions. SQL in the legacy SQL Server archive is reference material and is not a deployable SQLite/PostgreSQL schema.
+The canonical definitions of application tables must live under `dba/` (preferably provider-specific, ordered SQL migrations). C# files under `cod/app/src/Services/` should contain runtime operations and migration orchestration, not embedded `CREATE TABLE` definitions. SQL in the legacy SQL Server archive is reference item and is not a deployable SQLite/PostgreSQL schema.
 
 ## Audit result
 
@@ -20,7 +20,7 @@ The historical `docs/SCHEMA_AUDIT_PHASE1.md` report records an earlier baseline 
 | `cod/app/src/Services/Data.cs` | Creates core tables including `companies`, `users`, `fiscal_years`, `roles`, `permissions`, `products`, journal tables, stock tables, and permission tables; also creates indexes and adds columns dynamically. Several tables already exist in migrations or legacy schema snapshots. |
 | `cod/app/src/Services/DocSchema.cs` | Embeds separate SQLite and PostgreSQL DDL strings for `sales_documents`, `sales_document_lines`, `purchase_documents`, `purchase_document_lines`, `party_ledger`, and `stock_movements`, plus indexes. |
 | `cod/app/src/Services/InvRepo.cs` | Defines `document_reversals` separately for the two providers. |
-| `cod/app/src/Services/Inventory.cs` | Creates `materials`, material child tables, stock tables, `material_groups`, `material_group_sequences`, and `warehouses`; several table definitions are repeated for provider variants; also performs dynamic column additions and creates indexes. |
+| `cod/app/src/Services/Inventory.cs` | Creates `items`, item child tables, stock tables, `item_groups`, `item_group_sequences`, and `warehouses`; several table definitions are repeated for provider variants; also performs dynamic column additions and creates indexes. |
 | `cod/app/src/Services/RecycleBinSvc.cs` | Table creation was removed; provider-specific audit function/trigger DDL and trigger discovery/installation still run at application runtime. Move this to provider-specific DBA migrations before claiming schema ownership is complete. |
 | `tools/SqlMig/Program.cs` | The migrator now bootstraps `schema_migrations` from `dba/mig/{provider}/000_history.sql`; it no longer contains the table definition inline. The bootstrap SQL is also processed and recorded by the normal migration loop. |
 
@@ -34,7 +34,7 @@ The first centralization pass has been committed directly to `main`:
 - `InvRepo.cs`: inline creation of `document_reversals` removed; now validates its presence.
 - `RecycleBinSvc.cs`: inline creation of `deletion_audit_log` removed; table presence is validated before audit operations. Provider-specific audit-trigger installation remains in the service and is a separate schema-ownership follow-up.
 - `Accounting.cs`: inline account-table DDL and its runtime column bootstrap removed.
-- `Inventory.cs`: inline DDL for materials, child tables, items groups, group sequences, and warehouses removed. The old warehouse compatibility path that could drop a legacy `warehouses` table was removed to avoid data loss. The service now validates required tables.
+- `Inventory.cs`: inline DDL for items, child tables, items groups, group sequences, and warehouses removed. The old warehouse compatibility path that could drop a legacy `warehouses` table was removed to avoid data loss. The service now validates required tables.
 - `Data.cs`: inline core-table bootstrap and development-only table-drop reset removed; permission-table creation and runtime permission-column additions were moved to DBA migrations.
 - Added provider-specific migrations for commercial documents/reversals, audit storage, accounts, inventory, groups/warehouses, and the missing SQLite class/brand tables. SQLite migrations now support the explicit `-- @if-column-missing table.column` directive for safe conditional column additions to existing databases.
 

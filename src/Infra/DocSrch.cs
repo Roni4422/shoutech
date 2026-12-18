@@ -44,7 +44,7 @@ namespace ShouTech.Infrastructure;
 ///     and tatweel ignored, alef/ya variants folded, case folded, and
 ///     Arabic-Indic digits folded to Western digits. Matching runs
 ///     in memory over header + line text (commercial line
-///     description/material code, journal line note/account) because
+///     description/item code, journal line note/account) because
 ///     SQL LIKE cannot fold Arabic variants; each source scan is
 ///     bounded by <see cref="ScanCapPerSource"/> newest rows and a
 ///     truncated scan is reported, never silent.
@@ -285,7 +285,7 @@ public sealed class DocSearchService
 
         if (query.Length > 0 && await TableExistsAsync(connection, lines, cancellationToken).ConfigureAwait(false))
         {
-            // Line-level search: material code + description of every
+            // Line-level search: item code + description of every
             // candidate document, chunked under the SQLite parameter cap.
             var lineText = new Dictionary<long, StringBuilder>();
             var ids = candidates.Select(c => c.Row.DocId!.Value).ToArray();
@@ -294,7 +294,7 @@ public sealed class DocSearchService
                 var chunk = ids.Skip(start).Take(400).ToArray();
                 await using var command = connection.CreateCommand();
                 command.CommandText = $"""
-                    SELECT doc_id, material_code, description FROM {lines}
+                    SELECT doc_id, item_code, description FROM {lines}
                     WHERE doc_id IN ({Placeholders(chunk.Length, "id")})
                     """;
                 for (var i = 0; i < chunk.Length; i++)

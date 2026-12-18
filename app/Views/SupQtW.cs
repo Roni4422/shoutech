@@ -106,8 +106,8 @@ public sealed class SupplierQuotationEntryWin : BaseWin
                 _lines.Add(new QuotationLineVm
                 {
                     SourceLineNo = line.LineNo,
-                    MaterialId = line.MaterialId,
-                    MaterialCode = line.MaterialCode ?? string.Empty,
+                    ItemId = line.ItemId,
+                    ItemCode = line.ItemCode ?? string.Empty,
                     Description = line.Description,
                     Unit = line.Unit,
                     Quantity = line.Qty,
@@ -181,7 +181,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         GridEngine.ApplyStandard(_linesGrid);
         var numericStyle = TryFindResource("VisuDataGridNumericCellStyle") as Style ?? F2Ui.CenterAlignStyle;
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Line"), Binding = new Binding(nameof(QuotationLineVm.SourceLineNo)), IsReadOnly = true, Width = 55, ElementStyle = numericStyle });
-        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Item"), Binding = new Binding(nameof(QuotationLineVm.MaterialCode)), IsReadOnly = true, Width = 110 });
+        _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Item"), Binding = new Binding(nameof(QuotationLineVm.ItemCode)), IsReadOnly = true, Width = 110 });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Description"), Binding = new Binding(nameof(QuotationLineVm.Description)), IsReadOnly = true, Width = new DataGridLength(2, DataGridLengthUnitType.Star) });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Quantity"), Binding = new Binding(nameof(QuotationLineVm.Quantity)) { StringFormat = "N4" }, IsReadOnly = true, Width = 95, ElementStyle = numericStyle });
         _linesGrid.Columns.Add(new DataGridTextColumn { Header = T("Purchasing.SupplierQuotationEntry.Unit"), Binding = new Binding(nameof(QuotationLineVm.Unit)), IsReadOnly = true, Width = 70 });
@@ -270,7 +270,7 @@ public sealed class SupplierQuotationEntryWin : BaseWin
         try
         {
             var lines = _lines.Select(x => new CommercialLineDraft(
-                x.MaterialId, x.MaterialCode, x.Description, x.Unit, x.Quantity,
+                x.ItemId, x.ItemCode, x.Description, x.Unit, x.Quantity,
                 x.UnitPrice, x.DiscountPct, x.TaxRate, SourceLineNo: x.SourceLineNo,
                 TaxCode: TaxSvc.GetCodeForRate(x.TaxRate, _taxProgramCode, quoteDate) is { Length: > 0 } resolved
                     ? resolved
@@ -305,8 +305,8 @@ public sealed class SupplierQuotationEntryWin : BaseWin
     private sealed class QuotationLineVm
     {
         public int SourceLineNo { get; set; }
-        public long? MaterialId { get; set; }
-        public string MaterialCode { get; set; } = string.Empty;
+        public long? ItemId { get; set; }
+        public string ItemCode { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string? Unit { get; set; }
         public decimal Quantity { get; set; }

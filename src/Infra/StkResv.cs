@@ -12,10 +12,10 @@ namespace ShouTech.Infrastructure;
 /// in base units, delivery/direct-invoice posting consumes the owning
 /// order's hold through <see cref="StockValuationEngine"/>, and
 /// cancel/close/amend releases what is no longer owed. The ledger row per
-/// order line is the authority; material_stock_balances.reserved_qty is
+/// order line is the authority; item_stock_balances.reserved_qty is
 /// its transactionally maintained aggregate, and the valuation engine
 /// refuses any issue that would enter another order's hold (SAL-7030).
-/// Service/non-stock materials never reserve. All methods run inside the
+/// Service/non-stock items never reserve. All methods run inside the
 /// caller's transaction so reservation, stock, GL, and document status
 /// commit or roll back together. Migration 171: every hold change also
 /// syncs the bin-level hold (WarehouseBins.SyncBinReservationAsync,
@@ -34,9 +34,9 @@ public static class StockReservations
     public sealed record ConsumptionPlan(string ReservationId, decimal Qty);
 
     private sealed record OrderHead(long DocId, string CompanyText, string DocNo, string Status, long? WarehouseId);
-    private sealed record OrderLine(long LineId, int LineNo, long? MaterialId, string? MaterialCode,
+    private sealed record OrderLine(long LineId, int LineNo, long? ItemId, string? ItemCode,
         string? Unit, decimal Qty, long? WarehouseId, decimal? UomFactor);
-    private sealed record ReservationRow(string ReservationId, int LineNo, long WarehouseId, long MaterialId,
+    private sealed record ReservationRow(string ReservationId, int LineNo, long WarehouseId, long ItemId,
         decimal ReservedQty, decimal ConsumedQty, decimal ReleasedQty, string Status);
     private sealed record BalanceRow(long Id, decimal OnHand, decimal Reserved);
 
@@ -62,14 +62,14 @@ public static class StockReservations
         var companyCode = PartyLedger.ResolveCompanyCode(connection, transaction, prov, order.CompanyText);
         var lines = await LoadLinesAsync(connection, transaction, orderId, cancellationToken).ConfigureAwait(false);
 
-        // Deterministic balance-lock order (warehouse, material, line)
+        // Deterministic balance-lock order (warehouse, item, line)
         // keeps concurrent reservations deadlock-free on PostgreSQL.
         var plans = new List<(OrderLine Line, long WarehouseId, decimal Equivalent, decimal OrderedBase, decimal RemainingBase)>();
         foreach (var line in lines)
         {
-            if (line.MaterialId is not long materialId)
+            if (line.ItemId is not long itemId)
                 continue;
-            if (!await IsStockableAsync(connection, transaction, materialId, cancellationToken).ConfigureAwait(false))
+            if (!await IsStockableAsync(connection, transaction, itemId, cancellationToken).ConfigureAwait(false))
                 continue;
             var warehouseId = line.WarehouseId ?? order.WarehouseId
                 ?? await ResolveDefaultWarehouseAsync(connection, transaction, isPg, companyCode, cancellationToken).ConfigureAwait(false);
@@ -81,11 +81,11 @@ public static class StockReservations
 
         decimal totalReserved = 0m;
         foreach (var (line, warehouseId, _, orderedBase, remainingBase) in plans
-                     .OrderBy(p => p.WarehouseId).ThenBy(p => p.Line.MaterialId).ThenBy(p => p.Line.LineNo))
+                     .OrderBy(p => p.WarehouseId).ThenBy(p => p.Line.ItemId).ThenBy(p => p.Line.LineNo))
         {
-            var materialId = line.MaterialId!.Value;
+            var itemId = line.ItemId!.Value;
             var row = await LoadReservationAsync(connection, transaction, isPg, order.CompanyText,
-                orderId, line.LineNo, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
+                orderId, line.LineNo, warehouseId, itemId, cancellationToken).ConfigureAwait(false);
             if (row is null)
             {
                 row = await InsertReservationAsync(connection, transaction, isPg, order, companyCode,
@@ -99,20 +99,20 @@ public static class StockReservations
                 row = row with { ReservedQty = 0m, ConsumedQty = 0m, ReleasedQty = 0m, Status = StatusActive };
             }
 
-            var balance = await LoadBalanceAsync(connection, transaction, isPg, companyCode, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
+            var balance = await LoadBalanceAsync(connection, transaction, isPg, companyCode, warehouseId, itemId, cancellationToken).ConfigureAwait(false);
             var freeQty = balance is null ? 0m : Math.Max(0m, balance.OnHand - balance.Reserved);
             var desired = Math.Min(remainingBase, row.ReservedQty + freeQty);
             var delta = desired - row.ReservedQty;
             var released = row.ReleasedQty;
             if (delta > 0m)
             {
-                await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, warehouseId, materialId, delta, line.MaterialCode, cancellationToken).ConfigureAwait(false);
+                await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, warehouseId, itemId, delta, line.ItemCode, cancellationToken).ConfigureAwait(false);
                 await InsertEventAsync(connection, transaction, isPg, row.ReservationId, order.CompanyText, companyCode,
                     "Reserve", delta, CommercialDocKinds.SalesOrder, orderId, order.DocNo, actor, null, cancellationToken).ConfigureAwait(false);
             }
             else if (delta < 0m)
             {
-                await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, warehouseId, materialId, delta, line.MaterialCode, cancellationToken).ConfigureAwait(false);
+                await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, warehouseId, itemId, delta, line.ItemCode, cancellationToken).ConfigureAwait(false);
                 released += -delta;
                 await InsertEventAsync(connection, transaction, isPg, row.ReservationId, order.CompanyText, companyCode,
                     "Release", -delta, CommercialDocKinds.SalesOrder, orderId, order.DocNo, actor,
@@ -126,7 +126,7 @@ public static class StockReservations
                 orderedBase, desired, row.ConsumedQty, released, status, actor,
                 status == StatusConsumed ? "Order line fully fulfilled." : null, cancellationToken).ConfigureAwait(false);
             await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
-                line.LineNo, warehouseId, materialId, desired, order.DocNo, actor,
+                line.LineNo, warehouseId, itemId, desired, order.DocNo, actor,
                 cancellationToken).ConfigureAwait(false);
             totalReserved += desired;
         }
@@ -159,7 +159,7 @@ public static class StockReservations
         {
             if (row.ReservedQty > 0m)
             {
-                await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, row.WarehouseId, row.MaterialId,
+                await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, row.WarehouseId, row.ItemId,
                     -row.ReservedQty, null, cancellationToken).ConfigureAwait(false);
                 await InsertEventAsync(connection, transaction, isPg, row.ReservationId, order.CompanyText, companyCode,
                     "Release", row.ReservedQty, CommercialDocKinds.SalesOrder, orderId, order.DocNo, actor, reason, cancellationToken).ConfigureAwait(false);
@@ -168,7 +168,7 @@ public static class StockReservations
             await UpdateReservationAsync(connection, transaction, isPg, row.ReservationId,
                 null, 0m, row.ConsumedQty, row.ReleasedQty + row.ReservedQty, StatusReleased, actor, reason, cancellationToken).ConfigureAwait(false);
             await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
-                row.LineNo, row.WarehouseId, row.MaterialId, 0m, order.DocNo, actor,
+                row.LineNo, row.WarehouseId, row.ItemId, 0m, order.DocNo, actor,
                 cancellationToken).ConfigureAwait(false);
         }
 
@@ -189,7 +189,7 @@ public static class StockReservations
     /// </summary>
     public static async Task<ConsumptionPlan?> PlanConsumptionAsync(
         DbConnection connection, DbTransaction transaction, string provider,
-        Guid companyId, long orderId, int sourceLineNo, long warehouseId, long materialId,
+        Guid companyId, long orderId, int sourceLineNo, long warehouseId, long itemId,
         decimal baseQty, string actor, CancellationToken cancellationToken = default)
     {
         if (baseQty <= 0m)
@@ -199,12 +199,12 @@ public static class StockReservations
         EnsureTable(connection, transaction, prov);
         var companyText = companyId.ToString("D");
         var row = await LoadReservationAsync(connection, transaction, isPg, companyText,
-            orderId, sourceLineNo, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
+            orderId, sourceLineNo, warehouseId, itemId, cancellationToken).ConfigureAwait(false);
         if (row is null || row.Status is StatusReleased or StatusConsumed)
         {
             await ReserveForSalesOrderAsync(connection, transaction, prov, companyId, orderId, actor, cancellationToken).ConfigureAwait(false);
             row = await LoadReservationAsync(connection, transaction, isPg, companyText,
-                orderId, sourceLineNo, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
+                orderId, sourceLineNo, warehouseId, itemId, cancellationToken).ConfigureAwait(false);
         }
         if (row is null || row.ReservedQty <= 0m)
             return null;
@@ -237,7 +237,7 @@ public static class StockReservations
             null, row.ReservedQty - plan.Qty, row.ConsumedQty + plan.Qty, row.ReleasedQty,
             StatusPartiallyConsumed, actor, null, cancellationToken).ConfigureAwait(false);
         await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
-            row.LineNo, row.WarehouseId, row.MaterialId, row.ReservedQty - plan.Qty,
+            row.LineNo, row.WarehouseId, row.ItemId, row.ReservedQty - plan.Qty,
             order.DocNo, actor, cancellationToken).ConfigureAwait(false);
         await InsertEventAsync(connection, transaction, isPg, row.ReservationId, order.CompanyText, companyCode,
             "Consume", plan.Qty, sourceDocKind, sourceDocId, sourceDocNo, actor, null, cancellationToken).ConfigureAwait(false);
@@ -271,7 +271,7 @@ public static class StockReservations
         foreach (var row in rows.Where(r => r.Status is StatusActive or StatusPartiallyConsumed))
         {
             var line = lines.FirstOrDefault(l => l.LineNo == RowLineNo(row));
-            if (line is null || line.MaterialId is not long materialId)
+            if (line is null || line.ItemId is not long itemId)
                 continue;
             var equivalent = await EquivalentAsync(connection, transaction, line, cancellationToken).ConfigureAwait(false);
             var remainingBase = await RemainingBaseAsync(connection, transaction, isPg, order, line, equivalent, cancellationToken).ConfigureAwait(false);
@@ -280,8 +280,8 @@ public static class StockReservations
             if (reserved > remainingBase)
             {
                 var excess = reserved - remainingBase;
-                await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, row.WarehouseId, materialId,
-                    -excess, line.MaterialCode, cancellationToken).ConfigureAwait(false);
+                await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, row.WarehouseId, itemId,
+                    -excess, line.ItemCode, cancellationToken).ConfigureAwait(false);
                 released += excess;
                 reserved = remainingBase;
                 await InsertEventAsync(connection, transaction, isPg, row.ReservationId, order.CompanyText, companyCode,
@@ -295,7 +295,7 @@ public static class StockReservations
                 null, reserved, row.ConsumedQty, released, status, actor,
                 status == StatusConsumed ? "Order line fully fulfilled." : null, cancellationToken).ConfigureAwait(false);
             await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
-                row.LineNo, row.WarehouseId, row.MaterialId, reserved, order.DocNo,
+                row.LineNo, row.WarehouseId, row.ItemId, reserved, order.DocNo,
                 actor, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -357,22 +357,22 @@ public static class StockReservations
                 continue;
             var equivalent = await EquivalentAsync(connection, transaction, line, cancellationToken).ConfigureAwait(false);
             var remainingBase = await RemainingBaseAsync(connection, transaction, isPg, order, line, equivalent, cancellationToken).ConfigureAwait(false);
-            var balance = await LoadBalanceAsync(connection, transaction, isPg, companyCode, row.WarehouseId, row.MaterialId, cancellationToken).ConfigureAwait(false);
+            var balance = await LoadBalanceAsync(connection, transaction, isPg, companyCode, row.WarehouseId, row.ItemId, cancellationToken).ConfigureAwait(false);
             var freeQty = balance is null ? 0m : Math.Max(0m, balance.OnHand - balance.Reserved);
             var restore = Math.Min(net, Math.Min(freeQty, Math.Max(0m, remainingBase - row.ReservedQty)));
             if (restore < net)
                 throw new AppError(ErrorCodes.StockReservationInvalid,
-                    $"The reservation of {net} for '{line.MaterialCode}' cannot be restored after reversing '{sourceDocNo}'.",
-                    line.MaterialCode ?? sourceDocNo);
+                    $"The reservation of {net} for '{line.ItemCode}' cannot be restored after reversing '{sourceDocNo}'.",
+                    line.ItemCode ?? sourceDocNo);
 
-            await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, row.WarehouseId, row.MaterialId,
-                restore, line.MaterialCode, cancellationToken).ConfigureAwait(false);
+            await AdjustBalanceReservedAsync(connection, transaction, isPg, companyCode, row.WarehouseId, row.ItemId,
+                restore, line.ItemCode, cancellationToken).ConfigureAwait(false);
             var consumed = row.ConsumedQty - restore;
             await UpdateReservationAsync(connection, transaction, isPg, row.ReservationId,
                 null, row.ReservedQty + restore, consumed, row.ReleasedQty,
                 consumed > 0m ? StatusPartiallyConsumed : StatusActive, actor, null, cancellationToken).ConfigureAwait(false);
             await SyncBinHoldAsync(connection, transaction, prov, companyCode, orderId,
-                row.LineNo, row.WarehouseId, row.MaterialId, row.ReservedQty + restore,
+                row.LineNo, row.WarehouseId, row.ItemId, row.ReservedQty + restore,
                 order.DocNo, actor, cancellationToken).ConfigureAwait(false);
             await InsertEventAsync(connection, transaction, isPg, row.ReservationId, order.CompanyText, companyCode,
                 "Restore", restore, sourceDocKind, sourceDocId, sourceDocNo, actor, reason, cancellationToken).ConfigureAwait(false);
@@ -421,13 +421,13 @@ public static class StockReservations
     private static async Task SyncBinHoldAsync(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyCode, long orderId, int lineNo, long warehouseId,
-        long materialId, decimal desiredQty, string docNo, string actor,
+        long itemId, decimal desiredQty, string docNo, string actor,
         CancellationToken cancellationToken)
     {
         if (!PartyLedger.TableExists(connection, transaction, provider, "bin_reservations"))
             return;
         await WarehouseBins.SyncBinReservationAsync(connection, transaction, provider,
-            companyCode, warehouseId, materialId, desiredQty,
+            companyCode, warehouseId, itemId, desiredQty,
             CommercialDocKinds.SalesOrder,
             orderId.ToString(CultureInfo.InvariantCulture), lineNo, docNo, actor,
             cancellationToken).ConfigureAwait(false);
@@ -467,7 +467,7 @@ public static class StockReservations
         DbConnection connection, DbTransaction transaction, long orderId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, """
-            SELECT line_id, line_no, material_id, material_code, unit, qty, warehouse_id, uom_factor
+            SELECT line_id, line_no, item_id, item_code, unit, qty, warehouse_id, uom_factor
             FROM sales_document_lines
             WHERE doc_id = @doc
             ORDER BY line_no
@@ -494,7 +494,7 @@ public static class StockReservations
         DbConnection connection, DbTransaction transaction, bool isPg,
         OrderHead order, OrderLine line, decimal equivalent, CancellationToken cancellationToken)
     {
-        if (line.MaterialId is not long materialId)
+        if (line.ItemId is not long itemId)
             return 0m;
         decimal fulfilledBase = 0m;
         await using (var command = CreateCommand(connection, transaction, $"""
@@ -506,7 +506,7 @@ public static class StockReservations
             WHERE dl.company_id = @company AND dl.source_doc_kind = @orderKind AND dl.source_doc_id = @order
               AND dl.target_doc_kind IN (@deliveryKind, @invoiceKind)
               AND d.status = @posted AND d.is_deleted = {(isPg ? "FALSE" : "0")}
-              AND l.line_no = @line AND l.material_id = @material
+              AND l.line_no = @line AND l.item_id = @item
               AND (dl.target_doc_kind = @deliveryKind OR NOT EXISTS (
                   SELECT 1 FROM document_links dlv
                   WHERE dlv.company_id = dl.company_id AND dlv.source_doc_kind = @deliveryKind
@@ -520,7 +520,7 @@ public static class StockReservations
             Add(command, "@invoiceKind", CommercialDocKinds.SalesInvoice);
             Add(command, "@posted", CommercialDocumentStatus.Posted);
             Add(command, "@line", line.LineNo);
-            Add(command, "@material", materialId);
+            Add(command, "@item", itemId);
             var fulfilled = new List<(decimal Qty, string? Unit, decimal? Factor)>();
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -534,7 +534,7 @@ public static class StockReservations
             {
                 var targetEquivalent = factor is decimal f && f > 0m
                     ? f
-                    : await UnitEquivalents.ResolveAsync(connection, transaction, null, materialId, unit, cancellationToken).ConfigureAwait(false);
+                    : await UnitEquivalents.ResolveAsync(connection, transaction, null, itemId, unit, cancellationToken).ConfigureAwait(false);
                 fulfilledBase += qty * targetEquivalent;
             }
         }
@@ -545,15 +545,15 @@ public static class StockReservations
         DbConnection connection, DbTransaction transaction, OrderLine line, CancellationToken cancellationToken)
         => line.UomFactor is decimal factor && factor > 0m
             ? factor
-            : await UnitEquivalents.ResolveAsync(connection, transaction, null, line.MaterialId!.Value, line.Unit, cancellationToken).ConfigureAwait(false);
+            : await UnitEquivalents.ResolveAsync(connection, transaction, null, line.ItemId!.Value, line.Unit, cancellationToken).ConfigureAwait(false);
 
     private static async Task<bool> IsStockableAsync(
-        DbConnection connection, DbTransaction transaction, long materialId, CancellationToken cancellationToken)
+        DbConnection connection, DbTransaction transaction, long itemId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, """
-            SELECT is_stocked, is_service, item_type FROM materials WHERE material_id = @material
+            SELECT is_stocked, is_service, item_type FROM items WHERE item_id = @item
             """);
-        Add(command, "@material", materialId);
+        Add(command, "@item", itemId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             return true;
@@ -587,18 +587,18 @@ public static class StockReservations
 
     private static async Task<BalanceRow?> LoadBalanceAsync(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        string companyCode, long warehouseId, long materialId, CancellationToken cancellationToken)
+        string companyCode, long warehouseId, long itemId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
             SELECT stock_balance_id, available_qty, reserved_qty
-            FROM material_stock_balances
-            WHERE company_id = @company AND warehouse_id = @warehouse AND material_id = @material
+            FROM item_stock_balances
+            WHERE company_id = @company AND warehouse_id = @warehouse AND item_id = @item
               AND is_deleted = {(isPg ? "FALSE" : "0")}
             LIMIT 1{(isPg ? " FOR UPDATE" : string.Empty)}
             """);
         Add(command, "@company", companyCode);
         Add(command, "@warehouse", warehouseId);
-        Add(command, "@material", materialId);
+        Add(command, "@item", itemId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             return null;
@@ -610,20 +610,20 @@ public static class StockReservations
 
     private static async Task AdjustBalanceReservedAsync(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        string companyCode, long warehouseId, long materialId, decimal delta, string? materialCode,
+        string companyCode, long warehouseId, long itemId, decimal delta, string? itemCode,
         CancellationToken cancellationToken)
     {
         if (delta == 0m)
             return;
-        var balance = await LoadBalanceAsync(connection, transaction, isPg, companyCode, warehouseId, materialId, cancellationToken).ConfigureAwait(false)
+        var balance = await LoadBalanceAsync(connection, transaction, isPg, companyCode, warehouseId, itemId, cancellationToken).ConfigureAwait(false)
             ?? throw new AppError(ErrorCodes.StockReservationInvalid,
-                $"No stock balance exists for '{materialCode}' in warehouse {warehouseId}.", materialCode ?? materialId.ToString(CultureInfo.InvariantCulture));
+                $"No stock balance exists for '{itemCode}' in warehouse {warehouseId}.", itemCode ?? itemId.ToString(CultureInfo.InvariantCulture));
         var next = balance.Reserved + delta;
         if (next < 0m || (delta > 0m && next > Math.Max(0m, balance.OnHand)))
             throw new AppError(ErrorCodes.StockReservationInvalid,
-                $"The reservation for '{materialCode}' exceeds the available stock.", materialCode ?? materialId.ToString(CultureInfo.InvariantCulture));
+                $"The reservation for '{itemCode}' exceeds the available stock.", itemCode ?? itemId.ToString(CultureInfo.InvariantCulture));
         await using var command = CreateCommand(connection, transaction, $"""
-            UPDATE material_stock_balances
+            UPDATE item_stock_balances
             SET reserved_qty = @reserved, last_updated = {(isPg ? "NOW()" : "datetime('now')")}
             WHERE stock_balance_id = @id
             """);
@@ -631,25 +631,25 @@ public static class StockReservations
         Add(command, "@id", balance.Id);
         if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
             throw new AppError(ErrorCodes.StockReservationInvalid,
-                $"The stock balance for '{materialCode}' changed while its reservation was being recorded.", materialCode ?? materialId.ToString(CultureInfo.InvariantCulture));
+                $"The stock balance for '{itemCode}' changed while its reservation was being recorded.", itemCode ?? itemId.ToString(CultureInfo.InvariantCulture));
     }
 
     private static async Task<ReservationRow?> LoadReservationAsync(
         DbConnection connection, DbTransaction transaction, bool isPg, string companyText,
-        long orderId, int lineNo, long warehouseId, long materialId, CancellationToken cancellationToken)
+        long orderId, int lineNo, long warehouseId, long itemId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT reservation_id, source_line_no, warehouse_id, material_id, reserved_qty, consumed_qty, released_qty, status
+            SELECT reservation_id, source_line_no, warehouse_id, item_id, reserved_qty, consumed_qty, released_qty, status
             FROM stock_reservations
             WHERE company_id = @company AND sales_order_id = @order AND source_line_no = @line
-              AND warehouse_id = @warehouse AND material_id = @material
+              AND warehouse_id = @warehouse AND item_id = @item
             LIMIT 1{(isPg ? " FOR UPDATE" : string.Empty)}
             """);
         Add(command, "@company", companyText);
         Add(command, "@order", orderId);
         Add(command, "@line", lineNo);
         Add(command, "@warehouse", warehouseId);
-        Add(command, "@material", materialId);
+        Add(command, "@item", itemId);
         return await ReadReservationAsync(command, cancellationToken).ConfigureAwait(false);
     }
 
@@ -657,7 +657,7 @@ public static class StockReservations
         DbConnection connection, DbTransaction transaction, bool isPg, string reservationId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT reservation_id, source_line_no, warehouse_id, material_id, reserved_qty, consumed_qty, released_qty, status
+            SELECT reservation_id, source_line_no, warehouse_id, item_id, reserved_qty, consumed_qty, released_qty, status
             FROM stock_reservations
             WHERE reservation_id = @id
             LIMIT 1{(isPg ? " FOR UPDATE" : string.Empty)}
@@ -670,10 +670,10 @@ public static class StockReservations
         DbConnection connection, DbTransaction transaction, bool isPg, string companyText, long orderId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT reservation_id, source_line_no, warehouse_id, material_id, reserved_qty, consumed_qty, released_qty, status
+            SELECT reservation_id, source_line_no, warehouse_id, item_id, reserved_qty, consumed_qty, released_qty, status
             FROM stock_reservations
             WHERE company_id = @company AND sales_order_id = @order
-            ORDER BY warehouse_id, material_id, source_line_no{(isPg ? " FOR UPDATE" : string.Empty)}
+            ORDER BY warehouse_id, item_id, source_line_no{(isPg ? " FOR UPDATE" : string.Empty)}
             """);
         Add(command, "@company", companyText);
         Add(command, "@order", orderId);
@@ -717,9 +717,9 @@ public static class StockReservations
         await using var command = CreateCommand(connection, transaction, """
             INSERT INTO stock_reservations
                 (reservation_id, company_id, company_code, sales_order_id, sales_order_no,
-                 source_line_no, source_line_id, warehouse_id, material_id, material_code,
+                 source_line_no, source_line_id, warehouse_id, item_id, item_code,
                  ordered_qty, reserved_qty, consumed_qty, released_qty, status, created_by, updated_by)
-            VALUES (@id, @company, @code, @order, @docNo, @line, @lineId, @warehouse, @material, @materialCode,
+            VALUES (@id, @company, @code, @order, @docNo, @line, @lineId, @warehouse, @item, @itemCode,
                     @ordered, 0, 0, 0, 'Active', @actor, @actor)
             """);
         Add(command, "@id", id);
@@ -730,12 +730,12 @@ public static class StockReservations
         Add(command, "@line", line.LineNo);
         Add(command, "@lineId", line.LineId);
         Add(command, "@warehouse", warehouseId);
-        Add(command, "@material", line.MaterialId!.Value);
-        Add(command, "@materialCode", (object?)line.MaterialCode ?? DBNull.Value);
+        Add(command, "@item", line.ItemId!.Value);
+        Add(command, "@itemCode", (object?)line.ItemCode ?? DBNull.Value);
         Add(command, "@ordered", orderedBase);
         Add(command, "@actor", actor.Trim());
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-        return new ReservationRow(id, line.LineNo, warehouseId, line.MaterialId.Value, 0m, 0m, 0m, StatusActive);
+        return new ReservationRow(id, line.LineNo, warehouseId, line.ItemId.Value, 0m, 0m, 0m, StatusActive);
     }
 
     private static async Task ResetReservationAsync(

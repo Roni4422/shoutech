@@ -835,7 +835,7 @@ public sealed class CrmRepository : ICrmRepository
             {
                 var items = await LoadItemsAsync(connection, transaction, companyId, oppId, cancellationToken).ConfigureAwait(false);
                 effectiveLines = items.Count > 0
-                    ? items.Select(i => new CrmQuotationLine(i.MaterialId, i.MaterialCode, i.Description,
+                    ? items.Select(i => new CrmQuotationLine(i.ItemId, i.ItemCode, i.Description,
                         i.Unit, i.Qty, i.UnitPrice, i.DiscountPct, i.TaxRate)).ToList()
                     : new[] { new CrmQuotationLine(null, null, opp.Title, null, 1m, opp.ExpectedAmount) };
             }
@@ -981,14 +981,14 @@ public sealed class CrmRepository : ICrmRepository
             {
                 lineNo++;
                 await using var lineInsert = CreateCommand(connection, transaction, """
-                    INSERT INTO sales_document_lines (doc_id, line_no, material_id, material_code, description, unit,
+                    INSERT INTO sales_document_lines (doc_id, line_no, item_id, item_code, description, unit,
                         qty, unit_price, discount_pct, tax_rate, line_subtotal, line_tax, line_total, tax_code)
                     VALUES (@doc, @no, @mat, @mcode, @desc, @unit, @qty, @price, @disc, @taxRate, @sub, @tax, @total, @taxCode)
                     """);
                 Add(lineInsert, "@doc", docId);
                 Add(lineInsert, "@no", lineNo);
-                Add(lineInsert, "@mat", (object?)line.MaterialId ?? DBNull.Value);
-                Add(lineInsert, "@mcode", (object?)NullIfBlank(line.MaterialCode) ?? DBNull.Value);
+                Add(lineInsert, "@mat", (object?)line.ItemId ?? DBNull.Value);
+                Add(lineInsert, "@mcode", (object?)NullIfBlank(line.ItemCode) ?? DBNull.Value);
                 Add(lineInsert, "@desc", line.Description);
                 Add(lineInsert, "@unit", (object?)NullIfBlank(line.Unit) ?? DBNull.Value);
                 Add(lineInsert, "@qty", line.Qty);
@@ -2014,7 +2014,7 @@ public sealed class CrmRepository : ICrmRepository
         string companyId, Guid oppId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT item_id, opportunity_id, line_no, material_id, material_code, description, qty, unit,
+            SELECT line_id, opportunity_id, line_no, item_id, item_code, description, qty, unit,
                    unit_price, discount_pct, tax_rate
             FROM crm_opportunity_items
             WHERE company_id = @c AND opportunity_id = @opp AND {NotDeleted}
@@ -2031,8 +2031,8 @@ public sealed class CrmRepository : ICrmRepository
                 Id = ReadGuid(reader, 0),
                 OppId = ReadGuid(reader, 1),
                 LineNo = Convert.ToInt32(reader.GetValue(2), CultureInfo.InvariantCulture),
-                MaterialId = ReadLongOrNull(reader, 3),
-                MaterialCode = ReadString(reader, 4),
+                ItemId = ReadLongOrNull(reader, 3),
+                ItemCode = ReadString(reader, 4),
                 Description = ReadString(reader, 5) ?? string.Empty,
                 Qty = Convert.ToDecimal(reader.GetValue(6), CultureInfo.InvariantCulture),
                 Unit = ReadString(reader, 7),
@@ -2060,7 +2060,7 @@ public sealed class CrmRepository : ICrmRepository
         {
             await using var delete = CreateCommand(connection, transaction, $"""
                 UPDATE crm_opportunity_items SET is_deleted = {(IsPg ? "true" : "1")}, updated_by = @user, updated_at = {NowExpr}
-                WHERE company_id = @c AND item_id = @id AND {NotDeleted}
+                WHERE company_id = @c AND line_id = @id AND {NotDeleted}
                 """);
             Add(delete, "@user", userId.Trim());
             Add(delete, "@c", companyId.Trim());
@@ -2077,11 +2077,11 @@ public sealed class CrmRepository : ICrmRepository
             if (existingIds.Contains(item.Id))
             {
                 await using var update = CreateCommand(connection, transaction, $"""
-                    UPDATE crm_opportunity_items SET line_no = @no, material_id = @mat, material_code = @mcode,
+                    UPDATE crm_opportunity_items SET line_no = @no, item_id = @mat, item_code = @mcode,
                         description = @desc, qty = @qty, unit = @unit, unit_price = @price,
                         discount_pct = @disc, tax_rate = @tax, line_subtotal = @sub, line_tax = @ltax,
                         line_total = @total, updated_by = @user, updated_at = {NowExpr}
-                    WHERE company_id = @c AND item_id = @id AND {NotDeleted}
+                    WHERE company_id = @c AND line_id = @id AND {NotDeleted}
                     """);
                 BindItem(update, companyId, item, userId);
                 await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -2089,8 +2089,8 @@ public sealed class CrmRepository : ICrmRepository
             else
             {
                 await using var insert = CreateCommand(connection, transaction, """
-                    INSERT INTO crm_opportunity_items (item_id, company_id, opportunity_id, line_no, material_id,
-                        material_code, description, qty, unit, unit_price, discount_pct, tax_rate,
+                    INSERT INTO crm_opportunity_items (line_id, company_id, opportunity_id, line_no, item_id,
+                        item_code, description, qty, unit, unit_price, discount_pct, tax_rate,
                         line_subtotal, line_tax, line_total, created_by)
                     VALUES (@id, @c, @opp, @no, @mat, @mcode, @desc, @qty, @unit, @price, @disc, @tax,
                         @sub, @ltax, @total, @user)
@@ -2107,8 +2107,8 @@ public sealed class CrmRepository : ICrmRepository
         Add(command, "@id", FormatGuid(item.Id));
         Add(command, "@c", companyId.Trim());
         Add(command, "@no", item.LineNo);
-        Add(command, "@mat", (object?)item.MaterialId ?? DBNull.Value);
-        Add(command, "@mcode", (object?)NullIfBlank(item.MaterialCode) ?? DBNull.Value);
+        Add(command, "@mat", (object?)item.ItemId ?? DBNull.Value);
+        Add(command, "@mcode", (object?)NullIfBlank(item.ItemCode) ?? DBNull.Value);
         Add(command, "@desc", item.Description.Trim());
         Add(command, "@qty", item.Qty);
         Add(command, "@unit", (object?)NullIfBlank(item.Unit) ?? DBNull.Value);

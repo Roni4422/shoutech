@@ -15,10 +15,10 @@ both-database migrations, Lang keys in all 4 catalogs, green build.
   `Visibility=Collapsed`, revealed through the top Menu. Every button uses
   `Click="OnRibbonButtonClick"` with a `Tag` = action key (228 buttons).
 - `MWin.xaml.cs::OnRibbonButtonClick` resolution order:
-  1. Named-button special cases (Backup, Class/Warehouse/Account/Material
+  1. Named-button special cases (Backup, Class/Warehouse/Account/Item
      cards, Items groups/Tree, Chart of Accounts, Import/Export, Open
      Company, Exit) and three key cases (`Tools.Options`,
-     `Inventory.InventoryAdjustment`, `Inventory.TransferMaterial`).
+     `Inventory.InventoryAdjustment`, `Inventory.TransferItem`).
   2. `RptNav.TryHandle(key)` — 99 keys to report windows, `InvoiceWin` kinds,
      POS, journal/cash/cheque vouchers, cards, PayRecWin, ProjWin, AssetWin,
      MfgWin, OrdWin, barcode and list windows.
@@ -28,7 +28,7 @@ both-database migrations, Lang keys in all 4 catalogs, green build.
      placeholder page ("ready for development - will be connected to the
      database"). **Any button reaching step 4 is a dead button.**
 - Defect found: `Services/RibbonReportRouter.cs` (routes
-  Inventory.MaterialProfits, Inventory.MaterialGroupMovementReport,
+  Inventory.ItemProfits, Inventory.ItemGroupMovementReport,
   Inventory.SalesReport, Accounts.DailyReport, Accounts.AgingReceivables)
   is **never called** - those 5 buttons fall through to the placeholder.
 
@@ -56,42 +56,42 @@ RepCard, MfgWin, OrdWin (JrnWin retains an unused helper - removed in this pass)
 | TabFile | FileBackup | Backup | `Tools.Backup` | MainShVM system action | COMPLETE |
 | TabFile | FileBackup | Restore backup | `RestoreCompany.Restore` | ? | COMPLETE |
 | TabFile | FileExit | Exit | `Menu.Exit` | MainShVM system action | COMPLETE |
-| TabInventory | InventoryCards | Material card | `Inventory.MaterialCard` | ? | COMPLETE |
+| TabInventory | InventoryCards | Item card | `Inventory.ItemCard` | ? | COMPLETE |
 | TabInventory | InventoryCards | Class card | `Inventory.ClassCard` | ? | COMPLETE |
 | TabInventory | InventoryCards | Warehouse card | `Inventory.WarehouseCard` | ? | COMPLETE |
-| TabInventory | InventoryCards | Items groups | `Inventory.MaterialGroups` | ? | COMPLETE |
+| TabInventory | InventoryCards | Items groups | `Inventory.ItemGroups` | ? | COMPLETE |
 | TabInventory | InventoryBarcode | Generate barcode | `Inventory.GenerateBarcode` | BcdGenWin | COMPLETE |
 | TabInventory | InventoryBarcode | Design and print barcode | `Inventory.DesignBarcode` | BcdDesWin | COMPLETE |
 | TabInventory | InventoryBarcode | Create barcode | `Inventory.CreateBarcode` | BarWin | COMPLETE |
 | TabInventory | InventoryMovements | Price list | `Inventory.PriceList` | PriceListWin | COMPLETE |
 | TabInventory | InventoryMovements | End of period stock | `Inventory.EndOfPeriod` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabInventory | InventoryMovements | Shortage list | `Inventory.ShortageList` | ShortListWin | COMPLETE |
-| TabInventory | InventoryMovements | Transfer material movement | `Inventory.TransferMaterial` | MWin key case (options/adjustment/merge) | COMPLETE |
+| TabInventory | InventoryMovements | Transfer item movement | `Inventory.TransferItem` | MWin key case (options/adjustment/merge) | COMPLETE |
 | TabInventory | InventoryMovements | Inventory adjustment | `Inventory.InventoryAdjustment` | MWin key case (options/adjustment/merge) | COMPLETE |
-| TabInventory | InventoryMaterialReports | Material Directory | `Inventory.MaterialTree` | ? | COMPLETE |
-| TabInventory | InventoryMaterialReports | Search materials | `Inventory.SearchMaterial` | MatListWin | COMPLETE |
-| TabInventory | InventoryMaterialReports | Warehouse inventory | `Inventory.WarehouseInventory` | StkBalWin | COMPLETE |
-| TabInventory | InventoryMaterialReports | Material movement | `Inventory.MaterialMovement` | MatMoveWin | COMPLETE |
-| TabInventory | InventoryMaterialReports | Material movement chart | `Inventory.MaterialMovementChart` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Expired materials | `Inventory.ExpiredMaterials` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Invoice aging | `Inventory.InvoiceAge` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Material profits | `Inventory.MaterialProfits` | RibbonReportRouter (dead code — never called) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Material price history | `Inventory.MaterialPriceHistory` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Service materials reports | `Inventory.ServiceMaterials` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Material statistics | `Inventory.MaterialStatistics` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Stagnant materials | `Inventory.StagnantMaterials` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Most active materials | `Inventory.MostActiveMaterials` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Material comparison | `Inventory.MaterialComparison` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Material list | `Inventory.MaterialList` | MatListWin | COMPLETE |
-| TabInventory | InventoryMaterialReports | Material and group movement report | `Inventory.MaterialGroupMovementReport` | RibbonReportRouter (dead code — never called) | UNWIRED |
-| TabInventory | InventoryMaterialReports | Negative output | `Inventory.NegativeOutput` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryOther | Customers and material intersection | `Inventory.Customers` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Item Directory | `Inventory.ItemTree` | ? | COMPLETE |
+| TabInventory | InventoryItemReports | Search items | `Inventory.SearchItem` | MatListWin | COMPLETE |
+| TabInventory | InventoryItemReports | Warehouse inventory | `Inventory.WarehouseInventory` | StkBalWin | COMPLETE |
+| TabInventory | InventoryItemReports | Item movement | `Inventory.ItemMovement` | MatMoveWin | COMPLETE |
+| TabInventory | InventoryItemReports | Item movement chart | `Inventory.ItemMovementChart` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Expired items | `Inventory.ExpiredItems` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Invoice aging | `Inventory.InvoiceAge` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Item profits | `Inventory.ItemProfits` | RibbonReportRouter (dead code — never called) | UNWIRED |
+| TabInventory | InventoryItemReports | Item price history | `Inventory.ItemPriceHistory` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Service items reports | `Inventory.ServiceItems` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Item statistics | `Inventory.ItemStatistics` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Stagnant items | `Inventory.StagnantItems` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Most active items | `Inventory.MostActiveItems` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Item comparison | `Inventory.ItemComparison` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryItemReports | Item list | `Inventory.ItemList` | MatListWin | COMPLETE |
+| TabInventory | InventoryItemReports | Item and group movement report | `Inventory.ItemGroupMovementReport` | RibbonReportRouter (dead code — never called) | UNWIRED |
+| TabInventory | InventoryItemReports | Negative output | `Inventory.NegativeOutput` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryOther | Customers and item intersection | `Inventory.Customers` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabInventory | InventoryOther | Serial numbers report | `Inventory.SerialNumbersReport` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabInventory | InventoryOther | Edit serial number | `Inventory.EditSerialNumber` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryOther | Branch materials | `Inventory.BranchMaterials` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryOther | Branch items | `Inventory.BranchItems` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabInventory | InventoryOther | Sales report | `Inventory.SalesReport` | RibbonReportRouter (dead code — never called) | UNWIRED |
-| TabInventory | InventoryOther | Edit material specs | `Inventory.EditMaterialSpecs` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabInventory | InventoryOther | Material discounts | `Inventory.MaterialDiscounts` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryOther | Edit item specs | `Inventory.EditItemSpecs` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabInventory | InventoryOther | Item discounts | `Inventory.ItemDiscounts` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabAccounts | AccountsGeneral | Chart of accounts | `Accounts.ChartOfAccounts` | ? | COMPLETE |
 | TabAccounts | AccountsGeneral | Account card | `AccountCard` | ? | COMPLETE |
 | TabAccounts | AccountsGeneral | Cost center | `Accounts.CostCenter` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
@@ -99,7 +99,7 @@ RepCard, MfgWin, OrdWin (JrnWin retains an unused helper - removed in this pass)
 | TabAccounts | AccountsGeneral | Link to accounts | `Accounts.LinkWithAccounts` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabAccounts | AccountsGeneral | Fixed assets | `Assets.Assets` | AssetWin | COMPLETE |
 | TabAccounts | AccountsGeneral | Cost center report | `Accounts.CostCenterReport` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabAccounts | AccountsGeneral | Cost center material movement | `Accounts.CostCenterMaterialMovement` | MatMoveWin | COMPLETE |
+| TabAccounts | AccountsGeneral | Cost center item movement | `Accounts.CostCenterItemMovement` | MatMoveWin | COMPLETE |
 | TabAccounts | AccountsGeneral | Cost center trial balance | `Accounts.CostCenterBalance` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabAccounts | AccountsCurrencies | Define currency | `Accounts.DefineCurrency` | CurCard | PLACEHOLDER |
 | TabAccounts | AccountsCurrencies | Currency rates bulletin | `Accounts.CurrencyRates` | CurCard | PLACEHOLDER |
@@ -143,8 +143,8 @@ RepCard, MfgWin, OrdWin (JrnWin retains an unused helper - removed in this pass)
 | TabBonds | BondsMonitoring | Monitor and edit vouchers | `Bonds.MonitorVouchers` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabInvoices | InvoicesInvoices | Transfer | `Invoices.Transfer` | InvoiceWin | COMPLETE |
 | TabInvoices | InvoicesInvoices | Opening stock invoice | `Invoices.OpeningStock` | InvoiceWin | COMPLETE |
-| TabInvoices | InvoicesInvoices | Material in invoice | `Invoices.MaterialEntry` | InvoiceWin | COMPLETE |
-| TabInvoices | InvoicesInvoices | Material out invoice | `Invoices.MaterialExit` | InvoiceWin | COMPLETE |
+| TabInvoices | InvoicesInvoices | Item in invoice | `Invoices.ItemEntry` | InvoiceWin | COMPLETE |
+| TabInvoices | InvoicesInvoices | Item out invoice | `Invoices.ItemExit` | InvoiceWin | COMPLETE |
 | TabInvoices | InvoicesPurchasing | Purchase invoice | `Invoices.PurchaseInvoice` | InvoiceWin | COMPLETE |
 | TabInvoices | InvoicesPurchasing | Purchase return invoice | `Invoices.PurchaseReturn` | InvoiceWin | COMPLETE |
 | TabInvoices | InvoicesSales | Sales invoice | `Invoices.SalesInvoice` | InvoiceWin | COMPLETE |
@@ -167,9 +167,9 @@ RepCard, MfgWin, OrdWin (JrnWin retains an unused helper - removed in this pass)
 | TabPOS | POSAdministration | POS cash report | `POS.POSCashReport` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabPOS | POSAdministration | POS discounts | `POS.POSDiscounts` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabPOS | POSAdministration | POS sync | `POS.SyncPOS` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabPOS | POSReports | Edit material price | `POS.AdjustPrice` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabPOS | POSReports | Edit material quantity | `POS.AdjustQuantity` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabPOS | POSReports | Delete material | `POS.DeleteMaterial` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabPOS | POSReports | Edit item price | `POS.AdjustPrice` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabPOS | POSReports | Edit item quantity | `POS.AdjustQuantity` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabPOS | POSReports | Delete item | `POS.DeleteItem` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabOrders | OrdersOrders | Purchase order | `Orders.PurchaseOrder` | OrdWin | PLACEHOLDER |
 | TabOrders | OrdersOrders | Sales order | `Orders.SalesOrder` | OrdWin | PLACEHOLDER |
 | TabOrders | OrdersGeneral | Projects | `Projects.Projects` | ProjWin | COMPLETE |
@@ -207,10 +207,10 @@ RepCard, MfgWin, OrdWin (JrnWin retains an unused helper - removed in this pass)
 | TabManufacturing | ManufacturingAdministration | Manufacturing capability | `Manufacturing.ManufacturingFeasibility` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabManufacturing | ManufacturingAdministration | Search manufacturing | `Manufacturing.SearchManufacturing` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabManufacturing | ManufacturingCostVariances | Finished goods cost variance | `Manufacturing.ManufacturingCostVariance` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabManufacturing | ManufacturingCostVariances | Raw material cost variance | `Manufacturing.RawMaterialCostVariance` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabManufacturing | ManufacturingCostVariances | Raw item cost variance | `Manufacturing.RawItemCostVariance` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabManufacturing | ManufacturingCostVariances | Overhead cost variance | `Manufacturing.AdditionalCostVariance` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabManufacturing | ManufacturingCostVariances | Finished goods overhead variance | `Manufacturing.ManufacturedMaterialCostVariance` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabManufacturing | ManufacturingReports | Manufactured materials costs | `Manufacturing.ManufacturedMaterialCosts` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabManufacturing | ManufacturingCostVariances | Finished goods overhead variance | `Manufacturing.ManufacturedItemCostVariance` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabManufacturing | ManufacturingReports | Manufactured items costs | `Manufacturing.ManufacturedItemCosts` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabManufacturing | ManufacturingReports | Repost manufacturing operations | `Manufacturing.RepostManufacturing` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabBanks | BanksAdministration | Define banks | `Banks.DefineBanks` | BnkCard | PLACEHOLDER |
 | TabBanks | BanksAdministration | Estimated bank statement | `Banks.BankEstimate` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
@@ -222,7 +222,7 @@ RepCard, MfgWin, OrdWin (JrnWin retains an unused helper - removed in this pass)
 | TabReports | ReportsFinancial | Customer aging | `Reports.CustomerAging` | CustAgingWin | COMPLETE |
 | TabReports | ReportsFinancial | Supplier aging | `Reports.SupplierAging` | SupAgingWin | COMPLETE |
 | TabReports | ReportsInventory | Stock balances | `Reports.StockBalances` | StkBalWin | COMPLETE |
-| TabReports | ReportsInventory | Material movements | `Reports.MaterialMoves` | MatMoveWin | COMPLETE |
+| TabReports | ReportsInventory | Item movements | `Reports.ItemMoves` | MatMoveWin | COMPLETE |
 | TabReports | ReportsInventory | Stock movements | `Reports.StockAdjustment` | StkAdjRptWin | COMPLETE |
 | TabReports | ReportsInventory | Item profitability | `Reports.ItemProfitability` | ItemProfitWin | COMPLETE |
 | TabReports | ReportsParties | Customer balances | `Customers.CustomerBalance` | CustBalWin | COMPLETE |
@@ -252,14 +252,14 @@ RepCard, MfgWin, OrdWin (JrnWin retains an unused helper - removed in this pass)
 | TabOtherTools | OtherToolsAdministration | Restore company | `RestoreCompany.Restore` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabOtherTools | OtherToolsDefinitions | Define units of measure | `OtherTools.UnitsOfMeasure` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabOtherTools | OtherToolsDefinitions | Define payment methods | `OtherTools.PaymentMethods` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabOtherTools | OtherToolsDefinitions | Define material specs | `OtherTools.MaterialSpecs` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabOtherTools | OtherToolsDefinitions | Define item specs | `OtherTools.ItemSpecs` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabOtherTools | OtherToolsDelivery | Driver card | `OtherTools.DriverCard` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabOtherTools | OtherToolsDelivery | Delivery prices | `OtherTools.DeliveryPrices` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabOtherTools | OtherToolsDelivery | Receipt requests | `OtherTools.PickupRequests` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabOtherTools | OtherToolsDelivery | Search delivery | `OtherTools.SearchDelivery` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabOtherTools | OtherToolsDelivery | Close driver cash | `OtherTools.CloseDriverCash` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabView | ViewTrees | Account tree | `View.ChartOfAccounts` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
-| TabView | ViewTrees | Material tree | `View.MaterialTree` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
+| TabView | ViewTrees | Item tree | `View.ItemTree` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabView | ViewTrees | Manufacturing tree | `View.ManufacturingTree` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabView | ViewTrees | Cost center tree | `View.CostCenterTree` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
 | TabView | ViewInformation | Info window | `View.InfoWindow` | ModuleWorkspaceView placeholder (no window) | UNWIRED |
@@ -477,7 +477,7 @@ portfolios, document cycles). Full research file: `~/workspace/research/erp-wind
   produced qty; statuses Draft → Not Started → In Process → Completed;
   Stopped; cancel refused once produced > 0; stock moves only via stock
   entries. **Adopted:** `mfg_orders` + `mfg_order_lines` (migration 034);
-  Post consumes raw materials and produces the finished item via
+  Post consumes raw items and produces the finished item via
   `stock_movements` in one transaction with unit-cost snapshot per order
   (feeds the four variance reports); BOM lines editable on the order
   (ShouTech has no BOM master — the order carries its own lines, matching
@@ -508,8 +508,8 @@ portfolios, document cycles). Full research file: `~/workspace/research/erp-wind
   definitions, POS terminals, areas, targets, discount rules, customer
   prices, loyalty accounts, handheld devices, device routes, drivers,
   delivery prices, delivery requests, driver settlements, custom fields,
-  installments + schedules, units of measure (existing table), material
-  specs (existing `material_attributes`). Migration 036 creates the backing
+  installments + schedules, units of measure (existing table), item
+  specs (existing `item_attributes`). Migration 036 creates the backing
   tables in one pass. Installment collection posts a `party_ledger` credit
   in the same transaction (regional pattern: installment = scheduled
   receivable with a collection voucher trail).
@@ -521,7 +521,7 @@ portfolios, document cycles). Full research file: `~/workspace/research/erp-wind
   framework; ERPNext/Odoo equivalents are the standard stock ledger, aging,
   price-history, dormant-account and ratio reports. Every report below is a
   real query over existing tables (documents, lines, stock_movements,
-  journal, party_ledger, materials) — no new tables except where RS-8/RS-10
+  journal, party_ledger, items) — no new tables except where RS-8/RS-10
   provide them. ~25 new `RptBase` windows + `RptQuery` methods (see build
   results). Closing/Trading/Profit-and-Loss/Cash-Flow reuse the existing
   financial-statement queries with the Al-Ameen closing-accounts layout.
@@ -845,7 +845,7 @@ A C#-only file may be a programmatic WPF window, helper, base class, view model,
 Keep cohesive source files intact. Organize by business capability, not file size:
 
 - Views/Platform/: main shell, company, users, roles, permissions, settings, backup, restore, licensing and diagnostics.
-- Views/Inventory/: item/material cards, classes, warehouses, barcode, transfers, counts, adjustments, batch/serial and inventory operations.
+- Views/Inventory/: item/item cards, classes, warehouses, barcode, transfers, counts, adjustments, batch/serial and inventory operations.
 - Views/Sales/: quotations, sales orders, invoices, returns, delivery and customer-facing sales workflows.
 - Views/Purchasing/: purchase orders, receipts, supplier invoices and purchase returns.
 - Views/Accounting/: chart of accounts, journals, vouchers, receipts, payments, cash, banks and reconciliation.
@@ -867,7 +867,7 @@ These are target folders, not permission to move all files in one batch. The fir
 - [ ] Final Debug/Release, database, and end-to-end regression matrix passed.
 
 
-## First bounded migration wave: Material Card
+## First bounded migration wave: Item Card
 
 **Status:** Source relocation committed; runtime verification pending.
 
@@ -879,9 +879,9 @@ These are target folders, not permission to move all files in one batch. The fir
 | New code-behind | `cod/app/src/Views/Inventory/MatCard.xaml.cs` |
 | Type and namespace | `ShouTech.App.Views.MatCard` preserved |
 | XAML class | `ShouTech.App.Views.MatCard` preserved |
-| Main-window route | `MWin.xaml.cs` -> `OpenMaterialCard()` -> `new MatCard` preserved |
-| Ribbon entry | Material Card button in `MWin.xaml` preserved |
-| Localization | Existing `Inventory.MaterialCard` and `MatCard.*` keys preserved |
+| Main-window route | `MWin.xaml.cs` -> `OpenItemCard()` -> `new MatCard` preserved |
+| Ribbon entry | Item Card button in `MWin.xaml` preserved |
+| Localization | Existing `Inventory.ItemCard` and `MatCard.*` keys preserved |
 | Project inclusion | Recursive Compile and Page globs include the new subdirectory |
 | Source splitting | None; both original files moved intact |
 
@@ -892,7 +892,7 @@ These are target folders, not permission to move all files in one batch. The fir
 - [x] Source inventory generated.
 - [x] First bounded XAML/code-behind pair moved together.
 - [ ] First move passes Windows Debug/Release build and automated tests.
-- [ ] Material Card runtime smoke test and persistence verification.
+- [ ] Item Card runtime smoke test and persistence verification.
 - [ ] Remaining windows mapped and moved in bounded waves.
 - [ ] All Ribbon/menu routes verified.
 - [ ] Final full regression matrix passed.
@@ -900,21 +900,21 @@ These are target folders, not permission to move all files in one batch. The fir
 
 ## Test baseline discovered before the first view move
 
-The Windows CI run for the pre-move baseline commit `38b22a8e8ef28cbe77b3d6bb0b8b011330e9c053` completed with a successful restore and build, but the test step failed: **72 failed, 242 passed, 0 skipped (314 total)**. This run predates the Material Card relocation and therefore is not evidence that the relocation caused these failures.
+The Windows CI run for the pre-move baseline commit `38b22a8e8ef28cbe77b3d6bb0b8b011330e9c053` completed with a successful restore and build, but the test step failed: **72 failed, 242 passed, 0 skipped (314 total)**. This run predates the Item Card relocation and therefore is not evidence that the relocation caused these failures.
 
 The failure log shows recurring test-fixture/schema and isolation problems that must be triaged independently of the view moves, including:
 
 - Fixture SQL expects `warehouses.name`, while the migrated SQLite schema does not expose that column.
 - Fixture SQL expects `mfg_orders.bom_id`, which is absent in the schema used by the test.
 - SQLite test databases intermittently fail to open.
-- Several fixtures cannot resolve seeded companies, materials, warehouses, accounts, parties or cost centers.
+- Several fixtures cannot resolve seeded companies, items, warehouses, accounts, parties or cost centers.
 - Some tests encounter duplicate account numbers during setup.
 - COA tests contain SQL syntax failures near alias `a`.
 - STEI import round-trip lacks the expected `DATA.IMPORT` permission in its test context.
 
 These are observed failure signatures, not yet proven root causes. Fixes must align fixtures with authoritative migrations and isolate each test's database/session/company state; do not weaken production validation to make tests pass.
 
-The Windows CI run for the Material Card move commit `cc9eec898508f7620246ddc94720c26296f7c059` is running separately. Its final restore/build/test result must be recorded before this first relocation is marked verified.
+The Windows CI run for the Item Card move commit `cc9eec898508f7620246ddc94720c26296f7c059` is running separately. Its final restore/build/test result must be recorded before this first relocation is marked verified.
 
 ---
 
@@ -957,15 +957,15 @@ action is a placeholder (`ShowOperationUnavailable` / `ShowPersistenceUnavailabl
 | Income statement | `IncStmtWin` | ✅ |
 | Ledger / account statement / customer statement | `AccStmtWin` | ✅ |
 | General journal / journal list | `JrnListWin` | ✅ |
-| Stock balances / warehouse inventory / material overview | `StkBalWin` | ✅ |
-| Material movement / cost-center material movement | `MatMoveWin` | ✅ |
+| Stock balances / warehouse inventory / item overview | `StkBalWin` | ✅ |
+| Item movement / cost-center item movement | `MatMoveWin` | ✅ |
 | Stock adjustment report | `StkAdjRptWin` | ✅ |
 | Item profitability | `ItemProfitWin` | ✅ |
 | Customer balances / overview | `CustBalWin` | ✅ |
 | Customer aging | `CustAgingWin` | ✅ |
 | Supplier balances | `SupBalWin` | ✅ |
 | Supplier aging | `SupAgingWin` | ✅ |
-| Material profits (`Inventory.MaterialProfits`) | `ItemProfitWin` | 🔀 router alias |
+| Item profits (`Inventory.ItemProfits`) | `ItemProfitWin` | 🔀 router alias |
 | Items group movement | `MatMoveWin` | 🔀 router alias |
 | Sales report (`Inventory.SalesReport`) | `SalListWin` | 🔀 router alias |
 | Aging receivables (`Accounts.AgingReceivables`) | `CustAgingWin` | 🔀 router alias |
@@ -986,10 +986,10 @@ action is a placeholder (`ShowOperationUnavailable` / `ShowPersistenceUnavailabl
 | Manufacturing order | `MfgWin` | 🟡 some actions unpersisted |
 | Sales / purchase order | `OrdWin(Sales/Purchase)` | 🟡 Print + Convert-to-invoice = placeholders; some actions unpersisted |
 | Barcode create / generate / design | `BarWin` / `BcdGenWin` / `BcdDesWin` | ✅ |
-| Material list / search | `MatListWin` | ✅ |
+| Item list / search | `MatListWin` | ✅ |
 | Price list | `PriceListWin` | ✅ |
 | Shortage list | `ShortListWin` | ✅ |
-| Material card, items groups, material directory, classes, warehouses, stock count | `MatCard`, `MatGroupWin`, `MatDirWin`, `ClsWin`, `WhsWin` (+ `StockCountDialog`, `MatMergeWin`) | ✅ (opened from MWin) |
+| Item card, items groups, item directory, classes, warehouses, stock count | `MatCard`, `MatGroupWin`, `MatDirWin`, `ClsWin`, `WhsWin` (+ `StockCountDialog`, `MatMergeWin`) | ✅ (opened from MWin) |
 | Chart of accounts, account card | `CoaWin`, `AccCard` | ✅ |
 | Permissions | `PrmWin` | ✅ |
 | Data import/export | `DatWin` | ✅ |

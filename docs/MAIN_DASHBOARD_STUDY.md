@@ -26,7 +26,7 @@ place; only digits that actually changed flip.
 
 The dashboard displays up to three educational items per day as plain text from the classes enabled by the user: finance, markets, standards, Excel, reports, analysis, cost, inventory, audit and ShouTech program guidance. The selected classes rotate deterministically through a seven-day content cycle. If all classes are disabled, the cards are hidden.
 
-The market material is explicitly educational and does not claim to show live exchange prices or investment signals. No fabricated quotes, indices, exchange rates, or performance figures are displayed. Online educational/news retrieval is not yet wired to the dashboard; the bundled Help library remains the offline source until a verified provider adapter and cache are implemented.
+The market item is explicitly educational and does not claim to show live exchange prices or investment signals. No fabricated quotes, indices, exchange rates, or performance figures are displayed. Online educational/news retrieval is not yet wired to the dashboard; the bundled Help library remains the offline source until a verified provider adapter and cache are implemented.
 
 ## Personalization and isolation
 

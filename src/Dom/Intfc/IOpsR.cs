@@ -163,7 +163,7 @@ public interface IOperationsRepository
 // ---- merged from src/Domain/Interfaces/IPlanningRepository.cs ----
 /// <summary>
 /// MRP-lite planning persistence (migration 058). A run reads demand
-/// (open sales-order lines + materials below reorder point), explodes it
+/// (open sales-order lines + items below reorder point), explodes it
 /// through active BOMs, nets requirements against engine stock balances
 /// and incoming purchase orders, and persists planned production orders
 /// plus purchase suggestions. Conversions create REAL documents through
@@ -184,10 +184,10 @@ public interface IPlanningRepository
 
     Task<PlanningRun?> GetRunAsync(string companyId, Guid runId, CancellationToken cancellationToken = default);
 
-    /// <summary>Feasibility for one finished material + quantity, from
+    /// <summary>Feasibility for one finished item + quantity, from
     /// the same explosion planning uses. Throws MFG-1002 when the
-    /// material has no active BOM.</summary>
-    Task<FeasibilityResult> CheckFeasibilityAsync(string companyId, string materialCode, decimal qty, CancellationToken cancellationToken = default);
+    /// item has no active BOM.</summary>
+    Task<FeasibilityResult> CheckFeasibilityAsync(string companyId, string itemCode, decimal qty, CancellationToken cancellationToken = default);
 
     /// <summary>Converts a Planned row into a real Draft manufacturing
     /// order (BOM exploded into its lines) and stamps the order id.
@@ -207,9 +207,9 @@ public interface IPlanningRepository
 // ---- merged from src/Domain/Interfaces/IBomRepository.cs ----
 /// <summary>
 /// BOM master persistence + explosion (migration 058). Company id is the
-/// company CODE (the manufacturing / materials convention). Explosion is
+/// company CODE (the manufacturing / items convention). Explosion is
 /// multi-level and cycle-safe: a BOM that references its own finished
-/// material directly or transitively is refused with MFG-1001, both at
+/// item directly or transitively is refused with MFG-1001, both at
 /// save time and at explosion time (a cycle can also be created by
 /// activating a second BOM after the first was saved).
 /// </summary>
@@ -219,14 +219,14 @@ public interface IBomRepository
 
     Task<Bom?> GetByIdAsync(string companyId, Guid bomId, CancellationToken cancellationToken = default);
 
-    /// <summary>The version a new order should use for a material: the
+    /// <summary>The version a new order should use for a item: the
     /// default active version, else the highest active version.</summary>
-    Task<Bom?> GetDefaultForMaterialAsync(string companyId, string materialCode, CancellationToken cancellationToken = default);
+    Task<Bom?> GetDefaultForItemAsync(string companyId, string itemCode, CancellationToken cancellationToken = default);
 
     /// <summary>Creates or replaces a BOM (header + lines) in one
     /// transaction. Line standard costs are re-snapshotted from the
     /// valuation engine's current rate for each component. Setting
-    /// IsDefault clears the default flag on the material's other
+    /// IsDefault clears the default flag on the item's other
     /// versions. A direct self-reference is refused with MFG-1001.</summary>
     Task SaveAsync(string companyId, Bom bom, string userId, CancellationToken cancellationToken = default);
 
@@ -239,13 +239,13 @@ public interface IBomRepository
     /// missing or inactive.</summary>
     Task<BomExplosion> ExplodeAsync(string companyId, Guid bomId, decimal outputQty, CancellationToken cancellationToken = default);
 
-    /// <summary>Explodes the default BOM of a material; same contract as
+    /// <summary>Explodes the default BOM of a item; same contract as
     /// <see cref="ExplodeAsync"/>.</summary>
-    Task<BomExplosion> ExplodeForMaterialAsync(string companyId, string materialCode, decimal outputQty, CancellationToken cancellationToken = default);
+    Task<BomExplosion> ExplodeForItemAsync(string companyId, string itemCode, decimal outputQty, CancellationToken cancellationToken = default);
 
-    /// <summary>Materials of the company for pickers (code, name, base
+    /// <summary>Items of the company for pickers (code, name, base
     /// unit, current valuation rate from the engine balances).</summary>
-    Task<IReadOnlyList<MfgMaterialOption>> GetMaterialOptionsAsync(string companyId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<MfgItemOption>> GetItemOptionsAsync(string companyId, CancellationToken cancellationToken = default);
 
     /// <summary>Warehouses of the company for pickers.</summary>
     Task<IReadOnlyList<MfgWarehouseOption>> GetWarehouseOptionsAsync(string companyId, CancellationToken cancellationToken = default);
@@ -256,7 +256,7 @@ public interface IBomRepository
 /// Persistence contract for the MfgOrder module (ribbon completion pass).
 /// Implemented provider-neutrally (SQLite + PostgreSQL) in Infrastructure.
 /// Company id is the company code stored in mfg_orders.company_id (the same
-/// convention as material_stock_movements, which posting writes to).
+/// convention as item_stock_movements, which posting writes to).
 /// </summary>
 public interface IMfgOrderRepository
 {
@@ -275,7 +275,7 @@ public interface IMfgOrderRepository
 
     /// <summary>
     /// Posts in one transaction: validates on-hand stock for every RAW line
-    /// (SUM(qty_in - qty_out) over material_stock_movements), writes the
+    /// (SUM(qty_in - qty_out) over item_stock_movements), writes the
     /// consumption and production movements plus balance updates, computes
     /// total/unit cost, and marks the order Posted.
     /// </summary>
@@ -388,7 +388,7 @@ public interface IMfgOpsRepository
 // ---- merged from src/Domain/Interfaces/IQualityRepository.cs ----
 /// <summary>Quality persistence (migration 056). Quality lives in the
 /// stock world, so every method keys the company by its CODE — the key
-/// materials / warehouses / stock_batches are written with — unlike
+/// items / warehouses / stock_batches are written with — unlike
 /// the journal-world repositories, which key by Guid.</summary>
 public interface IQualityRepository
 {
@@ -407,13 +407,13 @@ public interface IQualityRepository
     Task SaveTemplateAsync(string companyId, QualityTemplate template, string userId, CancellationToken cancellationToken = default);
     Task SoftDeleteTemplateAsync(string companyId, Guid templateId, string userId, CancellationToken cancellationToken = default);
 
-    /// <summary>Materials with their QC wiring, for the assignment
+    /// <summary>Items with their QC wiring, for the assignment
     /// editor in QcTemplateWin.</summary>
-    Task<IReadOnlyList<QualityMaterialOption>> GetMaterialOptionsAsync(string companyId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<QualityItemOption>> GetItemOptionsAsync(string companyId, CancellationToken cancellationToken = default);
 
-    /// <summary>Sets a material's QC wiring (check-required flags and
+    /// <summary>Sets a item's QC wiring (check-required flags and
     /// incoming / outgoing templates) in one transaction.</summary>
-    Task SetMaterialQualityAsync(string companyId, long materialId, bool qualityCheckRequired,
+    Task SetItemQualityAsync(string companyId, long itemId, bool qualityCheckRequired,
         bool outgoingRequired, Guid? templateInId, Guid? templateOutId, string userId,
         CancellationToken cancellationToken = default);
 
@@ -428,7 +428,7 @@ public interface IQualityRepository
     /// <summary>Creates a Draft inspection manually (the Inspect action
     /// on a document that was not gate-diverted, e.g. an outgoing
     /// inspection). Lines are snapshotted from the template when one
-    /// is given (or resolved from the material's assignment).</summary>
+    /// is given (or resolved from the item's assignment).</summary>
     Task<Guid> CreateInspectionAsync(string companyId, QualityInspection inspection, string userId, CancellationToken cancellationToken = default);
 
     /// <summary>Saves a Draft inspection's line results + readings
@@ -454,7 +454,7 @@ public interface IQualityRepository
     Task SaveAlertAsync(string companyId, QualityAlert alert, string userId, CancellationToken cancellationToken = default);
 
     // ---- Reports ------------------------------------------------------------
-    /// <summary>Inspection summary grouped by material, or by supplier
+    /// <summary>Inspection summary grouped by item, or by supplier
     /// party when <paramref name="bySupplier"/> (the reject-rate
     /// report).</summary>
     Task<IReadOnlyList<QualitySummaryRow>> GetSummaryAsync(string companyId, bool bySupplier, CancellationToken cancellationToken = default);
@@ -509,9 +509,9 @@ public interface IPosRepository
     Task SaveSettingsAsync(string companyId, PosSettings settings, string userId, CancellationToken cancellationToken = default);
 
     // ---- Products -----------------------------------------------------------
-    /// <summary>Contains-search over the company's materials (code,
+    /// <summary>Contains-search over the company's items (code,
     /// barcodes, names) for the touch grid and the search box; exact
-    /// code/barcode matches sort first (the TaxSvc.ResolveMaterial
+    /// code/barcode matches sort first (the TaxSvc.ResolveItem
     /// ordering, generalised to a result list).</summary>
     Task<IReadOnlyList<PosProduct>> SearchProductsAsync(string companyId, string? term, int? warehouseId = null, int limit = 60, CancellationToken cancellationToken = default);
 

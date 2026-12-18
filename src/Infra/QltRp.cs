@@ -297,24 +297,24 @@ public sealed class QualityRepository : IQualityRepository
         => await SoftDeleteAsync("quality_templates", "template_id", companyId, templateId, userId, cancellationToken).ConfigureAwait(false);
 
     // ------------------------------------------------------------------
-    // Material assignments
+    // Item assignments
     // ------------------------------------------------------------------
-    public async Task<IReadOnlyList<QualityMaterialOption>> GetMaterialOptionsAsync(string companyId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<QualityItemOption>> GetItemOptionsAsync(string companyId, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT material_id, code, name, COALESCE(quality_check_required, {FalseValue}),
+            SELECT item_id, code, name, COALESCE(quality_check_required, {FalseValue}),
                    COALESCE(qc_outgoing_required, 0), qc_template_in_id, qc_template_out_id
-            FROM materials WHERE company_id = @c AND {NotDeleted} ORDER BY code
+            FROM items WHERE company_id = @c AND {NotDeleted} ORDER BY code
             """);
         Add(command, "@c", companyId.Trim());
-        var result = new List<QualityMaterialOption>();
+        var result = new List<QualityItemOption>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            result.Add(new QualityMaterialOption(
+            result.Add(new QualityItemOption(
                 Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
                 ReadString(reader, 1) ?? string.Empty,
                 ReadString(reader, 2) ?? string.Empty,
@@ -326,7 +326,7 @@ public sealed class QualityRepository : IQualityRepository
         return result;
     }
 
-    public async Task SetMaterialQualityAsync(string companyId, long materialId, bool qualityCheckRequired,
+    public async Task SetItemQualityAsync(string companyId, long itemId, bool qualityCheckRequired,
         bool outgoingRequired, Guid? templateInId, Guid? templateOutId, string userId,
         CancellationToken cancellationToken = default)
     {
@@ -334,13 +334,13 @@ public sealed class QualityRepository : IQualityRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            UPDATE materials
+            UPDATE items
             SET quality_check_required = @qc, qc_outgoing_required = @out,
                 qc_template_in_id = @tin, qc_template_out_id = @tout,
                 updated_by = @user, updated_at = {NowExpr}
-            WHERE company_id = @c AND material_id = @m AND {NotDeleted}
+            WHERE company_id = @c AND item_id = @m AND {NotDeleted}
             """);
-        // materials flag columns are INTEGER on both providers (013/015).
+        // items flag columns are INTEGER on both providers (013/015).
         Add(command, "@qc", qualityCheckRequired ? 1 : 0);
         Add(command, "@out", outgoingRequired ? 1 : 0);
         // The template columns are TEXT on both providers (they must
@@ -350,9 +350,9 @@ public sealed class QualityRepository : IQualityRepository
         Add(command, "@tout", templateOutId is Guid b ? b.ToString("D") : DBNull.Value);
         Add(command, "@user", RequireUser(userId));
         Add(command, "@c", companyId.Trim());
-        Add(command, "@m", materialId);
+        Add(command, "@m", itemId);
         if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
-            throw new InvalidOperationException("Material was not found for this company.");
+            throw new InvalidOperationException("Item was not found for this company.");
     }
 
     // ------------------------------------------------------------------
@@ -360,12 +360,12 @@ public sealed class QualityRepository : IQualityRepository
     // ------------------------------------------------------------------
     private const string InspectionSelect = """
         SELECT i.inspection_id, i.inspection_type, i.template_id, i.ref_doc_kind, i.ref_doc_id,
-               i.ref_doc_no, i.material_id, m.code, m.name, i.batch_id, b.batch_no,
+               i.ref_doc_no, i.item_id, m.code, m.name, i.batch_id, b.batch_no,
                i.warehouse_id, i.quarantine_warehouse_id, i.party_id,
                i.total_qty, i.sample_qty, i.accepted_qty, i.rejected_qty,
                i.status, i.disposition, i.inspector, i.inspected_at, i.due_date, i.notes
         FROM quality_inspections i
-        LEFT JOIN materials m ON m.material_id = i.material_id AND m.company_id = i.company_id
+        LEFT JOIN items m ON m.item_id = i.item_id AND m.company_id = i.company_id
         LEFT JOIN stock_batches b ON b.batch_id = i.batch_id
         """ + " ";
 
@@ -490,7 +490,7 @@ public sealed class QualityRepository : IQualityRepository
         {
             var id = QualityGate.EnsureInspection(connection, transaction, _provider, companyId,
                 inspection.InspectionType, inspection.RefDocKind, inspection.RefDocId, inspection.RefDocNo,
-                inspection.MaterialId, inspection.BatchId, inspection.WarehouseId,
+                inspection.ItemId, inspection.BatchId, inspection.WarehouseId,
                 inspection.QuarantineWarehouseId, inspection.PartyId, inspection.TotalQty,
                 DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), RequireUser(userId));
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -697,11 +697,11 @@ public sealed class QualityRepository : IQualityRepository
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
         await using var command = CreateCommand(connection, null, $"""
-            SELECT a.alert_id, a.alert_type, a.inspection_id, a.material_id, m.code,
+            SELECT a.alert_id, a.alert_type, a.inspection_id, a.item_id, m.code,
                    a.batch_id, a.party_id, a.message, a.root_cause, a.corrective_action,
                    a.preventive_action, a.status, a.owner, a.due_date
             FROM quality_alerts a
-            LEFT JOIN materials m ON m.material_id = a.material_id AND m.company_id = a.company_id
+            LEFT JOIN items m ON m.item_id = a.item_id AND m.company_id = a.company_id
             WHERE a.company_id = @c AND a.{NotDeleted}
             {(openOnly ? "AND a.status <> 'Closed'" : "")}
             ORDER BY a.created_at DESC
@@ -716,8 +716,8 @@ public sealed class QualityRepository : IQualityRepository
                 Id = ReadGuid(reader, 0),
                 AlertType = ReadString(reader, 1) ?? QualityAlertTypes.FailedInspection,
                 InspectionId = ReadGuidOrNull(reader, 2),
-                MaterialId = ReadLongOrNull(reader, 3),
-                MaterialCode = ReadString(reader, 4),
+                ItemId = ReadLongOrNull(reader, 3),
+                ItemCode = ReadString(reader, 4),
                 BatchId = ReadLongOrNull(reader, 5),
                 PartyId = ReadLongOrNull(reader, 6),
                 Message = ReadString(reader, 7),
@@ -774,12 +774,12 @@ public sealed class QualityRepository : IQualityRepository
               GROUP BY i.party_id, p.name_en ORDER BY 1
               """
             : $"""
-              SELECT COALESCE(m.code, CAST(i.material_id AS TEXT)), COALESCE(m.name, ''),
+              SELECT COALESCE(m.code, CAST(i.item_id AS TEXT)), COALESCE(m.name, ''),
                      COUNT(*), COALESCE(SUM(i.total_qty), 0), COALESCE(SUM(i.accepted_qty), 0), COALESCE(SUM(i.rejected_qty), 0)
               FROM quality_inspections i
-              LEFT JOIN materials m ON m.material_id = i.material_id AND m.company_id = i.company_id
+              LEFT JOIN items m ON m.item_id = i.item_id AND m.company_id = i.company_id
               WHERE i.company_id = @c AND i.{NotDeleted} AND i.status <> 'Draft'
-              GROUP BY i.material_id, m.code, m.name ORDER BY 1
+              GROUP BY i.item_id, m.code, m.name ORDER BY 1
               """;
         await using var command = CreateCommand(connection, null, sql);
         Add(command, "@c", companyId.Trim());
@@ -859,9 +859,9 @@ public sealed class QualityRepository : IQualityRepository
         RefDocKind = ReadString(reader, 3) ?? string.Empty,
         RefDocId = ReadString(reader, 4) ?? string.Empty,
         RefDocNo = ReadString(reader, 5) ?? string.Empty,
-        MaterialId = Convert.ToInt64(reader.GetValue(6), CultureInfo.InvariantCulture),
-        MaterialCode = ReadString(reader, 7),
-        MaterialName = ReadString(reader, 8),
+        ItemId = Convert.ToInt64(reader.GetValue(6), CultureInfo.InvariantCulture),
+        ItemCode = ReadString(reader, 7),
+        ItemName = ReadString(reader, 8),
         BatchId = ReadLongOrNull(reader, 9),
         BatchNo = ReadString(reader, 10),
         WarehouseId = Convert.ToInt64(reader.GetValue(11), CultureInfo.InvariantCulture),

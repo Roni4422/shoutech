@@ -17,14 +17,14 @@ namespace Kern.Tests;
 /// <summary>
 /// P1 purchase report catalog + GRNI closing, against a real migrated
 /// SQLite database:
-///  * by-supplier / by-material / by-period / by-warehouse / by-group
+///  * by-supplier / by-item / by-period / by-warehouse / by-group
 ///    all reconcile to the same net (posted PUR minus posted PRT,
 ///    base currency), across BOTH purchase company-key spellings
 ///    (manual code key + chain Guid key); drafts and other companies
 ///    never count;
 ///  * the shared PurFlt (supplier / currency) actually restricts;
 ///  * purchase returns list carries the original invoice number;
-///  * sales-by-material (the sales gap) nets SRT on the same basis;
+///  * sales-by-item (the sales gap) nets SRT on the same basis;
 ///  * GRNI closing: save freezes the tie-out as Draft, re-save
 ///    refreshes the draft, approve locks it, saving over an approved
 ///    boundary and re-approving both fail, list/RptRun expose it.
@@ -43,7 +43,7 @@ public sealed class PurchaseReportCatalogTests
         using var db = await SeededAsync();
 
         var bySupplier = await RptQuery.PurchasesBySupplierAsync(From, To, CancellationToken.None);
-        var byMaterial = await RptQuery.PurchasesByMaterialAsync(From, To, CancellationToken.None);
+        var byItem = await RptQuery.PurchasesByItemAsync(From, To, CancellationToken.None);
         var byPeriod = await RptQuery.PurchasesByPeriodAsync(From, To, "Month", CancellationToken.None);
         var byWarehouse = await RptQuery.PurchasesByWarehouseAsync(From, To, CancellationToken.None);
         var byGroup = await RptQuery.PurchasesByGroupAsync(From, To, CancellationToken.None);
@@ -52,7 +52,7 @@ public sealed class PurchaseReportCatalogTests
         // on 1150 face) - PRT-1 230 = 3220 base. Draft PUR-D and the
         // other company's PUR-X are excluded everywhere.
         Assert.Equal(3220m, bySupplier.Sum(r => Dec(r.GetValueOrDefault("Total"))));
-        Assert.Equal(3220m, byMaterial.Sum(r => Dec(r.GetValueOrDefault("Total"))));
+        Assert.Equal(3220m, byItem.Sum(r => Dec(r.GetValueOrDefault("Total"))));
         Assert.Equal(3220m, byPeriod.Sum(r => Dec(r.GetValueOrDefault("Net"))));
         Assert.Equal(3220m, byWarehouse.Sum(r => Dec(r.GetValueOrDefault("Total"))));
         Assert.Equal(3220m, byGroup.Sum(r => Dec(r.GetValueOrDefault("Total"))));
@@ -65,11 +65,11 @@ public sealed class PurchaseReportCatalogTests
         Assert.Equal(1150m, Dec(supplier.GetValueOrDefault("PaidBase")));
         Assert.Equal(2300m, Dec(supplier.GetValueOrDefault("OpenBase")));
 
-        var material = Assert.Single(byMaterial);
-        Assert.Equal("MAT-1", Str(material.GetValueOrDefault("MaterialCode")));
-        Assert.Equal(28m, Dec(material.GetValueOrDefault("Qty"))); // 10 + 20 - 2
-        Assert.Equal(2800m, Dec(material.GetValueOrDefault("Subtotal")));
-        Assert.Equal(100m, Dec(material.GetValueOrDefault("AvgPrice")));
+        var item = Assert.Single(byItem);
+        Assert.Equal("MAT-1", Str(item.GetValueOrDefault("ItemCode")));
+        Assert.Equal(28m, Dec(item.GetValueOrDefault("Qty"))); // 10 + 20 - 2
+        Assert.Equal(2800m, Dec(item.GetValueOrDefault("Subtotal")));
+        Assert.Equal(100m, Dec(item.GetValueOrDefault("AvgPrice")));
 
         Assert.Equal(2, byPeriod.Count); // 2026-01 and 2026-02
         Assert.Equal(920m, Dec(byPeriod[0].GetValueOrDefault("Net"))); // 1150 - 230
@@ -90,7 +90,7 @@ public sealed class PurchaseReportCatalogTests
         var row = Assert.Single(usd);
         Assert.Equal(2300m, Dec(row.GetValueOrDefault("Net")));
 
-        var supplier = await RptQuery.PurchasesByMaterialAsync(
+        var supplier = await RptQuery.PurchasesByItemAsync(
             From, To, new PurFlt(Supplier: "SUP-1"), CancellationToken.None);
         Assert.Single(supplier);
     }
@@ -107,12 +107,12 @@ public sealed class PurchaseReportCatalogTests
     }
 
     [Fact]
-    public async Task SalesByMaterial_NetsReturns()
+    public async Task SalesByItem_NetsReturns()
     {
         using var db = await SeededAsync();
-        var rows = await RptQuery.SalesByMaterialAsync(From, To, CancellationToken.None);
+        var rows = await RptQuery.SalesByItemAsync(From, To, CancellationToken.None);
         var row = Assert.Single(rows);
-        Assert.Equal("MAT-1", Str(row.GetValueOrDefault("MaterialCode")));
+        Assert.Equal("MAT-1", Str(row.GetValueOrDefault("ItemCode")));
         Assert.Equal(4m, Dec(row.GetValueOrDefault("Qty"))); // 5 - 1
         Assert.Equal(600m, Dec(row.GetValueOrDefault("Subtotal")));
         Assert.Equal(150m, Dec(row.GetValueOrDefault("AvgPrice")));
@@ -159,9 +159,9 @@ public sealed class PurchaseReportCatalogTests
         using var db = await SeededAsync();
         foreach (var key in new[]
         {
-            "PurchasesBySupplier", "PurchasesByMaterial", "PurchasesByPeriod",
+            "PurchasesBySupplier", "PurchasesByItem", "PurchasesByPeriod",
             "PurchasesByWarehouse", "PurchasesByGroup", "PurchaseReturns",
-            "SalesByMaterial", "GrniClosings"
+            "SalesByItem", "GrniClosings"
         })
         {
             Assert.True(RptRun.IsSource(key), key);
@@ -220,18 +220,18 @@ public sealed class PurchaseReportCatalogTests
         Exec($"INSERT INTO companies (company_id, company_code, company_name_ar, company_name_en, currency_code) VALUES ('{guid}', '{CompanyCode}', 'P1 Test Co', 'P1 Test Co', 'SAR');");
         Exec($"INSERT INTO parties (id, company_id, kind, code, name_en, name_ar, is_active, is_deleted, ledger_id) VALUES ('{Guid.NewGuid():D}', '{CompanyCode}', 'S', 'SUP-1', 'Supplier One', 'Supplier One', 1, 0, 9);");
         Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
-        Exec($"INSERT INTO material_groups (company_id, group_code, group_name, group_name_en, is_deleted) VALUES ('{CompanyCode}', 'GRP-1', 'Group One', 'Group One', 0);");
-        Exec($"INSERT INTO materials (material_id, company_id, code, name, group_code, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-1', 'Material One', 'GRP-1', 1, 0, 'WeightedAvg', 0, 0);");
+        Exec($"INSERT INTO item_groups (company_id, group_code, group_name, group_name_en, is_deleted) VALUES ('{CompanyCode}', 'GRP-1', 'Group One', 'Group One', 0);");
+        Exec($"INSERT INTO items (item_id, company_id, code, name, group_code, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-1', 'Item One', 'GRP-1', 1, 0, 'WeightedAvg', 0, 0);");
 
         // Manual-path invoice (company CODE key), fully paid.
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_code, party_name, warehouse_id, warehouse_name, currency_code, exchange_rate, subtotal, tax_amount, grand_total, paid_amount, status, is_deleted) VALUES (201, '{CompanyCode}', 'PUR', 'PUR-1', '2026-01-10', 9, 'SUP-1', 'Supplier One', 1, 'Main', 'SAR', 1, 1000, 150, 1150, 1150, 'Posted', 0);");
-        Exec("INSERT INTO purchase_document_lines (line_id, doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (2001, 201, 1, 42, 'MAT-1', 'Material One', 'pcs', 10, 100, 1000, 150, 1150);");
+        Exec("INSERT INTO purchase_document_lines (line_id, doc_id, line_no, item_id, item_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (2001, 201, 1, 42, 'MAT-1', 'Item One', 'pcs', 10, 100, 1000, 150, 1150);");
         // Chain invoice (company Guid key, no party_code), USD at rate 2.
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, warehouse_id, currency_code, exchange_rate, subtotal, tax_amount, grand_total, paid_amount, status, is_deleted) VALUES (202, '{guid}', 'PUR', 'PUR-2', '2026-02-10', 9, 'Supplier One', 1, 'USD', 2, 1000, 150, 1150, 0, 'Posted', 0);");
-        Exec("INSERT INTO purchase_document_lines (line_id, doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (2002, 202, 1, 42, 'MAT-1', 'Material One', 'pcs', 20, 50, 1000, 150, 1150);");
+        Exec("INSERT INTO purchase_document_lines (line_id, doc_id, line_no, item_id, item_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (2002, 202, 1, 42, 'MAT-1', 'Item One', 'pcs', 20, 50, 1000, 150, 1150);");
         // Posted return against PUR-1.
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_code, party_name, warehouse_id, currency_code, exchange_rate, subtotal, tax_amount, grand_total, paid_amount, status, is_deleted, original_doc_no) VALUES (203, '{CompanyCode}', 'PRT', 'PRT-1', '2026-01-20', 9, 'SUP-1', 'Supplier One', 1, 'SAR', 1, 200, 30, 230, 0, 'Posted', 0, 'PUR-1');");
-        Exec("INSERT INTO purchase_document_lines (line_id, doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (2003, 203, 1, 42, 'MAT-1', 'Material One', 'pcs', 2, 100, 200, 30, 230);");
+        Exec("INSERT INTO purchase_document_lines (line_id, doc_id, line_no, item_id, item_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (2003, 203, 1, 42, 'MAT-1', 'Item One', 'pcs', 2, 100, 200, 30, 230);");
         // Draft and another company's invoice: never counted.
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_code, party_name, currency_code, exchange_rate, subtotal, tax_amount, grand_total, status, is_deleted) VALUES (204, '{CompanyCode}', 'PUR', 'PUR-D', '2026-01-15', 9, 'SUP-1', 'Supplier One', 'SAR', 1, 9999, 0, 9999, 'Draft', 0);");
         Exec("INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_name, currency_code, exchange_rate, subtotal, tax_amount, grand_total, status, is_deleted) VALUES (205, 'OTHER-CO', 'PUR', 'PUR-X', '2026-01-15', 'Other', 'SAR', 1, 7777, 0, 7777, 'Posted', 0);");
@@ -239,14 +239,14 @@ public sealed class PurchaseReportCatalogTests
         // Open GRNI receipt (chain shape: PO -> RCV link).
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, exchange_rate, grand_total, status, is_deleted) VALUES (210, '{guid}', 'PO', 'PO-1', '2026-01-05', 9, 'Supplier One', 'SAR', 1, 1000, 'Posted', 0);");
         Exec($"INSERT INTO purchase_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_id, party_name, currency_code, exchange_rate, grand_total, status, is_deleted) VALUES (211, '{guid}', 'RCV', 'RCV-1', '2026-01-06', 9, 'Supplier One', 'SAR', 1, 1000, 'Posted', 0);");
-        Exec("INSERT INTO purchase_document_lines (line_id, doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (2011, 211, 1, 42, 'MAT-1', 'Material One', 'pcs', 10, 100, 1000, 0, 1000);");
+        Exec("INSERT INTO purchase_document_lines (line_id, doc_id, line_no, item_id, item_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (2011, 211, 1, 42, 'MAT-1', 'Item One', 'pcs', 10, 100, 1000, 0, 1000);");
         Exec($"INSERT INTO document_links (company_id, source_doc_kind, source_doc_id, target_doc_kind, target_doc_id, created_by) VALUES ('{guid}', 'PO', 210, 'RCV', 211, 'p1-test');");
 
         // Sales: one invoice, one return.
         Exec($"INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_code, party_name, currency_code, exchange_rate, subtotal, tax_amount, grand_total, status, is_deleted) VALUES (301, '{CompanyCode}', 'SAL', 'SAL-1', '2026-01-12', 'CUS-1', 'Customer One', 'SAR', 1, 750, 112.5, 862.5, 'Posted', 0);");
-        Exec("INSERT INTO sales_document_lines (line_id, doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (3001, 301, 1, 42, 'MAT-1', 'Material One', 'pcs', 5, 150, 750, 112.5, 862.5);");
+        Exec("INSERT INTO sales_document_lines (line_id, doc_id, line_no, item_id, item_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (3001, 301, 1, 42, 'MAT-1', 'Item One', 'pcs', 5, 150, 750, 112.5, 862.5);");
         Exec($"INSERT INTO sales_documents (doc_id, company_id, doc_kind, doc_no, doc_date, party_code, party_name, currency_code, exchange_rate, subtotal, tax_amount, grand_total, status, is_deleted) VALUES (302, '{CompanyCode}', 'SRT', 'SRT-1', '2026-01-18', 'CUS-1', 'Customer One', 'SAR', 1, 150, 22.5, 172.5, 'Posted', 0);");
-        Exec("INSERT INTO sales_document_lines (line_id, doc_id, line_no, material_id, material_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (3002, 302, 1, 42, 'MAT-1', 'Material One', 'pcs', 1, 150, 150, 22.5, 172.5);");
+        Exec("INSERT INTO sales_document_lines (line_id, doc_id, line_no, item_id, item_code, description, unit, qty, unit_price, line_subtotal, line_tax, line_total) VALUES (3002, 302, 1, 42, 'MAT-1', 'Item One', 'pcs', 1, 150, 150, 22.5, 172.5);");
 
         return new TestDb { Root = root, DbPath = dbPath };
     }

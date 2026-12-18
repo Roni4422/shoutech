@@ -49,7 +49,7 @@ public sealed class GrniWin : RptBase
             new() { Key = "InvoiceDate", HeaderTextKey = "Reports.Col.InvoiceDate", Type = RptColType.Date, Width = 95, VisibleByDefault = false },
             new() { Key = "PurchaseOrderNo", HeaderTextKey = "Reports.Col.PurchaseOrder", Type = RptColType.Text, Width = 105 },
             new() { Key = "SupplierName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 180 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
+            new() { Key = "ItemCode", HeaderTextKey = "Reports.Col.ItemCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "Description", HeaderTextKey = "Reports.Col.Description", Type = RptColType.Text, Width = 190 },
             new() { Key = "ReceivedQty", HeaderTextKey = "Reports.Col.ReceivedQty", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "InvoicedQty", HeaderTextKey = "Reports.Col.InvoicedQty", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
@@ -131,7 +131,7 @@ public sealed class GrniWin : RptBase
                 Contains(row, "InvoiceNo", search) ||
                 Contains(row, "PurchaseOrderNo", search) ||
                 Contains(row, "SupplierName", search) ||
-                Contains(row, "MaterialCode", search) ||
+                Contains(row, "ItemCode", search) ||
                 Contains(row, "Description", search) ||
                 Contains(row, "Period", search)).ToList();
 
@@ -166,7 +166,7 @@ public sealed class GrniWin : RptBase
         // projects by key and normalizes the numeric ones.
         var queryOrder = new[]
         {
-            "ReceiptDate", "ReceiptNo", "PurchaseOrderNo", "SupplierName", "MaterialCode", "Description",
+            "ReceiptDate", "ReceiptNo", "PurchaseOrderNo", "SupplierName", "ItemCode", "Description",
             "ReceivedQty", "InvoicedQty", "ReturnedQty", "RemainingQty", "RemainingBaseAmount"
         };
         var ordered = queryOrder.Select(k => reportColumns.First(c => c.Key == k)).ToArray();

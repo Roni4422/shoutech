@@ -224,7 +224,7 @@ public class CrmPipelineTests
         Assert.Equal(0, db.ScalarLong($"SELECT COUNT(*) FROM party_ledger WHERE company_id = '{CO}'"));
         Assert.Equal(0, db.ScalarLong("SELECT COUNT(*) FROM journal_entries"));
         Assert.Equal(0, db.ScalarLong(
-            $"SELECT COUNT(*) FROM material_stock_movements WHERE company_id = '{CO}'"));
+            $"SELECT COUNT(*) FROM item_stock_movements WHERE company_id = '{CO}'"));
 
         // The link reads back with the live document facts.
         var documents = await db.Crm.GetOpportunityDocumentsAsync(CO, conversion.OpportunityId);
@@ -304,7 +304,7 @@ public class CrmPipelineTests
             Items =
             {
                 new CrmOpportunityItem { Description = "Implementation", Qty = 2m, Unit = "DAY", UnitPrice = 100m, DiscountPct = 10m, TaxRate = 15m },
-                new CrmOpportunityItem { MaterialCode = "LIC-1", Description = "Licence", Qty = 1m, Unit = "PCS", UnitPrice = 50m }
+                new CrmOpportunityItem { ItemCode = "LIC-1", Description = "Licence", Qty = 1m, Unit = "PCS", UnitPrice = 50m }
             }
         };
         await db.Crm.SaveOpportunityAsync(CO, opp, Actor);
@@ -325,7 +325,7 @@ public class CrmPipelineTests
         Assert.Equal(180m, first.LineSubtotal);
         Assert.Equal(27m, first.LineTax);
         Assert.Equal(207m, first.LineTotal);
-        Assert.Equal("LIC-1", loaded.Items[1].MaterialCode);
+        Assert.Equal("LIC-1", loaded.Items[1].ItemCode);
         Assert.Equal(2, loaded.Items[1].LineNo);
 
         // Update: change a qty, drop the second line — both persist.
@@ -378,7 +378,7 @@ public class CrmPipelineTests
         var opp = await db.Crm.GetOpportunityAsync(CO, conversion.OpportunityId);
         Assert.NotNull(opp);
         opp!.Items.Add(new CrmOpportunityItem { Description = "Implementation", Qty = 2m, Unit = "DAY", UnitPrice = 100m, DiscountPct = 10m, TaxRate = 15m });
-        opp.Items.Add(new CrmOpportunityItem { MaterialCode = "LIC-1", Description = "Licence", Qty = 1m, Unit = "PCS", UnitPrice = 50m, TaxRate = 15m });
+        opp.Items.Add(new CrmOpportunityItem { ItemCode = "LIC-1", Description = "Licence", Qty = 1m, Unit = "PCS", UnitPrice = 50m, TaxRate = 15m });
         await db.Crm.SaveOpportunityAsync(CO, opp, Actor);
 
         // No explicit lines: the repository builds them from the items.
@@ -393,7 +393,7 @@ public class CrmPipelineTests
         Assert.Equal(1, db.ScalarLong(
             $"SELECT COUNT(*) FROM sales_document_lines WHERE doc_id = {quote.DocId} AND line_no = 1 AND description = 'Implementation' AND qty = 2 AND unit_price = 100 AND discount_pct = 10 AND tax_rate = 15 AND line_subtotal = 180 AND line_tax = 27 AND line_total = 207"));
         Assert.Equal(1, db.ScalarLong(
-            $"SELECT COUNT(*) FROM sales_document_lines WHERE doc_id = {quote.DocId} AND line_no = 2 AND material_code = 'LIC-1' AND qty = 1 AND unit_price = 50 AND discount_pct = 0 AND tax_rate = 15 AND line_total = 57.5"));
+            $"SELECT COUNT(*) FROM sales_document_lines WHERE doc_id = {quote.DocId} AND line_no = 2 AND item_code = 'LIC-1' AND qty = 1 AND unit_price = 50 AND discount_pct = 0 AND tax_rate = 15 AND line_total = 57.5"));
         // No fabricated title line.
         Assert.Equal(2, db.ScalarLong($"SELECT COUNT(*) FROM sales_document_lines WHERE doc_id = {quote.DocId}"));
         Assert.Equal(0, db.ScalarLong(

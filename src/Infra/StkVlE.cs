@@ -23,7 +23,7 @@ namespace ShouTech.Infrastructure;
 public sealed record StockMovementRequest(
     string CompanyId,
     long WarehouseId,
-    long MaterialId,
+    long ItemId,
     string MovementDate,
     string MovementType,
     string DocumentNo,
@@ -34,7 +34,7 @@ public sealed record StockMovementRequest(
     decimal? ReceiptCostAmount = null,
     string? Note = null,
     // ---- Batch/serial dimension (Phase B 054) -------------------------
-    // All optional: an untracked material ignores them, and every
+    // All optional: an untracked item ignores them, and every
     // pre-054 caller compiles and behaves exactly as before.
     IReadOnlyList<BatchAllocationRequest>? BatchAllocations = null,
     IReadOnlyList<SerialSelection>? Serials = null,
@@ -56,7 +56,7 @@ public sealed record StockMovementRequest(
     // P1 exact-identity mirror: the ONE original movement whose
     // batch/serial allocations this movement must mirror (receipt /
     // receipt-return reversal). Without it, a document carrying the
-    // same material on several movements re-read the whole document's
+    // same item on several movements re-read the whole document's
     // allocation pool for every movement and could consume the same
     // batch/serial twice while another movement's identity was lost.
     long? OriginalMovementId = null,
@@ -76,7 +76,7 @@ public sealed record StockMovementResult(
     IReadOnlyList<StockAllocationRecord>? Allocations = null)
 {
     /// <summary>The batch/serial allocations written for this movement
-    /// (stock_movement_allocations); empty for untracked materials.</summary>
+    /// (stock_movement_allocations); empty for untracked items.</summary>
     public IReadOnlyList<StockAllocationRecord> AllocationRecords
         => Allocations ?? Array.Empty<StockAllocationRecord>();
 }
@@ -93,7 +93,7 @@ public sealed record StockMovementResult(
 /// valuation record (valuation_rate, cost_amount, balance_qty_after,
 /// stock_value_after, valuation_method), the balance row (available
 /// quantity, average_cost display rate, stock_value), the FIFO/LIFO
-/// layer queue, and the material card's avg_cost / last_purchase_cost —
+/// layer queue, and the item card's avg_cost / last_purchase_cost —
 /// so the stock-balance report and the profit reports read ONE
 /// consistent valuation (sweep RC-1/RC-2). Synchronous ADO, like
 /// GlPosting, so sync app-layer writers and async infrastructure
@@ -111,7 +111,7 @@ public static class StockValuationEngine
     public static LandedCostValuationAdjustmentResult ApplyLandedCostAdjustment(
         DbConnection connection, DbTransaction transaction, string provider,
         string companyId, string stockCompanyCode, Guid landedCostId, Guid allocationId,
-        long sourceMovementId, long warehouseId, long materialId,
+        long sourceMovementId, long warehouseId, long itemId,
         decimal allocatedBaseAmount, string actor,
         decimal? storedInventoryAdjustment = null)
     {
@@ -121,7 +121,7 @@ public static class StockValuationEngine
             throw new ArgumentException("Company is required.", nameof(companyId));
         if (landedCostId == Guid.Empty || allocationId == Guid.Empty)
             throw new ArgumentException("Landed-cost and allocation identifiers are required.");
-        if (sourceMovementId <= 0 || warehouseId <= 0 || materialId <= 0)
+        if (sourceMovementId <= 0 || warehouseId <= 0 || itemId <= 0)
             throw new ArgumentOutOfRangeException(nameof(sourceMovementId));
         if (string.IsNullOrWhiteSpace(actor))
             throw new ArgumentException("Actor is required.", nameof(actor));
@@ -134,7 +134,7 @@ public static class StockValuationEngine
         string receiptNumber;
         long receiptLineId;
         using (var allocation = CreateCommand(connection, transaction, """
-            SELECT a.allocated_base_amount, a.material_id, a.warehouse_id, d.doc_no, a.receipt_line_id
+            SELECT a.allocated_base_amount, a.item_id, a.warehouse_id, d.doc_no, a.receipt_line_id
             FROM purchase_landed_cost_allocations a
             JOIN purchase_landed_costs h
               ON h.landed_cost_id = a.landed_cost_id
@@ -151,19 +151,19 @@ public static class StockValuationEngine
             if (!reader.Read())
                 throw new InvalidOperationException("The landed-cost allocation was not found in this company.");
             var savedAmount = ValuationText.ToDecimal(reader.GetValue(0));
-            var savedMaterial = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
+            var savedItem = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
             var savedWarehouse = reader.IsDBNull(2) ? (long?)null
                 : Convert.ToInt64(reader.GetValue(2), CultureInfo.InvariantCulture);
             receiptNumber = ValuationText.ToText(reader.GetValue(3)) ?? string.Empty;
             receiptLineId = Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture);
-            if (savedAmount != allocatedBaseAmount || savedMaterial != materialId
+            if (savedAmount != allocatedBaseAmount || savedItem != itemId
                 || (savedWarehouse.HasValue && savedWarehouse.Value != warehouseId))
-                throw new InvalidOperationException("The landed-cost allocation does not match the requested material, warehouse, or amount.");
+                throw new InvalidOperationException("The landed-cost allocation does not match the requested item, warehouse, or amount.");
         }
         using (var source = CreateCommand(connection, transaction, $"""
-            SELECT COUNT(*) FROM material_stock_movements
+            SELECT COUNT(*) FROM item_stock_movements
             WHERE stock_movement_id = @movement AND company_id = @stockCompany
-              AND warehouse_id = @w AND material_id = @m
+              AND warehouse_id = @w AND item_id = @m
               AND movement_type = 'RCV' AND document_no = @receipt
               AND source_document_line_id = @line AND qty_in > 0
               AND is_deleted = {(isPg ? "FALSE" : "0")}
@@ -172,7 +172,7 @@ public static class StockValuationEngine
             Add(source, "@movement", sourceMovementId);
             Add(source, "@stockCompany", stockCompany);
             Add(source, "@w", warehouseId);
-            Add(source, "@m", materialId);
+            Add(source, "@m", itemId);
             Add(source, "@receipt", receiptNumber);
             Add(source, "@line", receiptLineId);
             if (Convert.ToInt64(source.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
@@ -189,16 +189,16 @@ public static class StockValuationEngine
                 throw new InvalidOperationException("This landed-cost allocation has already adjusted stock valuation.");
         }
 
-        var balance = LoadBalance(connection, transaction, isPg, stockCompany, warehouseId, materialId);
-        var material = LoadMaterial(connection, transaction, isPg, stockCompany, materialId);
-        if (!material.IsStocked || material.IsService)
-            throw new InvalidOperationException("Landed costs can only revalue stocked inventory materials.");
+        var balance = LoadBalance(connection, transaction, isPg, stockCompany, warehouseId, itemId);
+        var item = LoadItem(connection, transaction, isPg, stockCompany, itemId);
+        if (!item.IsStocked || item.IsService)
+            throw new InvalidOperationException("Landed costs can only revalue stocked inventory items.");
         long? layerId = null;
         decimal layerRemainingQty = 0m, originalQty, remainingQty, oldUnitCost;
         using (var layer = CreateCommand(connection, transaction, $"""
             SELECT layer_id, qty_remaining, unit_cost
             FROM stock_cost_layers
-            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m
+            WHERE company_id = @c AND warehouse_id = @w AND item_id = @m
               AND source_movement_id = @movement
             ORDER BY layer_id
             LIMIT 1{(isPg ? " FOR UPDATE" : string.Empty)}
@@ -206,7 +206,7 @@ public static class StockValuationEngine
         {
             Add(layer, "@c", stockCompany);
             Add(layer, "@w", warehouseId);
-            Add(layer, "@m", materialId);
+            Add(layer, "@m", itemId);
             Add(layer, "@movement", sourceMovementId);
             using var reader = layer.ExecuteReader();
             if (reader.Read())
@@ -233,15 +233,15 @@ public static class StockValuationEngine
         decimal receiptBalanceQty, originalMovementCost;
         using (var movement = CreateCommand(connection, transaction, """
             SELECT qty_in, balance_qty_after, COALESCE(cost_amount, 0)
-            FROM material_stock_movements
+            FROM item_stock_movements
             WHERE stock_movement_id = @movement AND company_id = @company
-              AND warehouse_id = @w AND material_id = @m
+              AND warehouse_id = @w AND item_id = @m
             """))
         {
             Add(movement, "@movement", sourceMovementId);
             Add(movement, "@company", stockCompany);
             Add(movement, "@w", warehouseId);
-            Add(movement, "@m", materialId);
+            Add(movement, "@m", itemId);
             using var reader = movement.ExecuteReader();
             if (!reader.Read())
                 throw new InvalidOperationException("The source receipt movement is unavailable for landed-cost revaluation.");
@@ -257,7 +257,7 @@ public static class StockValuationEngine
         }
         else
         {
-            // For moving-average / standard-cost materials there is no
+            // For moving-average / standard-cost items there is no
             // per-receipt cost layer. Track the source receipt quantity
             // forward through subsequent issues instead of comparing the
             // entire warehouse balance (which may contain older/newer
@@ -266,8 +266,8 @@ public static class StockValuationEngine
             remainingQty = Math.Min(originalQty, Math.Max(0m, receiptBalanceQty));
             using var issues = CreateCommand(connection, transaction, $"""
                 SELECT qty_out
-                FROM material_stock_movements
-                WHERE company_id = @company AND warehouse_id = @w AND material_id = @m
+                FROM item_stock_movements
+                WHERE company_id = @company AND warehouse_id = @w AND item_id = @m
                   AND stock_movement_id > @movement AND qty_out > 0
                   AND (movement_type <> 'RCR' OR original_source_document_line_id = @sourceLine)
                   AND is_deleted = {(isPg ? "FALSE" : "0")}
@@ -275,7 +275,7 @@ public static class StockValuationEngine
                 """);
             Add(issues, "@company", stockCompany);
             Add(issues, "@w", warehouseId);
-            Add(issues, "@m", materialId);
+            Add(issues, "@m", itemId);
             Add(issues, "@movement", sourceMovementId);
             Add(issues, "@sourceLine", receiptLineId);
             using var reader = issues.ExecuteReader();
@@ -334,7 +334,7 @@ public static class StockValuationEngine
         }
 
         using (var updateMovement = CreateCommand(connection, transaction, """
-            UPDATE material_stock_movements
+            UPDATE item_stock_movements
             SET unit_cost = @cost, valuation_rate = @rate,
                 cost_amount = @movementCost, stock_value_after = COALESCE(stock_value_after, 0) + @snapshotAmount
             WHERE stock_movement_id = @movement AND company_id = @company
@@ -361,7 +361,7 @@ public static class StockValuationEngine
                 ? ValuationMath.RoundRate(newStockValue / balance.Quantity)
                 : balance.AverageCost;
             using (var updateBalance = CreateCommand(connection, transaction, """
-                UPDATE material_stock_balances
+                UPDATE item_stock_balances
                 SET stock_value = @value, average_cost = @average,
                     last_updated = CURRENT_TIMESTAMP
                 WHERE stock_balance_id = @id
@@ -376,12 +376,12 @@ public static class StockValuationEngine
             decimal totalQty, totalValue;
             using (var totals = CreateCommand(connection, transaction, $"""
                 SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0)
-                FROM material_stock_balances
-                WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")}
+                FROM item_stock_balances
+                WHERE company_id = @c AND item_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")}
                 """))
             {
                 Add(totals, "@c", stockCompany);
-                Add(totals, "@m", materialId);
+                Add(totals, "@m", itemId);
                 using var reader = totals.ExecuteReader();
                 reader.Read();
                 totalQty = ValuationText.ToDecimal(reader.GetValue(0));
@@ -390,10 +390,10 @@ public static class StockValuationEngine
             if (totalQty > 0m)
             {
                 using var card = CreateCommand(connection, transaction,
-                    "UPDATE materials SET avg_cost = @average WHERE company_id = @c AND material_id = @m");
+                    "UPDATE items SET avg_cost = @average WHERE company_id = @c AND item_id = @m");
                 Add(card, "@average", ValuationMath.RoundRate(totalValue / totalQty));
                 Add(card, "@c", stockCompany);
-                Add(card, "@m", materialId);
+                Add(card, "@m", itemId);
                 card.ExecuteNonQuery();
             }
         }
@@ -401,7 +401,7 @@ public static class StockValuationEngine
         using (var audit = CreateCommand(connection, transaction, """
             INSERT INTO purchase_landed_cost_stock_adjustments
                 (adjustment_id, company_id, landed_cost_id, allocation_id,
-                 source_movement_id, warehouse_id, material_id, allocated_base_amount,
+                 source_movement_id, warehouse_id, item_id, allocated_base_amount,
                  original_quantity, remaining_quantity, inventory_adjustment,
                  consumed_adjustment, unit_cost_before, unit_cost_after, actor)
             VALUES (@id, @c, @landed, @allocation, @movement, @w, @m, @amount,
@@ -414,7 +414,7 @@ public static class StockValuationEngine
             Add(audit, "@allocation", DbGuid(allocationId));
             Add(audit, "@movement", sourceMovementId);
             Add(audit, "@w", warehouseId);
-            Add(audit, "@m", materialId);
+            Add(audit, "@m", itemId);
             Add(audit, "@amount", allocatedBaseAmount);
             Add(audit, "@original", originalQty);
             Add(audit, "@remaining", remainingQty);
@@ -458,9 +458,9 @@ public static class StockValuationEngine
         var company = request.CompanyId.Trim();
         var isPg = prov == "PostgreSQL";
 
-        var material = LoadMaterial(connection, transaction, isPg, company, request.MaterialId);
-        // Service-material rule (owner, 2026-11-17) at the ONE stock
-        // choke point: a service / non-stock material is sellable and
+        var item = LoadItem(connection, transaction, isPg, company, request.ItemId);
+        // Service-item rule (owner, 2026-11-17) at the ONE stock
+        // choke point: a service / non-stock item is sellable and
         // purchasable but NEVER stock, on every path (invoices, POS,
         // transfers, counts, manufacturing, quality, bin mirrors).
         // Callers that legitimately skip such lines check stockable
@@ -468,13 +468,13 @@ public static class StockValuationEngine
         // and is refused with a cataloged error instead of creating
         // stock. A legacy row typed Service with inconsistent flags
         // is honored the same way.
-        if (!material.IsStocked || material.IsService
-            || string.Equals(material.ItemType, "Service", StringComparison.OrdinalIgnoreCase))
-            throw new AppError(ErrorCodes.ServiceMaterialNotStockable,
-                $"Material '{material.Code}' is a service / non-stock material and cannot move stock.",
-                material.Code);
-        var method = ValuationMath.NormalizeMethod(material.CostMethod);
-        var balance = LoadBalance(connection, transaction, isPg, company, request.WarehouseId, request.MaterialId);
+        if (!item.IsStocked || item.IsService
+            || string.Equals(item.ItemType, "Service", StringComparison.OrdinalIgnoreCase))
+            throw new AppError(ErrorCodes.ServiceItemNotStockable,
+                $"Item '{item.Code}' is a service / non-stock item and cannot move stock.",
+                item.Code);
+        var method = ValuationMath.NormalizeMethod(item.CostMethod);
+        var balance = LoadBalance(connection, transaction, isPg, company, request.WarehouseId, request.ItemId);
 
         var state = new ValuationState
         {
@@ -491,7 +491,7 @@ public static class StockValuationEngine
             state.Value = ValuationMath.RoundMoney(state.Quantity * balance.AverageCost);
         if (ValuationMath.UsesLayers(method))
         {
-            foreach (var layer in LoadLayers(connection, transaction, isPg, company, request.WarehouseId, request.MaterialId))
+            foreach (var layer in LoadLayers(connection, transaction, isPg, company, request.WarehouseId, request.ItemId))
                 state.Layers.Add(layer);
             // Legacy balance with no queue (possible when a balance was
             // created outside the engine before 053's backfill, e.g. a
@@ -499,7 +499,7 @@ public static class StockValuationEngine
             // first engine issue has layers to consume.
             if (state.Layers.Count == 0 && state.Quantity > 0)
             {
-                var seedRate = state.DisplayRate > 0 ? state.DisplayRate : FallbackRate(material, state);
+                var seedRate = state.DisplayRate > 0 ? state.DisplayRate : FallbackRate(item, state);
                 var seed = new CostLayerState
                 {
                     LayerDate = request.MovementDate,
@@ -508,7 +508,7 @@ public static class StockValuationEngine
                     UnitCost = seedRate
                 };
                 seed.LayerId = InsertLayer(connection, transaction, isPg, company,
-                    request.WarehouseId, request.MaterialId, null, seed);
+                    request.WarehouseId, request.ItemId, null, seed);
                 state.Layers.Add(seed);
             }
         }
@@ -539,7 +539,7 @@ public static class StockValuationEngine
             }
             else
             {
-                rate = ResolveReceiptRate(request, method, material, state);
+                rate = ResolveReceiptRate(request, method, item, state);
                 var outcome = ValuationMath.Receipt(state, method, qty, rate, request.MovementDate);
                 (valuationRate, costAmount) = (outcome.ValuationRate, outcome.CostAmount);
             }
@@ -552,37 +552,37 @@ public static class StockValuationEngine
             // stock is on-hand minus the aggregate hold; the engine is
             // the one choke point every stock writer passes through, so
             // POS, invoices, transfers, manufacturing, counts, and chain
-            // deliveries are all protected here. A material that allows
+            // deliveries are all protected here. A item that allows
             // negative stock may still issue into negative once no other
             // order's hold stands in the way.
             var reservedQty = balance?.Reserved ?? 0m;
             var consumeQty = request.ReservedQtyToConsume;
             if (consumeQty < 0m || consumeQty > qty || consumeQty > reservedQty)
                 throw new AppError(ErrorCodes.StockReservationInvalid,
-                    $"The reservation consumption {consumeQty} for material '{material.Code}' exceeds the reserved quantity {reservedQty} or the issue quantity {qty}.",
-                    material.Code);
+                    $"The reservation consumption {consumeQty} for item '{item.Code}' exceeds the reserved quantity {reservedQty} or the issue quantity {qty}.",
+                    item.Code);
             var otherReserved = reservedQty - consumeQty;
             var allowedQty = Math.Max(0m, state.Quantity - reservedQty) + consumeQty;
-            if (reservedQty > 0m && qty > allowedQty && !(material.AllowNegative && otherReserved == 0m))
+            if (reservedQty > 0m && qty > allowedQty && !(item.AllowNegative && otherReserved == 0m))
                 throw new AppError(ErrorCodes.StockReservedByOrder,
-                    $"Material '{material.Code}' has {reservedQty} reserved for sales orders; this issue of {qty} exceeds the unreserved quantity {allowedQty}.",
-                    material.Code);
-            if (state.Quantity - qty < 0 && !material.AllowNegative)
+                    $"Item '{item.Code}' has {reservedQty} reserved for sales orders; this issue of {qty} exceeds the unreserved quantity {allowedQty}.",
+                    item.Code);
+            if (state.Quantity - qty < 0 && !item.AllowNegative)
                 throw new AppError(ErrorCodes.StockValuationFailed,
-                    $"Insufficient stock for material '{material.Code}': on hand {state.Quantity}, issue {qty}.",
-                    material.Code);
+                    $"Insufficient stock for item '{item.Code}': on hand {state.Quantity}, issue {qty}.",
+                    item.Code);
             var nonLayerRate = method switch
             {
-                ValuationMath.Standard => material.StandardCost,
-                ValuationMath.LastPurchase => material.LastPurchaseCost > 0
-                    ? material.LastPurchaseCost
-                    : state.DisplayRate > 0 ? state.DisplayRate : FallbackRate(material, state),
-                _ => state.DisplayRate > 0 ? state.DisplayRate : FallbackRate(material, state)
+                ValuationMath.Standard => item.StandardCost,
+                ValuationMath.LastPurchase => item.LastPurchaseCost > 0
+                    ? item.LastPurchaseCost
+                    : state.DisplayRate > 0 ? state.DisplayRate : FallbackRate(item, state),
+                _ => state.DisplayRate > 0 ? state.DisplayRate : FallbackRate(item, state)
             };
             var consumeNewest = string.Equals(request.MovementType, "CNT", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(request.MovementType, "COUNT_CLOSE", StringComparison.OrdinalIgnoreCase);
             var outcome = ValuationMath.Issue(state, method, qty, nonLayerRate,
-                FallbackRate(material, state), request.MovementDate, consumeNewest);
+                FallbackRate(item, state), request.MovementDate, consumeNewest);
             valuationRate = outcome.ValuationRate;
             costAmount = -outcome.CostAmount;
             usedFallback = outcome.UsedFallback;
@@ -597,7 +597,7 @@ public static class StockValuationEngine
                 state.Value += outcome.CostAmount - exact;
                 if (state.Quantity == 0m && Math.Abs(state.Value) > 0.0001m)
                     throw new AppError(ErrorCodes.StockDocumentReversalBlocked,
-                        $"Reversing this stock document would leave a residual stock value of {state.Value} at zero quantity for material '{material.Code}'; later movements have changed its valuation. Correct it with a stock count or adjustment instead.",
+                        $"Reversing this stock document would leave a residual stock value of {state.Value} at zero quantity for item '{item.Code}'; later movements have changed its valuation. Correct it with a stock count or adjustment instead.",
                         request.DocumentNo);
                 if (state.Quantity == 0m) state.Value = 0m;
                 valuationRate = ValuationMath.RoundRate(exact / qty);
@@ -611,25 +611,25 @@ public static class StockValuationEngine
             valuationRate, isReceipt ? costAmount : costAmount, state, methodLabel);
 
         // Batch/serial dimension (Phase B 054): for a tracked, stocked,
-        // non-service material the allocator validates the movement's
+        // non-service item the allocator validates the movement's
         // batches/serials, maintains batch balances and serial states,
         // and writes the allocation bundle rows — inside this same
         // transaction, so a cataloged allocation failure (INV-6005..
-        // 6010) rolls the whole posting back. Untracked materials skip
+        // 6010) rolls the whole posting back. Untracked items skip
         // the allocator entirely: pre-054 behavior is the baseline.
         IReadOnlyList<StockAllocationRecord> allocations = Array.Empty<StockAllocationRecord>();
-        if (material.Tracking.IsTracked && !material.IsService && material.IsStocked)
+        if (item.Tracking.IsTracked && !item.IsService && item.IsStocked)
         {
             allocations = BatchSerialAllocator.Apply(connection, transaction, isPg,
-                request, material.Tracking, material.Code, movementId);
+                request, item.Tracking, item.Code, movementId);
         }
 
-        UpsertBalance(connection, transaction, isPg, company, request.WarehouseId, request.MaterialId,
+        UpsertBalance(connection, transaction, isPg, company, request.WarehouseId, request.ItemId,
             balance?.Id, balance?.AverageCost ?? 0m, state, valuationRate,
             (balance?.Reserved ?? 0m) - (isReceipt ? 0m : request.ReservedQtyToConsume));
-        PersistLayers(connection, transaction, isPg, company, request.WarehouseId, request.MaterialId,
+        PersistLayers(connection, transaction, isPg, company, request.WarehouseId, request.ItemId,
             state, movementId, pendingLayer);
-        UpdateMaterialCard(connection, transaction, isPg, material, request, isReceipt, valuationRate);
+        UpdateItemCard(connection, transaction, isPg, item, request, isReceipt, valuationRate);
 
         return new StockMovementResult(movementId, valuationRate,
             isReceipt ? costAmount : costAmount, state.Quantity, state.Value, methodLabel,
@@ -637,30 +637,30 @@ public static class StockValuationEngine
     }
 
     /// <summary>
-    /// The average rate at which a document's movements for one material
+    /// The average rate at which a document's movements for one item
     /// were valued: for an issued document (a sale) the original COGS
     /// rate; for a received document (a purchase) the receipt rate.
     /// Linked returns re-enter / leave at exactly this rate, never at a
     /// selling price. Returns null when the document has no valued
-    /// movements for the material (legacy rows use their unit_cost,
+    /// movements for the item (legacy rows use their unit_cost,
     /// which the 053 backfill copied into cost_amount).
     /// </summary>
     public static decimal? TryGetDocumentRate(
         DbConnection connection, DbTransaction transaction, string provider,
-        string companyId, string documentNo, long materialId, long warehouseId, bool issued)
+        string companyId, string documentNo, long itemId, long warehouseId, bool issued)
     {
         var isPg = NormalizeProvider(provider) == "PostgreSQL";
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(ABS(COALESCE(cost_amount, 0))), 0),
                    COALESCE(SUM({(issued ? "qty_out" : "qty_in")}), 0)
-            FROM material_stock_movements
-            WHERE company_id = @c AND document_no = @doc AND material_id = @m
+            FROM item_stock_movements
+            WHERE company_id = @c AND document_no = @doc AND item_id = @m
               AND warehouse_id = @w AND {(issued ? "qty_out" : "qty_in")} > 0
               AND is_deleted = {(isPg ? "FALSE" : "0")}
             """);
         Add(cmd, "@c", companyId.Trim());
         Add(cmd, "@doc", documentNo);
-        Add(cmd, "@m", materialId);
+        Add(cmd, "@m", itemId);
         Add(cmd, "@w", warehouseId);
         using var reader = cmd.ExecuteReader();
         if (!reader.Read()) return null;
@@ -673,72 +673,72 @@ public static class StockValuationEngine
     // Rate resolution
     // ------------------------------------------------------------------
     private static decimal ResolveReceiptRate(
-        StockMovementRequest request, string method, MaterialInfo material, ValuationState state)
+        StockMovementRequest request, string method, ItemInfo item, ValuationState state)
     {
         if (request.LinkedRate is decimal linked) return linked;
         // Keep the actual acquisition cost on receipts. Standard costing is
         // applied to issues; the difference remains visible as inventory
         // value variance until the related quantity is consumed.
         if (request.ReceiptUnitCost is decimal actual && actual > 0) return actual;
-        if (method == ValuationMath.Standard) return material.StandardCost;
+        if (method == ValuationMath.Standard) return item.StandardCost;
         // Unlinked return / count surplus / zero-cost receipt: enter at
         // the current rate; the caller's cost is only the last resort
         // when no current rate exists at all.
         if (state.DisplayRate > 0) return state.DisplayRate;
         if (request.ReceiptUnitCost is decimal fallbackCost) return fallbackCost;
-        return FallbackRate(material, state);
+        return FallbackRate(item, state);
     }
 
     /// <summary>The design's fallback chain for a movement that has no
     /// rate of its own: balance/card average, then last purchase cost,
     /// then standard cost, then 0.</summary>
-    private static decimal FallbackRate(MaterialInfo material, ValuationState state)
+    private static decimal FallbackRate(ItemInfo item, ValuationState state)
     {
         if (state.DisplayRate > 0) return state.DisplayRate;
-        if (material.CardAvgCost > 0) return material.CardAvgCost;
-        if (material.LastPurchaseCost > 0) return material.LastPurchaseCost;
-        if (material.StandardCost > 0) return material.StandardCost;
+        if (item.CardAvgCost > 0) return item.CardAvgCost;
+        if (item.LastPurchaseCost > 0) return item.LastPurchaseCost;
+        if (item.StandardCost > 0) return item.StandardCost;
         return 0m;
     }
 
     // ------------------------------------------------------------------
     // Loading
     // ------------------------------------------------------------------
-    private sealed record MaterialInfo(
+    private sealed record ItemInfo(
         string CompanyKey, string Code, string? CostMethod, decimal StandardCost,
         decimal LastPurchaseCost, decimal CardAvgCost, bool AllowNegative,
-        MaterialTracking Tracking, bool IsService, bool IsStocked, string? ItemType = null);
+        ItemTracking Tracking, bool IsService, bool IsStocked, string? ItemType = null);
 
-    private static MaterialInfo LoadMaterial(
-        DbConnection connection, DbTransaction transaction, bool isPg, string company, long materialId)
+    private static ItemInfo LoadItem(
+        DbConnection connection, DbTransaction transaction, bool isPg, string company, long itemId)
     {
-        // Primary keying is (company, material) — the stock world's
+        // Primary keying is (company, item) — the stock world's
         // company key. The chain repository keys its documents by the
-        // company Guid while material cards carry the company code, so a
-        // material-only fallback keeps that path working exactly as its
+        // company Guid while item cards carry the company code, so a
+        // item-only fallback keeps that path working exactly as its
         // own stockable check already does.
         foreach (var scoped in new[] { true, false })
         {
             using var cmd = CreateCommand(connection, transaction, scoped
-                ? $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM materials WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
-                : $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM materials WHERE material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
+                ? $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM items WHERE company_id = @c AND item_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1"
+                : $"SELECT company_id, code, cost_method, standard_cost, last_purchase_cost, avg_cost, allow_negative, has_batch, has_lot, has_serial, has_expiry, removal_strategy, shelf_life_days, alert_before_expiry_days, is_service, is_stocked, item_type FROM items WHERE item_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")} LIMIT 1");
             if (scoped) Add(cmd, "@c", company);
-            Add(cmd, "@m", materialId);
+            Add(cmd, "@m", itemId);
             using var reader = cmd.ExecuteReader();
             if (reader.Read())
             {
                 bool Flag(int i) => !reader.IsDBNull(i)
                     && Convert.ToBoolean(reader.GetValue(i), CultureInfo.InvariantCulture);
-                var tracking = new MaterialTracking(
+                var tracking = new ItemTracking(
                     HasBatch: Flag(7) || Flag(8),
                     HasSerial: Flag(9),
                     HasExpiry: Flag(10),
                     RemovalStrategy: ValuationText.ToText(reader.GetValue(11)) ?? "FIFO",
                     ShelfLifeDays: reader.IsDBNull(12) ? 0 : Convert.ToInt32(reader.GetValue(12), CultureInfo.InvariantCulture),
                     AlertBeforeExpiryDays: reader.IsDBNull(13) ? 0 : Convert.ToInt32(reader.GetValue(13), CultureInfo.InvariantCulture));
-                return new MaterialInfo(
+                return new ItemInfo(
                     ValuationText.ToText(reader.GetValue(0)) ?? company,
-                    ValuationText.ToText(reader.GetValue(1)) ?? materialId.ToString(CultureInfo.InvariantCulture),
+                    ValuationText.ToText(reader.GetValue(1)) ?? itemId.ToString(CultureInfo.InvariantCulture),
                     ValuationText.ToText(reader.GetValue(2)),
                     ValuationText.ToDecimal(reader.GetValue(3)),
                     ValuationText.ToDecimal(reader.GetValue(4)),
@@ -753,21 +753,21 @@ public static class StockValuationEngine
             }
         }
         throw new AppError(ErrorCodes.StockValuationFailed,
-            $"Material {materialId} does not exist in the current company.", materialId.ToString(CultureInfo.InvariantCulture));
+            $"Item {itemId} does not exist in the current company.", itemId.ToString(CultureInfo.InvariantCulture));
     }
 
     private sealed record BalanceInfo(long Id, decimal Quantity, decimal Value, decimal AverageCost, decimal Reserved);
 
     private static BalanceInfo? LoadBalance(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        string company, long warehouseId, long materialId)
+        string company, long warehouseId, long itemId)
     {
         using var cmd = CreateCommand(connection, transaction, isPg
-            ? "SELECT stock_balance_id, available_qty, stock_value, average_cost, reserved_qty FROM material_stock_balances WHERE company_id = @c AND warehouse_id = @w AND material_id = @m AND is_deleted = FALSE LIMIT 1 FOR UPDATE"
-            : "SELECT stock_balance_id, available_qty, stock_value, average_cost, reserved_qty FROM material_stock_balances WHERE company_id = @c AND warehouse_id = @w AND material_id = @m AND is_deleted = 0 LIMIT 1");
+            ? "SELECT stock_balance_id, available_qty, stock_value, average_cost, reserved_qty FROM item_stock_balances WHERE company_id = @c AND warehouse_id = @w AND item_id = @m AND is_deleted = FALSE LIMIT 1 FOR UPDATE"
+            : "SELECT stock_balance_id, available_qty, stock_value, average_cost, reserved_qty FROM item_stock_balances WHERE company_id = @c AND warehouse_id = @w AND item_id = @m AND is_deleted = 0 LIMIT 1");
         Add(cmd, "@c", company);
         Add(cmd, "@w", warehouseId);
-        Add(cmd, "@m", materialId);
+        Add(cmd, "@m", itemId);
         using var reader = cmd.ExecuteReader();
         if (!reader.Read()) return null;
         return new BalanceInfo(
@@ -780,19 +780,19 @@ public static class StockValuationEngine
 
     private static List<CostLayerState> LoadLayers(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        string company, long warehouseId, long materialId)
+        string company, long warehouseId, long itemId)
     {
         var layers = new List<CostLayerState>();
         using var cmd = CreateCommand(connection, transaction, $"""
             SELECT layer_id, layer_date, qty_in, qty_remaining, unit_cost
             FROM stock_cost_layers
-            WHERE company_id = @c AND warehouse_id = @w AND material_id = @m
+            WHERE company_id = @c AND warehouse_id = @w AND item_id = @m
               AND is_open = {(isPg ? "TRUE" : "1")} AND qty_remaining <> 0
             ORDER BY layer_date, layer_id
             """);
         Add(cmd, "@c", company);
         Add(cmd, "@w", warehouseId);
-        Add(cmd, "@m", materialId);
+        Add(cmd, "@m", itemId);
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
@@ -818,8 +818,8 @@ public static class StockValuationEngine
     {
         var sql = isPg
             ? """
-              INSERT INTO material_stock_movements
-                  (company_id, warehouse_id, material_id, movement_date, movement_type, document_no,
+              INSERT INTO item_stock_movements
+                  (company_id, warehouse_id, item_id, movement_date, movement_type, document_no,
                    qty_in, qty_out, unit_cost, note,
                    balance_qty_after, valuation_rate, stock_value_after, cost_amount, valuation_method, source_document_line_id, original_source_document_line_id)
               VALUES (@c, @w, @m, @d, @t, @doc, @qin, @qout, @cost, @note,
@@ -827,8 +827,8 @@ public static class StockValuationEngine
               RETURNING stock_movement_id
               """
             : """
-              INSERT INTO material_stock_movements
-                  (company_id, warehouse_id, material_id, movement_date, movement_type, document_no,
+              INSERT INTO item_stock_movements
+                  (company_id, warehouse_id, item_id, movement_date, movement_type, document_no,
                    qty_in, qty_out, unit_cost, note,
                    balance_qty_after, valuation_rate, stock_value_after, cost_amount, valuation_method, source_document_line_id, original_source_document_line_id)
               VALUES (@c, @w, @m, @d, @t, @doc, @qin, @qout, @cost, @note,
@@ -838,7 +838,7 @@ public static class StockValuationEngine
         using var cmd = CreateCommand(connection, transaction, sql);
         Add(cmd, "@c", company);
         Add(cmd, "@w", request.WarehouseId);
-        Add(cmd, "@m", request.MaterialId);
+        Add(cmd, "@m", request.ItemId);
         Add(cmd, "@d", isPg
             ? (object)DateTime.SpecifyKind(DateTime.Parse(request.MovementDate, CultureInfo.InvariantCulture).Date, DateTimeKind.Utc)
             : request.MovementDate);
@@ -863,7 +863,7 @@ public static class StockValuationEngine
 
     private static void UpsertBalance(
         DbConnection connection, DbTransaction transaction, bool isPg, string company,
-        long warehouseId, long materialId, long? balanceId, decimal previousAverage,
+        long warehouseId, long itemId, long? balanceId, decimal previousAverage,
         ValuationState state, decimal lastRate, decimal reservedAfter)
     {
         // The display rate is value / quantity while stock is on hand.
@@ -876,11 +876,11 @@ public static class StockValuationEngine
         if (balanceId is null)
         {
             using var ins = CreateCommand(connection, transaction, isPg
-                ? "INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated, is_deleted) VALUES (@c, @w, @m, @qty, 0, @avg, @cost, @val, NOW(), FALSE)"
-                : "INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated, is_deleted) VALUES (@c, @w, @m, @qty, 0, @avg, @cost, @val, datetime('now'), 0)");
+                ? "INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated, is_deleted) VALUES (@c, @w, @m, @qty, 0, @avg, @cost, @val, NOW(), FALSE)"
+                : "INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, last_updated, is_deleted) VALUES (@c, @w, @m, @qty, 0, @avg, @cost, @val, datetime('now'), 0)");
             Add(ins, "@c", company);
             Add(ins, "@w", warehouseId);
-            Add(ins, "@m", materialId);
+            Add(ins, "@m", itemId);
             Add(ins, "@qty", state.Quantity);
             Add(ins, "@avg", displayRate);
             Add(ins, "@cost", lastRate);
@@ -890,8 +890,8 @@ public static class StockValuationEngine
         else
         {
             using var upd = CreateCommand(connection, transaction, isPg
-                ? "UPDATE material_stock_balances SET available_qty = @qty, reserved_qty = @reserved, average_cost = @avg, last_cost = @cost, stock_value = @val, last_updated = NOW() WHERE stock_balance_id = @id"
-                : "UPDATE material_stock_balances SET available_qty = @qty, reserved_qty = @reserved, average_cost = @avg, last_cost = @cost, stock_value = @val, last_updated = datetime('now') WHERE stock_balance_id = @id");
+                ? "UPDATE item_stock_balances SET available_qty = @qty, reserved_qty = @reserved, average_cost = @avg, last_cost = @cost, stock_value = @val, last_updated = NOW() WHERE stock_balance_id = @id"
+                : "UPDATE item_stock_balances SET available_qty = @qty, reserved_qty = @reserved, average_cost = @avg, last_cost = @cost, stock_value = @val, last_updated = datetime('now') WHERE stock_balance_id = @id");
             Add(upd, "@qty", state.Quantity);
             Add(upd, "@reserved", reservedAfter);
             Add(upd, "@avg", displayRate);
@@ -904,7 +904,7 @@ public static class StockValuationEngine
 
     private static void PersistLayers(
         DbConnection connection, DbTransaction transaction, bool isPg, string company,
-        long warehouseId, long materialId, ValuationState state, long movementId,
+        long warehouseId, long itemId, ValuationState state, long movementId,
         CostLayerState? pendingLayer)
     {
         foreach (var layer in state.Layers)
@@ -913,7 +913,7 @@ public static class StockValuationEngine
             {
                 if (ReferenceEquals(layer, pendingLayer) || layer.QtyRemaining != 0)
                     layer.LayerId = InsertLayer(connection, transaction, isPg, company,
-                        warehouseId, materialId, movementId, layer);
+                        warehouseId, itemId, movementId, layer);
                 continue;
             }
             using var upd = CreateCommand(connection, transaction, isPg
@@ -928,15 +928,15 @@ public static class StockValuationEngine
 
     private static long InsertLayer(
         DbConnection connection, DbTransaction transaction, bool isPg, string company,
-        long warehouseId, long materialId, long? sourceMovementId, CostLayerState layer)
+        long warehouseId, long itemId, long? sourceMovementId, CostLayerState layer)
     {
         var sql = isPg
-            ? "INSERT INTO stock_cost_layers (company_id, warehouse_id, material_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, @src, @date, @qin, @rem, @cost, TRUE) RETURNING layer_id"
-            : "INSERT INTO stock_cost_layers (company_id, warehouse_id, material_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, @src, @date, @qin, @rem, @cost, 1); SELECT last_insert_rowid();";
+            ? "INSERT INTO stock_cost_layers (company_id, warehouse_id, item_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, @src, @date, @qin, @rem, @cost, TRUE) RETURNING layer_id"
+            : "INSERT INTO stock_cost_layers (company_id, warehouse_id, item_id, source_movement_id, layer_date, qty_in, qty_remaining, unit_cost, is_open) VALUES (@c, @w, @m, @src, @date, @qin, @rem, @cost, 1); SELECT last_insert_rowid();";
         using var cmd = CreateCommand(connection, transaction, sql);
         Add(cmd, "@c", company);
         Add(cmd, "@w", warehouseId);
-        Add(cmd, "@m", materialId);
+        Add(cmd, "@m", itemId);
         Add(cmd, "@src", (object?)sourceMovementId ?? DBNull.Value);
         Add(cmd, "@date", layer.LayerDate);
         Add(cmd, "@qin", layer.QtyIn);
@@ -946,25 +946,25 @@ public static class StockValuationEngine
     }
 
     /// <summary>
-    /// Keeps the material card in step with the balances (sweep RC-2):
+    /// Keeps the item card in step with the balances (sweep RC-2):
     /// avg_cost becomes the company-wide value-weighted rate over all
     /// warehouses, and a purchase receipt maintains last_purchase_cost
     /// (the LastPurchase method's rate source). Updates the card row in
     /// its own company keying (the key the row was loaded under).
     /// </summary>
-    private static void UpdateMaterialCard(
+    private static void UpdateItemCard(
         DbConnection connection, DbTransaction transaction, bool isPg,
-        MaterialInfo material, StockMovementRequest request, bool isReceipt, decimal valuationRate)
+        ItemInfo item, StockMovementRequest request, bool isReceipt, decimal valuationRate)
     {
         decimal totalQty = 0m, totalValue = 0m;
         using (var cmd = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(available_qty), 0), COALESCE(SUM(stock_value), 0)
-            FROM material_stock_balances
-            WHERE company_id = @c AND material_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")}
+            FROM item_stock_balances
+            WHERE company_id = @c AND item_id = @m AND is_deleted = {(isPg ? "FALSE" : "0")}
             """))
         {
             Add(cmd, "@c", request.CompanyId.Trim());
-            Add(cmd, "@m", request.MaterialId);
+            Add(cmd, "@m", request.ItemId);
             using var reader = cmd.ExecuteReader();
             if (reader.Read())
             {
@@ -983,11 +983,11 @@ public static class StockValuationEngine
         if (isPurchaseReceipt) sets.Add("last_purchase_cost = @last");
         if (sets.Count == 0) return;
         using var upd = CreateCommand(connection, transaction,
-            $"UPDATE materials SET {string.Join(", ", sets)} WHERE company_id = @c AND material_id = @m");
+            $"UPDATE items SET {string.Join(", ", sets)} WHERE company_id = @c AND item_id = @m");
         if (totalQty > 0) Add(upd, "@avg", ValuationMath.RoundRate(totalValue / totalQty));
         if (isPurchaseReceipt) Add(upd, "@last", valuationRate);
-        Add(upd, "@c", material.CompanyKey);
-        Add(upd, "@m", request.MaterialId);
+        Add(upd, "@c", item.CompanyKey);
+        Add(upd, "@m", request.ItemId);
         upd.ExecuteNonQuery();
     }
 

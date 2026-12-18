@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace ShouTech.Domain;
 
 /// <summary>
-/// Replenishment levels for one material, in base units (the unit
-/// stock is kept in). Semantics preserved from the material card the
+/// Replenishment levels for one item, in base units (the unit
+/// stock is kept in). Semantics preserved from the item card the
 /// user filled in: <see cref="MinQty"/> is the minimum (Al-Ameen
 /// minimum, itself called the reorder point there),
 /// <see cref="ReorderPoint"/> is the stored reorder_qty entered under
@@ -13,7 +13,7 @@ namespace ShouTech.Domain;
 /// and <see cref="SafetyStock"/> is the safety floor (ERPNext safety
 /// stock component). Zero means "not set" for every field.
 /// </summary>
-public sealed record MaterialLevels(
+public sealed record ItemLevels(
  decimal MinQty,
  decimal MaxQty,
  decimal ReorderPoint,
@@ -41,7 +41,7 @@ public sealed record ReplenishResult(
 /// <summary>
 /// Pure replenishment evaluator shared by MRP-lite planning, the
 /// shortage list and the stock warnings, so the three surfaces can
-/// never disagree about whether a material needs ordering or how
+/// never disagree about whether a item needs ordering or how
 /// much. Benchmark: ERPNext compares projected quantity (actual +
 /// ordered + requested + planned − reserved) with the reorder level
 /// and requests at least the shortfall; Al-Ameen warns below the
@@ -53,7 +53,7 @@ public sealed record ReplenishResult(
 /// </summary>
 public static class ReplenishEval
 {
- public static ReplenishResult Evaluate(MaterialLevels levels, decimal projectedQty)
+ public static ReplenishResult Evaluate(ItemLevels levels, decimal projectedQty)
  {
  var level = levels.EffectiveLevel;
  if (level <= 0m || projectedQty > level)
@@ -77,12 +77,12 @@ public static class ReplenishEval
  }
 
  /// <summary>
- /// Material-card level validation (Al-Ameen: max must not be less
+ /// Item-card level validation (Al-Ameen: max must not be less
  /// than min; extended to every floor the effective level reads).
  /// Returns stable problem kinds; empty means valid. Zero is "not
  /// set" and always allowed; negatives are never a level.
  /// </summary>
- public static IReadOnlyList<string> Validate(MaterialLevels levels)
+ public static IReadOnlyList<string> Validate(ItemLevels levels)
  {
  var problems = new List<string>();
  if (levels.MinQty < 0m) problems.Add("MinQtyNegative");

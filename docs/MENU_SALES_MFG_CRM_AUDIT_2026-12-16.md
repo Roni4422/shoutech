@@ -33,8 +33,8 @@ not claimed here. Nothing below is sale-ready evidence by itself.
    dictionary-bound report rows ("[Key]" bindings). `RptBase` bottom
    bar: Search (Enter jumps to next matching row) / Refresh / extras /
    Columns / Export / Print / Close, wrapping at <=50% first-open
-   width; filter Enter runs the report; material-filter Enter opens
-   material search, refreshes and highlights the chosen row; refresh
+   width; filter Enter runs the report; item-filter Enter opens
+   item search, refreshes and highlights the chosen row; refresh
    keeps/restores the highlighted row. `GridSearchBehavior` strips
    indexer brackets and colours the current match row.
 5. Bottom bars overflowed off-screen at <=50% width (non-wrapping
@@ -61,7 +61,7 @@ not claimed here. Nothing below is sale-ready evidence by itself.
   selection preserved.
 - Print barcode (BarWin): no Close, code/name Enter dead, buttons
   frozen in first-open language (localized text used as key) ->
-  Close, Enter opens material search, keys fixed.
+  Close, Enter opens item search, keys fixed.
 
 ## POS tab (13)
 - Open POS cashier (PosWin): no Close; scan/tap added line without
@@ -80,7 +80,7 @@ not claimed here. Nothing below is sale-ready evidence by itself.
 - POS sync (PosSyncWin): no current row, filter Enter dead, retry
   lost row -> fixed. Edit quantity (WhsWin dialog): Enter fell
   through to default Post -> Enter filters + highlights first match.
-- Delete material (MatDirWin/MtDrW): no bottom bar/Close, search
+- Delete item (MatDirWin/MtDrW): no bottom bar/Close, search
   Enter dead, filter selected first root not first match -> bottom
   Open/Refresh/Close, Enter searches, first match selected/expanded/
   scrolled.
@@ -98,11 +98,11 @@ not claimed here. Nothing below is sale-ready evidence by itself.
   Handheld/routes are DefMgW (above).
 
 ## Manufacturing (14)
-- Templates (BomWin): material Enter dead -> Enter selects matching
+- Templates (BomWin): item Enter dead -> Enter selects matching
   BOM row + loads; explode-qty Enter explodes. Operation (MfgWin):
   no window Close (only Close Order), 13 bottom buttons -> Close
   (discard-confirm), essentials declared; serial bar + Enter fetch
-  central; material Enter selects matching line. Planning
+  central; item Enter selects matching line. Planning
   (MfgPlanWin): feasibility Enter dead -> Enter runs feasibility;
   Run/convert persist real documents. Feasibility/cost-variance x4/
   costs/operations reports: RptBase central. Search manufacturing
@@ -172,7 +172,7 @@ not claimed here. Nothing below is sale-ready evidence by itself.
   Language x4: persists in UsrPref, live whole-window RTL/LTR.
   Permissions (PrmWin): Cancel/Save bottom (gap G4). Permission
   templates (PermTplWin): grant-search Enter dead -> lands on first
-  matching grant. Custom fields/units/payment methods/material
+  matching grant. Custom fields/units/payment methods/item
   specs/driver/delivery prices (DefMgW): Enter loads row, refresh
   reselects. Delivery desk: Close-driver-cash opened requests tab
   -> opens settlements tab (Close cash/Refresh/Close).
@@ -183,7 +183,7 @@ not claimed here. Nothing below is sale-ready evidence by itself.
 2. Sales commissions: generation failures can lose entries;
    returns/recurring/bin paths incomplete.
 3. Raw-ID editor fields with no lookup: RMA party, commission
-   material/party, contract party, warranty replacement warehouse +
+   item/party, contract party, warranty replacement warehouse +
    repair account, service-request warranty/contract ids. Commercial
    bar is contextual search on each.
 4. PosTermWin save not atomic (terminal/password/tasks/touch =

@@ -15,7 +15,7 @@ flowchart TB
     PostgreSQL[(PostgreSQL)]
     Webhooks["External HTTP(S)<br/>webhook recipients"]
     MigrationFiles["dba/mig/sqlite<br/>dba/mig/postgresql"]
-    Archive["archive<br/>legacy SQL Server/reference material"]
+    Archive["archive<br/>legacy SQL Server/reference item"]
 
     User --> Desktop
     Desktop --> SQLite
@@ -28,11 +28,11 @@ flowchart TB
     Migrator --> PostgreSQL
     subgraph Separate["Outside the .NET solution project graph"]
         Native["SecEng<br/>native C++ security library"]
-        Archive["archive<br/>legacy SQL Server/reference material"]
+        Archive["archive<br/>legacy SQL Server/reference item"]
     end
 ```
 
-The supported active database providers are SQLite and PostgreSQL. SQL Server assets under `archive/` are reference material, not active provider migrations.
+The supported active database providers are SQLite and PostgreSQL. SQL Server assets under `archive/` are reference item, not active provider migrations.
 
 ## .NET solution project references
 
@@ -134,7 +134,7 @@ The service polls the outbox and dispatches HTTP(S) webhooks. Email/SMS connecto
 | `sec/` | Native C++ security library and native tests |
 | `cfg/` | Non-secret application defaults |
 | `docs/` | Architecture, product, engineering, and user documentation |
-| `archive/` | Historical schema snapshots and legacy reference material |
+| `archive/` | Historical schema snapshots and legacy reference item |
 
 ## Architectural caveats
 

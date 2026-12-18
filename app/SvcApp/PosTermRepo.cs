@@ -398,7 +398,7 @@ public static class PosTermRepo
         command.ExecuteNonQuery();
     }
 
-    /// <summary>Distinct price levels defined on materials — the
+    /// <summary>Distinct price levels defined on items — the
     /// terminal's price-level choices.</summary>
     public static List<string> LoadPriceLevels()
     {
@@ -407,7 +407,7 @@ public static class PosTermRepo
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT DISTINCT price_level
-            FROM material_price_list
+            FROM item_price_list
             WHERE company_id = @company
               AND price_level IS NOT NULL AND price_level <> ''
             ORDER BY price_level;
@@ -508,19 +508,19 @@ public static class PosTermRepo
         return false;
     }
 
-    /// <summary>Customized material assortment for a point
+    /// <summary>Customized item assortment for a point
     /// (migration 191), in defined order; empty = whole catalog
     /// on the touch strip.</summary>
-    public static List<string> LoadTerminalMaterials(string terminalCode)
+    public static List<string> LoadTerminalItems(string terminalCode)
     {
         var company = RequireCompany();
         using var connection = OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT material_code FROM pos_terminal_materials
+            SELECT item_code FROM pos_terminal_items
             WHERE company_id = @company AND terminal_code = @terminal
               AND COALESCE(is_deleted, 0) = 0
-            ORDER BY sort_order, material_code;
+            ORDER BY sort_order, item_code;
             """;
         Add(command, "@company", company);
         Add(command, "@terminal", terminalCode.Trim());
@@ -533,7 +533,7 @@ public static class PosTermRepo
 
     /// <summary>Replaces the point's customized assortment
     /// (soft-delete + insert, one transaction).</summary>
-    public static void SaveTerminalMaterials(string terminalCode, IReadOnlyList<string> materialCodes, string user)
+    public static void SaveTerminalItems(string terminalCode, IReadOnlyList<string> itemCodes, string user)
     {
         var company = RequireCompany();
         using var connection = OpenConnection();
@@ -542,7 +542,7 @@ public static class PosTermRepo
         {
             clear.Transaction = tx;
             clear.CommandText = """
-                UPDATE pos_terminal_materials
+                UPDATE pos_terminal_items
                 SET is_deleted = 1, updated_by = @user, updated_at = CURRENT_TIMESTAMP
                 WHERE company_id = @company AND terminal_code = @terminal
                   AND COALESCE(is_deleted, 0) = 0;
@@ -553,7 +553,7 @@ public static class PosTermRepo
             clear.ExecuteNonQuery();
         }
         var order = 0;
-        foreach (var code in materialCodes
+        foreach (var code in itemCodes
                      .Select(c => c.Trim())
                      .Where(c => c.Length > 0)
                      .Distinct(StringComparer.OrdinalIgnoreCase))
@@ -561,15 +561,15 @@ public static class PosTermRepo
             using var insert = connection.CreateCommand();
             insert.Transaction = tx;
             insert.CommandText = """
-                INSERT INTO pos_terminal_materials
-                    (id, company_id, terminal_code, material_code, sort_order,
+                INSERT INTO pos_terminal_items
+                    (id, company_id, terminal_code, item_code, sort_order,
                      is_deleted, created_by, updated_by, updated_at)
-                VALUES (@id, @company, @terminal, @material, @order, 0, @user, @user, CURRENT_TIMESTAMP);
+                VALUES (@id, @company, @terminal, @item, @order, 0, @user, @user, CURRENT_TIMESTAMP);
                 """;
             Add(insert, "@id", Guid.NewGuid().ToString("D"));
             Add(insert, "@company", company);
             Add(insert, "@terminal", terminalCode.Trim());
-            Add(insert, "@material", code);
+            Add(insert, "@item", code);
             Add(insert, "@order", ++order * 10);
             Add(insert, "@user", user);
             insert.ExecuteNonQuery();

@@ -86,8 +86,8 @@ public static class SalesChainDerivedStatus
 public sealed record CommercialLineSnapshot(
     long LineId,
     int LineNo,
-    long? MaterialId,
-    string? MaterialCode,
+    long? ItemId,
+    string? ItemCode,
     string Description,
     string? Unit,
     decimal Qty,
@@ -233,8 +233,8 @@ public sealed record ApprovalHistoryEntry(
 public sealed record PurchaseReceiptReturnableLine(
     long ReceiptLineId,
     int LineNo,
-    long? MaterialId,
-    string? MaterialCode,
+    long? ItemId,
+    string? ItemCode,
     string Description,
     string? Unit,
     decimal ReceivedQty,
@@ -271,8 +271,8 @@ public sealed record CommercialSerialSelectionDraft(
 
 /// <summary>A new commercial document line to persist.</summary>
 public sealed record CommercialLineDraft(
-    long? MaterialId,
-    string? MaterialCode,
+    long? ItemId,
+    string? ItemCode,
     string Description,
     string? Unit,
     decimal Qty,
@@ -394,10 +394,10 @@ public sealed record RfqInvitation(
     DateTime InvitedAt,
     DateTime? RespondedAt);
 
-/// <summary>Per-material fulfilment/billing progress of a posted order.</summary>
+/// <summary>Per-item fulfilment/billing progress of a posted order.</summary>
 public sealed record OrderProgressLine(
-    long? MaterialId,
-    string? MaterialCode,
+    long? ItemId,
+    string? ItemCode,
     string Description,
     decimal OrderedQty,
     decimal FulfilledQty,
@@ -468,13 +468,13 @@ public static class SalesPickingStatus
 }
 
 /// <summary>One picked line of a sales picking: the order line identity
-/// (material + source line number), what was ordered, and what the
+/// (item + source line number), what was ordered, and what the
 /// warehouse actually picked.</summary>
 public sealed record SalesPickingLineSnapshot(
     long PickingLineId,
     int SourceLineNo,
-    long? MaterialId,
-    string? MaterialCode,
+    long? ItemId,
+    string? ItemCode,
     string Description,
     string? Unit,
     decimal OrderedQty,
@@ -498,8 +498,8 @@ public sealed record SalesPickingSnapshot(
 /// <summary>One quoted item, normalized to the company's base currency for comparison.</summary>
 public sealed record SupplierQuotationLineOffer(
     int RfqLineNo,
-    long? MaterialId,
-    string? MaterialCode,
+    long? ItemId,
+    string? ItemCode,
     string Description,
     string? Unit,
     decimal Quantity,

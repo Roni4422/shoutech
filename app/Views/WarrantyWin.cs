@@ -74,7 +74,7 @@ public sealed class WarrantyWin : BaseWin
     // Repair parts (migration 186): pending parts are entered here and
     // sent with a Repair approval; after the decision the same grid
     // shows the persisted part lines the engine issued from stock.
-    private readonly ComboBox _partMaterial = new() { IsEditable = true };
+    private readonly ComboBox _partItem = new() { IsEditable = true };
     private readonly ComboBox _partWarehouse = new() { IsEditable = true };
     private readonly TextBox _partQty = new() { Text = "1" };
     private readonly TextBox _partSerial = new();
@@ -96,10 +96,10 @@ public sealed class WarrantyWin : BaseWin
     /// <summary>Parts-grid row: a pending part (no cost yet) or a
     /// persisted issued part with its valuation cost.</summary>
     public sealed record PartRow(
-        string Material, string Warehouse, decimal Qty, string? SerialNo, string TotalCost);
+        string Item, string Warehouse, decimal Qty, string? SerialNo, string TotalCost);
 
     public sealed record WarrantyRow(
-        long Id, string SerialNo, string MaterialCode, string PartyName, string SourceDocNo,
+        long Id, string SerialNo, string ItemCode, string PartyName, string SourceDocNo,
         string SaleDate, int WarrantyMonths, string ExpiryDate, string Status);
 
     public WarrantyWin()
@@ -195,7 +195,7 @@ public sealed class WarrantyWin : BaseWin
 
         ConfigureGrid(_warrantyGrid);
         _warrantyGrid.Columns.Add(TextCol("Warranty.Col.Serial", nameof(WarrantyRow.SerialNo), 140));
-        _warrantyGrid.Columns.Add(TextCol("Warranty.Col.Material", nameof(WarrantyRow.MaterialCode), 110));
+        _warrantyGrid.Columns.Add(TextCol("Warranty.Col.Item", nameof(WarrantyRow.ItemCode), 110));
         _warrantyGrid.Columns.Add(TextCol("Warranty.Col.Party", nameof(WarrantyRow.PartyName), 170));
         _warrantyGrid.Columns.Add(TextCol("Warranty.Col.SourceDoc", nameof(WarrantyRow.SourceDocNo), 110));
         _warrantyGrid.Columns.Add(TextCol("Warranty.Col.SaleDate", nameof(WarrantyRow.SaleDate), 95));
@@ -220,11 +220,11 @@ public sealed class WarrantyWin : BaseWin
         AddActionField(actions, "Warranty.ReplacementWarehouse", _replacementWarehouse, 80);
         AddActionField(actions, "Warranty.RepairCost", _repairCost, 90);
         AddActionField(actions, "Warranty.RepairAccount", _repairAccount, 90);
-        AddActionField(actions, "Warranty.PartMaterial", _partMaterial, 200);
+        AddActionField(actions, "Warranty.PartItem", _partItem, 200);
         AddActionField(actions, "Warranty.PartWarehouse", _partWarehouse, 170);
         AddActionField(actions, "Warranty.PartQty", _partQty, 60);
         AddActionField(actions, "Warranty.PartSerial", _partSerial, 130);
-        _partMaterial.SelectionChanged += (_, _) => FillPartWarehouse();
+        _partItem.SelectionChanged += (_, _) => FillPartWarehouse();
         _claimAction.ItemsSource = WarrantyClaimActions.All;
         _claimAction.SelectedItem = WarrantyClaimActions.Repair;
         _claimDate.SelectedDate = DateTime.Today;
@@ -258,7 +258,7 @@ public sealed class WarrantyWin : BaseWin
         _claimGrid.Columns.Add(TextCol("Warranty.Col.RepairCost", nameof(WarrantyClaimRecord.RepairCost), 90, numeric: true));
         _claimGrid.SelectionChanged += (_, _) => RefreshParts();
         ConfigureGrid(_partsGrid);
-        _partsGrid.Columns.Add(TextCol("Warranty.Col.PartMaterial", nameof(PartRow.Material), 240));
+        _partsGrid.Columns.Add(TextCol("Warranty.Col.PartItem", nameof(PartRow.Item), 240));
         _partsGrid.Columns.Add(TextCol("Warranty.Col.PartWarehouse", nameof(PartRow.Warehouse), 180));
         _partsGrid.Columns.Add(TextCol("Warranty.Col.PartQty", nameof(PartRow.Qty), 70, numeric: true));
         _partsGrid.Columns.Add(TextCol("Warranty.Col.PartSerial", nameof(PartRow.SerialNo), 140));
@@ -307,7 +307,7 @@ public sealed class WarrantyWin : BaseWin
             var rows = _service.ListWarranties(CurrentCompanyCode);
             _warranties.Clear();
             _warranties.AddRange(rows.Select(w => new WarrantyRow(
-                w.Id, w.SerialNo, w.MaterialCode, w.PartyName, w.SourceDocNo,
+                w.Id, w.SerialNo, w.ItemCode, w.PartyName, w.SourceDocNo,
                 w.SaleDate, w.WarrantyMonths, w.ExpiryDate, w.EffectiveStatus(today))));
             var keepId = _selectedWarranty?.Id;
             _warrantyGrid.ItemsSource = null;
@@ -496,37 +496,37 @@ public sealed class WarrantyWin : BaseWin
     private void LoadPartOptions()
     {
         if (_service is null) return;
-        var material = SelectedMaterial();
+        var item = SelectedItem();
         var partWarehouse = SelectedWarehouse(_partWarehouse);
         var replacementWarehouse = SelectedWarehouse(_replacementWarehouse);
-        _partMaterial.ItemsSource = _service.ListPartMaterials(CurrentCompanyCode);
+        _partItem.ItemsSource = _service.ListPartItems(CurrentCompanyCode);
         var warehouses = _service.ListWarehouses(CurrentCompanyCode);
         _partWarehouse.ItemsSource = warehouses;
         _replacementWarehouse.ItemsSource = warehouses;
-        if (material is not null)
-            _partMaterial.SelectedItem = (_partMaterial.ItemsSource as IEnumerable<WarrantyPartMaterial>)
-                ?.FirstOrDefault(m => m.MaterialId == material.MaterialId);
+        if (item is not null)
+            _partItem.SelectedItem = (_partItem.ItemsSource as IEnumerable<WarrantyPartItem>)
+                ?.FirstOrDefault(m => m.ItemId == item.ItemId);
         if (partWarehouse is not null)
             _partWarehouse.SelectedItem = warehouses.FirstOrDefault(w => w.WarehouseId == partWarehouse.WarehouseId);
         if (replacementWarehouse is not null)
             _replacementWarehouse.SelectedItem = warehouses.FirstOrDefault(w => w.WarehouseId == replacementWarehouse.WarehouseId);
     }
 
-    /// <summary>Typed partial material code/name resolves only on
+    /// <summary>Typed partial item code/name resolves only on
     /// an exact or unique match; ambiguous text never silently
-    /// takes the first material. A stale selection under edited
+    /// takes the first item. A stale selection under edited
     /// text does not win over the typed text.</summary>
-    private WarrantyPartMaterial? SelectedMaterial()
+    private WarrantyPartItem? SelectedItem()
     {
-        var text = _partMaterial.Text.Trim();
-        if (_partMaterial.SelectedItem is WarrantyPartMaterial selected
+        var text = _partItem.Text.Trim();
+        if (_partItem.SelectedItem is WarrantyPartItem selected
             && (text.Length == 0
                 || string.Equals(selected.Code, text, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(selected.ToString(), text, StringComparison.OrdinalIgnoreCase)))
             return selected;
         if (text.Length == 0) return null;
-        var options = (_partMaterial.ItemsSource as IEnumerable<WarrantyPartMaterial>)
-            ?.ToList() ?? new List<WarrantyPartMaterial>();
+        var options = (_partItem.ItemsSource as IEnumerable<WarrantyPartItem>)
+            ?.ToList() ?? new List<WarrantyPartItem>();
         var exact = options.FirstOrDefault(m =>
             string.Equals(m.Code, text, StringComparison.OrdinalIgnoreCase)
             || string.Equals(m.Name, text, StringComparison.OrdinalIgnoreCase)
@@ -562,27 +562,27 @@ public sealed class WarrantyWin : BaseWin
         return matches.Count == 1 ? matches[0] : null;
     }
 
-    private long _partMaterialId;
+    private long _partItemId;
 
-    /// <summary>Part row-fill: choosing the part material fills
-    /// the warehouse from the material card's default warehouse
-    /// (a changed material refills it; the same material keeps a
+    /// <summary>Part row-fill: choosing the part item fills
+    /// the warehouse from the item card's default warehouse
+    /// (a changed item refills it; the same item keeps a
     /// manual warehouse) and defaults the quantity to 1.</summary>
     private void FillPartWarehouse()
     {
         try
         {
-            var material = SelectedMaterial();
-            if (material is null)
+            var item = SelectedItem();
+            if (item is null)
                 return;
-            var changed = _partMaterialId != material.MaterialId;
-            _partMaterialId = material.MaterialId;
+            var changed = _partItemId != item.ItemId;
+            _partItemId = item.ItemId;
             if (string.IsNullOrWhiteSpace(_partQty.Text)
                 || _partQty.Text.Trim() == "0")
                 _partQty.Text = "1";
             if (!changed && SelectedWarehouse(_partWarehouse) is not null)
                 return;
-            var card = MatRepo.LoadById(material.MaterialId, includeChildren: false);
+            var card = MatRepo.LoadById(item.ItemId, includeChildren: false);
             var code = card?.DefaultWarehouse?.Trim();
             if (string.IsNullOrWhiteSpace(code))
                 return;
@@ -600,8 +600,8 @@ public sealed class WarrantyWin : BaseWin
         try
         {
             EnsureManage();
-            var material = SelectedMaterial()
-                ?? throw new InvalidOperationException(T("Warranty.PartMaterialRequired"));
+            var item = SelectedItem()
+                ?? throw new InvalidOperationException(T("Warranty.PartItemRequired"));
             var warehouse = SelectedWarehouse(_partWarehouse)
                 ?? throw new InvalidOperationException(T("Warranty.PartWarehouseRequired"));
             if ((!decimal.TryParse(_partQty.Text.Trim(), NumberStyles.Number,
@@ -610,7 +610,7 @@ public sealed class WarrantyWin : BaseWin
                     CultureInfo.InvariantCulture, out qty)) || qty <= 0)
                 throw new InvalidOperationException(T("Warranty.PartQtyInvalid"));
             _pendingParts.Add(new WarrantyRepairPart(
-                material.MaterialId, warehouse.WarehouseId, qty, NullIfBlank(_partSerial.Text)));
+                item.ItemId, warehouse.WarehouseId, qty, NullIfBlank(_partSerial.Text)));
             _partSerial.Clear();
             RefreshParts();
         }
@@ -638,22 +638,22 @@ public sealed class WarrantyWin : BaseWin
             {
                 foreach (var part in _service.ListClaimParts(CurrentCompanyCode, claim.Id))
                     _partRows.Add(new PartRow(
-                        string.IsNullOrWhiteSpace(part.MaterialName)
-                            ? part.MaterialCode : $"{part.MaterialCode} — {part.MaterialName}",
+                        string.IsNullOrWhiteSpace(part.ItemName)
+                            ? part.ItemCode : $"{part.ItemCode} — {part.ItemName}",
                         part.WarehouseId.ToString(CultureInfo.InvariantCulture),
                         part.Qty, part.SerialNo,
                         part.TotalCost.ToString("0.00", CultureInfo.InvariantCulture)));
             }
             else
             {
-                var materials = (_partMaterial.ItemsSource as IEnumerable<WarrantyPartMaterial>)
-                    ?.ToDictionary(m => m.MaterialId);
+                var items = (_partItem.ItemsSource as IEnumerable<WarrantyPartItem>)
+                    ?.ToDictionary(m => m.ItemId);
                 var warehouses = (_partWarehouse.ItemsSource as IEnumerable<WarrantyWarehouse>)
                     ?.ToDictionary(w => w.WarehouseId);
                 foreach (var part in _pendingParts)
                     _partRows.Add(new PartRow(
-                        materials is not null && materials.TryGetValue(part.MaterialId, out var m)
-                            ? m.ToString() : part.MaterialId.ToString(CultureInfo.InvariantCulture),
+                        items is not null && items.TryGetValue(part.ItemId, out var m)
+                            ? m.ToString() : part.ItemId.ToString(CultureInfo.InvariantCulture),
                         warehouses is not null && warehouses.TryGetValue(part.WarehouseId, out var w)
                             ? w.ToString() : part.WarehouseId.ToString(CultureInfo.InvariantCulture),
                         part.Qty, part.SerialNo, string.Empty));
@@ -665,7 +665,7 @@ public sealed class WarrantyWin : BaseWin
     }
 
     /// <summary>Builds the RMA an approved Return claim creates: one
-    /// line for the claimed serial's material (qty 1), sourced from the
+    /// line for the claimed serial's item (qty 1), sourced from the
     /// warranty's source invoice when it has one, reason DEFECTIVE
     /// (the W6 master code for a unit coming back faulty).</summary>
     private long CreateClaimRma(WarrantyClaimRecord claim)
@@ -675,7 +675,7 @@ public sealed class WarrantyWin : BaseWin
         var hasSource = warranty.SourceDocId is > 0 && !string.IsNullOrWhiteSpace(warranty.SourceDocNo);
         var lines = new List<SrtRepo.RmaLine>
         {
-            new(0, warranty.MaterialId, warranty.MaterialCode,
+            new(0, warranty.ItemId, warranty.ItemCode,
                 $"Warranty claim {claim.Id} — serial {warranty.SerialNo}", string.Empty, 1m, 0m)
         };
         return SrtRepo.CreateRma(

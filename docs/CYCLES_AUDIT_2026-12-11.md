@@ -24,7 +24,7 @@ canonical engine, and in report/company-key inconsistencies.
   discount and FX (`StkPost.cs:145`). Count posts stock value with no GL.
   Bins only on manual path; bin qty is line qty not base qty; directed pick
   ignores expiry. PG `COALESCE(bool,0)` crashes QC/bin paths.
-- Sales/AR/POS: duplicate material lines each emit full grouped COGS
+- Sales/AR/POS: duplicate item lines each emit full grouped COGS
   (`InvRepo.cs:5620`). Partial POS refund writes full base amount to party
   ledger. Settlement discount/FX GL legs have no party-ledger mirror; realized
   FX missing when payment currency = invoice currency at changed rate.

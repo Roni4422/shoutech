@@ -12,20 +12,20 @@ namespace ShouTech.Infrastructure;
 /// MRP-lite planning (migration 058), provider-neutral like the other
 /// manufacturing repositories. All planning math is in BASE units (the
 /// unit stock is kept in); planned orders and suggestions therefore
-/// carry the material's base unit.
+/// carry the item's base unit.
 ///
 /// Demand: (1) open sales orders — sales_documents doc_kind 'SO' in
 /// status Posted (the commercial world keys documents by the company
 /// Guid, resolved from the companies registry by code, the CRM-057
-/// pattern); (2) reorder levels — stocked materials whose PROJECTED
+/// pattern); (2) reorder levels — stocked items whose PROJECTED
 /// quantity (ERPNext: free stock + remaining ordered + requested +
 /// planned production − open sales demand) reaches the effective
 /// level max(min_qty, reorder point, safety_stock), evaluated by
 /// ReplenishEval (max/EOQ/lot/multiple aware). Service/non-stock
-/// materials never enter reorder demand (owner rule).
+/// items never enter reorder demand (owner rule).
 /// Netting: supply (free stock + remaining ordered/requested +
-/// planned) nets once per material, for BOM and purchased materials
-/// alike; a demanded material WITH an active BOM becomes a planned
+/// planned) nets once per item, for BOM and purchased items
+/// alike; a demanded item WITH an active BOM becomes a planned
 /// production order, its explosion adds gross component
 /// requirements (multi-level, delta-netted); WITHOUT a BOM it
 /// becomes a purchase suggestion. Incoming ordered quantity is the
@@ -70,14 +70,14 @@ public sealed class PlanningRepository : IPlanningRepository
         var onHand = await LoadOnHandAsync(connection, company, cancellationToken).ConfigureAwait(false);
         var incoming = await LoadIncomingAsync(connection, companyGuid, cancellationToken).ConfigureAwait(false);
         var plannedSupply = await LoadPlannedAsync(connection, company, cancellationToken).ConfigureAwait(false);
-        // One supply pool nets demand once per material: free stock,
+        // One supply pool nets demand once per item: free stock,
         // remaining ordered/requested and planned production are all
         // quantity already on its way (ERPNext projected quantity).
         var supply = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         foreach (var pool in new[] { onHand, incoming, plannedSupply })
             foreach (var pair in pool)
                 supply[pair.Key] = supply.GetValueOrDefault(pair.Key) + pair.Value;
-        var materialNames = await LoadMaterialNamesAsync(connection, company, cancellationToken).ConfigureAwait(false);
+        var itemNames = await LoadItemNamesAsync(connection, company, cancellationToken).ConfigureAwait(false);
         var baseUnits = await LoadBaseUnitsAsync(connection, company, cancellationToken).ConfigureAwait(false);
 
         // ---- Demand aggregation (base units) --------------------------
@@ -94,7 +94,7 @@ public sealed class PlanningRepository : IPlanningRepository
 
         // (1) Open sales orders.
         await using (var so = CreateCommand(connection, null,
-            "SELECT l.material_code, l.qty, l.unit, d.delivery_date FROM sales_documents d JOIN sales_document_lines l ON l.doc_id = d.doc_id WHERE d.company_id = @company AND d.doc_kind = 'SO' AND d.status = 'Posted' AND d.is_deleted = 0 AND l.material_code IS NOT NULL"))
+            "SELECT l.item_code, l.qty, l.unit, d.delivery_date FROM sales_documents d JOIN sales_document_lines l ON l.doc_id = d.doc_id WHERE d.company_id = @company AND d.doc_kind = 'SO' AND d.status = 'Posted' AND d.is_deleted = 0 AND l.item_code IS NOT NULL"))
         {
             Add(so, "@company", companyGuid.ToString("D"));
             await using var reader = await so.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -103,9 +103,9 @@ public sealed class PlanningRepository : IPlanningRepository
                 rows.Add((ReadString(reader, 0)!, ReadDecimal(reader, 1), ReadString(reader, 2), ReadString(reader, 3)));
             foreach (var row in rows)
             {
-                var materialId = await TryResolveMaterialIdAsync(connection, company, row.Code, cancellationToken).ConfigureAwait(false);
-                if (materialId is null) continue;
-                var equivalent = await UnitEquivalents.ResolveAsync(connection, null, company, materialId.Value, row.Unit, cancellationToken).ConfigureAwait(false);
+                var itemId = await TryResolveItemIdAsync(connection, company, row.Code, cancellationToken).ConfigureAwait(false);
+                if (itemId is null) continue;
+                var equivalent = await UnitEquivalents.ResolveAsync(connection, null, company, itemId.Value, row.Unit, cancellationToken).ConfigureAwait(false);
                 AddDemand(row.Code.Trim(), row.Qty * equivalent, "SalesOrder", row.Due);
             }
         }
@@ -120,13 +120,13 @@ public sealed class PlanningRepository : IPlanningRepository
             ? "(is_service IS NULL OR is_service = false) AND (is_stocked IS NULL OR is_stocked = true) AND LOWER(COALESCE(item_type, '')) <> 'service'"
             : "COALESCE(is_service, 0) = 0 AND COALESCE(is_stocked, 1) = 1 AND LOWER(COALESCE(item_type, '')) <> 'service'";
         await using (var rp = CreateCommand(connection, null,
-            $"SELECT code, min_qty, max_qty, reorder_qty, safety_stock, economic_order_qty, lot_size, order_multiple FROM materials WHERE company_id = @company AND {NotDeleted} AND {stocked}"))
+            $"SELECT code, min_qty, max_qty, reorder_qty, safety_stock, economic_order_qty, lot_size, order_multiple FROM items WHERE company_id = @company AND {NotDeleted} AND {stocked}"))
         {
             Add(rp, "@company", company);
             await using var reader = await rp.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            var rows = new List<(string Code, MaterialLevels Levels)>();
+            var rows = new List<(string Code, ItemLevels Levels)>();
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                rows.Add((ReadString(reader, 0)!, new MaterialLevels(
+                rows.Add((ReadString(reader, 0)!, new ItemLevels(
                     ReadDecimal(reader, 1), ReadDecimal(reader, 2),
                     ReadDecimal(reader, 3), ReadDecimal(reader, 4),
                     ReadDecimal(reader, 5), ReadDecimal(reader, 6),
@@ -146,7 +146,7 @@ public sealed class PlanningRepository : IPlanningRepository
             }
         }
 
-        // ---- Netting + explosion (delta processing per material) ------
+        // ---- Netting + explosion (delta processing per item) ------
         var run = new PlanningRun
         {
             RunDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -167,8 +167,8 @@ public sealed class PlanningRepository : IPlanningRepository
             if (delta <= 0) continue;
             processedGross[code] = already + delta;
 
-            var bom = await _boms.GetDefaultForMaterialAsync(company, code, cancellationToken).ConfigureAwait(false);
-            // Net only ONCE per material against the whole supply
+            var bom = await _boms.GetDefaultForItemAsync(company, code, cancellationToken).ConfigureAwait(false);
+            // Net only ONCE per item against the whole supply
             // pool; later deltas are fully additional. Supply consumed
             // by this netting is not available again.
             var nettable = already == 0 ? Math.Max(0m, supply.GetValueOrDefault(code)) : 0m;
@@ -182,8 +182,8 @@ public sealed class PlanningRepository : IPlanningRepository
                 run.PlannedOrders.Add(new PlannedOrder
                 {
                     RunId = run.Id,
-                    MaterialCode = code,
-                    MaterialName = materialNames.GetValueOrDefault(code),
+                    ItemCode = code,
+                    ItemName = itemNames.GetValueOrDefault(code),
                     Qty = decimal.Round(produceQty, 4),
                     UnitCode = baseUnits.GetValueOrDefault(code) ?? "PCS",
                     BomId = bom.Id,
@@ -192,13 +192,13 @@ public sealed class PlanningRepository : IPlanningRepository
                     Status = PlannedOrderStatuses.Planned
                 });
                 // Explode in the BOM's output unit.
-                var materialId = await _boms.ResolveMaterialIdAsync(connection, null, company, code, cancellationToken).ConfigureAwait(false);
-                var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, null, company, materialId, bom.OutputUnit, cancellationToken).ConfigureAwait(false);
+                var itemId = await _boms.ResolveItemIdAsync(connection, null, company, code, cancellationToken).ConfigureAwait(false);
+                var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, null, company, itemId, bom.OutputUnit, cancellationToken).ConfigureAwait(false);
                 var outputQty = outputEquivalent == 0m ? produceQty : produceQty / outputEquivalent;
                 var explosion = await _boms.ExplodeAsync(company, bom.Id, outputQty, cancellationToken).ConfigureAwait(false);
                 foreach (var req in explosion.Requirements)
                 {
-                    var reqCode = req.MaterialCode.Trim();
+                    var reqCode = req.ItemCode.Trim();
                     if (pending.TryGetValue(reqCode, out var p))
                         pending[reqCode] = (p.Qty + req.BaseQty, p.Source, p.Due);
                     else
@@ -212,8 +212,8 @@ public sealed class PlanningRepository : IPlanningRepository
                 run.Suggestions.Add(new PurchaseSuggestion
                 {
                     RunId = run.Id,
-                    MaterialCode = code,
-                    MaterialName = materialNames.GetValueOrDefault(code),
+                    ItemCode = code,
+                    ItemName = itemNames.GetValueOrDefault(code),
                     Qty = decimal.Round(need, 4),
                     UnitCode = baseUnits.GetValueOrDefault(code),
                     Source = entry.Value.Source,
@@ -242,12 +242,12 @@ public sealed class PlanningRepository : IPlanningRepository
                 if (planned.Id == Guid.Empty) planned.Id = Guid.NewGuid();
                 planned.RunId = run.Id;
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO mfg_planned_orders (id, run_id, company_id, material_code, material_name, qty, unit_code, bom_id, due_date, source, status, created_by) VALUES (@id, @run, @company, @material, @materialName, @qty, @unit, @bom, @due, @source, @status, @user)");
+                    "INSERT INTO mfg_planned_orders (id, run_id, company_id, item_code, item_name, qty, unit_code, bom_id, due_date, source, status, created_by) VALUES (@id, @run, @company, @item, @itemName, @qty, @unit, @bom, @due, @source, @status, @user)");
                 Add(insert, "@id", FormatGuid(planned.Id));
                 Add(insert, "@run", FormatGuid(run.Id));
                 Add(insert, "@company", company);
-                Add(insert, "@material", planned.MaterialCode);
-                Add(insert, "@materialName", (object?)planned.MaterialName ?? DBNull.Value);
+                Add(insert, "@item", planned.ItemCode);
+                Add(insert, "@itemName", (object?)planned.ItemName ?? DBNull.Value);
                 Add(insert, "@qty", planned.Qty);
                 Add(insert, "@unit", planned.UnitCode);
                 Add(insert, "@bom", planned.BomId is { } b ? FormatGuid(b) : DBNull.Value);
@@ -262,12 +262,12 @@ public sealed class PlanningRepository : IPlanningRepository
                 if (suggestion.Id == Guid.Empty) suggestion.Id = Guid.NewGuid();
                 suggestion.RunId = run.Id;
                 await using var insert = CreateCommand(connection, transaction,
-                    "INSERT INTO mfg_purchase_suggestions (id, run_id, company_id, material_code, material_name, qty, unit_code, source, status, created_by) VALUES (@id, @run, @company, @material, @materialName, @qty, @unit, @source, @status, @user)");
+                    "INSERT INTO mfg_purchase_suggestions (id, run_id, company_id, item_code, item_name, qty, unit_code, source, status, created_by) VALUES (@id, @run, @company, @item, @itemName, @qty, @unit, @source, @status, @user)");
                 Add(insert, "@id", FormatGuid(suggestion.Id));
                 Add(insert, "@run", FormatGuid(run.Id));
                 Add(insert, "@company", company);
-                Add(insert, "@material", suggestion.MaterialCode);
-                Add(insert, "@materialName", (object?)suggestion.MaterialName ?? DBNull.Value);
+                Add(insert, "@item", suggestion.ItemCode);
+                Add(insert, "@itemName", (object?)suggestion.ItemName ?? DBNull.Value);
                 Add(insert, "@qty", suggestion.Qty);
                 Add(insert, "@unit", (object?)suggestion.UnitCode ?? DBNull.Value);
                 Add(insert, "@source", (object?)suggestion.Source ?? DBNull.Value);
@@ -346,7 +346,7 @@ public sealed class PlanningRepository : IPlanningRepository
     private async Task LoadRunRowsAsync(DbConnection connection, string company, PlanningRun run, CancellationToken cancellationToken)
     {
         await using (var command = CreateCommand(connection, null,
-            "SELECT id, material_code, material_name, qty, unit_code, bom_id, due_date, source, status, converted_order_id FROM mfg_planned_orders WHERE company_id = @company AND run_id = @run ORDER BY material_code"))
+            "SELECT id, item_code, item_name, qty, unit_code, bom_id, due_date, source, status, converted_order_id FROM mfg_planned_orders WHERE company_id = @company AND run_id = @run ORDER BY item_code"))
         {
             Add(command, "@company", company);
             Add(command, "@run", FormatGuid(run.Id));
@@ -357,8 +357,8 @@ public sealed class PlanningRepository : IPlanningRepository
                 {
                     Id = ReadGuid(reader, 0),
                     RunId = run.Id,
-                    MaterialCode = ReadString(reader, 1) ?? string.Empty,
-                    MaterialName = ReadString(reader, 2),
+                    ItemCode = ReadString(reader, 1) ?? string.Empty,
+                    ItemName = ReadString(reader, 2),
                     Qty = ReadDecimal(reader, 3),
                     UnitCode = ReadString(reader, 4) ?? "PCS",
                     BomId = reader.IsDBNull(5) ? null : ReadGuid(reader, 5),
@@ -370,7 +370,7 @@ public sealed class PlanningRepository : IPlanningRepository
             }
         }
         await using (var command = CreateCommand(connection, null,
-            "SELECT id, material_code, material_name, qty, unit_code, source, status, converted_doc_id, converted_doc_no FROM mfg_purchase_suggestions WHERE company_id = @company AND run_id = @run ORDER BY material_code"))
+            "SELECT id, item_code, item_name, qty, unit_code, source, status, converted_doc_id, converted_doc_no FROM mfg_purchase_suggestions WHERE company_id = @company AND run_id = @run ORDER BY item_code"))
         {
             Add(command, "@company", company);
             Add(command, "@run", FormatGuid(run.Id));
@@ -381,8 +381,8 @@ public sealed class PlanningRepository : IPlanningRepository
                 {
                     Id = ReadGuid(reader, 0),
                     RunId = run.Id,
-                    MaterialCode = ReadString(reader, 1) ?? string.Empty,
-                    MaterialName = ReadString(reader, 2),
+                    ItemCode = ReadString(reader, 1) ?? string.Empty,
+                    ItemName = ReadString(reader, 2),
                     Qty = ReadDecimal(reader, 3),
                     UnitCode = ReadString(reader, 4),
                     Source = ReadString(reader, 5),
@@ -397,28 +397,28 @@ public sealed class PlanningRepository : IPlanningRepository
     // ------------------------------------------------------------------
     // Feasibility (same explosion as planning)
     // ------------------------------------------------------------------
-    public async Task<FeasibilityResult> CheckFeasibilityAsync(string companyId, string materialCode, decimal qty, CancellationToken cancellationToken = default)
+    public async Task<FeasibilityResult> CheckFeasibilityAsync(string companyId, string itemCode, decimal qty, CancellationToken cancellationToken = default)
     {
         RequireCompany(companyId);
         if (qty <= 0) throw new ArgumentException("Quantity must be greater than zero.", nameof(qty));
         var company = companyId.Trim();
         var companyGuid = await ResolveCompanyGuidAsync(company, cancellationToken).ConfigureAwait(false);
-        var bom = await _boms.GetDefaultForMaterialAsync(company, materialCode, cancellationToken).ConfigureAwait(false)
+        var bom = await _boms.GetDefaultForItemAsync(company, itemCode, cancellationToken).ConfigureAwait(false)
             ?? throw new AppError(ErrorCodes.BomNotFoundOrInactive,
-                $"Material '{materialCode.Trim()}' has no active bill of materials.", materialCode.Trim());
+                $"Item '{itemCode.Trim()}' has no active bill of items.", itemCode.Trim());
 
         await using var connection = CreateConnection();
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var materialId = await _boms.ResolveMaterialIdAsync(connection, null, company, materialCode, cancellationToken).ConfigureAwait(false);
-        var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, null, company, materialId, bom.OutputUnit, cancellationToken).ConfigureAwait(false);
+        var itemId = await _boms.ResolveItemIdAsync(connection, null, company, itemCode, cancellationToken).ConfigureAwait(false);
+        var outputEquivalent = await UnitEquivalents.ResolveAsync(connection, null, company, itemId, bom.OutputUnit, cancellationToken).ConfigureAwait(false);
         var outputQty = outputEquivalent == 0m ? qty : qty / outputEquivalent;
         var explosion = await _boms.ExplodeAsync(company, bom.Id, outputQty, cancellationToken).ConfigureAwait(false);
         var onHand = await LoadOnHandAsync(connection, company, cancellationToken).ConfigureAwait(false);
         var incoming = await LoadIncomingAsync(connection, companyGuid, cancellationToken).ConfigureAwait(false);
         var plannedSupply = await LoadPlannedAsync(connection, company, cancellationToken).ConfigureAwait(false);
-        var names = await LoadMaterialNamesAsync(connection, company, cancellationToken).ConfigureAwait(false);
+        var names = await LoadItemNamesAsync(connection, company, cancellationToken).ConfigureAwait(false);
         var rows = explosion.Requirements
-            .GroupBy(r => r.MaterialCode.Trim(), StringComparer.OrdinalIgnoreCase)
+            .GroupBy(r => r.ItemCode.Trim(), StringComparer.OrdinalIgnoreCase)
             .Select(g => new FeasibilityRow(
                 g.Key, names.GetValueOrDefault(g.Key),
                 decimal.Round(g.Sum(r => r.BaseQty), 4),
@@ -428,7 +428,7 @@ public sealed class PlanningRepository : IPlanningRepository
                 incoming.GetValueOrDefault(g.Key) + plannedSupply.GetValueOrDefault(g.Key),
                 g.First().UnitCode))
             .ToList();
-        return new FeasibilityResult(materialCode.Trim(), qty, rows);
+        return new FeasibilityResult(itemCode.Trim(), qty, rows);
     }
 
     // ------------------------------------------------------------------
@@ -448,20 +448,20 @@ public sealed class PlanningRepository : IPlanningRepository
             throw new InvalidOperationException("Planned order was not found for this company.");
         if (row.Status != PlannedOrderStatuses.Planned)
             throw new AppError(ErrorCodes.PlanningConversionInvalid,
-                $"Planned order for '{row.MaterialCode}' cannot be converted in status '{row.Status}'.",
-                row.MaterialCode, row.Status);
+                $"Planned order for '{row.ItemCode}' cannot be converted in status '{row.Status}'.",
+                row.ItemCode, row.Status);
 
         var bom = row.BomId is { } bomId
             ? await _boms.GetByIdAsync(company, bomId, cancellationToken).ConfigureAwait(false)
-            : await _boms.GetDefaultForMaterialAsync(company, row.MaterialCode, cancellationToken).ConfigureAwait(false);
+            : await _boms.GetDefaultForItemAsync(company, row.ItemCode, cancellationToken).ConfigureAwait(false);
         if (bom is null)
             throw new AppError(ErrorCodes.BomNotFoundOrInactive,
-                $"Material '{row.MaterialCode}' has no active bill of materials to convert with.", row.MaterialCode);
+                $"Item '{row.ItemCode}' has no active bill of items to convert with.", row.ItemCode);
 
         await using var connection2 = CreateConnection();
         await connection2.OpenAsync(cancellationToken).ConfigureAwait(false);
-        var materialId = await _boms.ResolveMaterialIdAsync(connection2, null, company, row.MaterialCode, cancellationToken).ConfigureAwait(false);
-        var outputEquivalent = await UnitEquivalents.ResolveAsync(connection2, null, company, materialId, bom.OutputUnit, cancellationToken).ConfigureAwait(false);
+        var itemId = await _boms.ResolveItemIdAsync(connection2, null, company, row.ItemCode, cancellationToken).ConfigureAwait(false);
+        var outputEquivalent = await UnitEquivalents.ResolveAsync(connection2, null, company, itemId, bom.OutputUnit, cancellationToken).ConfigureAwait(false);
         var outputQty = outputEquivalent == 0m ? row.Qty : row.Qty / outputEquivalent;
         var explosion = await _boms.ExplodeAsync(company, bom.Id, outputQty, cancellationToken).ConfigureAwait(false);
         var warehouseOptions = await _boms.GetWarehouseOptionsAsync(company, cancellationToken).ConfigureAwait(false);
@@ -470,8 +470,8 @@ public sealed class PlanningRepository : IPlanningRepository
         var order = new MfgOrder
         {
             DocDate = DateOnly.FromDateTime(DateTime.Today),
-            ItemCode = row.MaterialCode,
-            ItemName = row.MaterialName,
+            ItemCode = row.ItemCode,
+            ItemName = row.ItemName,
             Qty = row.Qty,
             UnitCode = row.UnitCode,
             WarehouseCode = firstWarehouse,
@@ -486,8 +486,8 @@ public sealed class PlanningRepository : IPlanningRepository
             {
                 OrderId = order.Id,
                 LineKind = MfgLineKinds.Raw,
-                ItemCode = req.MaterialCode,
-                ItemName = req.MaterialName,
+                ItemCode = req.ItemCode,
+                ItemName = req.ItemName,
                 Qty = req.Qty,
                 UnitCode = req.UnitCode,
                 UnitCost = req.StandardUnitCost,
@@ -516,17 +516,17 @@ public sealed class PlanningRepository : IPlanningRepository
             throw new InvalidOperationException("Purchase suggestion was not found for this company.");
         if (row.Status != PurchaseSuggestionStatuses.Suggested)
             throw new AppError(ErrorCodes.PlanningConversionInvalid,
-                $"Purchase suggestion for '{row.MaterialCode}' cannot be converted in status '{row.Status}'.",
-                row.MaterialCode, row.Status);
+                $"Purchase suggestion for '{row.ItemCode}' cannot be converted in status '{row.Status}'.",
+                row.ItemCode, row.Status);
 
         var companyGuid = await ResolveCompanyGuidAsync(company, cancellationToken).ConfigureAwait(false);
-        long materialId;
+        long itemId;
         decimal unitPrice;
         await using (var connection = CreateConnection())
         {
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            materialId = await _boms.ResolveMaterialIdAsync(connection, null, company, row.MaterialCode, cancellationToken).ConfigureAwait(false);
-            unitPrice = await _boms.CurrentBaseRateAsync(connection, null, company, materialId, cancellationToken).ConfigureAwait(false);
+            itemId = await _boms.ResolveItemIdAsync(connection, null, company, row.ItemCode, cancellationToken).ConfigureAwait(false);
+            unitPrice = await _boms.CurrentBaseRateAsync(connection, null, company, itemId, cancellationToken).ConfigureAwait(false);
         }
         var docNo = await _documents.NextDocNoAsync(CommercialDocSide.Purchase, companyGuid, CommercialDocKinds.PurchaseOrder, cancellationToken).ConfigureAwait(false);
         var draft = new CommercialDocumentDraft(
@@ -537,8 +537,8 @@ public sealed class PlanningRepository : IPlanningRepository
             Notes: $"Planning suggestion {row.Id:D} (planning run {row.RunId:D})",
             Lines: new[]
             {
-                new CommercialLineDraft(materialId, row.MaterialCode,
-                    row.MaterialName ?? row.MaterialCode, row.UnitCode, row.Qty, unitPrice)
+                new CommercialLineDraft(itemId, row.ItemCode,
+                    row.ItemName ?? row.ItemCode, row.UnitCode, row.Qty, unitPrice)
             });
         var docId = await _documents.CreateDraftAsync(CommercialDocSide.Purchase, draft, userId, cancellationToken).ConfigureAwait(false);
 
@@ -558,7 +558,7 @@ public sealed class PlanningRepository : IPlanningRepository
                 Add(stamp, "@from", PurchaseSuggestionStatuses.Suggested);
                 if (await stamp.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) != 1)
                     throw new AppError(ErrorCodes.PlanningConversionInvalid,
-                        $"Purchase suggestion for '{row.MaterialCode}' changed while converting.", row.MaterialCode, row.Status);
+                        $"Purchase suggestion for '{row.ItemCode}' changed while converting.", row.ItemCode, row.Status);
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             }
             catch
@@ -587,14 +587,14 @@ public sealed class PlanningRepository : IPlanningRepository
     // ------------------------------------------------------------------
     // Loading helpers
     // ------------------------------------------------------------------
-    /// <summary>Free stock per material: available minus reserved.
+    /// <summary>Free stock per item: available minus reserved.
     /// Reserved quantity is already promised to a sales order, so
     /// counting it as supply would plan the same units twice.</summary>
     private async Task<Dictionary<string, decimal>> LoadOnHandAsync(DbConnection connection, string company, CancellationToken cancellationToken)
     {
         var result = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, null,
-            $"SELECT m.code, COALESCE(SUM(b.available_qty - COALESCE(b.reserved_qty, 0)), 0) FROM materials m LEFT JOIN material_stock_balances b ON b.company_id = m.company_id AND b.material_id = m.material_id AND b.{NotDeleted} WHERE m.company_id = @company AND m.{NotDeleted} GROUP BY m.code");
+            $"SELECT m.code, COALESCE(SUM(b.available_qty - COALESCE(b.reserved_qty, 0)), 0) FROM items m LEFT JOIN item_stock_balances b ON b.company_id = m.company_id AND b.item_id = m.item_id AND b.{NotDeleted} WHERE m.company_id = @company AND m.{NotDeleted} GROUP BY m.code");
         Add(command, "@company", company);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -614,14 +614,14 @@ public sealed class PlanningRepository : IPlanningRepository
         var rows = new List<(string Code, decimal Qty, string? Unit)>();
         await using (var command = CreateCommand(connection, null,
             """
-            SELECT l.material_code,
+            SELECT l.item_code,
                    CASE WHEN l.qty > COALESCE(rec.qty, 0)
                         THEN l.qty - COALESCE(rec.qty, 0) ELSE 0 END,
                    l.unit
             FROM purchase_documents d
             JOIN purchase_document_lines l ON l.doc_id = d.doc_id
             LEFT JOIN (
-                SELECT dl.source_doc_id AS source_id, tl.material_id AS material_id,
+                SELECT dl.source_doc_id AS source_id, tl.item_id AS item_id,
                        tl.line_no AS line_no, SUM(tl.qty) AS qty
                 FROM document_links dl
                 JOIN purchase_documents td
@@ -630,14 +630,14 @@ public sealed class PlanningRepository : IPlanningRepository
                  AND CAST(td.is_deleted AS TEXT) IN ('0', 'false')
                 JOIN purchase_document_lines tl ON tl.doc_id = td.doc_id
                 WHERE dl.source_doc_kind = 'PO' AND dl.target_doc_kind = 'RCV'
-                GROUP BY dl.source_doc_id, tl.material_id, tl.line_no
+                GROUP BY dl.source_doc_id, tl.item_id, tl.line_no
             ) rec ON rec.source_id = d.doc_id
-                 AND ((rec.material_id IS NULL AND l.material_id IS NULL)
-                      OR rec.material_id = l.material_id)
+                 AND ((rec.item_id IS NULL AND l.item_id IS NULL)
+                      OR rec.item_id = l.item_id)
                  AND rec.line_no = l.line_no
             WHERE d.company_id = @company AND d.doc_kind = 'PO'
               AND d.status = 'Posted' AND d.is_deleted = 0
-              AND l.material_code IS NOT NULL
+              AND l.item_code IS NOT NULL
             """))
         {
             Add(command, "@company", companyGuid.ToString("D"));
@@ -647,12 +647,12 @@ public sealed class PlanningRepository : IPlanningRepository
         }
         await using (var command = CreateCommand(connection, null,
             """
-            SELECT l.material_code, l.qty, l.unit
+            SELECT l.item_code, l.qty, l.unit
             FROM purchase_documents d
             JOIN purchase_document_lines l ON l.doc_id = d.doc_id
             WHERE d.company_id = @company AND d.doc_kind = 'PRQ'
               AND d.status = 'Posted' AND d.is_deleted = 0
-              AND l.material_code IS NOT NULL
+              AND l.item_code IS NOT NULL
               AND NOT EXISTS (
                   SELECT 1 FROM document_links dl
                   WHERE dl.source_doc_kind = 'PRQ'
@@ -665,16 +665,16 @@ public sealed class PlanningRepository : IPlanningRepository
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 rows.Add((ReadString(reader, 0)!, ReadDecimal(reader, 1), ReadString(reader, 2)));
         }
-        // Materials key by company CODE (the documents key by Guid), so
+        // Items key by company CODE (the documents key by Guid), so
         // resolve the code once and convert each line through it.
         var companyCode = await CompanyCodeForAsync(connection, companyGuid, cancellationToken).ConfigureAwait(false);
         if (companyCode is null) return result;
         foreach (var row in rows)
         {
             if (row.Qty <= 0m) continue;
-            var materialId = await TryResolveMaterialIdAsync(connection, companyCode, row.Code, cancellationToken).ConfigureAwait(false);
-            if (materialId is null) continue;
-            var equivalent = await UnitEquivalents.ResolveAsync(connection, null, companyCode, materialId.Value, row.Unit, cancellationToken).ConfigureAwait(false);
+            var itemId = await TryResolveItemIdAsync(connection, companyCode, row.Code, cancellationToken).ConfigureAwait(false);
+            if (itemId is null) continue;
+            var equivalent = await UnitEquivalents.ResolveAsync(connection, null, companyCode, itemId.Value, row.Unit, cancellationToken).ConfigureAwait(false);
             var code = row.Code.Trim();
             result[code] = result.GetValueOrDefault(code) + row.Qty * equivalent;
         }
@@ -700,20 +700,20 @@ public sealed class PlanningRepository : IPlanningRepository
         foreach (var row in rows)
         {
             if (row.Qty <= 0m) continue;
-            var materialId = await TryResolveMaterialIdAsync(connection, company, row.Code, cancellationToken).ConfigureAwait(false);
-            if (materialId is null) continue;
-            var equivalent = await UnitEquivalents.ResolveAsync(connection, null, company, materialId.Value, row.Unit, cancellationToken).ConfigureAwait(false);
+            var itemId = await TryResolveItemIdAsync(connection, company, row.Code, cancellationToken).ConfigureAwait(false);
+            if (itemId is null) continue;
+            var equivalent = await UnitEquivalents.ResolveAsync(connection, null, company, itemId.Value, row.Unit, cancellationToken).ConfigureAwait(false);
             var code = row.Code.Trim();
             result[code] = result.GetValueOrDefault(code) + row.Qty * equivalent;
         }
         return result;
     }
 
-    private async Task<Dictionary<string, string?>> LoadMaterialNamesAsync(DbConnection connection, string company, CancellationToken cancellationToken)
+    private async Task<Dictionary<string, string?>> LoadItemNamesAsync(DbConnection connection, string company, CancellationToken cancellationToken)
     {
         var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, null,
-            $"SELECT code, COALESCE(NULLIF(name, ''), code) FROM materials WHERE company_id = @company AND {NotDeleted}");
+            $"SELECT code, COALESCE(NULLIF(name, ''), code) FROM items WHERE company_id = @company AND {NotDeleted}");
         Add(command, "@company", company);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -725,7 +725,7 @@ public sealed class PlanningRepository : IPlanningRepository
     {
         var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         await using var command = CreateCommand(connection, null,
-            $"SELECT code, unit1 FROM materials WHERE company_id = @company AND {NotDeleted}");
+            $"SELECT code, unit1 FROM items WHERE company_id = @company AND {NotDeleted}");
         Add(command, "@company", company);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -736,7 +736,7 @@ public sealed class PlanningRepository : IPlanningRepository
     private async Task<PlannedOrder?> LoadPlannedAsync(DbConnection connection, string company, Guid id, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, null,
-            "SELECT id, run_id, material_code, material_name, qty, unit_code, bom_id, due_date, source, status, converted_order_id FROM mfg_planned_orders WHERE company_id = @company AND id = @id");
+            "SELECT id, run_id, item_code, item_name, qty, unit_code, bom_id, due_date, source, status, converted_order_id FROM mfg_planned_orders WHERE company_id = @company AND id = @id");
         Add(command, "@company", company);
         Add(command, "@id", FormatGuid(id));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -745,8 +745,8 @@ public sealed class PlanningRepository : IPlanningRepository
         {
             Id = ReadGuid(reader, 0),
             RunId = ReadGuid(reader, 1),
-            MaterialCode = ReadString(reader, 2) ?? string.Empty,
-            MaterialName = ReadString(reader, 3),
+            ItemCode = ReadString(reader, 2) ?? string.Empty,
+            ItemName = ReadString(reader, 3),
             Qty = ReadDecimal(reader, 4),
             UnitCode = ReadString(reader, 5) ?? "PCS",
             BomId = reader.IsDBNull(6) ? null : ReadGuid(reader, 6),
@@ -760,7 +760,7 @@ public sealed class PlanningRepository : IPlanningRepository
     private async Task<PurchaseSuggestion?> LoadSuggestionAsync(DbConnection connection, string company, Guid id, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, null,
-            "SELECT id, run_id, material_code, material_name, qty, unit_code, source, status, converted_doc_id, converted_doc_no FROM mfg_purchase_suggestions WHERE company_id = @company AND id = @id");
+            "SELECT id, run_id, item_code, item_name, qty, unit_code, source, status, converted_doc_id, converted_doc_no FROM mfg_purchase_suggestions WHERE company_id = @company AND id = @id");
         Add(command, "@company", company);
         Add(command, "@id", FormatGuid(id));
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -769,8 +769,8 @@ public sealed class PlanningRepository : IPlanningRepository
         {
             Id = ReadGuid(reader, 0),
             RunId = ReadGuid(reader, 1),
-            MaterialCode = ReadString(reader, 2) ?? string.Empty,
-            MaterialName = ReadString(reader, 3),
+            ItemCode = ReadString(reader, 2) ?? string.Empty,
+            ItemName = ReadString(reader, 3),
             Qty = ReadDecimal(reader, 4),
             UnitCode = ReadString(reader, 5),
             Source = ReadString(reader, 6),
@@ -837,10 +837,10 @@ public sealed class PlanningRepository : IPlanningRepository
         return value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
     }
 
-    private async Task<long?> TryResolveMaterialIdAsync(DbConnection connection, string companyKey, string code, CancellationToken cancellationToken, bool companyCodeKey = true)
+    private async Task<long?> TryResolveItemIdAsync(DbConnection connection, string companyKey, string code, CancellationToken cancellationToken, bool companyCodeKey = true)
     {
         await using var command = CreateCommand(connection, null,
-            $"SELECT material_id FROM materials WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT item_id FROM items WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyKey.Trim());
         Add(command, "@code", code.Trim());
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);

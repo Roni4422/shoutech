@@ -158,10 +158,10 @@
 
                 <ribbon:RibbonTab x:Name="TabInventory" Header="Inventory">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryCards" Header="Cards">
-                        <ribbon:RibbonButton x:Name="RibbonMaterialCardButton" loc:LocProps.Key="Inventory.MaterialCard" Label="Material card" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonItemCardButton" loc:LocProps.Key="Inventory.ItemCard" Label="Item card" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonClassCardButton" loc:LocProps.Key="Inventory.ClassCard" Label="Class card" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonWarehouseCardButton" loc:LocProps.Key="Inventory.WarehouseCard" Label="Warehouse card" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton x:Name="RibbonMaterialGroupsButton" loc:LocProps.Key="Inventory.MaterialGroups" Label="Items groups" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonItemGroupsButton" loc:LocProps.Key="Inventory.ItemGroups" Label="Items groups" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryBarcode" Header="Barcode">
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.GenerateBarcode" Label="Generate barcode" Click="OnRibbonButtonClick"/>
@@ -172,36 +172,36 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.PriceList" Label="Price list" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.EndOfPeriod" Label="End of period stock" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.ShortageList" Label="Shortage list" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.TransferMaterial" Label="Transfer material movement" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.TransferItem" Label="Transfer item movement" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.InventoryAdjustment" Label="Inventory adjustment" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
-                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryMaterialReports" Header="Material reports">
-                        <ribbon:RibbonButton x:Name="RibbonMaterialTreeButton" loc:LocProps.Key="Inventory.MaterialTree" Label="Material Tree" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.SearchMaterial" Label="Search materials" Click="OnRibbonButtonClick"/>
+                    <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryItemReports" Header="Item reports">
+                        <ribbon:RibbonButton x:Name="RibbonItemTreeButton" loc:LocProps.Key="Inventory.ItemTree" Label="Item Tree" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.SearchItem" Label="Search items" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.WarehouseInventory" Label="Warehouse inventory" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MaterialMovement" Label="Material movement" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MaterialMovementChart" Label="Material movement chart" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ExpiredMaterials" Label="Expired materials" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemMovement" Label="Item movement" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemMovementChart" Label="Item movement chart" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ExpiredItems" Label="Expired items" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.InvoiceAge" Label="Invoice aging" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MaterialProfits" Label="Material profits" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MaterialPriceHistory" Label="Material price history" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ServiceMaterials" Label="Service materials reports" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MaterialStatistics" Label="Material statistics" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.StagnantMaterials" Label="Stagnant materials" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MostActiveMaterials" Label="Most active materials" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MaterialComparison" Label="Material comparison" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MaterialList" Label="Material list" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MaterialGroupMovementReport" Label="Material and group movement report" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemProfits" Label="Item profits" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemPriceHistory" Label="Item price history" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ServiceItems" Label="Service items reports" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemStatistics" Label="Item statistics" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.StagnantItems" Label="Stagnant items" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MostActiveItems" Label="Most active items" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemComparison" Label="Item comparison" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemList" Label="Item list" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemGroupMovementReport" Label="Item and group movement report" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.NegativeOutput" Label="Negative output" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryOther" Header="Other">
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.Customers" Label="Customers and material intersection" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.Customers" Label="Customers and item intersection" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.SerialNumbersReport" Label="Serial numbers report" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.EditSerialNumber" Label="Edit serial number" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.BranchMaterials" Label="Branch materials" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.BranchItems" Label="Branch items" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.SalesReport" Label="Sales report" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.EditMaterialSpecs" Label="Edit material specs" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.MaterialDiscounts" Label="Material discounts" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.EditItemSpecs" Label="Edit item specs" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Inventory.ItemDiscounts" Label="Item discounts" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                 </ribbon:RibbonTab>
 
@@ -214,7 +214,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.LinkWithAccounts" Label="Link to accounts" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Assets.Assets" Label="Fixed assets" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterReport" Label="Cost center report" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterMaterialMovement" Label="Cost center material movement" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterItemMovement" Label="Cost center item movement" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Accounts.CostCenterBalance" Label="Cost center trial balance" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.AccountsTax" Header="Tax">
@@ -291,8 +291,8 @@
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesInvoices" Header="Invoices">
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.Transfer" Label="Transfer" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.OpeningStock" Label="Opening stock invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.MaterialEntry" Label="Material in invoice" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.MaterialExit" Label="Material out invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemEntry" Label="Item in invoice" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Invoices.ItemExit" Label="Item out invoice" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InvoicesPurchasing" Header="Purchasing">
                         <ribbon:RibbonButton loc:LocProps.Key="Invoices.PurchaseInvoice" Label="Purchase invoice" Click="OnRibbonButtonClick"/>
@@ -344,9 +344,9 @@
                         <ribbon:RibbonButton loc:LocProps.Key="POS.Performance" Label="POS performance" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.POSMaintenance" Header="Maintenance">
-                        <ribbon:RibbonButton loc:LocProps.Key="POS.AdjustPrice" Label="Edit material price" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="POS.AdjustQuantity" Label="Edit material quantity" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="POS.DeleteMaterial" Label="Delete material" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="POS.AdjustPrice" Label="Edit item price" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="POS.AdjustQuantity" Label="Edit item quantity" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="POS.DeleteItem" Label="Delete item" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                 </ribbon:RibbonTab>
 
@@ -436,12 +436,12 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ManufacturingCostVariances" Header="Cost variances">
                         <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.ManufacturingCostVariance" Label="Finished goods cost variance" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.RawMaterialCostVariance" Label="Raw material cost variance" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.RawItemCostVariance" Label="Raw item cost variance" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.AdditionalCostVariance" Label="Overhead cost variance" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.ManufacturedMaterialCostVariance" Label="Finished goods overhead variance" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.ManufacturedItemCostVariance" Label="Finished goods overhead variance" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ManufacturingReports" Header="Reports">
-                        <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.ManufacturedMaterialCosts" Label="Manufactured materials costs" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.ManufacturedItemCosts" Label="Manufactured items costs" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.RepostManufacturing" Label="Repost manufacturing operations" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Manufacturing.OperationsReport" Label="Operations report" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
@@ -491,7 +491,7 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ReportsInventory" Header="Inventory">
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.StockBalances" Label="Stock balances" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Reports.MaterialMoves" Label="Material movements" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.ItemMoves" Label="Item movements" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.StockAdjustment" Label="Stock movements" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.ItemProfitability" Label="Item profitability" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
@@ -510,7 +510,7 @@
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByCustomer" Label="Sales by customer" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByWarehouse" Label="Sales by warehouse" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByGroup" Label="Sales by items group" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByMaterial" Label="Sales by material" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesByItem" Label="Sales by item" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SalesReturns" Label="Sales returns" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.ContractFulfillment" Label="Contract fulfillment" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.SerialMovement" Label="Serial movement" Click="OnRibbonButtonClick"/>
@@ -521,7 +521,7 @@
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ReportsPurchases" Header="Purchases">
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesBySupplier" Label="Purchases by supplier" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByMaterial" Label="Purchases by material" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByItem" Label="Purchases by item" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByPeriod" Label="Purchases by period" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByWarehouse" Label="Purchases by warehouse" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="Reports.PurchasesByGroup" Label="Purchases by items group" Click="OnRibbonButtonClick"/>
@@ -574,7 +574,7 @@
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.OtherToolsDefinitions" Header="Definitions">
                         <ribbon:RibbonButton loc:LocProps.Key="OtherTools.UnitsOfMeasure" Label="Define units of measure" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="OtherTools.PaymentMethods" Label="Define payment methods" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="OtherTools.MaterialSpecs" Label="Define material specs" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="OtherTools.ItemSpecs" Label="Define item specs" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.OtherToolsDelivery" Header="Delivery">
                         <ribbon:RibbonButton loc:LocProps.Key="OtherTools.DriverCard" Label="Driver card" Click="OnRibbonButtonClick"/>
@@ -589,7 +589,7 @@
                    
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.ViewTrees" Header="Trees">
                         <ribbon:RibbonButton loc:LocProps.Key="View.ChartOfAccounts" Label="Account tree" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton loc:LocProps.Key="View.MaterialTree" Label="Material tree" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton loc:LocProps.Key="View.ItemTree" Label="Item tree" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="View.ManufacturingTree" Label="Manufacturing tree" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton loc:LocProps.Key="View.CostCenterTree" Label="Cost center tree" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
@@ -682,18 +682,18 @@
                     <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
                             Background="Transparent"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
-                            loc:LocProps.Key="Inventory.MaterialCard"
-                            Content="Material Card"
-                            loc:LocProps.ToolTipKey="Inventory.MaterialCard"
-                            ToolTip="Material Card"
-                            Tag="Inventory.MaterialCard"
+                            loc:LocProps.Key="Inventory.ItemCard"
+                            Content="Item Card"
+                            loc:LocProps.ToolTipKey="Inventory.ItemCard"
+                            ToolTip="Item Card"
+                            Tag="Inventory.ItemCard"
                             Click="OnQuickAccessClick"/>
                     <Button Style="{StaticResource QuickAccessButtonStyle}"
-                            loc:LocProps.Key="Inventory.MaterialTree"
-                            Content="Material Tree"
-                            loc:LocProps.ToolTipKey="Inventory.MaterialTree"
-                            ToolTip="Material Tree"
-                            Tag="View.MaterialTree"
+                            loc:LocProps.Key="Inventory.ItemTree"
+                            Content="Item Tree"
+                            loc:LocProps.ToolTipKey="Inventory.ItemTree"
+                            ToolTip="Item Tree"
+                            Tag="View.ItemTree"
                             Click="OnQuickAccessClick"/>
                     <Border Width="6" Height="22" Margin="0,4" VerticalAlignment="Center"
                             Background="Transparent"/>

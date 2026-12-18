@@ -112,7 +112,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
     }
 
     /// <summary>Lookup columns (IsLookup) must reference a real row:
-    /// material_id must exist in the company's materials, and a payment
+    /// item_id must exist in the company's items, and a payment
     /// method's deposit / commission accounts must be postable chart
     /// accounts of the company (its settlement bank must be a defined
     /// bank). Free-typed codes that match nothing are refused instead
@@ -123,14 +123,14 @@ public sealed class DefinitionRepository : IDefinitionRepository
         {
             if (!values.TryGetValue(column.Name, out var raw) || raw is null)
                 continue;
-            if (string.Equals(column.Name, "material_id", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(column.Name, "item_id", StringComparison.OrdinalIgnoreCase))
             {
                 await using var check = CreateCommand(connection, transaction,
-                    "SELECT COUNT(*) FROM materials WHERE company_id = @company AND material_id = @id");
+                    "SELECT COUNT(*) FROM items WHERE company_id = @company AND item_id = @id");
                 Add(check, "@company", companyId.Trim());
                 Add(check, "@id", Convert.ToInt64(raw, CultureInfo.InvariantCulture));
                 if (Convert.ToInt64(await check.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture) == 0)
-                    throw new InvalidOperationException($"Material '{raw}' was not found for this company.");
+                    throw new InvalidOperationException($"Item '{raw}' was not found for this company.");
             }
             else if (string.Equals(set.Key, DefSets.PaymentMethods, StringComparison.OrdinalIgnoreCase)
                      && raw is string code && code.Trim().Length > 0)
@@ -281,10 +281,10 @@ public sealed class DefinitionRepository : IDefinitionRepository
             if (isCustomerPrices
                 && values.TryGetValue("price", out var newPriceRaw) && newPriceRaw is not null
                 && values.TryGetValue("party_code", out var partyRaw)
-                && values.TryGetValue("material_code", out var materialRaw))
+                && values.TryGetValue("item_code", out var itemRaw))
             {
                 SalesPriceHistory.Record(connection, transaction, _provider, companyId,
-                    "CustomerPrice", $"{partyRaw}/{materialRaw}", "price",
+                    "CustomerPrice", $"{partyRaw}/{itemRaw}", "price",
                     oldCustomerPrice, Convert.ToDecimal(newPriceRaw, CultureInfo.InvariantCulture), actor);
             }
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -454,7 +454,7 @@ public sealed class DefinitionRepository : IDefinitionRepository
         else
         {
             // Legacy sets without an is_deleted column (targets, device routes,
-            // material attributes) are physically deleted — the only honest
+            // item attributes) are physically deleted — the only honest
             // delete those schemas support.
             sql = $"DELETE FROM {table} WHERE company_id = @company AND {Ident(set, set.IdColumn)} = @id";
         }

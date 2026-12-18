@@ -24,14 +24,14 @@ public sealed class PosLayoutT
             "OpenDrawerCmd", "AddCustomerCmd", "PrintPreviousCmd",
             "InfoWindowCmd", "SwitchUserCmd", "PriceCheckCmd",
             "EditQtyCmd", "ServiceScreenCmd", "AdvancedSearchCmd",
-            "CloseCashboxCmd", "PrintBarcodeCmd", "MaterialMovementCmd",
-            "MaterialCardCmd", "ChooseCustomerCmd", "ChooseRepCmd",
-            "SwitchMaterialCmd", "GiftInvoiceCmd", "CancelMaterialCmd",
+            "CloseCashboxCmd", "PrintBarcodeCmd", "ItemMovementCmd",
+            "ItemCardCmd", "ChooseCustomerCmd", "ChooseRepCmd",
+            "SwitchItemCmd", "GiftInvoiceCmd", "CancelItemCmd",
             "ProtectionScreenCmd", "ClassCardCmd", "ApplyDiscountPercent",
             "RefreshCustomerMetaAsync"
         })
             Assert.Contains(handler, pos);
-        // Table structure: # / code / material / qty / unit / price / total.
+        // Table structure: # / code / item / qty / unit / price / total.
         Assert.Contains("nameof(PosLine.LineNo)", pos);
         Assert.Contains("nameof(PosLine.Unit)", pos);
         // Header invoice number previews without allocating.
@@ -57,7 +57,7 @@ public sealed class PosLayoutT
         Assert.Contains("PermCat.Customers.Create", pos);
         // Delete key and Ctrl+/- go through the same gates as the
         // buttons (no ungated neighbour path).
-        Assert.Contains("CancelMaterialCmd(); e.Handled = true;", pos);
+        Assert.Contains("CancelItemCmd(); e.Handled = true;", pos);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class PosLayoutT
             {
                 "InvoiceNo", "CmdInvoiceDiscount", "CmdCancelInvoice",
                 "CmdOpenDrawer", "CmdCloseCashbox", "CmdChooseCustomer",
-                "CmdGiftInvoice", "CmdCancelMaterial", "TotalQty",
+                "CmdGiftInvoice", "CmdCancelItem", "TotalQty",
                 "LineDiscount", "LinesTotal", "Tendered", "TotalF6",
                 "SelectCustomerPrompt", "GiftReceiptTitle",
                 "CmdProtectionScreen", "CmdClassCard", "Balance"
@@ -122,7 +122,7 @@ public sealed class PosLayoutT
     [Fact]
     public void SearchWindowsShowBalanceAndPrice()
     {
-        // Material partial search: live stock balance + retail price.
+        // Item partial search: live stock balance + retail price.
         var ser = Read("app", "Views", "SerWin.xaml.cs");
         Assert.Contains("StockBalanceMap", ser);
         Assert.Contains("\"Balance\"", ser);
@@ -165,7 +165,7 @@ public sealed class PosLayoutT
         {
             var bundle = Read("dba", "mig", provider, "pos_tax.sql");
             Assert.Contains("190_pos_term_return_exchange_protection.sql", bundle);
-            Assert.Contains("191_pos_term_touch_fields_materials.sql", bundle);
+            Assert.Contains("191_pos_term_touch_fields_items.sql", bundle);
         }
         // Consumption: exchange kind in the return window,
         // protection options at the till.
@@ -175,19 +175,19 @@ public sealed class PosLayoutT
         Assert.Contains("_protectionAutoLockMinutes", pos);
         Assert.Contains("ProtectionEnabled", pos);
         // Touch enable / groups / POS fields / customized
-        // materials / design button / New-Edit-Delete.
+        // items / design button / New-Edit-Delete.
         foreach (var field in new[]
         {
             "PosTerm.PatternList", "PosTerm.TouchEnabled",
-            "PosTerm.ShowMaterialGroups", "PosTerm.CustomizeMaterials",
+            "PosTerm.ShowItemGroups", "PosTerm.CustomizeItems",
             "PosTerm.PosFields", "PosTerm.PosInvoiceDesign", "Common.Edit"
         })
             Assert.Contains(field, win);
-        Assert.Contains("LoadTerminalMaterials", repo);
-        Assert.Contains("SaveTerminalMaterials", repo);
+        Assert.Contains("LoadTerminalItems", repo);
+        Assert.Contains("SaveTerminalItems", repo);
         Assert.Contains("_touch.TouchEnabled", pos);
-        Assert.Contains("_touch.ShowMaterialGroups", pos);
-        Assert.Contains("_assignedMaterials", pos);
+        Assert.Contains("_touch.ShowItemGroups", pos);
+        Assert.Contains("_assignedItems", pos);
     }
 
     private static string Read(params string[] parts)

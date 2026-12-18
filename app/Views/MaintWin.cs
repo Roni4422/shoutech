@@ -218,8 +218,8 @@ public sealed class MaintenanceWin : BaseWin
     private void BuildChangesGrid()
     {
         F2Ui.ConfigureGrid(_changesGrid);
-        _changesGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColMaterial", nameof(RecalcCostChange.MaterialCode), 90));
-        _changesGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColName", nameof(RecalcCostChange.MaterialName), 150));
+        _changesGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColItem", nameof(RecalcCostChange.ItemCode), 90));
+        _changesGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColName", nameof(RecalcCostChange.ItemName), 150));
         _changesGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColWarehouse", nameof(RecalcCostChange.WarehouseId), 80, center: true));
         _changesGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColQty", nameof(RecalcCostChange.QtyOnHand), 90, numeric: true));
         _changesGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColOldCost", nameof(RecalcCostChange.OldAvgCost), 90, numeric: true));
@@ -232,8 +232,8 @@ public sealed class MaintenanceWin : BaseWin
     private void BuildAdjustmentsGrid()
     {
         F2Ui.ConfigureGrid(_adjustmentsGrid);
-        _adjustmentsGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColMaterial", nameof(RecalcAdjustment.MaterialCode), 90));
-        _adjustmentsGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColName", nameof(RecalcAdjustment.MaterialName), 150));
+        _adjustmentsGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColItem", nameof(RecalcAdjustment.ItemCode), 90));
+        _adjustmentsGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColName", nameof(RecalcAdjustment.ItemName), 150));
         _adjustmentsGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColInventoryAccount", nameof(RecalcAdjustment.InventoryAccountCode), 130, center: true));
         _adjustmentsGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColOffsetAccount", nameof(RecalcAdjustment.OffsetAccountCode), 130, center: true));
         _adjustmentsGrid.Columns.Add(F2Ui.TextCol(_gridHeaders, "Maintenance.RecalcColAmount", nameof(RecalcAdjustment.Amount), 110, numeric: true));
@@ -305,7 +305,7 @@ public sealed class MaintenanceWin : BaseWin
                     DateOnly.FromDateTime(DateTime.Today), _preview);
                 _recalcResults.Items.Add(Tf("Maintenance.RecalcPosted", applied.JobId, applied.PostedEntries.Count));
                 foreach (var entry in applied.PostedEntries)
-                    _recalcResults.Items.Add(Tf("Maintenance.RecalcPostedEntry", entry.MaterialCode, entry.DocumentNumber));
+                    _recalcResults.Items.Add(Tf("Maintenance.RecalcPostedEntry", entry.ItemCode, entry.DocumentNumber));
                 _statusBar.Text = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
             }
             finally

@@ -900,12 +900,12 @@ public static class DocBinSvc
         var types = MovementTypes(kindCode);
         if (types.Length == 0) return;
         var inList = string.Join(", ", Array.ConvertAll(types, t => $"'{t}'"));
-        var movements = new List<(long Id, long WarehouseId, long MaterialId, string Date,
+        var movements = new List<(long Id, long WarehouseId, long ItemId, string Date,
             string Type, decimal QtyIn, decimal QtyOut, decimal? UnitCost, decimal? ValuationRate)>();
         using (var cmd = Cmd(c, tx, $"""
-            SELECT stock_movement_id, warehouse_id, material_id, movement_date, movement_type,
+            SELECT stock_movement_id, warehouse_id, item_id, movement_date, movement_type,
                    qty_in, qty_out, unit_cost, valuation_rate
-            FROM material_stock_movements
+            FROM item_stock_movements
             WHERE company_id=$company AND document_no=$docno AND is_deleted=0
               AND (note IS NULL OR note NOT LIKE 'BIN:%')
               AND movement_type IN ({inList})
@@ -967,7 +967,7 @@ public static class DocBinSvc
                 : null;
             StockValuationEngine.Apply(c, tx, ProviderName,
                 new StockMovementRequest(
-                    Company, m.WarehouseId, m.MaterialId, m.Date, m.Type, doc.DocNo,
+                    Company, m.WarehouseId, m.ItemId, m.Date, m.Type, doc.DocNo,
                     qtyIn, qtyOut,
                     ReceiptUnitCost: receiptCost,
                     Note: note,

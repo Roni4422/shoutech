@@ -18,7 +18,7 @@ caption with 46px caption buttons, 4/8px radius scale, Segoe UI
 Variable, red close-hover (#C42B1C, the exact WinUI value). The gaps
 were identity values left from the pre-Win11 slate theme:
 
-1. **Accent** — the palettes were Material Design colors and the
+1. **Accent** — the palettes were Item Design colors and the
    default accent was slate gray (#607D8B). Added a `win11` palette
    (Primary #0067C0, Dark #005A9E, Light #E5F1FB, Hover #D6EBF9 —
    the Windows 11 default accent family) as the lead palette in
@@ -51,7 +51,7 @@ were identity values left from the pre-Win11 slate theme:
    suits dense ERP dialogs") was never wired. BaseWin now applies it
    on load: the shell (ownerless) keeps the token backdrop (Mica);
    every owned secondary window gets Mica Alt, the transient-window
-   material Windows 11 uses for dialogs. Best-effort, no-ops on
+   item Windows 11 uses for dialogs. Best-effort, no-ops on
    older DWM.
 5. **Grid hairlines** — TableHeaderBorderBrush slate → Neutral300;
    the opening-stock header tint re-hued to the accent dark (#005A9E);
@@ -179,7 +179,7 @@ also the level this phase changes.
 ### Sahli Soft reports vs ShouTech RptBase print path
 
 Sahli's documented report traits (vendor text): reports cover accounts
-and materials at high speed; **the user controls the report's form and
+and items at high speed; **the user controls the report's form and
 content design to match the company's printouts**; **multiple print
 styles for the same report**; formula cells in designed printables;
 detailed customer statements; closing reports (trading, P&L, balance

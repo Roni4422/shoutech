@@ -1440,13 +1440,13 @@
   },
   "INV-6019": {
     "code": "INV-6019",
-    "name": "DuplicateMaterialName",
+    "name": "DuplicateItemName",
     "message": "Un article portant ce nom existe déjà.",
     "hint": "Utilisez un autre nom d'article ou ouvrez l'article existant."
   },
   "INV-6020": {
     "code": "INV-6020",
-    "name": "ServiceMaterialNotStockable",
+    "name": "ServiceItemNotStockable",
     "message": "Un article de service / hors stock ne peut pas mouvementer le stock.",
     "hint": "Retirez l'article du document de stock ou passez sa fiche en article stocké."
   },
@@ -1644,7 +1644,7 @@
   },
   "INV-6031": {
     "code": "INV-6031",
-    "name": "MaterialLevelsInvalid",
+    "name": "ItemLevelsInvalid",
     "message": "Les niveaux de stock de l'article sont invalides : {0}",
     "hint": "Les niveaux ne peuvent pas être négatifs et le maximum ne peut pas être inférieur au minimum, au seuil de commande ou au stock de sécurité."
   },

@@ -13,7 +13,7 @@ public static class GroupPromotionRepo
 {
     public sealed record PromotionRec(
         string Id, long GroupId, string Title, string OfferType, decimal DiscountPct,
-        decimal MinQty, string? GiftMaterialCode, decimal GiftQty, string? CustomerCode,
+        decimal MinQty, string? GiftItemCode, decimal GiftQty, string? CustomerCode,
         string? ValidFrom, string? ValidTo, int Priority, bool IsActive,
         string Channel = "ALL", string QtyMode = "LINE", string Concurrency = "BEST");
 
@@ -26,7 +26,7 @@ public static class GroupPromotionRepo
         var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
         command.CommandText = $"""
             SELECT id, group_id, title, offer_type, discount_pct, min_qty,
-                   gift_material_code, gift_qty, customer_code, valid_from, valid_to,
+                   gift_item_code, gift_qty, customer_code, valid_from, valid_to,
                    priority, is_active, channel, qty_mode, concurrency
             FROM group_promotion_rules
             WHERE company_id = @company AND group_id = @group
@@ -85,8 +85,8 @@ public static class GroupPromotionRepo
         if (rule.OfferType == "DISCOUNT" && (rule.DiscountPct <= 0 || rule.GiftQty != 0))
             throw new InvalidOperationException("A discount promotion requires a percentage and no gift quantity.");
         if (rule.OfferType == "GIFT" &&
-            (string.IsNullOrWhiteSpace(rule.GiftMaterialCode) || rule.GiftQty <= 0 || rule.DiscountPct != 0))
-            throw new InvalidOperationException("A gift promotion requires a gift material and a positive gift quantity.");
+            (string.IsNullOrWhiteSpace(rule.GiftItemCode) || rule.GiftQty <= 0 || rule.DiscountPct != 0))
+            throw new InvalidOperationException("A gift promotion requires a gift item and a positive gift quantity.");
 
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
@@ -97,7 +97,7 @@ public static class GroupPromotionRepo
                 groupCheck.Transaction = transaction;
                 var groupNotDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
                 groupCheck.CommandText = $"""
-                    SELECT COUNT(*) FROM material_groups
+                    SELECT COUNT(*) FROM item_groups
                     WHERE company_id = @company AND group_id = @group AND kind = 'itemsGroup'
                       AND {groupNotDeleted};
                     """;
@@ -113,13 +113,13 @@ public static class GroupPromotionRepo
                 giftCheck.Transaction = transaction;
                 var notDeleted = DatabaseRuntime.IsPostgreSql() ? "is_deleted = FALSE" : "COALESCE(is_deleted, 0) = 0";
                 giftCheck.CommandText = $"""
-                    SELECT COUNT(*) FROM materials
+                    SELECT COUNT(*) FROM items
                     WHERE company_id = @company AND code = @code AND {notDeleted};
                     """;
                 Add(giftCheck, "@company", company);
-                Add(giftCheck, "@code", rule.GiftMaterialCode!.Trim());
+                Add(giftCheck, "@code", rule.GiftItemCode!.Trim());
                 if (Convert.ToInt32(giftCheck.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
-                    throw new InvalidOperationException("The gift material does not exist in the active company.");
+                    throw new InvalidOperationException("The gift item does not exist in the active company.");
             }
 
             using var exists = connection.CreateCommand();
@@ -138,7 +138,7 @@ public static class GroupPromotionRepo
             command.CommandText = isUpdate
                 ? """
                   UPDATE group_promotion_rules SET title=@title, offer_type=@type,
-                    discount_pct=@discount, min_qty=@minQty, gift_material_code=@giftCode,
+                    discount_pct=@discount, min_qty=@minQty, gift_item_code=@giftCode,
                     gift_qty=@giftQty, customer_code=@customer, valid_from=@fromDate,
                     valid_to=@toDate, priority=@priority, is_active=@active,
                     channel=@channel, qty_mode=@qtyMode, concurrency=@concurrency,
@@ -148,7 +148,7 @@ public static class GroupPromotionRepo
                 : """
                   INSERT INTO group_promotion_rules
                     (id, company_id, group_id, title, offer_type, discount_pct, min_qty,
-                     gift_material_code, gift_qty, customer_code, valid_from, valid_to,
+                     gift_item_code, gift_qty, customer_code, valid_from, valid_to,
                      priority, is_active, channel, qty_mode, concurrency,
                      is_deleted, created_by, created_at)
                   VALUES
@@ -164,7 +164,7 @@ public static class GroupPromotionRepo
             Add(command, "@type", rule.OfferType);
             Add(command, "@discount", rule.DiscountPct);
             Add(command, "@minQty", rule.MinQty);
-            Add(command, "@giftCode", (object?)rule.GiftMaterialCode?.Trim() ?? DBNull.Value);
+            Add(command, "@giftCode", (object?)rule.GiftItemCode?.Trim() ?? DBNull.Value);
             Add(command, "@giftQty", rule.GiftQty);
             Add(command, "@customer", (object?)rule.CustomerCode?.Trim() ?? DBNull.Value);
             Add(command, "@fromDate", (object?)rule.ValidFrom ?? DBNull.Value);

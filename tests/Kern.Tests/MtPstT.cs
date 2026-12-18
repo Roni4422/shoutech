@@ -14,16 +14,16 @@ using Xunit;
 namespace Kern.Tests
 {
     /// <summary>
-    /// Service-material posting facts (owner rule, 2026-11-17): a service
-    /// material is non-stock — it can be sold and purchased (the document
+    /// Service-item posting facts (owner rule, 2026-11-17): a service
+    /// item is non-stock — it can be sold and purchased (the document
     /// posts; the accounting side lives in InvRepo and is unaffected), but
     /// its lines must create NO stock movement and NO balance change.
-    /// Service-ness is honored from any of the three views the material
+    /// Service-ness is honored from any of the three views the item
     /// card keeps in agreement: the Service type, the service flag, or
     /// the not-stocked flag. Execution is owed on Windows
     /// (net8.0-windows testhost), as with the rest of Kern.Tests.
     /// </summary>
-    public class ServiceMaterialPostingTests
+    public class ServiceItemPostingTests
     {
         private const string Company = "TEST-SERVICE";
 
@@ -31,7 +31,7 @@ namespace Kern.Tests
         public void SalesInvoice_ServiceByFlags_CreatesNoMovementOrBalanceChange()
         {
             using var ctx = CreateContext();
-            ctx.SeedMaterial(1, "SVC-1", isStocked: true, isService: true, itemType: "Service", balanceQty: 10m);
+            ctx.SeedItem(1, "SVC-1", isStocked: true, isService: true, itemType: "Service", balanceQty: 10m);
             ctx.Post(SalesDoc("S-SVC-1", Line(1, "SVC-1", 5m)));
 
             Assert.Equal(0, ctx.MovementCount());
@@ -43,7 +43,7 @@ namespace Kern.Tests
         {
             // Legacy/imported row: type says Service, flags were never synced.
             using var ctx = CreateContext();
-            ctx.SeedMaterial(1, "SVC-2", isStocked: true, isService: false, itemType: "Service", balanceQty: 10m);
+            ctx.SeedItem(1, "SVC-2", isStocked: true, isService: false, itemType: "Service", balanceQty: 10m);
             ctx.Post(SalesDoc("S-SVC-2", Line(1, "SVC-2", 5m)));
 
             Assert.Equal(0, ctx.MovementCount());
@@ -54,7 +54,7 @@ namespace Kern.Tests
         public void PurchaseInvoice_Service_CreatesNoStockIn()
         {
             using var ctx = CreateContext();
-            ctx.SeedMaterial(1, "SVC-3", isStocked: false, isService: true, itemType: "Service", balanceQty: 0m);
+            ctx.SeedItem(1, "SVC-3", isStocked: false, isService: true, itemType: "Service", balanceQty: 0m);
             ctx.Post(new InvDoc
             {
                 Kind = InvDocKind.PurchaseInvoice,
@@ -70,8 +70,8 @@ namespace Kern.Tests
         public void SalesInvoice_MixedDoc_StockLineMovesServiceLineDoesNot()
         {
             using var ctx = CreateContext();
-            ctx.SeedMaterial(1, "STK-1", isStocked: true, isService: false, itemType: "Stock", balanceQty: 10m);
-            ctx.SeedMaterial(2, "SVC-4", isStocked: true, isService: true, itemType: "Service", balanceQty: 0m);
+            ctx.SeedItem(1, "STK-1", isStocked: true, isService: false, itemType: "Stock", balanceQty: 10m);
+            ctx.SeedItem(2, "SVC-4", isStocked: true, isService: true, itemType: "Service", balanceQty: 0m);
             ctx.Post(SalesDoc("S-MIX-1", Line(1, "STK-1", 3m), Line(2, "SVC-4", 7m)));
 
             Assert.Equal(1, ctx.MovementCount());
@@ -82,7 +82,7 @@ namespace Kern.Tests
         public void PurchaseInvoice_NotStocked_CreatesNoStockIn()
         {
             using var ctx = CreateContext();
-            ctx.SeedMaterial(1, "NST-1", isStocked: false, isService: false, itemType: "NonStock", balanceQty: 0m);
+            ctx.SeedItem(1, "NST-1", isStocked: false, isService: false, itemType: "NonStock", balanceQty: 0m);
             ctx.Post(new InvDoc
             {
                 Kind = InvDocKind.PurchaseInvoice,
@@ -94,10 +94,10 @@ namespace Kern.Tests
             Assert.Equal(0, ctx.MovementCount());
         }
 
-        private static InvLine Line(long materialId, string code, decimal qty) => new()
+        private static InvLine Line(long itemId, string code, decimal qty) => new()
         {
-            MaterialId = materialId,
-            MaterialCode = code,
+            ItemId = itemId,
+            ItemCode = code,
             Unit = "pcs",
             Qty = qty,
             UnitPrice = 10m
@@ -130,20 +130,20 @@ namespace Kern.Tests
                 _oldCompany = oldCompany;
             }
 
-            public void SeedMaterial(long id, string code, bool isStocked, bool isService, string itemType, decimal balanceQty)
+            public void SeedItem(long id, string code, bool isStocked, bool isService, string itemType, decimal balanceQty)
             {
                 using var connection = new SqliteConnection($"Data Source={_databasePath}");
                 connection.Open();
                 using var cmd = connection.CreateCommand();
                 cmd.CommandText = """
-                    INSERT INTO materials
-                      (material_id, company_id, code, name, is_stocked, is_service,
+                    INSERT INTO items
+                      (item_id, company_id, code, name, is_stocked, is_service,
                        allow_negative, item_type, unit1, unit1_factor)
                     VALUES
                       ($id, 'TEST-SERVICE', $code, 'Service test', $stocked, $service,
                        0, $type, 'pcs', 1);
-                    INSERT INTO material_stock_balances
-                      (company_id, warehouse_id, material_id, available_qty, reserved_qty,
+                    INSERT INTO item_stock_balances
+                      (company_id, warehouse_id, item_id, available_qty, reserved_qty,
                        average_cost, last_cost, is_deleted)
                     VALUES
                       ('TEST-SERVICE', 1, $id, $qty, 0, 8, 8, 0);
@@ -178,19 +178,19 @@ namespace Kern.Tests
                 using var connection = new SqliteConnection($"Data Source={_databasePath}");
                 connection.Open();
                 using var cmd = connection.CreateCommand();
-                cmd.CommandText = "SELECT COUNT(*) FROM material_stock_movements";
+                cmd.CommandText = "SELECT COUNT(*) FROM item_stock_movements";
                 return Convert.ToInt32(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
             }
 
-            public decimal BalanceQty(long materialId)
+            public decimal BalanceQty(long itemId)
             {
                 using var connection = new SqliteConnection($"Data Source={_databasePath}");
                 connection.Open();
                 using var cmd = connection.CreateCommand();
-                cmd.CommandText = "SELECT available_qty FROM material_stock_balances WHERE material_id=$id";
+                cmd.CommandText = "SELECT available_qty FROM item_stock_balances WHERE item_id=$id";
                 var p = cmd.CreateParameter();
                 p.ParameterName = "$id";
-                p.Value = materialId;
+                p.Value = itemId;
                 cmd.Parameters.Add(p);
                 return Convert.ToDecimal(cmd.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
             }

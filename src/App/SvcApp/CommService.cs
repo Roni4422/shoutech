@@ -51,7 +51,7 @@ public sealed class CommService
         ValidatePolicy(policy);
         policy.Name = policy.Name.Trim();
         policy.RepCode = string.IsNullOrWhiteSpace(policy.RepCode) ? null : policy.RepCode.Trim();
-        policy.MaterialGroupCode = string.IsNullOrWhiteSpace(policy.MaterialGroupCode) ? null : policy.MaterialGroupCode.Trim();
+        policy.ItemGroupCode = string.IsNullOrWhiteSpace(policy.ItemGroupCode) ? null : policy.ItemGroupCode.Trim();
         policy.AreaCode = string.IsNullOrWhiteSpace(policy.AreaCode) ? null : policy.AreaCode.Trim();
         return _repository.SavePolicyAsync(RequireCompany(companyId), policy, RequireUser(userId), cancellationToken);
     }
@@ -76,9 +76,9 @@ public sealed class CommService
             throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Policy '{policy.Name}' is scoped to a specific rep but names none.", policy.Name);
         if (!CommProductScopes.AllScopes.Contains(policy.ProductScope))
             throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Unknown product scope '{policy.ProductScope}'.", policy.ProductScope);
-        if (policy.ProductScope == CommProductScopes.Material && policy.MaterialId is null)
-            throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Policy '{policy.Name}' is scoped to a material but names none.", policy.Name);
-        if (policy.ProductScope == CommProductScopes.Group && string.IsNullOrWhiteSpace(policy.MaterialGroupCode))
+        if (policy.ProductScope == CommProductScopes.Item && policy.ItemId is null)
+            throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Policy '{policy.Name}' is scoped to a item but names none.", policy.Name);
+        if (policy.ProductScope == CommProductScopes.Group && string.IsNullOrWhiteSpace(policy.ItemGroupCode))
             throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Policy '{policy.Name}' is scoped to a items group but names none.", policy.Name);
         if (!CommCustomerScopes.AllScopes.Contains(policy.CustomerScope))
             throw new AppError(ErrorCodes.CommissionPolicyInvalid, $"Unknown customer scope '{policy.CustomerScope}'.", policy.CustomerScope);

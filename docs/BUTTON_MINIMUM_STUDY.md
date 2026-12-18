@@ -98,7 +98,7 @@ after the primary-button convention):
 
 - **PosWin** — POS touch surface; its buttons are the interface.
   Exempt via `ButtonMinimumExempt` override.
-- **MatDirWin** (materials directory, owner 2026-12-18) — bottom bar
+- **MatDirWin** (items directory, owner 2026-12-18) — bottom bar
   carries ONLY Close; all operations are right-mouse and happen in
   MatCard/ClsWin. Exempt from the six-main-buttons injection via the
   central `CloseOnlyActionBar` override (the overflow cap and the

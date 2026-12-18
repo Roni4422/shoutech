@@ -192,7 +192,7 @@ public class GlPostingTests
         // the Inventory debit carries: stock value == GL, 115.
         using var stock = verify.CreateCommand();
         stock.CommandText = """
-            SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements
+            SELECT COALESCE(SUM(cost_amount), 0) FROM item_stock_movements
             WHERE document_no = $docNo AND movement_type = 'PUR';
             """;
         stock.Parameters.AddWithValue("$docNo", doc.DocNo);
@@ -237,7 +237,7 @@ public class GlPostingTests
         Assert.NotNull(loadedNextPeriod);
         Assert.Equal("JRN-1", loadedNextPeriod!.DocumentNumber);
         Assert.Equal(200m, Line(entry, "301").Credit);
-        // COGS at the material's current cost (avg 40 x 2).
+        // COGS at the item's current cost (avg 40 x 2).
         Assert.Equal(80m, Line(entry, "401").Debit);
         Assert.Equal(80m, Line(entry, "1203").Credit);
 
@@ -297,16 +297,16 @@ public class GlPostingTests
     }
 
     [Fact]
-    public async Task DuplicateMaterialLines_SalesAndPos_CogsConsumedOnce()
+    public async Task DuplicateItemLines_SalesAndPos_CogsConsumedOnce()
     {
         using var db = await SeededAsync();
-        // Same material on two lines (1 + 2 units at avg cost 40):
+        // Same item on two lines (1 + 2 units at avg cost 40):
         // the grouped movement cost is 120 total. Emitting it per
         // line (the old native SAL/POS path) doubled COGS to 240.
         InvLine[] Lines() => new[]
         {
-            new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 },
-            new InvLine { LineNo = 2, MaterialId = 42, MaterialCode = "MAT-42", Qty = 2m, UnitPrice = 100m, WarehouseId = 1 }
+            new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 },
+            new InvLine { LineNo = 2, ItemId = 42, ItemCode = "MAT-42", Qty = 2m, UnitPrice = 100m, WarehouseId = 1 }
         };
 
         var sale = PostLines(db, InvDocKind.SalesInvoice, Lines());
@@ -335,23 +335,23 @@ public class GlPostingTests
             connection.Open();
             using var cmd = connection.CreateCommand();
             cmd.CommandText = $"""
-                UPDATE materials SET acc_inventory = '1213' WHERE material_id = 42;
-                INSERT INTO materials
-                    (material_id, company_id, code, name, is_stocked, is_service, item_type, avg_cost, is_deleted)
+                UPDATE items SET acc_inventory = '1213' WHERE item_id = 42;
+                INSERT INTO items
+                    (item_id, company_id, code, name, is_stocked, is_service, item_type, avg_cost, is_deleted)
                 VALUES (43, '{CompanyCode}', 'SVC-43', 'Service', 0, 1, 'Service', 0, 0);
                 """;
             cmd.ExecuteNonQuery();
         }
         InvLine[] Lines() => new[]
         {
-            new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 2m, UnitPrice = 50m, WarehouseId = 1 },
-            new InvLine { LineNo = 2, MaterialId = 43, MaterialCode = "SVC-43", Qty = 1m, UnitPrice = 30m, WarehouseId = 1 }
+            new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 2m, UnitPrice = 50m, WarehouseId = 1 },
+            new InvLine { LineNo = 2, ItemId = 43, ItemCode = "SVC-43", Qty = 1m, UnitPrice = 30m, WarehouseId = 1 }
         };
 
         var purchase = PostLines(db, InvDocKind.PurchaseInvoice, Lines());
         var entry = SingleEntry(db, "PUR", purchase.DocId);
         AssertBalanced(entry);
-        // Stockable: the material's acc_inventory; service: Purchases.
+        // Stockable: the item's acc_inventory; service: Purchases.
         Assert.Equal(100m, entry.Lines.Where(l => l.Code == "1213").Sum(l => l.Debit));
         Assert.Equal(30m, entry.Lines.Where(l => l.Code == "402").Sum(l => l.Debit));
         Assert.Equal(130m, Line(entry, "2201").Credit);
@@ -438,7 +438,7 @@ public class GlPostingTests
             PartyName = "Customer One",
             WarehouseId = 1,
             CurrencyCode = "SAR",
-            Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 1m, UnitPrice = 10m, WarehouseId = 1 } }
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 10m, WarehouseId = 1 } }
         };
         InvRepo.SaveDraft(doc);
         Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
@@ -782,7 +782,7 @@ public class GlPostingTests
             OriginalDocKind = originalDocKind,
             OriginalDocNo = originalDocNo ?? string.Empty,
             PaymentMethod = kind == InvDocKind.PosSale ? InvPaymentMethod.Cash : InvPaymentMethod.Credit,
-            Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = qty, UnitPrice = price, TaxCode = taxCode, TaxRate = taxRate, WarehouseId = 1 } }
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = qty, UnitPrice = price, TaxCode = taxCode, TaxRate = taxRate, WarehouseId = 1 } }
         };
         InvRepo.SaveDraft(doc);
         InvRepo.Post(doc.DocId, kind, Actor);
@@ -849,7 +849,7 @@ public class GlPostingTests
             WarehouseId = 1,
             CurrencyCode = "SAR",
             PaymentAllocations = allocs.ToList(),
-            Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 } }
+            Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Qty = 1m, UnitPrice = 100m, WarehouseId = 1 } }
         };
 
     [Fact]
@@ -899,13 +899,13 @@ public class GlPostingTests
     {
         using var db = await SeededAsync();
         ConfigureSplitMethods(db);
-        // Service material: a paid manual stocked invoice is
+        // Service item: a paid manual stocked invoice is
         // payment-blocked by the three-way-match rule, by design.
         using (var connection = new SqliteConnection(db.ConnectionString))
         {
             connection.Open();
             using var cmd = connection.CreateCommand();
-            cmd.CommandText = "UPDATE materials SET is_service = 1, is_stocked = 0 WHERE material_id = 42;";
+            cmd.CommandText = "UPDATE items SET is_service = 1, is_stocked = 0 WHERE item_id = 42;";
             cmd.ExecuteNonQuery();
         }
         var doc = SplitDoc(InvDocKind.PurchaseInvoice,
@@ -959,11 +959,11 @@ public class GlPostingTests
             cmd.CommandText = sql;
             cmd.ExecuteNonQuery();
         }
-        Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_deleted) VALUES (1, '{CompanyCode}', 'RM-1', 'Raw', 1, 0);");
-        Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_deleted) VALUES (2, '{CompanyCode}', 'FG-1', 'Finished', 1, 0);");
+        Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_deleted) VALUES (1, '{CompanyCode}', 'RM-1', 'Raw', 1, 0);");
+        Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_deleted) VALUES (2, '{CompanyCode}', 'FG-1', 'Finished', 1, 0);");
         Exec($"UPDATE warehouses SET company_id = '{CompanyCode}', warehouse_code = 1, warehouse_name_ar = 'Main', warehouse_name_en = 'Main', is_deleted = 0 WHERE warehouse_id = 1;");
-        Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note) VALUES ('{CompanyCode}', 1, 1, '2026-03-01', 'OPN', 'OPEN-RM-1', 100, 0, 2, 'Opening stock fixture');");
-        Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost, stock_value) VALUES ('{CompanyCode}', 1, 1, 100, 2, 2, 200);");
+        Exec($"INSERT INTO item_stock_movements (company_id, warehouse_id, item_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, note) VALUES ('{CompanyCode}', 1, 1, '2026-03-01', 'OPN', 'OPEN-RM-1', 100, 0, 2, 'Opening stock fixture');");
+        Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost, stock_value) VALUES ('{CompanyCode}', 1, 1, 100, 2, 2, 200);");
     }
 
     private sealed class TestDb : IDisposable
@@ -1032,7 +1032,7 @@ public class GlPostingTests
                 renumberDescendants: false);
         }
 
-        // Material + warehouse + opening balance (avg cost 40) for invoices.
+        // Item + warehouse + opening balance (avg cost 40) for invoices.
         using (var connection = new SqliteConnection(connectionString))
         {
             connection.Open();
@@ -1042,9 +1042,9 @@ public class GlPostingTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };

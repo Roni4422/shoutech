@@ -12,7 +12,7 @@ namespace ShouTech.App.Services;
 /// exactly the fields the till cart carries, so a restored cart is
 /// the same sale the cashier left, not a repriced approximation.</summary>
 public sealed record PosCartDraftLine(
-    long? MaterialId, string MaterialCode, string Description, string Unit,
+    long? ItemId, string ItemCode, string Description, string Unit,
     decimal Qty, decimal UnitPrice, decimal DiscountPct,
     decimal TaxRate, string TaxCode, string TaxCalculationMode);
 
@@ -99,17 +99,17 @@ public static class PosCartDraftStore
             var line = draft.Lines[i];
             using var insertLine = Cmd(connection, tx, """
                 INSERT INTO pos_cart_draft_lines
-                    (id, draft_id, line_no, material_id, material_code, description,
+                    (id, draft_id, line_no, item_id, item_code, description,
                      unit, qty, unit_price, discount_pct, tax_rate, tax_code,
                      tax_calculation_mode)
-                VALUES ($id, $draft, $no, $material, $code, $description,
+                VALUES ($id, $draft, $no, $item, $code, $description,
                         $unit, $qty, $price, $discount, $taxrate, $taxcode, $taxmode);
                 """);
             Add(insertLine, "$id", Guid.NewGuid().ToString("D"));
             Add(insertLine, "$draft", draftId);
             Add(insertLine, "$no", i + 1);
-            Add(insertLine, "$material", line.MaterialId);
-            Add(insertLine, "$code", line.MaterialCode);
+            Add(insertLine, "$item", line.ItemId);
+            Add(insertLine, "$code", line.ItemCode);
             Add(insertLine, "$description", line.Description);
             Add(insertLine, "$unit", line.Unit);
             Add(insertLine, "$qty", line.Qty);
@@ -157,7 +157,7 @@ public static class PosCartDraftStore
         }
         var lines = new List<PosCartDraftLine>();
         using (var cmd = Cmd(connection, null, """
-            SELECT material_id, material_code, description, unit, qty,
+            SELECT item_id, item_code, description, unit, qty,
                    unit_price, discount_pct, tax_rate, tax_code, tax_calculation_mode
             FROM pos_cart_draft_lines WHERE draft_id=$id ORDER BY line_no;
             """))

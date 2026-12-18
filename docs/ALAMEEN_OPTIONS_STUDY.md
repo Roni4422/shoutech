@@ -64,7 +64,7 @@ dead toggle).
 | المادة نقصت عن حد الطلب ☐ | reorder_qty stored, no warning | B — WarnStockBelowReorder |
 | المستودع خالي من المادة ✓ | No empty-warehouse warning | B — WarnWarehouseEmpty |
 | كمية المادة أصبحت سالبة ✓ | StkPost blocks negative when allow_negative off; no warn when allowed | B — WarnNegativeStock |
-| عند تكرار المادة في الفاتورة ☐ | No duplicate-line warning | B — WarnDuplicateMaterial |
+| عند تكرار المادة في الفاتورة ☐ | No duplicate-line warning | B — WarnDuplicateItem |
 | السؤال عن تحويل أجزاء الهدايا إلى حسم ☐ | bonus_qty stored; no gift-to-discount conversion flow | X |
 | طلب إدخال المبلغ المدفوع في غير الفواتير المختصرة ☐ | Payment entry via Collect/payment methods; no such prompt mode | X |
 | الحساب تجاوز رصيده الأعظمي ☐ | Party credit limit is a hard guard (ACC-5006); no GL-account max-balance field | X (party limit already hard-governed) |
@@ -83,7 +83,7 @@ dead toggle).
 | استخدام خط Tahoma ✓ | Font family setting governs (VisuId); Segoe UI default per Man's Win11 rule | G (font choice exists; Tahoma selectable) |
 | أسماء الأشهر الغربية ✓ | Numeric date patterns only | X |
 | التاريخ الهجري هو التاريخ الأساسي ☐ | Setup calendar type exists; display is Gregorian | X (primary-Hijri display not built) |
-| البحث باستخدام أوائل الكلمات ☐ | Contains-match (Man's material-entry rule) | B — SearchByWordBeginnings, default off (contains) |
+| البحث باستخدام أوائل الكلمات ☐ | Contains-match (Man's item-entry rule) | B — SearchByWordBeginnings, default off (contains) |
 | إظهار شريط الأدوات ✓ | ShowToolBar governs shell command bar | G |
 | إظهار نافذة سلة المهملات ✓ | Recycle Bin window + shell entry exist | G |
 | إظهار شعار الأمين ✓ | Company logo governs print headers | G |
@@ -99,7 +99,7 @@ dead toggle).
 | إظهار الحسابات الختامية ☐ | ClosingAccountsWin exists; CoaWin shows all | B — ShowClosingAccounts filter in CoaWin |
 | محي بيان الفاتورة بعد الحفظ ☐ | Statement persists into next entry | B — ClearStatementAfterSave |
 | اعتبار آخر مبيع للزبون صفر أول مرة ☐ | Price resolver falls back to list/card | X |
-| عرض كمية المادة غير المرحلة في المعلومات ☐ | InfoWin material props | X |
+| عرض كمية المادة غير المرحلة في المعلومات ☐ | InfoWin item props | X |
 | إظهار أرقام البطاقات ☐ | Card navigator shows position | X |
 | زيادة الرمز بعد الإضافة ✓ | MatCard PreviewCode always increments | B — CardCodeIncrement governs it |
 | زيادة الاسم بعد الإضافة ☐ | No name auto-increment | X |
@@ -133,7 +133,7 @@ dead toggle).
 
 | Setting (observed) | ShouTech | Verdict |
 |---|---|---|
-| رمز المادة لاتيني | Material codes are free text; Latin codes standard | G |
+| رمز المادة لاتيني | Item codes are free text; Latin codes standard | G |
 | واجهة البرنامج عربي | 4 languages, English default (Man's rule) | G |
 
 ## خيارات الملف (file options)
@@ -148,13 +148,13 @@ dead toggle).
 | عامل التحويل لحساب السعر عند تغيير الوحدة ☐ | — | B — ScalePriceByFactorOnUnitChange |
 | طلب المستودع/الصلاحية/الفئة/مركز الكلفة لكل عنصر ☐ | Warehouse header-level; expiry via capture; cost center on GL lines | B — Require*PerLine company options (invoice validation) |
 | تخزين أوراق مالية في الفواتير ☐ | Collect + cheques exist outside invoice lines | X |
-| حساب الكمية من الأبعاد ✓ | Material dimensions stored; no dimension entry on lines | X |
+| حساب الكمية من الأبعاد ✓ | Item dimensions stored; no dimension entry on lines | X |
 | حقل التدقيق مشترك ☐ | Audit trail is per-user by design | X |
 
 ## اختصارات (shortcuts)
 
 Al-Ameen: Alt+X exit; F11 journal voucher; Ctrl+F11 account card;
-F5 customer/supplier card; F7 material card; Shift+F7 warehouse
+F5 customer/supplier card; F7 item card; Shift+F7 warehouse
 card; Shift+F5 group card; customizable grid (add/edit/delete/
 restore/save/load/restore-default).
 
@@ -162,15 +162,15 @@ ShouTech established keys (preserved): **F1 help, F3 invoice quick
 search, F9 information window**. No conflict with Al-Ameen's set.
 Built in this branch (fixed bindings): Shift+F3 Options, Alt+X exit
 (ConfirmOnExit governs), F11 new journal voucher, Ctrl+F11 account
-card, F5 party card, F7 material card, Shift+F7 warehouse card,
-Shift+F5 material-group card. Shortcut customization grid: X —
+card, F5 party card, F7 item card, Shift+F7 warehouse card,
+Shift+F5 item-group card. Shortcut customization grid: X —
 recorded gap (bindings are fixed in this branch).
 
 ## الحفظ (file-manager options)
 
 | Setting (observed) | ShouTech before | Verdict |
 |---|---|---|
-| السماح بتكرار اسم المادة ✓ | Duplicate names allowed silently | B — AllowDuplicateMaterialName (off = cataloged rejection) |
+| السماح بتكرار اسم المادة ✓ | Duplicate names allowed silently | B — AllowDuplicateItemName (off = cataloged rejection) |
 | نسبة الحسم هي نسبة تقسيم ☐ | Discount % is percent of line | X |
 | إعدادات الطباعة مشتركة ☐ | print_settings already company-shared | G |
 | استخدام ملف التسجيل ✓ | log.log/errors.log always written (Man's rule) | G |
@@ -178,14 +178,14 @@ recorded gap (bindings are fixed in this branch).
 | نظام صلاحيات متحفظ ✓ | RBAC deny-by-default | G |
 | استخدام شروط الدفع ✓ | Payment terms stored on orders/contracts | G |
 | تفعيل نظام الفروع ☐ | No branch entity | X |
-| الصلاحية FIFO ☐ | FEFO/FIFO per material strategy (BatchSerial) | B — company ExpiryFifo default strategy |
+| الصلاحية FIFO ☐ | FEFO/FIFO per item strategy (BatchSerial) | B — company ExpiryFifo default strategy |
 | إظهار رسائل عدم تطابق الرصيد ✓ | Balance mismatches surface as cataloged errors | G |
 
 ## Implementation notes (this branch)
 
 - Warnings evaluate through the pure WarnEval core; entry windows
   show one confirm dialog (BaseWin). InvoiceWin wires save/edit
-  confirm, date, duplicate material, stock warnings and the
+  confirm, date, duplicate item, stock warnings and the
   per-line requirements; JrnWin/CshWin wire duplicate account,
   narration, cost-center imbalance and date; PayRecWin wires
   payment-exceeds-debt (its open amounts are the debt facts);

@@ -16,7 +16,7 @@
     <System:String x:Key="ThemeName">Light</System:String>
     <System:String x:Key="VisualIdentityVersion">2026.5</System:String>
 
-    <!-- Window material requested from Win11Chrome (DWM backdrop):
+    <!-- Window item requested from Win11Chrome (DWM backdrop):
          None | Mica | MicaAlt. Read centrally by
          Services/Win11Chrome.cs; unsupported systems degrade to None. -->
     <System:String x:Key="WindowBackdropKind">Mica</System:String>
@@ -514,7 +514,7 @@
         x:Key="InfoBrush"
         Color="{StaticResource InfoColor}"/>
 
-    <!-- Tree folder glyphs (chart/material directories): the
+    <!-- Tree folder glyphs (chart/item directories): the
          familiar yellow folder presentation, one central token. -->
     <SolidColorBrush x:Key="FolderGlyphBrush" Color="#F2C94C"/>
 

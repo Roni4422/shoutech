@@ -27,21 +27,21 @@ public static class RibbonNav
         {
             // ------------------------------------------------ Inventory reports
             case "Inventory.EndOfPeriod": Show(new EndOfPeriodWin(), owner); return true;
-            case "Inventory.MaterialMovementChart": Show(new MatMoveChartWin(), owner); return true;
-            case "Inventory.ExpiredMaterials": Show(new ExpiredWin(), owner); return true;
+            case "Inventory.ItemMovementChart": Show(new MatMoveChartWin(), owner); return true;
+            case "Inventory.ExpiredItems": Show(new ExpiredWin(), owner); return true;
             case "Inventory.BatchBalances": Show(new BatchBalWin(), owner); return true;
             case "Inventory.InvoiceAge": Show(new InvoiceAgeWin(), owner); return true;
-            case "Inventory.MaterialPriceHistory": Show(new PriceHistoryWin(), owner); return true;
-            case "Inventory.ServiceMaterials": Show(new ServiceMatWin(), owner); return true;
-            case "Inventory.MaterialStatistics": Show(new MatStatsWin(), owner); return true;
-            case "Inventory.StagnantMaterials": Show(new StagnantWin(), owner); return true;
-            case "Inventory.MostActiveMaterials": Show(new MostActiveWin(), owner); return true;
-            case "Inventory.MaterialComparison": Show(new MatCompareWin(), owner); return true;
+            case "Inventory.ItemPriceHistory": Show(new PriceHistoryWin(), owner); return true;
+            case "Inventory.ServiceItems": Show(new ServiceMatWin(), owner); return true;
+            case "Inventory.ItemStatistics": Show(new MatStatsWin(), owner); return true;
+            case "Inventory.StagnantItems": Show(new StagnantWin(), owner); return true;
+            case "Inventory.MostActiveItems": Show(new MostActiveWin(), owner); return true;
+            case "Inventory.ItemComparison": Show(new MatCompareWin(), owner); return true;
             case "Inventory.NegativeOutput": Show(new NegativeStockWin(), owner); return true;
             case "Inventory.Customers": Show(new InvCustomersWin(), owner); return true;
-            case "Inventory.BranchMaterials": Show(new BranchMatWin(), owner); return true;
-            case "Inventory.MaterialDiscounts": ShowDef(DefSets.MaterialDiscounts, owner); return true;
-            case "Inventory.EditMaterialSpecs": ShowDef(DefSets.MaterialSpecs, owner); return true;
+            case "Inventory.BranchItems": Show(new BranchMatWin(), owner); return true;
+            case "Inventory.ItemDiscounts": ShowDef(DefSets.ItemDiscounts, owner); return true;
+            case "Inventory.EditItemSpecs": ShowDef(DefSets.ItemSpecs, owner); return true;
             // Serial report = the real serial-movement report;
             // edit = the standalone serial editor. Both used to
             // open an empty, unconfigured SerWin picker.
@@ -137,7 +137,7 @@ public static class RibbonNav
             case "POS.AdjustQuantity":
                 WhsWin.OpenStockCount(owner, isAdjustment: true);
                 return true;
-            case "POS.DeleteMaterial": Show(MatDirWin.CreateDirectory(), owner); return true;
+            case "POS.DeleteItem": Show(MatDirWin.CreateDirectory(), owner); return true;
 
             // ------------------------------------------------ Orders
             case "Orders.PurchaseRequisitions": Show(new PurchaseRequisitionWin(), owner); return true;
@@ -179,10 +179,10 @@ public static class RibbonNav
             // ------------------------------------------------ Manufacturing
             case "Manufacturing.SearchManufacturing": Show(new MfgListWin(), owner); return true;
             case "Manufacturing.ManufacturingCostVariance": Show(new MfgVarianceWin("Total"), owner); return true;
-            case "Manufacturing.RawMaterialCostVariance": Show(new MfgVarianceWin("Raw"), owner); return true;
+            case "Manufacturing.RawItemCostVariance": Show(new MfgVarianceWin("Raw"), owner); return true;
             case "Manufacturing.AdditionalCostVariance": Show(new MfgVarianceWin("Overhead"), owner); return true;
-            case "Manufacturing.ManufacturedMaterialCostVariance": Show(new MfgVarianceWin("Finished"), owner); return true;
-            case "Manufacturing.ManufacturedMaterialCosts": Show(new MfgCostsWin(), owner); return true;
+            case "Manufacturing.ManufacturedItemCostVariance": Show(new MfgVarianceWin("Finished"), owner); return true;
+            case "Manufacturing.ManufacturedItemCosts": Show(new MfgCostsWin(), owner); return true;
             case "Manufacturing.ManufacturingFeasibility": Show(new MfgFeasibilityWin(), owner); return true;
             case "Manufacturing.RepostManufacturing": Show(new RepostWin("mfg"), owner); return true;
             case "Manufacturing.WorkCenters": Show(new WcWin(), owner); return true;
@@ -238,7 +238,7 @@ public static class RibbonNav
             // Dedicated small definition window (owner 2026-12-17)
             // over the same payment_methods schedule / service.
             case "OtherTools.PaymentMethods": Show(new PayMethWin(), owner); return true;
-            case "OtherTools.MaterialSpecs": ShowDef(DefSets.MaterialSpecs, owner); return true;
+            case "OtherTools.ItemSpecs": ShowDef(DefSets.ItemSpecs, owner); return true;
             case "OtherTools.DriverCard": ShowDef(DefSets.Drivers, owner); return true;
             case "OtherTools.DeliveryPrices": ShowDef(DefSets.DeliveryPrices, owner); return true;
             case "OtherTools.PickupRequests":
@@ -247,7 +247,7 @@ public static class RibbonNav
 
             // ------------------------------------------------ View
             case "View.ChartOfAccounts": Show(CoaWin.CreateDirectory(), owner); return true;
-            case "View.MaterialTree": Show(MatDirWin.CreateDirectory(), owner); return true;
+            case "View.ItemTree": Show(MatDirWin.CreateDirectory(), owner); return true;
             case "View.ManufacturingTree": Show(new MfgListWin(), owner); return true;
             case "View.CostCenterTree": Show(new CcListWin(), owner); return true;
             case "View.InfoWindow": ShowAbout(owner); return true;

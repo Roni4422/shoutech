@@ -172,14 +172,14 @@ Facts coded against:
 ## Central tax-system governance (coverage)
 
 The chosen system is the default tax program; `TaxSvc` resolves
-rates/codes inside a named system or the company default, material
+rates/codes inside a named system or the company default, item
 tax codes resolve inside the document's system, and repositories
 normalize every document's program + line codes at save/posting
 (returns inherit the original invoice's system and line codes).
 
 | Window / path | Follows the chosen system | Proven how |
 |---|---|---|
-| InvoiceWin (sales/purchase invoices, returns, stock docs) | Tax field defaults to company system; switching re-resolves line codes/rates in the new system; material fill sets code+rate+mode | Code + TaxProgHarness C/D; EinvHarness |
+| InvoiceWin (sales/purchase invoices, returns, stock docs) | Tax field defaults to company system; switching re-resolves line codes/rates in the new system; item fill sets code+rate+mode | Code + TaxProgHarness C/D; EinvHarness |
 | InvRepo SaveDraft/Post (all invoice kinds) | Program normalized (return → original's system; empty → company default); taxed lines must carry a code of that system; GL tax legs rule → program → generic; register rows program-stamped with the real journal number | TaxProgHarness B–F; EinvHarness |
 | SalesReturnWin / PurchaseReturnWin / SrtRepo (RMA) | Stamp the original invoice's tax program + line codes | Code; InvRepo normalization backstop |
 | POS (PosWin, PosPosting, PosReturnWin, PosRepository) | Cart lines resolve code/rate/mode in the company system (inclusive handled); sale doc stamped with program; returns copy original program + line codes; exchange sale uses current system | Code; EinvHarness POS-path check |

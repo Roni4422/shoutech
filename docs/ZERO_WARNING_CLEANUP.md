@@ -91,7 +91,7 @@ are in the same class and call unqualified) and does not change behavior.
 - `Views/ChqListWin.cs`: `RequireManage`
 - `Views/CshWin.cs`: `RequireJournalContext`
 - `Views/CustomReportsWin.cs`: `UserId` (property), `ResolveCompanyGuidAsync`
-- `Views/OrdWin.cs`: `ResolveMaterial`, `StatusText`
+- `Views/OrdWin.cs`: `ResolveItem`, `StatusText`
 
 ### CS8604 — honest nullability (3 sites, ClosingAccountsWin)
 `PickName(...)` legitimately returns `string?` (an account row can have no

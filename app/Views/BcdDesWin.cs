@@ -82,7 +82,7 @@ public sealed class BcdDesWin : BaseWin
         ["COMPANY_NAME"] = new(),
         ["COMPANY_PHONE"] = new(),
         ["COMPANY_ADDRESS"] = new(),
-        ["MATERIAL_CODE"] = new(),
+        ["ITEM_CODE"] = new(),
         ["UNIT"] = new(),
         ["WHOLESALE_PRICE"] = new(),
         ["CLASS"] = new(),
@@ -97,7 +97,7 @@ public sealed class BcdDesWin : BaseWin
         ["COMPANY_NAME"] = "BarcodeDesign.ShowCompanyName",
         ["COMPANY_PHONE"] = "BarcodeDesign.ShowPhone",
         ["COMPANY_ADDRESS"] = "BarcodeDesign.ShowAddress",
-        ["MATERIAL_CODE"] = "BarcodeDesign.ShowItemCode",
+        ["ITEM_CODE"] = "BarcodeDesign.ShowItemCode",
         ["UNIT"] = "BarcodeDesign.ShowUnit",
         ["WHOLESALE_PRICE"] = "BarcodeDesign.ShowWholesalePrice",
         ["CLASS"] = "BarcodeDesign.ShowClass",
@@ -605,8 +605,8 @@ public sealed class BcdDesWin : BaseWin
         _cbTextColor.SelectionChanged += (_, _) => UpdatePreview();
         _cbBarColor.SelectionChanged += (_, _) => UpdatePreview();
         _cbBackground.SelectionChanged += (_, _) => UpdatePreview();
-        _chkShowName.Checked += (_, _) => SetFieldVisibility("MATERIAL_NAME", true);
-        _chkShowName.Unchecked += (_, _) => SetFieldVisibility("MATERIAL_NAME", false);
+        _chkShowName.Checked += (_, _) => SetFieldVisibility("ITEM_NAME", true);
+        _chkShowName.Unchecked += (_, _) => SetFieldVisibility("ITEM_NAME", false);
         _chkShowPrice.Checked += (_, _) => SetFieldVisibility("SALE_PRICE", true);
         _chkShowPrice.Unchecked += (_, _) => SetFieldVisibility("SALE_PRICE", false);
         _chkShowCode.Checked += (_, _) => SetFieldVisibility("BARCODE", true);
@@ -650,8 +650,8 @@ public sealed class BcdDesWin : BaseWin
 
     private Dictionary<string, string> SampleValues() => new(StringComparer.OrdinalIgnoreCase)
     {
-        ["MATERIAL_NAME"] = _txtName.Text,
-        ["MATERIAL_CODE"] = "MAT-0001",
+        ["ITEM_NAME"] = _txtName.Text,
+        ["ITEM_CODE"] = "MAT-0001",
         ["BARCODE"] = _txtCode.Text,
         ["SALE_PRICE"] = _txtPrice.Text,
         ["COMPANY_NAME"] = _companyName,
@@ -825,7 +825,7 @@ public sealed class BcdDesWin : BaseWin
             "showCompanyName=" + Extra("COMPANY_NAME"),
             "showPhone=" + Extra("COMPANY_PHONE"),
             "showAddress=" + Extra("COMPANY_ADDRESS"),
-            "showItemCode=" + Extra("MATERIAL_CODE"),
+            "showItemCode=" + Extra("ITEM_CODE"),
             "showUnit=" + Extra("UNIT"),
             "showWholesalePrice=" + Extra("WHOLESALE_PRICE"),
             "showClass=" + Extra("CLASS"),
@@ -916,7 +916,7 @@ public sealed class BcdDesWin : BaseWin
                     case "showCompanyName": _extraElements["COMPANY_NAME"].IsChecked = value == "True"; break;
                     case "showPhone": _extraElements["COMPANY_PHONE"].IsChecked = value == "True"; break;
                     case "showAddress": _extraElements["COMPANY_ADDRESS"].IsChecked = value == "True"; break;
-                    case "showItemCode": _extraElements["MATERIAL_CODE"].IsChecked = value == "True"; break;
+                    case "showItemCode": _extraElements["ITEM_CODE"].IsChecked = value == "True"; break;
                     case "showUnit": _extraElements["UNIT"].IsChecked = value == "True"; break;
                     case "showWholesalePrice": _extraElements["WHOLESALE_PRICE"].IsChecked = value == "True"; break;
                     case "showClass": _extraElements["CLASS"].IsChecked = value == "True"; break;
@@ -1011,7 +1011,7 @@ public sealed class BcdDesWin : BaseWin
             ShowCompanyName = Extra("COMPANY_NAME"),
             ShowPhone = Extra("COMPANY_PHONE"),
             ShowAddress = Extra("COMPANY_ADDRESS"),
-            ShowItemCode = Extra("MATERIAL_CODE"),
+            ShowItemCode = Extra("ITEM_CODE"),
             ShowUnit = Extra("UNIT"),
             ShowWholesalePrice = Extra("WHOLESALE_PRICE"),
             ShowClass = Extra("CLASS"),
@@ -1208,7 +1208,7 @@ public sealed class BcdDesWin : BaseWin
         _extraElements["COMPANY_NAME"].IsChecked = design.ShowCompanyName;
         _extraElements["COMPANY_PHONE"].IsChecked = design.ShowPhone;
         _extraElements["COMPANY_ADDRESS"].IsChecked = design.ShowAddress;
-        _extraElements["MATERIAL_CODE"].IsChecked = design.ShowItemCode;
+        _extraElements["ITEM_CODE"].IsChecked = design.ShowItemCode;
         _extraElements["UNIT"].IsChecked = design.ShowUnit;
         _extraElements["WHOLESALE_PRICE"].IsChecked = design.ShowWholesalePrice;
         _extraElements["CLASS"].IsChecked = design.ShowClass;

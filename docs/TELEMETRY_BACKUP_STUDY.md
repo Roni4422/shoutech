@@ -206,7 +206,7 @@ who the users are and how many. **Sent subset (per user):** `user_id`,
 `created_at`; plus the aggregate active-user count for the seat
 comparison.
 
-**Never sent:** `password_hash`, `password_salt` (credential material —
+**Never sent:** `password_hash`, `password_salt` (credential item —
 no comparison purpose can ever need it; the vendor authenticates the
 *installation*, not the customer's users), `must_change_password`
 (security-posture state), `UsrPref` contents wholesale (per-user UI
@@ -300,7 +300,7 @@ the layer 2 report.
 
 Password hashes and salts (users and company admin); the plaintext
 setup admin password; support-grant tokens/signatures; the STEI
-package password and the backup key material (`bkpkey.dat` contents);
+package password and the backup key item (`bkpkey.dat` contents);
 the local license file verbatim; local filesystem paths; lockout
 counters; UI preferences wholesale; **and any customer business data
 other than the daily backup package itself** (the report carries

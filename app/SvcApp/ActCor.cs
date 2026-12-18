@@ -233,11 +233,11 @@ namespace ShouTech.App.Services
         private static byte[] PayloadKey(RSA signerPublic, string installationId, Dictionary<string, string>? fingerprint)
         {
             var signerHash = SHA256.HashData(signerPublic.ExportSubjectPublicKeyInfo());
-            var material = Encoding.UTF8.GetBytes(
+            var item = Encoding.UTF8.GetBytes(
                 "ShouTech-License-v2\n" + Convert.ToHexString(signerHash) + "\n" +
                 (installationId ?? string.Empty) + "\n" + FingerprintCanonical(fingerprint));
-            var key = SHA256.HashData(material);
-            CryptographicOperations.ZeroMemory(material);
+            var key = SHA256.HashData(item);
+            CryptographicOperations.ZeroMemory(item);
             return key;
         }
 

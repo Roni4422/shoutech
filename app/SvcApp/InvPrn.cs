@@ -523,7 +523,7 @@ public static class InvPrn
 
     /// <summary>Gift receipt (POS layout, 2026-12-17): the same
     /// thermal page with every price, discount, tax, total and
-    /// tender suppressed — quantities and materials only, so the
+    /// tender suppressed — quantities and items only, so the
     /// recipient can exchange without seeing what was paid. It is a
     /// print of an existing/current sale, never a posting path.</summary>
     public static void PrintGiftReceipt(
@@ -714,12 +714,12 @@ public static class InvPrn
         };
         doc.Lines.Add(new InvLine
         {
-            LineNo = 1, MaterialCode = "M-001", Description = "Sample material A",
+            LineNo = 1, ItemCode = "M-001", Description = "Sample item A",
             Unit = "pcs", Qty = 2, UnitPrice = 50m, WarehouseName = "Main Warehouse"
         });
         doc.Lines.Add(new InvLine
         {
-            LineNo = 2, MaterialCode = "M-002", Description = "Sample material B",
+            LineNo = 2, ItemCode = "M-002", Description = "Sample item B",
             Unit = "pcs", Qty = 1, UnitPrice = 40m, DiscountPct = 10m,
             WarehouseName = "Main Warehouse"
         });
@@ -811,7 +811,7 @@ public static class InvPrn
             var columns = design.ItemColumns.Where(c => c.Visible).ToList();
             if (gift)
                 columns = columns.Where(c => c.FieldKey is
-                    "LineNo" or "MaterialCode" or "Description" or "Unit" or "Qty"
+                    "LineNo" or "ItemCode" or "Description" or "Unit" or "Qty"
                     or "WarehouseName").ToList();
             if (columns.Count == 0)
                 columns = RcptDes.DefaultItemColumns();
@@ -923,7 +923,7 @@ public static class InvPrn
     private static string ReceiptLineValue(InvLine line, string fieldKey) => fieldKey switch
     {
         "LineNo" => line.LineNo.ToString(CultureInfo.InvariantCulture),
-        "MaterialCode" => line.MaterialCode,
+        "ItemCode" => line.ItemCode,
         "Description" => line.Description,
         "Unit" => line.Unit,
         "Qty" => NumFmt.FormatQty(line.Qty),

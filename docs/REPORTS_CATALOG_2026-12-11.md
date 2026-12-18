@@ -16,10 +16,10 @@ mirror, against the `RptRun` designer/scheduled source registry
 | 4 | Product groups | Window + source | + full filter matrix |
 | 5 | Representatives | Window, **defective**: summed every doc kind gross at face value (orders/deliveries double-counted); no source, no filters, ungated | Fixed to net posted SAL/POS−SRT base-currency (reconciles with period net), filters, `SALES.REPORTS.VIEW` gate, `SalesByRep` + `SalesRepCollections` sources |
 | 6 | Warehouses | Window + source | + full filter matrix |
-| 7 | Invoices (posted/unposted/cancelled) | Sales list had status; **purchase list had no status/filter matrix** | Purchase list mirrors sales (status + supplier/warehouse/material/group/cost-center/currency) |
+| 7 | Invoices (posted/unposted/cancelled) | Sales list had status; **purchase list had no status/filter matrix** | Purchase list mirrors sales (status + supplier/warehouse/item/group/cost-center/currency) |
 | 8 | Returns | Window + source | + full filter matrix |
 | 9 | Profitability | Windows + sources | unchanged (already complete) |
-| 10 | Pricing (price/discount analysis) | **Missing** (raw price history only) | New `SalesPricing` + `PurchasePricing`: gross, line discount given, discount %, net, avg/min/max price by material, returns netted |
+| 10 | Pricing (price/discount analysis) | **Missing** (raw price history only) | New `SalesPricing` + `PurchasePricing`: gross, line discount given, discount %, net, avg/min/max price by item, returns netted |
 | 11 | Collections (receipts/outstanding) | All-time collection rates, no date range | New `CustomerCollections`: invoiced/collected in period + balance as of period end, from party ledger |
 | 12 | Receivables aging | Window + source | unchanged |
 | 13 | Orders (open/pending/overdue) | **No dedicated report** (exceptions sections only, no filters/totals) | New `SalesOrdersOpen`: ordered/delivered/remaining qty+value from SO→DLV links, Open/Overdue/Completed state |
@@ -38,26 +38,26 @@ spreadsheet schedule, Analysis tab, print/Excel/PDF from the same
 `RptData` rows+totals as the screen), ribbon buttons under
 Reports ▸ Sales/Purchases, gated on `SALES.REPORTS.VIEW` /
 `PURCH.REPORTS.VIEW` in `RptNav` (the whole sales catalog now
-gates, not only by-group/by-material). Titles/columns/filters in
+gates, not only by-group/by-item). Titles/columns/filters in
 en/ar/fr/tr.
 
 ## Filter matrix
 
 Every catalog window now offers date range + customer/supplier +
-rep (sales) + warehouse + material + items group + cost center
+rep (sales) + warehouse + item + items group + cost center
 + currency; status where it varies (invoice lists,
 open orders/deliveries state). Posted-only aggregates do not offer
 a status filter (it could only lie). Collections/payments offer
 customer/supplier + currency only — party-ledger rows carry no
-rep/warehouse/material columns, so those filters would be
+rep/warehouse/item columns, so those filters would be
 decorative. Contracts keep customer + currency (no rep/cost-center
 columns on contract rows).
 
 Semantics, stated in code: warehouse is a header column and
-reconciles exactly across all views. Material/group on header
+reconciles exactly across all views. Item/group on header
 reports select documents containing a matching line (document
-totals stay whole); on line reports (by-material/by-group/pricing)
-only matching lines sum. `RptBase` warehouse/material-group choice
+totals stay whole); on line reports (by-item/by-group/pricing)
+only matching lines sum. `RptBase` warehouse/item-group choice
 loaders now default to the company masters instead of empty.
 
 ## Basis
@@ -79,7 +79,7 @@ not spread by guesswork.
   == by-warehouse net with SO/DLV present; pricing discount net of
   returns (sales + purchase); open SO/DLV/PO remaining from links
   incl. overdue/completed states; collections/payments ledger
-  movement + balance; warehouse/material/group restriction;
+  movement + balance; warehouse/item/group restriction;
   registry guard (48 keys, no duplicates, every new source
   executes). Execution needs Windows like the rest of Kern.Tests.
 - New SQL shapes additionally validated against a minimal SQLite
@@ -99,7 +99,7 @@ not spread by guesswork.
   `TaxReportingSvc`, not a silent swallow.
 - No project filter: sales/purchase documents carry no project
   column (spec §13 lists it; cannot be honoured honestly).
-- Header discount is not allocated into pricing-by-material.
+- Header discount is not allocated into pricing-by-item.
 - Collections rep dimension exists only via allocations
   (`SalesRepCollections`), not on the ledger report.
 - Windows visual/RTL check of the 7 new windows + wider filter

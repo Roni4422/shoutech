@@ -93,7 +93,7 @@ public sealed class ReconciliationRepository : IReconciliationRepository
     }
 
     // sales/purchase_documents.is_deleted is INTEGER on BOTH providers
-    // (vch.sql), unlike materials' BOOLEAN: "= false" crashes on PG.
+    // (vch.sql), unlike items' BOOLEAN: "= false" crashes on PG.
     // The CAST form also tolerates a boolean column if one ever lands.
     // The alias goes INSIDE the CAST: "d.CAST(...)" is a syntax error
     // on both providers, so callers must pass it here, never prefix it.

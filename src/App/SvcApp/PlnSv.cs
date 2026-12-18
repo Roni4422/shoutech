@@ -28,11 +28,11 @@ public sealed class PlanningService
         return _repository.GetRunAsync(RequireCompany(companyId), runId, cancellationToken);
     }
 
-    public Task<FeasibilityResult> CheckFeasibilityAsync(string companyId, string materialCode, decimal qty, CancellationToken cancellationToken = default)
+    public Task<FeasibilityResult> CheckFeasibilityAsync(string companyId, string itemCode, decimal qty, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(materialCode)) throw new ArgumentException("Material is required.", nameof(materialCode));
+        if (string.IsNullOrWhiteSpace(itemCode)) throw new ArgumentException("Item is required.", nameof(itemCode));
         if (qty <= 0) throw new InvalidOperationException("The quantity must be greater than zero.");
-        return _repository.CheckFeasibilityAsync(RequireCompany(companyId), materialCode.Trim(), qty, cancellationToken);
+        return _repository.CheckFeasibilityAsync(RequireCompany(companyId), itemCode.Trim(), qty, cancellationToken);
     }
 
     public Task<Guid> ConvertPlannedOrderAsync(string companyId, Guid plannedOrderId, string userId, CancellationToken cancellationToken = default)

@@ -123,9 +123,9 @@ public abstract class RptBase : BaseWin
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadWarehouseChoices()
         => RptQuery.WarehouseChoices();
 
-    /// <summary>Optional: choices for material-group filters (id + display text).</summary>
-    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
-        => RptQuery.MaterialGroupChoices();
+    /// <summary>Optional: choices for item-group filters (id + display text).</summary>
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadItemGroupChoices()
+        => RptQuery.ItemGroupChoices();
 
     /// <summary>Choices for class (صنف) filters — classes only,
     /// never items groups (owner 2026-12-18).</summary>
@@ -136,19 +136,19 @@ public abstract class RptBase : BaseWin
     /// List): no Analysis tab, the table is the whole window.</summary>
     protected virtual bool HideAnalysisTab => false;
 
-    /// <summary>Search windows (owner 2026-12-18 material
+    /// <summary>Search windows (owner 2026-12-18 item
     /// search): open with every field and the table EMPTY and
     /// load only when the user asks — never pull the whole
     /// catalogue on open (that eager load froze the program).
     /// Refresh then re-queries the current request only.</summary>
     protected virtual bool LoadOnOpen => true;
 
-    /// <summary>Whether Enter/F9 in a material filter opens the
-    /// material picker window. Search windows whose table IS
+    /// <summary>Whether Enter/F9 in a item filter opens the
+    /// item picker window. Search windows whose table IS
     /// the result set turn this off: the field searches itself
     /// and Enter queries the table directly (the picker loads
-    /// every material synchronously, a freeze path).</summary>
-    protected virtual bool MaterialFilterPicker => true;
+    /// every item synchronously, a freeze path).</summary>
+    protected virtual bool ItemFilterPicker => true;
     /// <summary>Excel/Dynamics header filtering (owner 2026-12-18,
     /// Warehouse Inventory): every column header carries a filter
     /// button opening search + distinct values + sort/clear; the
@@ -174,7 +174,7 @@ public abstract class RptBase : BaseWin
         => Array.Empty<ReportAction>();
 
     /// <summary>Single click on a cell (owner 2026-12-18: clicking
-    /// a material opens its movement window). Double-click/Enter
+    /// a item opens its movement window). Double-click/Enter
     /// keep the OnRowDrill path.</summary>
     protected virtual void OnCellClick(
         IReadOnlyDictionary<string, object?> row, string columnKey) { }
@@ -530,11 +530,11 @@ public abstract class RptBase : BaseWin
         }
     }
 
-    /// <summary>Enter in a material filter first jumps to the best
-    /// matching row already in the table (material list / price
+    /// <summary>Enter in a item filter first jumps to the best
+    /// matching row already in the table (item list / price
     /// list); only when nothing matches does the caller open the
-    /// material search window.</summary>
-    private bool TryJumpToMaterial(string query)
+    /// item search window.</summary>
+    private bool TryJumpToItem(string query)
     {
         if (string.IsNullOrWhiteSpace(query) || _grid.Items.Count == 0)
             return false;
@@ -548,8 +548,8 @@ public abstract class RptBase : BaseWin
                 .Select(value => Convert.ToString(value, CultureInfo.InvariantCulture)));
             var code = row.TryGetValue("Code", out var codeValue)
                 ? Convert.ToString(codeValue, CultureInfo.InvariantCulture)
-                : row.TryGetValue("MaterialCode", out var materialCode)
-                    ? Convert.ToString(materialCode, CultureInfo.InvariantCulture)
+                : row.TryGetValue("ItemCode", out var itemCode)
+                    ? Convert.ToString(itemCode, CultureInfo.InvariantCulture)
                     : null;
             var score = LookupSearch.MatchScore(text, query.Trim(), code);
             if (score > bestScore)
@@ -580,7 +580,7 @@ public abstract class RptBase : BaseWin
         _filterBar.Children.Clear();
         _filterControls.Clear();
 
-        // Phenix filter tabs (owner 2026-12-18, Material Movement):
+        // Phenix filter tabs (owner 2026-12-18, Item Movement):
         // when filters carry TabTextKey, they group into small tabs
         // above the fields — each tab its own filters/search fields
         // and date from-to — instead of one long flat bar. Reports
@@ -621,8 +621,8 @@ public abstract class RptBase : BaseWin
                 },
                 RptFltKind.Choice => BuildCombo(flt.Choices, localizeItems: true),
                 RptFltKind.Warehouse => BuildCombo(LoadWarehouseChoices()),
-                RptFltKind.MaterialGroup => BuildCombo(LoadMaterialGroupChoices()),
-                RptFltKind.MaterialClass => BuildCombo(LoadClassChoices()),
+                RptFltKind.ItemGroup => BuildCombo(LoadItemGroupChoices()),
+                RptFltKind.ItemClass => BuildCombo(LoadClassChoices()),
                 RptFltKind.Customer => BuildCombo(LoadCustomerChoices()),
                 RptFltKind.Supplier => BuildCombo(LoadSupplierChoices()),
                 RptFltKind.Rep => BuildCombo(LoadRepChoices()),
@@ -634,7 +634,7 @@ public abstract class RptBase : BaseWin
                     VerticalAlignment = VerticalAlignment.Center
                 },
                 RptFltKind.Unit => BuildCombo(LoadUnitChoices()),
-                RptFltKind.Material => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.MaterialFilterHint") },
+                RptFltKind.Item => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.ItemFilterHint") },
                 RptFltKind.Number => new TextBox
                 {
                     MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort,
@@ -660,27 +660,27 @@ public abstract class RptBase : BaseWin
                 // Western digits only, like every number field.
                 FlowAlign.SetLtrContent(input, true);
             UIElement filterCell = input;
-            if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
+            if (flt.Kind == RptFltKind.Item && input is TextBox itemFilter)
             {
                 // Search fields search themselves (owner rule
                 // 2026-12-17/18): no magnifier/lookup button beside
                 // the field. Enter searches (AttachFilterEnter);
                 // F9 opens the picker where the window allows it.
-                ApplyFieldStyle(materialFilter);
-                materialFilter.TextChanged += (_, _) => materialFilter.Tag = null;
-                if (MaterialFilterPicker)
+                ApplyFieldStyle(itemFilter);
+                itemFilter.TextChanged += (_, _) => itemFilter.Tag = null;
+                if (ItemFilterPicker)
                 {
                     void PickAndShow()
                     {
-                        var material = SerWin.PickMaterial(this, materialFilter.Text);
-                        if (material == null)
+                        var item = SerWin.PickItem(this, itemFilter.Text);
+                        if (item == null)
                             return;
-                        materialFilter.Text = $"{material.Code} - {material.Name}";
-                        materialFilter.Tag = material.Code;
-                        _highlightValue = material.Code;
+                        itemFilter.Text = $"{item.Code} - {item.Name}";
+                        itemFilter.Tag = item.Code;
+                        _highlightValue = item.Code;
                         _ = RefreshAndSelectFirstAsync();
                     }
-                    ContextualSearchRegistry.Register(materialFilter,
+                    ContextualSearchRegistry.Register(itemFilter,
                         () => { PickAndShow(); return true; });
                 }
             }
@@ -689,7 +689,7 @@ public abstract class RptBase : BaseWin
             // AttachFilterEnter (owner search rule 2026-12-16).
             AddFormField(bar, index / 3, index % 3, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
-            AttachFilterEnter(input, flt.Kind == RptFltKind.Material);
+            AttachFilterEnter(input, flt.Kind == RptFltKind.Item);
     }
 
     private static ComboBox BuildCombo(
@@ -752,11 +752,11 @@ public abstract class RptBase : BaseWin
     // ------------------------------------------------------------------
 
     /// <summary>Enter in any filter field runs the report (owner
-    /// search rule: Enter searches, it is never dead). A material
-    /// filter with no picked material yet opens the material search
+    /// search rule: Enter searches, it is never dead). A item
+    /// filter with no picked item yet opens the item search
     /// window instead; picking there refreshes and highlights the
     /// first matching row.</summary>
-    private void AttachFilterEnter(Control input, bool isMaterial)
+    private void AttachFilterEnter(Control input, bool isItem)
     {
         input.PreviewKeyDown += (_, e) =>
         {
@@ -765,15 +765,15 @@ public abstract class RptBase : BaseWin
             if (input is ComboBox combo && combo.IsDropDownOpen)
                 return; // Enter picks the highlighted choice first.
             e.Handled = true;
-            if (isMaterial && MaterialFilterPicker && input is TextBox materialBox && materialBox.Tag is null
-                && !string.IsNullOrWhiteSpace(materialBox.Text))
+            if (isItem && ItemFilterPicker && input is TextBox itemBox && itemBox.Tag is null
+                && !string.IsNullOrWhiteSpace(itemBox.Text))
             {
-                var material = SerWin.PickMaterial(this, materialBox.Text);
-                if (material == null)
+                var item = SerWin.PickItem(this, itemBox.Text);
+                if (item == null)
                     return;
-                materialBox.Text = $"{material.Code} - {material.Name}";
-                materialBox.Tag = material.Code;
-                _highlightValue = material.Code;
+                itemBox.Text = $"{item.Code} - {item.Name}";
+                itemBox.Tag = item.Code;
+                _highlightValue = item.Code;
             }
             _ = RefreshAndSelectFirstAsync();
         };
@@ -792,7 +792,7 @@ public abstract class RptBase : BaseWin
     {
         if (_grid.Items.Count == 0)
             return;
-        // A searched/picked value (e.g. material code) wins over the
+        // A searched/picked value (e.g. item code) wins over the
         // first row: move to and highlight its row by row colour.
         if (!string.IsNullOrWhiteSpace(_highlightValue) && _data is not null)
         {
@@ -935,7 +935,7 @@ public abstract class RptBase : BaseWin
     private bool HasChoiceFilters()
         => _def!.Filters.Any(flt => flt.Kind is
             RptFltKind.Choice or RptFltKind.Warehouse or
-            RptFltKind.MaterialGroup or RptFltKind.MaterialClass or
+            RptFltKind.ItemGroup or RptFltKind.ItemClass or
             RptFltKind.Customer or RptFltKind.Supplier or
             RptFltKind.Rep or RptFltKind.CostCenter or
             RptFltKind.Currency);
@@ -950,7 +950,7 @@ public abstract class RptBase : BaseWin
         // A hidden analysis tab must not still recompute its
         // pivot/chart/slicers over every row on the UI thread —
         // on a large result that alone froze the window
-        // (owner 2026-12-18, material search).
+        // (owner 2026-12-18, item search).
         if (HideAnalysisTab || _data is null || _def is null)
             return;
         var fields = _orderedAll

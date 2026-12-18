@@ -17,7 +17,7 @@ namespace ShouTech.App.Services;
 
 /// <summary>Per-company Gulf e-invoice configuration (migration 142).
 /// Secrets never live here: <see cref="CertRef"/> only names the
-/// secure-store entry holding the certificate/CSID material.</summary>
+/// secure-store entry holding the certificate/CSID item.</summary>
 public sealed record EinvConfig(
     string CountryCode,
     string VatNumber,
@@ -53,7 +53,7 @@ public sealed record EinvRecord(
     public string XmlText { get; init; } = string.Empty;
 }
 
-/// <summary>Resolves e-invoice secret material by reference. The
+/// <summary>Resolves e-invoice secret item by reference. The
 /// production implementation reads DPAPI-protected files from the app
 /// data folder; tests inject an in-memory provider.</summary>
 public interface IEinvSecretStore
@@ -237,7 +237,7 @@ public static class EinvSvc
         RequireConfigPermission();
         SaveConfigCore(config, userId);
         // Never audit the cert reference value beyond its presence:
-        // it names secret material in the secure store.
+        // it names secret item in the secure store.
         Audit(SecurityAuditLog.EinvoiceConfigSaved,
             $"country={config.CountryCode} environment={config.Environment} enabled={config.Enabled} csidStatus={config.CsidStatus} certRefSet={!string.IsNullOrWhiteSpace(config.CertRef)}",
             userId);
@@ -784,7 +784,7 @@ public static class EinvSvc
             }
             catch (Exception ex) when (ex is CryptographicException or FormatException)
             {
-                // Certificate material that does not parse leaves the
+                // Certificate item that does not parse leaves the
                 // signing certificate unset; submission then refuses
                 // with the signing-unavailable catalog error.
                 AppHost.Errors.Report(ErrorCodes.EinvoiceSigningUnavailable, ex, "EinvSvc.PersistCsid");

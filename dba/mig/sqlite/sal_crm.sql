@@ -261,13 +261,13 @@ WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.pe
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('CRM.LEAD.VIEW','CRM.OPP.VIEW','CRM.ACTIVITY.VIEW');
--- @shoutech-migration 092_crm_opportunity_items.sql 0D39C1DBE38FCF06F7C17A2423B7EF4FD40335863D847D3FBAF978D31743233D A7F20FCAA5C6778FCE416E76B623C9B8A215BAFA5C52BA0AF31B5F635C9E896B A7F20FCAA5C6778FCE416E76B623C9B8A215BAFA5C52BA0AF31B5F635C9E896B A7F20FCAA5C6778FCE416E76B623C9B8A215BAFA5C52BA0AF31B5F635C9E896B
+-- @shoutech-migration 092_crm_opportunity_items.sql 724EBEC15A0EAE7D07A789BC0ABC78E88896117FBD7ADDF834DD8349B13F2D17 CECB747FB46FD4055066B8AD25D9182A7AF6D28B7746C221E1BC62927FDD0ECE CECB747FB46FD4055066B8AD25D9182A7AF6D28B7746C221E1BC62927FDD0ECE CECB747FB46FD4055066B8AD25D9182A7AF6D28B7746C221E1BC62927FDD0ECE
 -- ============================================================================
 -- 092 - CRM opportunity items (SQLite)
 --
 -- Sales cycle upgrade B1 (gap G3): opportunities gain a real items
 -- table so an opportunity -> quotation conversion carries actual
--- material lines (material, description, qty, unit, price, discount,
+-- item lines (item, description, qty, unit, price, discount,
 -- tax) instead of fabricating one title x expected-amount line.
 --
 -- Conventions mirror 057_crm.sql (company CODE keying, audit columns,
@@ -278,21 +278,21 @@ WHERE r.role_code = 'ROLE_VIEWER' AND r.is_active = 1 AND p.is_active = 1 AND p.
 -- opportunity total and the quotation built from it can never drift
 -- apart by a rounding-path difference.
 --
--- material_id is the materials table's INTEGER identity (nullable:
--- a free-text opportunity line is legitimate before a material is
--- chosen); material_code keeps the display snapshot.
+-- item_id is the items table's INTEGER identity (nullable:
+-- a free-text opportunity line is legitimate before a item is
+-- chosen); item_code keeps the display snapshot.
 --
 -- Idempotent: CREATE TABLE / INDEX IF NOT EXISTS; the checksum
 -- ledger skips a re-run.
 -- ============================================================================
 
 CREATE TABLE IF NOT EXISTS crm_opportunity_items (
-    item_id TEXT NOT NULL PRIMARY KEY,
+    line_id TEXT NOT NULL PRIMARY KEY,
     company_id TEXT NOT NULL,
     opportunity_id TEXT NOT NULL,
     line_no INTEGER NOT NULL,
-    material_id INTEGER,
-    material_code TEXT,
+    item_id INTEGER,
+    item_code TEXT,
     description TEXT NOT NULL DEFAULT '',
     qty NUMERIC NOT NULL DEFAULT 0,
     unit TEXT,
@@ -351,7 +351,7 @@ ALTER TABLE purchase_documents ADD COLUMN cancelled_by TEXT;
 -- @if-column-missing purchase_documents.cancelled_at
 ALTER TABLE purchase_documents ADD COLUMN cancelled_at TEXT;
 -- @endif
--- @shoutech-migration 096_sales_delivery_fulfilment.sql 76EA3ED0735D3BEF772B61329BB2E113EC95101DAB03B9B9BE00F678F8476BBD B298859D2310B0BAD8D4B7F45973D59560D337BBB8A22EE8318EEAFBB2F12ADF B298859D2310B0BAD8D4B7F45973D59560D337BBB8A22EE8318EEAFBB2F12ADF B298859D2310B0BAD8D4B7F45973D59560D337BBB8A22EE8318EEAFBB2F12ADF
+-- @shoutech-migration 096_sales_delivery_fulfilment.sql CD493C13C4108E6EC6187867268F920DBE3C69D1AA3E918475385174FEA3623A 89E940B2C59E0068F0AA00B4CFD02D8725A05801ED1E4A8D9A87B4AE4405668D 89E940B2C59E0068F0AA00B4CFD02D8725A05801ED1E4A8D9A87B4AE4405668D 89E940B2C59E0068F0AA00B4CFD02D8725A05801ED1E4A8D9A87B4AE4405668D
 -- 096 - Sales delivery fulfilment (SQLite): picking, dispatch linkage +
 -- proof of delivery, delivery cost, returned deliveries.
 -- Sales cycle upgrade W4 (docs/SALES_CYCLE_UPGRADE.md Part II, spec §4).
@@ -359,7 +359,7 @@ ALTER TABLE purchase_documents ADD COLUMN cancelled_at TEXT;
 -- Picking: sales_picking / sales_picking_lines stage a posted sales
 -- order's remaining-to-deliver quantities for the warehouse before a
 -- delivery note is created. Lines carry the chain's line identity
--- (material_id + source_line_no = the order line's line_no).
+-- (item_id + source_line_no = the order line's line_no).
 --
 -- Dispatch: delivery_requests (migration 036) gains a traceable link to
 -- the sales delivery note it ships (sales_doc_id / sales_doc_kind), the
@@ -392,8 +392,8 @@ CREATE TABLE IF NOT EXISTS sales_picking_lines (
     picking_line_id INTEGER PRIMARY KEY AUTOINCREMENT,
     picking_id INTEGER NOT NULL REFERENCES sales_picking(picking_id) ON DELETE CASCADE,
     source_line_no INTEGER NOT NULL,
-    material_id INTEGER,
-    material_code TEXT,
+    item_id INTEGER,
+    item_code TEXT,
     description TEXT NOT NULL DEFAULT '',
     unit TEXT,
     ordered_qty NUMERIC NOT NULL DEFAULT 0,
@@ -424,7 +424,7 @@ ALTER TABLE delivery_requests ADD COLUMN signature_image BLOB;
 -- @if-column-missing sales_documents.delivery_cost
 ALTER TABLE sales_documents ADD COLUMN delivery_cost NUMERIC NOT NULL DEFAULT 0;
 -- @endif
--- @shoutech-migration 097_sales_commissions.sql 8D8FE2D7129F558093657D14A2FA86D58B619C5D7A51766CD7697565D29DAFA1 36F5C26F9204984B75DD0390EF51B6B7C753B3026D0A7279BFFD870F89ECE59E 36F5C26F9204984B75DD0390EF51B6B7C753B3026D0A7279BFFD870F89ECE59E 36F5C26F9204984B75DD0390EF51B6B7C753B3026D0A7279BFFD870F89ECE59E
+-- @shoutech-migration 097_sales_commissions.sql D205CEABDE6F0BB0455421A0DB4FF50E3C2EDF43CE3968C9F7820259A3BF4C0C D9B7CCD8AB5BB2A8804804F9E22D01C3ADCC2EBA1A513ED2326996DA9A478B06 D9B7CCD8AB5BB2A8804804F9E22D01C3ADCC2EBA1A513ED2326996DA9A478B06 D9B7CCD8AB5BB2A8804804F9E22D01C3ADCC2EBA1A513ED2326996DA9A478B06
 -- ============================================================================
 -- 097 - Sales commissions (SQLite)
 --
@@ -433,7 +433,7 @@ ALTER TABLE sales_documents ADD COLUMN delivery_cost NUMERIC NOT NULL DEFAULT 0;
 -- slabs, generated commission entries, and settlements paid by journal
 -- voucher. Before this migration NO commission was ever calculated: the
 -- only commission data in the system was sales_reps.commission_pct (031,
--- a flat hint never consumed), materials.commission_pct (013, never
+-- a flat hint never consumed), items.commission_pct (013, never
 -- consumed) and the dead sales_rep_targets.actual_sales /
 -- commission_earned columns (050). Documents still carry the rep as
 -- free-text sales_rep_name (023); generation resolves it to
@@ -448,7 +448,7 @@ ALTER TABLE sales_documents ADD COLUMN delivery_cost NUMERIC NOT NULL DEFAULT 0;
 -- Tables (dba prefix sco = Sales Commissions, spec section 18):
 --   sco_commission_policies        rate definitions; basis Sales /
 --                                  Collection / Profit; scope dimensions
---                                  rep / product (material or group) /
+--                                  rep / product (item or group) /
 --                                  customer / territory; validity window.
 --   sco_commission_policy_tiers    slab tiers: the slab whose
 --                                  from_amount is the largest <= the
@@ -486,9 +486,9 @@ CREATE TABLE IF NOT EXISTS sco_commission_policies (
     rate_pct NUMERIC NOT NULL DEFAULT 0,
     rep_scope TEXT NOT NULL DEFAULT 'All' CHECK (rep_scope IN ('All', 'SpecificRep')),
     rep_code TEXT,
-    product_scope TEXT NOT NULL DEFAULT 'All' CHECK (product_scope IN ('All', 'Material', 'Group')),
-    material_id INTEGER,
-    material_group_code TEXT,
+    product_scope TEXT NOT NULL DEFAULT 'All' CHECK (product_scope IN ('All', 'Item', 'Group')),
+    item_id INTEGER,
+    item_group_code TEXT,
     customer_scope TEXT NOT NULL DEFAULT 'All' CHECK (customer_scope IN ('All', 'SpecificParty')),
     party_id INTEGER,
     area_code TEXT,
@@ -710,30 +710,30 @@ WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_USER' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('SALES.ATTACH.VIEW','SALES.ATTACH.UPLOAD');
--- @shoutech-migration 099_sales_pricing.sql 842F59C52A9E461A46F1EA8F5FD2247583CA1F6A01C5A1751616FBBB5162D0DA 2C7A3D74996E6AF14DC1FCE8DE586E2B82689265E629D1A8CE53529C01F0FD61 2C7A3D74996E6AF14DC1FCE8DE586E2B82689265E629D1A8CE53529C01F0FD61 2C7A3D74996E6AF14DC1FCE8DE586E2B82689265E629D1A8CE53529C01F0FD61
+-- @shoutech-migration 099_sales_pricing.sql 1450BC62DCF87D6554B4026FD3F335DCEB7AD118B4C55AD0EA9791020BC350F9 2D69899012E26BAA0D5599F57CD350BF99BC42B095E8E4B2963D6E7FF51A6CC6 2D69899012E26BAA0D5599F57CD350BF99BC42B095E8E4B2963D6E7FF51A6CC6 2D69899012E26BAA0D5599F57CD350BF99BC42B095E8E4B2963D6E7FF51A6CC6
 -- ============================================================================
 -- 099 - Sales pricing & promotions engine (SQLite) — sales cycle W7a, spr
 --
---   * materials.bonus_buy_qty: the BUY side of the dormant BXGY pair.
+--   * items.bonus_buy_qty: the BUY side of the dormant BXGY pair.
 --     bonus_qty (013) alone could not express "buy X get Y free" — it
 --     records only the free quantity. bonus_buy_qty is the paid quantity
 --     that earns bonus_qty free units of bonus_item_code (or of the
---     material itself when bonus_item_code is empty).
+--     item itself when bonus_item_code is empty).
 --   * spr_price_overrides: audit row SalesPriceGuard writes when a
 --     SALES.PRICE.OVERRIDE / SALES.DISCOUNT.OVERRIDE holder authorizes a
 --     line past price_min (SAL-7018), margin_target_pct (SAL-7019) or
 --     discount_max_pct (SAL-7020) — the PartyCreditGuard/credit_overrides
 --     pattern (095), per line and per rule.
 --   * spr_price_history: master price-change audit (old -> new, who,
---     when) for material card prices, material_price_list prices and
+--     when) for item card prices, item_price_list prices and
 --     customer_prices, written by SalesPriceHistory at the save seams.
 --
 -- Idempotent: CREATE TABLE / INDEX IF NOT EXISTS, column add guarded by
 -- the migrator directive; the checksum ledger skips a re-run.
 -- ============================================================================
 
--- @if-column-missing materials.bonus_buy_qty
-ALTER TABLE materials ADD COLUMN bonus_buy_qty NUMERIC NOT NULL DEFAULT 0;
+-- @if-column-missing items.bonus_buy_qty
+ALTER TABLE items ADD COLUMN bonus_buy_qty NUMERIC NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS spr_price_overrides (
     id TEXT PRIMARY KEY,
@@ -742,8 +742,8 @@ CREATE TABLE IF NOT EXISTS spr_price_overrides (
     doc_no TEXT,
     doc_id INTEGER,
     line_no INTEGER NOT NULL DEFAULT 0,
-    material_id INTEGER,
-    material_code TEXT,
+    item_id INTEGER,
+    item_code TEXT,
     rule_code TEXT NOT NULL,
     limit_value REAL NOT NULL DEFAULT 0,
     actual_value REAL NOT NULL DEFAULT 0,
@@ -759,7 +759,7 @@ CREATE INDEX IF NOT EXISTS ix_spr_price_overrides_doc
 CREATE TABLE IF NOT EXISTS spr_price_history (
     id TEXT PRIMARY KEY,
     company_id TEXT NOT NULL,
-    source_kind TEXT NOT NULL CHECK (source_kind IN ('Material','PriceList','CustomerPrice')),
+    source_kind TEXT NOT NULL CHECK (source_kind IN ('Item','PriceList','CustomerPrice')),
     source_key TEXT NOT NULL,
     field_name TEXT NOT NULL,
     old_value REAL,
@@ -918,7 +918,7 @@ UPDATE permissions SET group_code='SALES',feature_code='RETURN',operation_code='
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code IN ('SALES.RETURN.APPROVE');
--- @shoutech-migration 101_sales_contracts.sql 6386C33D63A283414BAF432905A4CE898452295D65CA2BAF72FDA6185D96C8DE 02B107E6EDA142BD90645EE71BAE5AA87C7DED8B6F3457D5A7E74187D8D5A954 02B107E6EDA142BD90645EE71BAE5AA87C7DED8B6F3457D5A7E74187D8D5A954 02B107E6EDA142BD90645EE71BAE5AA87C7DED8B6F3457D5A7E74187D8D5A954
+-- @shoutech-migration 101_sales_contracts.sql 0C4903A30FACE63468C975CE3DFDA269F9D48F6288DAE830F396F668927699F8 E3A6F20E879EBFD0A1426775DE65309367E4A334BC8744DB30E28C4BDD3186BF E3A6F20E879EBFD0A1426775DE65309367E4A334BC8744DB30E28C4BDD3186BF E3A6F20E879EBFD0A1426775DE65309367E4A334BC8744DB30E28C4BDD3186BF
 -- ============================================================================
 -- 101 - Sales contracts (SQLite)
 --
@@ -933,7 +933,7 @@ WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1
 --                        (Draft/Active/Suspended/Expired/Completed/
 --                        Renewed), currency, payment terms, guarantee,
 --                        renewal_of_id self-link to the successor.
---   sct_contract_lines   material, contracted qty, contract unit price,
+--   sct_contract_lines   item, contracted qty, contract unit price,
 --                        delivered_qty / invoiced_qty (STORED progress,
 --                        maintained by ContractRepository.RefreshProgress
 --                        from the posted chain documents linked to the
@@ -1005,8 +1005,8 @@ CREATE TABLE IF NOT EXISTS sct_contract_lines (
     company_id TEXT NOT NULL,
     contract_id TEXT NOT NULL,
     line_no INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
-    material_code TEXT,
+    item_id INTEGER NOT NULL,
+    item_code TEXT,
     description TEXT,
     unit TEXT,
     contracted_qty NUMERIC NOT NULL DEFAULT 0,
@@ -1025,8 +1025,8 @@ CREATE TABLE IF NOT EXISTS sct_contract_lines (
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_sct_lines_contract_line
     ON sct_contract_lines(company_id, contract_id, line_no) WHERE is_deleted = 0;
-CREATE INDEX IF NOT EXISTS ix_sct_lines_material
-    ON sct_contract_lines(company_id, material_id) WHERE is_deleted = 0;
+CREATE INDEX IF NOT EXISTS ix_sct_lines_item
+    ON sct_contract_lines(company_id, item_id) WHERE is_deleted = 0;
 CREATE INDEX IF NOT EXISTS ix_sct_lines_due
     ON sct_contract_lines(next_delivery_date) WHERE is_deleted = 0 AND next_delivery_date IS NOT NULL;
 
@@ -1125,7 +1125,7 @@ ALTER TABLE sales_documents ADD COLUMN vessel_flight TEXT;
 ALTER TABLE sales_documents ADD COLUMN gross_weight NUMERIC;
 -- @if-column-missing sales_documents.net_weight
 ALTER TABLE sales_documents ADD COLUMN net_weight NUMERIC;
--- @shoutech-migration 105_sales_level3_crm_warranty_rma.sql 53C84A8C600AEC6E580D12C4A4ADD662AD322A533BE714AA8DA0FB3C8D7FB02C D61E04C574F4A1D42EE75679942561953689DEF3D17CEB6DC25B3D0E8BE68104 D61E04C574F4A1D42EE75679942561953689DEF3D17CEB6DC25B3D0E8BE68104 D61E04C574F4A1D42EE75679942561953689DEF3D17CEB6DC25B3D0E8BE68104
+-- @shoutech-migration 105_sales_level3_crm_warranty_rma.sql 4AD34B1A5002BCB7241DA4AEF45AB0909E694B3605CFCAEEF2EE4380B9255AB9 E7E638292702D65B28505CCF4BB92634A81D043A5C6F5D2CDC754EBD5CCC30EF E7E638292702D65B28505CCF4BB92634A81D043A5C6F5D2CDC754EBD5CCC30EF E7E638292702D65B28505CCF4BB92634A81D043A5C6F5D2CDC754EBD5CCC30EF
 -- ============================================================================
 -- 105 - Sales cycle Level 3 (SQLite): CRM campaigns, warranty, RMA
 --
@@ -1142,7 +1142,7 @@ ALTER TABLE sales_documents ADD COLUMN net_weight NUMERIC;
 --      per SOLD SERIAL (stock_serials, migration 054), registered from a
 --      posted invoice's serial allocations or manually by serial lookup.
 --      Expiry is computed at registration (sale date + warranty months,
---      the material card's warranty_months from migration 013 being the
+--      the item card's warranty_months from migration 013 being the
 --      default term) and stored, so expiry checks never recompute.
 --      swa_warranty_claims: claims against a warranty; filing against an
 --      Expired / Void warranty is SAL-7026; an Approved claim with
@@ -1201,8 +1201,8 @@ CREATE TABLE IF NOT EXISTS swa_warranties (
     company_id TEXT NOT NULL,
     serial_id INTEGER NOT NULL,
     serial_no TEXT NOT NULL,
-    material_id INTEGER NOT NULL,
-    material_code TEXT NOT NULL DEFAULT '',
+    item_id INTEGER NOT NULL,
+    item_code TEXT NOT NULL DEFAULT '',
     party_id INTEGER,
     party_name TEXT NOT NULL DEFAULT '',
     source_doc_kind TEXT NOT NULL DEFAULT '',
@@ -1471,8 +1471,8 @@ WHERE r.role_code = 'ROLE_ADMINISTRATOR' AND r.is_active = 1 AND p.is_active = 1
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.role_id, p.permission_id FROM roles r CROSS JOIN permissions p
 WHERE r.role_code IN ('ROLE_USER','ROLE_VIEWER') AND r.is_active = 1 AND p.is_active = 1 AND p.permission_code = 'CRM.SERVICE.VIEW';
--- @shoutech-migration 163_group_promotions.sql CDD2F5ED5876C1E019562A43689C558DA6F4C811B2061D268D3ADF44BFFB851B BD34300E2775F81D29CDF72ECCF6CD959F127290EF49E932C4FD592C435A6458 BD34300E2775F81D29CDF72ECCF6CD959F127290EF49E932C4FD592C435A6458 BD34300E2775F81D29CDF72ECCF6CD959F127290EF49E932C4FD592C435A6458
--- Group-scoped sales promotions. Rules are independent of material card prices.
+-- @shoutech-migration 163_group_promotions.sql A3E444346DD3283700DEC7FEC861FED271947EE4F7E3147B958E7C5610EE921D 674A900490828EF3B2A2EEB37A42EAF53B4AD517B0AE807BE1BDA1847D0153DC 674A900490828EF3B2A2EEB37A42EAF53B4AD517B0AE807BE1BDA1847D0153DC 674A900490828EF3B2A2EEB37A42EAF53B4AD517B0AE807BE1BDA1847D0153DC
+-- Group-scoped sales promotions. Rules are independent of item card prices.
 CREATE TABLE IF NOT EXISTS group_promotion_rules (
     id TEXT PRIMARY KEY,
     company_id TEXT NOT NULL,
@@ -1481,7 +1481,7 @@ CREATE TABLE IF NOT EXISTS group_promotion_rules (
     offer_type TEXT NOT NULL CHECK (offer_type IN ('DISCOUNT','GIFT')),
     discount_pct NUMERIC NOT NULL DEFAULT 0 CHECK (discount_pct >= 0 AND discount_pct <= 100),
     min_qty NUMERIC NOT NULL DEFAULT 0 CHECK (min_qty >= 0),
-    gift_material_code TEXT,
+    gift_item_code TEXT,
     gift_qty NUMERIC NOT NULL DEFAULT 0 CHECK (gift_qty >= 0),
     customer_code TEXT,
     valid_from TEXT,
@@ -1495,7 +1495,7 @@ CREATE TABLE IF NOT EXISTS group_promotion_rules (
     updated_at TEXT,
     CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_from <= valid_to),
     CHECK ((offer_type = 'DISCOUNT' AND discount_pct > 0 AND gift_qty = 0)
-        OR (offer_type = 'GIFT' AND gift_material_code IS NOT NULL AND gift_material_code <> '' AND gift_qty > 0 AND discount_pct = 0))
+        OR (offer_type = 'GIFT' AND gift_item_code IS NOT NULL AND gift_item_code <> '' AND gift_qty > 0 AND discount_pct = 0))
 );
 CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_match
     ON group_promotion_rules(company_id, group_id, is_active, is_deleted, priority, valid_from, valid_to);
@@ -1556,13 +1556,13 @@ ALTER TABLE sau_approval_history_183 RENAME TO sau_approval_history;
 
 CREATE INDEX IF NOT EXISTS ix_sau_approval_history_doc
     ON sau_approval_history(company_id, doc_id, created_at);
--- @shoutech-migration 186_warranty_parts_legal_hold.sql DC211CAAC9EADC42306E59626970C0366AA0160FBFEF83AEAE0D8C77C3EBF27C F194BDFD1C83264245C06EC210D21B80E04B4A8A3D8BD277852EE3E4F7652A51 F194BDFD1C83264245C06EC210D21B80E04B4A8A3D8BD277852EE3E4F7652A51 F194BDFD1C83264245C06EC210D21B80E04B4A8A3D8BD277852EE3E4F7652A51
+-- @shoutech-migration 186_warranty_parts_legal_hold.sql 350078B59E6FC4AE6618AE807D9DA921ECA33C1F9037FF51B7C95CF30C61DB0A 72868AE1BAA6FB24740338E17C3B265260E95A3DA6A8B4D6B9C876A2DAD65102 72868AE1BAA6FB24740338E17C3B265260E95A3DA6A8B4D6B9C876A2DAD65102 72868AE1BAA6FB24740338E17C3B265260E95A3DA6A8B4D6B9C876A2DAD65102
 -- 186 - Warranty repair parts persistence + legal-hold expansion (SQLite).
 -- Warranty: an approved Repair claim's spare parts were issued from
 -- stock and expensed (migration 182 engine) but the part lines
 -- themselves were never stored, and the warranty window never sent
 -- any. swa_warranty_claim_parts now persists every issued part
--- (material snapshot, warehouse, qty in base unit, serial, valuation
+-- (item snapshot, warehouse, qty in base unit, serial, valuation
 -- unit/total cost) inside the claim-decision transaction, so the
 -- claim register can show exactly what left stock.
 -- Legal hold: the doc_archive_state/doc_archive_events registry
@@ -1580,9 +1580,9 @@ CREATE TABLE IF NOT EXISTS swa_warranty_claim_parts (
     part_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     company_id TEXT NOT NULL,
     claim_id INTEGER NOT NULL,
-    material_id INTEGER NOT NULL,
-    material_code TEXT NOT NULL DEFAULT '',
-    material_name TEXT NOT NULL DEFAULT '',
+    item_id INTEGER NOT NULL,
+    item_code TEXT NOT NULL DEFAULT '',
+    item_name TEXT NOT NULL DEFAULT '',
     warehouse_id INTEGER NOT NULL,
     qty NUMERIC NOT NULL CHECK (qty > 0),
     serial_no TEXT,

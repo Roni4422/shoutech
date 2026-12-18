@@ -76,8 +76,8 @@ public sealed class PosTermWin : BaseWin
     private readonly Button _customizeButton = new();
     private readonly Button _fieldsButton = new();
     private readonly Button _designButton = new();
-    private readonly TextBox _materialsLabel = new() { IsReadOnly = true, BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent };
-    private List<string> _assignedMaterials = new();
+    private readonly TextBox _itemsLabel = new() { IsReadOnly = true, BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent };
+    private List<string> _assignedItems = new();
     private bool _showCustomerField = true;
     private bool _showRepField = true;
     private bool _showDiscountField = true;
@@ -221,14 +221,14 @@ public sealed class PosTermWin : BaseWin
         F2Ui.AddField(_labels, touchForm, 0, 2, "PosTerm.TouchShowImages", _touchImages);
         F2Ui.AddField(_labels, touchForm, 1, 0, "PosTerm.TouchShowStock", _touchStock);
         F2Ui.AddField(_labels, touchForm, 1, 1, "PosTerm.TouchEnabled", _touchEnabled);
-        F2Ui.AddField(_labels, touchForm, 1, 2, "PosTerm.ShowMaterialGroups", _showGroups);
-        F2Ui.StyleButton(_customizeButton, "PosTerm.CustomizeMaterials");
-        _customizeButton.Click += (_, _) => CustomizeMaterials();
-        F2Ui.AddField(_labels, touchForm, 2, 0, "PosTerm.CustomizeMaterials", _customizeButton);
+        F2Ui.AddField(_labels, touchForm, 1, 2, "PosTerm.ShowItemGroups", _showGroups);
+        F2Ui.StyleButton(_customizeButton, "PosTerm.CustomizeItems");
+        _customizeButton.Click += (_, _) => CustomizeItems();
+        F2Ui.AddField(_labels, touchForm, 2, 0, "PosTerm.CustomizeItems", _customizeButton);
         F2Ui.StyleButton(_fieldsButton, "PosTerm.PosFields");
         _fieldsButton.Click += (_, _) => EditPosFields();
         F2Ui.AddField(_labels, touchForm, 2, 1, "PosTerm.PosFields", _fieldsButton);
-        F2Ui.AddField(_labels, touchForm, 2, 2, "PosTerm.CustomizeMaterials", _materialsLabel);
+        F2Ui.AddField(_labels, touchForm, 2, 2, "PosTerm.CustomizeItems", _itemsLabel);
 
         F2Ui.ConfigureGrid(_taskGrid);
         DataGridTableBehavior.SetShowRowNumbers(_taskGrid, true);
@@ -278,23 +278,23 @@ public sealed class PosTermWin : BaseWin
         _tabTasks.Header = T("PosTerm.TabTasks");
         _tabPricing.Header = T("PosTerm.TabBuyingPricing");
         _patternLabel.Text = T("PosTerm.PatternList");
-        UpdateMaterialsLabel();
+        UpdateItemsLabel();
         F2Ui.ApplyTexts(_labels, _headers, new[] { _newButton, _editButton, _saveButton, _deleteButton, _refreshButton, _closeButton, _customizeButton, _fieldsButton, _designButton }, T);
     }
 
-    private void UpdateMaterialsLabel()
-        => _materialsLabel.Text = T("PosTerm.MaterialsAssigned")
-            .Replace("{0}", _assignedMaterials.Count.ToString(System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal);
+    private void UpdateItemsLabel()
+        => _itemsLabel.Text = T("PosTerm.ItemsAssigned")
+            .Replace("{0}", _assignedItems.Count.ToString(System.Globalization.CultureInfo.CurrentCulture), StringComparison.Ordinal);
 
-    /// <summary>Customize materials: pick the point's touch
+    /// <summary>Customize items: pick the point's touch
     /// assortment (empty = whole catalog). Saved with the
     /// terminal definition.</summary>
-    private void CustomizeMaterials()
+    private void CustomizeItems()
     {
-        var picked = SerWin.PickMaterials(this, string.Empty);
+        var picked = SerWin.PickItems(this, string.Empty);
         if (picked.Count == 0) return;
-        _assignedMaterials = picked.Select(m => m.Code).ToList();
-        UpdateMaterialsLabel();
+        _assignedItems = picked.Select(m => m.Code).ToList();
+        UpdateItemsLabel();
     }
 
     /// <summary>POS-fields button: which fields the till shows
@@ -416,8 +416,8 @@ public sealed class PosTermWin : BaseWin
         _showCustomerField = true;
         _showRepField = true;
         _showDiscountField = true;
-        _assignedMaterials = new List<string>();
-        UpdateMaterialsLabel();
+        _assignedItems = new List<string>();
+        UpdateItemsLabel();
         _code.Focus();
     }
 
@@ -461,12 +461,12 @@ public sealed class PosTermWin : BaseWin
             _touchImages.IsChecked = touch.ShowProductImages;
             _touchStock.IsChecked = touch.ShowProductStock;
             _touchEnabled.IsChecked = touch.TouchEnabled;
-            _showGroups.IsChecked = touch.ShowMaterialGroups;
+            _showGroups.IsChecked = touch.ShowItemGroups;
             _showCustomerField = touch.ShowCustomerField;
             _showRepField = touch.ShowRepField;
             _showDiscountField = touch.ShowDiscountField;
-            _assignedMaterials = PosTermRepo.LoadTerminalMaterials(rec.Code);
-            UpdateMaterialsLabel();
+            _assignedItems = PosTermRepo.LoadTerminalItems(rec.Code);
+            UpdateItemsLabel();
         }
         catch (Exception ex)
         {
@@ -563,12 +563,12 @@ public sealed class PosTermWin : BaseWin
                 ShowProductImages = _touchImages.IsChecked == true,
                 ShowProductStock = _touchStock.IsChecked == true,
                 TouchEnabled = _touchEnabled.IsChecked == true,
-                ShowMaterialGroups = _showGroups.IsChecked == true,
+                ShowItemGroups = _showGroups.IsChecked == true,
                 ShowCustomerField = _showCustomerField,
                 ShowRepField = _showRepField,
                 ShowDiscountField = _showDiscountField
             }, CurrentUserId);
-            PosTermRepo.SaveTerminalMaterials(value.Code, _assignedMaterials, CurrentUserDisplay);
+            PosTermRepo.SaveTerminalItems(value.Code, _assignedItems, CurrentUserDisplay);
             _statusBar.Text = T("PosTerm.Saved");
             RefreshList();
             _grid.SelectedItem = _terminals.FirstOrDefault(t => t.Id == id);

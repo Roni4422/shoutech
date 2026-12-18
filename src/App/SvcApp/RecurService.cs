@@ -341,8 +341,8 @@ public sealed class RecurService
         foreach (var line in template.Lines)
         {
             lines.Add(new CommercialLineDraft(
-                line.MaterialId,
-                line.MaterialCode,
+                line.ItemId,
+                line.ItemCode,
                 line.Description,
                 line.Unit,
                 line.Qty,

@@ -44,7 +44,7 @@ EXACT = {
     "008_outbound_messages.sql": "sys",
     "014_core_runtime_schema.sql": "card",
     "017_catalogs.sql": "card",
-    "018_material_group_items.sql": "card",
+    "018_item_group_items.sql": "card",
     "018_perm_ext.sql": "sys",
     "030_english_only_seed_cleanup.sql": "acc",
     "036_definitions.sql": "sys",
@@ -107,7 +107,7 @@ def classify(filename: str) -> str:
     )):
         return "vch"
     if any(token in name for token in (
-        "material", "master_cards", "catalogs", "material_class",
+        "item", "master_cards", "catalogs", "item_class",
         "party_structure", "uom_names", "barcode_template", "label_designs",
     )):
         return "card"

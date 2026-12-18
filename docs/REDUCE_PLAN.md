@@ -234,7 +234,7 @@ benchmarks to be sellable as enterprise commercial software.
   resistance, signing = tamper-evidence; nothing stops a
   licensed user copying what they can read — no researched
   vendor achieves that offline, and we do not claim it.
-  Source material: the owner's uploaded manuals, incl. the
+  Source item: the owner's uploaded manuals, incl. the
   Al-Ameen classic help text for benchmark structure.
 - **POS family completion** (owner workstream 2026-11-24 15:31):
   IN PROGRESS in this branch — docs/POS_FAMILY.md (audit, P1
@@ -247,7 +247,7 @@ benchmarks to be sellable as enterprise commercial software.
   helper phrases, external tools, the DELIVERY family (driver
   card, delivery prices, pickup orders, delivery search, driver
   cash-box closing), and the manufacturing report gaps (four
-  cost-variance reports, manufactured-material costs, feasibility,
+  cost-variance reports, manufactured-item costs, feasibility,
   re-posting of manufacturing operations). Recorded for the
   commercial-phase/comparison backlog — owner's decision; NOT
   scoped into the bin/numbering workstreams.
@@ -272,7 +272,7 @@ benchmarks to be sellable as enterprise commercial software.
   window: shell command + consistent per-window entry), reading
   the HOST window's current selection as context (selected grid
   row / current card / field entity) and updating as the
-  selection changes. Entity-aware data sets: material →
+  selection changes. Entity-aware data sets: item →
   projected balance (before ← after the current line),
   per-warehouse balances, sale price, weighted-average purchase
   cost, last purchase price + date, last price sold to the
@@ -281,10 +281,10 @@ benchmarks to be sellable as enterprise commercial software.
   transactions, last prices; sales rep → sales and target
   figures; other entity types per the study. The displayed
   property set is configurable PER ENTITY TYPE (the right-click
-  properties pattern from the POS evidence; ~35 material
+  properties pattern from the POS evidence; ~35 item
   properties incl. price levels, min/max, FIFO, barcode, packing,
   weight, class, groups, sales snapshot) and persists per user
-  via WinPref. The POS material pane is its FIRST surface. It
+  via WinPref. The POS item pane is its FIRST surface. It
   gets its OWN phase-gate study (per-entity data sets vs the
   benchmarks) queued after the numbering and POS-definition
   steps; a window that cannot offer it is recorded as an
@@ -370,7 +370,7 @@ bounded (see the limit at the end of this section).
    administration guide (deployment, backup, licensing,
    protection settings as actually implemented).
 6. **Demo data** — a clearly-labelled demo company with a
-   realistic dataset (chart, materials, parties, documents
+   realistic dataset (chart, items, parties, documents
    across a fiscal period) + a one-click reset; demo data
    never mixes into real companies.
 7. **Release QA gate** — the Windows verification backlog is

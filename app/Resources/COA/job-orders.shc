@@ -1688,7 +1688,7 @@
       "cardType": "Inventory",
       "names": {
         "ar": "مخزون المواد الخام",
-        "en": "Raw Materials Inventory"
+        "en": "Raw Items Inventory"
       }
     },
     {
@@ -1760,7 +1760,7 @@
       "cardType": "Expense",
       "names": {
         "ar": "المواد المباشرة المستهلكة",
-        "en": "Direct Materials Consumed"
+        "en": "Direct Items Consumed"
       }
     },
     {
@@ -1940,7 +1940,7 @@
       "cardType": "Expense",
       "names": {
         "ar": "المواد المباشرة لأوامر الشغل",
-        "en": "Direct Materials by Job Order"
+        "en": "Direct Items by Job Order"
       }
     },
     {

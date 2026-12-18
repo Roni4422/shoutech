@@ -21,13 +21,13 @@ public static class RptRun
         "CustomerAging", "SupplierAging", "SalesInvoices", "PurchaseInvoices",
         "SalesByParty", "SalesByWarehouse", "SalesByGroup", "SalesReturns",
         "InvoiceProfits", "ItemProfitability", "StockBalances", "Shortages",
-        "NegativeStock", "ExpiredMaterials", "BatchBalances", "PosCash",
+        "NegativeStock", "ExpiredItems", "BatchBalances", "PosCash",
         "CostCenter", "CollectionRates", "CustomerDue", "BudgetVariance",
-        // P1 purchase catalog + sales-by-material: same registry, so the
+        // P1 purchase catalog + sales-by-item: same registry, so the
         // custom-report designer and scheduled reports run them too.
-        "PurchasesBySupplier", "PurchasesByMaterial", "PurchasesByPeriod",
+        "PurchasesBySupplier", "PurchasesByItem", "PurchasesByPeriod",
         "PurchasesByWarehouse", "PurchasesByGroup", "PurchaseReturns",
-        "SalesByMaterial", "GrniClosings",
+        "SalesByItem", "GrniClosings",
         // Catalog completion: the remaining 17-class sales
         // reports + purchase mirror, same registry/execution path.
         "SalesByPeriod", "SalesByRep", "SalesRepCollections",
@@ -65,7 +65,7 @@ public static class RptRun
             "StockBalances" => await RptQuery.StockBalancesAsync(null, null, null, null, ct),
             "Shortages" => await RptQuery.ShortagesAsync(null, null, null, ct),
             "NegativeStock" => await RptQuery.NegativeStockAsync(ct),
-            "ExpiredMaterials" => await RptQuery.ExpiredMaterialsAsync(ct),
+            "ExpiredItems" => await RptQuery.ExpiredItemsAsync(ct),
             "BatchBalances" => await RptQuery.BatchBalancesAsync(ct),
             "PosCash" => await RptQuery.PosCashReportAsync(from, to, ct),
             "CostCenter" => await RptQuery.CostCenterReportAsync(from, to, ct),
@@ -73,12 +73,12 @@ public static class RptRun
             "CustomerDue" => await RptQuery.CustomerDueAsync(ct),
             "BudgetVariance" => await RptQuery.BudgetVarianceAsync(ct),
             "PurchasesBySupplier" => await RptQuery.PurchasesBySupplierAsync(from, to, ct),
-            "PurchasesByMaterial" => await RptQuery.PurchasesByMaterialAsync(from, to, ct),
+            "PurchasesByItem" => await RptQuery.PurchasesByItemAsync(from, to, ct),
             "PurchasesByPeriod" => await RptQuery.PurchasesByPeriodAsync(from, to, "Month", ct),
             "PurchasesByWarehouse" => await RptQuery.PurchasesByWarehouseAsync(from, to, ct),
             "PurchasesByGroup" => await RptQuery.PurchasesByGroupAsync(from, to, ct),
             "PurchaseReturns" => await RptQuery.PurchaseReturnsAsync(from, to, ct),
-            "SalesByMaterial" => await RptQuery.SalesByMaterialAsync(from, to, ct),
+            "SalesByItem" => await RptQuery.SalesByItemAsync(from, to, ct),
             "GrniClosings" => await GrniClose.ListAsync(from, to, ct),
             "SalesByPeriod" => await RptQuery.SalesByPeriodAsync(from, to, "Month", ct),
             "SalesByRep" => await RptQuery.SalesRepMovementAsync(from, to, ct),

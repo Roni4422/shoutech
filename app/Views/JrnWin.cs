@@ -973,7 +973,7 @@ public sealed class JrnWin : BaseWin
     }
 
     // ------------------------------------------------------------------
-    // Account entry (owner grid spec item 5, mirroring the material
+    // Account entry (owner grid spec item 5, mirroring the item
     // entry of item 3): committing the ACCOUNT cell resolves the
     // typed code or (partial) name immediately when unambiguous
     // (AccRepo.MatchAccount over postable accounts); otherwise the

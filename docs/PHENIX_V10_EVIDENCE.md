@@ -12,7 +12,7 @@ branch (owner instruction).
 |---|---|
 | Invoice payment from customer LOYALTY POINTS, without generating/printing a purchase voucher | Loyalty module exists (LoyaltyWin; loyalty_accounts/entries, migration 036). Points-as-payment tender on invoices/POS: NOT verified as wired — commercial-phase study item |
 | Chart-of-accounts tree + account management | DONE — CoaWin tree + AccCard in-chart (R2e, Al-Ameen 2004 structure, modern visuals) |
-| Inventory guide: material definition → profitability analysis | DONE — MatCard/MatDirWin + ItemProfitWin/InvoiceProfitsWin |
+| Inventory guide: item definition → profitability analysis | DONE — MatCard/MatDirWin + ItemProfitWin/InvoiceProfitsWin |
 | Wholesale fabric-shop system (vertical) | Vertical packaging — commercial-phase consideration, not a feature gap per se |
 | Property management & project revenues | ProjWin (projects) exists; dedicated property management — not present; vertical, commercial-phase consideration |
 | Manufacturing + cost calculation | DONE — MfgWin family (built in the fix/build phase) |
@@ -21,7 +21,7 @@ branch (owner instruction).
 | Restaurant system / restaurant POS | NOT present — already a named gap in docs/POS_FAMILY.md |
 | REMOTE approval of permissions (approval from outside the office) | Approval workflows exist in-app (document approval states, W23); REMOTE (off-LAN) approval — not present; candidate for the commercial-phase study (would ride the licensing/online story; offline-first tension recorded) |
 | HR leave definitions | DONE — HrLeaveWin family (built in the fix/build phase) |
-| Material card + SERVICE card | DONE — MatCard with the service-material rule (sellable/purchasable, never stocked) enforced across consumers |
+| Item card + SERVICE card | DONE — MatCard with the service-item rule (sellable/purchasable, never stocked) enforced across consumers |
 | New-company creation + post-creation steps | DONE — StpWiz + ComWin |
 
 Use rule: phase studies cite this file for Phenix v10
@@ -62,7 +62,7 @@ bin/numbering workstreams.
 | Custom fields | Partial — definition group awaits its engine (ribbon audit (b)) |
 | UoM definitions | DONE — UomWin |
 | Payment-method definitions | Partial — definition group (ribbon audit (b)) |
-| Material-spec definitions | Partial — definition group (ribbon audit (b)) |
+| Item-spec definitions | Partial — definition group (ribbon audit (b)) |
 | **DELIVERY family: driver card, delivery prices, pickup orders, delivery search, driver cash-box closing report** | **GAP — named family (delivery prices partially defined; the rest absent)** |
 | External tools | GAP — named (external-program launcher; security-sensitive, low priority) |
 | **DOCUMENT AUDIT (تدقيق المستندات)** | **GAP — named (document-level audit/verification; distinct from the movement recorder)** |
@@ -73,20 +73,20 @@ bin/numbering workstreams.
 ### «التصنيع» (Manufacturing) — comparison set for MfgWin + reports
 Menu is report-heavy: manufacturing models, manufacturing process,
 manufacturing movement — present (MfgWin family). **Named GAPs**:
-the four cost-variance reports (manufactured materials / raw
-materials / additional costs / additional costs on manufactured),
-manufactured-material costs report (partial), feasibility
+the four cost-variance reports (manufactured items / raw
+items / additional costs / additional costs on manufactured),
+manufactured-item costs report (partial), feasibility
 (إمكانية التصنيع — MRP-lite covers part), manufacturing search
 (partial), and **RE-POSTING of manufacturing operations
 (إعادة ترحيل عمليات التصنيع) — GAP**.
 
 ### POS screen structure (evidence for the POS comparison; our Win11 surface stays)
-7-column grid (#, material code, material, qty, unit, price, total);
+7-column grid (#, item code, item, qty, unit, price, total);
 16-button function rail (invoice discount, cancel invoice, sales
 return, open drawer, add customer, reprint previous invoice, info
-window, switch user, price check, edit qty, advanced material search,
-protection screen, close cashbox, print barcode, material movement,
-item card); action stack (choose customer/rep, swap material, print
+window, switch user, price check, edit qty, advanced item search,
+protection screen, close cashbox, print barcode, item movement,
+item card); action stack (choose customer/rep, swap item, print
 GIFT invoice, cancel item); totals block (total qty, line discount,
 invoice discount, lines total); keypad; tenders as first-class
 buttons: cash, ON-ACCOUNT (أجل), credit card, K-net, Visa/Master,

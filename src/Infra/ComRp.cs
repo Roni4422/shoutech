@@ -79,10 +79,10 @@ public sealed class CommRepository : ICommRepository
                 await using var insert = CreateCommand(connection, transaction, """
                     INSERT INTO sco_commission_policies
                         (policy_id, company_id, policy_name, basis, rate_pct, rep_scope, rep_code,
-                         product_scope, material_id, material_group_code, customer_scope, party_id,
+                         product_scope, item_id, item_group_code, customer_scope, party_id,
                          area_code, valid_from, valid_to, is_active, created_by)
                     VALUES (@id, @c, @name, @basis, @rate, @repScope, @rep,
-                            @prodScope, @material, @group, @custScope, @party,
+                            @prodScope, @item, @group, @custScope, @party,
                             @area, @from, @to, @active, @user)
                     """);
                 BindPolicy(insert, company, policy, userId);
@@ -92,8 +92,8 @@ public sealed class CommRepository : ICommRepository
             {
                 await using var update = CreateCommand(connection, transaction, $"""
                     UPDATE sco_commission_policies SET policy_name = @name, basis = @basis, rate_pct = @rate,
-                        rep_scope = @repScope, rep_code = @rep, product_scope = @prodScope, material_id = @material,
-                        material_group_code = @group, customer_scope = @custScope, party_id = @party,
+                        rep_scope = @repScope, rep_code = @rep, product_scope = @prodScope, item_id = @item,
+                        item_group_code = @group, customer_scope = @custScope, party_id = @party,
                         area_code = @area, valid_from = @from, valid_to = @to, is_active = @active,
                         updated_by = @user, updated_at = {NowExpr}
                     WHERE company_id = @c AND policy_id = @id AND {NotDeleted}
@@ -499,7 +499,7 @@ public sealed class CommRepository : ICommRepository
     /// scaled by the header net (subtotal − discount + extra) and
     /// converted at the document's effective rate, slab-judged on
     /// the document net base amount; Profit basis = that net base
-    /// revenue − the line material's share of the posting's movement
+    /// revenue − the line item's share of the posting's movement
     /// COGS (already base currency), slab-judged on document gross
     /// profit. Returns the number of entries created.</summary>
     public async Task<int> GenerateForInvoiceAsync(string companyKey, long docId, string userId, CancellationToken cancellationToken = default)
@@ -578,7 +578,7 @@ public sealed class CommRepository : ICommRepository
             foreach (var line in lines)
             {
                 var policy = CommPolicyResolver.Resolve(policies, CommBases.Sales, repCode,
-                    line.MaterialId, line.GroupCode, doc.PartyId, null, periodDate);
+                    line.ItemId, line.GroupCode, doc.PartyId, null, periodDate);
                 if (policy is null) continue;
                 var lineBasis = NetBase(line.LineSubtotal);
                 salesByPolicy[policy.Id] = salesByPolicy.TryGetValue(policy.Id, out var acc)
@@ -609,31 +609,31 @@ public sealed class CommRepository : ICommRepository
             // ---- Profit basis ------------------------------------------
             if (policies.Any(p => string.Equals(p.Basis, CommBases.Profit, StringComparison.OrdinalIgnoreCase)))
             {
-                var cogsByMaterial = await ReadCogsByMaterialAsync(connection, transaction, company, doc, docId, cancellationToken).ConfigureAwait(false);
+                var cogsByItem = await ReadCogsByItemAsync(connection, transaction, company, doc, docId, cancellationToken).ConfigureAwait(false);
                 var totalRevenue = documentNetBase;
-                // Gross profit per material = revenue − COGS; a material
+                // Gross profit per item = revenue − COGS; a item
                 // appearing on several lines shares its movement COGS
                 // across those lines in proportion to line revenue.
                 var profitByPolicy = new Dictionary<Guid, (CommPolicy Policy, decimal Basis)>();
                 foreach (var line in lines)
                 {
                     var policy = CommPolicyResolver.Resolve(policies, CommBases.Profit, repCode,
-                        line.MaterialId, line.GroupCode, doc.PartyId, null, periodDate);
+                        line.ItemId, line.GroupCode, doc.PartyId, null, periodDate);
                     if (policy is null) continue;
                     var lineCogs = 0m;
-                    if (line.MaterialId is long materialId && cogsByMaterial.TryGetValue(materialId, out var materialCogs) && materialCogs > 0m)
+                    if (line.ItemId is long itemId && cogsByItem.TryGetValue(itemId, out var itemCogs) && itemCogs > 0m)
                     {
-                        var materialRevenue = lines.Where(l => l.MaterialId == materialId).Sum(l => l.LineSubtotal);
-                        lineCogs = materialRevenue > 0m
-                            ? Math.Round(materialCogs * line.LineSubtotal / materialRevenue, 2)
-                            : materialCogs;
+                        var itemRevenue = lines.Where(l => l.ItemId == itemId).Sum(l => l.LineSubtotal);
+                        lineCogs = itemRevenue > 0m
+                            ? Math.Round(itemCogs * line.LineSubtotal / itemRevenue, 2)
+                            : itemCogs;
                     }
                     var profit = NetBase(line.LineSubtotal) - lineCogs;
                     profitByPolicy[policy.Id] = profitByPolicy.TryGetValue(policy.Id, out var acc)
                         ? (policy, acc.Basis + profit)
                         : (policy, profit);
                 }
-                var documentProfit = totalRevenue - cogsByMaterial.Values.Sum();
+                var documentProfit = totalRevenue - cogsByItem.Values.Sum();
                 foreach (var (policy, basis) in profitByPolicy.Values)
                 {
                     var rate = CommPolicyResolver.ResolveRate(policy, documentProfit);
@@ -823,7 +823,7 @@ public sealed class CommRepository : ICommRepository
     /// payment allocation dated inside the period whose invoice carries
     /// a resolvable rep, generate a Collection entry of the allocated
     /// amount under the most specific Collection policy (rep / party /
-    /// company dimensions — an allocation has no material dimension).
+    /// company dimensions — an allocation has no item dimension).
     /// Re-running the period is safe: allocations already commissioned
     /// are skipped by the source_ref idempotency check.</summary>
     public async Task<int> GenerateCollectionForPeriodAsync(string companyId, string periodFrom, string periodTo, string userId, CancellationToken cancellationToken = default)
@@ -1214,7 +1214,7 @@ public sealed class CommRepository : ICommRepository
         public decimal NetAmount => Subtotal - DiscountAmount + ExtraAmount;
     }
 
-    private sealed record DocLine(long? MaterialId, string? GroupCode, decimal LineSubtotal, decimal LineTotal);
+    private sealed record DocLine(long? ItemId, string? GroupCode, decimal LineSubtotal, decimal LineTotal);
 
     /// <summary>Effective rate to BASE currency for a document
     /// (FxRates precedence: base currency 1, document rate, master,
@@ -1272,9 +1272,9 @@ public sealed class CommRepository : ICommRepository
 
     private async Task<List<DocLine>> ReadDocLinesAsync(DbConnection connection, DbTransaction transaction, long docId, CancellationToken cancellationToken)
     {
-        var rows = new List<(long? MaterialId, decimal Subtotal, decimal Total)>();
+        var rows = new List<(long? ItemId, decimal Subtotal, decimal Total)>();
         await using (var command = CreateCommand(connection, transaction, """
-            SELECT material_id, line_subtotal, line_total FROM sales_document_lines WHERE doc_id = @id ORDER BY line_no
+            SELECT item_id, line_subtotal, line_total FROM sales_document_lines WHERE doc_id = @id ORDER BY line_no
             """))
         {
             Add(command, "@id", docId);
@@ -1291,28 +1291,28 @@ public sealed class CommRepository : ICommRepository
         foreach (var row in rows)
         {
             string? group = null;
-            if (row.MaterialId is long materialId
-                && PartyLedger.TableExists(connection, transaction, _provider, "materials"))
+            if (row.ItemId is long itemId
+                && PartyLedger.TableExists(connection, transaction, _provider, "items"))
             {
                 await using var command = CreateCommand(connection, transaction, """
-                    SELECT group_code FROM materials WHERE material_id = @m LIMIT 1
+                    SELECT group_code FROM items WHERE item_id = @m LIMIT 1
                     """);
-                Add(command, "@m", materialId);
+                Add(command, "@m", itemId);
                 var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
                 group = value is null or DBNull ? null : Convert.ToString(value, CultureInfo.InvariantCulture);
             }
-            result.Add(new DocLine(row.MaterialId, group, row.Subtotal, row.Total));
+            result.Add(new DocLine(row.ItemId, group, row.Subtotal, row.Total));
         }
         return result;
     }
 
-    /// <summary>COGS the posting carried, per material: the valued stock
+    /// <summary>COGS the posting carried, per item: the valued stock
     /// movements written under the invoice's own document number, plus —
     /// for a delivery-linked chain invoice, whose COGS is released from
     /// the DELIVERY's movements — the movements of every delivery linked
     /// to this invoice in document_links. cost_amount is negative on
     /// issues, so COGS is the negated sum.</summary>
-    private async Task<Dictionary<long, decimal>> ReadCogsByMaterialAsync(DbConnection connection, DbTransaction transaction, string companyCode, DocHead doc, long docId, CancellationToken cancellationToken)
+    private async Task<Dictionary<long, decimal>> ReadCogsByItemAsync(DbConnection connection, DbTransaction transaction, string companyCode, DocHead doc, long docId, CancellationToken cancellationToken)
     {
         var docNos = new List<string> { doc.DocNo };
         if (PartyLedger.TableExists(connection, transaction, _provider, "document_links"))
@@ -1335,18 +1335,18 @@ public sealed class CommRepository : ICommRepository
         foreach (var docNo in docNos.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             await using var command = CreateCommand(connection, transaction, """
-                SELECT material_id, SUM(-cost_amount) FROM material_stock_movements
+                SELECT item_id, SUM(-cost_amount) FROM item_stock_movements
                 WHERE company_id = @c AND document_no = @no AND qty_out > 0 AND cost_amount IS NOT NULL
-                GROUP BY material_id
+                GROUP BY item_id
                 """);
             Add(command, "@c", companyCode);
             Add(command, "@no", docNo);
             await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                var materialId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
+                var itemId = Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture);
                 var cost = Math.Max(0m, ReadDecimalOrNull(reader, 1) ?? 0m);
-                result[materialId] = result.TryGetValue(materialId, out var acc) ? acc + cost : cost;
+                result[itemId] = result.TryGetValue(itemId, out var acc) ? acc + cost : cost;
             }
         }
         return result;
@@ -1435,8 +1435,8 @@ public sealed class CommRepository : ICommRepository
     private async Task<List<CommPolicy>> ReadPoliciesAsync(DbConnection connection, DbTransaction? transaction, string company, string? basis, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction, $"""
-            SELECT policy_id, policy_name, basis, rate_pct, rep_scope, rep_code, product_scope, material_id,
-                   material_group_code, customer_scope, party_id, area_code, valid_from, valid_to, is_active
+            SELECT policy_id, policy_name, basis, rate_pct, rep_scope, rep_code, product_scope, item_id,
+                   item_group_code, customer_scope, party_id, area_code, valid_from, valid_to, is_active
             FROM sco_commission_policies
             WHERE company_id = @c AND {NotDeleted} AND (@basis IS NULL OR basis = @basis)
             ORDER BY created_at, policy_name
@@ -1456,8 +1456,8 @@ public sealed class CommRepository : ICommRepository
                 RepScope = ReadString(reader, 4) ?? CommRepScopes.All,
                 RepCode = ReadString(reader, 5),
                 ProductScope = ReadString(reader, 6) ?? CommProductScopes.All,
-                MaterialId = reader.IsDBNull(7) ? null : Convert.ToInt64(reader.GetValue(7), CultureInfo.InvariantCulture),
-                MaterialGroupCode = ReadString(reader, 8),
+                ItemId = reader.IsDBNull(7) ? null : Convert.ToInt64(reader.GetValue(7), CultureInfo.InvariantCulture),
+                ItemGroupCode = ReadString(reader, 8),
                 CustomerScope = ReadString(reader, 9) ?? CommCustomerScopes.All,
                 PartyId = reader.IsDBNull(10) ? null : Convert.ToInt64(reader.GetValue(10), CultureInfo.InvariantCulture),
                 AreaCode = ReadString(reader, 11),
@@ -1504,8 +1504,8 @@ public sealed class CommRepository : ICommRepository
         Add(command, "@repScope", policy.RepScope);
         Add(command, "@rep", policy.RepScope == CommRepScopes.SpecificRep && !string.IsNullOrWhiteSpace(policy.RepCode) ? policy.RepCode.Trim() : DBNull.Value);
         Add(command, "@prodScope", policy.ProductScope);
-        Add(command, "@material", policy.ProductScope == CommProductScopes.Material && policy.MaterialId is not null ? policy.MaterialId.Value : DBNull.Value);
-        Add(command, "@group", policy.ProductScope == CommProductScopes.Group && !string.IsNullOrWhiteSpace(policy.MaterialGroupCode) ? policy.MaterialGroupCode.Trim() : DBNull.Value);
+        Add(command, "@item", policy.ProductScope == CommProductScopes.Item && policy.ItemId is not null ? policy.ItemId.Value : DBNull.Value);
+        Add(command, "@group", policy.ProductScope == CommProductScopes.Group && !string.IsNullOrWhiteSpace(policy.ItemGroupCode) ? policy.ItemGroupCode.Trim() : DBNull.Value);
         Add(command, "@custScope", policy.CustomerScope);
         Add(command, "@party", policy.CustomerScope == CommCustomerScopes.SpecificParty && policy.PartyId is not null ? policy.PartyId.Value : DBNull.Value);
         Add(command, "@area", string.IsNullOrWhiteSpace(policy.AreaCode) ? DBNull.Value : policy.AreaCode.Trim());

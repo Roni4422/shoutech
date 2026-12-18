@@ -7,7 +7,7 @@ namespace Kern.Tests;
 
 /// <summary>Microsoft-form / all-menus central guards (2026-12-16):
 /// every BaseWin window gets a bottom Close, report windows carry
-/// action keys + material-filter Enter, grid search row-colors its
+/// action keys + item-filter Enter, grid search row-colors its
 /// match, dialogs mirror RTL and announce to UI Automation, and
 /// grid cells keep a visible keyboard focus ring. Source guards in
 /// the FamT style: WPF windows cannot instantiate headless here.</summary>
@@ -48,12 +48,12 @@ public sealed class MsFormT
         Assert.Contains("_refresh.Tag = \"Common.Refresh\";", text);
         Assert.Contains("toolbar.Children.Add(_close);", text);
         Assert.Contains("_close.Content = T(\"Common.Close\");", text);
-        // Material search Enter opens the picker; choosing moves to
+        // Item search Enter opens the picker; choosing moves to
         // and colors the matching row.
-        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Material);", text);
+        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Item);", text);
         Assert.Contains("input.PreviewKeyDown", text);
-        Assert.Contains("SerWin.PickMaterial(this, materialBox.Text)", text);
-        Assert.Contains("_highlightValue = material.Code;", text);
+        Assert.Contains("SerWin.PickItem(this, itemBox.Text)", text);
+        Assert.Contains("_highlightValue = item.Code;", text);
         Assert.Contains("_grid.SelectedItem = match;", text);
     }
 

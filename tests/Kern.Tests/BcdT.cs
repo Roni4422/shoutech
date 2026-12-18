@@ -92,7 +92,7 @@ namespace Kern.Tests
             var keys = design.Elements.Select(e => e.FieldKey).ToList();
             Assert.Contains("COMPANY_NAME", keys);
             Assert.Contains("COMPANY_PHONE", keys);
-            Assert.Contains("MATERIAL_NAME", keys);
+            Assert.Contains("ITEM_NAME", keys);
             Assert.Contains("BARCODE", keys);
             Assert.Contains("SALE_PRICE", keys);
             Assert.Contains("CLASS", keys);
@@ -167,7 +167,7 @@ namespace Kern.Tests
             foreach (var required in new[]
                      {
                          "COMPANY_NAME", "COMPANY_PHONE", "COMPANY_ADDRESS",
-                         "MATERIAL_NAME", "MATERIAL_CODE", "BARCODE",
+                         "ITEM_NAME", "ITEM_CODE", "BARCODE",
                          "SALE_PRICE", "WHOLESALE_PRICE", "UNIT", "BRAND",
                          "EXPIRY_DATE", "PRODUCTION_DATE", "PRINT_DATE",
                          "CURRENCY"
@@ -226,7 +226,7 @@ namespace Kern.Tests
                     var visual = LabelDesignRenderer.BuildVisual(design,
                         new Dictionary<string, string>
                         {
-                            ["MATERIAL_NAME"] = "Sample",
+                            ["ITEM_NAME"] = "Sample",
                             ["BARCODE"] = "6281001234567",
                             ["SALE_PRICE"] = "25.00",
                             ["COMPANY_NAME"] = "Company",
@@ -394,7 +394,7 @@ namespace Kern.Tests
             Assert.Contains("UnitsJson", bar);
             Assert.Contains("u.PriceSale ?? u.PriceRetail", bar);
             Assert.Contains("UnitsJson", gen);
-            Assert.Contains("MaterialUnits(material)", gen);
+            Assert.Contains("ItemUnits(item)", gen);
             // Designs folder scheme alignment.
             var repo = Read("app", "Rptng", "LabelDesign.cs");
             Assert.Contains("AppPaths.Settings, \"Designs\", PrnTgts.BarcodeLabel.Key", repo);

@@ -362,13 +362,13 @@ def central_style_failures():
             failures.append(f"{path.name} carries a local LeftToRight FlowDirection fallback")
 
     failures.extend(invoice_layout_failures())
-    failures.extend(material_search_failures())
+    failures.extend(item_search_failures())
     failures.extend(local_style_failures())
     return failures
 
 
-def material_search_failures():
-    """Guard the full-field, multi-select material lookup used by invoices."""
+def item_search_failures():
+    """Guard the full-field, multi-select item lookup used by invoices."""
     failures = []
     picker = (VIEWS / "SerWin.xaml.cs").read_text(encoding="utf-8", errors="ignore")
     picker_xaml = (VIEWS / "SerWin.xaml").read_text(encoding="utf-8", errors="ignore")
@@ -390,44 +390,44 @@ def material_search_failures():
         ("_multiSelection = new()", "persistent selected-row collection"),
         ("row.IsSelected = !row.IsSelected", "click-to-toggle selection behavior"),
         ("_multiSelection.ToList()", "multi-selection acceptance"),
-        ("LookupSearch.Rank(", "shared relevance-ranked material search"),
-        ("item.Values.Values.Select", "search across visible and hidden material fields"),
-        ("BuildMaterialSearchText(material)", "full material search text"),
+        ("LookupSearch.Rank(", "shared relevance-ranked item search"),
+        ("item.Values.Values.Select", "search across visible and hidden item fields"),
+        ("BuildItemSearchText(item)", "full item search text"),
         ("BindingFlags.Instance | System.Reflection.BindingFlags.Public",
-         "search across material properties"),
+         "search across item properties"),
     ):
         if needle not in picker:
             failures.append(f"SerWin {label} is missing")
 
     for needle, label in (
-        ("SerWin.PickMaterials(this", "multi-material invoice picker"),
-        ("ApplyPickedMaterials(line, picked)", "invoice multi-row transfer"),
+        ("SerWin.PickItems(this", "multi-item invoice picker"),
+        ("ApplyPickedItems(line, picked)", "invoice multi-row transfer"),
     ):
         if needle not in invoice:
             failures.append(f"InvoiceWin {label} is missing")
 
     for needle, label in (
-        ("material_extra_barcodes", "alternate barcode lookup"),
-        ("material_suppliers", "supplier item-code lookup"),
-        ("material_attributes", "material attribute lookup"),
+        ("item_extra_barcodes", "alternate barcode lookup"),
+        ("item_suppliers", "supplier item-code lookup"),
+        ("item_attributes", "item attribute lookup"),
         ("unit1_barcode", "unit barcode lookup"),
         ("name", "language-neutral name lookup"),
         ("name_en", "optional English alias lookup"),
-        ("CAST(material_id AS TEXT)", "numeric material ID lookup"),
+        ("CAST(item_id AS TEXT)", "numeric item ID lookup"),
     ):
         if needle not in tax:
             failures.append(f"TaxSvc {label} is missing")
 
     legacy_name_column = "name" + "_" + "ar"
     # The parties table still carries name_en/name_ar; only the retired
-    # material name column is banned. Exclude the party lookup query.
-    tax_material = "\n".join(
+    # item name column is banned. Exclude the party lookup query.
+    tax_item = "\n".join(
         line for line in tax.splitlines() if "FROM parties" not in line
         and "ledger_id, COALESCE" not in line)
-    if legacy_name_column in tax_material:
-        failures.append("TaxSvc still references the retired locale-specific material name column")
+    if legacy_name_column in tax_item:
+        failures.append("TaxSvc still references the retired locale-specific item name column")
     if "OR name=$code" not in tax:
-        failures.append("TaxSvc does not match the canonical material name exactly")
+        failures.append("TaxSvc does not match the canonical item name exactly")
 
     return failures
 
@@ -486,32 +486,32 @@ def invoice_layout_failures():
         end = source.find("\\n    private ", start + len(signature))
         return source[start:end if end >= 0 else len(source)]
 
-    resolver = method_body("private void ResolveMaterialEntry(LineVm line, string? typedText)")
+    resolver = method_body("private void ResolveItemEntry(LineVm line, string? typedText)")
     if resolver is None:
-        failures.append("InvoiceWin material entry resolver is missing")
+        failures.append("InvoiceWin item entry resolver is missing")
     else:
         for needle, label in (
-            ("SerWin.PickMaterials(this", "multi-material search picker call"),
-            ("ApplyPickedMaterials(line, picked)", "multi-selected material application"),
-            ("RefreshResolvedMaterialLine(line, moveToQuantity: true)", "selected row refresh"),
+            ("SerWin.PickItems(this", "multi-item search picker call"),
+            ("ApplyPickedItems(line, picked)", "multi-selected item application"),
+            ("RefreshResolvedItemLine(line, moveToQuantity: true)", "selected row refresh"),
         ):
             if needle not in resolver:
                 failures.append(f"InvoiceWin {label} is missing")
 
-    apply_picker = method_body("private void ApplyPickedMaterials(LineVm target, IReadOnlyList<MatRepo.MatRec> picked)")
+    apply_picker = method_body("private void ApplyPickedItems(LineVm target, IReadOnlyList<MatRepo.MatRec> picked)")
     if apply_picker is None:
-        failures.append("InvoiceWin selected material application method is missing")
+        failures.append("InvoiceWin selected item application method is missing")
     else:
         for needle, label in (
-            ("ApplyPickedMaterial(target, picked[0])", "first material transfer"),
-            ("_lines.Insert(++insertAt, line)", "additional material rows"),
+            ("ApplyPickedItem(target, picked[0])", "first item transfer"),
+            ("_lines.Insert(++insertAt, line)", "additional item rows"),
         ):
             if needle not in apply_picker:
                 failures.append(f"InvoiceWin {label} is missing")
 
-    refresh_picker = method_body("private void RefreshResolvedMaterialLine(LineVm line, bool moveToQuantity)")
+    refresh_picker = method_body("private void RefreshResolvedItemLine(LineVm line, bool moveToQuantity)")
     if refresh_picker is None or "_grid.Items.Refresh()" not in refresh_picker or "_grid.SelectedItem = line" not in refresh_picker:
-        failures.append("InvoiceWin selected material does not refresh and select its invoice row")
+        failures.append("InvoiceWin selected item does not refresh and select its invoice row")
     return failures
 
 

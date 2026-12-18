@@ -49,8 +49,8 @@ does to ribbon clicks.
 | 2 | Sales Invoice | `Invoices.SalesInvoice` | RptNav | `InvoiceWin` (SalesInvoice) | `Invoices.SalesInvoice` |
 | 3 | Point of Sale | `POS.OpenCashier` | RptNav | `PosWin` | `POS.OpenCashier` |
 | 4 | Sales Order | `Orders.SalesOrder` | RptNav | `OrdWin` (Sales) | `Orders.SalesOrder` |
-| 5 | Material Card | `Inventory.MaterialCard` | MWin special case | `MatCard` (same as the ribbon button) | `Inventory.MaterialCard` |
-| 6 | Materials Directory | `View.MaterialTree` | RibbonNav | `MatDirWin` | `Inventory.MaterialTree` |
+| 5 | Item Card | `Inventory.ItemCard` | MWin special case | `MatCard` (same as the ribbon button) | `Inventory.ItemCard` |
+| 6 | Items Directory | `View.ItemTree` | RibbonNav | `MatDirWin` | `Inventory.ItemTree` |
 | 7 | Chart of Accounts | `View.ChartOfAccounts` | RibbonNav | `CoaWin` | `Accounts.ChartOfAccounts` |
 | 8 | General Ledger | `Accounts.Ledger` | RptNav | `AccStmtWin` | `Accounts.Ledger` |
 | 9 | General Journal | `Accounts.GeneralJournal` | RptNav | `JrnListWin` | `Accounts.GeneralJournal` |

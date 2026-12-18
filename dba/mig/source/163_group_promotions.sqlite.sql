@@ -1,4 +1,4 @@
--- Group-scoped sales promotions. Rules are independent of material card prices.
+-- Group-scoped sales promotions. Rules are independent of item card prices.
 CREATE TABLE IF NOT EXISTS group_promotion_rules (
     id TEXT PRIMARY KEY,
     company_id TEXT NOT NULL,
@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS group_promotion_rules (
     offer_type TEXT NOT NULL CHECK (offer_type IN ('DISCOUNT','GIFT')),
     discount_pct NUMERIC NOT NULL DEFAULT 0 CHECK (discount_pct >= 0 AND discount_pct <= 100),
     min_qty NUMERIC NOT NULL DEFAULT 0 CHECK (min_qty >= 0),
-    gift_material_code TEXT,
+    gift_item_code TEXT,
     gift_qty NUMERIC NOT NULL DEFAULT 0 CHECK (gift_qty >= 0),
     customer_code TEXT,
     valid_from TEXT,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS group_promotion_rules (
     updated_at TEXT,
     CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_from <= valid_to),
     CHECK ((offer_type = 'DISCOUNT' AND discount_pct > 0 AND gift_qty = 0)
-        OR (offer_type = 'GIFT' AND gift_material_code IS NOT NULL AND gift_material_code <> '' AND gift_qty > 0 AND discount_pct = 0))
+        OR (offer_type = 'GIFT' AND gift_item_code IS NOT NULL AND gift_item_code <> '' AND gift_qty > 0 AND discount_pct = 0))
 );
 CREATE INDEX IF NOT EXISTS ix_group_promotion_rules_match
     ON group_promotion_rules(company_id, group_id, is_active, is_deleted, priority, valid_from, valid_to);

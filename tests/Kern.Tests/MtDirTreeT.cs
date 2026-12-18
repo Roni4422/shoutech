@@ -7,10 +7,10 @@ using Xunit;
 
 namespace Kern.Tests;
 
-public sealed class MaterialDirectoryTreeTests
+public sealed class ItemDirectoryTreeTests
 {
     [Fact]
-    public void DirectoryParentCode_PrefersClassChosenOnMaterialCard()
+    public void DirectoryParentCode_PrefersClassChosenOnItemCard()
     {
         var item = new MatDirListItem
         {
@@ -77,7 +77,7 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
-    public void MaterialCardNewClearsAllAndUnitCellIsContextualSearchNotCombo()
+    public void ItemCardNewClearsAllAndUnitCellIsContextualSearchNotCombo()
     {
         // Owner 2026-12-10: New/Add clears ALL fields and grid cells
         // including barcode; the units-grid unit column is not a combo
@@ -113,14 +113,14 @@ public sealed class MaterialDirectoryTreeTests
     [InlineData(24, 25, 1, 24)]
     [InlineData(24, 25, 10, 24)]
     [InlineData(0, 0, 1, -1)]
-    public void MaterialCardNavigationTarget_ClampsAndLeavesNewCard(
+    public void ItemCardNavigationTarget_ClampsAndLeavesNewCard(
         int current, int count, int offset, int expected)
     {
         Assert.Equal(expected, MatCard.ResolveNavigationTarget(current, count, offset));
     }
 
     [Fact]
-    public void MaterialCardArrowsRefreshAfterCacheLoadAndNumberStaysInSync()
+    public void ItemCardArrowsRefreshAfterCacheLoadAndNumberStaysInSync()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -134,9 +134,9 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("BtnNavNext.IsEnabled = canNext;", code);
         Assert.Contains("AttachSerialSearch(", code);
         Assert.Contains("TxtItemNo.Text = CurrentSerialNumber();", code);
-        Assert.Contains("MatRepo.GetNextMaterialIdPreview()", code);
+        Assert.Contains("MatRepo.GetNextItemIdPreview()", code);
         Assert.Contains("NavigateToIndex(idx)", code);
-        Assert.Contains("FetchTypedMaterialNumber(string typed)", code);
+        Assert.Contains("FetchTypedItemNumber(string typed)", code);
         Assert.Contains("m.Id = _currentId;", code);
         Assert.Contains("RefreshNavigationCache();", code);
         Assert.Contains("x.Id == number", code);
@@ -224,7 +224,7 @@ public sealed class MaterialDirectoryTreeTests
     }
 
     [Fact]
-    public void MaterialsDirectoryIsTreeOnlyAndClassCardIsSeparate()
+    public void ItemsDirectoryIsTreeOnlyAndClassCardIsSeparate()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -238,18 +238,18 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("TxtSearch", xaml);
         Assert.DoesNotContain("ClassPanel", xaml);
         Assert.DoesNotContain("TxtCatCardNo", xaml);
-        Assert.DoesNotContain("MaterialPanel", xaml);
+        Assert.DoesNotContain("ItemPanel", xaml);
         Assert.DoesNotContain("OneWindow", code);
         Assert.Contains("new ClsWin", code);
         Assert.Contains("window.OpenClass(item.Id, beginEdit);", code);
         Assert.Contains("window.SetNewParentCode(ParentCodeForNewClass());", code);
-        Assert.Contains("OpenMaterialCard(item);", code);
+        Assert.Contains("OpenItemCard(item);", code);
         Assert.Contains("MatDirWin.CreateDirectory()", Read("app", "Views", "MWin.xaml.cs"));
         Assert.Contains("public bool OpenClass(long classId", Read("app", "Views", "ClsWin.xaml.cs"));
     }
 
     [Fact]
-    public void MaterialGroupsWindowHasTwoSideBySideColumns()
+    public void ItemGroupsWindowHasTwoSideBySideColumns()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
@@ -261,24 +261,24 @@ public sealed class MaterialDirectoryTreeTests
         var code = Read("app", "Views", "MtGrW.xaml.cs");
         // Two vertical COLUMNS side by side, not stacked sections:
         // fields/info at the reading start (Grid.Column 0, which WPF
-        // mirrors to the right in Arabic RTL), linked materials in
+        // mirrors to the right in Arabic RTL), linked items in
         // column 1, both full height and tight to the window edges.
         Assert.Contains("GrpGroups\" Grid.Column=\"0\" Grid.Row=\"0\"", xaml);
-        Assert.Contains("GrpMaterials\" Grid.Column=\"1\" Grid.Row=\"0\"", xaml);
-        Assert.DoesNotContain("GrpMaterials\" Grid.Row=\"1\"", xaml);
-        var fields = xaml[xaml.IndexOf("GrpGroups", StringComparison.Ordinal)..xaml.IndexOf("GrpMaterials", StringComparison.Ordinal)];
+        Assert.Contains("GrpItems\" Grid.Column=\"1\" Grid.Row=\"0\"", xaml);
+        Assert.DoesNotContain("GrpItems\" Grid.Row=\"1\"", xaml);
+        var fields = xaml[xaml.IndexOf("GrpGroups", StringComparison.Ordinal)..xaml.IndexOf("GrpItems", StringComparison.Ordinal)];
         Assert.Contains("TxtGroupName", fields);
         Assert.Contains("CmbWarehouse", fields);
         Assert.Contains("ChkActive", fields);
         Assert.Contains("GridGroups", fields);
-        var materials = xaml[xaml.IndexOf("GrpMaterials", StringComparison.Ordinal)..];
-        Assert.Contains("TxtSearch", materials);
-        Assert.Contains("GridMaterials", materials);
+        var items = xaml[xaml.IndexOf("GrpItems", StringComparison.Ordinal)..];
+        Assert.Contains("TxtSearch", items);
+        Assert.Contains("GridItems", items);
         Assert.True(xaml.Split("HorizontalAlignment=\"Stretch\" VerticalAlignment=\"Stretch\"").Length - 1 >= 4);
-        // Each group loads and saves only its own linked materials.
+        // Each group loads and saves only its own linked items.
         Assert.Contains("LoadMemberIds(groupId)", code);
         Assert.Contains("SaveMembers(groupId", code);
-        Assert.Contains("SectionMaterials", code);
+        Assert.Contains("SectionItems", code);
     }
 
     // Owner 2026-12-18: directory opens tall, bottom bar is Close
@@ -317,7 +317,7 @@ public sealed class MaterialDirectoryTreeTests
         // Right-mouse set, acting on the node under the mouse.
         foreach (var item in new[]
                  {
-                     "CtxOpen", "CtxEdit", "CtxDeleteMaterial", "CtxNewMaterial",
+                     "CtxOpen", "CtxEdit", "CtxDeleteItem", "CtxNewItem",
                      "CtxDuplicate", "CtxRenumber", "CtxMovement",
                      "CtxStockByWarehouse", "CtxPrintBarcode", "CtxInformation",
                      "CtxNewClass", "CtxDeleteClass", "CtxCopyBarcode",
@@ -328,19 +328,19 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("item.IsSelected = true;", code);
 
         // Edit/delete/duplicate/renumber happen only through MatCard;
-        // the directory never deletes a material or class itself.
-        Assert.Contains("OpenMaterialForEdit", matCard);
-        Assert.Contains("OpenMaterialForDelete", matCard);
+        // the directory never deletes a item or class itself.
+        Assert.Contains("OpenItemForEdit", matCard);
+        Assert.Contains("OpenItemForDelete", matCard);
         Assert.Contains("OpenAsCopy", matCard);
         Assert.Contains("RequestRenumberPerClass", matCard);
         Assert.DoesNotContain("MatRepo.SoftDelete", code);
         Assert.DoesNotContain("SoftDeleteGroup", code);
-        // New material presets the parent class, never the items group.
+        // New item presets the parent class, never the items group.
         Assert.Contains("window.SetNewClass(parentClassCode);", code);
         Assert.DoesNotContain("SetNewGroup", code);
         Assert.DoesNotContain("SetNewGroup", matCard);
 
-        // Service materials marked; stock commands gated on stocked.
+        // Service items marked; stock commands gated on stocked.
         Assert.Contains("Item.IsService", xaml);
         Assert.Contains("IsService: false, IsStocked: true", code);
 
@@ -355,7 +355,7 @@ public sealed class MaterialDirectoryTreeTests
             var json = Read("app", "Resources", "Lang", lang + ".json");
             foreach (var key in new[]
                      {
-                         "\"MaterialCard\"", "\"EditMaterial\"", "\"DuplicateMaterial\"",
+                         "\"ItemCard\"", "\"EditItem\"", "\"DuplicateItem\"",
                          "\"RenumberPerClass\"", "\"StockByWarehouse\"",
                          "\"RenumberPerClassPrompt\""
                      })
@@ -384,15 +384,15 @@ public sealed class MaterialDirectoryTreeTests
             => new(new MatDirListItem { ItemKind = kind, Code = code, Name = name, Id = id });
 
         var cls = Node(MatDirListItem.Kind.Group, "10", "Juice", 1);
-        var mat = Node(MatDirListItem.Kind.Material, "100001", "Apple juice", 2);
+        var mat = Node(MatDirListItem.Kind.Item, "100001", "Apple juice", 2);
         Assert.True(MatDirWin.CompareNodes(cls, mat) < 0);
         Assert.True(MatDirWin.CompareNodes(mat, cls) > 0);
 
-        var a = Node(MatDirListItem.Kind.Material, "100002", "Beta", 3);
-        var b = Node(MatDirListItem.Kind.Material, "100010", "Alpha", 4);
+        var a = Node(MatDirListItem.Kind.Item, "100002", "Beta", 3);
+        var b = Node(MatDirListItem.Kind.Item, "100010", "Alpha", 4);
         Assert.True(MatDirWin.CompareNodes(a, b) < 0); // code before name
 
-        var c = Node(MatDirListItem.Kind.Material, "100002", "Alpha", 5);
+        var c = Node(MatDirListItem.Kind.Item, "100002", "Alpha", 5);
         Assert.True(MatDirWin.CompareNodes(c, a) < 0); // same code: name
     }
 }

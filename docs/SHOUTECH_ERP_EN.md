@@ -44,7 +44,7 @@ The application runs **Offline-First**: core business operations work without a 
 
 All intellectual property rights in the software, its user interfaces, database schemas, documentation, logos, and the trade names **"ShouTech"** is owned exclusively by **ShouTech Software**.
 
-### 2.2 Protected Materials
+### 2.2 Protected Items
 
 | Class | Examples |
 |----------|----------|

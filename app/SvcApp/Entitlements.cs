@@ -157,7 +157,7 @@ namespace ShouTech.App.Services
 
         // RSA-4096 release verification key (public half only).
         // Custody: the matching private key is vendor-held offline
-        // material (generated with dev/LicenseCreator genkey); it
+        // item (generated with dev/LicenseCreator genkey); it
         // is never in this repository and never ships. This embedded
         // key was rotated once during development (2026-11-24)
         // before any license had been issued against the first pair,
@@ -623,7 +623,7 @@ namespace ShouTech.App.Services
             }
         }
 
-        /// <summary>True when the system clock is materially earlier
+        /// <summary>True when the system clock is itemly earlier
         /// than the last validated instant (10-minute tolerance for
         /// ordinary clock corrections).</summary>
         public bool IsClockSuspicious(DateTime nowUtc)

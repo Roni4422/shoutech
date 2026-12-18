@@ -12,7 +12,7 @@ namespace ShouTech.Application.Services;
 /// <summary>
 /// Selling-chain workflow: Quotation (QUO) → Sales Order (SO) → Delivery Note (DLV) → Sales Invoice (SAL).
 /// Each step copies a posted source document into a new draft, supports partial quantities
-/// keyed by SOURCE LINE (so duplicate-material lines convert independently), carries the
+/// keyed by SOURCE LINE (so duplicate-item lines convert independently), carries the
 /// full source header, and records the chain link in document_links. Copied lines keep
 /// the source line number in <see cref="CommercialLineDraft.SourceLineNo"/>, which the
 /// repositories persist as the new document's line_no — the line identity every
@@ -189,8 +189,8 @@ public sealed class SalesChainService
                 continue;
 
             lines.Add(new CommercialLineDraft(
-                line.MaterialId,
-                line.MaterialCode,
+                line.ItemId,
+                line.ItemCode,
                 line.Description,
                 line.Unit,
                 requested,
@@ -384,8 +384,8 @@ public sealed class SalesChainService
                     continue;
 
                 lines.Add(new CommercialLineDraft(
-                    line.MaterialId,
-                    line.MaterialCode,
+                    line.ItemId,
+                    line.ItemCode,
                     line.Description,
                     line.Unit,
                     requested,

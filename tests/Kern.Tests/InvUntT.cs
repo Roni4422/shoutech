@@ -9,7 +9,7 @@ namespace Kern.Tests;
 public sealed class InvoiceUnitOptionsTests
 {
     [Fact]
-    public void ReadMaterialUnitRows_IncludesUnitsBeyondLegacyFiveAndKeepsMetadata()
+    public void ReadItemUnitRows_IncludesUnitsBeyondLegacyFiveAndKeepsMetadata()
     {
         var rows = new List<MatUnitRow>
         {
@@ -20,12 +20,12 @@ public sealed class InvoiceUnitOptionsTests
             new() { UnitName = "PALLET", Factor = 240m, Barcode = "PALLET-1", PriceSale = 2200m },
             new() { UnitName = "CRATE", Factor = 48m, Barcode = "CRATE-1", PriceSale = 480m }
         };
-        var material = new MatRepo.MatRec
+        var item = new MatRepo.MatRec
         {
             UnitsJson = JsonSerializer.Serialize(rows)
         };
 
-        var loaded = InvoiceWin.ReadMaterialUnitRows(material);
+        var loaded = InvoiceWin.ReadItemUnitRows(item);
 
         Assert.Equal(6, loaded.Count);
         var extra = Assert.Single(loaded, row => row.UnitName == "CRATE");
@@ -37,7 +37,7 @@ public sealed class InvoiceUnitOptionsTests
     [Fact]
     public void UnitUsage_DefaultsToEmpty()
     {
-        // Owner: last usage column default empty in the material
+        // Owner: last usage column default empty in the item
         // card units table (empty = both sides, no priority).
         var row = new MatUnitRow();
         Assert.Equal("", row.Usage);
@@ -115,7 +115,7 @@ public sealed class InvoiceUnitOptionsTests
             new() { UnitName = "PIECE", Factor = 1m, Barcode = "P-1", Usage = "Both" },
             new() { UnitName = "BOX", Factor = 24m, Barcode = "B-24", Usage = "Purchase" }
         };
-        var loaded = InvoiceWin.ReadMaterialUnitRows(new MatRepo.MatRec
+        var loaded = InvoiceWin.ReadItemUnitRows(new MatRepo.MatRec
         {
             UnitsJson = JsonSerializer.Serialize(rows)
         });

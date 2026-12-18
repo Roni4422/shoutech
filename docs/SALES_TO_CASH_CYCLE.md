@@ -61,7 +61,7 @@ A sales order may be fulfilled by multiple delivery notes. A delivery note is no
 6. Concurrent invoice or delivery posting must serialize on the source document and re-check remaining quantities after acquiring the lock.
 7. A posted sales return is a credit note and stock receipt, not a deletion or edit of the original invoice. It must reference the original invoice and preserve the original line identity.
 8. Return quantities are cumulative by original line. A return cannot exceed the original sold quantity less all earlier posted returns.
-9. Return lines preserve original customer, currency, material, unit, warehouse, price, discount, and tax settings. Header discount and extra charges are allocated proportionally.
+9. Return lines preserve original customer, currency, item, unit, warehouse, price, discount, and tax settings. Header discount and extra charges are allocated proportionally.
 10. Customer refunds are separate cash/bank settlement actions. A credit note can reduce receivables or create a customer credit balance; it must not invent a cash refund.
 
 ## 4. ShouTech implementation record

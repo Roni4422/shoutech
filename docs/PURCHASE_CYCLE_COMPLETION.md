@@ -24,7 +24,7 @@ both directions (features denied by the guides exist; the parity matrix's
 
 | Stage | Verdict | One-line summary |
 |---|---|---|
-| Material Request (PRQ) | PARTIAL | Real sequential multi-level approval + RBAC + PO conversion; **no budget check, no cancel/stop, no resubmit, no RFQ conversion, no schedule date/type** |
+| Item Request (PRQ) | PARTIAL | Real sequential multi-level approval + RBAC + PO conversion; **no budget check, no cancel/stop, no resubmit, no RFQ conversion, no schedule date/type** |
 | Request for Quotation | PARTIAL | Exists as `doc_kind="RFQ"` on the shared engine; **no supplier invitation list, no dispatch, no MR→RFQ link** |
 | Supplier Quotation | DONE (strongest) | Entry + comparison + award to PO with persisted links; terms/reference lost on award; whole-quotation award only |
 | Purchase Order | PARTIAL | Solid lines/totals; **no payment terms, incoterm, currency/rate in OrdWin, stored UOM factor, per-line required-by**; per_received/per_billed computed-only; cancel orphans draft children; no budget check |
@@ -53,7 +53,7 @@ both directions (features denied by the guides exist; the parity matrix's
 - **R4 PRQ → RFQ conversion.** Add (PRQ, RFQ) to the permitted conversion
   pairs with persisted `document_links`, like PRQ → PO.
 - **R5 Schedule date + request type.** `required_by` date (header, defaulted
-  to lines) and request type (Purchase / Material Transfer / Material Issue /
+  to lines) and request type (Purchase / Item Transfer / Item Issue /
   Manufacture) persisted end-to-end (migration, both providers).
 - **R6 Field round-trips.** Department becomes a real persisted field (today
   smuggled into Notes); warehouse selection restored on load.
@@ -70,7 +70,7 @@ both directions (features denied by the guides exist; the parity matrix's
   currency + exchange-rate fields in OrdWin for PO/RFQ (today forced to
   user-pref currency, rate 0).
 - **P4 PO line completion.** Stored UOM conversion factor on the line
-  (snapshotted from the material card at entry, editable, used at posting
+  (snapshotted from the item card at entry, editable, used at posting
   instead of re-deriving); per-line required-by date (defaults from header).
 - **P5 Stored per_received / per_billed + derived status.** Persist
   percentages on the PO header (and per-line received/billed qty already
@@ -91,7 +91,7 @@ both directions (features denied by the guides exist; the parity matrix's
   migration-056 quality gate as StkPost: QC-required lines divert to the
   quarantine warehouse with a Draft inspection; accepted qty flows to the
   target warehouse on inspection pass, rejected qty stays quarantined for
-  return. No receipt of a QC-required material may land directly in sellable
+  return. No receipt of a QC-required item may land directly in sellable
   stock.
 - **Q2 Rejected quantity at receipt.** Per-line rejected qty + reason:
   rejected qty is received into quarantine (or not received) without
@@ -181,10 +181,10 @@ both directions (features denied by the guides exist; the parity matrix's
 
 ## 3. ERPNext comparison (per stage)
 
-### Material Request
+### Item Request
 | Aspect | ERPNext | ShouTech before | After this branch |
 |---|---|---|---|
-| Types | Purchase, Material Transfer, Material Issue, Manufacture, Customer Provided | none | R5: type persisted (Customer Provided excluded — service concept differs) |
+| Types | Purchase, Item Transfer, Item Issue, Manufacture, Customer Provided | none | R5: type persisted (Customer Provided excluded — service concept differs) |
 | Required-by | schedule date per line | none | R5 header + line default |
 | Approval | optional Workflow (multi-level via config) | built-in sequential multi-level, RBAC, no self-approval | kept (exceeds ERPNext core); R1 adds budget check |
 | Budget check | via Budget dimension at submit | absent | R1 |
@@ -308,7 +308,7 @@ Branch `feat/p2p-a1-requisition`. Migration **092** (SQLite + PostgreSQL).
 
 Pillars checklist — PurchaseRequisitionWin / requisition workflow:
 - **UI** ✓ — window gains Required-by date picker, Request Type combo
-  (Purchase / MaterialTransfer / MaterialIssue / Manufacture), real
+  (Purchase / ItemTransfer / MaterialIssue / Manufacture), real
   Department field; new bottom-bar actions Convert to RFQ, Cancel
   Requisition, Close Requisition (all action buttons moved to the bottom
   bar per the standing layout rule); approvals grid gains a Round column
@@ -601,7 +601,7 @@ NO new liability) — never both.
   replays the stored split (journal mirrors the original exactly);
   multi-receipt voucher allocates across two receipts with one line
   excluded (and all-excluded receipt → PUR-1003); weight-basis E2E
-  allocates from material-card `weight_net` snapshots (all five bases
+  allocates from item-card `weight_net` snapshots (all five bases
   also covered by LandedCostAllocatorTests); PPV lands on 415 (four
   pre-existing variance assertions moved 402 → 415). §12 evidence:
   "all five supported methods" ✓ tests; "landed costs correctly
@@ -724,7 +724,7 @@ PurchaseMatchPolicyRepository in place.
 - **Q4 Over-receipt tolerance.** `receipt_over_tolerance_pct` on
   `purchase_match_policies` (mig 111), editable in
   PurchaseMatchPolicyWin; the receipt hard block applies beyond
-  ordered × (1 + tolerance) at material, per-source-line and
+  ordered × (1 + tolerance) at item, per-source-line and
   allocation level. Default 0 = previous behaviour.
 - **P5 Stored percentages + derived status.** `per_received` /
   `per_billed` stored on the document header (mig 111) and
@@ -740,7 +740,7 @@ PurchaseMatchPolicyRepository in place.
   master-rate fallback). SQ award carries the SQ's currency, rate,
   payment terms, incoterm and supplier reference onto the PO.
 - **P4 Stored UOM factor + per-line required-by.** `uom_factor`
-  snapshotted from the material card (`UnitEquivalents`) at line
+  snapshotted from the item card (`UnitEquivalents`) at line
   entry, persisted per line (mig 111) and carried onto derived
   receipt/invoice lines; `line_required_by` per line, defaulting to
   the header date.

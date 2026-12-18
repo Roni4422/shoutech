@@ -335,7 +335,7 @@ public static class SrtRepo
         using (var cmd = connection.CreateCommand())
         {
             cmd.CommandText = """
-                SELECT line_no, material_id, material_code, description, unit, qty, unit_price,
+                SELECT line_no, item_id, item_code, description, unit, qty, unit_price,
                        discount_pct, warehouse_id, warehouse_name
                 FROM sales_document_lines WHERE doc_id = $id ORDER BY line_no;
                 """;
@@ -346,8 +346,8 @@ public static class SrtRepo
                 lines.Add(new InvLine
                 {
                     LineNo = Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture),
-                    MaterialId = reader.IsDBNull(1) ? null : Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
-                    MaterialCode = ReadText(reader, 2),
+                    ItemId = reader.IsDBNull(1) ? null : Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture),
+                    ItemCode = ReadText(reader, 2),
                     Description = ReadText(reader, 3),
                     Unit = ReadText(reader, 4),
                     Qty = Convert.ToDecimal(reader.GetValue(5), CultureInfo.InvariantCulture),
@@ -424,7 +424,7 @@ public static class SrtRepo
     /// was requested so the request stays readable even if the source
     /// document is later amended.</summary>
     public sealed record RmaLine(
-        int SourceLineNo, long? MaterialId, string MaterialCode, string Description,
+        int SourceLineNo, long? ItemId, string ItemCode, string Description,
         string Unit, decimal Qty, decimal UnitPrice);
 
     /// <summary>One RMA request (srt_rma_requests). Status flow:
@@ -655,18 +655,18 @@ public static class SrtRepo
                 {
                     // Lines normally key on the source line number; a
                     // line without one (warranty-claim RMAs know the
-                    // material, not the invoice line) matches the first
-                    // source line carrying that material.
+                    // item, not the invoice line) matches the first
+                    // source line carrying that item.
                     var source = (line.SourceLineNo > 0
                             ? original.Lines.FirstOrDefault(l => l.LineNo == line.SourceLineNo)
-                            : original.Lines.FirstOrDefault(l => l.MaterialId == line.MaterialId))
+                            : original.Lines.FirstOrDefault(l => l.ItemId == line.ItemId))
                         ?? throw new InvalidOperationException(
                             $"RMA line refers to source line {line.SourceLineNo}, which is not on invoice {original.DocNo}.");
                     doc.Lines.Add(new InvLine
                     {
                         LineNo = source.LineNo,
-                        MaterialId = source.MaterialId,
-                        MaterialCode = source.MaterialCode,
+                        ItemId = source.ItemId,
+                        ItemCode = source.ItemCode,
                         Description = source.Description,
                         Unit = source.Unit,
                         Qty = line.Qty,
@@ -704,14 +704,14 @@ public static class SrtRepo
                 {
                     var source = (line.SourceLineNo > 0
                             ? delivery.Lines.FirstOrDefault(l => l.LineNo == line.SourceLineNo)
-                            : delivery.Lines.FirstOrDefault(l => l.MaterialId == line.MaterialId))
+                            : delivery.Lines.FirstOrDefault(l => l.ItemId == line.ItemId))
                         ?? throw new InvalidOperationException(
                             $"RMA line refers to source line {line.SourceLineNo}, which is not on delivery {delivery.DocNo}.");
                     doc.Lines.Add(new InvLine
                     {
                         LineNo = source.LineNo,
-                        MaterialId = source.MaterialId,
-                        MaterialCode = source.MaterialCode,
+                        ItemId = source.ItemId,
+                        ItemCode = source.ItemCode,
                         Description = source.Description,
                         Unit = source.Unit,
                         Qty = line.Qty,
@@ -731,13 +731,13 @@ public static class SrtRepo
                 doc.PartyName = rma.PartyName;
                 foreach (var line in rma.Lines)
                 {
-                    if (string.IsNullOrWhiteSpace(line.MaterialCode))
-                        throw new InvalidOperationException("A source-less RMA line must name the material being returned.");
+                    if (string.IsNullOrWhiteSpace(line.ItemCode))
+                        throw new InvalidOperationException("A source-less RMA line must name the item being returned.");
                     doc.Lines.Add(new InvLine
                     {
                         LineNo = line.SourceLineNo > 0 ? line.SourceLineNo : doc.Lines.Count + 1,
-                        MaterialId = line.MaterialId,
-                        MaterialCode = line.MaterialCode,
+                        ItemId = line.ItemId,
+                        ItemCode = line.ItemCode,
                         Description = line.Description,
                         Unit = line.Unit,
                         Qty = line.Qty,

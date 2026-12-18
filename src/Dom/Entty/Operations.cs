@@ -430,22 +430,22 @@ public sealed class UnbalancedEntryRow
 public sealed record RecalculationOutcome(string JobId, int MovementsReplayed, decimal ValueDelta);
 
 /// <summary>One cost change of a recalculation preview/apply, per
-/// warehouse + material: the quantity on hand and the average cost and
+/// warehouse + item: the quantity on hand and the average cost and
 /// stock value before and after the replay. A change is listed when
 /// the replay touched the key and its cost or value moved.</summary>
 public sealed record RecalcCostChange(
-    long WarehouseId, long MaterialId, string MaterialCode, string MaterialName,
+    long WarehouseId, long ItemId, string ItemCode, string ItemName,
     decimal QtyOnHand, decimal OldAvgCost, decimal NewAvgCost,
     decimal OldValue, decimal NewValue, decimal ValueDelta);
 
-/// <summary>The general-ledger adjustment one material's cost changes
-/// imply: the signed value delta restated between the material's
+/// <summary>The general-ledger adjustment one item's cost changes
+/// imply: the signed value delta restated between the item's
 /// inventory account (its acc_inventory, else 1203) and its offset
 /// account (its acc_cogs, else 401) — the same account pairing every
 /// stock-value posting in the system uses. Positive amount = inventory
 /// gained value (Dr inventory / Cr offset).</summary>
 public sealed record RecalcAdjustment(
-    long MaterialId, string MaterialCode, string MaterialName,
+    long ItemId, string ItemCode, string ItemName,
     string InventoryAccountCode, string OffsetAccountCode, decimal Amount);
 
 /// <summary>A Recalculate Costs preview: the exact cost changes and
@@ -458,9 +458,9 @@ public sealed record RecalculationPreview(
     IReadOnlyList<RecalcCostChange> Changes, IReadOnlyList<RecalcAdjustment> Adjustments);
 
 /// <summary>One posted GL adjustment entry of an approved
-/// recalculation run, traced to its material.</summary>
+/// recalculation run, traced to its item.</summary>
 public sealed record RecalcPostedEntry(
-    long MaterialId, string MaterialCode, Guid JournalEntryId, string DocumentNumber);
+    long ItemId, string ItemCode, Guid JournalEntryId, string DocumentNumber);
 
 /// <summary>Outcome of an approved Recalculate Costs run: the
 /// persisted job id and the adjustment entries it posted (possibly

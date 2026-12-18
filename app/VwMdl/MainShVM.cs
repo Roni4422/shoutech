@@ -162,18 +162,18 @@ namespace ShouTech.App.ViewModels
         public ObservableCollection<DockedWinItem> DockedWindows { get; } = new();
 
         // Events used by MWin.
-        public event EventHandler? RequestOpenMaterialCard;
-        public event EventHandler? RequestOpenMaterialGroups;
-        public event EventHandler? RequestOpenMaterialDirectory;
+        public event EventHandler? RequestOpenItemCard;
+        public event EventHandler? RequestOpenItemGroups;
+        public event EventHandler? RequestOpenItemDirectory;
 
-        public void RaiseRequestOpenMaterialCard() =>
-            RequestOpenMaterialCard?.Invoke(this, EventArgs.Empty);
+        public void RaiseRequestOpenItemCard() =>
+            RequestOpenItemCard?.Invoke(this, EventArgs.Empty);
 
-        public void RaiseRequestOpenMaterialGroups() =>
-            RequestOpenMaterialGroups?.Invoke(this, EventArgs.Empty);
+        public void RaiseRequestOpenItemGroups() =>
+            RequestOpenItemGroups?.Invoke(this, EventArgs.Empty);
 
-        public void RaiseRequestOpenMaterialDirectory() =>
-            RequestOpenMaterialDirectory?.Invoke(this, EventArgs.Empty);
+        public void RaiseRequestOpenItemDirectory() =>
+            RequestOpenItemDirectory?.Invoke(this, EventArgs.Empty);
 
         public void LayoutDockedWindows(double containerWidth)
         {

@@ -26,11 +26,11 @@ public sealed class MenuMfgHrCrmT
         Assert.Contains("_close.Content = T(\"Common.Close\");", rpt);
         Assert.Contains("var toolbar = new WrapPanel", rpt);
         // Enter in a filter searches (refresh) through the central
-        // helper; material Enter opens the search window, refreshes
-        // and highlights the chosen material row.
-        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Material)", rpt);
+        // helper; item Enter opens the search window, refreshes
+        // and highlights the chosen item row.
+        Assert.Contains("AttachFilterEnter(input, flt.Kind == RptFltKind.Item)", rpt);
         Assert.Contains("PickAndShow()", rpt);
-        Assert.Contains("_highlightValue = material.Code;", rpt);
+        Assert.Contains("_highlightValue = item.Code;", rpt);
         Assert.Contains("OpenGridSearch()", rpt);
         // First row highlighted after load.
         Assert.Contains("_grid.SelectedIndex = 0;", rpt);

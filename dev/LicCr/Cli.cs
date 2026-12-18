@@ -16,7 +16,7 @@
 // Security contract: the vendor private key is loaded only from a
 // vendor-chosen file outside the repository at issuance time. It is
 // never embedded, stored, logged, or copied by this tool, and the
-// loaded key material is disposed after use. Outputs are the
+// loaded key item is disposed after use. Outputs are the
 // product's encrypted v2 envelopes (AES-256-GCM + RSA-PSS vendor
 // signature). Device information is stored as hashes inside the
 // file for identification/vendor comparison; the same valid file

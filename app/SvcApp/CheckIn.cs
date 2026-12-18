@@ -178,7 +178,7 @@ namespace ShouTech.App.Services
     /// the study §4 allowlist ONLY: program identity, license
     /// identity + the signed snapshot's claims, the licensed company
     /// subset, the user subset for seat comparison (never credential
-    /// material), and the device fingerprint as component HASHES
+    /// item), and the device fingerprint as component HASHES
     /// (raw serials never leave the machine). The harness asserts
     /// the serialized key set, so a future field cannot slip in
     /// unreviewed.

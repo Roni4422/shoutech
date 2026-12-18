@@ -37,16 +37,16 @@ namespace ShouTech.App.Services;
 /// the counting unit and quantity, and StkPost converts
 /// qty × equivalent into base-unit stock. UnitCostBase is internal
 /// valuation only — price is not a settlement-table field and is
-/// never shown there. Service / non-stock materials never appear in
+/// never shown there. Service / non-stock items never appear in
 /// settlement stock lines (rejected here, excluded by the count
 /// window's LoadStockRows).
 /// </summary>
 public static class StlSvc
 {
     public sealed record Line(
-        long MaterialId,
-        string MaterialCode,
-        string MaterialName,
+        long ItemId,
+        string ItemCode,
+        string ItemName,
         string Unit,
         decimal UnitFactor,
         decimal ProgramQty,
@@ -98,9 +98,9 @@ public static class StlSvc
         string CreatedBy);
 
     public sealed record StoredLine(
-        long MaterialId,
-        string MaterialCode,
-        string MaterialName,
+        long ItemId,
+        string ItemCode,
+        string ItemName,
         string Unit,
         decimal UnitFactor,
         decimal ProgramQty,
@@ -151,20 +151,20 @@ public static class StlSvc
         var seen = new HashSet<long>();
         foreach (var line in request.Lines)
         {
-            if (line.MaterialId <= 0 || string.IsNullOrWhiteSpace(line.MaterialCode))
-                throw new ArgumentException("Every settlement line must identify a material.", nameof(request));
-            if (!seen.Add(line.MaterialId))
+            if (line.ItemId <= 0 || string.IsNullOrWhiteSpace(line.ItemCode))
+                throw new ArgumentException("Every settlement line must identify a item.", nameof(request));
+            if (!seen.Add(line.ItemId))
                 throw new ArgumentException(
-                    $"Material '{line.MaterialCode}' appears more than once.", nameof(request));
+                    $"Item '{line.ItemCode}' appears more than once.", nameof(request));
             if (line.ActualQty < 0m)
                 throw new ArgumentOutOfRangeException(nameof(request),
-                    $"Material '{line.MaterialCode}': actual count cannot be negative.");
+                    $"Item '{line.ItemCode}': actual count cannot be negative.");
             if (line.UnitFactor <= 0m)
                 throw new ArgumentOutOfRangeException(nameof(request),
-                    $"Material '{line.MaterialCode}': counting-unit equivalent must be positive.");
+                    $"Item '{line.ItemCode}': counting-unit equivalent must be positive.");
             if (line.UnitCostBase < 0m)
                 throw new ArgumentOutOfRangeException(nameof(request),
-                    $"Material '{line.MaterialCode}': unit cost cannot be negative.");
+                    $"Item '{line.ItemCode}': unit cost cannot be negative.");
         }
     }
 
@@ -250,8 +250,8 @@ public static class StlSvc
             cmd.Transaction = tx;
             cmd.CommandText = """
                 INSERT INTO inventory_settlement_lines
-                (settlement_id, line_no, company_id, material_id, material_code,
-                 material_name, unit, unit_factor, program_qty, actual_qty,
+                (settlement_id, line_no, company_id, item_id, item_code,
+                 item_name, unit, unit_factor, program_qty, actual_qty,
                  difference_qty, doc_kind, doc_id)
                 VALUES ($sid, $no, $company, $mid, $mcode, $mname, $unit,
                         $factor, $program, $actual, $diff, $kind, $doc);
@@ -259,9 +259,9 @@ public static class StlSvc
             Add(cmd, "$sid", settlementId);
             Add(cmd, "$no", lineNo);
             Add(cmd, "$company", company);
-            Add(cmd, "$mid", line.MaterialId);
-            Add(cmd, "$mcode", line.MaterialCode);
-            Add(cmd, "$mname", line.MaterialName);
+            Add(cmd, "$mid", line.ItemId);
+            Add(cmd, "$mcode", line.ItemCode);
+            Add(cmd, "$mname", line.ItemName);
             Add(cmd, "$unit", line.Unit);
             Add(cmd, "$factor", line.UnitFactor);
             Add(cmd, "$program", line.ProgramQty);
@@ -297,9 +297,9 @@ public static class StlSvc
             GoodsAccountName = InvDoc.DefaultGoodsAccountName(kind),
             Lines = lines.Select(line => new InvLine
             {
-                MaterialId = line.MaterialId,
-                MaterialCode = line.MaterialCode,
-                Description = line.MaterialName,
+                ItemId = line.ItemId,
+                ItemCode = line.ItemCode,
+                Description = line.ItemName,
                 Unit = line.Unit,
                 // Invoice quantity is the difference magnitude in the
                 // counting unit; StkPost multiplies by the unit's
@@ -365,12 +365,12 @@ public static class StlSvc
         // Internal cost for the compensating entry lines: the live
         // average cost per base unit at reversal time.
         var lines = stored.Select(line => new Line(
-            line.MaterialId, line.MaterialCode, line.MaterialName,
+            line.ItemId, line.ItemCode, line.ItemName,
             line.Unit, line.UnitFactor,
             ProgramQty: line.ActualQty,
             ActualQty: line.ProgramQty < 0m ? 0m : line.ProgramQty,
             UnitCostBase: LiveAverageCost(connection, tx, company,
-                header.WarehouseId, line.MaterialId))).ToList();
+                header.WarehouseId, line.ItemId))).ToList();
         // A negative original program qty cannot become a negative
         // actual count; the compensating difference is preserved by
         // shifting program instead (difference stays exact).
@@ -532,7 +532,7 @@ public static class StlSvc
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = """
-            SELECT material_id, material_code, material_name, unit, unit_factor,
+            SELECT item_id, item_code, item_name, unit, unit_factor,
                    program_qty, actual_qty, difference_qty, doc_kind, doc_id
             FROM inventory_settlement_lines
             WHERE settlement_id=$id AND company_id=$company
@@ -563,19 +563,19 @@ public static class StlSvc
 
     private static decimal LiveAverageCost(
         DbConnection connection, DbTransaction tx, string company,
-        long warehouseId, long materialId)
+        long warehouseId, long itemId)
     {
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText = $"""
-            SELECT COALESCE(average_cost, 0) FROM material_stock_balances
-            WHERE company_id=$company AND warehouse_id=$wh AND material_id=$mid
+            SELECT COALESCE(average_cost, 0) FROM item_stock_balances
+            WHERE company_id=$company AND warehouse_id=$wh AND item_id=$mid
               AND {NotDeleted}
             LIMIT 1;
             """;
         Add(cmd, "$company", company);
         Add(cmd, "$wh", warehouseId);
-        Add(cmd, "$mid", materialId);
+        Add(cmd, "$mid", itemId);
         var value = cmd.ExecuteScalar();
         return value is null or DBNull ? 0m
             : Math.Max(0m, Convert.ToDecimal(value, CultureInfo.InvariantCulture));
@@ -605,28 +605,28 @@ public static class StlSvc
         using var cmd = connection.CreateCommand();
         cmd.Transaction = tx;
         // Same stockable definition as MatRepo.LoadStockRows: service /
-        // non-stock / deleted materials never enter settlement lines.
+        // non-stock / deleted items never enter settlement lines.
         cmd.CommandText = IsPg
             ? """
-              SELECT COUNT(*) FROM materials
-              WHERE company_id=$company AND material_id=$id AND is_deleted = FALSE
+              SELECT COUNT(*) FROM items
+              WHERE company_id=$company AND item_id=$id AND is_deleted = FALSE
                 AND (is_stocked IS NULL OR is_stocked = TRUE)
                 AND (is_service IS NULL OR is_service = FALSE)
                 AND LOWER(COALESCE(item_type, '')) <> 'service';
               """
             : """
-              SELECT COUNT(*) FROM materials
-              WHERE company_id=$company AND material_id=$id
+              SELECT COUNT(*) FROM items
+              WHERE company_id=$company AND item_id=$id
                 AND CAST(is_deleted AS TEXT) IN ('0', 'false')
                 AND (is_stocked IS NULL OR CAST(is_stocked AS TEXT) IN ('1', 'true', 'True'))
                 AND (is_service IS NULL OR CAST(is_service AS TEXT) IN ('0', 'false', 'False'))
                 AND LOWER(COALESCE(item_type, '')) <> 'service';
               """;
         Add(cmd, "$company", company);
-        Add(cmd, "$id", line.MaterialId);
+        Add(cmd, "$id", line.ItemId);
         if (Convert.ToInt64(cmd.ExecuteScalar() ?? 0, CultureInfo.InvariantCulture) != 1)
             throw new InvalidOperationException(
-                $"Material '{line.MaterialCode}' is a service/non-stock material or is unavailable; it never enters settlement stock lines.");
+                $"Item '{line.ItemCode}' is a service/non-stock item or is unavailable; it never enters settlement stock lines.");
     }
 
     private static string NextSettlementNo(

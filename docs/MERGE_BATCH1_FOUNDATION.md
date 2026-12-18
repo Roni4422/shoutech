@@ -64,7 +64,7 @@ Ship a competitive **core** of standard reports and invoice documents on top of 
 | AccStmtWin | Fin.AccountStatement | Account statement + running balance |
 | JrnListWin | Fin.JournalList | Journal register |
 | StkBalWin | Inv.StockBalances | Stock balances + valuation |
-| MatMoveWin | Inv.MaterialMoves | Material movement card |
+| MatMoveWin | Inv.ItemMoves | Item movement card |
 | CustBalWin | AR.CustomerBalances | Customer balances |
 | SupBalWin | AP.SupplierBalances | Supplier balances |
 | SalListWin | Sales.InvoiceList | Sales document register |
@@ -110,8 +110,8 @@ This is a **production core**, not full Al-Ameen/Phoenix parity. Missing by desi
 2. **TabReports expanded** with financial / inventory / parties groups.
 3. **Sales/Purchase return** ribbon buttons → `SalInvWin(SalesReturn)` / `PurInvWin(PurchaseReturn)`.
 4. **Stock posting** on document post via `StkPost.ApplyDocument` (movements + balances + avg cost).
-5. **TaxSvc**: default rate from `tax_codes` or country defaults (GCC / Levant / N.Africa / EU); party + material resolve from DB.
-6. **Invoice fields ↔ DB**: party code LostFocus, material code CellEditEnding fill name/price/unit/tax.
+5. **TaxSvc**: default rate from `tax_codes` or country defaults (GCC / Levant / N.Africa / EU); party + item resolve from DB.
+6. **Invoice fields ↔ DB**: party code LostFocus, item code CellEditEnding fill name/price/unit/tax.
 7. **Deep reports**: customer/supplier aging, item profitability, stock movements register.
 
 ## How to open

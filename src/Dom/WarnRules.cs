@@ -22,7 +22,7 @@ public sealed record WarnSettings(
  bool StockBelowReorder,
  bool WarehouseEmpty,
  bool NegativeStock,
- bool DuplicateMaterial,
+ bool DuplicateItem,
  bool DuplicateAccount,
  bool AccountNoNarration,
  bool CostCenterImbalance,
@@ -42,7 +42,7 @@ public sealed record WarnSettings(
  StockBelowReorder: false,
  WarehouseEmpty: true,
  NegativeStock: true,
- DuplicateMaterial: false,
+ DuplicateItem: false,
  DuplicateAccount: false,
  AccountNoNarration: false,
  CostCenterImbalance: false,
@@ -51,12 +51,12 @@ public sealed record WarnSettings(
 
 /// <summary>One evaluated warning. <see cref="Kind"/> is the stable
 /// key the app layer localizes (Warn.* catalog keys); Args carry
-/// the display values (material code, amounts).</summary>
+/// the display values (item code, amounts).</summary>
 public sealed record WarnHit(string Kind, params object?[] Args);
 
 /// <summary>Stock facts for one invoice line, in base units.</summary>
 public sealed record StockLineFact(
- string MaterialCode,
+ string ItemCode,
  decimal QtyOut,
  decimal OnHandBefore,
  decimal WarehouseOnHand,
@@ -116,34 +116,34 @@ public static class WarnEval
  if (!line.IsStocked) continue;
  var after = line.OnHandBefore - line.QtyOut;
  if (s.WarehouseEmpty && line.QtyOut > 0 && line.WarehouseOnHand <= 0)
- hits.Add(new WarnHit("Warn.WarehouseEmpty", line.MaterialCode));
+ hits.Add(new WarnHit("Warn.WarehouseEmpty", line.ItemCode));
  if (s.NegativeStock && after < 0)
- hits.Add(new WarnHit("Warn.NegativeStock", line.MaterialCode, after));
+ hits.Add(new WarnHit("Warn.NegativeStock", line.ItemCode, after));
  // Below-level warnings belong to stock-out documents (Al-Ameen:
  // minimum warning on sale); above-maximum belongs to stock-in
  // documents (maximum warning on purchase). A purchase that is
  // still below the minimum must not warn as if it were a sale.
  if (!line.IsStockIn && s.StockBelowMin && line.MinQty > 0 && after < line.MinQty)
- hits.Add(new WarnHit("Warn.StockBelowMin", line.MaterialCode, after, line.MinQty));
+ hits.Add(new WarnHit("Warn.StockBelowMin", line.ItemCode, after, line.MinQty));
  var reorderLevel = Math.Max(line.ReorderQty, line.SafetyStock);
  if (!line.IsStockIn && s.StockBelowReorder && reorderLevel > 0 && after < reorderLevel)
- hits.Add(new WarnHit("Warn.StockBelowReorder", line.MaterialCode, after, reorderLevel));
+ hits.Add(new WarnHit("Warn.StockBelowReorder", line.ItemCode, after, reorderLevel));
  if (s.StockAboveMax && line.MaxQty > 0 && after > line.MaxQty)
- hits.Add(new WarnHit("Warn.StockAboveMax", line.MaterialCode, after, line.MaxQty));
+ hits.Add(new WarnHit("Warn.StockAboveMax", line.ItemCode, after, line.MaxQty));
  }
  return hits;
  }
 
- public static IReadOnlyList<WarnHit> DuplicateMaterialWarnings(
- WarnSettings s, IEnumerable<string> materialCodes)
+ public static IReadOnlyList<WarnHit> DuplicateItemWarnings(
+ WarnSettings s, IEnumerable<string> itemCodes)
  {
  var hits = new List<WarnHit>();
- if (!s.DuplicateMaterial) return hits;
- foreach (var group in materialCodes
+ if (!s.DuplicateItem) return hits;
+ foreach (var group in itemCodes
  .Where(c => !string.IsNullOrWhiteSpace(c))
  .GroupBy(c => c.Trim(), StringComparer.OrdinalIgnoreCase)
  .Where(g => g.Count() > 1))
- hits.Add(new WarnHit("Warn.DuplicateMaterial", group.Key));
+ hits.Add(new WarnHit("Warn.DuplicateItem", group.Key));
  return hits;
  }
 
@@ -199,7 +199,7 @@ public sealed record OpsLock(DateOnly? LockDate, int GraceDays, bool EnforceOnMa
 }
 
 /// <summary>Default price basis (Al-Ameen ):
-/// which material price seeds a purchase line with no typed
+/// which item price seeds a purchase line with no typed
 /// price. Middle = average cost (photo-observed selection).</summary>
 public enum PriceBasis
 {
@@ -261,7 +261,7 @@ public sealed record CompanyOptions(
  bool RequireExpiryPerLine,
  bool RequireClassPerLine,
  bool RequireCostCenterPerLine,
- bool AllowDuplicateMaterialName,
+ bool AllowDuplicateItemName,
  bool ExpiryFifo,
  bool GroupInvoicesByType,
  bool RestorePriceOnUnitChange,
@@ -281,7 +281,7 @@ public sealed record CompanyOptions(
  int DocArchiveAfterDays = 0)
 {
  /// <summary>Photo-observed states: enforce lock on manager,
- /// duplicate material names allowed, restore price on unit
+ /// duplicate item names allowed, restore price on unit
  /// change; the rest off; no lock date set.</summary>
  public static CompanyOptions Defaults { get; } = new(
  OpsLockDate: null,
@@ -291,7 +291,7 @@ public sealed record CompanyOptions(
  RequireExpiryPerLine: false,
  RequireClassPerLine: false,
  RequireCostCenterPerLine: false,
- AllowDuplicateMaterialName: true,
+ AllowDuplicateItemName: true,
  ExpiryFifo: false,
  GroupInvoicesByType: false,
  RestorePriceOnUnitChange: true,
@@ -305,7 +305,7 @@ public sealed record CompanyOptions(
 public static class LineRequireEval
 {
  public sealed record LineFacts(
- string MaterialCode,
+ string ItemCode,
  string? Warehouse,
  DateOnly? Expiry,
  string? Class,
@@ -321,15 +321,15 @@ public static class LineRequireEval
  {
  if (options.RequireWarehousePerLine && line.IsStocked &&
  string.IsNullOrWhiteSpace(line.Warehouse))
- hits.Add(new WarnHit("Warn.RequireWarehouse", line.MaterialCode));
+ hits.Add(new WarnHit("Warn.RequireWarehouse", line.ItemCode));
  if (options.RequireExpiryPerLine && line.HasExpiry && line.Expiry is null)
- hits.Add(new WarnHit("Warn.RequireExpiry", line.MaterialCode));
+ hits.Add(new WarnHit("Warn.RequireExpiry", line.ItemCode));
  if (options.RequireClassPerLine &&
  string.IsNullOrWhiteSpace(line.Class))
- hits.Add(new WarnHit("Warn.RequireClass", line.MaterialCode));
+ hits.Add(new WarnHit("Warn.RequireClass", line.ItemCode));
  if (options.RequireCostCenterPerLine &&
  string.IsNullOrWhiteSpace(line.CostCenter))
- hits.Add(new WarnHit("Warn.RequireCostCenter", line.MaterialCode));
+ hits.Add(new WarnHit("Warn.RequireCostCenter", line.ItemCode));
  }
  return hits;
  }

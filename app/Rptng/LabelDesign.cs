@@ -117,8 +117,8 @@ public sealed class LabelDesign
     /// ITEMS_GROUP are distinct entities and stay distinct here.</summary>
     public static IReadOnlyList<(string Key, string CaptionKey)> Variables { get; } = new[]
     {
-        ("MATERIAL_NAME", "BarcodeDesign.Var.MaterialName"),
-        ("MATERIAL_CODE", "BarcodeDesign.Var.MaterialCode"),
+        ("ITEM_NAME", "BarcodeDesign.Var.ItemName"),
+        ("ITEM_CODE", "BarcodeDesign.Var.ItemCode"),
         ("BARCODE", "BarcodeDesign.Var.Barcode"),
         ("SALE_PRICE", "BarcodeDesign.Var.SalePrice"),
         ("WHOLESALE_PRICE", "BarcodeDesign.Var.WholesalePrice"),
@@ -188,7 +188,7 @@ public sealed class LabelDesign
         if (ShowCompanyName) Field("COMPANY_NAME", 5, 10, bold: true);
         if (ShowPhone) Field("COMPANY_PHONE", 4, 8);
         if (ShowAddress) Field("COMPANY_ADDRESS", 4, 8);
-        if (ShowName) Field("MATERIAL_NAME", 6, 11, bold: true);
+        if (ShowName) Field("ITEM_NAME", 6, 11, bold: true);
         var barHeight = Math.Min(18, Math.Max(8, HeightMm * 0.38));
         Elements.Add(new LabelDesignElement
         {
@@ -198,7 +198,7 @@ public sealed class LabelDesign
         y += barHeight + 1;
         if (ShowPrice) Field("SALE_PRICE", 5, 11, bold: true);
         if (ShowCode) Field("BARCODE", 4, 8);
-        if (ShowItemCode) Field("MATERIAL_CODE", 4, 8);
+        if (ShowItemCode) Field("ITEM_CODE", 4, 8);
         if (ShowUnit) Field("UNIT", 4, 8);
         if (ShowWholesalePrice) Field("WHOLESALE_PRICE", 4, 8);
         if (ShowClass) Field("CLASS", 4, 8);

@@ -71,7 +71,7 @@ public sealed class ToolsWin : BaseWin
         Ribbon("ToolsWin.CardUnits", "ToolsWin.CardUnitsDesc", "units measure definitions", "OtherTools.UnitsOfMeasure"),
         Ribbon("ToolsWin.CardPaymentMethods", "ToolsWin.CardPaymentMethodsDesc", "payment methods definitions accounts", "OtherTools.PaymentMethods"),
         Ribbon("ToolsWin.CardCustomFields", "ToolsWin.CardCustomFieldsDesc", "custom fields definitions", "OtherTools.CustomFields"),
-        Ribbon("ToolsWin.CardMaterialSpecs", "ToolsWin.CardMaterialSpecsDesc", "material specs specifications definitions", "OtherTools.MaterialSpecs"),
+        Ribbon("ToolsWin.CardItemSpecs", "ToolsWin.CardItemSpecsDesc", "item specs specifications definitions", "OtherTools.ItemSpecs"),
         Ribbon("ToolsWin.CardDrivers", "ToolsWin.CardDriversDesc", "drivers delivery cards", "OtherTools.DriverCard"),
         Ribbon("ToolsWin.CardDeliveryPrices", "ToolsWin.CardDeliveryPricesDesc", "delivery prices definitions", "OtherTools.DeliveryPrices"),
         // Utilities

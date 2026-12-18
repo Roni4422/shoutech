@@ -78,7 +78,7 @@ status generate_key(key_purpose purpose, std::string_view scope, key_record& out
     if (key_id_status != status::ok)
         return key_id_status;
 
-    const status st = ic::random_bytes(std::span<std::uint8_t>(rec.key_material, rec.key_len));
+    const status st = ic::random_bytes(std::span<std::uint8_t>(rec.key_item, rec.key_len));
     if (st != status::ok)
         return st;
 
@@ -88,7 +88,7 @@ status generate_key(key_purpose purpose, std::string_view scope, key_record& out
     }
 
     out = rec;
-    // Do not leave key material in caller's copy longer than needed by caller policy.
+    // Do not leave key item in caller's copy longer than needed by caller policy.
     return status::ok;
 }
 
@@ -140,7 +140,7 @@ status revoke_key(std::string_view key_id) noexcept
         if (key_id == k.key_id)
         {
             k.status = key_status::revoked;
-            sm::secure_zero(k.key_material, sizeof(k.key_material));
+            sm::secure_zero(k.key_item, sizeof(k.key_item));
             k.key_len = 0;
             return status::ok;
         }
@@ -196,7 +196,7 @@ void clear_all() noexcept
 {
     std::lock_guard lock(g_mutex);
     for (auto& k : g_keys)
-        sm::secure_zero(k.key_material, sizeof(k.key_material));
+        sm::secure_zero(k.key_item, sizeof(k.key_item));
     g_keys.clear();
 }
 

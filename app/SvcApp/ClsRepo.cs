@@ -11,7 +11,7 @@ using Npgsql;
 using ShouTech.Domain;
 namespace ShouTech.App.Services;
 
-public sealed class MaterialClassRecord
+public sealed class ItemClassRecord
 {
     public string Id { get; set; } = string.Empty;
     public string Code { get; set; } = string.Empty;
@@ -22,9 +22,9 @@ public sealed class MaterialClassRecord
     public bool IsActive { get; set; } = true;
 }
 
-public static class MaterialClassRepo
+public static class ItemClassRepo
 {
-    public static List<MaterialClassRecord> LoadAll()
+    public static List<ItemClassRecord> LoadAll()
     {
         var companyCode = RequireCompanyCode();
         using var connection = OpenConnection();
@@ -40,8 +40,8 @@ public static class MaterialClassRepo
                 parent.class_code AS parent_code,
                 class.class_level,
                 class.is_active
-            FROM material_classes class
-            LEFT JOIN material_classes parent
+            FROM item_classes class
+            LEFT JOIN item_classes parent
                 ON parent.class_id = class.parent_class_id
                AND parent.company_id = class.company_id
                AND parent.is_deleted = 0
@@ -51,11 +51,11 @@ public static class MaterialClassRepo
             """;
         Add(command, "@companyId", companyId);
 
-        var records = new List<MaterialClassRecord>();
+        var records = new List<ItemClassRecord>();
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            records.Add(new MaterialClassRecord
+            records.Add(new ItemClassRecord
             {
                 Id = Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture) ?? string.Empty,
                 Code = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture) ?? string.Empty,
@@ -70,7 +70,7 @@ public static class MaterialClassRepo
         return records;
     }
 
-    public static MaterialClassRecord Save(MaterialClassRecord record)
+    public static ItemClassRecord Save(ItemClassRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
 
@@ -109,7 +109,7 @@ public static class MaterialClassRepo
                 duplicateCheck.Transaction = transaction;
                 duplicateCheck.CommandText = """
                     SELECT COUNT(*)
-                    FROM material_classes
+                    FROM item_classes
                     WHERE company_id = @companyId
                       AND LOWER(class_code) = LOWER(@code)
                       AND is_deleted = 0
@@ -127,7 +127,7 @@ public static class MaterialClassRepo
                 using var insert = connection.CreateCommand();
                 insert.Transaction = transaction;
                 insert.CommandText = """
-                    INSERT INTO material_classes
+                    INSERT INTO item_classes
                         (class_id, company_id, parent_class_id, class_code,
                          name, class_level, is_active,
                          is_deleted, created_at, created_by)
@@ -151,7 +151,7 @@ public static class MaterialClassRepo
                 using var update = connection.CreateCommand();
                 update.Transaction = transaction;
                 update.CommandText = """
-                    UPDATE material_classes
+                    UPDATE item_classes
                     SET parent_class_id = @parentId,
                         class_code = @code,
                         name = @name,
@@ -179,7 +179,7 @@ public static class MaterialClassRepo
             }
 
             transaction.Commit();
-            return new MaterialClassRecord
+            return new ItemClassRecord
             {
                 Id = id,
                 Code = code,
@@ -192,7 +192,7 @@ public static class MaterialClassRepo
         catch
         {
             try { transaction.Rollback(); } catch (Exception exL201) {
-                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL201, "MaterialClassRepo.Save"); }
+                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL201, "ItemClassRepo.Save"); }
             throw;
         }
     }
@@ -215,7 +215,7 @@ public static class MaterialClassRepo
                 cmd.Transaction = transaction;
                 cmd.CommandText = """
                     SELECT class_code
-                    FROM material_classes
+                    FROM item_classes
                     WHERE class_id = @classId
                       AND company_id = @companyId
                       AND is_deleted = 0;
@@ -231,7 +231,7 @@ public static class MaterialClassRepo
                 childCheck.Transaction = transaction;
                 childCheck.CommandText = """
                     SELECT COUNT(*)
-                    FROM material_classes
+                    FROM item_classes
                     WHERE company_id = @companyId
                       AND parent_class_id = @classId
                       AND is_deleted = 0;
@@ -242,31 +242,31 @@ public static class MaterialClassRepo
                     throw new InvalidOperationException("Move or delete the child classes before deleting this class.");
             }
 
-            var activeMaterialPredicate = DatabaseRuntime.IsPostgreSql()
+            var activeItemPredicate = DatabaseRuntime.IsPostgreSql()
                 ? "is_deleted = FALSE"
                 : "COALESCE(is_deleted, 0) = 0";
-            using (var materialCheck = connection.CreateCommand())
+            using (var itemCheck = connection.CreateCommand())
             {
-                materialCheck.Transaction = transaction;
-                materialCheck.CommandText = $"""
+                itemCheck.Transaction = transaction;
+                itemCheck.CommandText = $"""
                     SELECT COUNT(*)
-                    FROM materials
+                    FROM items
                     WHERE company_id = @companyCode
                       AND (class_code = @classId OR class_code = @classCode)
-                      AND {activeMaterialPredicate};
+                      AND {activeItemPredicate};
                     """;
-                Add(materialCheck, "@companyCode", companyCode);
-                Add(materialCheck, "@classId", classId);
-                Add(materialCheck, "@classCode", code);
-                if (Convert.ToInt32(materialCheck.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
-                    throw new InvalidOperationException("Reassign the materials using this class before deleting it.");
+                Add(itemCheck, "@companyCode", companyCode);
+                Add(itemCheck, "@classId", classId);
+                Add(itemCheck, "@classCode", code);
+                if (Convert.ToInt32(itemCheck.ExecuteScalar(), CultureInfo.InvariantCulture) > 0)
+                    throw new InvalidOperationException("Reassign the items using this class before deleting it.");
             }
 
             using (var delete = connection.CreateCommand())
             {
                 delete.Transaction = transaction;
                 delete.CommandText = """
-                    UPDATE material_classes
+                    UPDATE item_classes
                     SET is_deleted = 1,
                         is_active = 0,
                         deleted_at = CURRENT_TIMESTAMP,
@@ -287,7 +287,7 @@ public static class MaterialClassRepo
         catch
         {
             try { transaction.Rollback(); } catch (Exception exL295) {
-                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL295, "MaterialClassRepo.SoftDelete"); }
+                AppHost.Errors.Report(ErrorCodes.InventoryOperationFailed, exL295, "ItemClassRepo.SoftDelete"); }
             throw;
         }
     }
@@ -298,7 +298,7 @@ public static class MaterialClassRepo
         command.Transaction = transaction;
         command.CommandText = """
             SELECT class_level
-            FROM material_classes
+            FROM item_classes
             WHERE class_id = @parentId
               AND company_id = @companyId
               AND is_deleted = 0;
@@ -332,7 +332,7 @@ public static class MaterialClassRepo
             command.Transaction = transaction;
             command.CommandText = """
                 SELECT parent_class_id
-                FROM material_classes
+                FROM item_classes
                 WHERE class_id = @classId
                   AND company_id = @companyId
                   AND is_deleted = 0;
@@ -359,23 +359,23 @@ public static class MaterialClassRepo
             WITH RECURSIVE descendants(class_id, class_level) AS
             (
                 SELECT class_id, @classLevel + 1
-                FROM material_classes
+                FROM item_classes
                 WHERE company_id = @companyId
                   AND parent_class_id = @classId
                   AND is_deleted = 0
                 UNION ALL
                 SELECT child.class_id, parent.class_level + 1
-                FROM material_classes child
+                FROM item_classes child
                 INNER JOIN descendants parent
                     ON child.parent_class_id = parent.class_id
                 WHERE child.company_id = @companyId
                   AND child.is_deleted = 0
             )
-            UPDATE material_classes
+            UPDATE item_classes
             SET class_level = (
                 SELECT descendants.class_level
                 FROM descendants
-                WHERE descendants.class_id = material_classes.class_id
+                WHERE descendants.class_id = item_classes.class_id
             )
             WHERE company_id = @companyId
               AND class_id IN (SELECT class_id FROM descendants);

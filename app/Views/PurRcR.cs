@@ -151,7 +151,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         _grid.ItemsSource = _lines;
         _grid.IsReadOnly = false;
         AddColumn("Purchasing.ReceiptReturn.Line", nameof(ReturnLineVm.LineNo), 60, true, numeric: true);
-        AddColumn("Purchasing.ReceiptReturn.Item", nameof(ReturnLineVm.MaterialCode), 110, true);
+        AddColumn("Purchasing.ReceiptReturn.Item", nameof(ReturnLineVm.ItemCode), 110, true);
         AddColumn("Purchasing.ReceiptReturn.Description", nameof(ReturnLineVm.Description), 2, true);
         AddColumn("Purchasing.ReceiptReturn.Received", nameof(ReturnLineVm.ReceivedQty), 90, true, "N4", numeric: true);
         AddColumn("Purchasing.ReceiptReturn.Invoiced", nameof(ReturnLineVm.InvoicedQty), 90, true, "N4", numeric: true);
@@ -228,8 +228,8 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
                 {
                     ReceiptLineNo = line.LineNo,
                     LineNo = line.LineNo,
-                    MaterialId = line.MaterialId,
-                    MaterialCode = line.MaterialCode ?? string.Empty,
+                    ItemId = line.ItemId,
+                    ItemCode = line.ItemCode ?? string.Empty,
                     Description = line.Description,
                     Unit = line.Unit,
                     ReceivedQty = line.ReceivedQty,
@@ -306,7 +306,7 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
         try
         {
             var drafts = selected.Select(x => new CommercialLineDraft(
-                x.MaterialId, x.MaterialCode, x.Description, x.Unit, x.ReturnQty,
+                x.ItemId, x.ItemCode, x.Description, x.Unit, x.ReturnQty,
                 x.UnitPrice, x.DiscountPct, 0m, x.WarehouseId, x.ReceiptLineNo,
                 ParseBatchAllocations(x.BatchAllocationsText),
                 ParseSerials(x.SerialsText))).ToArray();
@@ -435,8 +435,8 @@ public sealed class PurchaseReceiptReturnWin : BaseWin
     {
         public int ReceiptLineNo { get; set; }
         public int LineNo { get; set; }
-        public long? MaterialId { get; set; }
-        public string MaterialCode { get; set; } = string.Empty;
+        public long? ItemId { get; set; }
+        public string ItemCode { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string? Unit { get; set; }
         public decimal ReceivedQty { get; set; }

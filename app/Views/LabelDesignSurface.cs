@@ -411,12 +411,12 @@ public sealed class LabelDesignSurface : UserControl
         if (_sampleValues.TryGetValue(key, out var sample)) return sample;
         return key switch
     {
-        "MATERIAL_NAME" => "Sample Product",
-        "MATERIAL_CODE" => "MAT-0001",
+        "ITEM_NAME" => "Sample Product",
+        "ITEM_CODE" => "MAT-0001",
         "BARCODE" => "6281001234567",
         "SALE_PRICE" => "25.000",
         "WHOLESALE_PRICE" => "21.000",
-        "DESCRIPTION" => "Material description",
+        "DESCRIPTION" => "Item description",
         "UNIT" => "Piece",
         "CLASS" => "General",
         "BRAND" => "Brand",

@@ -23,7 +23,7 @@ namespace ShouTech.App.Views.Reports;
 /// Quantities are computed from sales_documents + document_links with
 /// the SAME allocation rule OrderDocumentRepository.GetProgressAsync
 /// applies per document: linked Posted target quantities are keyed by
-/// material (line number when a line has no material), consumed
+/// item (line number when a line has no item), consumed
 /// against source lines in line order, and capped at each line's
 /// quantity. The data layer (RptQuery.SalesOrderLinesAsync /
 /// SalesDeliveryLinesAsync / SalesLinkedQuantitiesAsync) is set-based
@@ -347,8 +347,8 @@ public sealed class SalExceptWin : RptBase
 
     // ------------------------------------------------------------------
     // Allocation helpers — mirror OrderDocumentRepository.GetProgressAsync
-    // (sales branch): linked quantities are keyed by material_id, or by
-    // -line_no for lines without a material, and consumed against the
+    // (sales branch): linked quantities are keyed by item_id, or by
+    // -line_no for lines without a item, and consumed against the
     // source document's lines in line order, capped per line.
     // ------------------------------------------------------------------
 
@@ -407,7 +407,7 @@ public sealed class SalExceptWin : RptBase
     }
 
     private static long LineKey(IReadOnlyDictionary<string, object?> row)
-        => ToLongOrNull(row.GetValueOrDefault("MaterialId")) ?? -ToLong(row.GetValueOrDefault("LineNo"));
+        => ToLongOrNull(row.GetValueOrDefault("ItemId")) ?? -ToLong(row.GetValueOrDefault("LineNo"));
 
     private static string Text(IReadOnlyDictionary<string, object?> row, string key)
         => Convert.ToString(row.GetValueOrDefault(key), CultureInfo.InvariantCulture) ?? string.Empty;

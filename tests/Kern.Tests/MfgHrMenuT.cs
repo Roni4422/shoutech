@@ -29,9 +29,9 @@ public sealed class MfgHrMenuT
         "Manufacturing.Planning", "Manufacturing.ManufacturingFeasibility",
         "Manufacturing.SearchManufacturing", "Manufacturing.WorkCenters",
         "Manufacturing.JobCards", "Manufacturing.ManufacturingCostVariance",
-        "Manufacturing.RawMaterialCostVariance", "Manufacturing.AdditionalCostVariance",
-        "Manufacturing.ManufacturedMaterialCostVariance",
-        "Manufacturing.ManufacturedMaterialCosts", "Manufacturing.RepostManufacturing",
+        "Manufacturing.RawItemCostVariance", "Manufacturing.AdditionalCostVariance",
+        "Manufacturing.ManufacturedItemCostVariance",
+        "Manufacturing.ManufacturedItemCosts", "Manufacturing.RepostManufacturing",
         "Manufacturing.OperationsReport"
     };
 

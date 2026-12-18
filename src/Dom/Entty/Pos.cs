@@ -131,8 +131,8 @@ public sealed class PosTender
 public sealed class PosHeldLine
 {
     public int LineNo { get; set; }
-    public long? MaterialId { get; set; }
-    public string? MaterialCode { get; set; }
+    public long? ItemId { get; set; }
+    public string? ItemCode { get; set; }
     public string Description { get; set; } = string.Empty;
     public string? Unit { get; set; }
     public decimal Qty { get; set; }
@@ -311,8 +311,8 @@ public sealed class PosTerminalTouch
     /// <summary>Touch product strip enabled at this point
     /// (migration 191); off = scan/keyboard selling only.</summary>
     public bool TouchEnabled { get; set; } = true;
-    /// <summary>Group headings over the touch strip materials.</summary>
-    public bool ShowMaterialGroups { get; set; }
+    /// <summary>Group headings over the touch strip items.</summary>
+    public bool ShowItemGroups { get; set; }
     /// <summary>POS-fields visibility (migration 191).</summary>
     public bool ShowCustomerField { get; set; } = true;
     public bool ShowRepField { get; set; } = true;
@@ -410,11 +410,11 @@ public static class PosLoyaltyMath
 }
 
 /// <summary>One product row for the POS touch grid / search: the
-/// material's own data (code, names, sale price, default unit, tax,
-/// image path where the material card carries one).</summary>
+/// item's own data (code, names, sale price, default unit, tax,
+/// image path where the item card carries one).</summary>
 public sealed class PosProduct
 {
-    public long MaterialId { get; set; }
+    public long ItemId { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public decimal Price { get; set; }
@@ -423,7 +423,7 @@ public sealed class PosProduct
     public string? ImagePath { get; set; }
     public bool HasBatch { get; set; }
     public bool HasSerial { get; set; }
-    /// <summary>Service / non-stock material (is_service): sellable
+    /// <summary>Service / non-stock item (is_service): sellable
     /// at the till, never stock. Drives the POS service screen.</summary>
     public bool IsService { get; set; }
     /// <summary>Items group code for touch-strip grouping.</summary>
@@ -437,7 +437,7 @@ public sealed class PosProduct
 /// was sold, what has already been returned by earlier POS returns,
 /// and what remains returnable.</summary>
 public sealed record PosReturnableLine(
-    int LineNo, long? MaterialId, string MaterialCode, string Description,
+    int LineNo, long? ItemId, string ItemCode, string Description,
     string? Unit, decimal QtySold, decimal UnitPrice, decimal DiscountPct,
     decimal TaxRate, int? WarehouseId, decimal QtyAlreadyReturned)
 {
@@ -743,7 +743,7 @@ public static class PosTenderMath
                     $"Line {lineNo} is not on the original bill '{original.DocNo}'.", original.DocNo);
             if (qty > line.QtyReturnable)
                 throw new AppError(ErrorCodes.PosReturnExceedsSold,
-                    $"Cannot return {qty} of '{line.Description}': {line.QtySold} sold, {line.QtyAlreadyReturned} already returned.", line.MaterialCode);
+                    $"Cannot return {qty} of '{line.Description}': {line.QtySold} sold, {line.QtyAlreadyReturned} already returned.", line.ItemCode);
         }
     }
 

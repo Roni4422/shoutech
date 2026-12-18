@@ -13,17 +13,17 @@ using Xunit;
 namespace Kern.Tests
 {
     /// <summary>
-    /// Material-card persistence round-trip facts (owner audit, 2026-11-17):
+    /// Item-card persistence round-trip facts (owner audit, 2026-11-17):
     /// every field the card collects must come back from MatRepo.LoadById
-    /// unchanged, and one material's child rows (specifications, extra
+    /// unchanged, and one item's child rows (specifications, extra
     /// barcodes, price lines, suppliers) must never bleed into or be
-    /// rewritten by another material's save. The window-level mapping
+    /// rewritten by another item's save. The window-level mapping
     /// (Collect/BindToUi) is covered by the field table in
     /// docs/MATCARD_FIXES.md; these facts prove the repository half.
     /// Execution is owed on Windows (net8.0-windows testhost), as with the
     /// rest of Kern.Tests.
     /// </summary>
-    public class MaterialCardRoundTripTests
+    public class ItemCardRoundTripTests
     {
         private const string Company = "TEST-ROUNDTRIP";
 
@@ -38,18 +38,18 @@ namespace Kern.Tests
             Assert.NotNull(m);
 
             Assert.Equal("RT-001", m!.Code);
-            Assert.Equal("Round trip material", m.Name);
+            Assert.Equal("Round trip item", m.Name);
             using (var verify = new SqliteConnection($"Data Source={ctx.DatabasePath};"))
             {
                 verify.Open();
                 using var command = verify.CreateCommand();
-                command.CommandText = "SELECT name FROM materials WHERE material_id = $id";
+                command.CommandText = "SELECT name FROM items WHERE item_id = $id";
                 command.Parameters.AddWithValue("$id", saved.Id);
                 using var reader = command.ExecuteReader();
                 Assert.True(reader.Read());
-                Assert.Equal("Round trip material", reader.GetString(0));
+                Assert.Equal("Round trip item", reader.GetString(0));
                 using var schema = verify.CreateCommand();
-                schema.CommandText = "PRAGMA table_info(materials)";
+                schema.CommandText = "PRAGMA table_info(items)";
                 using var schemaReader = schema.ExecuteReader();
                 var names = new List<string>();
                 while (schemaReader.Read()) names.Add(schemaReader.GetString(1));
@@ -57,7 +57,7 @@ namespace Kern.Tests
                 Assert.DoesNotContain("name_ar", names);
                 Assert.DoesNotContain("name_en", names);
                 using var translationTable = verify.CreateCommand();
-                translationTable.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='material_translations'";
+                translationTable.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='item_translations'";
                 Assert.Equal(0L, Convert.ToInt64(translationTable.ExecuteScalar()));
             }
             Assert.Equal("GRP-1", m.GroupCode);
@@ -218,7 +218,7 @@ namespace Kern.Tests
         }
 
         [Fact]
-        public void Update_ReplacesOwnChildren_AndNeverTouchesAnotherMaterial()
+        public void Update_ReplacesOwnChildren_AndNeverTouchesAnotherItem()
         {
             using var ctx = CreateContext();
             var a = MatRepo.Save(FullyPopulated("RT-A"), isNew: true);
@@ -246,7 +246,7 @@ namespace Kern.Tests
 
             // B is untouched: name, its own single attribute, its units.
             var bReloaded = MatRepo.LoadById(b.Id)!;
-            Assert.Equal("Round trip material", bReloaded.Name);
+            Assert.Equal("Round trip item", bReloaded.Name);
             Assert.Single(bReloaded.Attributes);
             Assert.Equal("BSpec", bReloaded.Attributes[0].Key);
             Assert.Equal("g250", bReloaded.Unit2);
@@ -256,7 +256,7 @@ namespace Kern.Tests
         private static MatRepo.MatRec FullyPopulated(string code) => new()
         {
             Code = code,
-            Name = "Round trip material",
+            Name = "Round trip item",
             GroupCode = "GRP-1",
             Status = "Inactive",
             ItemType = "Kit",

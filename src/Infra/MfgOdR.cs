@@ -14,8 +14,8 @@ namespace ShouTech.Infrastructure;
 /// parameterized SQL only, company scoping on every statement,
 /// single-transaction writes. Posting follows the StkPost /
 /// CommercialDocumentRepository stock convention: on-hand is
-/// SUM(qty_in - qty_out) over material_stock_movements (mirrored in
-/// material_stock_balances), materials are resolved by company + code and
+/// SUM(qty_in - qty_out) over item_stock_movements (mirrored in
+/// item_stock_balances), items are resolved by company + code and
 /// warehouses by id / code / first-active fallback.
 /// </summary>
 public sealed class MfgOrderRepository : IMfgOrderRepository
@@ -220,7 +220,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             if (order.Status != MfgOrderStatuses.Draft)
                 throw new InvalidOperationException($"Only a draft manufacturing order can be posted (current status: '{order.Status}').");
             if (order.Lines.Count == 0)
-                throw new InvalidOperationException("A manufacturing order requires at least one raw-material line.");
+                throw new InvalidOperationException("A manufacturing order requires at least one raw-item line.");
 
             var warehouseId = await ResolveWarehouseIdAsync(connection, transaction, companyId, order.WarehouseCode, cancellationToken).ConfigureAwait(false);
             var documentNo = $"MO-{order.DocNo}";
@@ -243,17 +243,17 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             foreach (var line in order.Lines.Where(l =>
                          !string.Equals(l.LineKind, MfgLineKinds.Raw, StringComparison.OrdinalIgnoreCase)))
                 oneStepBlockers.Add($"{line.LineKind} line '{line.ItemCode.Trim()}'");
-            var rawMaterials = new List<(MfgOrderLine Line, long MaterialId)>();
+            var rawItems = new List<(MfgOrderLine Line, long ItemId)>();
             foreach (var line in order.Lines.Where(l =>
                          string.Equals(l.LineKind, MfgLineKinds.Raw, StringComparison.OrdinalIgnoreCase)))
             {
-                var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
-                if (!await IsStockableAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false))
+                var itemId = await ResolveItemIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
+                if (!await IsStockableAsync(connection, transaction, companyId, itemId, cancellationToken).ConfigureAwait(false))
                     oneStepBlockers.Add($"service / non-stock line '{line.ItemCode.Trim()}'");
                 else
-                    rawMaterials.Add((line, materialId));
+                    rawItems.Add((line, itemId));
             }
-            var finishedId = await ResolveMaterialIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
+            var finishedId = await ResolveItemIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
             if (!await IsStockableAsync(connection, transaction, companyId, finishedId, cancellationToken).ConfigureAwait(false))
                 oneStepBlockers.Add($"service / non-stock finished item '{order.ItemCode.Trim()}'");
             if (oneStepBlockers.Count > 0)
@@ -264,7 +264,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             // 1) Validate + consume every RAW line through the ONE
             //    valuation engine (Step 6, Phase B 053) — the private
             //    moving-average copy this repository used to carry is
-            //    gone; consumption is costed per material cost_method.
+            //    gone; consumption is costed per item cost_method.
             //    Non-stockable (service) lines never reach here: the
             //    MFG-1012 guard above sends them to the staged flow.
             //    Unit equivalents (Step 11, sweep MFG-2): stock moves in
@@ -276,20 +276,20 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             //    availability guard compares base quantities, because
             //    on-hand is a base-unit figure.
             var rawEngineCosts = new List<(MfgOrderLine Line, decimal Cost)>();
-            foreach (var (line, materialId) in rawMaterials)
+            foreach (var (line, itemId) in rawItems)
             {
-                var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+                var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                 var baseQty = line.Qty * equivalent;
-                var onHand = await GetOnHandAsync(connection, transaction, companyId, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
+                var onHand = await GetOnHandAsync(connection, transaction, companyId, warehouseId, itemId, cancellationToken).ConfigureAwait(false);
                 if (onHand < baseQty)
                     throw new InvalidOperationException(
-                        $"Insufficient stock for material '{line.ItemCode.Trim()}': required {baseQty} (base units), on hand {onHand} in warehouse {warehouseId}.");
+                        $"Insufficient stock for item '{line.ItemCode.Trim()}': required {baseQty} (base units), on hand {onHand} in warehouse {warehouseId}.");
                 // Batch/serial (054): raw batch issues auto-allocate
                 // FEFO/FIFO in the engine and the allocations are the
                 // genealogy link (raw batch -> this order -> finished
                 // batch); serial raw auto-picks in-stock serials.
                 var consumed = StockValuationEngine.Apply(connection, transaction, _provider,
-                    new StockMovementRequest(companyId.Trim(), warehouseId, materialId, dateText,
+                    new StockMovementRequest(companyId.Trim(), warehouseId, itemId, dateText,
                         "MFG_CONSUME", documentNo, QtyIn: 0m, QtyOut: baseQty,
                         Note: $"Manufacturing order {documentNo} consumption",
                         AutoAllocateSerials: true, Actor: userId));
@@ -328,7 +328,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 {
                     if (finishedBaseQty != decimal.Truncate(finishedBaseQty))
                         throw new InvalidOperationException(
-                            $"Finished material '{order.ItemCode.Trim()}' is serial-tracked: the produced quantity must be a whole number of units.");
+                            $"Finished item '{order.ItemCode.Trim()}' is serial-tracked: the produced quantity must be a whole number of units.");
                     finishedSerials = Enumerable.Range(1, (int)finishedBaseQty)
                         .Select(i => new SerialSelection($"{documentNo}-{i}"))
                         .ToList();
@@ -381,11 +381,11 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             order.Status = MfgOrderStatuses.Posted;
 
             // Real GL posting (Step 3, J-2): completion transfers the raw
-            // materials' value into finished inventory in this same
+            // items' value into finished inventory in this same
             // transaction — Dr Inventory (finished item's acc_inventory)
             // / Cr Inventory (each raw item's acc_inventory). Step 6:
             // the amounts are the valuation engine's consumption costs
-            // (per material cost_method), not the order lines' entered
+            // (per item cost_method), not the order lines' entered
             // unit costs, so GL and the stock layer agree. (Overhead
             // orders never reach here — MFG-1012 above.)
             if (rawTotal > 0)
@@ -393,7 +393,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var companyGuid = ResolveCompanyGuid(connection, transaction, companyId);
                 var glLines = new List<GlLineRequest>
                 {
-                    new(MaterialInventoryAccount(connection, transaction, companyId, order.ItemCode), rawTotal, 0m)
+                    new(ItemInventoryAccount(connection, transaction, companyId, order.ItemCode), rawTotal, 0m)
                 };
                 // Per-line credits rounded to cents, with the rounding
                 // residual on the largest line, so credits sum to the
@@ -409,7 +409,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 }
                 foreach (var (rawLine, rawCost) in credits.Where(c => c.Amount > 0))
                     glLines.Add(new GlLineRequest(
-                        MaterialInventoryAccount(connection, transaction, companyId, rawLine.ItemCode), 0m, rawCost));
+                        ItemInventoryAccount(connection, transaction, companyId, rawLine.ItemCode), 0m, rawCost));
                 GlPosting.PostInTransaction(connection, transaction, _provider,
                     new GlDocumentRequest(companyGuid, order.DocDate,
                         $"MFG {documentNo}", "MFG", order.Id.ToString("D"), documentNo,
@@ -452,7 +452,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             // reversed below, so leaving it on hand created inventory
             // with no GL; zero-value scrap-line receipts leave too),
             // then produced finished goods and by-products out,
-            // consumed raw materials back in at their original rates
+            // consumed raw items back in at their original rates
             // and into their original batches/serials, then every
             // staged GL entry reversed through the shared path.
             if (order.Status is MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess or MfgOrderStatuses.Completed)
@@ -462,14 +462,14 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var targetWarehouseId = await ResolveWarehouseIdAsync(connection, transaction, companyId, order.EffectiveTargetWarehouse, cancellationToken).ConfigureAwait(false);
 
                 // Scrap first, with its original batches/serials, so a
-                // finished-goods reversal sharing the warehouse/material
+                // finished-goods reversal sharing the warehouse/item
                 // can never consume the scrap identity (and vice versa).
                 await ReverseScrapReceiptsAsync(connection, transaction, companyId,
                     cancelDocNo, cancelDate, userId, cancellationToken).ConfigureAwait(false);
 
                 if (order.ProducedQty > 0)
                 {
-                    var finishedId = await ResolveMaterialIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
+                    var finishedId = await ResolveItemIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
                     if (await IsStockableAsync(connection, transaction, companyId, finishedId, cancellationToken).ConfigureAwait(false))
                     {
                         var finishedEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, finishedId, order.UnitCode, cancellationToken).ConfigureAwait(false);
@@ -499,17 +499,17 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
 
                 foreach (var line in order.Lines.Where(l => l.LineKind == MfgLineKinds.ByProduct && l.ProducedQty > 0))
                 {
-                    var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
-                    if (!await IsStockableAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false))
+                    var itemId = await ResolveItemIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
+                    if (!await IsStockableAsync(connection, transaction, companyId, itemId, cancellationToken).ConfigureAwait(false))
                         continue;
-                    var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+                    var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                     var baseQty = line.ProducedQty * equivalent;
-                    var onHand = await GetOnHandAsync(connection, transaction, companyId, targetWarehouseId, materialId, cancellationToken).ConfigureAwait(false);
+                    var onHand = await GetOnHandAsync(connection, transaction, companyId, targetWarehouseId, itemId, cancellationToken).ConfigureAwait(false);
                     if (onHand < baseQty)
                         throw new InvalidOperationException(
                             $"Cannot cancel: produced by-product '{line.ItemCode.Trim()}' is no longer fully on hand (required {baseQty} base units, on hand {onHand}).");
                     StockValuationEngine.Apply(connection, transaction, _provider,
-                        new StockMovementRequest(companyId.Trim(), targetWarehouseId, materialId, cancelDate,
+                        new StockMovementRequest(companyId.Trim(), targetWarehouseId, itemId, cancelDate,
                             "MFG_PRODUCE_REV", cancelDocNo, QtyIn: 0m, QtyOut: baseQty,
                             Note: $"Manufacturing order {cancelDocNo} cancellation (by-product)",
                             AutoAllocateSerials: true, Actor: userId));
@@ -517,17 +517,17 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
 
                 foreach (var line in order.Lines.Where(l => l.LineKind == MfgLineKinds.Raw && l.ConsumedQty > 0))
                 {
-                    var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
-                    if (!await IsStockableAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false))
+                    var itemId = await ResolveItemIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
+                    if (!await IsStockableAsync(connection, transaction, companyId, itemId, cancellationToken).ConfigureAwait(false))
                         continue;
                     var warehouseId = await ResolveWarehouseIdAsync(connection, transaction, companyId,
                         line.WarehouseCode ?? order.EffectiveSourceWarehouse, cancellationToken).ConfigureAwait(false);
-                    var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+                    var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                     var baseQty = line.ConsumedQty * equivalent;
-                    var originalRate = OriginalIssueRate(connection, transaction, companyId, $"{cancelDocNo}-I", materialId, warehouseId);
-                    var (batches, serials) = RebuildIssueAllocations(connection, transaction, companyId, cancelDocNo, materialId);
+                    var originalRate = OriginalIssueRate(connection, transaction, companyId, $"{cancelDocNo}-I", itemId, warehouseId);
+                    var (batches, serials) = RebuildIssueAllocations(connection, transaction, companyId, cancelDocNo, itemId);
                     StockValuationEngine.Apply(connection, transaction, _provider,
-                        new StockMovementRequest(companyId.Trim(), warehouseId, materialId, cancelDate,
+                        new StockMovementRequest(companyId.Trim(), warehouseId, itemId, cancelDate,
                             "MFG_CONSUME_REV", cancelDocNo, QtyIn: baseQty, QtyOut: 0m,
                             ReceiptUnitCost: line.UnitCost, LinkedRate: originalRate,
                             Note: $"Manufacturing order {cancelDocNo} cancellation",
@@ -563,7 +563,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 // reversal crosses in BASE units exactly as Post did
                 // (Step 11): the finished guard and movement use
                 // order.Qty × equivalent(finished unit).
-                var finishedId = await ResolveMaterialIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
+                var finishedId = await ResolveItemIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
                 if (await IsStockableAsync(connection, transaction, companyId, finishedId, cancellationToken).ConfigureAwait(false))
                 {
                     var finishedEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, finishedId, order.UnitCode, cancellationToken).ConfigureAwait(false);
@@ -584,23 +584,23 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
 
                 foreach (var line in order.Lines.Where(l => l.LineKind == MfgLineKinds.Raw))
                 {
-                    var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
-                    if (!await IsStockableAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false))
+                    var itemId = await ResolveItemIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
+                    if (!await IsStockableAsync(connection, transaction, companyId, itemId, cancellationToken).ConfigureAwait(false))
                         continue;
-                    // Raw materials re-enter at their ORIGINAL consumption
+                    // Raw items re-enter at their ORIGINAL consumption
                     // rate (the rate the order consumed them at), never at
                     // a re-typed line cost (Step 6 return rule) — in BASE
                     // units, symmetric with the consumption (Step 11); the
                     // fallback receipt cost is the line cost restated per
                     // base unit for the case the linked rate is missing.
-                    var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+                    var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                     var (baseQty, baseUnitCost) = UnitEquivalents.ToBase(line.Qty, line.UnitCost, equivalent);
                     var originalRate = StockValuationEngine.TryGetDocumentRate(
-                        connection, transaction, _provider, companyId.Trim(), documentNo, materialId, warehouseId, issued: true);
+                        connection, transaction, _provider, companyId.Trim(), documentNo, itemId, warehouseId, issued: true);
                     // Batch/serial (054): raw re-enters its ORIGINAL
                     // batches/serials via the order's document number.
                     StockValuationEngine.Apply(connection, transaction, _provider,
-                        new StockMovementRequest(companyId.Trim(), warehouseId, materialId, dateText,
+                        new StockMovementRequest(companyId.Trim(), warehouseId, itemId, dateText,
                             "MFG_CONSUME_REV", documentNo, QtyIn: baseQty, QtyOut: 0m,
                             ReceiptUnitCost: baseUnitCost, LinkedRate: originalRate,
                             Note: $"Manufacturing order {documentNo} cancellation",
@@ -648,7 +648,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     //           service-line costs ride the same entry as
     //           Cr Applied Overhead (409, fallback COGS 401).
     //   Finish: overhead absorption Dr WIP / Cr Applied Overhead (409->401);
-    //           receipt Dr Finished Goods (1212 -> material acc_inventory
+    //           receipt Dr Finished Goods (1212 -> item acc_inventory
     //           -> 1203) + Dr by-product inventory / Cr WIP at the pool.
     //   Close : remaining WIP settled Dr/Cr Variance (406 -> 401) vs WIP.
     // ==================================================================
@@ -668,7 +668,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             if (order.Status != MfgOrderStatuses.Draft)
                 throw StageError(order, "confirm");
             if (order.Lines.Count == 0)
-                throw new InvalidOperationException("A manufacturing order requires at least one raw-material line.");
+                throw new InvalidOperationException("A manufacturing order requires at least one raw-item line.");
 
             // Staged actuals start from zero at Confirm: the header's
             // TotalCost/UnitCost up to now are the DRAFT ESTIMATE
@@ -713,7 +713,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status is not (MfgOrderStatuses.Confirmed or MfgOrderStatuses.InProcess))
-                throw StageError(order, "issue materials");
+                throw StageError(order, "issue items");
             var seq = await NextEventSeqAsync(connection, transaction, order.Id, cancellationToken).ConfigureAwait(false);
             var documentNo = $"MO-{order.DocNo}";
             var issueDocNo = $"{documentNo}-I{seq}";
@@ -733,16 +733,16 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var line = order.Lines.FirstOrDefault(l => l.Id == issue.LineId)
                     ?? throw new InvalidOperationException("An issue line does not belong to this order.");
                 if (line.LineKind != MfgLineKinds.Raw)
-                    throw new InvalidOperationException($"Only raw-material lines can be issued ('{line.ItemCode}' is {line.LineKind}).");
+                    throw new InvalidOperationException($"Only raw-item lines can be issued ('{line.ItemCode}' is {line.LineKind}).");
                 if (issue.Qty > line.RemainingToIssue)
                     throw new AppError(ErrorCodes.MfgIssueExceedsRequired,
                         $"Issuing {issue.Qty} of '{line.ItemCode.Trim()}' exceeds the remaining required quantity {line.RemainingToIssue}.",
                         line.ItemCode.Trim(), issue.Qty.ToString(CultureInfo.InvariantCulture));
-                var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
+                var itemId = await ResolveItemIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
                 issuedQtyTotal += issue.Qty;
-                if (!await IsStockableAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false))
+                if (!await IsStockableAsync(connection, transaction, companyId, itemId, cancellationToken).ConfigureAwait(false))
                 {
-                    // Service material: cost enters WIP at its entered
+                    // Service item: cost enters WIP at its entered
                     // rate with no stock movement (owner service rule);
                     // its GL leg credits Applied Overhead in this entry.
                     var entered = decimal.Round(issue.Qty * line.UnitCost, 2);
@@ -752,24 +752,24 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 }
                 var warehouseId = await ResolveWarehouseIdAsync(connection, transaction, companyId,
                     line.WarehouseCode ?? order.EffectiveSourceWarehouse, cancellationToken).ConfigureAwait(false);
-                var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+                var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                 var baseQty = issue.Qty * equivalent;
-                var onHand = await GetOnHandAsync(connection, transaction, companyId, warehouseId, materialId, cancellationToken).ConfigureAwait(false);
+                var onHand = await GetOnHandAsync(connection, transaction, companyId, warehouseId, itemId, cancellationToken).ConfigureAwait(false);
                 if (onHand < baseQty)
                     throw new InvalidOperationException(
-                        $"Insufficient stock for material '{line.ItemCode.Trim()}': required {baseQty} (base units), on hand {onHand} in warehouse {warehouseId}.");
+                        $"Insufficient stock for item '{line.ItemCode.Trim()}': required {baseQty} (base units), on hand {onHand} in warehouse {warehouseId}.");
                 // 054: batch issues auto-allocate FEFO/FIFO inside the
                 // engine; serial issues auto-pick in-stock serials. The
                 // allocations written are the genealogy link.
                 var consumed = StockValuationEngine.Apply(connection, transaction, _provider,
-                    new StockMovementRequest(companyId.Trim(), warehouseId, materialId, dateText,
+                    new StockMovementRequest(companyId.Trim(), warehouseId, itemId, dateText,
                         "MFG_CONSUME", issueDocNo, QtyIn: 0m, QtyOut: baseQty,
                         Note: $"Manufacturing order {documentNo} issue {seq}",
                         AutoAllocateSerials: true, Actor: userId));
                 var cost = -consumed.CostAmount;
                 stockCost += cost;
                 glLines.Add(new GlLineRequest(
-                    MaterialInventoryAccount(connection, transaction, companyId, line.ItemCode), 0m, decimal.Round(cost, 2)));
+                    ItemInventoryAccount(connection, transaction, companyId, line.ItemCode), 0m, decimal.Round(cost, 2)));
                 line.ConsumedQty += issue.Qty;
             }
 
@@ -813,7 +813,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     }
 
 
-    /// <summary>Stage 6 material return (de-issue): issued-but-unused
+    /// <summary>Stage 6 item return (de-issue): issued-but-unused
     /// RAW quantities go back to their source warehouse at the ORIGINAL
     /// issue rate, into their original batches/serials (net of earlier
     /// returns); service lines reverse at their entered rate with no
@@ -821,7 +821,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     /// Dr Applied Overhead) / Cr WIP in one MFG-RETURN entry; consumed
     /// quantities, accumulated cost and the WIP balance fall by the
     /// returned value, so Finish/Close and Cancel all see the net
-    /// position. Allowed while InProcess or Completed (unused material
+    /// position. Allowed while InProcess or Completed (unused item
     /// is typically returned after production, before Close settles
     /// the variance); beyond the consumed quantity is MFG-1011.</summary>
     public async Task<MfgStageResult> ReturnAsync(string companyId, Guid orderId, IReadOnlyList<MfgReturnLine> returns, string userId, CancellationToken cancellationToken = default)
@@ -839,7 +839,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             var order = await LoadOrderAsync(connection, transaction, companyId, orderId, cancellationToken).ConfigureAwait(false)
                 ?? throw new InvalidOperationException("Manufacturing order was not found for this company.");
             if (order.Status is not (MfgOrderStatuses.InProcess or MfgOrderStatuses.Completed))
-                throw StageError(order, "return materials");
+                throw StageError(order, "return items");
             // Aggregate duplicate instructions for one line before the
             // consumed-quantity guard, so split rows cannot slip past it.
             var aggregated = returns
@@ -865,16 +865,16 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 var line = order.Lines.FirstOrDefault(l => l.Id == instruction.LineId)
                     ?? throw new InvalidOperationException("A return line does not belong to this order.");
                 if (line.LineKind != MfgLineKinds.Raw)
-                    throw new InvalidOperationException($"Only raw-material lines can be returned ('{line.ItemCode}' is {line.LineKind}).");
+                    throw new InvalidOperationException($"Only raw-item lines can be returned ('{line.ItemCode}' is {line.LineKind}).");
                 if (instruction.Qty > line.ConsumedQty)
                     throw new AppError(ErrorCodes.MfgReturnExceedsIssued,
                         $"Returning {instruction.Qty} of '{line.ItemCode.Trim()}' exceeds the issued quantity {line.ConsumedQty}.",
                         line.ItemCode.Trim(), instruction.Qty.ToString(CultureInfo.InvariantCulture));
-                var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
+                var itemId = await ResolveItemIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
                 returnedQtyTotal += instruction.Qty;
-                if (!await IsStockableAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false))
+                if (!await IsStockableAsync(connection, transaction, companyId, itemId, cancellationToken).ConfigureAwait(false))
                 {
-                    // Service material: reverse the entered-rate cost out
+                    // Service item: reverse the entered-rate cost out
                     // of WIP; nothing ever entered stock for it.
                     serviceValue += decimal.Round(instruction.Qty * line.UnitCost, 2);
                     line.ConsumedQty -= instruction.Qty;
@@ -882,22 +882,22 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 }
                 var warehouseId = await ResolveWarehouseIdAsync(connection, transaction, companyId,
                     line.WarehouseCode ?? order.EffectiveSourceWarehouse, cancellationToken).ConfigureAwait(false);
-                var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+                var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                 var baseQty = instruction.Qty * equivalent;
-                var originalRate = OriginalIssueRate(connection, transaction, companyId, $"{documentNo}-I", materialId, warehouseId);
-                var (batches, serials) = TakeReturnAllocations(connection, transaction, companyId, documentNo, materialId, baseQty);
+                var originalRate = OriginalIssueRate(connection, transaction, companyId, $"{documentNo}-I", itemId, warehouseId);
+                var (batches, serials) = TakeReturnAllocations(connection, transaction, companyId, documentNo, itemId, baseQty);
                 var (fallbackBaseQty, fallbackBaseUnitCost) = UnitEquivalents.ToBase(instruction.Qty, line.UnitCost, equivalent);
                 _ = fallbackBaseQty;
                 var received = StockValuationEngine.Apply(connection, transaction, _provider,
-                    new StockMovementRequest(companyId.Trim(), warehouseId, materialId, dateText,
+                    new StockMovementRequest(companyId.Trim(), warehouseId, itemId, dateText,
                         "MFG_RETURN", returnDocNo, QtyIn: baseQty, QtyOut: 0m,
                         ReceiptUnitCost: fallbackBaseUnitCost, LinkedRate: originalRate,
-                        Note: $"Manufacturing order {documentNo} material return {seq}",
+                        Note: $"Manufacturing order {documentNo} item return {seq}",
                         BatchAllocations: batches, Serials: serials, Actor: userId));
                 var value = decimal.Round(received.CostAmount, 2);
                 stockValue += value;
                 glLines.Add(new GlLineRequest(
-                    MaterialInventoryAccount(connection, transaction, companyId, line.ItemCode), value, 0m));
+                    ItemInventoryAccount(connection, transaction, companyId, line.ItemCode), value, 0m));
                 line.ConsumedQty -= instruction.Qty;
             }
 
@@ -1022,7 +1022,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             // NOT absorbed overhead, so they must not shrink the
             // overhead share still to absorb.
             var operationTotal = await SumEventAmountsAsync(connection, transaction, order.Id, "Operation", cancellationToken).ConfigureAwait(false);
-            // Material returns (stage 6) already reduced accumulated
+            // Item returns (stage 6) already reduced accumulated
             // cost; net them against issues so the overhead still to
             // absorb is not overstated by the returned value.
             var returnedTotal = await SumEventAmountsAsync(connection, transaction, order.Id, "Return", cancellationToken).ConfigureAwait(false);
@@ -1065,7 +1065,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
 
             // By-products take their cost share out of the pool
             // (ERPNext model); the finished good keeps the remainder, so
-            // FG unit cost = (materials + overhead - by-product share)
+            // FG unit cost = (items + overhead - by-product share)
             // / qty for the receipt.
             // P1: the share belongs to the ORDER, not to each partial
             // finish. A receipt of part of the planned by-product
@@ -1114,7 +1114,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 order.EffectiveTargetWarehouse, cancellationToken).ConfigureAwait(false);
 
             // ---- Stock: finished good receipt at the exact pool value.
-            var finishedId = await ResolveMaterialIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
+            var finishedId = await ResolveItemIdAsync(connection, transaction, companyId, order.ItemCode, cancellationToken).ConfigureAwait(false);
             if (await IsStockableAsync(connection, transaction, companyId, finishedId, cancellationToken).ConfigureAwait(false))
             {
                 var finishedEquivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, finishedId, order.UnitCode, cancellationToken).ConfigureAwait(false);
@@ -1129,7 +1129,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 {
                     if (finishedBaseQty != decimal.Truncate(finishedBaseQty))
                         throw new InvalidOperationException(
-                            $"Finished material '{order.ItemCode.Trim()}' is serial-tracked: the produced quantity must be a whole number of units.");
+                            $"Finished item '{order.ItemCode.Trim()}' is serial-tracked: the produced quantity must be a whole number of units.");
                     var producedBaseBefore = order.ProducedQty * finishedEquivalent;
                     finishedSerials = Enumerable.Range(1, (int)finishedBaseQty)
                         .Select(i => new SerialSelection($"{documentNo}-{(int)producedBaseBefore + i}"))
@@ -1183,7 +1183,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                     {
                         if (scrapBaseQty != decimal.Truncate(scrapBaseQty))
                             throw new InvalidOperationException(
-                                $"Finished material '{order.ItemCode.Trim()}' is serial-tracked: the scrap quantity must be a whole number of units.");
+                                $"Finished item '{order.ItemCode.Trim()}' is serial-tracked: the scrap quantity must be a whole number of units.");
                         scrapSerials = Enumerable.Range(1, (int)scrapBaseQty)
                             .Select(i => new SerialSelection($"{finishDocNo}-SCRAP-{i}")).ToList();
                     }
@@ -1201,19 +1201,19 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             for (var i = 0; i < receiptLines.Count; i++)
             {
                 var (line, qty) = receiptLines[i];
-                var materialId = await ResolveMaterialIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
-                if (!await IsStockableAsync(connection, transaction, companyId, materialId, cancellationToken).ConfigureAwait(false))
+                var itemId = await ResolveItemIdAsync(connection, transaction, companyId, line.ItemCode, cancellationToken).ConfigureAwait(false);
+                if (!await IsStockableAsync(connection, transaction, companyId, itemId, cancellationToken).ConfigureAwait(false))
                 {
                     line.ProducedQty += qty;
                     continue;
                 }
-                var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, materialId, line.UnitCode, cancellationToken).ConfigureAwait(false);
+                var equivalent = await UnitEquivalents.ResolveAsync(connection, transaction, companyId, itemId, line.UnitCode, cancellationToken).ConfigureAwait(false);
                 var baseQty = qty * equivalent;
                 var isScrap = line.LineKind == MfgLineKinds.Scrap;
                 var warehouseId = isScrap
                     ? await ResolveWarehouseIdAsync(connection, transaction, companyId, order.EffectiveScrapWarehouse, cancellationToken).ConfigureAwait(false)
                     : targetWarehouseId;
-                var tracking = BatchSerialCapture.LoadTracking(connection, transaction, _provider, companyId.Trim(), materialId);
+                var tracking = BatchSerialCapture.LoadTracking(connection, transaction, _provider, companyId.Trim(), itemId);
                 IReadOnlyList<BatchAllocationRequest>? batches = null;
                 IReadOnlyList<SerialSelection>? serials = null;
                 if (tracking.HasBatch)
@@ -1222,14 +1222,14 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 {
                     if (baseQty != decimal.Truncate(baseQty))
                         throw new InvalidOperationException(
-                            $"Material '{line.ItemCode.Trim()}' is serial-tracked: the received quantity must be a whole number of units.");
+                            $"Item '{line.ItemCode.Trim()}' is serial-tracked: the received quantity must be a whole number of units.");
                     serials = Enumerable.Range(1, (int)baseQty)
                         .Select(n => new SerialSelection($"{finishDocNo}-{line.ItemCode.Trim()}-{n}"))
                         .ToList();
                 }
                 var value = isScrap ? 0m : bpValueByLine.GetValueOrDefault(line.Id);
                 StockValuationEngine.Apply(connection, transaction, _provider,
-                    new StockMovementRequest(companyId.Trim(), warehouseId, materialId, dateText,
+                    new StockMovementRequest(companyId.Trim(), warehouseId, itemId, dateText,
                         isScrap ? "MFG_SCRAP" : "MFG_PRODUCE", finishDocNo, QtyIn: baseQty, QtyOut: 0m,
                         ReceiptCostAmount: value,
                         Note: $"Manufacturing order {documentNo} {(isScrap ? "scrap" : "by-product")} {seq}",
@@ -1246,14 +1246,14 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 {
                     if (bpValues[i] <= 0) continue;
                     glLines.Add(new GlLineRequest(
-                        MaterialInventoryAccount(connection, transaction, companyId, byProducts[i].Line.ItemCode),
+                        ItemInventoryAccount(connection, transaction, companyId, byProducts[i].Line.ItemCode),
                         bpValues[i], 0m));
                 }
                 if (scrapValue > 0)
                 {
                     string scrapAccount;
                     if (IsWarehouseScrap(scrapPolicy.Mode))
-                        scrapAccount = MaterialInventoryAccount(connection, transaction, companyId, order.ItemCode);
+                        scrapAccount = ItemInventoryAccount(connection, transaction, companyId, order.ItemCode);
                     else if (NullIfBlank(scrapPolicy.ExpenseAccountCode) is { } configured)
                     {
                         if (GlPosting.TryResolveAccount(connection, transaction, _provider, companyGuid, configured) is null)
@@ -1477,11 +1477,11 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             : fallback;
 
     /// <summary>The finished-goods account for an order: the finished
-    /// material's own acc_inventory when postable, else Finished Goods
+    /// item's own acc_inventory when postable, else Finished Goods
     /// 1212, else the canonical Inventory 1203.</summary>
     private string FinishedGoodsAccount(DbConnection connection, DbTransaction transaction, Guid companyGuid, string companyId, string itemCode)
     {
-        var configured = MaterialInventoryAccount(connection, transaction, companyId, itemCode);
+        var configured = ItemInventoryAccount(connection, transaction, companyId, itemCode);
         if (!string.Equals(configured, GlAccounts.Inventory, StringComparison.OrdinalIgnoreCase)
             && GlPosting.TryResolveAccount(connection, transaction, _provider, companyGuid, configured) is not null)
             return configured;
@@ -1568,7 +1568,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     /// quantity and exact receipt value (IssueCostAmount, so the stock
     /// value removed is the value the receipt added, not today's
     /// average), original warehouse, and the original batch/serial
-    /// allocations. An on-hand guard per warehouse+material (the FG
+    /// allocations. An on-hand guard per warehouse+item (the FG
     /// rule) refuses the cancel when scrap is no longer fully on hand
     /// instead of driving stock negative while the GL reversal below
     /// removes its inventory leg. Prior MFG_SCRAP_REV movements are
@@ -1579,11 +1579,11 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         string userId, CancellationToken cancellationToken)
     {
         var notDeleted = _provider == "PostgreSQL" ? "is_deleted = FALSE" : "is_deleted = 0";
-        var receipts = new List<(long Id, long WarehouseId, long MaterialId, string DocumentNo, decimal Qty, decimal Value)>();
+        var receipts = new List<(long Id, long WarehouseId, long ItemId, string DocumentNo, decimal Qty, decimal Value)>();
         await using (var command = CreateCommand(connection, transaction, $"""
-            SELECT stock_movement_id, warehouse_id, material_id, document_no, qty_in,
+            SELECT stock_movement_id, warehouse_id, item_id, document_no, qty_in,
                    COALESCE(cost_amount, qty_in * unit_cost, 0)
-            FROM material_stock_movements
+            FROM item_stock_movements
             WHERE company_id = @c AND movement_type = 'MFG_SCRAP'
               AND document_no LIKE @prefix AND qty_in > 0 AND {notDeleted}
             ORDER BY stock_movement_id
@@ -1604,15 +1604,15 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         if (receipts.Count == 0) return;
 
         // Net out any reversal already recorded for these receipts
-        // (aggregate per document/warehouse/material, oldest first).
+        // (aggregate per document/warehouse/item, oldest first).
         var reversed = new Dictionary<(string, long, long), (decimal Qty, decimal Value)>();
         await using (var command = CreateCommand(connection, transaction, $"""
-            SELECT document_no, warehouse_id, material_id,
+            SELECT document_no, warehouse_id, item_id,
                    COALESCE(SUM(qty_out), 0), COALESCE(SUM(ABS(COALESCE(cost_amount, 0))), 0)
-            FROM material_stock_movements
+            FROM item_stock_movements
             WHERE company_id = @c AND movement_type = 'MFG_SCRAP_REV'
               AND document_no LIKE @prefix AND qty_out > 0 AND {notDeleted}
-            GROUP BY document_no, warehouse_id, material_id
+            GROUP BY document_no, warehouse_id, item_id
             """))
         {
             Add(command, "@c", companyId.Trim());
@@ -1627,7 +1627,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         }
         for (var i = 0; i < receipts.Count; i++)
         {
-            var key = (receipts[i].DocumentNo, receipts[i].WarehouseId, receipts[i].MaterialId);
+            var key = (receipts[i].DocumentNo, receipts[i].WarehouseId, receipts[i].ItemId);
             if (!reversed.TryGetValue(key, out var done) || done.Qty <= 0) continue;
             var qtyTaken = Math.Min(receipts[i].Qty, done.Qty);
             var valueTaken = qtyTaken >= receipts[i].Qty
@@ -1643,16 +1643,16 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         receipts.RemoveAll(r => r.Qty <= 0);
         if (receipts.Count == 0) return;
 
-        // On-hand guard, aggregated per warehouse+material, before
+        // On-hand guard, aggregated per warehouse+item, before
         // any scrap movement is written.
-        foreach (var group in receipts.GroupBy(r => (r.WarehouseId, r.MaterialId)))
+        foreach (var group in receipts.GroupBy(r => (r.WarehouseId, r.ItemId)))
         {
             var required = group.Sum(r => r.Qty);
             var onHand = await GetOnHandAsync(connection, transaction, companyId,
-                group.Key.WarehouseId, group.Key.MaterialId, cancellationToken).ConfigureAwait(false);
+                group.Key.WarehouseId, group.Key.ItemId, cancellationToken).ConfigureAwait(false);
             if (onHand < required)
                 throw new InvalidOperationException(
-                    $"Cannot cancel: scrap received by order {cancelDocNo} is no longer fully on hand (material {group.Key.MaterialId}, warehouse {group.Key.WarehouseId}: required {required} base units, on hand {onHand}).");
+                    $"Cannot cancel: scrap received by order {cancelDocNo} is no longer fully on hand (item {group.Key.ItemId}, warehouse {group.Key.WarehouseId}: required {required} base units, on hand {onHand}).");
         }
 
         foreach (var receipt in receipts)
@@ -1660,7 +1660,7 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
             var (batches, serials) = await ScrapAllocationsAsync(connection, transaction,
                 receipt.Id, cancellationToken).ConfigureAwait(false);
             StockValuationEngine.Apply(connection, transaction, _provider,
-                new StockMovementRequest(companyId.Trim(), receipt.WarehouseId, receipt.MaterialId,
+                new StockMovementRequest(companyId.Trim(), receipt.WarehouseId, receipt.ItemId,
                     cancelDate, "MFG_SCRAP_REV", receipt.DocumentNo,
                     QtyIn: 0m, QtyOut: receipt.Qty,
                     Note: $"Manufacturing order {cancelDocNo} cancellation (scrap reversal)",
@@ -1734,20 +1734,20 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 $"Manufacturing order {order.DocNo} cancelled");
     }
 
-    /// <summary>The original consumption rate of one material across all
+    /// <summary>The original consumption rate of one item across all
     /// of the order's issue documents (for cancel re-entry at the
     /// original rate, the Step-6 return rule).</summary>
-    private decimal? OriginalIssueRate(DbConnection connection, DbTransaction transaction, string companyId, string docPrefix, long materialId, long warehouseId)
+    private decimal? OriginalIssueRate(DbConnection connection, DbTransaction transaction, string companyId, string docPrefix, long itemId, long warehouseId)
     {
         using var command = CreateCommand(connection, transaction, $"""
             SELECT COALESCE(SUM(ABS(COALESCE(cost_amount, 0))), 0), COALESCE(SUM(qty_out), 0)
-            FROM material_stock_movements
-            WHERE company_id = @c AND document_no LIKE @prefix AND material_id = @m
+            FROM item_stock_movements
+            WHERE company_id = @c AND document_no LIKE @prefix AND item_id = @m
               AND warehouse_id = @w AND qty_out > 0 AND is_deleted = {(_provider == "PostgreSQL" ? "FALSE" : "0")}
             """);
         Add(command, "@c", companyId.Trim());
         Add(command, "@prefix", docPrefix + "%");
-        Add(command, "@m", materialId);
+        Add(command, "@m", itemId);
         Add(command, "@w", warehouseId);
         using var reader = command.ExecuteReader();
         if (!reader.Read()) return null;
@@ -1757,30 +1757,30 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     }
 
     /// <summary>Net batch/serial allocations still out on an order for
-    /// one material: issue allocations (MO-&lt;doc&gt;-I*) minus material
+    /// one item: issue allocations (MO-&lt;doc&gt;-I*) minus item
     /// returns already made (MO-&lt;doc&gt;-R*, stage 6), in original
     /// issue order. Cancel re-entry and further returns both draw from
     /// this net position, so a returned batch/serial is never
     /// re-entered twice.</summary>
     private List<(string? BatchNo, string? SerialNo, decimal Qty)> NetIssueAllocations(
-        DbConnection connection, DbTransaction transaction, string companyId, string documentNo, long materialId)
+        DbConnection connection, DbTransaction transaction, string companyId, string documentNo, long itemId)
     {
         var net = new List<(string? BatchNo, string? SerialNo, decimal Qty)>();
         using var command = CreateCommand(connection, transaction, $"""
             SELECT b.batch_no, a.qty, s.serial_no,
                    CASE WHEN m.qty_out > 0 THEN 1 ELSE -1 END AS sign
             FROM stock_movement_allocations a
-            JOIN material_stock_movements m ON m.stock_movement_id = a.stock_movement_id
+            JOIN item_stock_movements m ON m.stock_movement_id = a.stock_movement_id
             LEFT JOIN stock_batches b ON b.batch_id = a.batch_id
             LEFT JOIN stock_serials s ON s.serial_id = a.serial_id
-            WHERE m.company_id = @c AND m.material_id = @mat
+            WHERE m.company_id = @c AND m.item_id = @mat
               AND ((m.document_no LIKE @issuePrefix AND m.qty_out > 0)
                 OR (m.document_no LIKE @returnPrefix AND m.qty_in > 0))
               AND m.is_deleted = {(_provider == "PostgreSQL" ? "FALSE" : "0")}
             ORDER BY a.allocation_id
             """);
         Add(command, "@c", companyId.Trim());
-        Add(command, "@mat", materialId);
+        Add(command, "@mat", itemId);
         Add(command, "@issuePrefix", documentNo + "-I%");
         Add(command, "@returnPrefix", documentNo + "-R%");
         using var reader = command.ExecuteReader();
@@ -1818,21 +1818,21 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     }
 
     /// <summary>The batch / serial allocations a cancel re-entry must
-    /// carry so raw materials return to their ORIGINAL batches and
-    /// serials (054 genealogy), net of any stage-6 material returns.</summary>
+    /// carry so raw items return to their ORIGINAL batches and
+    /// serials (054 genealogy), net of any stage-6 item returns.</summary>
     private (IReadOnlyList<BatchAllocationRequest>? Batches, IReadOnlyList<SerialSelection>? Serials)
-        RebuildIssueAllocations(DbConnection connection, DbTransaction transaction, string companyId, string documentNo, long materialId)
-        => ToAllocationRequests(NetIssueAllocations(connection, transaction, companyId, documentNo, materialId));
+        RebuildIssueAllocations(DbConnection connection, DbTransaction transaction, string companyId, string documentNo, long itemId)
+        => ToAllocationRequests(NetIssueAllocations(connection, transaction, companyId, documentNo, itemId));
 
-    /// <summary>The allocations for returning baseQty of one material:
+    /// <summary>The allocations for returning baseQty of one item:
     /// drawn oldest-first from the net issued position. Untracked
-    /// materials have no allocations and return plain; a tracked
-    /// material whose net issued allocations cannot cover the return
+    /// items have no allocations and return plain; a tracked
+    /// item whose net issued allocations cannot cover the return
     /// is refused rather than re-entered into a wrong batch.</summary>
     private (IReadOnlyList<BatchAllocationRequest>? Batches, IReadOnlyList<SerialSelection>? Serials)
-        TakeReturnAllocations(DbConnection connection, DbTransaction transaction, string companyId, string documentNo, long materialId, decimal baseQty)
+        TakeReturnAllocations(DbConnection connection, DbTransaction transaction, string companyId, string documentNo, long itemId, decimal baseQty)
     {
-        var net = NetIssueAllocations(connection, transaction, companyId, documentNo, materialId);
+        var net = NetIssueAllocations(connection, transaction, companyId, documentNo, itemId);
         if (net.Count == 0) return (null, null);
         if (net.Sum(e => e.Qty) < baseQty)
             throw new InvalidOperationException(
@@ -1853,18 +1853,18 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
     // Stock helpers (StkPost convention)
     // ------------------------------------------------------------------
     /// <summary>
-    /// Whether the material is stock-tracked, mirroring the guard the
+    /// Whether the item is stock-tracked, mirroring the guard the
     /// invoice posting applies: not stocked, flagged as a service, or
-    /// typed as a Service (any one of the three views the material card
-    /// keeps in agreement) means non-stock. Service materials contribute
+    /// typed as a Service (any one of the three views the item card
+    /// keeps in agreement) means non-stock. Service items contribute
     /// cost to an order but never move stock (owner rule, 2026-11-17).
     /// </summary>
-    private async Task<bool> IsStockableAsync(DbConnection connection, DbTransaction transaction, string companyId, long materialId, CancellationToken cancellationToken)
+    private async Task<bool> IsStockableAsync(DbConnection connection, DbTransaction transaction, string companyId, long itemId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT is_stocked, is_service, item_type FROM materials WHERE company_id = @company AND material_id = @material AND {NotDeleted} LIMIT 1");
+            $"SELECT is_stocked, is_service, item_type FROM items WHERE company_id = @company AND item_id = @item AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyId.Trim());
-        Add(command, "@material", materialId);
+        Add(command, "@item", itemId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) return false;
 
@@ -1876,17 +1876,17 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                && !string.Equals(itemType, "Service", StringComparison.OrdinalIgnoreCase);
     }
 
-    private async Task<long> ResolveMaterialIdAsync(DbConnection connection, DbTransaction transaction, string companyId, string itemCode, CancellationToken cancellationToken)
+    private async Task<long> ResolveItemIdAsync(DbConnection connection, DbTransaction transaction, string companyId, string itemCode, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(itemCode))
-            throw new InvalidOperationException("A material code is required for stock posting.");
+            throw new InvalidOperationException("A item code is required for stock posting.");
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT material_id FROM materials WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT item_id FROM items WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(command, "@company", companyId.Trim());
         Add(command, "@code", itemCode.Trim());
         var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         if (value is null or DBNull)
-            throw new InvalidOperationException($"Material '{itemCode.Trim()}' does not exist in the current company.");
+            throw new InvalidOperationException($"Item '{itemCode.Trim()}' does not exist in the current company.");
         return Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }
 
@@ -1926,13 +1926,13 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
                 : $"Warehouse '{code}' was not found for this company.");
     }
 
-    private async Task<decimal> GetOnHandAsync(DbConnection connection, DbTransaction transaction, string companyId, long warehouseId, long materialId, CancellationToken cancellationToken)
+    private async Task<decimal> GetOnHandAsync(DbConnection connection, DbTransaction transaction, string companyId, long warehouseId, long itemId, CancellationToken cancellationToken)
     {
         await using var command = CreateCommand(connection, transaction,
-            $"SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM material_stock_movements WHERE company_id = @company AND warehouse_id = @warehouse AND material_id = @material AND {NotDeleted}");
+            $"SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM item_stock_movements WHERE company_id = @company AND warehouse_id = @warehouse AND item_id = @item AND {NotDeleted}");
         Add(command, "@company", companyId.Trim());
         Add(command, "@warehouse", warehouseId);
-        Add(command, "@material", materialId);
+        Add(command, "@item", itemId);
         return Convert.ToDecimal(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false), CultureInfo.InvariantCulture);
     }
 
@@ -2142,12 +2142,12 @@ public sealed class MfgOrderRepository : IMfgOrderRepository
         return guid;
     }
 
-    /// <summary>The material's acc_inventory code when it holds a code,
+    /// <summary>The item's acc_inventory code when it holds a code,
     /// else the canonical inventory account.</summary>
-    private string MaterialInventoryAccount(DbConnection connection, DbTransaction transaction, string companyCode, string itemCode)
+    private string ItemInventoryAccount(DbConnection connection, DbTransaction transaction, string companyCode, string itemCode)
     {
         using var cmd = CreateCommand(connection, transaction,
-            $"SELECT acc_inventory FROM materials WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
+            $"SELECT acc_inventory FROM items WHERE company_id = @company AND code = @code AND {NotDeleted} LIMIT 1");
         Add(cmd, "@company", companyCode.Trim());
         Add(cmd, "@code", itemCode.Trim());
         var value = cmd.ExecuteScalar();

@@ -19,7 +19,7 @@ namespace ShouTech.App.Views;
 /// invoice/order type definitions, payment methods, POS terminals, areas,
 /// targets, discount rules, customer prices, handheld devices, device
 /// routes, drivers, delivery prices, custom fields, units of measure and
-/// material specs. Layout follows ProjWin: list grid + generated editor,
+/// item specs. Layout follows ProjWin: list grid + generated editor,
 /// actions in the Explorer-style bottom command bar, slim status bar.
 /// Every save/delete/activate is a real, permission-gated, transactional
 /// write through <see cref="DefinitionService"/>.
@@ -201,29 +201,29 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
             AddFormField(_labels, _editorPanel, editorRow++, 0, $"Definitions.Field.{column.Name}", editor);
             // Enter in the first (code/key) field loads that record's
             // row (owner search rule 2026-12-16), like PosTermWin code.
-            // A MATERIAL key field (material specs' material_id,
-            // customer prices' material_code, material discounts'
-            // target_code) searches materials instead: typing part
-            // of a name and Enter opens the material search, the
-            // chosen material fills the field and its existing row
+            // A ITEM key field (item specs' item_id,
+            // customer prices' item_code, item discounts'
+            // target_code) searches items instead: typing part
+            // of a name and Enter opens the item search, the
+            // chosen item fills the field and its existing row
             // is highlighted — nobody should have to know a raw
-            // internal material_id.
+            // internal item_id.
             if (editor is TextBox keyBox
-                && (editorRow == 1 || IsMaterialKeyColumn(column.Name)))
+                && (editorRow == 1 || IsItemKeyColumn(column.Name)))
             {
                 var keyColumn = column.Name;
-                var materialKey = IsMaterialKeyColumn(keyColumn);
+                var itemKey = IsItemKeyColumn(keyColumn);
                 AttachEnterAction(keyBox, () =>
                 {
                     var q = keyBox.Text.Trim();
-                    if (materialKey)
+                    if (itemKey)
                     {
-                        var material = SerWin.PickMaterial(this, q);
-                        if (material is null)
+                        var item = SerWin.PickItem(this, q);
+                        if (item is null)
                             return;
-                        keyBox.Text = keyColumn == "material_id"
-                            ? material.Id.ToString(CultureInfo.InvariantCulture)
-                            : material.Code;
+                        keyBox.Text = keyColumn == "item_id"
+                            ? item.Id.ToString(CultureInfo.InvariantCulture)
+                            : item.Code;
                         q = keyBox.Text;
                     }
                     var row = _rows.FirstOrDefault(r => string.Equals(
@@ -248,9 +248,9 @@ public sealed class DefManagerWin : BaseWin, IWindowMode
         ApplyLocalizedText();
     }
 
-    private bool IsMaterialKeyColumn(string columnName)
-        => columnName is "material_id" or "material_code"
-           || (columnName == "target_code" && _set.Key == DefSets.MaterialDiscounts);
+    private bool IsItemKeyColumn(string columnName)
+        => columnName is "item_id" or "item_code"
+           || (columnName == "target_code" && _set.Key == DefSets.ItemDiscounts);
 
     protected override void ApplyLocalizedText()
     {

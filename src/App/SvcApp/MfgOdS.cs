@@ -125,7 +125,7 @@ public sealed class MfgOrderService
     {
         ArgumentNullException.ThrowIfNull(order);
         if (string.IsNullOrWhiteSpace(order.ItemCode))
-            throw new InvalidOperationException("The finished material code is required.");
+            throw new InvalidOperationException("The finished item code is required.");
         if (order.Qty <= 0)
             throw new InvalidOperationException("The produced quantity must be greater than zero.");
         if (order.OverheadAmount < 0)
@@ -133,7 +133,7 @@ public sealed class MfgOrderService
         if (order.StandardUnitCost < 0)
             throw new InvalidOperationException("Standard unit cost cannot be negative.");
         if (order.Lines is null || order.Lines.Count == 0)
-            throw new InvalidOperationException("A manufacturing order requires at least one raw-material line.");
+            throw new InvalidOperationException("A manufacturing order requires at least one raw-item line.");
         if (order.PlannedStartDate is { } start && order.PlannedEndDate is { } end && end < start)
             throw new InvalidOperationException("The planned end date cannot precede the planned start date.");
         foreach (var line in order.Lines)
@@ -141,7 +141,7 @@ public sealed class MfgOrderService
             if (!MfgLineKinds.All.Contains(line.LineKind))
                 throw new InvalidOperationException($"Unknown manufacturing line kind '{line.LineKind}'.");
             if (string.IsNullOrWhiteSpace(line.ItemCode))
-                throw new InvalidOperationException("Every manufacturing line requires a material code.");
+                throw new InvalidOperationException("Every manufacturing line requires a item code.");
             if (line.Qty <= 0)
                 throw new InvalidOperationException($"Line quantity for '{line.ItemCode}' must be greater than zero.");
             if (line.UnitCost < 0 || line.StandardUnitCost < 0)

@@ -4,9 +4,9 @@ Owner spec items: (1) Excel-like grids in invoice/voucher/report
 windows — numbered row-header column, header row, zebra rows
 (per-window tint system), unlimited rows with virtualization;
 (2) invoice grid column order — item name, quantity, unit, unit
-price, line total, then optional columns; (3) material entry —
+price, line total, then optional columns; (3) item entry —
 partial-name match inserts immediately, no match opens the
-material search window, name/barcode entry pulls all data
+item search window, name/barcode entry pulls all data
 (default unit, price); (4) optional columns via a chooser at the
 end of the grid header row, checkboxes, per-user persistence;
 (5) voucher grids are account-first with the same lookup logic;
@@ -31,18 +31,18 @@ v9 remains an additional account-card reference to consult.
   own columns and persistence. Zebra rows use each window's palette.
   Rows are uncapped; document lines are added through the validated
   explicit add-line action.
-- Default columns: Material, Unit, Qty, UnitPrice, calculated
+- Default columns: Item, Unit, Qty, UnitPrice, calculated
   LineTotal and Statement. Additional fields (Code, Discount %,
   Tax code, Tax %, Margin, Warehouse) remain chooser-managed. Header rewriting on language
   change now binds by column identity (it was index-based and
   would have mislabeled columns after any reorder — fixed at the
   cause).
-- Material entry: `TaxSvc.MatchMaterial` resolves exact/unique
+- Item entry: `TaxSvc.MatchItem` resolves exact/unique
   partial matches for codes, alternate codes, GTIN, unit barcodes
   and names. Ambiguous/no match opens the shared SerWin picker with
   the typed fragment pre-filled; selection fills the line from the
-  active company's material record. The scanner follows the same
-  cell-commit pipeline; weighted labels also populate quantity. The Find Material button, previously a
+  active company's item record. The scanner follows the same
+  cell-commit pipeline; weighted labels also populate quantity. The Find Item button, previously a
   focus-only stub, runs the same search. A per-line processed-text
   guard keeps tab-through from re-opening the search.
 - Column chooser: the existing ColChsWin (checkboxes + reorder),
@@ -57,7 +57,7 @@ v9 remains an additional account-card reference to consult.
 
 | Dimension | ERPNext | Odoo | Al-Ameen 10 | Phenix v10 | ShouTech after R2a |
 |---|---|---|---|---|---|
-| Row numbers | child-grid idx column | line sequence handle | # column (help-index evidence) | numbered rows (vendor material) | fixed row-header numbers, central behavior |
+| Row numbers | child-grid idx column | line sequence handle | # column (help-index evidence) | numbered rows (vendor item) | fixed row-header numbers, central behavior |
 | First columns | item, qty, rate, amount | product, qty, unit, price, subtotal | name, qty, unit, price, total | name, qty, unit, price, total (V2 pass) | name, qty, unit, price, total — spec order |
 | Item entry | search query + barcode | autocomplete + "search more" dialog | F-key directory search | lookup + barcode | exact/unique-partial auto-insert; else directory-as-search pre-filtered |
 | Optional columns | grid column config per user | optional columns toggle (web) | column settings | per-user column show/hide | ColChsWin checkboxes + reorder, WinPref per-user |
@@ -65,14 +65,14 @@ v9 remains an additional account-card reference to consult.
 
 Evidence strength: ERPNext/Odoo — documented product behavior
 (strong). Al-Ameen 10 — help-index level (thin; stated plainly).
-Phenix v10 — vendor material (medium).
+Phenix v10 — vendor item (medium).
 
 **Where ShouTech exceeds the benchmarks:** whole-window RTL
 mirroring with live language switching (the web benchmarks reload;
 the legacy desktop benchmarks are Arabic-first UIs of their era);
 per-window zebra tints in a modern Windows 11 surface; the
 directory-as-search pattern reuses the SAME MatDirWin the user
-manages materials in — one surface to learn, not a separate
+manages items in — one surface to learn, not a separate
 lookup dialog per window.
 **Where ShouTech still trails:** no scan-gun continuous-entry
 mode (barcode wedge auto-advance row) — named gap for the
@@ -101,7 +101,7 @@ the five core columns never move.
   first) — kept, with the lookup added.
 - Account entry: NEW `AccRepo.MatchAccount` (postable accounts
   only; exact code/name, then unique contains) mirrors the
-  material matcher. Committing the account cell in JrnWin,
+  item matcher. Committing the account cell in JrnWin,
   CshWin and ChqWin fills code + name immediately on an exact or
   unique-partial match; ambiguous/no match opens CoaWin as the
   search window (new picker mode: editing actions hidden,
@@ -175,17 +175,17 @@ totals), exportable encrypted; easier — row numbers, zebra and
 totals are simply always there, and a user's column layout is
 remembered per report.
 
-## Family 4 — material directory tree (MatDirWin)
+## Family 4 — item directory tree (MatDirWin)
 
 **Verdict: DONE (batch R2d), gates ALL-GREEN.**
 
-- The flat ListView (with its Materials/Groups mode radios) is
+- The flat ListView (with its Items/Groups mode radios) is
   now ONE TreeView: group (class) nodes nest by parent_code,
-  materials attach through material_group_items membership (a
-  material in several groups appears under each), ungrouped
-  materials sit at the root, empty groups show. Folder glyphs
+  items attach through item_group_items membership (a
+  item in several groups appears under each), ungrouped
+  items sit at the root, empty groups show. Folder glyphs
   are Segoe MDL2 (closed \uE8B7 / open \uE838 by the node's
-  IsExpanded, two-way bound to the TreeViewItem); materials use
+  IsExpanded, two-way bound to the TreeViewItem); items use
   the document glyph \uE8A5. Search prunes to matches plus their
   ancestor groups, expanded; a matching group keeps its whole
   subtree. Picker mode (invoice-grid search) runs on the same
@@ -197,7 +197,7 @@ remembered per report.
   and are called directly; the reflection path is deleted.
 - Al-Ameen evidence for this family now rests on the full
   classic help text (owner upload 2026-11-24 15:33,
-  `~/workspace/research/al-ameen-help-utf8.txt`): the material
+  `~/workspace/research/al-ameen-help-utf8.txt`): the item
   directory/card topics confirm the group-tree + card pattern.
   Limit recorded: classic generation's logic/fields, not
   Al-Ameen 10's screens.
@@ -207,10 +207,10 @@ management surface, the invoice-grid search and the POS lookup
 — one tree everywhere; four-language names on every node with
 whole-window RTL mirroring. **Where ShouTech still trails:** no
 drag-and-drop re-grouping (benchmarks' trees allow dragging a
-material onto a group) — named gap for the commercial phase;
+item onto a group) — named gap for the commercial phase;
 group membership is edited in MatGroupWin meanwhile.
 **Verdict (power + ease):** more powerful — true M2M membership
-shown faithfully (a material under every group it belongs to,
+shown faithfully (a item under every group it belongs to,
 nested sub-groups by parent code); easier — the user browses
 folders instead of filtering a flat thousand-row list, and
 search keeps the ancestor chain visible so a match is never

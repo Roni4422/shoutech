@@ -17,7 +17,7 @@ namespace ShouTech.App.Views;
 
 /// <summary>
 /// "Print Barcode" (Inventory > Barcode) — Phase 7B role 3.
-/// Creates a barcode label for ONE material (picked from the materials
+/// Creates a barcode label for ONE item (picked from the items
 /// card or entered manually) and prints the requested number of copies.
 /// The preview and print output use the real Code-128 encoder.
 /// </summary>
@@ -39,21 +39,21 @@ public sealed class BarWin : BaseWin
     private readonly Button _btnPick = new();
     private readonly Button _btnSave = new();
     private readonly Button _btnAddSchedule = new();
-    // Print schedule (owner 2026-12-16/17): queue many materials,
+    // Print schedule (owner 2026-12-16/17): queue many items,
     // then print the whole schedule at once. Column order is the
-    // owner's: material name (search by name or barcode), unit
+    // owner's: item name (search by name or barcode), unit
     // (choose the unit whose barcode prints), count required,
-    // color, size, and last the material barcode. Every cell is
-    // auto-filled from the material card and stays editable; a
+    // color, size, and last the item barcode. Every cell is
+    // auto-filled from the item card and stays editable; a
     // single click (or Enter) on unit/color/size/barcode opens
-    // that material's own values for the column.
+    // that item's own values for the column.
     public sealed class PrintRow : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;
         private void Raise(string name) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
-        public long? MaterialId { get; set; }
+        public long? ItemId { get; set; }
         public string Code { get; set; } = string.Empty;
         private string _name = string.Empty;
         public string Name { get => _name; set { _name = value; Raise(nameof(Name)); } }
@@ -82,9 +82,9 @@ public sealed class BarWin : BaseWin
     private readonly DataGrid _scheduleGrid = new();
     private readonly Button _btnClose = new();
 
-    // The material the barcode/price belong to (set by the picker; a typed
+    // The item the barcode/price belong to (set by the picker; a typed
     // code is re-resolved at save time so the save never targets a stale pick).
-    private long? _materialId;
+    private long? _itemId;
     private string _pickedCode = string.Empty;
 
     private readonly Border _previewCard = new();
@@ -116,9 +116,9 @@ public sealed class BarWin : BaseWin
         // Keys, not localized text: StyleButton stores the key in
         // Tag for live re-localization (passing T(key) froze the
         // buttons in the language the window first opened in).
-        StyleButton(_btnPick, "Invoice.FindMaterial");
+        StyleButton(_btnPick, "Invoice.FindItem");
         StyleButton(_btnGen, "Common.New");
-        StyleButton(_btnSave, "BarcodeTool.SaveToMaterial");
+        StyleButton(_btnSave, "BarcodeTool.SaveToItem");
         StyleButton(_btnPrint, "BarcodeTool.Print");
         // Print-button dropdown: saved barcode designs by name
         // (+default); choosing one prints with that design.
@@ -131,25 +131,25 @@ public sealed class BarWin : BaseWin
         StyleButton(_btnAddSchedule, "BarcodeTool.AddToSchedule");
         StyleButton(_btnClose, "Common.Close");
         _btnClose.Click += (_, _) => Close();
-        // Enter in the material code/name opens the material search
+        // Enter in the item code/name opens the item search
         // window (owner search rule 2026-12-16).
-        AttachEnterAction(_txtItemCode, PickMaterial);
-        AttachEnterAction(_txtItemName, PickMaterial);
+        AttachEnterAction(_txtItemCode, PickItem);
+        AttachEnterAction(_txtItemName, PickItem);
         ContextualSearchRegistry.Register(_txtItemCode,
-            () => { PickMaterial(); return true; });
+            () => { PickItem(); return true; });
         ContextualSearchRegistry.Register(_txtItemName,
-            () => { PickMaterial(); return true; });
+            () => { PickItem(); return true; });
 
-        _btnPick.Click += (_, _) => PickMaterial();
+        _btnPick.Click += (_, _) => PickItem();
         _txtItemCode.PreviewKeyDown += (_, e) =>
         {
             if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.F9)
             {
                 e.Handled = true;
-                PickMaterial();
+                PickItem();
             }
         };
-        _btnSave.Click += (_, _) => SaveToMaterial();
+        _btnSave.Click += (_, _) => SaveToItem();
         _btnPrint.Click += async (_, _) => await PrintCopiesAsync();
         _btnGen.Click += (_, _) =>
         {
@@ -181,7 +181,7 @@ public sealed class BarWin : BaseWin
         DockPanel.SetDock(actionBar, Dock.Bottom);
         root.Children.Add(actionBar);
 
-        // Print schedule table: owner column order — material
+        // Print schedule table: owner column order — item
         // name, unit, count, color, size, barcode last. Docked
         // above the bottom command bar, full width.
         _scheduleGrid.AutoGenerateColumns = false;
@@ -194,7 +194,7 @@ public sealed class BarWin : BaseWin
         _scheduleGrid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
         _scheduleGrid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
         // First column IS the search field (owner 2026-12-18):
-        // typing part of a material name searches live in the
+        // typing part of a item name searches live in the
         // dropdown; choosing fills unit/barcode/price/data.
         var nameColumn = new DataGridComboBoxColumn
         {
@@ -208,7 +208,7 @@ public sealed class BarWin : BaseWin
         nameStyle.Setters.Add(new Setter(ComboBox.IsEditableProperty, true));
         nameStyle.Setters.Add(new Setter(ComboBox.IsTextSearchEnabledProperty, true));
         nameStyle.Setters.Add(new Setter(ComboBox.ItemsSourceProperty,
-            Materials().Select(m => m.Name).Where(n => !string.IsNullOrWhiteSpace(n))
+            Items().Select(m => m.Name).Where(n => !string.IsNullOrWhiteSpace(n))
                 .Distinct().OrderBy(n => n).ToList()));
         nameColumn.EditingElementStyle = nameStyle;
         nameColumn.ElementStyle = nameStyle;
@@ -235,14 +235,14 @@ public sealed class BarWin : BaseWin
         _scheduleGrid.Columns.Add(ComboColumn("Inventory.Barcode",
             nameof(PrintRow.Barcode), nameof(PrintRow.Barcodes), 160));
         // Single click on unit/color/size/barcode opens that
-        // material's values; Enter searches the name cell by name
+        // item's values; Enter searches the name cell by name
         // or barcode and opens the same lists on the other cells.
         _scheduleGrid.PreviewMouseLeftButtonDown += ScheduleGrid_PreviewMouseLeftButtonDown;
         _scheduleGrid.PreviewKeyDown += ScheduleGrid_PreviewKeyDown;
         _scheduleGrid.CellEditEnding += ScheduleGrid_CellEditEnding;
         _scheduleGrid.CurrentCellChanged += (_, _) =>
         {
-            if (_scheduleGrid.CurrentItem is PrintRow row && row.MaterialId != null)
+            if (_scheduleGrid.CurrentItem is PrintRow row && row.ItemId != null)
                 SyncFormFromRow(row);
         };
         _schedule.Add(new PrintRow());
@@ -252,29 +252,29 @@ public sealed class BarWin : BaseWin
     }
 
     // ------------------------------------------------------------------
-    // Material picker
+    // Item picker
     // ------------------------------------------------------------------
 
-    private void PickMaterial()
+    private void PickItem()
     {
         try
         {
-            var material = SerWin.PickMaterial(this, _txtItemCode.Text);
-            if (material == null)
+            var item = SerWin.PickItem(this, _txtItemCode.Text);
+            if (item == null)
                 return;
 
-            _materialId = material.Id;
-            _pickedCode = material.Code;
-            _txtItemCode.Text = material.Code;
+            _itemId = item.Id;
+            _pickedCode = item.Code;
+            _txtItemCode.Text = item.Code;
 
-            var name = material.Name;
+            var name = item.Name;
             _txtItemName.Text = name;
 
-            // Load the material's persisted barcode and retail price so the
+            // Load the item's persisted barcode and retail price so the
             // window edits the real card values, not blanks.
-            if (!string.IsNullOrWhiteSpace(material.Unit1Barcode))
-                _txtBarcode.Text = material.Unit1Barcode;
-            _txtPrice.Text = material.PriceRetail.ToString("0.00", CultureInfo.InvariantCulture);
+            if (!string.IsNullOrWhiteSpace(item.Unit1Barcode))
+                _txtBarcode.Text = item.Unit1Barcode;
+            _txtPrice.Text = item.PriceRetail.ToString("0.00", CultureInfo.InvariantCulture);
 
             UpdatePreview();
         }
@@ -282,17 +282,17 @@ public sealed class BarWin : BaseWin
         {
             // The picker is optional; failures must not break the window,
             // but they are logged instead of silently swallowed.
-            AppHost.Logging?.LogError("BarcodeCreate", "Material picker failed", ex);
+            AppHost.Logging?.LogError("BarcodeCreate", "Item picker failed", ex);
         }
     }
 
     /// <summary>
-    /// Persists the barcode and retail price onto the material card
-    /// (materials.unit1_barcode / price_retail) through MatRepo — the same
-    /// full-record save BcdGenWin uses, so no other material field is lost.
+    /// Persists the barcode and retail price onto the item card
+    /// (items.unit1_barcode / price_retail) through MatRepo — the same
+    /// full-record save BcdGenWin uses, so no other item field is lost.
     /// Before this, the window printed labels but never saved anything.
     /// </summary>
-    private void SaveToMaterial()
+    private void SaveToItem()
     {
         if (!AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate))
         {
@@ -301,12 +301,12 @@ public sealed class BarWin : BaseWin
         }
 
         var code = _txtItemCode.Text.Trim();
-        long? id = _materialId.HasValue && string.Equals(code, _pickedCode, StringComparison.OrdinalIgnoreCase)
-            ? _materialId
-            : CardStore.ResolveMaterial(code)?.Id;
+        long? id = _itemId.HasValue && string.Equals(code, _pickedCode, StringComparison.OrdinalIgnoreCase)
+            ? _itemId
+            : CardStore.ResolveItem(code)?.Id;
         if (id is null)
         {
-            ShowWarn("BarcodeTool.MaterialNotFound");
+            ShowWarn("BarcodeTool.ItemNotFound");
             return;
         }
         if (!decimal.TryParse(_txtPrice.Text, NumberStyles.Any, CultureInfo.CurrentCulture, out var price)
@@ -324,13 +324,13 @@ public sealed class BarWin : BaseWin
                 ShowWarn("Cards.NotFound");
                 return;
             }
-            _materialId = id.Value;
+            _itemId = id.Value;
             _pickedCode = code;
-            ShowInfo("BarcodeTool.SavedToMaterial");
+            ShowInfo("BarcodeTool.SavedToItem");
         }
         catch (Exception ex)
         {
-            AppHost.Logging?.LogError("BarcodeCreate", $"Save barcode to material failed | Code={code}", ex);
+            AppHost.Logging?.LogError("BarcodeCreate", $"Save barcode to item failed | Code={code}", ex);
             MessageBox.Show(this, ex.Message, T("Common.Error"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -372,18 +372,18 @@ public sealed class BarWin : BaseWin
         "Orange", "Brown", "Gray", "Silver", "Gold"
     };
 
-    private List<MatRepo.MatRec>? _materials;
+    private List<MatRepo.MatRec>? _items;
 
-    private List<MatRepo.MatRec> Materials()
+    private List<MatRepo.MatRec> Items()
     {
-        if (_materials != null) return _materials;
-        try { _materials = MatRepo.LoadAll(); }
+        if (_items != null) return _items;
+        try { _items = MatRepo.LoadAll(); }
         catch (Exception ex)
         {
-            AppHost.Logging?.LogError("BarWin", "Load materials for barcode table failed", ex);
-            _materials = new List<MatRepo.MatRec>();
+            AppHost.Logging?.LogError("BarWin", "Load items for barcode table failed", ex);
+            _items = new List<MatRepo.MatRec>();
         }
-        return _materials;
+        return _items;
     }
 
     private static DataGridComboBoxColumn ComboColumn(
@@ -396,7 +396,7 @@ public sealed class BarWin : BaseWin
             TextBinding = new System.Windows.Data.Binding(valuePath)
             { UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged }
         };
-        // Per-row option lists: the material's own units / colors /
+        // Per-row option lists: the item's own units / colors /
         // sizes / barcodes, bound from the row itself.
         var style = new Style(typeof(ComboBox));
         style.Setters.Add(new Setter(ComboBox.ItemsSourceProperty,
@@ -412,7 +412,7 @@ public sealed class BarWin : BaseWin
     // table; the Sale-marked unit is only the row's default.
     // Units beyond the legacy five come from units_json with
     // their usage.
-    // Material units are UNLIMITED (owner 2026-12-18): every unit
+    // Item units are UNLIMITED (owner 2026-12-18): every unit
     // in units_json is a choice with its own barcode and price;
     // the legacy five columns are only the fallback for cards
     // saved before units_json existed.
@@ -452,7 +452,7 @@ public sealed class BarWin : BaseWin
         return rows;
     }
 
-    // Search finds a material by any unit barcode; the row then
+    // Search finds a item by any unit barcode; the row then
     // defaults to the Sale-priority unit, changeable to any unit.
     private static bool AnyBarcode(MatRepo.MatRec m, string query) =>
         UnitBarcodes(m).Select(u => u.Barcode)
@@ -470,26 +470,26 @@ public sealed class BarWin : BaseWin
             ? color.Trim() : localized;
     }
 
-    // Same-name materials are the color/size variants of one
-    // material; their colors and sizes are what the color and
+    // Same-name items are the color/size variants of one
+    // item; their colors and sizes are what the color and
     // size cells offer (plus the full color palette).
     private List<MatRepo.MatRec> Variants(MatRepo.MatRec m) =>
-        Materials().Where(x => string.Equals(
+        Items().Where(x => string.Equals(
             x.Name?.Trim(), m.Name?.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
-    /// <summary>Materials-directory right-mouse entry: open with
-    /// this material already queued as the first print row (unit,
+    /// <summary>Items-directory right-mouse entry: open with
+    /// this item already queued as the first print row (unit,
     /// barcode and price filled from its card).</summary>
-    public void PresetMaterial(long materialId)
+    public void PresetItem(long itemId)
     {
-        var material = Materials().FirstOrDefault(m => m.Id == materialId);
-        if (material is null)
+        var item = Items().FirstOrDefault(m => m.Id == itemId);
+        if (item is null)
             return;
-        var row = _schedule.FirstOrDefault(r => r.MaterialId is null
+        var row = _schedule.FirstOrDefault(r => r.ItemId is null
             && string.IsNullOrWhiteSpace(r.Name)) ?? new PrintRow();
         if (!_schedule.Contains(row))
             _schedule.Insert(0, row);
-        FillRow(row, material);
+        FillRow(row, item);
         _scheduleGrid.SelectedItem = row;
     }
 
@@ -497,7 +497,7 @@ public sealed class BarWin : BaseWin
     {
         var units = UnitBarcodes(m);
         var variants = Variants(m);
-        row.MaterialId = m.Id;
+        row.ItemId = m.Id;
         row.Code = m.Code;
         row.Name = m.Name;
         row.Units = units.Select(u => u.Unit).Distinct().ToList();
@@ -536,14 +536,14 @@ public sealed class BarWin : BaseWin
 
     private void EnsureTrailingEmptyRow()
     {
-        if (_schedule.Count == 0 || _schedule[^1].MaterialId != null
+        if (_schedule.Count == 0 || _schedule[^1].ItemId != null
             || !string.IsNullOrWhiteSpace(_schedule[^1].Name))
             _schedule.Add(new PrintRow());
     }
 
     private void SyncFormFromRow(PrintRow row)
     {
-        _materialId = row.MaterialId;
+        _itemId = row.ItemId;
         _pickedCode = row.Code;
         _txtItemCode.Text = row.Code;
         _txtItemName.Text = row.Name;
@@ -556,14 +556,14 @@ public sealed class BarWin : BaseWin
 
     // Name-cell search: exact barcode/code wins, then a unique
     // name match fills the row directly; none or many opens the
-    // material search window with the typed text (owner rule).
-    private void SearchRowMaterial(PrintRow row, string query)
+    // item search window with the typed text (owner rule).
+    private void SearchRowItem(PrintRow row, string query)
     {
         query = (query ?? string.Empty).Trim();
         MatRepo.MatRec? match = null;
         if (query.Length > 0)
         {
-            var all = Materials();
+            var all = Items();
             match = all.FirstOrDefault(m =>
                     string.Equals(m.Code, query, StringComparison.OrdinalIgnoreCase)
                     || AnyBarcode(m, query));
@@ -577,7 +577,7 @@ public sealed class BarWin : BaseWin
                 if (byName.Count == 1) match = byName[0];
             }
         }
-        match ??= SerWin.PickMaterial(this, query);
+        match ??= SerWin.PickItem(this, query);
         if (match == null) return;
         FillRow(row, match);
         OpenCellDropdown(row, 1); // unit: choose the unit for the barcode
@@ -629,7 +629,7 @@ public sealed class BarWin : BaseWin
     }
 
     // Single click on unit/color/size/barcode shows that
-    // material's data for the column (owner spec).
+    // item's data for the column (owner spec).
     private void ScheduleGrid_PreviewMouseLeftButtonDown(
         object sender, MouseButtonEventArgs e)
     {
@@ -639,11 +639,11 @@ public sealed class BarWin : BaseWin
         if (columnIndex is not (1 or 3 or 4 or 6)) return;
         if (cell.DataContext is not PrintRow row) return;
         e.Handled = true;
-        if (row.MaterialId == null)
+        if (row.ItemId == null)
         {
-            // No material yet: pick it first, then show the column.
-            SearchRowMaterial(row, row.Name);
-            if (row.MaterialId != null && columnIndex != 1)
+            // No item yet: pick it first, then show the column.
+            SearchRowItem(row, row.Name);
+            if (row.ItemId != null && columnIndex != 1)
                 OpenCellDropdown(row, columnIndex);
             return;
         }
@@ -663,19 +663,19 @@ public sealed class BarWin : BaseWin
             if (Keyboard.FocusedElement is TextBox editor) query = editor.Text;
             e.Handled = true;
             _scheduleGrid.CancelEdit();
-            SearchRowMaterial(row, query);
+            SearchRowItem(row, query);
         }
         else if (columnIndex is 1 or 3 or 4 or 6
                  && Keyboard.FocusedElement is not ComboBox { IsDropDownOpen: true })
         {
             e.Handled = true;
-            if (row.MaterialId == null) SearchRowMaterial(row, row.Name);
+            if (row.ItemId == null) SearchRowItem(row, row.Name);
             else OpenCellDropdown(row, columnIndex);
         }
     }
 
     // Applying an edited cell: unit drives the barcode, barcode
-    // drives the unit, color/size switch to that variant material
+    // drives the unit, color/size switch to that variant item
     // (its own barcode/price), count is required and clamped.
     private void ScheduleGrid_CellEditEnding(
         object? sender, DataGridCellEditEndingEventArgs e)
@@ -693,13 +693,13 @@ public sealed class BarWin : BaseWin
                 case 0:
                     // Typed exact barcode/code or unique name fills
                     // the row without needing Enter.
-                    if (text.Length > 0 && row.MaterialId == null)
-                        SearchRowMaterial(row, text);
+                    if (text.Length > 0 && row.ItemId == null)
+                        SearchRowItem(row, text);
                     break;
                 case 1:
                     row.Unit = text;
-                    if (row.MaterialId != null
-                        && Materials().FirstOrDefault(m => m.Id == row.MaterialId)
+                    if (row.ItemId != null
+                        && Items().FirstOrDefault(m => m.Id == row.ItemId)
                             is { } byUnit)
                     {
                         var chosen = UnitBarcodes(byUnit)
@@ -720,8 +720,8 @@ public sealed class BarWin : BaseWin
                     break;
                 case 6:
                     row.Barcode = text;
-                    if (row.MaterialId != null
-                        && Materials().FirstOrDefault(m => m.Id == row.MaterialId)
+                    if (row.ItemId != null
+                        && Items().FirstOrDefault(m => m.Id == row.ItemId)
                             is { } byBarcode)
                     {
                         var chosen = UnitBarcodes(byBarcode)
@@ -732,14 +732,14 @@ public sealed class BarWin : BaseWin
                     }
                     break;
             }
-            if (row.MaterialId != null) SyncFormFromRow(row);
+            if (row.ItemId != null) SyncFormFromRow(row);
         }), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     private void SwitchVariant(PrintRow row)
     {
-        if (row.MaterialId == null) return;
-        var current = Materials().FirstOrDefault(m => m.Id == row.MaterialId);
+        if (row.ItemId == null) return;
+        var current = Items().FirstOrDefault(m => m.Id == row.ItemId);
         if (current == null) return;
         var variant = Variants(current).FirstOrDefault(v =>
             (row.Color.Length == 0 || ColorDisplay(v.Color) == row.Color)
@@ -771,15 +771,15 @@ public sealed class BarWin : BaseWin
             return;
         }
         _ = int.TryParse(_txtCopies.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var copies);
-        var row = _schedule.FirstOrDefault(r => r.MaterialId == null
+        var row = _schedule.FirstOrDefault(r => r.ItemId == null
             && string.IsNullOrWhiteSpace(r.Name)) ?? new PrintRow();
-        var material = _materialId != null
-            ? Materials().FirstOrDefault(m => m.Id == _materialId)
-            : Materials().FirstOrDefault(m => string.Equals(
+        var item = _itemId != null
+            ? Items().FirstOrDefault(m => m.Id == _itemId)
+            : Items().FirstOrDefault(m => string.Equals(
                 m.Code, _txtItemCode.Text.Trim(), StringComparison.OrdinalIgnoreCase));
-        if (material != null)
+        if (item != null)
         {
-            FillRow(row, material);
+            FillRow(row, item);
             row.Barcode = barcode; // keep a manually edited barcode
         }
         else
@@ -831,19 +831,19 @@ public sealed class BarWin : BaseWin
 
     private Dictionary<string, string> LabelValues(PrintRow row)
     {
-        var material = row.MaterialId != null
-            ? Materials().FirstOrDefault(m => m.Id == row.MaterialId)
+        var item = row.ItemId != null
+            ? Items().FirstOrDefault(m => m.Id == row.ItemId)
             : null;
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["MATERIAL_NAME"] = row.Name,
-            ["MATERIAL_CODE"] = row.Code,
+            ["ITEM_NAME"] = row.Name,
+            ["ITEM_CODE"] = row.Code,
             ["BARCODE"] = row.Barcode.Trim(),
             ["SALE_PRICE"] = row.Price,
             ["UNIT"] = row.Unit,
-            ["CLASS"] = material?.Class ?? string.Empty,
-            ["ITEMS_GROUP"] = material?.GroupCode ?? string.Empty,
-            ["BRAND"] = material?.Brand ?? string.Empty,
+            ["CLASS"] = item?.Class ?? string.Empty,
+            ["ITEMS_GROUP"] = item?.GroupCode ?? string.Empty,
+            ["BRAND"] = item?.Brand ?? string.Empty,
             ["COMPANY_NAME"] = AppState.CurrentCompanyDisplayName ?? string.Empty
         };
     }
@@ -903,8 +903,8 @@ public sealed class BarWin : BaseWin
                     (name, code, priceText, copies, style,
                         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
                         {
-                            ["MATERIAL_NAME"] = name,
-                            ["MATERIAL_CODE"] = _txtItemCode.Text.Trim(),
+                            ["ITEM_NAME"] = name,
+                            ["ITEM_CODE"] = _txtItemCode.Text.Trim(),
                             ["BARCODE"] = code,
                             ["SALE_PRICE"] = priceText ?? string.Empty,
                             ["COMPANY_NAME"] = AppState.CurrentCompanyDisplayName ?? string.Empty

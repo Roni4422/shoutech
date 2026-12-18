@@ -57,7 +57,7 @@
             <!-- BasedOn the central row style so banding/hover survive;
                  the selected row carries the central selection brush
                  (AccentLight was nearly invisible, so the chosen
-                 material row looked unselected). -->
+                 item row looked unselected). -->
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource VisuDataGridRowStyle}">
                     <Style.Triggers>

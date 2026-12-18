@@ -9,7 +9,7 @@
          Arabic RTL, left in LTR languages; WPF Grid mirrors with
          FlowDirection) and carries the group fields/info plus the
          groups table. Column 1 carries the selected group's linked
-         materials table. Both columns are tight to the window edges
+         items table. Both columns are tight to the window edges
          and full height. -->
     <Grid Margin="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
         <Grid.ColumnDefinitions>
@@ -95,7 +95,7 @@
             </Grid>
         </GroupBox>
 
-        <GroupBox x:Name="GrpMaterials" Grid.Column="1" Grid.Row="0" Margin="0" Padding="0"
+        <GroupBox x:Name="GrpItems" Grid.Column="1" Grid.Row="0" Margin="0" Padding="0"
                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                   HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                   Style="{DynamicResource Win11GroupBoxStyle}">
@@ -110,7 +110,7 @@
                     <Button x:Name="BtnSelectVisible" Grid.Column="2" Tag="MatGroupWin.SelectVisible" Margin="6,0,0,0" Click="BtnSelectVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
                     <Button x:Name="BtnClearVisible" Grid.Column="3" Tag="MatGroupWin.ClearVisible" Margin="6,0,0,0" Click="BtnClearVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
                 </Grid>
-                <DataGrid x:Name="GridMaterials" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                <DataGrid x:Name="GridItems" Grid.Row="1" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
                           IsReadOnly="False" SelectionMode="Extended" SelectionUnit="FullRow" HeadersVisibility="Column"
                           GridLinesVisibility="Horizontal" AlternationCount="2" Margin="0"
                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch"

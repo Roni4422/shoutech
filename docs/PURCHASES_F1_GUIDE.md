@@ -16,7 +16,7 @@ A purchase order is a commitment. It does not increase stock or create a supplie
 
 1. Open **Orders → Request for Quotation**.
 2. Enter the request date and response deadline.
-3. Add each material or service, the required quantity, and the unit.
+3. Add each item or service, the required quantity, and the unit.
 4. You may leave the supplier fields empty when the same RFQ will be sent to several suppliers.
 5. Save the request as a draft, review the requested lines, and post it when it is ready to be issued.
 6. Print the posted RFQ and send it to the invited suppliers.
@@ -27,11 +27,11 @@ The RFQ is a sourcing request; posting it does not receive stock, create a suppl
 
 1. Open **Purchases → Purchase Orders**.
 2. Select the supplier and currency.
-3. Add material or service cards, quantities, agreed unit prices, discounts, and the delivery details.
+3. Add item or service cards, quantities, agreed unit prices, discounts, and the delivery details.
 4. Save the order as a draft and review the totals.
 5. Post the order when it is approved.
 
-Use a material card for each stock item and for each non-stock service. A service card must be configured as non-stock/service so it is expensed rather than added to inventory.
+Use a item card for each stock item and for each non-stock service. A service card must be configured as non-stock/service so it is expensed rather than added to inventory.
 
 ## 3. Receive goods
 
@@ -46,7 +46,7 @@ The application prevents receiving more than the remaining purchase-order quanti
 
 ### Accounting effect at receipt
 
-- Stock-tracked materials increase inventory at discounted purchase cost.
+- Stock-tracked items increase inventory at discounted purchase cost.
 - Non-stock/service items are accrued to the purchase expense account without creating stock movements.
 - The other side is credited to the Goods Received Not Invoiced (GRNI) control account.
 - A receipt does not create a supplier payable.

@@ -19,7 +19,7 @@ using ShouTech.Domain;
 namespace ShouTech.App.Views
 {
     /// <summary>
-    /// Class card window (بطاقة صنف; not the material-group window). Persists to the current company database
+    /// Class card window (بطاقة صنف; not the item-group window). Persists to the current company database
     /// (AppState.CurrentCompanyCode). Status bar shows user and database name.
     /// User-visible strings come from Resources/Lang via Loc (ClsWin.* keys).
     /// Notifications use a Windows-style toast with error catalog codes.
@@ -29,7 +29,7 @@ namespace ShouTech.App.Views
     /// styles (DataTriggers bound to Window.FlowDirection). No content-based
     /// direction switching is performed in this file.
     /// </summary>
-    public sealed class MaterialLookupOption
+    public sealed class ItemLookupOption
     {
         public long Id { get; init; }
         public string Name { get; init; } = string.Empty;
@@ -38,11 +38,11 @@ namespace ShouTech.App.Views
 
     public sealed class ClsMatRow
     {
-        public long? MaterialId { get; set; }
-        public string MaterialName { get; set; } = string.Empty;
+        public long? ItemId { get; set; }
+        public string ItemName { get; set; } = string.Empty;
         public string Code { get; set; } = string.Empty;
         public string Class { get; set; } = string.Empty;
-        public bool IsEntry => !MaterialId.HasValue;
+        public bool IsEntry => !ItemId.HasValue;
     }
 
     public partial class ClsWin : BaseWin
@@ -55,11 +55,11 @@ namespace ShouTech.App.Views
         private const string ErrImageFailed     = "CAT-005";
         private const string ErrRepoUnavailable = "CAT-006";
 
-        private readonly List<MatRepo.MatGroupRec> _items = new();
-        private readonly List<MatRepo.ClsMatRec> _materials = new();
-        private readonly System.Collections.ObjectModel.ObservableCollection<ClsMatRow> _materialRows = new();
-        private readonly List<MaterialLookupOption> _materialSuggestions = new();
-        private Dictionary<string, List<MatRepo.ClsMatRec>> _materialsByClass =
+        private readonly List<MatRepo.MatGroupRec> _classes = new();
+        private readonly List<MatRepo.ClsMatRec> _items = new();
+        private readonly System.Collections.ObjectModel.ObservableCollection<ClsMatRow> _itemRows = new();
+        private readonly List<ItemLookupOption> _itemSuggestions = new();
+        private Dictionary<string, List<MatRepo.ClsMatRec>> _itemsByClass =
             new(StringComparer.OrdinalIgnoreCase);
         private readonly List<MatRepo.WarehouseRec> _warehouses = new();
         private MatRepo.MatGroupRec? _current;
@@ -79,7 +79,7 @@ namespace ShouTech.App.Views
         private string? _newParentCode;
 
         /// <summary>Localized string under ClsWin.* with English fallback.</summary>
-        public IReadOnlyList<MaterialLookupOption> MaterialSuggestions => _materialSuggestions;
+        public IReadOnlyList<ItemLookupOption> ItemSuggestions => _itemSuggestions;
 
         private static string L(string key, string fallback)
             => Loc.Get("ClsWin." + key, fallback);
@@ -119,7 +119,7 @@ namespace ShouTech.App.Views
 
         /// <summary>Opens one saved class in this separate class
         /// card. Normal opening remains New (blank, last number + 1);
-        /// the materials directory uses this explicit path.</summary>
+        /// the items directory uses this explicit path.</summary>
         public bool OpenClass(long classId, bool beginEdit = false)
         {
             if (!_loaded)
@@ -132,7 +132,7 @@ namespace ShouTech.App.Views
                 return false;
             LoadCards();
             BuildTree(classId);
-            var index = _items.FindIndex(x => x.Id == classId);
+            var index = _classes.FindIndex(x => x.Id == classId);
             if (index < 0)
             {
                 AppHost.Errors.Report(ErrorCodes.NavigationFailed,
@@ -147,7 +147,7 @@ namespace ShouTech.App.Views
             return _current?.Id == classId;
         }
 
-        /// <summary>Materials-directory delete-class entry: deletion
+        /// <summary>Items-directory delete-class entry: deletion
         /// happens only in this card, so focus its Delete button
         /// once the class is shown (after load when still pending).</summary>
         public void FocusDeleteButton()
@@ -357,7 +357,7 @@ namespace ShouTech.App.Views
 
         private void LoadCards()
         {
-            _items.Clear();
+            _classes.Clear();
             _repoAvailable = true;
             try
             {
@@ -370,49 +370,49 @@ namespace ShouTech.App.Views
                              .ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
                              .ThenBy(x => x.CardNo))
                 {
-                    _items.Add(item);
+                    _classes.Add(item);
                 }
             }
             catch (Exception exL264)
             {
                 AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exL264, "ClsWin.xaml.LoadCards");
                 _repoAvailable = false;
-                _items.Clear();
+                _classes.Clear();
             }
 
-            // Materials added to a class on the material card
+            // Items added to a class on the item card
             // appear in this tree under their class.
-            _materials.Clear();
+            _items.Clear();
             try
             {
-                _materials.AddRange(MatRepo.LoadClassMaterials()
+                _items.AddRange(MatRepo.LoadClassItems()
                     .OrderBy(m => m.Code, TreeHierarchy.CodeComparer)
                     .ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase)
                     .ThenBy(m => m.Id));
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.LoadClassMaterials");
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.LoadClassItems");
             }
 
-            _materialSuggestions.Clear();
-            _materialSuggestions.AddRange(_materials.Select(m => new MaterialLookupOption
+            _itemSuggestions.Clear();
+            _itemSuggestions.AddRange(_items.Select(m => new ItemLookupOption
             {
                 Id = m.Id,
                 Name = m.Name,
                 Code = m.Code
             }));
 
-            _materialsByClass = new Dictionary<string, List<MatRepo.ClsMatRec>>(
+            _itemsByClass = new Dictionary<string, List<MatRepo.ClsMatRec>>(
                 StringComparer.OrdinalIgnoreCase);
-            foreach (var material in _materials)
+            foreach (var item in _items)
             {
-                var parent = ResolveMaterialClass(material);
+                var parent = ResolveItemClass(item);
                 if (parent == null)
                     continue;
-                if (!_materialsByClass.TryGetValue(parent, out var list))
-                    _materialsByClass[parent] = list = new List<MatRepo.ClsMatRec>();
-                list.Add(material);
+                if (!_itemsByClass.TryGetValue(parent, out var list))
+                    _itemsByClass[parent] = list = new List<MatRepo.ClsMatRec>();
+                list.Add(item);
             }
         }
 
@@ -425,12 +425,12 @@ namespace ShouTech.App.Views
             {
                 TreeClasses.Items.Clear();
 
-                var byCode = _items
+                var byCode = _classes
                     .Where(x => !string.IsNullOrWhiteSpace(x.Code))
                     .GroupBy(x => x.Code.Trim(), StringComparer.OrdinalIgnoreCase)
                     .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-                var roots = _items
+                var roots = _classes
                     .Where(x => string.IsNullOrWhiteSpace(x.ParentCode) ||
                                 !byCode.ContainsKey(x.ParentCode.Trim()))
                     .OrderBy(x => x.Code, TreeHierarchy.CodeComparer)
@@ -502,11 +502,11 @@ namespace ShouTech.App.Views
         {
             if (string.IsNullOrWhiteSpace(parentCode)) return;
 
-            // Sub-classes first, ascending; then the materials
-            // of this class, ascending. Each material sits under
+            // Sub-classes first, ascending; then the items
+            // of this class, ascending. Each item sits under
             // exactly one class: the class chosen on its
-            // material card, with the group as legacy fallback.
-            var children = _items
+            // item card, with the group as legacy fallback.
+            var children = _classes
                 .Where(x => !string.IsNullOrWhiteSpace(x.ParentCode) &&
                             string.Equals(x.ParentCode.Trim(), parentCode.Trim(),
                                 StringComparison.OrdinalIgnoreCase))
@@ -525,23 +525,23 @@ namespace ShouTech.App.Views
 
         }
 
-        private IEnumerable<MatRepo.ClsMatRec> MaterialsOf(string classCode)
-            => _materialsByClass.TryGetValue(classCode.Trim(), out var list)
+        private IEnumerable<MatRepo.ClsMatRec> ItemsOf(string classCode)
+            => _itemsByClass.TryGetValue(classCode.Trim(), out var list)
                 ? list
                 : Enumerable.Empty<MatRepo.ClsMatRec>();
 
-        private string? ResolveMaterialClass(MatRepo.ClsMatRec material)
+        private string? ResolveItemClass(MatRepo.ClsMatRec item)
         {
-            // Class chosen on the material card only: the itemsGroup
-            // field is a different entity and never places a material
+            // Class chosen on the item card only: the itemsGroup
+            // field is a different entity and never places a item
             // under a class (owner 2026-12-17). Values may hold the
             // class code or a legacy class name.
-            foreach (var value in new[] { material.Class })
+            foreach (var value in new[] { item.Class })
             {
                 if (string.IsNullOrWhiteSpace(value))
                     continue;
                 var needle = value.Trim();
-                var match = _items.FirstOrDefault(x =>
+                var match = _classes.FirstOrDefault(x =>
                     string.Equals(x.Code?.Trim(), needle, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(x.Name?.Trim(), needle, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(x.NameEn?.Trim(), needle, StringComparison.OrdinalIgnoreCase));
@@ -551,11 +551,11 @@ namespace ShouTech.App.Views
             return null;
         }
 
-        private static TreeViewItem CreateMaterialNode(MatRepo.ClsMatRec material)
+        private static TreeViewItem CreateItemNode(MatRepo.ClsMatRec item)
         {
-            var label = string.IsNullOrWhiteSpace(material.Code)
-                ? material.Name
-                : $"{material.Code.Trim()} - {material.Name}";
+            var label = string.IsNullOrWhiteSpace(item.Code)
+                ? item.Name
+                : $"{item.Code.Trim()} - {item.Name}";
             var header = new StackPanel { Orientation = Orientation.Horizontal };
             header.Children.Add(new TextBlock
             {
@@ -570,7 +570,7 @@ namespace ShouTech.App.Views
                 Text = LangDirSv.WesternDigits(label),
                 VerticalAlignment = VerticalAlignment.Center
             });
-            return new TreeViewItem { Header = header, Tag = material };
+            return new TreeViewItem { Header = header, Tag = item };
         }
 
         private void TreeClasses_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -579,45 +579,45 @@ namespace ShouTech.App.Views
             if (e.NewValue is not TreeViewItem item) return;
             if (item.Tag is not MatRepo.MatGroupRec rec) return;
 
-            var idx = _items.FindIndex(x => x.Id == rec.Id);
+            var idx = _classes.FindIndex(x => x.Id == rec.Id);
             if (idx >= 0 && ConfirmDiscardEdits())
                 ShowCard(idx);
             else if (_current is not null)
             {
                 SelectTreeNode(_current.Id);
-                RefreshMaterialsGrid();
+                RefreshItemsGrid();
             }
             else
             {
                 ClearTreeSelection();
-                RefreshMaterialsGrid();
+                RefreshItemsGrid();
             }
         }
 
         // ================================================================
         //  Card rendering
         // ================================================================
-        private void RefreshMaterialsGrid()
+        private void RefreshItemsGrid()
         {
-            _materialRows.Clear();
+            _itemRows.Clear();
             if (_current is not null)
             {
                 var memberIds = MatGroupRepo.LoadMemberIds(_current.Id);
-                foreach (var material in _materials.Where(m => memberIds.Contains(m.Id)))
+                foreach (var item in _items.Where(m => memberIds.Contains(m.Id)))
                 {
-                    _materialRows.Add(new ClsMatRow
+                    _itemRows.Add(new ClsMatRow
                     {
-                        MaterialId = material.Id,
-                        MaterialName = material.Name,
-                        Code = material.Code,
-                        Class = material.Class ?? string.Empty,
+                        ItemId = item.Id,
+                        ItemName = item.Name,
+                        Code = item.Code,
+                        Class = item.Class ?? string.Empty,
                     });
                 }
-                _materialRows.Add(new ClsMatRow());
+                _itemRows.Add(new ClsMatRow());
             }
         }
 
-        private void MaterialPicker_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        private void ItemPicker_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
             if (sender is ComboBox picker && picker.IsEditable)
                 picker.IsDropDownOpen = true;
@@ -653,53 +653,53 @@ namespace ShouTech.App.Views
             }
         }
 
-        private void MaterialPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void ItemPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isLoading || _isBusy || _current is null || sender is not ComboBox picker ||
-                picker.SelectedValue is not long materialId || materialId <= 0 ||
+                picker.SelectedValue is not long itemId || itemId <= 0 ||
                 picker.DataContext is not ClsMatRow row)
                 return;
 
             try
             {
-                var selected = _materials.FirstOrDefault(m => m.Id == materialId);
+                var selected = _items.FirstOrDefault(m => m.Id == itemId);
                 if (selected is null)
                     return;
 
-                if (_materialRows.Any(r => r.MaterialId == materialId && !ReferenceEquals(r, row)))
+                if (_itemRows.Any(r => r.ItemId == itemId && !ReferenceEquals(r, row)))
                 {
-                    ShowToast(false, L("MaterialAlreadyLinked", "This material is already linked to the selected class."), ErrSaveFailed);
-                    row.MaterialId = null;
+                    ShowToast(false, L("ItemAlreadyLinked", "This item is already linked to the selected class."), ErrSaveFailed);
+                    row.ItemId = null;
                     picker.SelectedValue = null;
                     return;
                 }
 
-                row.MaterialName = selected.Name;
+                row.ItemName = selected.Name;
                 row.Code = selected.Code;
                 row.Class = selected.Class ?? string.Empty;
-                var ids = _materialRows.Where(r => r.MaterialId.HasValue).Select(r => r.MaterialId!.Value).Append(materialId);
+                var ids = _itemRows.Where(r => r.ItemId.HasValue).Select(r => r.ItemId!.Value).Append(itemId);
                 MatGroupRepo.SaveMembers(_current.Id, ids);
-                if (_materialRows.All(r => r.MaterialId.HasValue))
-                    _materialRows.Add(new ClsMatRow());
+                if (_itemRows.All(r => r.ItemId.HasValue))
+                    _itemRows.Add(new ClsMatRow());
             }
             catch (Exception ex)
             {
-                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.MaterialPicker_SelectionChanged");
-                ShowToast(false, L("MaterialLinkFailed", "Could not link the material to this class."), ErrSaveFailed, ex.Message);
-                RefreshMaterialsGrid();
+                AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "ClsWin.xaml.ItemPicker_SelectionChanged");
+                ShowToast(false, L("ItemLinkFailed", "Could not link the item to this class."), ErrSaveFailed, ex.Message);
+                RefreshItemsGrid();
             }
         }
 
         private void ShowCard(int index)
         {
-            if (_items.Count == 0)
+            if (_classes.Count == 0)
             {
                 PrepareNew();
                 return;
             }
 
-            index = Math.Clamp(index, 0, _items.Count - 1);
-            _current = _items[index];
+            index = Math.Clamp(index, 0, _classes.Count - 1);
+            _current = _classes[index];
             _isNew = false;
             _isEditing = false;
             _pendingImagePath = _current.ImagePath;
@@ -789,14 +789,14 @@ namespace ShouTech.App.Views
                 var index = -1;
                 if (long.TryParse(typed, NumberStyles.Integer,
                         CultureInfo.InvariantCulture, out var number))
-                    index = _items.FindIndex(x => x.CardNo == number);
+                    index = _classes.FindIndex(x => x.CardNo == number);
                 if (index < 0)
-                    index = _items.FindIndex(x => string.Equals(
+                    index = _classes.FindIndex(x => string.Equals(
                         LangDirSv.WesternDigits(x.Code), typed,
                         StringComparison.OrdinalIgnoreCase));
                 if (index < 0 && long.TryParse(typed, NumberStyles.Integer,
                         CultureInfo.InvariantCulture, out number))
-                    index = _items.FindIndex(x => x.Id == number);
+                    index = _classes.FindIndex(x => x.Id == number);
                 if (index < 0)
                 {
                     AppHost.Errors.Report(ErrorCodes.NavigationFailed,
@@ -805,7 +805,7 @@ namespace ShouTech.App.Views
                     ShowToast(false, T("RecordNavigation.NotFound"), ErrSearchFailed);
                     return false;
                 }
-                if (!_isNew && _current?.Id == _items[index].Id)
+                if (!_isNew && _current?.Id == _classes[index].Id)
                 {
                     SafeSet(TxtCardNo, CurrentSerialNumber());
                     return true;
@@ -813,7 +813,7 @@ namespace ShouTech.App.Views
                 if (!ConfirmDiscardEdits())
                     return false;
                 ShowCard(index);
-                return _current?.Id == _items[index].Id;
+                return _current?.Id == _classes[index].Id;
             }
             catch (Exception ex)
             {
@@ -855,7 +855,7 @@ namespace ShouTech.App.Views
 
         private string GetNextItemCode()
         {
-            var maxCode = _items
+            var maxCode = _classes
                 .Select(x => x.Code)
                 .Where(IsNumericCode)
                 .Select(NumericCodeValue)
@@ -942,7 +942,7 @@ namespace ShouTech.App.Views
                 while (grew)
                 {
                     grew = false;
-                    foreach (var item in _items)
+                    foreach (var item in _classes)
                         if (!string.IsNullOrWhiteSpace(item.ParentCode)
                             && excluded.Contains(item.ParentCode.Trim())
                             && excluded.Add(item.Code.Trim()))
@@ -953,7 +953,7 @@ namespace ShouTech.App.Views
             {
                 new(null, L("NoParent", "(no parent)"))
             };
-            options.AddRange(_items
+            options.AddRange(_classes
                 .Where(item => !excluded.Contains(item.Code.Trim()))
                 .Select(item => new ParentOption(
                     item.Code.Trim(),
@@ -1162,7 +1162,7 @@ namespace ShouTech.App.Views
         {
             try
             {
-                return _items.Any(x =>
+                return _classes.Any(x =>
                     string.Equals(x.Code?.Trim(), code, StringComparison.OrdinalIgnoreCase) &&
                     (!excludeId.HasValue || x.Id != excludeId.Value));
             }
@@ -1218,7 +1218,7 @@ namespace ShouTech.App.Views
                     }
                     else
                     {
-                        var idx = _items.FindIndex(x => x.Id == saved.Id);
+                        var idx = _classes.FindIndex(x => x.Id == saved.Id);
                         if (idx >= 0) ShowCard(idx);
                         else PrepareNew();
                     }
@@ -1241,7 +1241,7 @@ namespace ShouTech.App.Views
                     LoadCards();
                     BuildTree(id);
 
-                    var idx = _items.FindIndex(x => x.Id == id);
+                    var idx = _classes.FindIndex(x => x.Id == id);
                     if (idx >= 0) ShowCard(idx);
 
                     ShowToast(true, L("Updated", "Item updated successfully."));
@@ -1268,12 +1268,12 @@ namespace ShouTech.App.Views
 
         private void NavigateRecords(int offset)
         {
-            if (_isBusy || _items.Count == 0) return;
+            if (_isBusy || _classes.Count == 0) return;
             var currentIndex = _isNew || _current is null
-                ? _items.Count
-                : _items.FindIndex(x => x.Id == _current.Id);
-            if (currentIndex < 0) currentIndex = _items.Count;
-            var target = ResolveSerialNavigationTarget(currentIndex, _items.Count, offset);
+                ? _classes.Count
+                : _classes.FindIndex(x => x.Id == _current.Id);
+            if (currentIndex < 0) currentIndex = _classes.Count;
+            var target = ResolveSerialNavigationTarget(currentIndex, _classes.Count, offset);
             if (!_isNew && target == currentIndex) return;
             if (!ConfirmDiscardEdits())
             {
@@ -1286,18 +1286,18 @@ namespace ShouTech.App.Views
         private void UpdateNavigationState()
         {
             var index = _isNew || _current is null
-                ? _items.Count
-                : _items.FindIndex(x => x.Id == _current.Id);
-            if (index < 0) index = _items.Count;
-            var hasRecords = _items.Count > 0;
+                ? _classes.Count
+                : _classes.FindIndex(x => x.Id == _current.Id);
+            if (index < 0) index = _classes.Count;
+            var hasRecords = _classes.Count > 0;
             var canPrevious = hasRecords && index > 0;
-            var canNext = hasRecords && index < _items.Count - 1;
+            var canNext = hasRecords && index < _classes.Count - 1;
             BtnNavFirst.IsEnabled = hasRecords && (_isNew || index > 0);
             BtnNavPrevTen.IsEnabled = canPrevious;
             BtnNavPrev.IsEnabled = canPrevious;
             BtnNavNext.IsEnabled = canNext;
             BtnNavNextTen.IsEnabled = canNext;
-            BtnNavLast.IsEnabled = hasRecords && (_isNew || index < _items.Count - 1);
+            BtnNavLast.IsEnabled = hasRecords && (_isNew || index < _classes.Count - 1);
         }
 
         private void New_Click(object sender, RoutedEventArgs e)
@@ -1348,7 +1348,7 @@ namespace ShouTech.App.Views
                 LoadCards();
                 BuildTree();
 
-                if (_items.Count == 0)
+                if (_classes.Count == 0)
                     PrepareNew();
                 else
                     ShowCard(0);
@@ -1410,7 +1410,7 @@ namespace ShouTech.App.Views
 
             try
             {
-                var idx = _items.FindIndex(x =>
+                var idx = _classes.FindIndex(x =>
                     (x.Code != null && x.Code.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
                     (x.Name != null && x.Name.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
                     (x.NameEn != null && x.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase)));
@@ -1418,7 +1418,7 @@ namespace ShouTech.App.Views
                 if (idx >= 0 && ConfirmDiscardEdits())
                 {
                     ShowCard(idx);
-                    ShowToast(true, Lf("SearchFound", "Found: {0}", _items[idx].Code));
+                    ShowToast(true, Lf("SearchFound", "Found: {0}", _classes[idx].Code));
                 }
                 else
                 {

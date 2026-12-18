@@ -15,7 +15,7 @@ namespace Kern.Tests;
 /// layout grid and scrollable, header+panels in a ScrollViewer,
 /// record navigation on its own row (not starving the form fields
 /// from an Auto side column), checkbox/footer rows wrap, overflow
-/// clipped, picker reloads groups fresh and lists material_groups
+/// clipped, picker reloads groups fresh and lists item_groups
 /// rows, 'No group' localized in all four catalogs, and no
 /// hardcoded English Content literals in card XAML without a
 /// localization key.</summary>
@@ -89,7 +89,7 @@ public sealed class MatCardT
     }
 
     [Fact]
-    public void ItemsGroupPickerReloadsAndListsMaterialGroups()
+    public void ItemsGroupPickerReloadsAndListsItemGroups()
     {
         var code = Read("app", "Views", "MatCard.xaml.cs");
         // Fresh reload on picker open (constructor snapshot went stale).
@@ -104,7 +104,7 @@ public sealed class MatCardT
         Assert.Contains("string.IsNullOrWhiteSpace(item.Status)", code, StringComparison.Ordinal);
         Assert.Contains("name = code;", code, StringComparison.Ordinal);
         var inventory = Read("app", "SvcApp", "Inventory.cs");
-        Assert.Contains("FROM material_groups", inventory, StringComparison.Ordinal);
+        Assert.Contains("FROM item_groups", inventory, StringComparison.Ordinal);
         Assert.Contains("is_deleted IS NULL OR CAST(is_deleted AS TEXT)",
             inventory, StringComparison.Ordinal);
     }
@@ -156,7 +156,7 @@ public sealed class MatCardT
     {
         // Owner video 2026-12-17: ClsWin at the capped opening
         // size showed English headings/columns in Arabic, labels
-        // ghosting over neighbours, and the materials table
+        // ghosting over neighbours, and the items table
         // painting over the footer buttons. Causes: the form sat
         // in an Auto row taller than the capped window (starving
         // the table row to zero, no clipping), the heading keys
@@ -171,7 +171,7 @@ public sealed class MatCardT
         // Form and table share the height as star rows; the table
         // keeps a minimum visible height and overflow is clipped.
         Assert.Contains("TreeClasses", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("DgMaterials", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("DgItems", xaml, StringComparison.Ordinal);
         Assert.Contains("ClipToBounds=\"True\"", xaml, StringComparison.Ordinal);
         Assert.Contains("<ScrollViewer VerticalScrollBarVisibility=\"Auto\"", xaml, StringComparison.Ordinal);
 
@@ -194,10 +194,10 @@ public sealed class MatCardT
         // four catalogs, and the Arabic headings are Arabic.
         var keys = new[]
         {
-            "ClassDetailsTitle", "ClassMaterialsTitle", "ColMaterialName",
+            "ClassDetailsTitle", "ClassItemsTitle", "ColItemName",
             "ColCode", "ColClass", "ColClassCode", "ModeEdit",
             "CardNumberPreviewFailed", "DiscardChanges",
-            "MaterialAlreadyLinked", "MaterialLinkFailed"
+            "ItemAlreadyLinked", "ItemLinkFailed"
         };
         foreach (var lang in new[] { "En", "Ar", "Fr", "Tr" })
         {
@@ -210,7 +210,7 @@ public sealed class MatCardT
         Assert.DoesNotContain("\"ClassDetailsTitle\": \"Items group Details\"",
             ar, StringComparison.Ordinal);
         // Identity (owner 2026-12-17): ClsWin is the Class Card
-        // (بطاقة صنف), never a material-group window; no ClsWin
+        // (بطاقة صنف), never a item-group window; no ClsWin
         // string may call it a group, in any catalog.
         Assert.DoesNotContain("Items group", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Selected Group", xaml, StringComparison.Ordinal);
@@ -226,7 +226,7 @@ public sealed class MatCardT
             Assert.DoesNotContain("Items group", section, StringComparison.Ordinal);
             Assert.DoesNotContain("Selected Group", section, StringComparison.Ordinal);
             Assert.DoesNotContain("GroupDetailsTitle", section, StringComparison.Ordinal);
-            Assert.DoesNotContain("GroupMaterialsTitle", section, StringComparison.Ordinal);
+            Assert.DoesNotContain("GroupItemsTitle", section, StringComparison.Ordinal);
         }
         Assert.Contains("\"Title\": \"Class Card\"",
             Read("app", "Resources", "Lang", "En.json"), StringComparison.Ordinal);
@@ -368,7 +368,7 @@ public sealed class MatCardT
         foreach (var provider in new[] { "sqlite", "postgresql" })
         {
             var bundle = Read("dba", "mig", provider, "inv.sql");
-            Assert.Contains("192_material_group_kind.sql", bundle, StringComparison.Ordinal);
+            Assert.Contains("192_item_group_kind.sql", bundle, StringComparison.Ordinal);
             Assert.Contains("ADD COLUMN kind TEXT NOT NULL DEFAULT 'class'",
                 bundle, StringComparison.Ordinal);
             Assert.Contains("SET kind = 'itemsGroup'", bundle, StringComparison.Ordinal);
@@ -401,7 +401,7 @@ public sealed class MatCardT
     {
         var en = Read("app", "Resources", "Lang", "En.json");
         Assert.DoesNotContain("\"Category\"", en, StringComparison.Ordinal);
-        Assert.DoesNotContain("Material Group", en, StringComparison.Ordinal);
+        Assert.DoesNotContain("Item Group", en, StringComparison.Ordinal);
         Assert.Contains("Items group", en, StringComparison.Ordinal);
         Assert.Contains("Class Card", en, StringComparison.Ordinal);
     }
@@ -426,13 +426,13 @@ public sealed class MatCardT
     public void ButtonColorsCentralAndClassCardRedesigned()
     {
         // Owner 2026-12-17: button colors central file only;
-        // Class Card two sections, no materials table, five buttons.
+        // Class Card two sections, no items table, five buttons.
         var theme = Read("app", "Themes", "VisuId.xaml");
         Assert.Contains("PrimaryButtonStyle", theme, StringComparison.Ordinal);
         Assert.Contains("DangerButtonStyle", theme, StringComparison.Ordinal);
         Assert.Contains("NeutralButtonStyle", theme, StringComparison.Ordinal);
         var cls = Read("app", "Views", "ClsWin.xaml");
-        Assert.DoesNotContain("DgMaterials", cls, StringComparison.Ordinal);
+        Assert.DoesNotContain("DgItems", cls, StringComparison.Ordinal);
         Assert.DoesNotContain("BtnPickImage", cls, StringComparison.Ordinal);
         Assert.DoesNotContain("BtnRefresh", cls, StringComparison.Ordinal);
         Assert.Contains("TreeClasses", cls, StringComparison.Ordinal);
@@ -481,10 +481,10 @@ public sealed class MatCardT
         Assert.Contains("BtnNew -> New", code, StringComparison.Ordinal);
     }
     [Fact]
-    public void ReportQueriesUseLiveMaterialNameColumns()
+    public void ReportQueriesUseLiveItemNameColumns()
     {
         // Owner 2026-12-18: End of Period Stock failed to load —
-        // query referenced materials.name_ar/name_en, dropped from
+        // query referenced items.name_ar/name_en, dropped from
         // the fresh schema (name/short_name only).
         foreach (var f in new[] { "Rpt.cs", "Inventory.cs" })
         {
@@ -499,7 +499,7 @@ public sealed class MatCardT
     public void PrintBarcodeWindowIsTableOnly()
     {
         // Owner 2026-12-18: whole window is the table — no header
-        // fields, no preview; first column searches material names.
+        // fields, no preview; first column searches item names.
         var code = Read("app", "Views", "BarWin.cs");
         Assert.DoesNotContain("splitGrid", code, StringComparison.Ordinal);
         Assert.DoesNotContain("previewContainer", code, StringComparison.Ordinal);
@@ -510,7 +510,7 @@ public sealed class MatCardT
     public void ShortageListClassAndDatesNoTabs()
     {
         var win = Read("app", "Views", "MatMoveWin.cs");
-        Assert.Contains("RptFltKind.MaterialClass", win, StringComparison.Ordinal);
+        Assert.Contains("RptFltKind.ItemClass", win, StringComparison.Ordinal);
         Assert.Contains("HideAnalysisTab => true", win, StringComparison.Ordinal);
         var q = Read("app", "SvcApp", "Rpt.cs");
         Assert.Contains("kind = 'class'", q, StringComparison.Ordinal);
@@ -522,7 +522,7 @@ public sealed class MatCardT
         var code = Read("app", "Views", "BaseWin.cs");
         Assert.Contains("OK/Cancel dialogs", code, StringComparison.Ordinal);
         var whs = Read("app", "Views", "WhsWin.xaml.cs");
-        Assert.Contains("MaterialHistoryMoveWin", whs, StringComparison.Ordinal);
+        Assert.Contains("ItemHistoryMoveWin", whs, StringComparison.Ordinal);
         Assert.Contains("ButtonMinimumExempt => true", whs, StringComparison.Ordinal);
     }
     [Fact]

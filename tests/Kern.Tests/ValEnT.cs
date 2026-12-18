@@ -25,12 +25,12 @@ namespace Kern.Tests;
 ///     cost_amounts — where the old three writers produced 70 vs 40;
 ///   * a sales return re-enters at its ORIGINAL outbound cost, never
 ///     at the selling price;
-///   * cost_method is honored per material (WeightedAvg and FIFO
+///   * cost_method is honored per item (WeightedAvg and FIFO
 ///     end-to-end; Standard and LastPurchase value issues at their
 ///     configured rates);
 ///   * a back-dated purchase + Recalculate Costs replays later
 ///     movements in posting order and restates their valuation;
-///   * insufficient stock on a material that disallows negatives
+///   * insufficient stock on a item that disallows negatives
 ///     throws the cataloged INV-6002.
 /// Execution requires Windows (net8.0-windows testhost); the same
 /// scenarios are verified headlessly on Linux by the Step 6 harness
@@ -118,7 +118,7 @@ public class ValuationEngineTests
     public async Task SweepSequence_ThroughEngine_YieldsOneConsistentStockValue()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 42, "WeightedAvg");
+        SeedItem(db, 42, "WeightedAvg");
 
         // PUR 10 @ 10 → SAL 4 (selling price 20 must NOT enter valuation)
         // → DLV 1 (the chain writer used to record unit_cost = 0)
@@ -147,10 +147,10 @@ public class ValuationEngineTests
     }
 
     [Fact]
-    public async Task FifoMaterial_EndToEnd_LayersDriveIssueCost()
+    public async Task FifoItem_EndToEnd_LayersDriveIssueCost()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 43, "FIFO");
+        SeedItem(db, 43, "FIFO");
         Apply(db, Req(43, "2026-01-01", "PUR", "P-1", qtyIn: 10m, receiptCost: 10m));
         Apply(db, Req(43, "2026-01-02", "PUR", "P-2", qtyIn: 10m, receiptCost: 20m));
         var issue = Apply(db, Req(43, "2026-01-03", "SAL", "S-1", qtyOut: 12m));
@@ -165,7 +165,7 @@ public class ValuationEngineTests
     public async Task StandardCost_IssuesValueAtStandard_VarianceStaysInValue()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 44, "Standard", standardCost: 15m);
+        SeedItem(db, 44, "Standard", standardCost: 15m);
         Apply(db, Req(44, "2026-01-01", "PUR", "P-1", qtyIn: 10m, receiptCost: 10m));
         var issue = Apply(db, Req(44, "2026-01-02", "SAL", "S-1", qtyOut: 4m));
         Assert.Equal(15m, issue.ValuationRate);
@@ -181,7 +181,7 @@ public class ValuationEngineTests
     public async Task InsufficientStock_WhenNegativesDisallowed_ThrowsCatalogedError()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 45, "WeightedAvg", allowNegative: false);
+        SeedItem(db, 45, "WeightedAvg", allowNegative: false);
         Apply(db, Req(45, "2026-01-01", "PUR", "P-1", qtyIn: 2m, receiptCost: 10m));
         var ex = Assert.Throws<AppError>(() =>
             Apply(db, Req(45, "2026-01-02", "SAL", "S-1", qtyOut: 5m)));
@@ -189,27 +189,27 @@ public class ValuationEngineTests
     }
 
     [Fact]
-    public async Task ServiceMaterial_EngineRefusesStockMovement_Inv6020()
+    public async Task ServiceItem_EngineRefusesStockMovement_Inv6020()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 47, "WeightedAvg");
+        SeedItem(db, 47, "WeightedAvg");
         using (var cmd = db.Connection.CreateCommand())
         {
             cmd.Transaction = db.Tx;
             // Legacy inconsistency: Service type with stocked flags.
-            cmd.CommandText = "UPDATE materials SET item_type = 'Service' WHERE material_id = 47;";
+            cmd.CommandText = "UPDATE items SET item_type = 'Service' WHERE item_id = 47;";
             cmd.ExecuteNonQuery();
         }
         var ex = Assert.Throws<AppError>(() =>
             Apply(db, Req(47, "2026-01-01", "ENT", "SVC-1", qtyIn: 5m, receiptCost: 10m)));
-        Assert.Equal(ErrorCodes.ServiceMaterialNotStockable, ex.Code);
+        Assert.Equal(ErrorCodes.ServiceItemNotStockable, ex.Code);
     }
 
     [Fact]
     public async Task BackDatedPurchase_RecalculateCosts_RevaluesLaterMovements()
     {
         using var db = await SeededAsync();
-        SeedMaterial(db, 46, "WeightedAvg");
+        SeedItem(db, 46, "WeightedAvg");
         Apply(db, Req(46, "2026-01-10", "PUR", "P-1", qtyIn: 10m, receiptCost: 10m));
         var sale = Apply(db, Req(46, "2026-01-20", "SAL", "S-1", qtyOut: 5m));
         Assert.Equal(-50m, sale.CostAmount);
@@ -235,22 +235,22 @@ public class ValuationEngineTests
     // ---------------- Helpers ----------------
 
     private static StockMovementRequest Req(
-        long materialId, string date, string type, string docNo,
+        long itemId, string date, string type, string docNo,
         decimal qtyIn = 0m, decimal qtyOut = 0m,
         decimal? receiptCost = null, decimal? linkedRate = null)
-        => new(CompanyCode, 1, materialId, date, type, docNo,
+        => new(CompanyCode, 1, itemId, date, type, docNo,
                qtyIn, qtyOut, ReceiptUnitCost: receiptCost, LinkedRate: linkedRate);
 
     private static StockMovementResult Apply(TestDb db, StockMovementRequest request)
         => StockValuationEngine.Apply(db.Connection, db.Tx, "SQLite", request);
 
-    private static void SeedMaterial(TestDb db, long id, string costMethod,
+    private static void SeedItem(TestDb db, long id, string costMethod,
         decimal standardCost = 0m, bool allowNegative = true)
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
         cmd.CommandText = $"""
-            INSERT INTO materials (material_id, company_id, code, name,
+            INSERT INTO items (item_id, company_id, code, name,
                 is_stocked, is_service, cost_method, standard_cost, allow_negative, is_deleted)
             VALUES ({id}, '{CompanyCode}', 'MAT-{id}', 'Item',
                 1, 0, '{costMethod}', {standardCost.ToString(CultureInfo.InvariantCulture)},
@@ -259,41 +259,41 @@ public class ValuationEngineTests
         cmd.ExecuteNonQuery();
     }
 
-    private static (decimal Qty, decimal Value, decimal Avg) Balance(TestDb db, long materialId)
+    private static (decimal Qty, decimal Value, decimal Avg) Balance(TestDb db, long itemId)
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
-        cmd.CommandText = $"SELECT available_qty, stock_value, average_cost FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = {materialId};";
+        cmd.CommandText = $"SELECT available_qty, stock_value, average_cost FROM item_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND item_id = {itemId};";
         using var reader = cmd.ExecuteReader();
         Assert.True(reader.Read());
         return (reader.GetDecimal(0), reader.GetDecimal(1), reader.GetDecimal(2));
     }
 
-    private static (decimal Qty, decimal Value, decimal Avg) BalanceFresh(TestDb db, long materialId)
+    private static (decimal Qty, decimal Value, decimal Avg) BalanceFresh(TestDb db, long itemId)
     {
         using var connection = new SqliteConnection(db.ConnectionString);
         connection.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = $"SELECT available_qty, stock_value, average_cost FROM material_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND material_id = {materialId};";
+        cmd.CommandText = $"SELECT available_qty, stock_value, average_cost FROM item_stock_balances WHERE company_id = '{CompanyCode}' AND warehouse_id = 1 AND item_id = {itemId};";
         using var reader = cmd.ExecuteReader();
         Assert.True(reader.Read());
         return (reader.GetDecimal(0), reader.GetDecimal(1), reader.GetDecimal(2));
     }
 
-    private static decimal SumCostAmounts(TestDb db, long materialId)
+    private static decimal SumCostAmounts(TestDb db, long itemId)
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
-        cmd.CommandText = $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND material_id = {materialId} AND is_deleted = 0;";
+        cmd.CommandText = $"SELECT COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND item_id = {itemId} AND is_deleted = 0;";
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    private static decimal SumCostAmountsFresh(TestDb db, long materialId)
+    private static decimal SumCostAmountsFresh(TestDb db, long itemId)
     {
         using var connection = new SqliteConnection(db.ConnectionString);
         connection.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = $"SELECT COALESCE(SUM(cost_amount), 0) FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND material_id = {materialId} AND is_deleted = 0;";
+        cmd.CommandText = $"SELECT COALESCE(SUM(cost_amount), 0) FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND item_id = {itemId} AND is_deleted = 0;";
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
@@ -302,15 +302,15 @@ public class ValuationEngineTests
         using var connection = new SqliteConnection(db.ConnectionString);
         connection.Open();
         using var cmd = connection.CreateCommand();
-        cmd.CommandText = $"SELECT cost_amount FROM material_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{docNo}';";
+        cmd.CommandText = $"SELECT cost_amount FROM item_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{docNo}';";
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 
-    private static decimal CardAvgCost(TestDb db, long materialId)
+    private static decimal CardAvgCost(TestDb db, long itemId)
     {
         using var cmd = db.Connection.CreateCommand();
         cmd.Transaction = db.Tx;
-        cmd.CommandText = $"SELECT avg_cost FROM materials WHERE company_id = '{CompanyCode}' AND material_id = {materialId};";
+        cmd.CommandText = $"SELECT avg_cost FROM items WHERE company_id = '{CompanyCode}' AND item_id = {itemId};";
         return Convert.ToDecimal(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
     }
 

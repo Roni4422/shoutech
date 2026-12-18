@@ -108,7 +108,7 @@ public sealed class MfgListWin : BaseWin
         ConfigureGrid(_grid);
         _grid.Columns.Add(TextCol("MfgOrder.OrderNo", nameof(MfgOrder.DocNo), 90, center: true));
         _grid.Columns.Add(TextCol("MfgOrder.Date", nameof(MfgOrder.DocDate), 100, center: true));
-        _grid.Columns.Add(TextCol("MfgOrder.TargetMaterial", nameof(MfgOrder.ItemCode), 130));
+        _grid.Columns.Add(TextCol("MfgOrder.TargetItem", nameof(MfgOrder.ItemCode), 130));
         _grid.Columns.Add(TextCol("Invoice.Col.Description", nameof(MfgOrder.ItemName), 220));
         _grid.Columns.Add(TextCol("MfgOrder.Quantity", nameof(MfgOrder.Qty), 90, numeric: true));
         _grid.Columns.Add(TextCol("MfgOrder.UnitCost", nameof(MfgOrder.UnitCost), 110, numeric: true));

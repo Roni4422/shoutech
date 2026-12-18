@@ -196,13 +196,13 @@ namespace Kern.Tests
             {
                 var id = await f.CreateRequisitionAsync(qty: 1m, price: 10m,
                     requiredBy: new DateOnly(2026, 12, 24),
-                    requestType: PurchaseRequisitionRequestTypes.MaterialTransfer,
+                    requestType: PurchaseRequisitionRequestTypes.ItemTransfer,
                     department: "Operations", warehouseId: 7);
 
                 var loaded = await f.Orders.FindByIdAsync(CommercialDocSide.Purchase, id);
                 Assert.NotNull(loaded);
                 Assert.Equal(new DateOnly(2026, 12, 24), loaded!.RequiredByDate);
-                Assert.Equal(PurchaseRequisitionRequestTypes.MaterialTransfer, loaded.RequestType);
+                Assert.Equal(PurchaseRequisitionRequestTypes.ItemTransfer, loaded.RequestType);
                 Assert.Equal("Operations", loaded.Department);
                 Assert.Equal(7, loaded.WarehouseId);
                 // Notes carry no smuggled department prefix any more (R6).

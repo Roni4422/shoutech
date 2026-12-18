@@ -84,10 +84,10 @@ foreach (var (acct, name, type) in new[]
     Exec($"INSERT INTO chart_of_accounts (account_id, company_id, account_code, account_name, account_type, is_postable, is_active, is_deleted) VALUES ('{Guid.NewGuid():D}', '{companyId:D}', '{acct}', '{name}', '{type}', 1, 1, 0);");
 await new AccountingStructureRepository("SQLite", cs).CreateFiscalYearAsync(companyId, 2026, Actor);
 Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_active, is_deleted) VALUES (1, '{CompanyCode}', 'WH-01', 'Main', 'Main', 1, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (1, '{CompanyCode}', 'RM-1', 'Raw One', 1, 0, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (2, '{CompanyCode}', 'FG-1', 'Finished One', 1, 0, 'WeightedAvg', 0, 0);");
-Exec($"INSERT INTO material_stock_movements (company_id, warehouse_id, material_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, cost_amount, is_deleted) VALUES ('{CompanyCode}', 1, 1, '2026-11-01', 'OPENING', 'OPEN-1', 100, 0, 2, 200, 0);");
-Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 1, 100, 0, 2, 2, 200, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (1, '{CompanyCode}', 'RM-1', 'Raw One', 1, 0, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (2, '{CompanyCode}', 'FG-1', 'Finished One', 1, 0, 'WeightedAvg', 0, 0);");
+Exec($"INSERT INTO item_stock_movements (company_id, warehouse_id, item_id, movement_date, movement_type, document_no, qty_in, qty_out, unit_cost, cost_amount, is_deleted) VALUES ('{CompanyCode}', 1, 1, '2026-11-01', 'OPENING', 'OPEN-1', 100, 0, 2, 200, 0);");
+Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, reserved_qty, average_cost, last_cost, stock_value, is_deleted) VALUES ('{CompanyCode}', 1, 1, 100, 0, 2, 2, 200, 0);");
 
 var ops = new MfgOpsService(new MfgOpsRepository("SQLite", cs));
 var boms = new BomService(new BomRepository("SQLite", cs));
@@ -106,8 +106,8 @@ Check("duplicate work-center code refused", dupEx is InvalidOperationException, 
 // -------------------------------------------------------------------- BOM
 var bom = new Bom
 {
-    MaterialCode = "FG-1",
-    MaterialName = "Finished One",
+    ItemCode = "FG-1",
+    ItemName = "Finished One",
     Version = 1,
     IsActive = true,
     IsDefault = true,
@@ -133,7 +133,7 @@ Check("BOM standard cost includes operations (20/unit)",
 
 var badBom = new Bom
 {
-    MaterialCode = "FG-1", Version = 2, OutputQty = 1m,
+    ItemCode = "FG-1", Version = 2, OutputQty = 1m,
     Lines = new List<BomLine> { new() { ComponentCode = "RM-1", Qty = 1m } },
     Operations = new List<BomOperation> { new() { StepNo = 1, WorkCenterCode = "WC-NONE", OperationName = "Ghost" } }
 };
@@ -206,12 +206,12 @@ var scrapFinishEx = await Capture(() => orders.FinishAsync(CompanyCode, order.Id
 Check("Finish beyond good qty (planned - job scrap) refused",
     scrapFinishEx is not null, scrapFinishEx?.Message ?? "no exception");
 var finish = await orders.FinishAsync(CompanyCode, order.Id, 8m, Array.Empty<MfgReceiptLine>(), Actor);
-// Pool: materials 50 + operations 120 + overhead 10 = 180 absorbed by
+// Pool: items 50 + operations 120 + overhead 10 = 180 absorbed by
 // the 8 good units (1 scrapped at each step) -> 22.5/unit, WIP zero.
 Check("Finish values FG incl. operation cost (180)",
     finish.Amount == 180m && finish.WipBalance == 0m, $"amount={finish.Amount} wip={finish.WipBalance}");
 Check("FG stock received at 22.5/unit (normal scrap absorbed)",
-    Scalar("SELECT COALESCE(unit_cost,0) FROM material_stock_movements WHERE movement_type='MFG_PRODUCE' AND material_id=2") == 22.5m);
+    Scalar("SELECT COALESCE(unit_cost,0) FROM item_stock_movements WHERE movement_type='MFG_PRODUCE' AND item_id=2") == 22.5m);
 var close = await orders.CloseAsync(CompanyCode, order.Id, Actor);
 Check("Close settles zero variance", close.Status == MfgOrderStatuses.Closed && close.WipBalance == 0m,
     $"status={close.Status} wip={close.WipBalance}");
@@ -239,8 +239,8 @@ Check("cancelled order WIP zeroed",
     Scalar($"SELECT COALESCE(wip_balance,0) FROM mfg_orders WHERE id='{order2.Id:D}'") == 0m);
 
 
-// ------------------------------------------------- stage 6 material return
-Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (3, '{CompanyCode}', 'SVC-1', 'Service One', 0, 1, 'WeightedAvg', 0, 0);");
+// ------------------------------------------------- stage 6 item return
+Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, is_service, cost_method, allow_negative, is_deleted) VALUES (3, '{CompanyCode}', 'SVC-1', 'Service One', 0, 1, 'WeightedAvg', 0, 0);");
 var order3 = NewOrder();
 order3.BomId = null;
 order3.BomVersion = null;
@@ -255,20 +255,20 @@ var issue3 = await orders.IssueAsync(CompanyCode, order3.Id,
 Check("issue stock+service into WIP (40+20=60)", issue3.Amount == 60m && issue3.WipBalance == 60m,
     $"amount={issue3.Amount} wip={issue3.WipBalance}");
 Check("service line moved no stock",
-    Scalar("SELECT COUNT(*) FROM material_stock_movements WHERE material_id=3") == 0);
+    Scalar("SELECT COUNT(*) FROM item_stock_movements WHERE item_id=3") == 0);
 var excessEx = await Capture(() => orders.ReturnAsync(CompanyCode, order3.Id,
     new[] { new MfgReturnLine(rmLine3.Id, 21m) }, Actor));
 Check("return beyond issued refused MFG-1011", CodeOf(excessEx) == ErrorCodes.MfgReturnExceedsIssued,
     excessEx?.Message ?? "no exception");
-var stockBeforeReturn = Scalar("SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1");
+var stockBeforeReturn = Scalar("SELECT COALESCE(available_qty,0) FROM item_stock_balances WHERE item_id=1 AND warehouse_id=1");
 var returned = await orders.ReturnAsync(CompanyCode, order3.Id,
     new[] { new MfgReturnLine(rmLine3.Id, 2m), new MfgReturnLine(rmLine3.Id, 3m), new MfgReturnLine(svcLine3.Id, 1m) }, Actor);
 Check("return stock+service out of WIP (10+5=15, split rows aggregated)",
     returned.Amount == 15m && returned.WipBalance == 45m && returned.JournalDocNo is not null,
     $"amount={returned.Amount} wip={returned.WipBalance}");
 Check("returned stock back on hand at original rate",
-    Scalar("SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1") == stockBeforeReturn + 5m
-    && Scalar("SELECT COALESCE(SUM(cost_amount),0) FROM material_stock_movements WHERE movement_type='MFG_RETURN' AND material_id=1") == 10m);
+    Scalar("SELECT COALESCE(available_qty,0) FROM item_stock_balances WHERE item_id=1 AND warehouse_id=1") == stockBeforeReturn + 5m
+    && Scalar("SELECT COALESCE(SUM(cost_amount),0) FROM item_stock_movements WHERE movement_type='MFG_RETURN' AND item_id=1") == 10m);
 Check("MFG-RETURN GL Dr Inventory 10 + Dr Applied Overhead 5 / Cr WIP 15",
     Scalar("SELECT COALESCE(SUM(l.debit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id WHERE e.source_doc_type='MFG-RETURN' AND a.account_code='1203'") == 10m
     && Scalar("SELECT COALESCE(SUM(l.debit),0) FROM journal_entry_lines l JOIN journal_entries e ON e.journal_entry_id=l.journal_entry_id JOIN chart_of_accounts a ON a.account_id=l.account_id WHERE e.source_doc_type='MFG-RETURN' AND a.account_code='409'") == 5m
@@ -293,12 +293,12 @@ order4.BomVersion = null;
 await orders.SaveDraftAsync(CompanyCode, order4, Actor);
 await orders.ConfirmAsync(CompanyCode, order4.Id, Actor);
 var loaded4 = await orders.GetByDocNoAsync(CompanyCode, order4.DocNo);
-var stockBefore4 = Scalar("SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1");
+var stockBefore4 = Scalar("SELECT COALESCE(available_qty,0) FROM item_stock_balances WHERE item_id=1 AND warehouse_id=1");
 await orders.IssueAsync(CompanyCode, order4.Id, new[] { new MfgIssueLine(loaded4!.Lines[0].Id, 10m) }, Actor);
 await orders.ReturnAsync(CompanyCode, order4.Id, new[] { new MfgReturnLine(loaded4.Lines[0].Id, 4m) }, Actor);
 await orders.CancelAsync(CompanyCode, order4.Id, Actor);
 Check("cancel after return restores stock exactly (no double re-entry)",
-    Scalar("SELECT COALESCE(available_qty,0) FROM material_stock_balances WHERE material_id=1 AND warehouse_id=1") == stockBefore4);
+    Scalar("SELECT COALESCE(available_qty,0) FROM item_stock_balances WHERE item_id=1 AND warehouse_id=1") == stockBefore4);
 Check("cancel reverses MFG-RETURN GL too",
     Scalar($"SELECT COUNT(*) FROM journal_entries WHERE source_doc_type IN ('MFG-ISSUE','MFG-RETURN') AND source_doc_id LIKE '{order4.Id:D}#%' AND reversal_of_entry_id IS NULL AND status=1") == 0);
 

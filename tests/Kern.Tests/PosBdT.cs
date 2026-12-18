@@ -193,7 +193,7 @@ public class PosBuildTests
         {
             await connection.OpenAsync();
             await using var update = connection.CreateCommand();
-            update.CommandText = "UPDATE material_stock_balances SET reserved_qty = 125 WHERE company_id = $company AND warehouse_id = 1 AND material_id = 42;";
+            update.CommandText = "UPDATE item_stock_balances SET reserved_qty = 125 WHERE company_id = $company AND warehouse_id = 1 AND item_id = 42;";
             update.Parameters.AddWithValue("$company", CompanyCode);
             Assert.Equal(1, await update.ExecuteNonQueryAsync());
         }
@@ -223,12 +223,12 @@ public class PosBuildTests
             await connection.OpenAsync();
             await using var update = connection.CreateCommand();
             update.CommandText = """
-                UPDATE materials
+                UPDATE items
                 SET alt_code = $alt,
                     manufacturer_code = $manufacturer,
                     unit4_barcode = $barcode,
                     name = $name
-                WHERE company_id = $company AND material_id = 42;
+                WHERE company_id = $company AND item_id = 42;
                 """;
             update.Parameters.AddWithValue("$alt", "ALT-42");
             update.Parameters.AddWithValue("$manufacturer", "MFG-42");
@@ -256,8 +256,8 @@ public class PosBuildTests
             Cashier = "Cashier", CurrencyCode = "SAR", BillDiscount = 5m,
             Lines =
             {
-                new PosHeldLine { MaterialId = 42, MaterialCode = "MAT-42", Description = "Item", Unit = "pcs", Qty = 2m, UnitPrice = 50m, TaxRate = 0m },
-                new PosHeldLine { MaterialId = 43, MaterialCode = "MAT-43", Description = "Other", Unit = "pcs", Qty = 1m, UnitPrice = 10m, DiscountPct = 10m, TaxRate = 0m }
+                new PosHeldLine { ItemId = 42, ItemCode = "MAT-42", Description = "Item", Unit = "pcs", Qty = 2m, UnitPrice = 50m, TaxRate = 0m },
+                new PosHeldLine { ItemId = 43, ItemCode = "MAT-43", Description = "Other", Unit = "pcs", Qty = 1m, UnitPrice = 10m, DiscountPct = 10m, TaxRate = 0m }
             }
         };
         var held = await repo.HoldBillAsync(CompanyCode, bill, Actor);
@@ -1270,7 +1270,7 @@ public class PosBuildTests
         Assert.Equal(5m, loaded.BillDiscount);
         Assert.Equal("VISA", loaded.PaymentMethodCode);
         Assert.Equal(2, loaded.Lines.Count);
-        Assert.Equal(42, loaded.Lines[0].MaterialId);
+        Assert.Equal(42, loaded.Lines[0].ItemId);
         Assert.Equal(2m, loaded.Lines[0].Qty);
         Assert.Equal(10m, loaded.Lines[0].DiscountPct);
         Assert.Equal("VAT15", loaded.Lines[0].TaxCode);
@@ -1311,11 +1311,11 @@ public class PosBuildTests
         PartyName = partyId is null ? string.Empty : "Customer One",
         WarehouseId = 1,
         CurrencyCode = "SAR",
-        Lines = { new InvLine { LineNo = 1, MaterialId = 42, MaterialCode = "MAT-42", Description = "Item", Unit = "pcs", Qty = qty, UnitPrice = price, TaxRate = 0m, WarehouseId = 1 } }
+        Lines = { new InvLine { LineNo = 1, ItemId = 42, ItemCode = "MAT-42", Description = "Item", Unit = "pcs", Qty = qty, UnitPrice = price, TaxRate = 0m, WarehouseId = 1 } }
     };
 
     private static decimal StockQty(TestDb db) => ScalarDecimal(db,
-        "SELECT available_qty FROM material_stock_balances WHERE company_id = 'POS1' AND material_id = 42 AND warehouse_id = 1");
+        "SELECT available_qty FROM item_stock_balances WHERE company_id = 'POS1' AND item_id = 42 AND warehouse_id = 1");
 
     private sealed record EntryRow(List<(string Code, decimal Debit, decimal Credit)> Lines);
 
@@ -1454,9 +1454,9 @@ public class PosBuildTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO materials (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            Exec($"INSERT INTO items (item_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name_ar, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            Exec($"INSERT INTO material_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            Exec($"INSERT INTO item_stock_balances (company_id, warehouse_id, item_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };

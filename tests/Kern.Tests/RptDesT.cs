@@ -175,7 +175,7 @@ public sealed class RptDesT
         };
         return new XptServ.ExportModel
         {
-            ReportKey = "SalesByMaterial",
+            ReportKey = "SalesByItem",
             Title = "تقرير المبيعات",
             CompanyName = "Co",
             GeneratedBy = "User",
@@ -184,7 +184,7 @@ public sealed class RptDesT
             Rows = rows,
             Rtl = true,
             Translate = key => key,
-            FileName = "SalesByMaterial"
+            FileName = "SalesByItem"
         };
     }
 
@@ -226,7 +226,7 @@ public sealed class RptDesT
         Assert.NotNull(entry);
         using var reader = new StreamReader(entry!.Open());
         var xml = reader.ReadToEnd();
-        Assert.Contains("SalesByMaterial", xml);
+        Assert.Contains("SalesByItem", xml);
         Assert.DoesNotContain("تقرير", xml);
     }
 
@@ -240,7 +240,7 @@ public sealed class RptDesT
             extensions.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.All(extensions, e => Assert.StartsWith(".st", e));
         // Cards, vouchers, orders, statements, POS are covered.
-        Assert.Contains(PrnTgts.MaterialCard, PrnTgts.All);
+        Assert.Contains(PrnTgts.ItemCard, PrnTgts.All);
         Assert.Contains(PrnTgts.ReceiptVoucher, PrnTgts.All);
         Assert.Contains(PrnTgts.SalesOrder, PrnTgts.All);
         Assert.Contains(PrnTgts.CustomerStatement, PrnTgts.All);
@@ -250,7 +250,7 @@ public sealed class RptDesT
     [Fact]
     public void ForWindow_EveryWindowGetsItsOwnTarget()
     {
-        Assert.Equal(PrnTgts.MaterialCard, PrnTgts.ForWindow("MatCard"));
+        Assert.Equal(PrnTgts.ItemCard, PrnTgts.ForWindow("MatCard"));
         Assert.Equal(PrnTgts.SalesInvoice, PrnTgts.ForWindow("InvoiceWin"));
         var a = PrnTgts.ForWindow("SomeReportWin");
         var b = PrnTgts.ForWindow("OtherReportWin");
@@ -263,7 +263,7 @@ public sealed class RptDesT
     [Fact]
     public void Variables_FollowWindowTypeDataset()
     {
-        Assert.Contains(PrnVars.ForTarget(PrnTgts.MaterialCard),
+        Assert.Contains(PrnVars.ForTarget(PrnTgts.ItemCard),
             v => v.Key == "Barcode");
         Assert.Contains(PrnVars.ForTarget(PrnTgts.ReceiptVoucher),
             v => v.Key == "AmountWords");
@@ -315,7 +315,7 @@ public sealed class RptDesT
 
     public static IEnumerable<object[]> CrossTypePairs()
     {
-        yield return new object[] { PrnTgts.MaterialCard, PrnTgts.CustomerCard };
+        yield return new object[] { PrnTgts.ItemCard, PrnTgts.CustomerCard };
         yield return new object[] { PrnTgts.CustomReport, PrnTgts.BarcodeLabel };
         yield return new object[] { PrnTgts.PosReceipt, PrnTgts.PosInvoice };
         yield return new object[] { PrnTgts.CustomerStatement, PrnTgts.SupplierStatement };
@@ -347,16 +347,16 @@ public sealed class RptDesT
     [Fact]
     public void Design_TamperedBytes_AreRefused()
     {
-        var path = TempPath(PrnTgts.MaterialCard.Extension);
+        var path = TempPath(PrnTgts.ItemCard.Extension);
         try
         {
             Assert.True(DesignFileSvc.ExportForTarget(
-                path, PrnTgts.MaterialCard, "Card", "{\"v\":1}"));
+                path, PrnTgts.ItemCard, "Card", "{\"v\":1}"));
             var bytes = File.ReadAllBytes(path);
             bytes[^5] ^= 0xFF;
             File.WriteAllBytes(path, bytes);
             Assert.Null(DesignFileSvc.ImportForTarget(
-                path, PrnTgts.MaterialCard, out _));
+                path, PrnTgts.ItemCard, out _));
         }
         finally
         {

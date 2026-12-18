@@ -59,15 +59,15 @@
 - **journal_audit_events**: dba/mig/sqlite/001_sqlite_core.sql:147, dba/mig/postgresql/001_core.sql:82, cod/app/src/Services/Data.cs:1161
 - **journal_entries**: dba/mig/sqlite/001_sqlite_core.sql:119, dba/mig/postgresql/001_core.sql:55, cod/app/src/Services/Data.cs:1127
 - **journal_entry_lines**: dba/mig/sqlite/001_sqlite_core.sql:133, dba/mig/postgresql/001_core.sql:69, cod/app/src/Services/Data.cs:1144
-- **material_attributes**: cod/app/src/Services/Inventory.cs:976, cod/app/src/Services/Inventory.cs:1185
-- **material_extra_barcodes**: cod/app/src/Services/Inventory.cs:981, cod/app/src/Services/Inventory.cs:1190
-- **material_group_sequences**: cod/app/src/Services/Inventory.cs:1939, cod/app/src/Services/Inventory.cs:1945
-- **material_groups**: cod/app/src/Services/Inventory.cs:1871, cod/app/src/Services/Inventory.cs:1893
-- **material_price_list**: cod/app/src/Services/Inventory.cs:985, cod/app/src/Services/Inventory.cs:1194
-- **material_stock_balances**: dba/lite.sql:670, dba/pg.sql:667, cod/app/src/Services/Inventory.cs:994, cod/app/src/Services/Inventory.cs:1203
-- **material_stock_movements**: dba/lite.sql:688, dba/pg.sql:685, cod/app/src/Services/Inventory.cs:1004, cod/app/src/Services/Inventory.cs:1213
-- **material_suppliers**: cod/app/src/Services/Inventory.cs:989, cod/app/src/Services/Inventory.cs:1198
-- **materials**: cod/app/src/Services/Inventory.cs:806, cod/app/src/Services/Inventory.cs:1015
+- **item_attributes**: cod/app/src/Services/Inventory.cs:976, cod/app/src/Services/Inventory.cs:1185
+- **item_extra_barcodes**: cod/app/src/Services/Inventory.cs:981, cod/app/src/Services/Inventory.cs:1190
+- **item_group_sequences**: cod/app/src/Services/Inventory.cs:1939, cod/app/src/Services/Inventory.cs:1945
+- **item_groups**: cod/app/src/Services/Inventory.cs:1871, cod/app/src/Services/Inventory.cs:1893
+- **item_price_list**: cod/app/src/Services/Inventory.cs:985, cod/app/src/Services/Inventory.cs:1194
+- **item_stock_balances**: dba/lite.sql:670, dba/pg.sql:667, cod/app/src/Services/Inventory.cs:994, cod/app/src/Services/Inventory.cs:1203
+- **item_stock_movements**: dba/lite.sql:688, dba/pg.sql:685, cod/app/src/Services/Inventory.cs:1004, cod/app/src/Services/Inventory.cs:1213
+- **item_suppliers**: cod/app/src/Services/Inventory.cs:989, cod/app/src/Services/Inventory.cs:1198
+- **items**: cod/app/src/Services/Inventory.cs:806, cod/app/src/Services/Inventory.cs:1015
 - **mfg.bom_lines**: dba/mig/postgresql/003_modules.sql:81, dba/mig/postgresql/004_modules.sql:81
 - **mfg.boms**: dba/mig/postgresql/003_modules.sql:76, dba/mig/postgresql/004_modules.sql:76
 - **mfg.quality_results**: dba/mig/postgresql/003_modules.sql:91, dba/mig/postgresql/004_modules.sql:91
@@ -149,24 +149,24 @@
 - cod/app/src/Services/DocSchema.cs:289 — CREATE TABLE stock_movements
 - cod/app/src/Services/Accounting.cs:244 — CREATE TABLE accounts
 - cod/app/src/Services/Accounting.cs:276 — CREATE TABLE accounts
-- cod/app/src/Services/Inventory.cs:806 — CREATE TABLE materials
-- cod/app/src/Services/Inventory.cs:976 — CREATE TABLE material_attributes
-- cod/app/src/Services/Inventory.cs:981 — CREATE TABLE material_extra_barcodes
-- cod/app/src/Services/Inventory.cs:985 — CREATE TABLE material_price_list
-- cod/app/src/Services/Inventory.cs:989 — CREATE TABLE material_suppliers
-- cod/app/src/Services/Inventory.cs:994 — CREATE TABLE material_stock_balances
-- cod/app/src/Services/Inventory.cs:1004 — CREATE TABLE material_stock_movements
-- cod/app/src/Services/Inventory.cs:1015 — CREATE TABLE materials
-- cod/app/src/Services/Inventory.cs:1185 — CREATE TABLE material_attributes
-- cod/app/src/Services/Inventory.cs:1190 — CREATE TABLE material_extra_barcodes
-- cod/app/src/Services/Inventory.cs:1194 — CREATE TABLE material_price_list
-- cod/app/src/Services/Inventory.cs:1198 — CREATE TABLE material_suppliers
-- cod/app/src/Services/Inventory.cs:1203 — CREATE TABLE material_stock_balances
-- cod/app/src/Services/Inventory.cs:1213 — CREATE TABLE material_stock_movements
-- cod/app/src/Services/Inventory.cs:1871 — CREATE TABLE material_groups
-- cod/app/src/Services/Inventory.cs:1893 — CREATE TABLE material_groups
-- cod/app/src/Services/Inventory.cs:1939 — CREATE TABLE material_group_sequences
-- cod/app/src/Services/Inventory.cs:1945 — CREATE TABLE material_group_sequences
+- cod/app/src/Services/Inventory.cs:806 — CREATE TABLE items
+- cod/app/src/Services/Inventory.cs:976 — CREATE TABLE item_attributes
+- cod/app/src/Services/Inventory.cs:981 — CREATE TABLE item_extra_barcodes
+- cod/app/src/Services/Inventory.cs:985 — CREATE TABLE item_price_list
+- cod/app/src/Services/Inventory.cs:989 — CREATE TABLE item_suppliers
+- cod/app/src/Services/Inventory.cs:994 — CREATE TABLE item_stock_balances
+- cod/app/src/Services/Inventory.cs:1004 — CREATE TABLE item_stock_movements
+- cod/app/src/Services/Inventory.cs:1015 — CREATE TABLE items
+- cod/app/src/Services/Inventory.cs:1185 — CREATE TABLE item_attributes
+- cod/app/src/Services/Inventory.cs:1190 — CREATE TABLE item_extra_barcodes
+- cod/app/src/Services/Inventory.cs:1194 — CREATE TABLE item_price_list
+- cod/app/src/Services/Inventory.cs:1198 — CREATE TABLE item_suppliers
+- cod/app/src/Services/Inventory.cs:1203 — CREATE TABLE item_stock_balances
+- cod/app/src/Services/Inventory.cs:1213 — CREATE TABLE item_stock_movements
+- cod/app/src/Services/Inventory.cs:1871 — CREATE TABLE item_groups
+- cod/app/src/Services/Inventory.cs:1893 — CREATE TABLE item_groups
+- cod/app/src/Services/Inventory.cs:1939 — CREATE TABLE item_group_sequences
+- cod/app/src/Services/Inventory.cs:1945 — CREATE TABLE item_group_sequences
 - cod/app/src/Services/Inventory.cs:2120 — CREATE TABLE warehouses
 - cod/app/src/Services/Inventory.cs:2145 — CREATE TABLE warehouses
 - cod/app/src/Services/Data.cs:790 — CREATE TABLE companies
@@ -177,7 +177,7 @@
 - cod/app/src/Services/Data.cs:872 — CREATE TABLE user_roles
 - cod/app/src/Services/Data.cs:883 — CREATE TABLE role_permissions
 - cod/app/src/Services/Data.cs:924 — CREATE TABLE units_of_measure
-- cod/app/src/Services/Data.cs:951 — CREATE TABLE material_classes
+- cod/app/src/Services/Data.cs:951 — CREATE TABLE item_classes
 - cod/app/src/Services/Data.cs:980 — CREATE TABLE brands
 - cod/app/src/Services/Data.cs:1014 — CREATE TABLE products
 - cod/app/src/Services/Data.cs:1127 — CREATE TABLE journal_entries

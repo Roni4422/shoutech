@@ -25,7 +25,7 @@ patterns may be adopted, form stays ShouTech-original).
   generation — proves logic/field sets, not Al-Ameen 10 screens), Phenix
   screenshot/notes evidence (menus, POS, Options sections), the 24-window
   comparison vs Odoo 20 / ERPNext v16, and the reduce superiority plan.
-- Counterpart claims that rest on help-index or vendor material are marked
+- Counterpart claims that rest on help-index or vendor item are marked
   **unverified** at screen level. Headless build success is never presented
   as visual readiness; the Windows visual check remains owed.
 

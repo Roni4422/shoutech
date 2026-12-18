@@ -616,7 +616,7 @@ public sealed class PurchaseRequisitionWorkflowService
 
         var number=await _orders.NextDocNoAsync(CommercialDocSide.Purchase,companyId,CommercialDocKinds.PurchaseOrder,ct).ConfigureAwait(false);
         var lines=requisition.Lines.Where(x=>wanted.ContainsKey(x.LineNo))
-            .Select(x=>new CommercialLineDraft(x.MaterialId,x.MaterialCode,x.Description,x.Unit,wanted[x.LineNo],x.UnitPrice,x.DiscountPct,0m,x.WarehouseId??warehouseId,x.LineNo)).ToArray();
+            .Select(x=>new CommercialLineDraft(x.ItemId,x.ItemCode,x.Description,x.Unit,wanted[x.LineNo],x.UnitPrice,x.DiscountPct,0m,x.WarehouseId??warehouseId,x.LineNo)).ToArray();
         var draft=new CommercialDocumentDraft(companyId,CommercialDocKinds.PurchaseOrder,number,DateOnly.FromDateTime(DateTime.Today),supplierId,supplierName.Trim(),warehouseId,currencyCode.Trim().ToUpperInvariant(),exchangeRate,$"Created from requisition {requisition.DocNo}",lines);
         var conversionActor=RequireActor(actor);
         await _repository.BeginConversionAsync(companyId,requisitionId,conversionActor,ct).ConfigureAwait(false);
@@ -675,7 +675,7 @@ public sealed class PurchaseRequisitionWorkflowService
             ??throw new InvalidOperationException("Purchase requisition document was not found.");
         if(requisition.DocKind!=CommercialDocKinds.PurchaseRequisition)throw new InvalidOperationException("Source document is not a purchase requisition.");
         var number=await _orders.NextDocNoAsync(CommercialDocSide.Purchase,companyId,CommercialDocKinds.RequestForQuotation,ct).ConfigureAwait(false);
-        var lines=requisition.Lines.Select(x=>new CommercialLineDraft(x.MaterialId,x.MaterialCode,x.Description,x.Unit,x.Qty,x.UnitPrice,x.DiscountPct,0m,x.WarehouseId??warehouseId,x.LineNo)).ToArray();
+        var lines=requisition.Lines.Select(x=>new CommercialLineDraft(x.ItemId,x.ItemCode,x.Description,x.Unit,x.Qty,x.UnitPrice,x.DiscountPct,0m,x.WarehouseId??warehouseId,x.LineNo)).ToArray();
         var draft=new CommercialDocumentDraft(companyId,CommercialDocKinds.RequestForQuotation,number,DateOnly.FromDateTime(DateTime.Today),null,null,warehouseId,requisition.CurrencyCode,requisition.ExchangeRate,$"Created from requisition {requisition.DocNo}",lines);
         var conversionActor=RequireActor(actor);
         await _repository.BeginConversionAsync(companyId,requisitionId,conversionActor,ct).ConfigureAwait(false);

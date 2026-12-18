@@ -69,7 +69,7 @@ internal static class ContextualSearchRegistry
 /// an exact/unique match in place, while no match or several
 /// matches open the field's own contextual search window (the
 /// caller supplies it, knowing the entity and database column:
-/// customer name/number, material, account, ...). F9 opens that
+/// customer name/number, item, account, ...). F9 opens that
 /// search window directly. Arrow navigation plus Enter still picks
 /// the highlighted suggestion. The caller owns data scope,
 /// permissions, and final selection validation.
@@ -453,7 +453,7 @@ internal sealed class LookupSuggest<T> where T : class
 /// Opens the contextual search window that belongs to a designated
 /// field/cell: the window senses which entity and database column
 /// the requesting field searches (account code/name, party
-/// code/name by kind, material code/name/barcode), opens with the
+/// code/name by kind, item code/name/barcode), opens with the
 /// typed text, and the selection fills the requesting place.
 /// </summary>
 internal static class ContextSearch
@@ -482,11 +482,11 @@ internal static class ContextSearch
         return true;
     }
 
-    public static bool Material(
+    public static bool Item(
         Window owner, string query,
         Action<IReadOnlyList<ShouTech.App.Services.MatRepo.MatRec>> apply)
     {
-        var picked = SerWin.PickMaterials(owner, query);
+        var picked = SerWin.PickItems(owner, query);
         if (picked.Count == 0)
             return false;
         apply(picked);
@@ -497,12 +497,12 @@ internal static class ContextSearch
 /// <summary>The entity a designated lookup field/cell searches.</summary>
 internal enum CtxKind
 {
-    Account, Customer, Supplier, Party, Material, Warehouse,
+    Account, Customer, Supplier, Party, Item, Warehouse,
     SalesRep, CostCenter, Currency, Employee, WorkCenter
 }
 
 /// <summary>Which part of the chosen record the requesting field
-/// stores: its code, its display name, or its numeric ledger/material
+/// stores: its code, its display name, or its numeric ledger/item
 /// id (the *Id fields that parse a long on save).</summary>
 internal enum CtxValue { Code, Name, Id }
 
@@ -514,11 +514,11 @@ internal readonly record struct CtxField(CtxKind Kind, CtxValue Value);
 /// "Assets.AcquisitionAccount", "Invoice.Warehouse"), its XAML name,
 /// or its binding path ("AccountCode"). This is the central
 /// designation table for contextual search: every window's customer /
-/// supplier / party / material / account / warehouse / sales-rep /
+/// supplier / party / item / account / warehouse / sales-rep /
 /// cost-center / currency / employee field is designated here once,
 /// instead of each window wiring its own F9. Free-text lookalikes
 /// (bank name/account number, party kind, customer scope/group,
-/// supplier reference, material description name, own-card identity)
+/// supplier reference, item description name, own-card identity)
 /// are deliberately not designated.
 /// </summary>
 internal static class ContextualFieldClassifier
@@ -550,19 +550,19 @@ internal static class ContextualFieldClassifier
     private static readonly Dictionary<string, CtxField> WindowKeyOverrides = new(StringComparer.Ordinal)
     {
         ["OrdWin|Invoice.Warehouse"] = new(CtxKind.Warehouse, CtxValue.Name),
-        // BOM component cells are materials; the same property names
-        // in HR windows are payroll components, never materials, so
+        // BOM component cells are items; the same property names
+        // in HR windows are payroll components, never items, so
         // the designation is window-scoped, not global.
-        ["BomWin|ComponentCode"] = new(CtxKind.Material, CtxValue.Code),
-        ["BomWin|ComponentName"] = new(CtxKind.Material, CtxValue.Name),
-        // The description cell is the material name-search cell of
+        ["BomWin|ComponentCode"] = new(CtxKind.Item, CtxValue.Code),
+        ["BomWin|ComponentName"] = new(CtxKind.Item, CtxValue.Name),
+        // The description cell is the item name-search cell of
         // these entry tables (owner rule: first column is
         // name-search, typing a partial name fills the row). In
         // other windows Description stays free text.
-        ["RmaWin|Description"] = new(CtxKind.Material, CtxValue.Name),
-        ["ContractWin|Description"] = new(CtxKind.Material, CtxValue.Name),
-        // Manufacturing line name cell is a material name search.
-        ["MfgWin|ItemName"] = new(CtxKind.Material, CtxValue.Name),
+        ["RmaWin|Description"] = new(CtxKind.Item, CtxValue.Name),
+        ["ContractWin|Description"] = new(CtxKind.Item, CtxValue.Name),
+        // Manufacturing line name cell is a item name search.
+        ["MfgWin|ItemName"] = new(CtxKind.Item, CtxValue.Name),
     };
 
     /// <summary>The shared stem of a designated field's signal:
@@ -614,7 +614,7 @@ internal static class ContextualFieldClassifier
         // entity.
         if (Ends("Kind") || Ends("Type") || Ends("Scope") || Ends("Group")
             || Ends("Reference") || Ends("AccountNo") || Ends("OnAccount")
-            || Ends("BankName") || Ends("MaterialName") || Ends("ConvertedParty")
+            || Ends("BankName") || Ends("ItemName") || Ends("ConvertedParty")
             || Ends("CustomerAdvance") || Ends("ShowParty"))
             return null;
 
@@ -639,7 +639,7 @@ internal static class ContextualFieldClassifier
             ("Customer", CtxKind.Customer),
             ("Supplier", CtxKind.Supplier),
             ("Party", CtxKind.Party),
-            ("Material", CtxKind.Material),
+            ("Item", CtxKind.Item),
             ("Warehouse", CtxKind.Warehouse),
             ("SalesRep", CtxKind.SalesRep),
             ("CostCenter", CtxKind.CostCenter),
@@ -658,11 +658,11 @@ internal static class ContextualFieldClassifier
             if (Ends(token + "Name"))
                 return new(kind, CtxValue.Name);
             if (Ends(token + "Id"))
-                // Only party/material ids are the numeric ledger /
-                // material ids the picker returns; employee and
+                // Only party/item ids are the numeric ledger /
+                // item ids the picker returns; employee and
                 // warehouse ids are not picker values.
                 return kind is CtxKind.Customer or CtxKind.Supplier
-                        or CtxKind.Party or CtxKind.Material
+                        or CtxKind.Party or CtxKind.Item
                     ? new(kind, CtxValue.Id)
                     : null;
             if (Ends(token))
@@ -677,9 +677,9 @@ internal static class ContextualFieldClassifier
             }
         }
 
-        // Material code cells/fields named for the item.
+        // Item code cells/fields named for the item.
         if (Ends("ItemCode"))
-            return new(CtxKind.Material, CtxValue.Code);
+            return new(CtxKind.Item, CtxValue.Code);
         return null;
     }
 }
@@ -706,8 +706,8 @@ internal sealed record RowFillData(
         _ => Code
     };
 
-    public static RowFillData FromMaterial(ShouTech.App.Services.MatRepo.MatRec m)
-        => new(CtxKind.Material, m.Code, m.Name, m.Id,
+    public static RowFillData FromItem(ShouTech.App.Services.MatRepo.MatRec m)
+        => new(CtxKind.Item, m.Code, m.Name, m.Id,
             Unit: FirstNonBlank(m.DefaultUnit, m.SalesUnit, m.Unit1),
             Warehouse: FirstNonBlank(m.DefaultWarehouse),
             Price: m.PriceRetail > 0m ? m.PriceRetail : m.PriceList,
@@ -753,7 +753,7 @@ internal sealed record RowFillData(
 /// column is name-search; typing a partial name fills the remaining
 /// visible columns from the database, per the visible columns).
 /// The central auto-wire used to write only the edited cell, so a
-/// chosen material left name / unit / warehouse / price / cost
+/// chosen item left name / unit / warehouse / price / cost
 /// blank or stale in windows without their own fill. This engine
 /// fills every visible bound column the chosen record determines,
 /// plus the hidden identity property the save path needs.
@@ -769,11 +769,11 @@ internal sealed record RowFillData(
 internal static class RowFill
 {
     // Identity properties fill even when no visible column binds
-    // them: the save path keys on them (RMA/contract material id,
+    // them: the save path keys on them (RMA/contract item id,
     // party ledger id).
     private static readonly string[] IdentityProps =
     {
-        "MaterialId", "ItemId", "ComponentId",
+        "ItemId", "ItemId", "ComponentId",
         "PartyId", "CustomerId", "SupplierId"
     };
 
@@ -785,7 +785,7 @@ internal static class RowFill
     {
         var codeProps = kind switch
         {
-            CtxKind.Material => new[] { "MaterialCode", "ItemCode", "ComponentCode" },
+            CtxKind.Item => new[] { "ItemCode", "ItemCode", "ComponentCode" },
             CtxKind.Account => new[] { "AccountCode" },
             CtxKind.WorkCenter => new[] { "WorkCenterCode" },
             CtxKind.Customer => new[] { "CustomerCode", "PartyCode" },
@@ -888,7 +888,7 @@ internal static class RowFill
     {
         var props = kind switch
         {
-            CtxKind.Material => new[] { "MaterialId", "ItemId", "ComponentId" },
+            CtxKind.Item => new[] { "ItemId", "ItemId", "ComponentId" },
             CtxKind.Customer or CtxKind.Supplier or CtxKind.Party
                 => new[] { "PartyId", "CustomerId", "SupplierId" },
             _ => Array.Empty<string>()
@@ -909,14 +909,14 @@ internal static class RowFill
     {
         switch (d.Kind)
         {
-            case CtxKind.Material:
-                yield return ("MaterialId", d.Id, true);
+            case CtxKind.Item:
+                yield return ("ItemId", d.Id, true);
                 yield return ("ItemId", d.Id, true);
                 yield return ("ComponentId", d.Id, true);
-                yield return ("MaterialCode", d.Code, true);
+                yield return ("ItemCode", d.Code, true);
                 yield return ("ItemCode", d.Code, true);
                 yield return ("ComponentCode", d.Code, true);
-                yield return ("MaterialName", d.Name, true);
+                yield return ("ItemName", d.Name, true);
                 yield return ("ItemName", d.Name, true);
                 yield return ("ComponentName", d.Name, true);
                 yield return ("Description", d.Name, false);
@@ -1090,7 +1090,7 @@ internal static class RowFill
 /// completed program-wide): BaseWin calls <see cref="AttachWindow"/>
 /// on load for EVERY window, and <see cref="AttachGridCell"/> for
 /// every schedule cell entering edit. A field/cell the classifier
-/// designates (customer/material/account/...) gets the full
+/// designates (customer/item/account/...) gets the full
 /// contextual behaviour — typing narrows, Enter places a unique
 /// match in place, no/multiple matches open that entity's search
 /// window sensing the field, F9 opens it directly — unless the
@@ -1242,7 +1242,7 @@ internal static class ContextualSearchAutoWire
     }
 
     /// <summary>Schedule-cell wiring: the column's binding path
-    /// designates the cell (AccountCode, MaterialCode, PartyCode,
+    /// designates the cell (AccountCode, ItemCode, PartyCode,
     /// Warehouse, ...). The editing text box gets the same
     /// contextual behaviour as a header field; the chosen value is
     /// written into the editor so the grid commit carries it, and
@@ -1413,7 +1413,7 @@ internal static class ContextualSearchAutoWire
     {
         switch (ctx.Kind)
         {
-            case CtxKind.Material:
+            case CtxKind.Item:
             {
                 var matches = ShouTech.App.Services.MatRepo.SearchLookup(typed, 8);
                 var pick = matches.FirstOrDefault(m =>
@@ -1424,7 +1424,7 @@ internal static class ContextualSearchAutoWire
                     return null;
                 var full = ShouTech.App.Services.MatRepo.LoadById(
                     pick.Id, includeChildren: false);
-                return full is null ? null : RowFillData.FromMaterial(full);
+                return full is null ? null : RowFillData.FromItem(full);
             }
             case CtxKind.Account:
             {
@@ -1529,7 +1529,7 @@ internal static class ContextualSearchAutoWire
         foreach (var property in new[]
         {
             "Code", "EmployeeCode", "WarehouseCode", "AccountCode",
-            "MaterialCode", "PartyCode", "CustomerCode", "SupplierCode",
+            "ItemCode", "PartyCode", "CustomerCode", "SupplierCode",
             "Name", "DisplayName", "NameEn", "FullName"
         })
         {
@@ -1600,15 +1600,15 @@ internal static class ContextualSearchAutoWire
                     afterSelect: afterSelect);
                 break;
             }
-            case CtxKind.Material:
+            case CtxKind.Item:
                 _ = new LookupSuggest<ShouTech.App.Services.MatRepo.MatLookupRec>(
                     target,
                     query => Task.Run<IReadOnlyList<ShouTech.App.Services.MatRepo.MatLookupRec>>(
                         () => ShouTech.App.Services.MatRepo.SearchLookup(query, 8)),
                     m => $"{m.Name}  |  {m.Code}  |  {m.Gtin}",
-                    m => Select(MaterialData(m.Id, m.Code, m.Name)),
-                    query => ContextSearch.Material(window, query,
-                        picked => Select(MaterialData(
+                    m => Select(ItemData(m.Id, m.Code, m.Name)),
+                    query => ContextSearch.Item(window, query,
+                        picked => Select(ItemData(
                             picked[0].Id, picked[0].Code, picked[0].Name))),
                     afterSelect: afterSelect);
                 break;
@@ -1639,16 +1639,16 @@ internal static class ContextualSearchAutoWire
         }
     }
 
-    /// <summary>Full material record for the fill (unit / warehouse
+    /// <summary>Full item record for the fill (unit / warehouse
     /// / price / cost live on the card, not the suggestion
     /// projection); falls back to identity-only data if the card
     /// vanished between search and selection.</summary>
-    private static RowFillData MaterialData(long id, string code, string name)
+    private static RowFillData ItemData(long id, string code, string name)
     {
         var full = ShouTech.App.Services.MatRepo.LoadById(id, includeChildren: false);
         return full is null
-            ? new RowFillData(CtxKind.Material, code, name, id)
-            : RowFillData.FromMaterial(full);
+            ? new RowFillData(CtxKind.Item, code, name, id)
+            : RowFillData.FromItem(full);
     }
 
     private static bool OpenPicker(
@@ -1680,9 +1680,9 @@ internal static class ContextualSearchAutoWire
                     party => Select(RowFillData.FromParty(
                         ctx.Kind, party, PartyName(party))));
             }
-            case CtxKind.Material:
-                return ContextSearch.Material(window, query,
-                    picked => Select(MaterialData(
+            case CtxKind.Item:
+                return ContextSearch.Item(window, query,
+                    picked => Select(ItemData(
                         picked[0].Id, picked[0].Code, picked[0].Name)));
             case CtxKind.WorkCenter:
             {
