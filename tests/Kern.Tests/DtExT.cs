@@ -55,7 +55,7 @@ public class DataExchangeStep10Tests
             ["company_id"] = "C1",
             ["record_id"] = 42L
         };
-        var existing = new[] { "C1\\u001f42" };
+        var existing = new[] { "C1\u001f42" };
         var error = Assert.Throws<InvalidDataException>(() =>
             DataExportSvc.ValidateReplaceImportKey(values, ["company_id", "record_id"], existing));
         Assert.Contains("duplicate primary keys", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -71,7 +71,7 @@ public class DataExchangeStep10Tests
         };
         var key = DataExportSvc.ValidateReplaceImportKey(
             values, ["company_id", "record_id"], Array.Empty<string>());
-        Assert.Equal("C1\\u001f42", key);
+        Assert.Equal("C1\u001f42", key);
     }
 
     // ------------------------------------------------------------ catalog
