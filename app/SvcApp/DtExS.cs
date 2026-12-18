@@ -1882,6 +1882,25 @@ public static class DataExportSvc
                     if (IsMaterialsTable(option.TableName) && values.ContainsKey("itm_grp_code"))
                         await NormalizeMaterialGroupImportValueAsync(
                             connection, transaction, values, companyScopeValue, ct);
+
+                    // Replace cleanup relies on the exact keys represented by the workbook.
+                    // Auto-generated or blank keys cannot safely identify imported rows:
+                    // accepting them would make the cleanup archive existing company records.
+                    if (replaceMode)
+                    {
+                        if (keyColumns.Any(key =>
+                            !values.TryGetValue(key, out var keyValue) ||
+                            keyValue is null ||
+                            string.IsNullOrWhiteSpace(Convert.ToString(keyValue, CultureInfo.InvariantCulture))))
+                            throw new InvalidDataException(
+                                "Replace mode requires every primary-key value in every imported row. Use Upsert mode for new records with automatically generated IDs.");
+
+                        var incomingKey = BuildCompositeKey(values, keyColumns);
+                        if (importedKeys.Contains(incomingKey, StringComparer.Ordinal))
+                            throw new InvalidDataException(
+                                "Replace mode cannot continue because the workbook contains duplicate primary keys. Correct the duplicates or use Upsert mode.");
+                    }
+
                     ValidateDatasetRow(option, values);
                     var previousMaterialGroupCode = IsMaterialsTable(option.TableName) &&
                         values.ContainsKey("itm_grp_code")
