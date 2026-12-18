@@ -252,7 +252,8 @@ public static class DataExportSvc
     /// walk it past every posting-ownership refusal.
     /// </summary>
     private static DatasetSeed? FindSeed(DataExportOption option)
-        => Catalog.FirstOrDefault(x => x.Key == option.Key && x.Filter == option.Filter &&
+        => Catalog.FirstOrDefault(x => x.Key == NormalizeLegacyDatasetKey(option.Key)
+            && x.Filter == option.Filter &&
             x.TableCandidates.Contains(option.TableName, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>
@@ -835,7 +836,7 @@ public static class DataExportSvc
     }
 
     // Legacy dataset keys from exports made before the
-    // material/product -> item rename; the signed identity in
+    // old product naming -> item rename; the signed identity in
     // such a file still imports into the renamed dataset.
     private static string NormalizeLegacyDatasetKey(string key) => key switch
     {
@@ -1114,8 +1115,8 @@ public static class DataExportSvc
         if (replaceMode && policy != DatasetImportPolicy.Master)
             throw new InvalidOperationException("Replace mode is only available for master-data datasets.");
 
-        // Exports made before the material -> item rename carry
-        // material_* field names in the signed identity; map them
+        // Exports made before the item rename carry
+        // legacy field names in the signed identity; map them
         // onto the renamed schema so those files still import.
         identity = identity with
         {

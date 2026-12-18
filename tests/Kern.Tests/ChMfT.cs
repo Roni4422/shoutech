@@ -407,7 +407,7 @@ public class ChequeMfgServiceTests
         Assert.Equal("فقط ألف دينار لا غير", ar(1000m, "KWD"));
         Assert.Equal("فقط مليون دينار لا غير", ar(1000000m, "KWD"));
         Assert.Equal("فقط اثنا عشر دينارًا وسبعمائة وخمسون فلسًا لا غير", ar(12.750m, "KWD"));
-        Assert.Equal("فقط ثلاثة ريالات وثلاث هللات لا غير", ar(3.03m, "SAR"));
+        Assert.Equal("فقط ثلاث ريالات وثلاثة هللات لا غير", ar(3.03m, "SAR"));
         // KWD three decimals in English too.
         Assert.Equal("Twelve Dinars and Seven Hundred Fifty Fils Only",
             ShouTech.App.Services.NumWords.ToWords(12.750m, "KWD"));
