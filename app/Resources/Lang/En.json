@@ -5922,7 +5922,7 @@
     "RequestType": "Request type",
     "RequestType.Purchase": "Purchase",
     "RequestType.ItemTransfer": "Item transfer",
-    "RequestType.MaterialIssue": "Item issue",
+    "RequestType.ItemIssue": "Item issue",
     "RequestType.Manufacture": "Manufacture",
     "ReasonRequired": "Enter a reason first.",
     "Cancelled": "Requisition cancelled.",
