@@ -1553,7 +1553,7 @@ public static class DataExportSvc
     private static async Task<string?> ReadMaterialGroupCodeAsync(
         DbConnection connection,
         DbTransaction transaction,
-        IReadOnlyDictionary<string, object?> values,
+        Dictionary<string, object?> values,
         object? companyScopeValue,
         CancellationToken ct)
     {
@@ -1641,7 +1641,7 @@ public static class DataExportSvc
                   );
                 """;
             AddImportParameter(removePrevious, "@company", company);
-            AddImportParameter(removePrevious, "@material", materialId.Value);
+            AddImportParameter(removePrevious, "@material", materialId);
             AddImportParameter(removePrevious, "@previousGroup", previousGroupCode);
             await removePrevious.ExecuteNonQueryAsync(ct);
         }
@@ -1663,7 +1663,7 @@ public static class DataExportSvc
                 """;
             AddImportParameter(insert, "@company", company);
             AddImportParameter(insert, "@group", groupId.Value);
-            AddImportParameter(insert, "@material", materialId.Value);
+            AddImportParameter(insert, "@material", materialId);
             AddImportParameter(insert, "@actor", AppState.CurrentUser?.Username ?? "system");
             await insert.ExecuteNonQueryAsync(ct);
         }
