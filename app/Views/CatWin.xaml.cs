@@ -228,8 +228,8 @@ public partial class CatWin : BaseWin
         _loading = false;
         SetEditMode(false);
         TxtStatus.Text = record.IsActive
-            ? L("ActiveCategory", "Active category")
-            : L("InactiveCategory", "Inactive category");
+            ? L("ActiveCategory", "Active class")
+            : L("InactiveCategory", "Inactive class");
         UpdateSerialNavigationState();
     }
 
@@ -312,7 +312,7 @@ public partial class CatWin : BaseWin
         }
         if (string.IsNullOrWhiteSpace(TxtCode.Text) || string.IsNullOrWhiteSpace(TxtName.Text))
         {
-            TxtStatus.Text = L("Required", "Category code and name are required.");
+            TxtStatus.Text = L("Required", "Class code and name are required.");
             return;
         }
 
@@ -452,15 +452,15 @@ public partial class CatWin : BaseWin
 
     protected override void ApplyLocalizedText()
     {
-        Title = L("Title", "Category Card");
-        LblDirectory.Text = L("DirectoryTitle", "Category Directory");
-        LblCardTitle.Text = L("DetailsTitle", "Category Details");
+        Title = L("Title", "Class Card");
+        LblDirectory.Text = L("DirectoryTitle", "Class Directory");
+        LblCardTitle.Text = L("DetailsTitle", "Class Details");
         LblCode.Text = L("Code", "Category Code");
         LblName.Text = L("Name", "Category Name");
         LblParent.Text = L("Parent", "Parent Category");
         LblActive.Text = L("Status", "Status");
         TxtGoto.ToolTip = L("SerialSearchHint", "Enter a category code to navigate.");
-        AutomationProperties.SetName(TxtGoto, L("SearchByCategoryCode", "Find category by code"));
+        AutomationProperties.SetName(TxtGoto, L("SearchByCategoryCode", "Find class by code"));
         AutomationProperties.SetName(TxtSerialNo, L("SerialNumber", "Category serial number"));
         BtnFirst.ToolTip = L("First", "First category");
         BtnPrevious.ToolTip = L("Previous", "Previous category");
