@@ -74,6 +74,15 @@ public abstract class BaseWin : Window
     /// </summary>
     protected virtual bool ButtonMinimumExempt => false;
 
+    /// <summary>Close-only action bar (owner directive 2026-12-18,
+    /// materials directory): the window's bottom bar carries ONLY
+    /// Close because every operation happens in the card window the
+    /// directory opens (right-mouse menu), so the central six-main-
+    /// buttons pass must not re-add New/Edit/Delete/Preview/Save or
+    /// the Design button here. The bottom-close guarantee and the
+    /// button-minimum overflow cap still apply.</summary>
+    protected virtual bool CloseOnlyActionBar => false;
+
     /// <summary>Report windows carry only Preview / Refresh /
     /// Print / Close (owner rule 2026-12-17); every other window,
     /// cards included, carries the six main buttons New / Edit /
@@ -132,8 +141,11 @@ public abstract class BaseWin : Window
     };
 
     /// <summary>Exempts the window from the 50% work-area first-open
-    /// cap. Reserved for wide working surfaces the owner asked to
-    /// open large (chart of accounts, 2026-12-16: "COA small").</summary>
+    /// cap. Reserved for wide/tall working surfaces the owner asked
+    /// to open large (chart of accounts, 2026-12-16: "COA small";
+    /// materials directory tall, 2026-12-18). The window is still
+    /// trimmed to the work area and pulled inside it at first open;
+    /// free resize/maximize afterwards, saved geometry still wins.</summary>
     protected virtual bool WorkAreaCapExempt => false;
 
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
@@ -1961,7 +1973,7 @@ public abstract class BaseWin : Window
         // Owner rule (2026-11-24): a saved user geometry WINS — the
         // 50% work-area cap is the FIRST-OPEN default only, so the
         // clamp runs solely when no saved geometry was restored.
-        if (!_geometryRestored && !WorkAreaCapExempt)
+        if (!_geometryRestored)
             ClampToWorkArea();
     }
 
@@ -2852,7 +2864,7 @@ public abstract class BaseWin : Window
 
     private void EnsureMainButtons()
     {
-        if (_ensuringMainButtons || ButtonMinimumExempt)
+        if (_ensuringMainButtons || ButtonMinimumExempt || CloseOnlyActionBar)
             return;
         try
         {
@@ -3277,10 +3289,16 @@ public abstract class BaseWin : Window
                 return;
 
             var area = SystemParameters.WorkArea;
-            var maxWidth = Math.Max(MinWidth, area.Width * WorkAreaSizeCapFraction);
+            // WorkAreaCapExempt windows (owner asked them to open
+            // large/tall, e.g. materials directory 2026-12-18) skip
+            // the 50% cap but are still trimmed to the work area
+            // itself and pulled inside it, so a tall opening size
+            // can never push the bottom Close bar off a small screen.
+            var fraction = WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction;
+            var maxWidth = Math.Max(MinWidth, area.Width * fraction);
             if (Width > maxWidth)
                 Width = maxWidth;
-            var maxHeight = Math.Max(MinHeight, area.Height * WorkAreaSizeCapFraction);
+            var maxHeight = Math.Max(MinHeight, area.Height * fraction);
             if (Height > maxHeight)
                 Height = maxHeight;
             if (Left < area.Left)

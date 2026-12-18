@@ -1414,6 +1414,47 @@ internal static class MatRepo
         return PreviewCodeCore(prefix, prefix);
     }
 
+    /// <summary>Class numbering scheme (owner 2026-12-18): a material
+    /// numbered according to its parent class carries the class code
+    /// followed by a numeric sequence (class 10 -> 100001). Anything
+    /// else is a "random" number relative to that class and triggers
+    /// the renumber question when the material is added to the class.
+    /// Pure seam for tests.</summary>
+    public static bool CodeFollowsClassScheme(string? code, string? classCode)
+    {
+        var c = code?.Trim() ?? string.Empty;
+        var prefix = classCode?.Trim() ?? string.Empty;
+        if (c.Length <= prefix.Length || prefix.Length == 0)
+            return false;
+        if (!c.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+        return c[prefix.Length..].All(char.IsDigit);
+    }
+
+    /// <summary>Next number under the parent class for renumbering an
+    /// existing material: the class preview, advanced past any code
+    /// another material already holds (the preview seed scans only
+    /// the class's own materials, so a same-shaped code filed under
+    /// another class must not collide on save).</summary>
+    public static string PreviewRenumberForClass(string classCode, long? excludeId = null)
+    {
+        var prefix = classCode?.Trim() ?? string.Empty;
+        var candidate = PreviewCodeForClass(prefix);
+        while (CodeExists(candidate, excludeId))
+        {
+            var suffix = candidate[prefix.Length..];
+            if (!long.TryParse(suffix, NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out var value)
+                || value == long.MaxValue)
+                throw new InvalidOperationException(
+                    "No free material number remains under class " + prefix + ".");
+            candidate = prefix + (value + 1).ToString(
+                "D" + suffix.Length.ToString(CultureInfo.InvariantCulture),
+                CultureInfo.InvariantCulture);
+        }
+        return candidate;
+    }
+
     private static string PreviewCodeCore(string prefix, string? classCode)
     {
         var cs = DatabaseRuntime.GetConnectionString();

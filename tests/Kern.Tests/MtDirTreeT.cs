@@ -283,4 +283,119 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("SaveMembers(groupId", code);
         Assert.Contains("SectionMaterials", code);
     }
+
+    // Owner 2026-12-18: directory opens tall, bottom bar is Close
+    // only (central six-button pass must not re-add buttons), all
+    // work is right-mouse into MatCard, ordering is class-then-code,
+    // and renumbering per parent class asks OK/Cancel in MatCard.
+    [Fact]
+    public void DirectoryIsTallCloseOnlyAndRightMouseDriven()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray())).Replace("\r\n", "\n");
+
+        var xaml = Read("app", "Views", "MtDrW.xaml");
+        var code = Read("app", "Views", "MtDrW.xaml.cs");
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        var matCard = Read("app", "Views", "MatCard.xaml.cs");
+
+        // Tall opening, minimum inside the 684x384 screen-fit cap.
+        Assert.Contains("Height=\"860\"", xaml);
+        Assert.Contains("MinWidth=\"420\" MinHeight=\"360\"", xaml);
+        Assert.Contains("WorkAreaCapExempt => true", code);
+        // Exempt windows are still trimmed to the work area itself.
+        Assert.Contains("WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction", baseWin);
+
+        // Bottom bar: only Close; no operation buttons in the XAML.
+        Assert.Contains("BtnClose", xaml);
+        Assert.DoesNotContain("BtnOpen", xaml);
+        Assert.DoesNotContain("BtnEdit", xaml);
+        Assert.DoesNotContain("BtnRefresh", xaml);
+        Assert.Contains("CloseOnlyActionBar => true", code);
+        Assert.Contains("ButtonMinimumExempt || CloseOnlyActionBar", baseWin);
+
+        // Right-mouse set, acting on the node under the mouse.
+        foreach (var item in new[]
+                 {
+                     "CtxOpen", "CtxEdit", "CtxDeleteMaterial", "CtxNewMaterial",
+                     "CtxDuplicate", "CtxRenumber", "CtxMovement",
+                     "CtxStockByWarehouse", "CtxPrintBarcode", "CtxInformation",
+                     "CtxNewClass", "CtxDeleteClass", "CtxCopyBarcode",
+                     "CtxExpandAll", "CtxCollapseAll", "CtxExport"
+                 })
+            Assert.Contains(item, xaml);
+        Assert.Contains("Tv_PreviewMouseRightButtonDown", code);
+        Assert.Contains("item.IsSelected = true;", code);
+
+        // Edit/delete/duplicate/renumber happen only through MatCard;
+        // the directory never deletes a material or class itself.
+        Assert.Contains("OpenMaterialForEdit", matCard);
+        Assert.Contains("OpenMaterialForDelete", matCard);
+        Assert.Contains("OpenAsCopy", matCard);
+        Assert.Contains("RequestRenumberPerClass", matCard);
+        Assert.DoesNotContain("MatRepo.SoftDelete", code);
+        Assert.DoesNotContain("SoftDeleteGroup", code);
+        // New material presets the parent class, never the items group.
+        Assert.Contains("window.SetNewClass(parentClassCode);", code);
+        Assert.DoesNotContain("SetNewGroup", code);
+        Assert.DoesNotContain("SetNewGroup", matCard);
+
+        // Service materials marked; stock commands gated on stocked.
+        Assert.Contains("Item.IsService", xaml);
+        Assert.Contains("IsService: false, IsStocked: true", code);
+
+        // Renumber question: small OK/Cancel dialog from MatCard.
+        Assert.Contains("DlgSvc.ConfirmOkCancel", matCard);
+        Assert.Contains("CodeFollowsClassScheme", matCard);
+        Assert.Contains("PreviewRenumberForClass", matCard);
+        var ar = Read("app", "Resources", "Lang", "Ar.json");
+        Assert.Contains("\u0647\u0644 \u062a\u0631\u064a\u062f \u0625\u0639\u0627\u062f\u0629 \u062a\u0631\u0642\u064a\u0645 \u0627\u0644\u0645\u0627\u062f\u0629 \u0648\u0641\u0642 \u0627\u0644\u0635\u0646\u0641 \u0627\u0644\u0623\u0628", ar);
+        foreach (var lang in new[] { "Ar", "En", "Fr", "Tr" })
+        {
+            var json = Read("app", "Resources", "Lang", lang + ".json");
+            foreach (var key in new[]
+                     {
+                         "\"MaterialCard\"", "\"EditMaterial\"", "\"DuplicateMaterial\"",
+                         "\"RenumberPerClass\"", "\"StockByWarehouse\"",
+                         "\"RenumberPerClassPrompt\""
+                     })
+                Assert.Contains(key, json);
+        }
+    }
+
+    [Theory]
+    [InlineData("100001", "10", true)]
+    [InlineData("100042", "10", true)]
+    [InlineData("10", "10", false)]
+    [InlineData("999", "10", false)]
+    [InlineData("ABC123", "10", false)]
+    [InlineData("10001A", "10", false)]
+    [InlineData("", "10", false)]
+    [InlineData("100001", "", false)]
+    [InlineData(null, "10", false)]
+    public void CodeFollowsClassScheme_ClassPrefixPlusNumericSequence(
+        string? code, string? classCode, bool expected)
+        => Assert.Equal(expected, MatRepo.CodeFollowsClassScheme(code, classCode));
+
+    [Fact]
+    public void DirectoryOrdering_ClassesFirstThenCodeThenName()
+    {
+        MatDirNode Node(MatDirListItem.Kind kind, string code, string name, long id)
+            => new(new MatDirListItem { ItemKind = kind, Code = code, Name = name, Id = id });
+
+        var cls = Node(MatDirListItem.Kind.Group, "10", "Juice", 1);
+        var mat = Node(MatDirListItem.Kind.Material, "100001", "Apple juice", 2);
+        Assert.True(MatDirWin.CompareNodes(cls, mat) < 0);
+        Assert.True(MatDirWin.CompareNodes(mat, cls) > 0);
+
+        var a = Node(MatDirListItem.Kind.Material, "100002", "Beta", 3);
+        var b = Node(MatDirListItem.Kind.Material, "100010", "Alpha", 4);
+        Assert.True(MatDirWin.CompareNodes(a, b) < 0); // code before name
+
+        var c = Node(MatDirListItem.Kind.Material, "100002", "Alpha", 5);
+        Assert.True(MatDirWin.CompareNodes(c, a) < 0); // same code: name
+    }
 }
