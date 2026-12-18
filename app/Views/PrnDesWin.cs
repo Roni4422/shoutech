@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
-using System.Windows.Media;
 using Microsoft.Win32;
 using ShouTech.App.Reporting;
 using ShouTech.App.Reporting.Invoices;
@@ -562,7 +561,7 @@ public sealed class PrnDesWin : BaseWin
 /// </summary>
 public sealed class PrintPreviewWin : BaseWin
 {
-    private readonly DocumentPaginator _sourcePaginator;
+    private readonly Func<PageSetup, DocumentPaginator> _paginatorFactory;
     private readonly string _documentName;
     private readonly string _documentTitle;
     private readonly DocumentViewer _viewer = new();
@@ -578,20 +577,20 @@ public sealed class PrintPreviewWin : BaseWin
     private readonly Button _print = new();
     private readonly Button _close = new();
     private PageSetup _setup;
-    private PageSetupPaginator _displayPaginator;
+    private DocumentPaginator _displayPaginator;
 
     public PrintPreviewWin(
         Window owner,
         string documentTitle,
         string documentName,
-        DocumentPaginator paginator,
+        Func<PageSetup, DocumentPaginator> paginatorFactory,
         PageSetup? pageSetup = null)
     {
-        _sourcePaginator = paginator ?? throw new ArgumentNullException(nameof(paginator));
+        _paginatorFactory = paginatorFactory ?? throw new ArgumentNullException(nameof(paginatorFactory));
         _documentTitle = string.IsNullOrWhiteSpace(documentTitle) ? T("PrintPreview.Title") : documentTitle;
         _documentName = string.IsNullOrWhiteSpace(documentName) ? _documentTitle : documentName;
         _setup = PageSetup.FromJson(pageSetup?.ToJson()) ?? PageSetup.Default();
-        _displayPaginator = new PageSetupPaginator(_sourcePaginator, _setup);
+        _displayPaginator = _paginatorFactory(_setup);
 
         Owner = owner;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -690,7 +689,7 @@ public sealed class PrintPreviewWin : BaseWin
                 next.ScalePercent = scale;
 
             _setup = next.Normalized();
-            _displayPaginator = new PageSetupPaginator(_sourcePaginator, _setup);
+            _displayPaginator = _paginatorFactory(_setup);
             RefreshDocument();
         }
         catch (Exception ex)
@@ -751,47 +750,5 @@ public sealed class PrintPreviewWin : BaseWin
         public DocumentPaginator DocumentPaginator { get; }
     }
 
-    private sealed class PageSetupPaginator : DocumentPaginator
-    {
-        private readonly DocumentPaginator _source;
-        private readonly PageSetup _setup;
-
-        public PageSetupPaginator(DocumentPaginator source, PageSetup setup)
-        {
-            _source = source;
-            _setup = PageSetup.FromJson(setup.ToJson()) ?? PageSetup.Default();
-        }
-
-        public override bool IsPageCountValid => _source.IsPageCountValid;
-        public override int PageCount => _source.PageCount;
-        public override Size PageSize
-        {
-            get => _setup.SizeDip();
-            set { }
-        }
-        public override IDocumentPaginatorSource? Source => null;
-
-        public override DocumentPage GetPage(int pageNumber)
-        {
-            var page = _source.GetPage(pageNumber);
-            var target = PageSize;
-            var margin = _setup.MarginDip();
-            var availableWidth = Math.Max(1, target.Width - margin.Left - margin.Right);
-            var availableHeight = Math.Max(1, target.Height - margin.Top - margin.Bottom);
-            var sourceWidth = Math.Max(1, _source.PageSize.Width);
-            var sourceHeight = Math.Max(1, _source.PageSize.Height);
-            var fit = Math.Min(availableWidth / sourceWidth, availableHeight / sourceHeight);
-            var scale = Math.Max(0.01, fit * _setup.ScalePercent / 100.0);
-            var offsetX = margin.Left + (availableWidth - sourceWidth * scale) / 2;
-            var offsetY = margin.Top + (availableHeight - sourceHeight * scale) / 2;
-
-            var container = new ContainerVisual
-            {
-                Transform = new MatrixTransform(new Matrix(scale, 0, 0, scale, offsetX, offsetY))
-            };
-            container.Children.Add(page.Visual);
-            return new DocumentPage(container, target, new Rect(target), new Rect(target));
-        }
-    }
 }
 
