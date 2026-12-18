@@ -100,6 +100,8 @@ public sealed record ExcelImportPreviewIssue(
     string Message,
     bool IsWarning = false);
 
+public sealed record ExcelColumnMappingOption(string SourceHeader, string? TargetField, IReadOnlyList<string> AllowedFields);
+
 public sealed record ExcelImportPreview(
     bool HasIdentityMarker,
     string DatasetKey,
@@ -900,10 +902,73 @@ public static class DataExportSvc
         };
     }
 
-    public static async Task<ExcelImportPreview> PreviewExcelAsync(
+    public static async Task<IReadOnlyList<ExcelColumnMappingOption>> GetExcelColumnMappingsAsync(
         string path,
         DataExportOption option,
         CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(option);
+        var sheet = ReadExcelSheet(path);
+        var marker = sheet.Headers.FirstOrDefault(header => header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal));
+        IReadOnlyList<string> fields;
+        if (marker is not null)
+        {
+            var bytes = Convert.FromBase64String(marker[DatasetIdentityPrefix.Length..]);
+            var identity = JsonSerializer.Deserialize<DatasetIdentity>(XptCry.Decrypt(bytes, XptCry.KindDatasetIdentity))
+                ?? throw new InvalidDataException("The workbook dataset identity is empty.");
+            if (identity.Version != DatasetIdentityVersion || identity.Fields.Length != identity.Types.Length)
+                throw new InvalidDataException("The workbook dataset identity is invalid.");
+            fields = identity.Fields;
+        }
+        else
+        {
+            await using var connection = CreateConnection();
+            await connection.OpenAsync(ct);
+            fields = await GetColumnNamesAsync(connection, option.TableName, ct);
+            if (IsMaterialsTable(option.TableName))
+                fields = fields.Concat(Enumerable.Range(1, 50).SelectMany(index => new[] {
+                    $"unit_{index}_name", $"unit_{index}_factor", $"unit_{index}_sale_price",
+                    $"unit_{index}_purchase_price", $"unit_{index}_wholesale_price", $"unit_{index}_retail_price",
+                    $"unit_{index}_special_price", $"unit_{index}_export_price", $"unit_{index}_distributor_price", $"unit_{index}_barcode"
+                })).ToArray();
+        }
+
+        var safeFields = fields.Where(field =>
+            !field.Equals("company_id", StringComparison.OrdinalIgnoreCase) &&
+            !field.Equals("created_at", StringComparison.OrdinalIgnoreCase) &&
+            !field.Equals("updated_at", StringComparison.OrdinalIgnoreCase) &&
+            !field.Equals("is_deleted", StringComparison.OrdinalIgnoreCase) &&
+            !field.Equals("deleted_at", StringComparison.OrdinalIgnoreCase) &&
+            !field.Equals("deleted_by", StringComparison.OrdinalIgnoreCase) &&
+            !field.Equals("deleted_reason", StringComparison.OrdinalIgnoreCase) &&
+            !(BalanceColumnsByTable.TryGetValue(option.TableName, out var protectedFields) &&
+              protectedFields.Contains(field, StringComparer.OrdinalIgnoreCase)))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        var markerIndex = sheet.Headers.FindIndex(header => header.StartsWith(DatasetIdentityPrefix, StringComparison.Ordinal));
+        var result = new List<ExcelColumnMappingOption>();
+        for (var index = 0; index < sheet.Headers.Count; index++)
+        {
+            if (index == markerIndex || string.IsNullOrWhiteSpace(sheet.Headers[index]))
+                continue;
+            var header = sheet.Headers[index];
+            var current = MatchImportColumn(header, safeFields, option.TableName);
+            if (current is null && marker is not null)
+            {
+                var identityBytes = Convert.FromBase64String(marker[DatasetIdentityPrefix.Length..]);
+                var identity = JsonSerializer.Deserialize<DatasetIdentity>(XptCry.Decrypt(identityBytes, XptCry.KindDatasetIdentity));
+                current = identity is null ? null : ResolveImportField(header, identity.Headers, identity.Fields, option.TableName);
+            }
+            result.Add(new ExcelColumnMappingOption(header, current, safeFields));
+        }
+        return result;
+    }
+
+    public static async Task<ExcelImportPreview> PreviewExcelAsync(
+        string path,
+        DataExportOption option,
+        CancellationToken ct = default,
+        IReadOnlyDictionary<string, string>? columnMappings = null)
     {
         ArgumentNullException.ThrowIfNull(option);
         var sheet = ReadExcelSheet(path);
@@ -958,7 +1023,7 @@ public static class DataExportSvc
 
             if (IsMaterialsTable(actualOption.TableName))
             {
-                var summary = await PreviewMaterialRowsAsync(visibleSheet, identity, actualOption, ct);
+                var summary = await PreviewMaterialRowsAsync(visibleSheet, identity, actualOption, ct, columnMappings);
                 return preview with
                 {
                     NewRows = summary.NewRows,
@@ -971,7 +1036,7 @@ public static class DataExportSvc
             return preview;
         }
 
-        var (plain, filtered, skipped) = await BuildPlainWorkbookIdentityAsync(sheet, option, ct);
+        var (plain, filtered, skipped) = await BuildPlainWorkbookIdentityAsync(sheet, option, ct, columnMappings);
         var plainPreview = new ExcelImportPreview(
             false,
             option.Key,
@@ -983,7 +1048,7 @@ public static class DataExportSvc
         if (!IsMaterialsTable(option.TableName))
             return plainPreview;
 
-        var materialSummary = await PreviewMaterialRowsAsync(filtered, plain, option, ct);
+        var materialSummary = await PreviewMaterialRowsAsync(filtered, plain, option, ct, columnMappings);
         return plainPreview with
         {
             NewRows = materialSummary.NewRows,
@@ -1003,7 +1068,8 @@ public static class DataExportSvc
         ExcelSheet sheet,
         DatasetIdentity identity,
         DataExportOption option,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyDictionary<string, string>? columnMappings = null)
     {
         if (identity.Fields.Length == 0 ||
             identity.Fields.Length != identity.Types.Length ||
@@ -1035,7 +1101,9 @@ public static class DataExportSvc
         for (var index = 0; index < sheet.Headers.Count; index++)
         {
             var header = sheet.Headers[index];
-            var field = ResolveImportField(header, identity.Headers, identity.Fields, option.TableName);
+            var field = columnMappings is not null && columnMappings.TryGetValue(header, out var mappedField)
+                ? mappedField
+                : ResolveImportField(header, identity.Headers, identity.Fields, option.TableName);
             if (field is null)
             {
                 var virtualField = MatchImportColumn(header, Array.Empty<string>(), option.TableName);
@@ -1252,7 +1320,8 @@ public static class DataExportSvc
         DataExportOption option,
         string companyCode,
         bool replaceMode = false,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IReadOnlyDictionary<string, string>? columnMappings = null)
     {
         ArgumentNullException.ThrowIfNull(option);
         // Step 10 (DX-03): service-layer DATA.IMPORT gate — before any
@@ -1308,12 +1377,12 @@ public static class DataExportSvc
             }
             else
             {
-                (identity, sheet, var skipped) = await BuildPlainWorkbookIdentityAsync(sheet, option, ct);
+                (identity, sheet, var skipped) = await BuildPlainWorkbookIdentityAsync(sheet, option, ct, columnMappings);
                 plainSkipped = skipped;
             }
 
             var rowsResult = await ImportRowsAsync(
-                sheet, identity, option, companyCode, identityColumnIndex, replaceMode, ct);
+                sheet, identity, option, companyCode, identityColumnIndex, replaceMode, ct, columnMappings);
             var result = rowsResult with
             {
                 DataRows = sheet.Rows.Count(row => row.Any(cell => !string.IsNullOrWhiteSpace(cell))),
@@ -1459,7 +1528,8 @@ public static class DataExportSvc
         string companyCode,
         int identityColumnIndex,
         bool replaceMode,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyDictionary<string, string>? columnMappings = null)
     {
         // Step 10 dataset policy — the single choke point every
         // spreadsheet import flows through (Excel and .shx alike), so a
@@ -1567,8 +1637,9 @@ public static class DataExportSvc
             // own notes/calculated columns in Excel. Unknown columns are
             // ignored; duplicate mappings remain an error to prevent one
             // visible value from ambiguously overwriting a database field.
-            var field = ResolveImportField(
-                header, identity.Headers, identity.Fields, option.TableName);
+            var field = columnMappings is not null && columnMappings.TryGetValue(header, out var mappedField)
+                ? mappedField
+                : ResolveImportField(header, identity.Headers, identity.Fields, option.TableName);
             if (field == null && option.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase))
             {
                 var unitField = MatchImportColumn(header, Array.Empty<string>(), option.TableName);
@@ -2409,14 +2480,16 @@ public static class DataExportSvc
     private static async Task<(DatasetIdentity Identity, ExcelSheet Sheet, IReadOnlyList<string> Skipped)> BuildPlainWorkbookIdentityAsync(
         ExcelSheet sheet,
         DataExportOption option,
-        CancellationToken ct)
-        => await BuildPlainWorkbookIdentityAsync(sheet, option, allowPromoteHeader: true, ct: ct);
+        CancellationToken ct,
+        IReadOnlyDictionary<string, string>? columnMappings = null)
+        => await BuildPlainWorkbookIdentityAsync(sheet, option, allowPromoteHeader: true, ct: ct, columnMappings: columnMappings);
 
     private static async Task<(DatasetIdentity Identity, ExcelSheet Sheet, IReadOnlyList<string> Skipped)> BuildPlainWorkbookIdentityAsync(
         ExcelSheet sheet,
         DataExportOption option,
         bool allowPromoteHeader,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyDictionary<string, string>? columnMappings = null)
     {
         await using var connection = CreateConnection();
         await connection.OpenAsync(ct);
@@ -2433,7 +2506,12 @@ public static class DataExportSvc
         for (var i = 0; i < sheet.Headers.Count; i++)
         {
             var header = sheet.Headers[i];
-            var match = MatchImportColumn(header, columns, option.TableName);
+            var match = columnMappings is not null && columnMappings.TryGetValue(header, out var mappedField)
+                ? mappedField
+                : MatchImportColumn(header, columns, option.TableName);
+            if (match is not null && !columns.Contains(match, StringComparer.OrdinalIgnoreCase) &&
+                !(option.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase) && GetMaterialUnitFieldType(match) is not null))
+                throw new InvalidDataException($"Mapped field '{match}' is not part of the selected dataset.");
             if (match == null || !used.Add(match))
                 continue;
             keepIndexes.Add(i);
@@ -2453,7 +2531,7 @@ public static class DataExportSvc
             {
                 var rest = sheet.Rows.Skip(1).ToArray();
                 return await BuildPlainWorkbookIdentityAsync(
-                    new ExcelSheet(promoted, rest), option, allowPromoteHeader: false, ct: ct);
+                    new ExcelSheet(promoted, rest), option, allowPromoteHeader: false, ct: ct, columnMappings: columnMappings);
             }
         }
 
