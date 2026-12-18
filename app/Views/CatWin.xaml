@@ -99,21 +99,21 @@
                                VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal"
                                 VerticalAlignment="Center" Margin="8,0">
-                        <Button x:Name="BtnFirst" Content="⏮" Width="30" Height="{StaticResource ControlHeight}"
-                                Margin="1,0" Style="{DynamicResource VisuButtonStyle}" Click="BtnFirst_Click"
+                        <Button x:Name="BtnFirst" Tag="Common.First"
+                                Style="{DynamicResource RecordNavButtonStyle}" Click="BtnFirst_Click"
                                 ToolTip="First category"/>
-                        <Button x:Name="BtnPrevious" Content="◀" Width="30" Height="{StaticResource ControlHeight}"
-                                Margin="1,0" Style="{DynamicResource VisuButtonStyle}" Click="BtnPrevious_Click"
+                        <Button x:Name="BtnPrevious" Tag="RecordNavigation.PreviousOne"
+                                Style="{DynamicResource RecordNavButtonStyle}" Click="BtnPrevious_Click"
                                 ToolTip="Previous category"/>
                         <TextBox x:Name="TxtSerialNo" Width="58" Height="{StaticResource ControlHeight}"
                                  Margin="3,0" IsReadOnly="True" TextAlignment="Center"
                                  Style="{DynamicResource VisuTextBoxStyle}" VerticalContentAlignment="Center"
                                  AutomationProperties.Name="Category serial number"/>
-                        <Button x:Name="BtnNext" Content="▶" Width="30" Height="{StaticResource ControlHeight}"
-                                Margin="1,0" Style="{DynamicResource VisuButtonStyle}" Click="BtnNext_Click"
+                        <Button x:Name="BtnNext" Tag="RecordNavigation.NextOne"
+                                Style="{DynamicResource RecordNavButtonStyle}" Click="BtnNext_Click"
                                 ToolTip="Next category"/>
-                        <Button x:Name="BtnLast" Content="⏭" Width="30" Height="{StaticResource ControlHeight}"
-                                Margin="1,0" Style="{DynamicResource VisuButtonStyle}" Click="BtnLast_Click"
+                        <Button x:Name="BtnLast" Tag="Common.Last"
+                                Style="{DynamicResource RecordNavButtonStyle}" Click="BtnLast_Click"
                                 ToolTip="Last category"/>
                     </StackPanel>
                     <TextBox x:Name="TxtGoto"
