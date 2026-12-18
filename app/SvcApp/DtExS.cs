@@ -758,7 +758,9 @@ public static class DataExportSvc
             return availableFieldNames.ToArray();
 
         var available = new HashSet<string>(availableFieldNames, StringComparer.OrdinalIgnoreCase);
+        var materialKey = available.Contains("material_id") ? "material_id" : "cls_id";
         return MaterialCardExportFields
+            .Select(field => field.Equals("cls_id", StringComparison.OrdinalIgnoreCase) ? materialKey : field)
             .Where(available.Contains)
             .ToList();
     }
@@ -1102,7 +1104,7 @@ public static class DataExportSvc
             if (materialId.HasValue)
             {
                 await using var byId = connection.CreateCommand();
-                byId.CommandText = $"SELECT company_id, code FROM cls WHERE cls_id = @id AND {activeMaterialPredicate} LIMIT 1;";
+                byId.CommandText = $"SELECT company_id, code FROM {QuoteIdentifier(option.TableName)} WHERE {QuoteIdentifier(keyColumns[0])} = @id AND {activeMaterialPredicate} LIMIT 1;";
                 AddImportParameter(byId, "@id", materialId.Value);
                 string ownerCompany;
                 string existingCode;
@@ -1126,7 +1128,7 @@ public static class DataExportSvc
                     !string.Equals(code, existingCode, StringComparison.OrdinalIgnoreCase))
                 {
                     await using var duplicateCode = connection.CreateCommand();
-                    duplicateCode.CommandText = $"SELECT COUNT(*) FROM cls WHERE company_id = @company AND code = @code AND cls_id <> @id AND {activeMaterialPredicate};";
+                    duplicateCode.CommandText = $"SELECT COUNT(*) FROM {QuoteIdentifier(option.TableName)} WHERE company_id = @company AND code = @code AND {QuoteIdentifier(keyColumns[0])} <> @id AND {activeMaterialPredicate};";
                     AddImportParameter(duplicateCode, "@company", companyScopeValue);
                     AddImportParameter(duplicateCode, "@code", code);
                     AddImportParameter(duplicateCode, "@id", materialId.Value);
@@ -1140,7 +1142,7 @@ public static class DataExportSvc
             else
             {
                 await using var byCode = connection.CreateCommand();
-                byCode.CommandText = $"SELECT cls_id FROM cls WHERE company_id = @company AND code = @code AND {activeMaterialPredicate} LIMIT 1;";
+                byCode.CommandText = $"SELECT {QuoteIdentifier(keyColumns[0])} FROM {QuoteIdentifier(option.TableName)} WHERE company_id = @company AND code = @code AND {activeMaterialPredicate} LIMIT 1;";
                 AddImportParameter(byCode, "@company", companyScopeValue);
                 AddImportParameter(byCode, "@code", code!);
                 var foundId = await byCode.ExecuteScalarAsync(ct);
@@ -1644,14 +1646,14 @@ public static class DataExportSvc
                     var previousMaterialGroupCode = IsMaterialsTable(option.TableName) &&
                         values.ContainsKey("itm_grp_code")
                             ? await ReadMaterialGroupCodeAsync(
-                                connection, transaction, values, companyScopeValue, ct)
+                                connection, transaction, option.TableName, values, companyScopeValue, ct)
                             : null;
                     processed += await UpsertExcelRowAsync(
                         connection, transaction, option.TableName, values, columns, keyColumns,
                         companyColumn, companyScopeValue, ct);
                     if (IsMaterialsTable(option.TableName) && values.ContainsKey("itm_grp_code"))
                         await SyncImportedMaterialGroupMembershipAsync(
-                            connection, transaction, values, companyScopeValue,
+                            connection, transaction, option.TableName, values, companyScopeValue,
                             previousMaterialGroupCode, ct);
                     if (replaceMode)
                         importedKeys.Add(BuildCompositeKey(values, keyColumns));
@@ -1818,6 +1820,7 @@ public static class DataExportSvc
     private static async Task<long?> ResolveImportedMaterialIdAsync(
         DbConnection connection,
         DbTransaction transaction,
+        string tableName,
         IReadOnlyDictionary<string, object?> values,
         object? companyScopeValue,
         CancellationToken ct)
@@ -1825,7 +1828,8 @@ public static class DataExportSvc
         if (companyScopeValue is null)
             throw new InvalidOperationException("The active company could not be resolved for material-group assignment.");
 
-        if (values.TryGetValue("cls_id", out var suppliedId) &&
+        var materialKeyColumn = await GetMaterialPrimaryKeyColumnAsync(connection, tableName, ct);
+        if (values.TryGetValue(materialKeyColumn, out var suppliedId) &&
             suppliedId is not null &&
             long.TryParse(Convert.ToString(suppliedId, CultureInfo.InvariantCulture), NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out var materialId) &&
@@ -1842,8 +1846,8 @@ public static class DataExportSvc
             ? "is_deleted = FALSE"
             : "COALESCE(is_deleted, 0) = 0";
         command.CommandText = $"""
-            SELECT cls_id
-            FROM cls
+            SELECT {QuoteIdentifier(materialKeyColumn)}
+            FROM {QuoteIdentifier(tableName)}
             WHERE company_id = @company
               AND code = @code
               AND {activeMaterialPredicate}
@@ -1860,21 +1864,23 @@ public static class DataExportSvc
     private static async Task<string?> ReadMaterialGroupCodeAsync(
         DbConnection connection,
         DbTransaction transaction,
+        string tableName,
         Dictionary<string, object?> values,
         object? companyScopeValue,
         CancellationToken ct)
     {
         var materialId = await ResolveImportedMaterialIdAsync(
-            connection, transaction, values, companyScopeValue, ct);
+            connection, transaction, tableName, values, companyScopeValue, ct);
         if (!materialId.HasValue)
             return null;
 
+        var materialKeyColumn = await GetMaterialPrimaryKeyColumnAsync(connection, tableName, ct);
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = """
+        command.CommandText = $"""
             SELECT itm_grp_code
-            FROM cls
-            WHERE company_id = @company AND cls_id = @material
+            FROM {QuoteIdentifier(tableName)}
+            WHERE company_id = @company AND {QuoteIdentifier(materialKeyColumn)} = @material
             LIMIT 1;
             """;
         AddImportParameter(command, "@company", companyScopeValue!);
@@ -1886,14 +1892,16 @@ public static class DataExportSvc
     private static async Task SyncImportedMaterialGroupMembershipAsync(
         DbConnection connection,
         DbTransaction transaction,
+        string tableName,
         IReadOnlyDictionary<string, object?> values,
         object? companyScopeValue,
         string? previousGroupCode,
         CancellationToken ct)
     {
         var materialId = await ResolveImportedMaterialIdAsync(
-            connection, transaction, values, companyScopeValue, ct)
+            connection, transaction, tableName, values, companyScopeValue, ct)
             ?? throw new InvalidDataException("The imported material could not be resolved after saving.");
+        var materialLinkKey = await GetMaterialPrimaryKeyColumnAsync(connection, "itm_grp_cls", ct);
         var company = companyScopeValue!;
         var groupCode = Convert.ToString(values["itm_grp_code"], CultureInfo.InvariantCulture)?.Trim();
         previousGroupCode = previousGroupCode?.Trim();
@@ -1938,10 +1946,10 @@ public static class DataExportSvc
         {
             await using var removePrevious = connection.CreateCommand();
             removePrevious.Transaction = transaction;
-            removePrevious.CommandText = """
+            removePrevious.CommandText = $"""
                 DELETE FROM itm_grp_cls
                 WHERE company_id = @company
-                  AND cls_id = @material
+                  AND {QuoteIdentifier(materialLinkKey)} = @material
                   AND itm_grp_id IN (
                       SELECT itm_grp_id FROM itm_grp
                       WHERE company_id = @company AND itm_grp_code = @previousGroup
@@ -1957,15 +1965,15 @@ public static class DataExportSvc
         {
             await using var insert = connection.CreateCommand();
             insert.Transaction = transaction;
-            insert.CommandText = """
+            insert.CommandText = $"""
                 INSERT INTO itm_grp_cls
-                    (company_id, itm_grp_id, cls_id, created_at, created_by)
+                    (company_id, itm_grp_id, {QuoteIdentifier(materialLinkKey)}, created_at, created_by)
                 SELECT @company, @group, @material, CURRENT_TIMESTAMP, @actor
                 WHERE NOT EXISTS (
                     SELECT 1 FROM itm_grp_cls
                     WHERE company_id = @company
                       AND itm_grp_id = @group
-                      AND cls_id = @material
+                      AND {QuoteIdentifier(materialLinkKey)} = @material
                 );
                 """;
             AddImportParameter(insert, "@company", company);
@@ -2469,7 +2477,8 @@ public static class DataExportSvc
             var alias = Compact(header);
             var target = alias switch
             {
-                "internalid" or "materialid" or "id" => "cls_id",
+                "internalid" or "materialid" or "id" =>
+                    columns.FirstOrDefault(column => column.Equals("material_id", StringComparison.OrdinalIgnoreCase)) ?? "cls_id",
                 "itemno" or "itemnumber" or "itemcode" or "itemnumbercode" => "code",
                 "groupcode" or "materialgroupcode" or "itemgroupcode" => "itm_grp_code",
                 _ => null
@@ -2639,7 +2648,21 @@ public static class DataExportSvc
     }
 
     private static bool IsMaterialsTable(string table)
-        => table.Equals("cls", StringComparison.OrdinalIgnoreCase);
+        => table.Equals("cls", StringComparison.OrdinalIgnoreCase) ||
+           table.Equals("materials", StringComparison.OrdinalIgnoreCase);
+
+    private static async Task<string> GetMaterialPrimaryKeyColumnAsync(
+        DbConnection connection,
+        string table,
+        CancellationToken ct)
+    {
+        var columns = await GetColumnNamesAsync(connection, table, ct);
+        if (columns.Contains("material_id", StringComparer.OrdinalIgnoreCase))
+            return "material_id";
+        if (columns.Contains("cls_id", StringComparer.OrdinalIgnoreCase))
+            return "cls_id";
+        throw new InvalidOperationException("The material table does not contain its required material_id primary key.");
+    }
 
     /// <summary>
     /// Category cards (cls_cat) of the active company: code -> display name.
