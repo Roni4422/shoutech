@@ -343,7 +343,7 @@ public abstract class RptBase : BaseWin
             RptFltKind.Material => new TextBox
             {
                 MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
-                ToolTip = T("Inventory.MaterialFilterHint", "Search materials")
+                ToolTip = T("Inventory.MaterialFilterHint")
             },
             _ => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort }
         };
