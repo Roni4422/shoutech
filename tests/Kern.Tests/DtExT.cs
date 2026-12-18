@@ -398,6 +398,8 @@ public class DataExchangeStep10Tests
 
             Assert.Equal(1, result.UpsertedRows);
             Assert.Equal(1, result.SkippedRows);
+            var auditDetails = db.Scalar("SELECT details FROM security_audit_log WHERE event_type = 'DATA_IMPORT' ORDER BY security_audit_id DESC LIMIT 1");
+            Assert.Contains("skippedRows=1", auditDetails);
             Assert.Equal("Staged material", db.Scalar("SELECT name FROM cls WHERE code = 'MAT-STAGED-01'"));
             Assert.Equal(0, db.ScalarLong("SELECT COUNT(*) FROM cls WHERE code = 'MAT-INVALID-01'"));
         }
