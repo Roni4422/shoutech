@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "877163200df6f1a9fa8c82d9c49357f171faff47",
+  "generated_from_commit": "3fcfcec2fe0b0665f1e3c3d4776f9b5890289b69",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 528,
@@ -5342,6 +5342,10 @@
       "app/Themes/VisuId.xaml",
       "app/Views/StpWiz.xaml.cs"
     ],
+    "app/Views/WhsWin.xaml": [
+      "app/Themes/VisuId.xaml",
+      "app/Views/WhsWin.xaml.cs"
+    ],
     "dev/LicCr/CrApp.xaml": [
       "dev/LicCr/CrApp.xaml.cs"
     ],
@@ -7619,7 +7623,8 @@
       "app/Views/RstCoW.xaml",
       "app/Views/SerWin.xaml",
       "app/Views/SplWin.xaml",
-      "app/Views/StpWiz.xaml"
+      "app/Views/StpWiz.xaml",
+      "app/Views/WhsWin.xaml"
     ],
     "app/UsrPref.cs": [
       "App.xaml.cs",
@@ -8680,7 +8685,8 @@
     "app/Views/WhsWin.xaml.cs": [
       "app/SvcApp/RibbonNav.cs",
       "app/Views/BaseWin.cs",
-      "app/Views/MWin.xaml.cs"
+      "app/Views/MWin.xaml.cs",
+      "app/Views/WhsWin.xaml"
     ],
     "app/VwMdl/LogWinVM.cs": [
       "app/Views/LogWin.xaml.cs"
@@ -10771,8 +10777,8 @@
     ]
   },
   "xaml_metrics": {
-    "xaml_class_links": 27,
-    "resource_key_links": 1093,
+    "xaml_class_links": 28,
+    "resource_key_links": 1168,
     "source_path_links": 0
   },
   "native_metrics": {
@@ -13284,6 +13290,16 @@
       "code_file": "app/Views/StpWiz.xaml.cs",
       "code_files": [
         "app/Views/StpWiz.xaml.cs"
+      ],
+      "linked": true
+    },
+    {
+      "xaml_file": "app/Views/WhsWin.xaml",
+      "xaml_class": "ShouTech.App.Views.WhsWin",
+      "root_element": "BaseWin",
+      "code_file": "app/Views/WhsWin.xaml.cs",
+      "code_files": [
+        "app/Views/WhsWin.xaml.cs"
       ],
       "linked": true
     },
