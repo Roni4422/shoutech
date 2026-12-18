@@ -383,9 +383,9 @@ public sealed class MatMoveChartWin : RptBase
 /// <summary>Material movement report.</summary>
 public sealed class MatMoveWin : RptBase
 {
-    private const string TabOperation = "Reports.MatMove.Tab.Operation";
-    private const string TabDocument = "Reports.MatMove.Tab.Document";
-    private const string TabMaterial = "Reports.MatMove.Tab.Material";
+    private const string TabOperation = "Reports.MaterialMovesTabs.Operation";
+    private const string TabDocument = "Reports.MaterialMovesTabs.Document";
+    private const string TabMaterial = "Reports.MaterialMovesTabs.Material";
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.MaterialMoves",
