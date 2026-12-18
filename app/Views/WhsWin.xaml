@@ -36,15 +36,6 @@
             <Setter Property="Height" Value="{DynamicResource SmallControlHeight}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
-        <Style x:Key="VisuNavBtnStyle" TargetType="{x:Type Button}"
-               BasedOn="{StaticResource VisuButtonStyle}">
-            <Setter Property="Width" Value="30"/>
-            <Setter Property="MinWidth" Value="30"/>
-            <Setter Property="Height" Value="{DynamicResource SmallControlHeight}"/>
-            <Setter Property="Padding" Value="2"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-        </Style>
     </views:BaseWin.Resources>
 
     <Grid>
@@ -73,38 +64,21 @@
                                Margin="0,0,8,0"
                                VerticalAlignment="Center"/>
 
-                    <!-- First + Previous (left side) -->
+                    <!-- Record navigation uses the shared RTL/LTR glyph contract. -->
                     <Button x:Name="BtnFirst" Tag="Common.First"
-                            Style="{DynamicResource VisuNavBtnStyle}"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="First_Click"
-                            ToolTip="">
-                        <Path Stroke="{DynamicResource TextPrimary}"
-                              StrokeThickness="1.8"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Fill="Transparent"
-                              Data="M 10,3 L 4,9 L 10,15 M 16,3 L 10,9 L 16,15"/>
-                    </Button>
+                            ToolTip=""/>
                     <Button x:Name="BtnPrevTen" Tag="RecordNavigation.PreviousTen"
-                            Style="{DynamicResource VisuNavBtnStyle}"
-                            Content="≪"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="PrevTen_Click"
                             loc:LocProps.ToolTipKey="RecordNavigation.PreviousTen"/>
                     <Button x:Name="BtnPrev" Tag="RecordNavigation.PreviousOne"
-                            Style="{DynamicResource VisuNavBtnStyle}"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="Prev_Click"
-                            ToolTip="">
-                        <Path Stroke="{DynamicResource TextPrimary}"
-                              StrokeThickness="1.8"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Fill="Transparent"
-                              Data="M 12,3 L 5,9 L 12,15"/>
-                    </Button>
+                            ToolTip=""/>
 
-                    <!-- Warehouse code (centered, bold, Western digits, -25% width) -->
+                    <!-- Warehouse code -->
                     <TextBox x:Name="TxtAutoCode"
                              Style="{DynamicResource VisuAutoCodeBoxStyle}"
                              Width="{StaticResource FieldWidthShort}"
@@ -112,36 +86,18 @@
                              HorizontalContentAlignment="Center"
                              VerticalContentAlignment="Center"/>
 
-                    <!-- Next + Last (right side) -->
                     <Button x:Name="BtnNextTen" Tag="RecordNavigation.NextTen"
-                            Style="{DynamicResource VisuNavBtnStyle}"
-                            Content="≫"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="NextTen_Click"
                             loc:LocProps.ToolTipKey="RecordNavigation.NextTen"/>
                     <Button x:Name="BtnNext" Tag="RecordNavigation.NextOne"
-                            Style="{DynamicResource VisuNavBtnStyle}"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="Next_Click"
-                            ToolTip="">
-                        <Path Stroke="{DynamicResource TextPrimary}"
-                              StrokeThickness="1.8"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Fill="Transparent"
-                              Data="M 5,3 L 12,9 L 5,15"/>
-                    </Button>
+                            ToolTip=""/>
                     <Button x:Name="BtnLast" Tag="Common.Last"
-                            Style="{DynamicResource VisuNavBtnStyle}"
+                            Style="{DynamicResource RecordNavButtonStyle}"
                             Click="Last_Click"
-                            ToolTip="">
-                        <Path Stroke="{DynamicResource TextPrimary}"
-                              StrokeThickness="1.8"
-                              StrokeStartLineCap="Round"
-                              StrokeEndLineCap="Round"
-                              StrokeLineJoin="Round"
-                              Fill="Transparent"
-                              Data="M 4,3 L 10,9 L 4,15 M 10,3 L 16,9 L 10,15"/>
-                    </Button>
+                            ToolTip=""/>
 
                     <TextBlock x:Name="TxtPosition"
                                VerticalAlignment="Center"
