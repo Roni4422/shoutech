@@ -523,7 +523,7 @@
   "Inventory": {
     "Barcode": "Barcode",
     "BranchMaterials": "Branch Materials",
-    "CategoryCard": "Category Card",
+    "CategoryCard": "Class Card",
     "CreateBarcode": "Create Barcode",
     "Customers": "Customers and Material Intersection",
     "DesignBarcode": "Design Barcode",
