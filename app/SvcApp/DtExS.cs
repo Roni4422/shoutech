@@ -2233,20 +2233,40 @@ public static class DataExportSvc
             throw new InvalidOperationException("The active company could not be determined, so the dataset was not exported.");
 
         var parameters = new List<(string Name, object Value)>();
+        var internalId = await FindCompanyIdAsync(connection, companyCode, ct);
+
+        // UUID-owned tables must be compared using the provider-native value.
+        // In SQLite, a UUID may be stored as a 16-byte BLOB; converting it to
+        // text before binding changes its representation and CAST(company_id
+        // AS TEXT) can never match it. PostgreSQL also requires a UUID-typed
+        // parameter when comparing against a uuid column. Keep the raw value
+        // returned by companies.company_id for this schema family.
+        var usesInternalCompanyId = GuidCompanyTables.Contains(option.TableName);
+        if (usesInternalCompanyId && internalId is null or DBNull)
+            throw new InvalidOperationException("The active company could not be matched to the current database, so the dataset was not exported.");
+
         var keyValues = new List<string>();
         void AddKey(string? value)
         {
             if (!string.IsNullOrWhiteSpace(value) && !keyValues.Contains(value.Trim(), StringComparer.OrdinalIgnoreCase))
                 keyValues.Add(value.Trim());
         }
-        AddKey(companyCode);
-        var internalId = await FindCompanyIdAsync(connection, companyCode, ct);
-        AddKey(internalId?.ToString());
-        if (keyValues.Count == 0)
-            throw new InvalidOperationException("The active company could not be matched to the current database, so the dataset was not exported.");
+        if (!usesInternalCompanyId)
+        {
+            AddKey(companyCode);
+            AddKey(internalId?.ToString());
+            if (keyValues.Count == 0)
+                throw new InvalidOperationException("The active company could not be matched to the current database, so the dataset was not exported.");
+        }
 
         string CompanyPredicate(string alias)
         {
+            if (usesInternalCompanyId)
+            {
+                parameters.Add(("@scopeCompanyId", internalId!));
+                return $"{alias}{QuoteIdentifier("company_id")} = @scopeCompanyId";
+            }
+
             var parts = new List<string>();
             for (var i = 0; i < keyValues.Count; i++)
             {
