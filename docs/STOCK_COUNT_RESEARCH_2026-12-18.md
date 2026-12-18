@@ -85,3 +85,67 @@ Named future gaps: blind count mode, freeze/lock during count,
 variance approval thresholds, save/resume count session, import
 count from file/scanner, cost-center row scoping (needs a
 material/document link decision), lot/serial/batch count lines.
+
+## Inventory settlement — تسوية جردية (owner definition, 2026-12-18)
+
+Owner spec, implemented exactly: comparison columns جرد البرنامج
+(program/book count), الجرد الفعلي (actual count), الفرق
+(difference = program − actual, positive or negative).
+
+- Positive difference (program qty GREATER than actual) generates a
+  stock EXIT invoice (فاتورة إخراج مواد) for the difference,
+  matching the program quantity down to the actual.
+- Negative difference (program qty LESS than actual) generates a
+  stock ENTRY invoice (فاتورة إدخال مواد) for the difference.
+- Pressing Save issues BOTH invoices — each only when its
+  differences exist (mixed → both, one-sided → one, zero → none) —
+  atomically with the settlement record and audit events: one
+  transaction, rollback of everything on any failure.
+- Bottom of the settlement window: the main buttons
+  (New/Edit/Delete/Preview/Save/Close), a Print button, Preview
+  (Office-style print-preview preparation through XptServ), and two
+  buttons to VIEW the entry and exit invoices.
+- Stock entry/exit invoices are inventory-only, NO journal voucher
+  (standing owner rule). This deliberately differs from Al-Ameen's
+  shortage/surplus settlement (invoices + journal), Dynamics
+  counting-journal profit/loss posting, ERPNext Stock
+  Reconciliation difference account, and Odoo inventory-loss
+  location moves: ShouTech keeps the GL untouched for stock
+  documents and records the settlement itself as the audit trail.
+- Reversal is compensating only: a new linked settlement with
+  program/actual swapped (entry/exit swap), the original marked
+  Reversed and kept; no silent edit or delete of a saved
+  settlement. Permission `INV.STOCK.SETTLE` is enforced in the
+  service layer (StlSvc), not only on the button.
+- Integration: counted quantities feed settlement from the جرد
+  المواد window (its action button now opens تسوية جردية); count
+  entry is not duplicated in the settlement window. Right-mouse
+  menu and click-material-opens-حركة-مادة mirror the count window.
+- Columns (owner, same day): basic columns first — material name,
+  unit, code (الرمز), barcode — then addable basic material columns
+  through the Columns chooser, then program/actual/difference.
+  PRICE is not a field of the count/settlement table: no price or
+  cost column in either window or chooser (internal valuation cost
+  still feeds stock value, never displayed as a column). The count
+  window table was aligned to the same order and sign.
+- Service/non-stock materials never appear in settlement stock
+  lines (excluded by the count load, rejected again in StlSvc).
+  Counting unit is any of the material's unlimited units; the
+  invoice line carries that unit and StkPost converts by its
+  equivalent (المعادل) into base-unit stock.
+
+Implementation: `app/SvcApp/StlSvc.cs` (plan/save/reverse/list),
+`InvRepo.PostStockDocInTx` (posted stock entry/exit inside the
+caller's transaction, no GL), `app/Views/SetlWin.cs`, migration
+`192_inventory_settlement` (settlements + lines + audit events,
+SQLite + PostgreSQL), guard tests `tests/Kern.Tests/StlT.cs`
+(positive→exit only, negative→entry only, mixed→both, zero→none,
+atomic rollback, no GL voucher, reversal, service rejection,
+unit equivalent, permission).
+
+Named gaps: batch/serial capture on settlement surplus lines
+(tracked materials fail posting through the valuation engine
+rather than silently skipping — capture UI is future work);
+cost-center row scoping (same schema gap as the count window);
+blind count / freeze / approval thresholds remain future gaps
+from the count research above.
