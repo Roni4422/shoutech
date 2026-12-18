@@ -42,15 +42,26 @@ public static class NumWords
             ["TRY"] = ("Lira", "Kurus"),
         };
 
-    /// <summary>e.g. ToWords(1234.50m, "SAR") = "One Thousand Two Hundred Thirty-Four Riyals and Fifty Halalas Only".</summary>
-    public static string ToWords(decimal amount, string currencyCode)
+    /// <summary>Currency decimal places: KWD/BHD/OMR/JOD divide
+    /// into 1000 subunits (3 decimals); most others 100 (2).</summary>
+    public static int CurrencyDecimals(string currencyCode)
+        => currencyCode?.Trim().ToUpperInvariant() is
+            "KWD" or "BHD" or "OMR" or "JOD" or "LYD" or "TND" or "IQD" ? 3 : 2;
+
+    /// <summary>e.g. ToWords(1234.50m, "SAR") = "One Thousand Two Hundred Thirty-Four Riyals and Fifty Halalas Only".
+    /// Arabic UI language gives tafqeet: فقط ... لا غير.</summary>
+    public static string ToWords(decimal amount, string currencyCode, string? language = null)
     {
         var code = string.IsNullOrWhiteSpace(currencyCode) ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+        if (string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase))
+            return ArabicToWords(amount, code);
         var (major, minor) = Units.TryGetValue(code, out var units) ? units : (code, DefaultUnits.Item2);
-        var rounded = decimal.Round(Math.Abs(amount), 2, MidpointRounding.AwayFromZero);
+        var decimals = CurrencyDecimals(code);
+        var factor = decimals == 3 ? 1000m : 100m;
+        var rounded = decimal.Round(Math.Abs(amount), decimals, MidpointRounding.AwayFromZero);
         var whole = (long)decimal.Truncate(rounded);
-        var fraction = (int)decimal.Round((rounded - whole) * 100m, 0, MidpointRounding.AwayFromZero);
-        if (fraction == 100) { whole += 1; fraction = 0; }
+        var fraction = (int)decimal.Round((rounded - whole) * factor, 0, MidpointRounding.AwayFromZero);
+        if (fraction == (int)factor) { whole += 1; fraction = 0; }
 
         var words = IntegerToWords(whole) + " " + Plural(major, whole);
         if (fraction > 0)
@@ -98,5 +109,208 @@ public static class NumWords
     }
 
     private static string Plural(string unit, long value)
-        => value == 1 ? unit : unit + "s";
+        => value == 1 || unit is "Fils" or "Baisa" ? unit : unit + "s";
+
+    // ---- Arabic tafqeet (تفقيط) ----
+    // Rules researched 2026-12-18 (docs/TAFQEET_RESEARCH_2026-12-18.md):
+    // 1/2 noun first (دينار واحد، ديناران); 3-10 opposite gender +
+    // plural noun; 11-99 singular accusative; hundreds/thousands/
+    // millions singular genitive; dual loses nun before noun
+    // (مائتا/ألفا); فقط ... لا غير seals the amount.
+    private sealed record ArUnit(string One, string Dual, string Plural,
+        string Accusative, bool Feminine);
+    private static readonly Dictionary<string, (ArUnit Major, ArUnit Minor)> ArUnits =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["KWD"] = (new("دينار", "ديناران", "دنانير", "دينارًا", false),
+                       new("فلس", "فلسان", "فلوس", "فلسًا", false)),
+            ["BHD"] = (new("دينار", "ديناران", "دنانير", "دينارًا", false),
+                       new("فلس", "فلسان", "فلوس", "فلسًا", false)),
+            ["JOD"] = (new("دينار", "ديناران", "دنانير", "دينارًا", false),
+                       new("فلس", "فلسان", "فلوس", "فلسًا", false)),
+            ["OMR"] = (new("ريال", "ريالان", "ريالات", "ريالًا", false),
+                       new("بيسة", "بيستان", "بيسات", "بيسة", true)),
+            ["SAR"] = (new("ريال", "ريالان", "ريالات", "ريالًا", false),
+                       new("هللة", "هللتان", "هللات", "هللة", true)),
+            ["QAR"] = (new("ريال", "ريالان", "ريالات", "ريالًا", false),
+                       new("درهم", "درهمان", "دراهم", "درهمًا", false)),
+            ["AED"] = (new("درهم", "درهمان", "دراهم", "درهمًا", false),
+                       new("فلس", "فلسان", "فلوس", "فلسًا", false)),
+            ["USD"] = (new("دولار", "دولاران", "دولارات", "دولارًا", false),
+                       new("سنت", "سنتان", "سنتات", "سنتًا", false)),
+            ["EUR"] = (new("يورو", "يوروان", "يورو", "يورو", false),
+                       new("سنت", "سنتان", "سنتات", "سنتًا", false)),
+            ["GBP"] = (new("جنيه", "جنيهان", "جنيهات", "جنيهًا", false),
+                       new("بنس", "بنسا", "بنسات", "بنسًا", false)),
+            ["EGP"] = (new("جنيه", "جنيهان", "جنيهات", "جنيهًا", false),
+                       new("قرش", "قرشان", "قروش", "قرشًا", false)),
+            ["TRY"] = (new("ليرة", "ليرتان", "ليرات", "ليرة", true),
+                       new("قرش", "قرشان", "قروش", "قرشًا", false)),
+        };
+
+    public static string ArabicToWords(decimal amount, string currencyCode)
+    {
+        var code = string.IsNullOrWhiteSpace(currencyCode)
+            ? "SAR" : currencyCode.Trim().ToUpperInvariant();
+        var (major, minor) = ArUnits.TryGetValue(code, out var units)
+            ? units
+            : (new ArUnit(code, code, code, code, false),
+               new ArUnit("فلس", "فلسان", "فلوس", "فلسًا", false));
+        var decimals = CurrencyDecimals(code);
+        var factor = decimals == 3 ? 1000m : 100m;
+        var rounded = decimal.Round(Math.Abs(amount), decimals,
+            MidpointRounding.AwayFromZero);
+        var whole = (long)decimal.Truncate(rounded);
+        var fraction = (int)decimal.Round((rounded - whole) * factor, 0,
+            MidpointRounding.AwayFromZero);
+        if (fraction == (int)factor) { whole += 1; fraction = 0; }
+        var parts = new List<string>();
+        if (whole > 0 || fraction == 0)
+            parts.Add(ArPhrase(whole, major));
+        if (fraction > 0)
+            parts.Add(ArPhrase(fraction, minor));
+        return "فقط " + (amount < 0 ? "سالب " : string.Empty)
+            + string.Join(" و", parts) + " لا غير";
+    }
+
+    private static string ArPhrase(long value, ArUnit unit)
+    {
+        if (value == 0) return "صفر " + unit.One;
+        if (value == 1) return unit.One + (unit.Feminine ? " واحدة" : " واحد");
+        if (value == 2) return unit.Dual;
+        var words = ArNumber(value, unit.Feminine);
+        var lastTwo = value % 100;
+        var noun = lastTwo is >= 3 and <= 10 ? unit.Plural
+            : lastTwo is >= 11 and <= 99 ? unit.Accusative
+            : unit.One;
+        // Dual scale/hundred directly before the noun loses nun:
+        // مائتا دينار، ألفا دينار، مليونا دينار.
+        if (words.EndsWith("ان", StringComparison.Ordinal)
+            && noun == unit.One && lastTwo == 0)
+            words = words[..^1];
+        return words + " " + noun;
+    }
+
+    private static string ArNumber(long value, bool feminine)
+    {
+        var parts = new List<string>();
+        var scales = new[]
+        {
+            (1_000_000_000L, "مليار", "ملياران", "مليارات", "مليارًا"),
+            (1_000_000L, "مليون", "مليونان", "ملايين", "مليونًا"),
+            (1_000L, "ألف", "ألفان", "آلاف", "ألفًا")
+        };
+        var remaining = value;
+        foreach (var (scale, one, dual, plural, accusative) in scales)
+        {
+            if (remaining < scale) continue;
+            var group = remaining / scale;
+            remaining %= scale;
+            parts.Add(group switch
+            {
+                1 => one,
+                2 => dual,
+                >= 3 and <= 10 => ArUnder1000((int)group, false) + " " + plural,
+                >= 11 and <= 99 => ArUnder1000((int)group, false) + " " + accusative,
+                _ => ArUnder1000((int)group, false) + " " + one
+            });
+        }
+        if (remaining > 0)
+            parts.Add(ArUnder1000((int)remaining, feminine));
+        return string.Join(" و", parts);
+    }
+
+    private static string ArUnder1000(int value, bool feminine)
+    {
+        var parts = new List<string>();
+        var hundreds = new[]
+        {
+            "", "مائة", "مائتان", "ثلاثمائة", "أربعمائة", "خمسمائة",
+            "ستمائة", "سبعمائة", "ثمانمائة", "تسعمائة"
+        };
+        if (value >= 100)
+        {
+            parts.Add(hundreds[value / 100]);
+            value %= 100;
+        }
+        if (value > 0)
+            parts.Add(ArUnder100(value, feminine));
+        return string.Join(" و", parts);
+    }
+
+    private static string ArUnder100(int value, bool feminine)
+    {
+        string[] masc =
+        {
+            "", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة",
+            "سبعة", "ثمانية", "تسعة", "عشرة"
+        };
+        string[] fem =
+        {
+            "", "واحدة", "اثنتان", "ثلاث", "أربع", "خمس", "ست",
+            "سبع", "ثماني", "تسع", "عشر"
+        };
+        // 3-10 opposite gender to the noun.
+        var ones = feminine ? masc : fem;
+        if (value <= 10)
+            return value == 1 ? (feminine ? "واحدة" : "واحد")
+                : value == 2 ? (feminine ? "اثنتان" : "اثنان")
+                : ones[value];
+        if (value < 20)
+        {
+            if (value == 11) return feminine ? "إحدى عشرة" : "أحد عشر";
+            if (value == 12) return feminine ? "اثنتا عشرة" : "اثنا عشر";
+            return ones[value - 10] + (feminine ? " عشرة" : " عشر");
+        }
+        var tens = new[]
+        {
+            "", "", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون",
+            "سبعون", "ثمانون", "تسعون"
+        };
+        var rest = value % 10;
+        return rest == 0
+            ? tens[value / 10]
+            : ArUnder100(rest, feminine) + " و" + tens[value / 10];
+    }
+
+    /// <summary>Owner 2026-12-18: amount-in-words carries the
+    /// debit/credit context of the party — «العميل مدين بمبلغ كذا»,
+    /// «المورد دائن بمبلغ كذا», and the opposite cases (customer
+    /// credit, supplier debit). partyKind: C customer, S supplier,
+    /// cash/bank voucher received/paid via isDebit on the party
+    /// account. Localized ar/en/fr/tr.</summary>
+    public static string WithPartyContext(
+        string partyKind, bool partyIsDebit,
+        decimal amount, string currencyCode, string? language = null)
+    {
+        var words = ToWords(amount, currencyCode, language);
+        var prefix = (language?.ToLowerInvariant(), partyKind, partyIsDebit) switch
+        {
+            ("ar", "C", true) => "العميل مدين بمبلغ ",
+            ("ar", "C", false) => "العميل دائن بمبلغ ",
+            ("ar", "S", true) => "المورد مدين بمبلغ ",
+            ("ar", "S", false) => "المورد دائن بمبلغ ",
+            ("ar", _, true) => "مدين بمبلغ ",
+            ("ar", _, false) => "دائن بمبلغ ",
+            ("fr", "C", true) => "Le client est débiteur de ",
+            ("fr", "C", false) => "Le client est créditeur de ",
+            ("fr", "S", true) => "Le fournisseur est débiteur de ",
+            ("fr", "S", false) => "Le fournisseur est créditeur de ",
+            ("fr", _, true) => "Débiteur de ",
+            ("fr", _, false) => "Créditeur de ",
+            ("tr", "C", true) => "Müşteri borçludur: ",
+            ("tr", "C", false) => "Müşteri alacaklıdır: ",
+            ("tr", "S", true) => "Tedarikçi borçludur: ",
+            ("tr", "S", false) => "Tedarikçi alacaklıdır: ",
+            ("tr", _, true) => "Borçlu: ",
+            ("tr", _, false) => "Alacaklı: ",
+            (_, "C", true) => "The customer is debit by ",
+            (_, "C", false) => "The customer is credit by ",
+            (_, "S", true) => "The supplier is debit by ",
+            (_, "S", false) => "The supplier is credit by ",
+            (_, _, true) => "Debit by ",
+            _ => "Credit by "
+        };
+        return prefix + words;
+    }
 }

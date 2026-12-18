@@ -1076,7 +1076,7 @@ public sealed class CshWin : BaseWin, IWindowMode
 
         stack.Children.Add(new TextBlock
         {
-            Text = $"{T("CashVoucher.AmountInWords")}: {NumWords.ToWords(HeaderAmount() > 0 ? HeaderAmount() : LinesTotal(), _txtCur.Text.Trim())}",
+            Text = $"{T("CashVoucher.AmountInWords")}: {NumWords.ToWords(HeaderAmount() > 0 ? HeaderAmount() : LinesTotal(), _txtCur.Text.Trim(), App.CurrentLanguageCode)}",
             FontSize = 12, FontStyle = FontStyles.Italic, Margin = new Thickness(0, 16, 0, 0),
             TextWrapping = TextWrapping.Wrap
         });

@@ -2873,6 +2873,17 @@ public abstract class BaseWin : Window
                 FixedPage.SetLeft(snapshot, marginMm * dipPerMm);
                 FixedPage.SetTop(snapshot, marginMm * dipPerMm);
                 page.Children.Add(snapshot);
+                // Page numbering on every printed page (owner
+                // 2026-12-18), Western digits, preview shows it.
+                var footer = new TextBlock
+                {
+                    Text = "1 / 1",
+                    FontSize = 10,
+                    Foreground = Brushes.Gray
+                };
+                FixedPage.SetLeft(footer, (widthMm / 2 - 10) * dipPerMm);
+                FixedPage.SetTop(footer, (heightMm - Math.Max(4, marginMm / 2)) * dipPerMm);
+                page.Children.Add(footer);
                 var document = new FixedDocument();
                 document.Pages.Add(new PageContent { Child = page });
                 return document;

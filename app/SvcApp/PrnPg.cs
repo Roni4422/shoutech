@@ -617,7 +617,8 @@ public static class PrnVars
         V("Voucher", "Number"), V("Voucher", "Date"), V("Voucher", "Account"),
         V("Voucher", "Party"), V("Voucher", "Amount"), V("Voucher", "AmountWords"),
         V("Voucher", "Currency"), V("Voucher", "Description"),
-        V("Voucher", "CostCenter"), V("User", "CreatedBy")
+        V("Voucher", "CostCenter"), V("System", "PageNumber"),
+        V("System", "TotalPages"), V("User", "CreatedBy")
     };
 
     public static IReadOnlyList<RcptVar> Order { get; } = new[]
@@ -625,7 +626,8 @@ public static class PrnVars
         V("Company", "CompanyName"), V("System", "PrintDate"),
         V("Order", "Number"), V("Order", "Date"), V("Order", "Party"),
         V("Order", "Warehouse"), V("Order", "Items"), V("Order", "SubTotal"),
-        V("Order", "TaxTotal"), V("Order", "GrandTotal"), V("Order", "Terms")
+        V("Order", "TaxTotal"), V("Order", "GrandTotal"), V("Order", "AmountWords"),
+        V("System", "PageNumber"), V("System", "TotalPages"), V("Order", "Terms")
     };
 
     public static IReadOnlyList<RcptVar> Statement { get; } = new[]
@@ -649,7 +651,7 @@ public static class PrnVars
         V("System", "PrintDate"), V("System", "PrintTime"),
         V("Report", "Title"), V("Report", "FilterSummary"),
         V("Report", "Columns"), V("Report", "Totals"),
-        V("Report", "PageNumber"), V("User", "CreatedBy")
+        V("Report", "PageNumber"), V("Report", "TotalPages"), V("User", "CreatedBy")
     };
 }
 
@@ -869,6 +871,8 @@ public static class RcptVars
         new RcptVar("System", "PrintTime"),
         new RcptVar("System", "PrinterName"),
         new RcptVar("System", "PageName"),
+        new RcptVar("System", "PageNumber"),
+        new RcptVar("System", "TotalPages"),
         new RcptVar("User", "CreatedBy"),
         new RcptVar("User", "Cashier"),
         new RcptVar("User", "SessionNo"),
@@ -905,6 +909,7 @@ public static class RcptVars
         new RcptVar("Invoice", "SubTotal"),
         new RcptVar("Invoice", "TaxTotal"),
         new RcptVar("Invoice", "GrandTotal"),
+        new RcptVar("Invoice", "AmountWords"),
         new RcptVar("Invoice", "Paid"),
         new RcptVar("Invoice", "Remaining"),
         new RcptVar("Invoice", "Change"),

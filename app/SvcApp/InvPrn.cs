@@ -392,7 +392,7 @@ public static class InvPrn
         {
             stack.Children.Add(new TextBlock
             {
-                Text = NumWords.ToWords(doc.GrandTotal, doc.CurrencyCode),
+                Text = AmountWordsFor(doc),
                 FontSize = 11,
                 FontStyle = FontStyles.Italic,
                 Margin = new Thickness(0, 8, 0, 0),
@@ -636,6 +636,9 @@ public static class InvPrn
             ["SubTotal"] = Money(doc.Subtotal),
             ["TaxTotal"] = Money(doc.TaxAmount),
             ["GrandTotal"] = Money(doc.GrandTotal),
+            ["AmountWords"] = AmountWordsFor(doc),
+            ["PageNumber"] = "1",
+            ["TotalPages"] = "1",
             ["Paid"] = Money(paid),
             ["Remaining"] = Money(Math.Max(0m, doc.GrandTotal - paid)),
             ["Change"] = change > 0m ? Money(change) : string.Empty,
@@ -644,6 +647,24 @@ public static class InvPrn
             ["Thanks"] = !string.IsNullOrWhiteSpace(settings.ReceiptFooterText)
                 ? settings.ReceiptFooterText : L("ReceiptThanks", "Thank you")
         };
+    }
+
+    private static string AmountWordsFor(InvDoc doc)
+    {
+        var (partyKind, partyIsDebit) = doc.Kind switch
+        {
+            InvDocKind.SalesInvoice or InvDocKind.PosSale => ("C", true),
+            InvDocKind.SalesReturn => ("C", false),
+            InvDocKind.PurchaseInvoice => ("S", false),
+            InvDocKind.PurchaseReturn => ("S", true),
+            _ => ("", true)
+        };
+        return partyKind.Length == 0
+            ? NumWords.ToWords(doc.GrandTotal, doc.CurrencyCode,
+                AppHost.Localization.GetCurrentLanguage())
+            : NumWords.WithPartyContext(partyKind, partyIsDebit,
+                doc.GrandTotal, doc.CurrencyCode,
+                AppHost.Localization.GetCurrentLanguage());
     }
 
     private static string TenderLabel(ShouTech.Domain.Entities.PosTender tender)
