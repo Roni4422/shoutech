@@ -564,6 +564,18 @@
   ,
     "RequireValidationApproval": "Require DATA.VALIDATE approval permission",
     "ValidationApprovalDenied": "This import project requires DATA.VALIDATE approval permission."
+  ,
+    "RequireValidationApproval": "Require a second user with DATA.VALIDATE to approve imports",
+    "ApprovalTitle": "Approve data import",
+    "ApprovalIntro": "A second authorized user must review this import and authenticate with their own account.",
+    "ApprovalPreview": "Import summary",
+    "ApproverUsername": "Approver username",
+    "ApproverPassword": "Approver password",
+    "ApprovalReason": "Approval reason",
+    "ApprovalReasonRequired": "Enter the approver credentials and an approval reason.",
+    "ApprovalDenied": "Approval was refused. Check the credentials, ensure the approver is a different user, and verify DATA.VALIDATE permission.",
+    "Approve": "Approve",
+    "Cancel": "Cancel"
   },
   "Exit": {
     "Exit": "Exit",
