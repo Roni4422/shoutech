@@ -32,7 +32,6 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     password_salt TEXT NOT NULL,
     full_name TEXT NOT NULL,
-    full_name TEXT NOT NULL,
     full_name_en TEXT NOT NULL,
     email TEXT,
     must_change_password INTEGER NOT NULL DEFAULT 0,
