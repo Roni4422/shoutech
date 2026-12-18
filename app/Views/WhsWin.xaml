@@ -437,7 +437,7 @@
                            Foreground="{DynamicResource TextSecondary}"
                            TextTrimming="CharacterEllipsis"/>
 
-                <UniformGrid Grid.Column="1" Columns="5" HorizontalAlignment="Right">
+                <UniformGrid Grid.Column="1" Columns="5" HorizontalAlignment="Right" views:FlowAlign.AlignEnd="True">
                     <Button x:Name="BtnNew"
                             Style="{DynamicResource VisuSecondaryButtonStyle}"
                             MinWidth="{StaticResource ButtonMinWidth}" Margin="0,0,6,0"
