@@ -4077,8 +4077,8 @@
     "PeriodDays": "أيام الفترة",
     "NoCurrentSplit": "لا يمكن حساب النسبة الجارية دون ربط الأصول والخصوم المتداولة في الدليل.",
     "CurrentAssets": "الأصول المتداولة",
-    "CurrentLiabilities": "الخصوم المتداولة"
-    "SalesTrend": "صافي المبيعات الشهري",
+    "CurrentLiabilities": "الخصوم المتداولة",
+    "SalesTrend": "صافي المبيعات الشهري"
   },
   "Analysis": {
     "Title": "التحليل",
