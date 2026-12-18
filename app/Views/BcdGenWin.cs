@@ -72,7 +72,7 @@ public sealed class BcdGenWin : BaseWin
         Height = 560;
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         BuildUi();
         LoadMaterials();
