@@ -320,6 +320,19 @@ public partial class MatGroupWin : BaseWin
         GridMaterials.CommitEdit(DataGridEditingUnit.Cell, true);
         GridMaterials.CommitEdit(DataGridEditingUnit.Row, true);
 
+        var linkedRows = _rows.Where(row => row.MaterialId is > 0).ToList();
+        if (linkedRows.Count != _rows.Count)
+        {
+            ShowWarn(L("SelectMaterial", "Choose a material for every row before saving."));
+            return;
+        }
+        var materialIds = linkedRows.Select(row => row.MaterialId!.Value).ToList();
+        if (materialIds.Distinct().Count() != materialIds.Count)
+        {
+            ShowWarn(L("DuplicateMaterial", "A material can appear only once in a group."));
+            return;
+        }
+
         _saving = true;
         BtnSave.IsEnabled = false;
         long? createdGroupId = null;
@@ -355,18 +368,6 @@ public partial class MatGroupWin : BaseWin
                         MatRepo.SaveGroup(record, false);
                     }
                 }
-            }
-            var linkedRows = _rows.Where(row => row.MaterialId is > 0).ToList();
-            if (linkedRows.Count != _rows.Count)
-            {
-                ShowWarn(L("SelectMaterial", "Choose a material for every row before saving."));
-                return;
-            }
-            var materialIds = linkedRows.Select(row => row.MaterialId!.Value).ToList();
-            if (materialIds.Distinct().Count() != materialIds.Count)
-            {
-                ShowWarn(L("DuplicateMaterial", "A material can appear only once in a group."));
-                return;
             }
             MatGroupRepo.SaveMembers(groupId, materialIds);
             _isNewGroup = false;
