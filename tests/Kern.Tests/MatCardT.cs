@@ -428,8 +428,13 @@ public sealed class MatCardT
         // Owner 2026-12-17: button colors central file only;
         // Class Card two sections, no items table, five buttons.
         var theme = Read("app", "Themes", "VisuId.xaml");
-        Assert.Contains("PrimaryButtonStyle", theme, StringComparison.Ordinal);
-        Assert.Contains("DangerButtonStyle", theme, StringComparison.Ordinal);
+        // Single definition each: App.xaml copies are the effective
+        // ones; duplicate VisuId aliases were removed 2026-12-18
+        // (editing them silently did nothing).
+        var app = Read("App.xaml");
+        Assert.Contains("PrimaryButtonStyle", app, StringComparison.Ordinal);
+        Assert.Contains("DangerButtonStyle", app, StringComparison.Ordinal);
+        Assert.DoesNotContain("x:Key=\"PrimaryButtonStyle\"", theme, StringComparison.Ordinal);
         Assert.Contains("NeutralButtonStyle", theme, StringComparison.Ordinal);
         var cls = Read("app", "Views", "ClsWin.xaml");
         Assert.DoesNotContain("DgItems", cls, StringComparison.Ordinal);
