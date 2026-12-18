@@ -157,9 +157,9 @@
                 <ribbon:RibbonTab x:Name="TabInventory" Header="Inventory">
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryCards" Header="Cards">
                         <ribbon:RibbonButton x:Name="RibbonMaterialCardButton" loc:LocProps.Key="Inventory.MaterialCard" Label="Material card" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton x:Name="RibbonCategoryCardButton" loc:LocProps.Key="Inventory.CategoryCard" Label="Category card" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonCategoryCardButton" loc:LocProps.Key="Inventory.CategoryCard" Label="Class card" Click="OnRibbonButtonClick"/>
                         <ribbon:RibbonButton x:Name="RibbonWarehouseCardButton" loc:LocProps.Key="Inventory.WarehouseCard" Label="Warehouse card" Click="OnRibbonButtonClick"/>
-                        <ribbon:RibbonButton x:Name="RibbonMaterialGroupsButton" loc:LocProps.Key="Inventory.MaterialGroups" Label="Material Groups" Click="OnRibbonButtonClick"/>
+                        <ribbon:RibbonButton x:Name="RibbonMaterialGroupsButton" loc:LocProps.Key="Inventory.MaterialGroups" Label="Items Groups" Click="OnRibbonButtonClick"/>
                     </ribbon:RibbonGroup>
                     <ribbon:RibbonGroup loc:LocProps.Key="RibbonGroups.InventoryBarcode" Header="Barcode">
                         <ribbon:RibbonButton loc:LocProps.Key="Inventory.GenerateBarcode" Label="Generate barcode" Click="OnRibbonButtonClick"/>
