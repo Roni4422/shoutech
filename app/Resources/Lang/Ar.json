@@ -232,7 +232,11 @@
       "Adjustment": "تسوية",
       "StockCount": "إقفال جرد",
       "TransferIn": "نقل وارد",
-      "TransferOut": "نقل صادر"
+      "TransferOut": "نقل صادر",
+      "StockIn": "إدخال مخزون",
+      "StockOut": "إخراج مخزون",
+      "Transfer": "نقل",
+      "OpeningStock": "مخزون افتتاحي"
     },
     "TransferAvailable": "المتاح",
     "TransferDifferentWarehouses": "اختر مستودعين مختلفين.",
@@ -787,6 +791,16 @@
     "JournalList": "سجل قيود اليومية",
     "StockBalances": "أرصدة المخزون",
     "MaterialMoves": "حركة المواد",
+    "MatMove": {
+      "Tab": {
+        "Operation": "العملية",
+        "Document": "المستند",
+        "Material": "المادة"
+      },
+      "Filter": {
+        "Class": "الصنف"
+      }
+    },
     "CustomerBalances": "أرصدة العملاء",
     "SupplierBalances": "أرصدة الموردين",
     "SalesInvoiceList": "سجل فواتير المبيعات",

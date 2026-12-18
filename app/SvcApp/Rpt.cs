@@ -756,7 +756,25 @@ public static class RptQuery
         return await QueryAsync(sql, ct, args.ToArray());
     }
 
-    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialMovesAsync(
+    /// <summary>Material Movement query options (owner 2026-12-18).
+    /// Types null = ALL operation types (the default); an empty set
+    /// means the user unchecked every operation family and honestly
+    /// yields no rows. Limit caps rows AFTER the running balance is
+    /// computed, so a capped page never shows a wrong balance.</summary>
+    public sealed record MatMoveQuery(
+        string? MaterialSearch,
+        string? WarehouseId,
+        IReadOnlyCollection<string>? Types,
+        string? DocumentNo,
+        DateTime From,
+        DateTime To,
+        string? ClassCode = null,
+        string? CostCenter = null,
+        string? User = null,
+        string? Party = null,
+        int Limit = 5000);
+
+    public static Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialMovesAsync(
         string? materialSearch,
         string? warehouseId,
         string? movementType,
@@ -764,12 +782,36 @@ public static class RptQuery
         DateTime from,
         DateTime to,
         CancellationToken ct)
+        => MaterialMovesAsync(new MatMoveQuery(
+            materialSearch, warehouseId,
+            string.IsNullOrWhiteSpace(movementType) ? null : new[] { movementType },
+            documentNo, from, to), ct);
+
+    /// <summary>
+    /// ALL movements on a material (حركة مادة, owner 2026-12-18):
+    /// stock-ledger rows for stocked materials (qty/balance in the
+    /// FIRST/base unit — postings already applied qty × equivalent)
+    /// UNION posted-document lines for service / non-stock materials,
+    /// which are sellable + purchasable but NEVER stock, so their
+    /// Balance is NULL (blank), never invented. Document joins add
+    /// party, cost center, user and the transacted unit/price.
+    /// </summary>
+    public static async Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> MaterialMovesAsync(
+        MatMoveQuery query, CancellationToken ct)
     {
         DocSchema.Ensure();
         MatRepo.EnsureSchema();
+        var pg = DatabaseRuntime.IsPostgreSql();
+        var notDeleted = pg ? "FALSE" : "0";
+        var serviceOnly = pg
+            ? "(m.is_service = TRUE OR m.is_stocked = FALSE OR LOWER(COALESCE(m.item_type, '')) = 'service')"
+            : "(COALESCE(m.is_service, 0) = 1 OR COALESCE(m.is_stocked, 1) = 0 OR LOWER(COALESCE(m.item_type, '')) = 'service')";
+        var types = query.Types is null
+            ? string.Empty
+            : query.Types.Count == 0 ? "__NONE__" : string.Join(",", query.Types);
         var sql = $"""
             WITH ledger AS (
-                SELECT sm.stock_movement_id AS MovementId,
+                SELECT sm.stock_movement_id AS SortId,
                        sm.movement_date AS MoveDate,
                        sm.movement_type AS MoveType,
                        COALESCE(sm.document_no, '') AS DocNo,
@@ -777,17 +819,37 @@ public static class RptQuery
                        COALESCE(w.warehouse_code, CAST(sm.warehouse_id AS TEXT)) AS Warehouse,
                        COALESCE(w.warehouse_name_ar, '') AS WarehouseName,
                        COALESCE(w.warehouse_name_en, '') AS WarehouseNameEn,
-                       sm.material_id AS MaterialId,
                        COALESCE(m.code, '') AS MaterialCode,
                        COALESCE(m.name, '') AS MaterialName,
-                       COALESCE(m.name, '') AS MaterialNameEn,
+                       COALESCE(m.class_code, '') AS ClassCode,
                        COALESCE(sm.qty_in, 0) AS QtyIn,
                        COALESCE(sm.qty_out, 0) AS QtyOut,
                        COALESCE(sm.unit_cost, 0) AS UnitCost,
-                       COALESCE(sm.cost_amount, (COALESCE(sm.qty_in, 0) - COALESCE(sm.qty_out, 0)) * COALESCE(sm.unit_cost, 0)) AS CostAmount,
+                       COALESCE(sm.cost_amount, (COALESCE(sm.qty_in, 0) - COALESCE(sm.qty_out, 0)) * COALESCE(sm.unit_cost, 0)) AS MoveValue,
                        COALESCE(sm.valuation_rate, sm.unit_cost, 0) AS ValuationRate,
-                       COALESCE(sm.stock_value_after, 0) AS StockValueAfter,
+                       COALESCE(sm.stock_value_after, 0) AS BalanceValue,
                        COALESCE(sm.note, '') AS Note,
+                       COALESCE(sd.doc_id, pd.doc_id) AS DocId,
+                       COALESCE(sd.party_name, pd.party_name, '') AS PartyName,
+                       COALESCE(sd.cost_center, pd.cost_center, '') AS CostCenter,
+                       COALESCE(sd.posted_by, sd.created_by, pd.posted_by, pd.created_by, '') AS UserName,
+                       COALESCE(
+                           (SELECT l.unit FROM sales_document_lines l
+                             WHERE l.doc_id = sd.doc_id AND l.material_id = sm.material_id
+                             ORDER BY l.line_no LIMIT 1),
+                           (SELECT l.unit FROM purchase_document_lines l
+                             WHERE l.doc_id = pd.doc_id AND l.material_id = sm.material_id
+                             ORDER BY l.line_no LIMIT 1),
+                           NULLIF(m.unit1, ''), COALESCE(m.default_unit, '')) AS Unit,
+                       COALESCE(
+                           (SELECT l.unit_price FROM sales_document_lines l
+                             WHERE l.doc_id = sd.doc_id AND l.material_id = sm.material_id
+                             ORDER BY l.line_no LIMIT 1),
+                           (SELECT l.unit_price FROM purchase_document_lines l
+                             WHERE l.doc_id = pd.doc_id AND l.material_id = sm.material_id
+                             ORDER BY l.line_no LIMIT 1),
+                           sm.unit_cost, 0) AS UnitPrice,
+                       1 AS IsStocked,
                        SUM(COALESCE(sm.qty_in, 0) - COALESCE(sm.qty_out, 0))
                            OVER (
                                PARTITION BY sm.warehouse_id, sm.material_id
@@ -799,47 +861,99 @@ public static class RptQuery
                   ON w.company_id = sm.company_id AND w.warehouse_id = sm.warehouse_id
                 LEFT JOIN materials m
                   ON m.company_id = sm.company_id AND m.material_id = sm.material_id
-                WHERE sm.company_id = $company AND CAST(sm.is_deleted AS TEXT) IN ('0', 'false')
+                LEFT JOIN sales_documents sd
+                  ON sd.company_id = sm.company_id AND sd.doc_kind = sm.movement_type
+                 AND sd.doc_no = sm.document_no AND sd.is_deleted = {notDeleted}
+                LEFT JOIN purchase_documents pd
+                  ON pd.company_id = sm.company_id AND pd.doc_kind = sm.movement_type
+                 AND pd.doc_no = sm.document_no AND pd.is_deleted = {notDeleted}
+                WHERE sm.company_id = $company AND sm.is_deleted = {notDeleted}
                   AND {StockedOnly()} AND {MaterialNotDeleted()}
+                UNION ALL
+                SELECT l.line_id, d.doc_date, d.doc_kind, d.doc_no,
+                       COALESCE(l.warehouse_id, d.warehouse_id),
+                       COALESCE(w.warehouse_code, CAST(COALESCE(l.warehouse_id, d.warehouse_id) AS TEXT), ''),
+                       COALESCE(w.warehouse_name_ar, ''), COALESCE(w.warehouse_name_en, ''),
+                       COALESCE(m.code, l.material_code, ''), COALESCE(m.name, l.description, ''),
+                       COALESCE(m.class_code, ''),
+                       CASE WHEN d.doc_kind = 'SRT' THEN l.qty ELSE 0 END,
+                       CASE WHEN d.doc_kind = 'SRT' THEN 0 ELSE l.qty END,
+                       0, l.line_total, 0, 0, COALESCE(d.notes, ''),
+                       d.doc_id, COALESCE(d.party_name, ''), COALESCE(d.cost_center, ''),
+                       COALESCE(d.posted_by, d.created_by, ''),
+                       COALESCE(NULLIF(l.unit, ''), NULLIF(m.unit1, ''), COALESCE(m.default_unit, '')),
+                       l.unit_price, 0, NULL
+                FROM sales_document_lines l
+                JOIN sales_documents d ON d.doc_id = l.doc_id
+                JOIN materials m ON m.company_id = d.company_id AND m.material_id = l.material_id
+                LEFT JOIN warehouses w
+                  ON w.company_id = d.company_id
+                 AND w.warehouse_id = COALESCE(l.warehouse_id, d.warehouse_id)
+                WHERE d.company_id = $company AND d.is_deleted = {notDeleted}
+                  AND d.status = 'Posted' AND d.doc_kind IN ('SAL', 'SRT', 'POS')
+                  AND {serviceOnly} AND {MaterialNotDeleted()}
+                UNION ALL
+                SELECT l.line_id, d.doc_date, d.doc_kind, d.doc_no,
+                       COALESCE(l.warehouse_id, d.warehouse_id),
+                       COALESCE(w.warehouse_code, CAST(COALESCE(l.warehouse_id, d.warehouse_id) AS TEXT), ''),
+                       COALESCE(w.warehouse_name_ar, ''), COALESCE(w.warehouse_name_en, ''),
+                       COALESCE(m.code, l.material_code, ''), COALESCE(m.name, l.description, ''),
+                       COALESCE(m.class_code, ''),
+                       CASE WHEN d.doc_kind = 'PUR' THEN l.qty ELSE 0 END,
+                       CASE WHEN d.doc_kind = 'PUR' THEN 0 ELSE l.qty END,
+                       0, l.line_total, 0, 0, COALESCE(d.notes, ''),
+                       d.doc_id, COALESCE(d.party_name, ''), COALESCE(d.cost_center, ''),
+                       COALESCE(d.posted_by, d.created_by, ''),
+                       COALESCE(NULLIF(l.unit, ''), NULLIF(m.unit1, ''), COALESCE(m.default_unit, '')),
+                       l.unit_price, 0, NULL
+                FROM purchase_document_lines l
+                JOIN purchase_documents d ON d.doc_id = l.doc_id
+                JOIN materials m ON m.company_id = d.company_id AND m.material_id = l.material_id
+                LEFT JOIN warehouses w
+                  ON w.company_id = d.company_id
+                 AND w.warehouse_id = COALESCE(l.warehouse_id, d.warehouse_id)
+                WHERE d.company_id = $company AND d.is_deleted = {notDeleted}
+                  AND d.status = 'Posted' AND d.doc_kind IN ('PUR', 'PRT')
+                  AND {serviceOnly} AND {MaterialNotDeleted()}
             )
-            SELECT MovementId AS "MovementId",
-                   MoveDate AS "MoveDate",
-                   MoveType AS "MoveType",
-                   DocNo AS "DocNo",
-                   Warehouse AS "Warehouse",
-                   WarehouseName AS "WarehouseName",
-                   WarehouseNameEn AS "WarehouseNameEn",
-                   MaterialCode AS "MaterialCode",
-                   MaterialName AS "MaterialName",
-                   MaterialNameEn AS "MaterialNameEn",
-                   QtyIn AS "QtyIn",
-                   QtyOut AS "QtyOut",
-                   UnitCost AS "UnitCost",
-                   CostAmount AS "MoveValue",
-                   ValuationRate AS "ValuationRate",
-                   StockValueAfter AS "BalanceValue",
-                   Balance AS "Balance",
-                   Note AS "Note"
+            SELECT SortId AS "MovementId", MoveDate AS "MoveDate", MoveType AS "MoveType",
+                   DocNo AS "DocNo", DocId AS "DocId", Warehouse AS "Warehouse",
+                   WarehouseName AS "WarehouseName", WarehouseNameEn AS "WarehouseNameEn",
+                   MaterialCode AS "MaterialCode", MaterialName AS "MaterialName",
+                   MaterialName AS "MaterialNameEn", ClassCode AS "ClassCode",
+                   Unit AS "Unit", QtyIn AS "QtyIn", QtyOut AS "QtyOut",
+                   UnitPrice AS "UnitPrice", UnitCost AS "UnitCost",
+                   MoveValue AS "MoveValue", ValuationRate AS "ValuationRate",
+                   BalanceValue AS "BalanceValue", Balance AS "Balance",
+                   PartyName AS "PartyName", CostCenter AS "CostCenter",
+                   UserName AS "UserName", IsStocked AS "IsStocked", Note AS "Note"
             FROM ledger
             WHERE MoveDate >= $from AND MoveDate < $to
               AND ($mat = '' OR LOWER(MaterialCode) LIKE '%' || LOWER($mat) || '%'
-                   OR LOWER(MaterialName) LIKE '%' || LOWER($mat) || '%'
-                   OR LOWER(MaterialNameEn) LIKE '%' || LOWER($mat) || '%')
+                   OR LOWER(MaterialName) LIKE '%' || LOWER($mat) || '%')
               AND ($wh = '' OR CAST(WarehouseId AS TEXT) = $wh)
-              AND ($type = '' OR MoveType = $type)
+              AND ($types = '' OR (',' || $types || ',') LIKE ('%,' || MoveType || ',%'))
               AND ($doc = '' OR DocNo LIKE '%' || $doc || '%')
+              AND ($class = '' OR ClassCode = $class)
+              AND ($cc = '' OR CostCenter = $cc)
+              AND ($user = '' OR LOWER(UserName) LIKE '%' || LOWER($user) || '%')
+              AND ($party = '' OR LOWER(PartyName) LIKE '%' || LOWER($party) || '%')
+            ORDER BY MoveDate, SortId
+            LIMIT $limit;
             """;
-        if (DatabaseRuntime.IsPostgreSql())
-            sql = sql.Replace("CAST(sm.is_deleted AS TEXT) IN ('0', 'false')", "sm.is_deleted = FALSE", StringComparison.Ordinal);
-        sql += " ORDER BY MoveDate, MovementId;";
         return await QueryAsync(sql, ct,
             ("$company", Company),
-            ("$from", DateStart(from)),
-            ("$to", DateEndExclusive(to)),
-            ("$mat", materialSearch ?? string.Empty),
-            ("$wh", warehouseId ?? string.Empty),
-            ("$type", movementType ?? string.Empty),
-            ("$doc", documentNo ?? string.Empty));
+            ("$from", DateStart(query.From)),
+            ("$to", DateEndExclusive(query.To)),
+            ("$mat", query.MaterialSearch ?? string.Empty),
+            ("$wh", query.WarehouseId ?? string.Empty),
+            ("$types", types),
+            ("$doc", query.DocumentNo ?? string.Empty),
+            ("$class", query.ClassCode ?? string.Empty),
+            ("$cc", query.CostCenter ?? string.Empty),
+            ("$user", query.User ?? string.Empty),
+            ("$party", query.Party ?? string.Empty),
+            ("$limit", Math.Clamp(query.Limit, 1, 50000)));
     }
 
     /// <summary>

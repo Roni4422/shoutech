@@ -385,12 +385,156 @@ public sealed class MatMoveChartWin : RptBase
     }
 }
 
-/// <summary>Material movement report.</summary>
+/// <summary>
+/// Pure filter semantics for Material Movement (owner 2026-12-18),
+/// kept UI-free so guard tests prove them: operation families map
+/// to movement-type codes, EVERY family starts checked (default =
+/// everything), and the three filter tabs' date ranges intersect.
+/// </summary>
+public static class MatMoveFlt
+{
+    /// <summary>Operation family key -> movement_type / doc_kind codes.</summary>
+    public static readonly IReadOnlyDictionary<string, string[]> Families =
+        new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["Sales"] = new[] { "SAL", "POS" },
+            ["Purchases"] = new[] { "PUR" },
+            ["SalesReturns"] = new[] { "SRT" },
+            ["PurchaseReturns"] = new[] { "PRT" },
+            ["StockIn"] = new[] { "ENT", "OPN" },
+            ["StockOut"] = new[] { "EXT" },
+            ["Transfers"] = new[] { "TRANSFER_IN", "TRANSFER_OUT", "TRN" },
+            ["Adjustments"] = new[] { "ADJ", "COUNT_CLOSE", "CNT" },
+        };
+
+    /// <summary>All movement-type codes when every family is checked.</summary>
+    public static IReadOnlyCollection<string> AllTypes =>
+        Families.Values.SelectMany(codes => codes).ToArray();
+
+    /// <summary>
+    /// Checked families -> type codes for the query. Null (query
+    /// default = ALL) when every family is checked; an empty set
+    /// when none is checked, which the query turns into no rows.
+    /// A missing key counts as checked, so a filter the window did
+    /// not render can never silently narrow the default.
+    /// </summary>
+    public static IReadOnlyCollection<string>? TypesFor(
+        Func<string, bool?> isChecked)
+    {
+        var selected = Families
+            .Where(family => isChecked(family.Key) != false)
+            .ToList();
+        if (selected.Count == Families.Count)
+            return null;
+        return selected.SelectMany(family => family.Value).ToArray();
+    }
+
+    /// <summary>Intersects tab date ranges: latest from, earliest
+    /// to; null bounds do not restrict. Falls back to the supplied
+    /// default range when no tab bound is set.</summary>
+    public static (DateTime From, DateTime To) IntersectDates(
+        IEnumerable<(DateTime? From, DateTime? To)> ranges,
+        DateTime defaultFrom, DateTime defaultTo)
+    {
+        var from = defaultFrom;
+        var to = defaultTo;
+        var anyFrom = false;
+        var anyTo = false;
+        foreach (var (rangeFrom, rangeTo) in ranges)
+        {
+            if (rangeFrom is { } f && (!anyFrom || f > from)) { from = f; anyFrom = true; }
+            if (rangeTo is { } t && (!anyTo || t < to)) { to = t; anyTo = true; }
+        }
+        return (from, to);
+    }
+}
+
+
+/// <summary>
+/// Central right-mouse entry registry for Material Movement
+/// (owner 2026-12-18: requestable ANYWHERE a material appears via
+/// right-mouse). BaseWin's central context menu and the central
+/// grid menu both resolve through here — no per-window wiring.
+/// Resolution order: the window's published material selection
+/// (IInfoContextProvider / InfoContextHub), then the clicked grid
+/// row's MaterialCode / MaterialId. No material = no menu item
+/// (never a dead entry).
+/// </summary>
+public static class MatMoveEntry
+{
+    public static string? ResolveCode(InfoRef? reference, object? row = null)
+    {
+        if (reference is { Kind: InfoKind.Material } &&
+            !string.IsNullOrWhiteSpace(reference.Code))
+            return reference.Code.Trim();
+        if (reference is { Kind: InfoKind.Material, Id: long id })
+            return MatRepo.LoadById(id, includeChildren: false)?.Code;
+        return RowMaterialCode(row);
+    }
+
+    public static string? RowMaterialCode(object? row)
+    {
+        if (row is null)
+            return null;
+        if (row is IReadOnlyDictionary<string, object?> dict)
+        {
+            if (dict.TryGetValue("MaterialCode", out var code) &&
+                code?.ToString() is { Length: > 0 } text)
+                return text.Trim();
+            if (dict.TryGetValue("MaterialId", out var idValue) &&
+                idValue is not null &&
+                long.TryParse(idValue.ToString(), out var dictId))
+                return MatRepo.LoadById(dictId, includeChildren: false)?.Code;
+            return null;
+        }
+        var type = row.GetType();
+        if (type.GetProperty("MaterialCode")?.GetValue(row)?.ToString()
+                is { Length: > 0 } propCode)
+            return propCode.Trim();
+        if (type.GetProperty("MaterialId")?.GetValue(row) is { } idObj &&
+            long.TryParse(idObj.ToString(), out var propId) && propId > 0)
+            return MatRepo.LoadById(propId, includeChildren: false)?.Code;
+        return null;
+    }
+
+    public static void Open(System.Windows.Window? owner, string materialCode)
+    {
+        var window = new MatMoveWin(materialCode);
+        if (owner is not null)
+            window.Owner = owner;
+        window.Show();
+    }
+}
+
+/// <summary>
+/// Material Movement (حركة مادة, owner 2026-12-18): ALL movements
+/// on a material, requestable anywhere a material appears via the
+/// central right-mouse menu (preset material), Phenix-style small
+/// filter tabs above the fields — each tab with several filters /
+/// search fields and date from-to — operation families checked by
+/// default (everything), big table, double-click opens the source
+/// document, Preview/Print with design dropdown and Refresh from
+/// RptBase. Opens at FULL window size (بكامل النافذة, like the
+/// warehouse stock-count window); minimum stays cap-safe.
+/// </summary>
 public sealed class MatMoveWin : RptBase
 {
+    private const string TabOperation = "Reports.MatMove.Tab.Operation";
+    private const string TabDocument = "Reports.MatMove.Tab.Document";
+    private const string TabMaterial = "Reports.MatMove.Tab.Material";
+
     private readonly string? _presetMaterial;
     private readonly DateTime? _presetFrom;
     private readonly DateTime? _presetTo;
+
+    // Geometry key bumped 2026-12-18 so the full-size opening is
+    // not overridden by the old small saved geometry.
+    protected override string PrefKey => "MatMoveWinFull";
+
+    // Full bounds of the main window (owner 2026-12-18): exempt
+    // from the 50% first-open cap; BaseWin still trims to the
+    // work area, and MinWidth/MinHeight stay cap-safe.
+    protected override bool WorkAreaCapExempt => true;
 
     public MatMoveWin(
         string? presetMaterial = null,
@@ -400,7 +544,19 @@ public sealed class MatMoveWin : RptBase
         _presetMaterial = presetMaterial;
         _presetFrom = presetFrom;
         _presetTo = presetTo;
+        var area = System.Windows.SystemParameters.WorkArea;
+        Width = area.Width;
+        Height = area.Height;
     }
+
+    private static RptFlt Check(string family, string labelKey) => new()
+    {
+        Key = "Op" + family,
+        LabelTextKey = labelKey,
+        Kind = RptFltKind.Check,
+        DefaultValue = true,
+        TabTextKey = TabOperation
+    };
 
     protected override RptDef BuildDefinition() => new()
     {
@@ -409,44 +565,51 @@ public sealed class MatMoveWin : RptBase
         Columns = new RptCol[]
         {
             new() { Key = "MoveDate", HeaderTextKey = "Reports.Col.Date", Type = RptColType.Date, Width = 100 },
-            new() { Key = "MoveType", HeaderTextKey = "Reports.Col.MoveType", Type = RptColType.Text, Width = 100 },
             new() { Key = "DocNo", HeaderTextKey = "Reports.Col.DocNo", Type = RptColType.Text, Width = 120 },
-            new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 100 },
+            new() { Key = "MoveType", HeaderTextKey = "Reports.Col.MoveType", Type = RptColType.Text, Width = 110 },
+            new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 130 },
             new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 110 },
             new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 200 },
+            new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
             new() { Key = "QtyIn", HeaderTextKey = "Reports.Col.QtyIn", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
             new() { Key = "QtyOut", HeaderTextKey = "Reports.Col.QtyOut", Type = RptColType.FractionalNumber, Width = 90, Format = "N3" },
+            new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
+            new() { Key = "UnitPrice", HeaderTextKey = "Reports.Col.UnitPrice", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "UnitCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 90, Format = "N4" },
             new() { Key = "MoveValue", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 110, Format = "N2" },
-            new() { Key = "Balance", HeaderTextKey = "Reports.Col.Balance", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
-            new() { Key = "Note", HeaderTextKey = "Reports.Col.Note", Type = RptColType.Text, Width = 240 },
+            new() { Key = "PartyName", HeaderTextKey = "Reports.Col.PartyName", Type = RptColType.Text, Width = 160 },
+            new() { Key = "CostCenter", HeaderTextKey = "Reports.Col.CostCenter", Type = RptColType.Text, Width = 110 },
+            new() { Key = "UserName", HeaderTextKey = "Reports.Col.User", Type = RptColType.Text, Width = 110 },
+            new() { Key = "Note", HeaderTextKey = "Reports.Col.Note", Type = RptColType.Text, Width = 220 },
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material, DefaultValue = _presetMaterial },
-            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
-            new()
-            {
-                Key = "Type",
-                LabelTextKey = "Reports.Col.MoveType",
-                Kind = RptFltKind.Choice,
-                Choices = new[]
-                {
-                    new KeyValuePair<string, string>("", "Reports.Filter.All"),
-                    new KeyValuePair<string, string>("PUR", "Inventory.MoveType.Purchase"),
-                    new KeyValuePair<string, string>("SAL", "Inventory.MoveType.Sale"),
-                    new KeyValuePair<string, string>("PRT", "Inventory.MoveType.PurchaseReturn"),
-                    new KeyValuePair<string, string>("SRT", "Inventory.MoveType.SalesReturn"),
-                    new KeyValuePair<string, string>("POS", "Inventory.MoveType.PointOfSale"),
-                    new KeyValuePair<string, string>("ADJ", "Inventory.MoveType.Adjustment"),
-                    new KeyValuePair<string, string>("COUNT_CLOSE", "Inventory.MoveType.StockCount"),
-                    new KeyValuePair<string, string>("TRANSFER_IN", "Inventory.MoveType.TransferIn"),
-                    new KeyValuePair<string, string>("TRANSFER_OUT", "Inventory.MoveType.TransferOut")
-                }
-            },
-            new() { Key = "Document", LabelTextKey = "Reports.Col.DocNo", Kind = RptFltKind.Text },
-            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(DateTime.Today.Year, 1, 1) },
-            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? DateTime.Today },
+            // Tab 1 — operation: material search, dates, and the
+            // operation families, ALL checked by default.
+            new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material, DefaultValue = _presetMaterial, TabTextKey = TabOperation },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = _presetFrom ?? new DateTime(DateTime.Today.Year, 1, 1), TabTextKey = TabOperation },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = _presetTo ?? DateTime.Today, TabTextKey = TabOperation },
+            Check("Sales", "Inventory.MoveType.Sale"),
+            Check("Purchases", "Inventory.MoveType.Purchase"),
+            Check("SalesReturns", "Inventory.MoveType.SalesReturn"),
+            Check("PurchaseReturns", "Inventory.MoveType.PurchaseReturn"),
+            Check("StockIn", "Inventory.MoveType.StockIn"),
+            Check("StockOut", "Inventory.MoveType.StockOut"),
+            Check("Transfers", "Inventory.MoveType.Transfer"),
+            Check("Adjustments", "Inventory.MoveType.Adjustment"),
+            // Tab 2 — document: search fields + its own date from-to.
+            new() { Key = "Document", LabelTextKey = "Reports.Col.DocNo", Kind = RptFltKind.Text, TabTextKey = TabDocument },
+            new() { Key = "Party", LabelTextKey = "Reports.Col.PartyName", Kind = RptFltKind.Text, TabTextKey = TabDocument },
+            new() { Key = "CostCenter", LabelTextKey = "Reports.Col.CostCenter", Kind = RptFltKind.CostCenter, TabTextKey = TabDocument },
+            new() { Key = "User", LabelTextKey = "Reports.Col.User", Kind = RptFltKind.Text, TabTextKey = TabDocument },
+            new() { Key = "DocFrom", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, TabTextKey = TabDocument },
+            new() { Key = "DocTo", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, TabTextKey = TabDocument },
+            // Tab 3 — material: class (صنف) + warehouse + dates.
+            // No Items-group field (owner 2026-12-18: not essential).
+            new() { Key = "Class", LabelTextKey = "Reports.MatMove.Filter.Class", Kind = RptFltKind.MaterialClass, TabTextKey = TabMaterial },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse, TabTextKey = TabMaterial },
+            new() { Key = "MatFrom", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, TabTextKey = TabMaterial },
+            new() { Key = "MatTo", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, TabTextKey = TabMaterial },
         }
     };
 
@@ -455,19 +618,39 @@ public sealed class MatMoveWin : RptBase
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var mat = filters.GetString("Material");
-        var warehouse = filters.GetString("Warehouse");
-        var type = filters.GetString("Type");
-        var document = filters.GetString("Document");
-        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
-        var to = filters.GetDateOr("To", DateTime.Today);
-        var raw = await RptQuery.MaterialMovesAsync(mat, warehouse, type, document, from, to, ct);
+        var (from, to) = MatMoveFlt.IntersectDates(
+            new[]
+            {
+                (filters.GetDate("From"), filters.GetDate("To")),
+                (filters.GetDate("DocFrom"), filters.GetDate("DocTo")),
+                (filters.GetDate("MatFrom"), filters.GetDate("MatTo")),
+            },
+            new DateTime(DateTime.Today.Year, 1, 1), DateTime.Today);
+        var types = MatMoveFlt.TypesFor(family =>
+            filters.GetString("Op" + family) switch
+            {
+                "1" => true,
+                "0" => false,
+                _ => null
+            });
+        var raw = await RptQuery.MaterialMovesAsync(new RptQuery.MatMoveQuery(
+            filters.GetString("Material"),
+            filters.GetString("Warehouse"),
+            types,
+            filters.GetString("Document"),
+            from, to,
+            ClassCode: filters.GetString("Class"),
+            CostCenter: filters.GetString("CostCenter"),
+            User: filters.GetString("User"),
+            Party: filters.GetString("Party")), ct);
         var isArabic = string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
         var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
             ["MoveDate"] = r.GetValueOrDefault("MoveDate"),
             ["MoveType"] = FormatMoveType(r.GetValueOrDefault("MoveType")?.ToString()),
+            ["MoveTypeCode"] = r.GetValueOrDefault("MoveType"),
             ["DocNo"] = r.GetValueOrDefault("DocNo"),
+            ["DocId"] = r.GetValueOrDefault("DocId"),
             ["Warehouse"] = FormatWarehouse(
                 r.GetValueOrDefault("Warehouse")?.ToString(),
                 isArabic
@@ -475,11 +658,20 @@ public sealed class MatMoveWin : RptBase
                     : r.GetValueOrDefault("WarehouseNameEn")?.ToString()),
             ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
             ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
+            ["Unit"] = r.GetValueOrDefault("Unit"),
             ["QtyIn"] = ToDec(r.GetValueOrDefault("QtyIn")),
             ["QtyOut"] = ToDec(r.GetValueOrDefault("QtyOut")),
+            ["UnitPrice"] = ToDec(r.GetValueOrDefault("UnitPrice")),
             ["UnitCost"] = ToDec(r.GetValueOrDefault("UnitCost")),
             ["MoveValue"] = ToDec(r.GetValueOrDefault("MoveValue")),
-            ["Balance"] = ToDec(r.GetValueOrDefault("Balance")),
+            // Service / non-stock rows carry no balance (NULL from
+            // the query) and must stay blank, never zero-invented.
+            ["Balance"] = r.GetValueOrDefault("Balance") is null
+                ? null
+                : ToDec(r.GetValueOrDefault("Balance")),
+            ["PartyName"] = r.GetValueOrDefault("PartyName"),
+            ["CostCenter"] = r.GetValueOrDefault("CostCenter"),
+            ["UserName"] = r.GetValueOrDefault("UserName"),
             ["Note"] = r.GetValueOrDefault("Note"),
         }).ToList();
 
@@ -497,6 +689,35 @@ public sealed class MatMoveWin : RptBase
         };
     }
 
+    /// <summary>Click (double-click / Enter) a movement row opens
+    /// its source document. POS documents open through the POS
+    /// sales window path guard: InvoiceWin refuses PosSale, so a
+    /// POS row opens as its sales document kind is not editable
+    /// here and the drill is a no-op rather than a dead crash.</summary>
+    protected override void OnRowDrill(IReadOnlyDictionary<string, object?> row)
+    {
+        if (row.GetValueOrDefault("DocId") is null)
+            return;
+        var docId = Convert.ToInt64(row["DocId"], CultureInfo.InvariantCulture);
+        var kind = row.GetValueOrDefault("MoveTypeCode")?.ToString() switch
+        {
+            "SAL" => ShouTech.App.Reporting.Invoices.InvDocKind.SalesInvoice,
+            "SRT" => ShouTech.App.Reporting.Invoices.InvDocKind.SalesReturn,
+            "PUR" => ShouTech.App.Reporting.Invoices.InvDocKind.PurchaseInvoice,
+            "PRT" => ShouTech.App.Reporting.Invoices.InvDocKind.PurchaseReturn,
+            "ENT" => ShouTech.App.Reporting.Invoices.InvDocKind.StockIn,
+            "EXT" => ShouTech.App.Reporting.Invoices.InvDocKind.StockOut,
+            "OPN" => ShouTech.App.Reporting.Invoices.InvDocKind.OpeningStock,
+            "TRN" or "TRANSFER_IN" or "TRANSFER_OUT" =>
+                ShouTech.App.Reporting.Invoices.InvDocKind.StockTransfer,
+            "CNT" or "COUNT_CLOSE" => ShouTech.App.Reporting.Invoices.InvDocKind.InventoryCount,
+            _ => (ShouTech.App.Reporting.Invoices.InvDocKind?)null
+        };
+        if (kind is null)
+            return;
+        new InvoiceWin(docId, kind.Value) { Owner = this }.Show();
+    }
+
     private static decimal ToDec(object? v)
         => v is null ? 0m : Convert.ToDecimal(v, CultureInfo.InvariantCulture);
 
@@ -509,8 +730,12 @@ public sealed class MatMoveWin : RptBase
             "PRT" => "Inventory.MoveType.PurchaseReturn",
             "SRT" => "Inventory.MoveType.SalesReturn",
             "POS" => "Inventory.MoveType.PointOfSale",
+            "ENT" => "Inventory.MoveType.StockIn",
+            "EXT" => "Inventory.MoveType.StockOut",
+            "OPN" => "Inventory.MoveType.OpeningStock",
+            "TRN" => "Inventory.MoveType.Transfer",
             "ADJ" => "Inventory.MoveType.Adjustment",
-            "COUNT_CLOSE" => "Inventory.MoveType.StockCount",
+            "COUNT_CLOSE" or "CNT" => "Inventory.MoveType.StockCount",
             "TRANSFER_IN" => "Inventory.MoveType.TransferIn",
             "TRANSFER_OUT" => "Inventory.MoveType.TransferOut",
             _ => null

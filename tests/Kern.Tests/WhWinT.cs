@@ -584,6 +584,145 @@ public sealed class WhWinT
     }
 #endif
 
+
+    // ---- Material Movement (owner 2026-12-18) ----
+
+    [Fact]
+    public void MaterialMovementFilterTabsAndNoItemsGroup()
+    {
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        // Small Phenix filter tabs above the fields, each tab with
+        // filters/search fields and its own date from-to.
+        Assert.Contains("TabOperation", win);
+        Assert.Contains("TabDocument", win);
+        Assert.Contains("TabMaterial", win);
+        Assert.Contains("Key = \"DocFrom\"", win);
+        Assert.Contains("Key = \"MatFrom\"", win);
+        // Class/material/date/type filters only: NO Items-group
+        // filter field (owner 2026-12-18 10:14).
+        Assert.Contains("RptFltKind.MaterialClass", win);
+        var matMove = win[win.IndexOf("public sealed class MatMoveWin", StringComparison.Ordinal)..];
+        matMove = matMove[..matMove.IndexOf("GroupMoveWin", StringComparison.Ordinal)];
+        Assert.DoesNotContain("MaterialGroup", matMove);
+        // Full window size opening (owner 2026-12-18 10:15).
+        Assert.Contains("WorkAreaCapExempt => true", matMove);
+        Assert.Contains("SystemParameters.WorkArea", matMove);
+        Assert.Contains("MatMoveWinFull", matMove);
+        // Row drill opens the source document.
+        Assert.Contains("OnRowDrill", matMove);
+        Assert.Contains("new InvoiceWin(docId", matMove);
+    }
+
+    [Fact]
+    public void MaterialMovementRightMouseEntryIsCentral()
+    {
+        var baseWin = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("Reports.MatMoveEntry.ResolveCode(moveRef)", baseWin);
+        Assert.Contains("Inventory.MaterialMovement", baseWin);
+        var grid = Read("app", "GrdTbB.cs");
+        Assert.Contains("MatMoveEntry.ResolveCode(", grid);
+        Assert.Contains("grid.SelectedItem", grid);
+        var win = Read("app", "Views", "MatMoveWin.cs");
+        Assert.Contains("public static class MatMoveEntry", win);
+        Assert.Contains("InfoKind.Material", win);
+        Assert.Contains("\"MaterialCode\"", win);
+    }
+
+    [Fact]
+    public void MaterialMovementQueryCoversServiceAndAllTypes()
+    {
+        var q = Read("app", "SvcApp", "Rpt.cs");
+        var start = q.IndexOf("public sealed record MatMoveQuery", StringComparison.Ordinal);
+        var end = q.IndexOf("Material GROUP movement", StringComparison.Ordinal);
+        var body = q[start..end];
+        // Service/non-stock rows from posted documents, balance NULL.
+        Assert.Contains("sales_document_lines", body);
+        Assert.Contains("purchase_document_lines", body);
+        Assert.Contains("0, NULL", body);
+        Assert.Contains("serviceOnly", body);
+        // Type set filter + cap after running balance.
+        Assert.Contains("$types", body);
+        Assert.Contains("LIMIT $limit", body);
+        Assert.Contains("OVER (", body);
+        // Unit/price/party/cost center/user columns.
+        Assert.Contains("CostCenter", body);
+        Assert.Contains("UserName", body);
+        Assert.Contains("UnitPrice", body);
+    }
+
+#if WINDOWS
+    [Fact]
+    public void MaterialMovementDefaultsToEverything()
+    {
+        // Every operation family checked (or unrendered) = ALL:
+        // the query receives null types, its default-everything.
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(_ => true));
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(_ => null));
+        var all = ShouTech.App.Views.Reports.MatMoveFlt.AllTypes;
+        foreach (var code in new[] { "SAL", "POS", "PUR", "SRT", "PRT", "ENT", "EXT", "OPN", "TRANSFER_IN", "TRANSFER_OUT", "ADJ", "COUNT_CLOSE" })
+            Assert.Contains(code, all);
+    }
+
+    [Fact]
+    public void MaterialMovementTypeFiltersNarrow()
+    {
+        var salesOnly = ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(
+            family => family == "Sales");
+        Assert.NotNull(salesOnly);
+        Assert.Contains("SAL", salesOnly!);
+        Assert.Contains("POS", salesOnly!);
+        Assert.DoesNotContain("PUR", salesOnly!);
+        // Both sales and purchases, no returns.
+        var both = ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(
+            family => family is "Sales" or "Purchases");
+        Assert.Contains("PUR", both!);
+        Assert.DoesNotContain("SRT", both!);
+        Assert.DoesNotContain("PRT", both!);
+        // None checked = empty set (no rows), never silently all.
+        var none = ShouTech.App.Views.Reports.MatMoveFlt.TypesFor(_ => false);
+        Assert.NotNull(none);
+        Assert.Empty(none!);
+    }
+
+    [Fact]
+    public void MaterialMovementTabDatesIntersect()
+    {
+        var (from, to) = ShouTech.App.Views.Reports.MatMoveFlt.IntersectDates(
+            new (DateTime?, DateTime?)[]
+            {
+                (new DateTime(2026, 1, 1), new DateTime(2026, 12, 31)),
+                (new DateTime(2026, 3, 1), null),
+                (null, new DateTime(2026, 6, 30)),
+            },
+            new DateTime(2026, 1, 1), new DateTime(2026, 12, 18));
+        Assert.Equal(new DateTime(2026, 3, 1), from);
+        Assert.Equal(new DateTime(2026, 6, 30), to);
+        var (defaultFrom, defaultTo) =
+            ShouTech.App.Views.Reports.MatMoveFlt.IntersectDates(
+                new (DateTime?, DateTime?)[] { (null, null) },
+                new DateTime(2026, 1, 1), new DateTime(2026, 12, 18));
+        Assert.Equal(new DateTime(2026, 1, 1), defaultFrom);
+        Assert.Equal(new DateTime(2026, 12, 18), defaultTo);
+    }
+
+    [Fact]
+    public void MaterialMovementEntryRegistryResolvesRows()
+    {
+        var dict = new Dictionary<string, object?> { ["MaterialCode"] = "M-100" };
+        Assert.Equal("M-100",
+            ShouTech.App.Views.Reports.MatMoveEntry.RowMaterialCode(dict));
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.RowMaterialCode(
+            new Dictionary<string, object?> { ["AccountCode"] = "1010" }));
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(null));
+        Assert.Equal("M-200", ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(
+            new ShouTech.App.Services.InfoRef(
+                ShouTech.App.Services.InfoKind.Material, Code: "M-200")));
+        Assert.Null(ShouTech.App.Views.Reports.MatMoveEntry.ResolveCode(
+            new ShouTech.App.Services.InfoRef(
+                ShouTech.App.Services.InfoKind.Account, Code: "1010")));
+    }
+#endif
+
     private static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

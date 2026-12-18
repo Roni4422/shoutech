@@ -451,13 +451,39 @@ public abstract class RptBase : BaseWin
         _filterBar.Children.Clear();
         _filterControls.Clear();
 
-        // Filters flow into the shared 3-pair filter grid: index i lands on
-        // row i/3, pair i%3, so every report's filters share one aligned
-        // scheme. Heights come from the central styles (32) via
-        // AddFormField; MinWidth floors use the FieldWidth classes.
-        var index = 0;
-        foreach (var flt in _def!.Filters)
+        // Phenix filter tabs (owner 2026-12-18, Material Movement):
+        // when filters carry TabTextKey, they group into small tabs
+        // above the fields — each tab its own filters/search fields
+        // and date from-to — instead of one long flat bar. Reports
+        // without tab keys keep the exact flat 3-pair scheme.
+        if (_def.Filters.Any(f => f.TabTextKey != null))
         {
+            var tabs = new TabControl();
+            tabs.SetResourceReference(StyleProperty, "VisuTabControlStyle");
+            foreach (var group in _def.Filters.GroupBy(f => f.TabTextKey ?? string.Empty))
+            {
+                var bar = CreateFormGrid(3);
+                var index = 0;
+                foreach (var flt in group)
+                    AddFilterField(bar, index++, flt);
+                tabs.Items.Add(new TabItem
+                {
+                    Header = group.Key.Length == 0 ? T("Reports.Filter.All") : T(group.Key),
+                    Content = bar
+                });
+            }
+            _filterHost.Child = tabs;
+            return;
+        }
+
+        _filterHost.Child = _filterBar;
+        var flatIndex = 0;
+        foreach (var flt in _def.Filters)
+            AddFilterField(_filterBar, flatIndex++, flt);
+    }
+
+    private void AddFilterField(Grid bar, int index, RptFlt flt)
+    {
             Control input = flt.Kind switch
             {
                 RptFltKind.DateFrom or RptFltKind.DateTo => new DatePicker
@@ -473,6 +499,11 @@ public abstract class RptBase : BaseWin
                 RptFltKind.Rep => BuildCombo(LoadRepChoices()),
                 RptFltKind.CostCenter => BuildCombo(LoadCostCenterChoices()),
                 RptFltKind.Currency => BuildCombo(LoadCurrencyChoices()),
+                RptFltKind.Check => new CheckBox
+                {
+                    IsChecked = flt.DefaultValue is not bool startChecked || startChecked,
+                    VerticalAlignment = VerticalAlignment.Center
+                },
                 RptFltKind.Material => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.MaterialFilterHint") },
                 _ => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort }
             };
@@ -517,15 +548,10 @@ public abstract class RptBase : BaseWin
             }
 
             // Enter in any filter is wired once, centrally, by
-            // AttachFilterEnter below (owner search rule 2026-12-16:
-            // Enter searches / opens the material search window and
-            // highlights the chosen row; never a dead key and never
-            // a second handler double-firing the picker/refresh).
-            AddFormField(_filterBar, index / 3, index % 3, flt.LabelTextKey, filterCell);
+            // AttachFilterEnter (owner search rule 2026-12-16).
+            AddFormField(bar, index / 3, index % 3, flt.LabelTextKey, filterCell);
             _filterControls[flt.Key] = input;
             AttachFilterEnter(input, flt.Kind == RptFltKind.Material);
-            index++;
-        }
     }
 
     private static ComboBox BuildCombo(
@@ -560,6 +586,9 @@ public abstract class RptBase : BaseWin
                     break;
                 case ComboBox cb:
                     values.Set(key, (cb.SelectedItem as ComboBoxItem)?.Tag as string);
+                    break;
+                case CheckBox check:
+                    values.Set(key, check.IsChecked == true ? "1" : "0");
                     break;
                 case TextBox tb:
                     values.Set(
@@ -1237,6 +1266,7 @@ public abstract class RptBase : BaseWin
             DatePicker picker => picker.SelectedDate,
             ComboBox combo => (combo.SelectedItem as ComboBoxItem)?.Tag as string,
             TextBox text => (text.Text, text.Tag),
+            CheckBox check => check.IsChecked == true,
             _ => null
         };
 
@@ -1258,6 +1288,9 @@ public abstract class RptBase : BaseWin
             case (TextBox text, ValueTuple<string, object?> state):
                 text.Text = state.Item1;
                 text.Tag = state.Item2;
+                break;
+            case (CheckBox check, bool isChecked):
+                check.IsChecked = isChecked;
                 break;
         }
     }

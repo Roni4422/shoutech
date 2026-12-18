@@ -35,7 +35,8 @@ public sealed class PerfBudgetT
     // barcode/warehouse guard tests, stock-count research).
     // +6: inventory settlement service/window/tests/migrations
     // and materials-directory research (Man 2026-12-18).
-    private const int MaxTrackedFiles = 1006;
+    // +1: material-movement comparison doc (Man 2026-12-18).
+    private const int MaxTrackedFiles = 1009;
     private const int MaxXamlFiles = 30;
     private const int MaxAppCsFiles = 335;
 

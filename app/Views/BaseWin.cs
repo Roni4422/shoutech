@@ -479,6 +479,19 @@ public abstract class BaseWin : Window
             }
             var hasInfo = (this is IInfoContextProvider provider && provider.CurrentInfoRef != null)
                 || InfoContextHub.LastRef != null;
+            // Material Movement (owner 2026-12-18): right-mouse
+            // anywhere a material is the current selection opens
+            // حركة مادة preset to that material, centrally.
+            var moveRef = this is IInfoContextProvider moveProvider
+                ? moveProvider.CurrentInfoRef
+                : InfoContextHub.LastRef;
+            var moveCode = Reports.MatMoveEntry.ResolveCode(moveRef);
+            if (moveCode != null)
+            {
+                Add("Inventory.MaterialMovement",
+                    () => Reports.MatMoveEntry.Open(this, moveCode));
+                AddSeparator();
+            }
             if (hasInfo)
             {
                 Add("Context.Information", () =>

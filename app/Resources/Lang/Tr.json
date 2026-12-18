@@ -231,7 +231,11 @@
       "Adjustment": "Düzeltme",
       "StockCount": "Stok sayım kapatma",
       "TransferIn": "Transfer girişi",
-      "TransferOut": "Transfer çıkışı"
+      "TransferOut": "Transfer çıkışı",
+      "StockIn": "Stok girişi",
+      "StockOut": "Stok çıkışı",
+      "Transfer": "Transfer",
+      "OpeningStock": "Açılış stoğu"
     },
     "TransferAvailable": "Mevcut",
     "TransferDifferentWarehouses": "İki farklı depo seçin.",
@@ -786,6 +790,16 @@
     "JournalList": "Yevmiye kayıtları",
     "StockBalances": "Stok bakiyeleri",
     "MaterialMoves": "Malzeme hareketleri",
+    "MatMove": {
+      "Tab": {
+        "Operation": "İşlem",
+        "Document": "Belge",
+        "Material": "Malzeme"
+      },
+      "Filter": {
+        "Class": "Sınıf"
+      }
+    },
     "CustomerBalances": "Müşteri bakiyeleri",
     "SupplierBalances": "Tedarikçi bakiyeleri",
     "SalesInvoiceList": "Satış faturaları",

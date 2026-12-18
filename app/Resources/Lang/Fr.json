@@ -231,7 +231,11 @@
       "Adjustment": "Ajustement",
       "StockCount": "Clôture d'inventaire",
       "TransferIn": "Transfert entrant",
-      "TransferOut": "Transfert sortant"
+      "TransferOut": "Transfert sortant",
+      "StockIn": "Entrée stock",
+      "StockOut": "Sortie stock",
+      "Transfer": "Transfert",
+      "OpeningStock": "Stock initial"
     },
     "TransferAvailable": "Disponible",
     "TransferDifferentWarehouses": "Choisissez deux entrepôts différents.",
@@ -786,6 +790,16 @@
     "JournalList": "Journal des écritures",
     "StockBalances": "Soldes de stock",
     "MaterialMoves": "Mouvements articles",
+    "MatMove": {
+      "Tab": {
+        "Operation": "Opération",
+        "Document": "Document",
+        "Material": "Matière"
+      },
+      "Filter": {
+        "Class": "Classe"
+      }
+    },
     "CustomerBalances": "Soldes clients",
     "SupplierBalances": "Soldes fournisseurs",
     "SalesInvoiceList": "Factures de vente",
