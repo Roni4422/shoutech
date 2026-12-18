@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+#if WINDOWS
+using ShouTech.App.Services;
+#endif
 using Xunit;
 
 namespace Kern.Tests;
@@ -390,6 +393,7 @@ public sealed class WhWinT
         Assert.Contains("_units[^1].HasContent", card);
     }
 
+#if WINDOWS
     [Fact]
     public void TwentyUnitsImportRebuildsUnitsJson()
     {
@@ -410,6 +414,7 @@ public sealed class WhWinT
         Assert.True(DataExportSvc.IsDynamicUnitField("unit20_factor"));
         Assert.True(DataExportSvc.IsDynamicUnitField("unit20_usage"));
     }
+#endif
 
     private static string FindRepoRoot()
     {
