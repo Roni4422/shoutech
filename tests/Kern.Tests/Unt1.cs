@@ -375,7 +375,8 @@ namespace Kern.Tests
             var result = (IReadOnlyList<string>)getFields.Invoke(
                 null, new object[] { "materials", availableFields })!;
 
-            Assert.Equal(new[] { "material_id", "code", "name", "qty_on_hand" }, result);
+            // units_json travels: unlimited units (Man 2026-12-18).
+            Assert.Equal(new[] { "material_id", "code", "name", "qty_on_hand", "units_json" }, result);
         }
 
         [Fact]

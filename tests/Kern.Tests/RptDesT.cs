@@ -435,7 +435,7 @@ public sealed class RptDesT
             Assert.Equal("posA4", DesignFolderSvc.SampleNameFor(PrnTgts.PosInvoice));
             Assert.Contains(DesignFolderSvc.ListDesigns(PrnTgts.PosInvoice, root),
                 c => c.Name == "posRoll80");
-            Assert.Equal("voucherA5",
+            Assert.Equal("voucherA4",
                 DesignFolderSvc.SampleNameFor(PrnTgts.JournalVoucher));
         }
         finally

@@ -303,8 +303,8 @@ namespace Kern.Tests
                     VALUES
                       (1, 'TEST-SETTLE', 'MAT-A', 'Material A', 1, 0, 0, 'kg', 1, 'g250', 0.25,
                        '[{"UnitName":"kg","Factor":1},{"UnitName":"g250","Factor":0.25}]'),
-                      (2, 'TEST-SETTLE', 'MAT-B', 'Material B', 1, 0, 0, 'kg', 1, NULL, NULL, '[]'),
-                      (3, 'TEST-SETTLE', 'SVC-1', 'Service', 0, 1, 0, 'kg', 1, NULL, NULL, '[]');
+                      (2, 'TEST-SETTLE', 'MAT-B', 'Material B', 1, 0, 0, 'kg', 1, NULL, 0, '[]'),
+                      (3, 'TEST-SETTLE', 'SVC-1', 'Service', 0, 1, 0, 'kg', 1, NULL, 0, '[]');
                     INSERT INTO material_stock_balances
                       (company_id, warehouse_id, material_id, available_qty, reserved_qty,
                        average_cost, last_cost, is_deleted)
