@@ -124,11 +124,11 @@ public sealed class MatUnitRow : INotifyPropertyChanged
 }
 
 // ====================================================================
-//  ItemsGroupOption - combo item with a stable key + localized display
+//  MatComboOption - combo item with a stable key + localized display
 // ====================================================================
-public sealed class ItemsGroupOption
+public sealed class MatComboOption
 {
-    public ItemsGroupOption(string key, string display)
+    public MatComboOption(string key, string display)
     {
         Key = key ?? string.Empty;
         Display = display ?? string.Empty;
@@ -172,7 +172,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private readonly ObservableCollection<MatAttrRow> _attrs = new();
     private List<MatRepo.MatRec> _cache = new();
     private List<MatCategoryOption> _categoryOptions = new();
-    private List<ItemsGroupOption> _groupOptions = new();
+    private List<MatComboOption> _groupOptions = new();
     private HashSet<string> _activeItemsGroupCodes = new(StringComparer.OrdinalIgnoreCase);
     private System.ComponentModel.ICollectionView? _itemsGroupView;
     private TextBox? _itemsGroupSearchTextBox;
@@ -546,42 +546,42 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     {
         CmbItemType.ItemsSource = new[]
         {
-            new ItemsGroupOption("Stock",    L("MatCard.ItemType.Stock",    "Stock")),
-            new ItemsGroupOption("Service",  L("MatCard.ItemType.Service",  "Service")),
-            new ItemsGroupOption("NonStock", L("MatCard.ItemType.NonStock", "Non-stock")),
-            new ItemsGroupOption("Kit",      L("MatCard.ItemType.Kit",      "Kit"))
+            new MatComboOption("Stock",    L("MatCard.ItemType.Stock",    "Stock")),
+            new MatComboOption("Service",  L("MatCard.ItemType.Service",  "Service")),
+            new MatComboOption("NonStock", L("MatCard.ItemType.NonStock", "Non-stock")),
+            new MatComboOption("Kit",      L("MatCard.ItemType.Kit",      "Kit"))
         };
 
         CmbStatus.ItemsSource = new[]
         {
-            new ItemsGroupOption("Active",   L("MatCard.Status.Active",   "Active")),
-            new ItemsGroupOption("Inactive", L("MatCard.Status.Inactive", "Inactive"))
+            new MatComboOption("Active",   L("MatCard.Status.Active",   "Active")),
+            new MatComboOption("Inactive", L("MatCard.Status.Inactive", "Inactive"))
         };
 
         CmbCostMethod.ItemsSource = new[]
         {
-            new ItemsGroupOption("WeightedAvg",  L("MatCard.CostMethod.WeightedAvg",  "Weighted Average")),
-            new ItemsGroupOption("FIFO",         L("MatCard.CostMethod.FIFO",         "FIFO")),
-            new ItemsGroupOption("LIFO",         L("MatCard.CostMethod.LIFO",         "LIFO")),
-            new ItemsGroupOption("Standard",     L("MatCard.CostMethod.Standard",     "Standard")),
-            new ItemsGroupOption("LastPurchase", L("MatCard.CostMethod.LastPurchase", "Last Purchase"))
+            new MatComboOption("WeightedAvg",  L("MatCard.CostMethod.WeightedAvg",  "Weighted Average")),
+            new MatComboOption("FIFO",         L("MatCard.CostMethod.FIFO",         "FIFO")),
+            new MatComboOption("LIFO",         L("MatCard.CostMethod.LIFO",         "LIFO")),
+            new MatComboOption("Standard",     L("MatCard.CostMethod.Standard",     "Standard")),
+            new MatComboOption("LastPurchase", L("MatCard.CostMethod.LastPurchase", "Last Purchase"))
         };
 
         CmbAbcClass.ItemsSource = new[]
         {
-            new ItemsGroupOption("A", "A"),
-            new ItemsGroupOption("B", "B"),
-            new ItemsGroupOption("C", "C")
+            new MatComboOption("A", "A"),
+            new MatComboOption("B", "B"),
+            new MatComboOption("C", "C")
         };
 
         CmbPriceCurrency.ItemsSource = new[]
         {
-            new ItemsGroupOption("SYP", "SYP"),
-            new ItemsGroupOption("USD", "USD"),
-            new ItemsGroupOption("EUR", "EUR"),
-            new ItemsGroupOption("TRY", "TRY"),
-            new ItemsGroupOption("SAR", "SAR"),
-            new ItemsGroupOption("AED", "AED")
+            new MatComboOption("SYP", "SYP"),
+            new MatComboOption("USD", "USD"),
+            new MatComboOption("EUR", "EUR"),
+            new MatComboOption("TRY", "TRY"),
+            new MatComboOption("SAR", "SAR"),
+            new MatComboOption("AED", "AED")
         };
 
         CmbColor.ItemsSource = BuildColorOptions();
@@ -778,9 +778,9 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         "Yellow", "Orange", "Brown", "Gray", "Silver", "Gold"
     };
 
-    private static List<ItemsGroupOption> BuildColorOptions() =>
+    private static List<MatComboOption> BuildColorOptions() =>
         ColorKeys
-            .Select(k => new ItemsGroupOption(k, L("MatCard.Color." + k, k)))
+            .Select(k => new MatComboOption(k, L("MatCard.Color." + k, k)))
             .ToList();
 
     // ----------------------------------------------------------------
@@ -788,7 +788,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     // ----------------------------------------------------------------
     private void InitWarehouses()
     {
-        var warehouses = new List<ItemsGroupOption>();
+        var warehouses = new List<MatComboOption>();
         try
         {
             var list = MatRepo.LoadWarehouses();
@@ -805,7 +805,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                     var display = string.IsNullOrWhiteSpace(name)
                         ? code
                         : code + " - " + name;
-                    warehouses.Add(new ItemsGroupOption(code, display));
+                    warehouses.Add(new MatComboOption(code, display));
                 }
             }
         }
@@ -821,7 +821,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private void InitItemsGroups(string? preferredValue = null)
     {
         preferredValue ??= _selectedItemsGroupCode;
-        _groupOptions = new List<ItemsGroupOption>();
+        _groupOptions = new List<MatComboOption>();
         _activeItemsGroupCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
@@ -849,7 +849,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
                 var display = active
                     ? name.Trim()
                     : $"{name.Trim()} — {L("MatCard.GroupInactive", "Inactive")}";
-                _groupOptions.Add(new ItemsGroupOption(code, display));
+                _groupOptions.Add(new MatComboOption(code, display));
             }
         }
         catch (Exception ex)
@@ -864,8 +864,8 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         if (CmbItemsGroup is not null)
         {
             CmbItemsGroup.ItemsSource = _itemsGroupView;
-            CmbItemsGroup.DisplayMemberPath = nameof(ItemsGroupOption.Display);
-            CmbItemsGroup.SelectedValuePath = nameof(ItemsGroupOption.Key);
+            CmbItemsGroup.DisplayMemberPath = nameof(MatComboOption.Display);
+            CmbItemsGroup.SelectedValuePath = nameof(MatComboOption.Key);
         }
 
         SetSelectedItemsGroup(preferredValue);
@@ -883,7 +883,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private bool FilterItemsGroup(object item)
     {
-        if (item is not ItemsGroupOption option)
+        if (item is not MatComboOption option)
             return false;
 
         // Keep an already assigned inactive group visible so editing and
@@ -940,7 +940,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
 
     private void ItemsGroup_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (CmbItemsGroup?.SelectedItem is ItemsGroupOption option)
+        if (CmbItemsGroup?.SelectedItem is MatComboOption option)
             _selectedItemsGroupCode = option.Key;
         else
             _selectedItemsGroupCode = null;
@@ -980,7 +980,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private static void RefreshStaticCombo(ComboBox combo, IReadOnlyDictionary<string, string> labels)
     {
         var selected = GetComboKey(combo);
-        var options = labels.Select(x => new ItemsGroupOption(x.Key, x.Value)).ToList();
+        var options = labels.Select(x => new MatComboOption(x.Key, x.Value)).ToList();
         combo.ItemsSource = options;
         if (!string.IsNullOrWhiteSpace(selected)) SetCombo(combo, selected);
     }
@@ -1758,7 +1758,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
     private static string? GetComboKey(ComboBox? combo)
     {
         if (combo == null) return null;
-        if (combo.SelectedItem is ItemsGroupOption option) return option.Key;
+        if (combo.SelectedItem is MatComboOption option) return option.Key;
         if (combo.SelectedItem is MatCategoryOption categoryOption) return categoryOption.Key;
         if (combo.SelectedItem != null)
         {
@@ -1776,7 +1776,7 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         var key = value.Trim();
         var match = combo.Items.Cast<object>().FirstOrDefault(item =>
         {
-            if (item is ItemsGroupOption option)
+            if (item is MatComboOption option)
                 return string.Equals(option.Key, key, StringComparison.OrdinalIgnoreCase);
             if (item is MatCategoryOption cat)
                 return string.Equals(cat.Key, key, StringComparison.OrdinalIgnoreCase);
@@ -1792,10 +1792,10 @@ public partial class MatCard : BaseWin, IInfoContextProvider
         // (SelectedIndex=-1 + Text) showed nothing and Collect then saved
         // null, silently clearing the stored value on every save.
         if (combo.ItemsSource is IEnumerable<object> current
-            && current.All(i => i is ItemsGroupOption))
+            && current.All(i => i is MatComboOption))
         {
-            var options = current.Cast<ItemsGroupOption>().ToList();
-            var fallback = new ItemsGroupOption(key, key);
+            var options = current.Cast<MatComboOption>().ToList();
+            var fallback = new MatComboOption(key, key);
             options.Add(fallback);
             combo.ItemsSource = options;
             combo.SelectedItem = fallback;
