@@ -1611,7 +1611,14 @@ public abstract class BaseWin : Window
     {
         var key = LocProps.GetKey(button) ?? button.Tag as string;
         if (string.IsNullOrWhiteSpace(key))
+        {
+            // Buttons named BtnNew/BtnClose must count as existing
+            // main actions even when their text is assigned in code.
+            var name = button.Name;
+            if (name.StartsWith("Btn", StringComparison.Ordinal) && name.Length > 3)
+                return name[3..];
             return null;
+        }
         var dot = key.LastIndexOf('.');
         return dot >= 0 ? key[(dot + 1)..] : key;
     }
