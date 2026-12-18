@@ -1944,6 +1944,18 @@
   ,
     "RequireValidationApproval": "اشتراط صلاحية اعتماد DATA.VALIDATE",
     "ValidationApprovalDenied": "يتطلب مشروع الاستيراد صلاحية اعتماد DATA.VALIDATE."
+  ,
+    "RequireValidationApproval": "اشتراط اعتماد الاستيراد من مستخدم آخر يملك DATA.VALIDATE",
+    "ApprovalTitle": "اعتماد استيراد البيانات",
+    "ApprovalIntro": "يجب على مستخدم مخول آخر مراجعة الاستيراد وتسجيل الدخول بحسابه الخاص.",
+    "ApprovalPreview": "ملخص الاستيراد",
+    "ApproverUsername": "اسم مستخدم المعتمد",
+    "ApproverPassword": "كلمة مرور المعتمد",
+    "ApprovalReason": "سبب الاعتماد",
+    "ApprovalReasonRequired": "أدخل بيانات المعتمد وسبب الاعتماد.",
+    "ApprovalDenied": "رُفض الاعتماد. تحقق من بيانات الدخول وأن المعتمد مستخدم آخر ويملك صلاحية DATA.VALIDATE.",
+    "Approve": "اعتماد",
+    "Cancel": "إلغاء"
   },
   "Backup": {
     "Title": "النسخ الاحتياطي",
