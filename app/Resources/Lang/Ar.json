@@ -3340,7 +3340,7 @@
   "JrnWin.AlreadySavedTitle": "القيد محفوظ",
   "JrnWin.DraftSavedDetail": "تم حفظ مسودة القيد في قاعدة البيانات.\nالمعرف: {0:D}",
   "JrnWin.SavedTitle": "تم الحفظ",
-  "MatGroupWin": {
+  "ItemsGroupWin": {
     "Title": "مجموعات ItemsGroup",
     "Subtitle": "تعريف مجموعات مسماة قابلة لإعادة الاستخدام للمواد. يمكن أن تنتمي المادة إلى أكثر من مجموعة ItemsGroup.",
     "Group": "ItemsGroup",
