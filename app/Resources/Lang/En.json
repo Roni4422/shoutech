@@ -3199,7 +3199,7 @@
   "JrnWin.AlreadySavedTitle": "Already saved",
   "JrnWin.DraftSavedDetail": "Journal draft saved to the database.\nId: {0:D}",
   "JrnWin.SavedTitle": "Saved",
-  "MatGroupWin": {
+  "ItemsGroupWin": {
     "Title": "Items Groups",
     "Subtitle": "Define reusable named sets of materials. A material can belong to more than one ItemsGroup.",
     "Group": "ItemsGroup",
