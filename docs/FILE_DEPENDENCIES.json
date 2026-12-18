@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "f46f414c216ef82e6eeb2a56e6466e9d48c263a0",
+  "generated_from_commit": "8b9cd8ca3d0e4296b8b3ee722cce04b056d9628d",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -565,40 +565,40 @@
     },
     {
       "path": "app/Resources/Lang/Ar.json",
-      "bytes": 408931,
-      "lines": 7410,
-      "sha256": "13f51c88d281ec1a52529ef5bedae156839f5b6682c64a96703d1f1e64853a07",
-      "git_blob": "ed8c34403552d65c8fdd1675be52dad1b474cc61",
+      "bytes": 409082,
+      "lines": 7416,
+      "sha256": "c5349bf2b77b9541a673e10c73e1b51e67e523d6c37136f04d1f398a8a9a9124",
+      "git_blob": "b9b173248e590cff706c9d85570a072c9abe4b78",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/En.json",
-      "bytes": 307025,
-      "lines": 7268,
-      "sha256": "031e22e8aaf805cf7cfc830a751a02db84f1df5a24795eaebe108d3375612d53",
-      "git_blob": "cc9c52c48322f7b912d32a687ed99b9a96297225",
+      "bytes": 307160,
+      "lines": 7274,
+      "sha256": "f2f01645b4bdfc5417b53f8a0cb93557c63687cc33dd57fed7b9be1207f79b54",
+      "git_blob": "5f8b892f1277d3f9882e235c2ec48649a84a38df",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Fr.json",
-      "bytes": 342115,
-      "lines": 7280,
-      "sha256": "1ce0af85daccc3333dee2be5056b313086d0b28fa328d798687c065360e1190d",
-      "git_blob": "4e48c7f375b393f1e1d2081cc5cc66bd7343f34b",
+      "bytes": 342248,
+      "lines": 7286,
+      "sha256": "79e883d46fad9b1db7931e1652ddf0fbbfe90c02c3028827f98528bdcdd9d59e",
+      "git_blob": "b48473fb1563a9acf00fa2c0d4071cffedb58e44",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
     },
     {
       "path": "app/Resources/Lang/Tr.json",
-      "bytes": 322522,
-      "lines": 7280,
-      "sha256": "7d46ea29be3c0fed68c7b51904e2c561d007e9febcdbb0134769a4e4dfee99f1",
-      "git_blob": "a18fc7bce559589a6d01062fe31964610c54645a",
+      "bytes": 322653,
+      "lines": 7286,
+      "sha256": "ab68ed53cb3affc83f44c2443d0fb48ffcc18ca6ba585bb066921e446be894db",
+      "git_blob": "dbb4901c49fa400f1661cf0b7f5340a59f91d116",
       "role": "Structured configuration, localization, or data",
       "area": "Localized resources, templates, icons and error catalogs",
       "description": "Structured configuration, localization, or data"
@@ -1535,10 +1535,10 @@
     },
     {
       "path": "app/SvcApp/VisuId.cs",
-      "bytes": 77839,
+      "bytes": 77836,
       "lines": 1814,
-      "sha256": "c479e48aa2eacd2046bb00fc7421a6a634c8e9b9aa67faf7e1654d4939ec7364",
-      "git_blob": "318bcbd7c0c8282cb2c1045448da2980dfb7a38f",
+      "sha256": "f92bba28506f435ea811e5350bcb506994609c83122f83be29553bc44eacf9b6",
+      "git_blob": "284117e77217d0ad536291ffcefce95971718852",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Desktop presentation layer and user interaction",
       "description": "Central ShouTech ERP visual identity and window manager. Normal ShouTech windows: InitializeComponent(); VisuId.ApplyWindow(this); Visual definitions are stored centrally in: Themes/VisuId.xaml This class contains centralized: - visual iden"
@@ -1635,10 +1635,10 @@
     },
     {
       "path": "app/Themes/VisuId.xaml",
-      "bytes": 235366,
+      "bytes": 235362,
       "lines": 4617,
-      "sha256": "9742d50c674ce9b3cc64b9017f25cf924ee5fc27fca07ae8a8718877e5a65af3",
-      "git_blob": "355c0aca185d20c5e563132fb985288f1554e83c",
+      "sha256": "51eb12ad009ce7c30c2b7839b87a12d3394e4969ccacf62525e47cd2de09e34d",
+      "git_blob": "7607036013c1ecbb8e31dc615f9a9ccab51b5d79",
       "role": "WPF UI or resource markup",
       "area": "Shared WPF styles, templates and visual themes",
       "description": "WPF UI or resource markup"
@@ -1785,10 +1785,10 @@
     },
     {
       "path": "app/Views/BaseWin.cs",
-      "bytes": 155314,
-      "lines": 3591,
-      "sha256": "d1e56c4ef548720eb2f79b19d1bdc7aa265e410b21013af569a9a50d2825ab35",
-      "git_blob": "5b022e1838a83d2fd9bfc1dc2a4ba826c28b2fe6",
+      "bytes": 164932,
+      "lines": 3770,
+      "sha256": "81e71d4a1dc15f10570edcbc85a8c4757cff28d9b1011c28f2c9c42c292dc385",
+      "git_blob": "984559a4377e050ef1dcd3d9840e93f840b8c1e9",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Mandatory abstract base class for every secondary window in ShouTech ERP. Enforces the shell contract automatically for all derived windows: 1. Language - re-localizes live when the shell language changes. 2. Flow direction - RTL/LTR derive"
@@ -2225,10 +2225,10 @@
     },
     {
       "path": "app/Views/DatWin.xaml",
-      "bytes": 19840,
+      "bytes": 19825,
       "lines": 267,
-      "sha256": "952bdddd04bb32de6c54543a7e8178f58d422c5da7b36c33c56c3a2017ced674",
-      "git_blob": "f40497671e01fd921e8d45fc28f6606a7fb9f49b",
+      "sha256": "303ed96764764634b4614a7dd671d5d8e35c40dba1e09f2536b8c55e33768515",
+      "git_blob": "74d1645016855195d8a641e022a5a13d4b974553",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.DatWin"
@@ -4997,8 +4997,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 850383,
       "lines": 19627,
-      "sha256": "8363636334c5032d8266ce93f89e3d0bda0bf463b68087727a9955309a0238ac",
-      "git_blob": "607253814965ce820c51ce6d3b9d92be193f065e",
+      "sha256": "da57b6a2256c0f381cf29f8be7962b085ce9c8e58775c6c878f900e7afc154ec",
+      "git_blob": "d6fc934488b9761cebff87628ed4061d7f4fbdbf",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -5007,8 +5007,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2664,
       "lines": 59,
-      "sha256": "71a11a924463a92a52c92a89dc60ba78d815e431e7d86da45c4e0ba418dc8e8c",
-      "git_blob": "37e49089c73edf7d4d12e2cc1bb2fbcac37fd8fc",
+      "sha256": "93f58398e3a54309ae5ec65b7322523c955a80d8abb52fbf78a5986aeac14a5d",
+      "git_blob": "730c67fd03c3edc014a4b75965c71a0b666c8ef0",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -5017,8 +5017,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 294498,
       "lines": 1128,
-      "sha256": "8485c3881839ab06d18b53e1ffa7c21a215a27941aa99bfc910d44fd9c2f766e",
-      "git_blob": "0787d614a4e19911ad149158f96fb1f9f2705423",
+      "sha256": "abdc5bbe989b76dfe5cd6476baf8ed3c7bba4d31d0ff5541c357f99ebb0de639",
+      "git_blob": "bf9c0e75aefd8242a102c979cba0284feb7ab93c",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -5027,8 +5027,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 448992,
       "lines": 14531,
-      "sha256": "ffe375b70a4da559c520c7de0d226a3874233bba2654f283cf8f7ac30441b790",
-      "git_blob": "5e3733f0f8c0817f69d84d7d91b4c78b6a0fb0df",
+      "sha256": "99daddd18b0c7a6a60721a663ad5888148690220a93fef512407f48bf1ef741e",
+      "git_blob": "6552c86e06dd18c0ae325199a73cb6e60015edf8",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -8295,10 +8295,10 @@
     },
     {
       "path": "tests/Kern.Tests/FamT.cs",
-      "bytes": 13804,
-      "lines": 276,
-      "sha256": "4acce0704c2d1ac7d38adf177970ce009e872002e41bf17aa3339ea84ca6eb9c",
-      "git_blob": "507e3a5801aed62e08f229faa45e72df0d4f37ca",
+      "bytes": 15280,
+      "lines": 306,
+      "sha256": "3e215eba943a1a8c4be186dae613ba57540aea50d92adc10964fcf71d769f096",
+      "git_blob": "a4597a191265bd9a577f5c76b702dfbda58ca353",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "Automated regression, contract and integration tests",
       "description": "Window-family uniformity guards (docs/FAMILY_CONSISTENCY.md): report windows inherit the family Silver tint from RptBase with no per-report override, and the voucher entry windows declare their essential purpose verbs so overflow never buri"
