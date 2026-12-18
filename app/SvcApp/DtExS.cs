@@ -182,8 +182,11 @@ public static class DataExportSvc
     [
         new("Company", "Company data", ["companies"], Policy: DatasetImportPolicy.PackageOnly),
         new("Accounts", "Chart of accounts", ["chart_of_accounts"]),
-        new("Products", "Product cards and directory", ["cls"]),
+        new("ItemsGroups", "Items groups", ["itm_grp"]),
         new("ProductClasses", "Product classes", ["cls_cat"]),
+        new("Products", "Product cards and directory", ["cls"]),
+        new("ItemsGroupMaterials", "Materials linked to items groups", ["itm_grp_cls"]),
+        new("ItemsGroupPromotionRules", "Items group promotion rules", ["itm_grp_promo_rule"]),
         new("Brands", "Brands", ["brands"]),
         new("ProductAttributes", "Product attributes", ["cls_attributes"]),
         new("ProductSuppliers", "Product suppliers", ["cls_suppliers"]),
