@@ -523,10 +523,10 @@ public partial class DatWin : BaseWin, IWindowMode
         ImportDatasetBox.IsEnabled = true;
         if (!extensionNeedsPassword)
             ImportPasswordBox.Clear();
-        if (isDatasetCollection)
-            ResultTextBox.Text = L("DatasetZipImportHint", "Dataset collection detected. Each Excel file will be matched to its dataset and imported using safe upsert rules.");
         ResultStatusText.Text = L("Ready", "Ready");
-        ResultTextBox.Text = string.Empty;
+        ResultTextBox.Text = isDatasetCollection
+            ? L("DatasetZipImportHint", "Dataset collection detected. Each Excel file will be matched to its dataset and imported using safe upsert rules.")
+            : string.Empty;
         DetailsButton.IsEnabled = false;
         if (!extensionNeedsPassword)
             _ = PreviewImportAsync(fileName);
