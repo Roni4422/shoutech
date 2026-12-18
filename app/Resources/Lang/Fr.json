@@ -1849,6 +1849,10 @@
     "ApprovalDenied": "Approbation refusée. Vérifiez les identifiants, l’identité distincte de l’approbateur et son autorisation DATA.VALIDATE.",
     "Approve": "Approuver",
     "Cancel": "Annuler"
+  ,
+    "SourceColumn": "Colonne source",
+    "TargetField": "Champ cible",
+    "LoadProject": "Charger un projet d’importation enregistré"
   },
   "Backup": {
     "Title": "Sauvegarde",
