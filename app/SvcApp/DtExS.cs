@@ -1116,6 +1116,15 @@ public static class DataExportSvc
             // visible value from ambiguously overwriting a database field.
             var field = ResolveImportField(
                 header, identity.Headers, identity.Fields, option.TableName);
+            if (field == null && option.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase))
+            {
+                var unitField = MatchImportColumn(header, Array.Empty<string>(), option.TableName);
+                if (unitField != null && GetMaterialUnitFieldType(unitField) is string unitType)
+                {
+                    field = unitField;
+                    fieldTypes.TryAdd(field, unitType);
+                }
+            }
             if (field == null)
                 continue;
             if (!fieldTypes.TryGetValue(field, out var type) || !matchedFields.Add(field))
@@ -1750,7 +1759,7 @@ public static class DataExportSvc
             fields.Add(match);
             typeNames.Add(types.TryGetValue(match, out var columnType)
                 ? columnType
-                : RptColType.Text.ToString());
+                : GetMaterialUnitFieldType(match) ?? RptColType.Text.ToString());
         }
 
         if (fields.Count == 0 && allowPromoteHeader && sheet.Rows.Count > 0)
@@ -1822,6 +1831,23 @@ public static class DataExportSvc
             : MatchImportColumn(header, fields, tableName);
     }
 
+    private static string? GetMaterialUnitFieldType(string field)
+    {
+        var match = Regex.Match(field,
+            @"^unit_[1-9][0-9]*_(name|factor|sale_price|purchase_price|wholesale_price|retail_price|special_price|export_price|distributor_price|barcode)$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (!match.Success)
+            return null;
+
+        return match.Groups[1].Value.ToLowerInvariant() switch
+        {
+            "factor" => RptColType.FractionalNumber.ToString(),
+            "sale_price" or "purchase_price" or "wholesale_price" or "retail_price" or
+                "special_price" or "export_price" or "distributor_price" => RptColType.Money.ToString(),
+            _ => RptColType.Text.ToString()
+        };
+    }
+
     private static string? MatchImportColumn(
         string header,
         IReadOnlyList<string> columns,
@@ -1841,6 +1867,12 @@ public static class DataExportSvc
         // fallback mapping so the exported workbook remains editable/importable.
         if (tableName.Equals("cls", StringComparison.OrdinalIgnoreCase))
         {
+            var unitMatch = Regex.Match(header.Trim(),
+                @"^unit_([1-9][0-9]*)_(name|factor|sale_price|purchase_price|wholesale_price|retail_price|special_price|export_price|distributor_price|barcode)$",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (unitMatch.Success)
+                return $"unit_{unitMatch.Groups[1].Value}_{unitMatch.Groups[2].Value.ToLowerInvariant()}";
+
             var alias = Compact(header);
             var target = alias switch
             {
