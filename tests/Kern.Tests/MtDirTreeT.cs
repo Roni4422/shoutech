@@ -460,4 +460,81 @@ public sealed class MaterialDirectoryTreeTests
         Assert.Contains("MatDirWin.CreateDirectory()", Read("app", "Views", "MWin.xaml.cs"));
         Assert.Contains("public bool OpenCategory(string categoryId", Read("app", "Views", "CatWin.xaml.cs"));
     }
+
+    [Fact]
+    public void WarehouseWindowImprovementsPreserveCompactAndResponsiveBehavior()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+
+        var directoryXaml = Read("app", "Views", "MtDrW.xaml");
+        var directoryCode = Read("app", "Views", "MtDrW.xaml.cs");
+        Assert.Contains("Width=\"620\" Height=\"860\"", directoryXaml);
+        Assert.Contains("Visibility=\"Collapsed\"", directoryXaml);
+        Assert.Contains("WorkAreaCapExempt => true", directoryCode);
+
+        var baseWindow = Read("app", "Views", "BaseWin.cs");
+        Assert.Contains("protected virtual bool WorkAreaCapExempt => false;", baseWindow);
+        Assert.Contains("WorkAreaCapExempt ? 1.0 : WorkAreaSizeCapFraction", baseWindow);
+    }
+
+    [Fact]
+    public void WarehouseAndMaterialWindowVisualsUseSharedSelectionAndSizing()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+
+        var materialCard = Read("app", "Views", "MatCard.xaml");
+        Assert.Contains("SelectionUnit=\"CellOrRowHeader\"", materialCard);
+        Assert.Contains("RowHeight=\"{DynamicResource FieldHeight}\"", materialCard);
+
+        var materialPicker = Read("app", "Views", "SerWin.xaml");
+        Assert.Contains("BasedOn=\"{StaticResource VisuDataGridRowStyle}\"", materialPicker);
+        Assert.Contains("TableSelectedBrush", materialPicker);
+
+        var groups = Read("app", "Views", "MtGrW.xaml");
+        Assert.Contains("Grid.Row=\"0\" Margin=\"0,0,0,4\"", groups);
+        Assert.Contains("Grid.Row=\"2\" Margin=\"0,4,0,0\"", groups);
+        Assert.DoesNotContain("Grid.ColumnDefinitions", groups);
+    }
+
+    [Fact]
+    public void CentralActionButtonsReflectSaveEditAndDeleteState()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var code = File.ReadAllText(Path.Combine(dir!.FullName, "app", "Views", "BaseWin.cs"));
+
+        Assert.Contains("MainVerbForSegment", code);
+        Assert.Contains("StartsWith(\"Edit\"", code);
+        Assert.Contains("ApplyMainButtonStates", code);
+        Assert.Contains("\"VisuDangerButtonStyle\"", code);
+        Assert.Contains("_stateStyledButtons.Add(button)", code);
+    }
+
+    [Fact]
+    public void MaterialListDefersEmptyUnfilteredLoads()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ShouTech.ERP.csproj")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        string Read(params string[] parts) => File.ReadAllText(Path.Combine(new[] { dir!.FullName }.Concat(parts).ToArray()));
+
+        var reportBase = Read("app", "Views", "RptBase.cs");
+        var materialList = Read("app", "Views", "MatMoveWin.cs");
+        Assert.Contains("protected virtual bool LoadOnOpen => true;", reportBase);
+        Assert.Contains("if (LoadOnOpen)", reportBase);
+        Assert.Contains("protected override bool LoadOnOpen => false;", materialList);
+        Assert.Contains("if (search.Length == 0 && group.Length == 0)", materialList);
+    }
+
 }
