@@ -422,7 +422,7 @@ public class ManufacturingBuildTests
         string? unit2, decimal unit2Factor, decimal avgCost = 0m, decimal minQty = 0m, decimal reorderQty = 0m)
     {
         Exec(db, $"""
-            INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted,
+            INSERT INTO cls (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted,
                 unit1, unit1_factor, unit2, unit2_factor, min_qty, reorder_qty)
             VALUES ({id}, '{Company}', '{code}', '{code}', 1, {Num(avgCost)}, 0,
                 '{unit1}', {Num(unit1Factor)}, {(unit2 is null ? "NULL" : $"'{unit2}'")}, {Num(unit2Factor)}, {Num(minQty)}, {Num(reorderQty)});
@@ -532,10 +532,10 @@ public class ManufacturingBuildTests
     }
 
     private static decimal OnHand(TestDb db, long materialId)
-        => Scalar(db, $"SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND cls_id = {materialId}");
+        => Scalar(db, $"SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND material_id = {materialId}");
 
     private static decimal BalanceValue(TestDb db, long materialId)
-        => Scalar(db, $"SELECT COALESCE(available_qty * average_cost, 0) FROM cls_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND cls_id = {materialId}");
+        => Scalar(db, $"SELECT COALESCE(available_qty * average_cost, 0) FROM cls_stock_balances WHERE company_id = '{Company}' AND warehouse_id = 1 AND material_id = {materialId}");
 
     private static decimal PurchaseOrderLineQty(TestDb db, long docId, string materialCode)
         => Scalar(db, $"SELECT COALESCE(qty, 0) FROM purchase_document_lines WHERE doc_id = {docId} AND cls_code = '{materialCode}'");

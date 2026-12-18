@@ -624,7 +624,7 @@ public sealed class InvPostCorrectnessTests
         var quarantineQty = Scalar(db, $"""
             SELECT COALESCE(b.available_qty, 0) FROM warehouses w
             LEFT JOIN cls_stock_balances b
-              ON b.warehouse_id = w.warehouse_id AND b.company_id = '{CompanyCode}' AND b.cls_id = 42
+              ON b.warehouse_id = w.warehouse_id AND b.company_id = '{CompanyCode}' AND b.material_id = 42
             WHERE w.company_id = '{CompanyCode}' AND w.is_quarantine = 1;
             """);
         Assert.Equal(2m, quarantineQty);
@@ -998,9 +998,9 @@ public sealed class InvPostCorrectnessTests
 
         Assert.Equal(998m, StockQty(db));
         Assert.Equal(-80m, Scalar(db,
-            $"SELECT COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{deliveryNo}' AND cls_id = 42;"));
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{deliveryNo}' AND material_id = 42;"));
         Assert.Equal(0m, Scalar(db,
-            $"SELECT COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{invoiceNo}' AND cls_id = 42;"));
+            $"SELECT COALESCE(SUM(cost_amount), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND document_no = '{invoiceNo}' AND material_id = 42;"));
 
         var gl = SingleEntry(db, "SAL", invoiceId).Lines.ToDictionary(
             line => line.Code, line => (line.Debit, line.Credit), StringComparer.OrdinalIgnoreCase);
@@ -1436,9 +1436,9 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         Assert.Equal(997m, StockQty(db));
-        Assert.Equal(3m, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND cls_id = 42;"));
+        Assert.Equal(3m, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND material_id = 42;"));
         // Value is conserved: 1,000 @ 40 = 40,000 before and after.
-        Assert.Equal(40000m, Scalar(db, "SELECT COALESCE(SUM(stock_value), 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND cls_id = 42;"));
+        Assert.Equal(40000m, Scalar(db, "SELECT COALESCE(SUM(stock_value), 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND material_id = 42;"));
         var posted = InvRepo.Load(doc.DocId, InvDocKind.StockTransfer);
         Assert.Equal(InvDocStatus.Posted, posted!.Status);
         Assert.StartsWith("TRF-", posted.JournalDocNo);
@@ -1467,13 +1467,13 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         var sourceAfterPost = StockQty(db);
-        var destinationAfterPost = Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND cls_id = 42;");
+        var destinationAfterPost = Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND material_id = 42;");
         var movementCountAfterPost = Scalar(db, $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');");
 
         Assert.Throws<InvalidOperationException>(() => InvRepo.Post(doc.DocId, doc.Kind, Actor));
 
         Assert.Equal(sourceAfterPost, StockQty(db));
-        Assert.Equal(destinationAfterPost, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND cls_id = 42;"));
+        Assert.Equal(destinationAfterPost, Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 2 AND material_id = 42;"));
         Assert.Equal(movementCountAfterPost, Scalar(db, $"SELECT COUNT(*) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND movement_type IN ('TRANSFER_OUT', 'TRANSFER_IN');"));
         Assert.Equal(2m, movementCountAfterPost);
         Assert.Equal(InvDocStatus.Posted, InvRepo.Load(doc.DocId, InvDocKind.StockTransfer)!.Status);
@@ -1517,7 +1517,7 @@ public sealed class InvPostCorrectnessTests
         InvRepo.Post(doc.DocId, doc.Kind, Actor);
 
         Assert.Equal(1003m, StockQty(db));
-        Assert.Equal(3m, Scalar(db, $"SELECT COALESCE(SUM(qty_in), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND cls_id = 42 AND movement_type = 'COUNT_CLOSE';"));
+        Assert.Equal(3m, Scalar(db, $"SELECT COALESCE(SUM(qty_in), 0) FROM cls_stock_movements WHERE company_id = '{CompanyCode}' AND material_id = 42 AND movement_type = 'COUNT_CLOSE';"));
         var posted = InvRepo.Load(doc.DocId, InvDocKind.InventoryCount);
         Assert.Equal(InvDocStatus.Posted, posted!.Status);
     }
@@ -1915,7 +1915,7 @@ public sealed class InvPostCorrectnessTests
         => Scalar(db, $"SELECT COALESCE(SUM({(debit ? "debit" : "credit")}), 0) FROM party_ledger WHERE company_id = '{CompanyCode}' AND party_id = {partyId} AND doc_kind = '{docKind}';");
 
     private static decimal StockQty(TestDb db)
-        => Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 1 AND cls_id = 42;");
+        => Scalar(db, "SELECT COALESCE(available_qty, 0) FROM cls_stock_balances WHERE company_id = '" + CompanyCode + "' AND warehouse_id = 1 AND material_id = 42;");
 
     private static string ScalarText(TestDb db, string sql)
     {
@@ -2022,9 +2022,9 @@ public sealed class InvPostCorrectnessTests
                 cmd.CommandText = sql;
                 cmd.ExecuteNonQuery();
             }
-            Exec($"INSERT INTO cls (cls_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
+            Exec($"INSERT INTO cls (material_id, company_id, code, name, is_stocked, avg_cost, is_deleted) VALUES (42, '{CompanyCode}', 'MAT-42', 'Item', 1, 40, 0);");
             Exec($"INSERT INTO warehouses (warehouse_id, company_id, warehouse_code, warehouse_name, warehouse_name_en, is_deleted) VALUES (1, '{CompanyCode}', 1, 'Main', 'Main', 0);");
-            Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
+            Exec($"INSERT INTO cls_stock_balances (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost) VALUES ('{CompanyCode}', 1, 42, 1000, 40, 40);");
         }
 
         return new TestDb { Root = root, DbPath = dbPath, CompanyId = companyId };

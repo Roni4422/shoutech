@@ -849,7 +849,7 @@ namespace Kern.Tests
             using var command = connection.CreateCommand();
             command.CommandText = """
                 UPDATE cls SET price_retail = 100, price_wholesale = 80, price_list = 90
-                WHERE cls_id = 42;
+                WHERE material_id = 42;
                 INSERT INTO parties (id, company_id, kind, code, name_en, price_tier, is_deleted)
                 VALUES ('party-w7a', 'SC-TEST', 'C', 'CUST-1', 'Pricing Customer', 'Wholesale', 0);
                 """ + extraSql;
@@ -893,9 +893,9 @@ namespace Kern.Tests
             try
             {
                 SeedPricing(connectionString, """
-                    INSERT INTO cls_price_list (company_id, cls_id, price_level, price, currency, unit_name, valid_from, valid_to)
+                    INSERT INTO cls_price_list (company_id, material_id, price_level, price, currency, unit_name, valid_from, valid_to)
                     VALUES ('SC-TEST', 42, 'Wholesale', 1, '', NULL, '2020-01-01', '2020-12-31');
-                    INSERT INTO cls_price_list (company_id, cls_id, price_level, price, currency, unit_name, valid_from, valid_to)
+                    INSERT INTO cls_price_list (company_id, material_id, price_level, price, currency, unit_name, valid_from, valid_to)
                     VALUES ('SC-TEST', 42, 'Wholesale', 70, '', NULL, '2026-01-01', NULL);
                     """);
                 var resolution = ResolveWith(connectionString, companyId, "CUST-1", 1m);
@@ -930,7 +930,7 @@ namespace Kern.Tests
             try
             {
                 SeedPricing(connectionString, """
-                    UPDATE cls SET bonus_buy_qty = 5, bonus_qty = 1 WHERE cls_id = 42;
+                    UPDATE cls SET bonus_buy_qty = 5, bonus_qty = 1 WHERE material_id = 42;
                     INSERT INTO discount_rules (id, company_id, scope, target_code, discount_pct, min_qty, is_active, is_deleted)
                     VALUES ('dr-1', 'SC-TEST', 'CUSTOMER', 'CUST-1', 5, 10, 1, 0);
                     INSERT INTO discount_rules (id, company_id, scope, target_code, discount_pct, min_qty, is_active, is_deleted)
@@ -962,7 +962,7 @@ namespace Kern.Tests
             var (_, _, companyId, connectionString, cleanup) = await CreateAsync();
             try
             {
-                SeedPricing(connectionString, "UPDATE cls SET price_min = 50 WHERE cls_id = 42;");
+                SeedPricing(connectionString, "UPDATE cls SET price_min = 50 WHERE material_id = 42;");
                 var lines = new[] { new PriceGuardLine(1, 42, "MAT-42", 1m, 40m, 0m) };
                 var error = Assert.Throws<AppError>(() => GuardWith(connectionString, companyId, lines, null));
                 Assert.Equal(ErrorCodes.PriceBelowMinimum, error.Code);
@@ -986,7 +986,7 @@ namespace Kern.Tests
             {
                 // Balance average cost is 40 (fixture); price 45 nets a
                 // margin of ~11% — below the 20% target.
-                SeedPricing(connectionString, "UPDATE cls SET margin_target_pct = 20, discount_max_pct = 10 WHERE cls_id = 42;");
+                SeedPricing(connectionString, "UPDATE cls SET margin_target_pct = 20, discount_max_pct = 10 WHERE material_id = 42;");
                 var marginError = Assert.Throws<AppError>(() => GuardWith(connectionString, companyId,
                     new[] { new PriceGuardLine(1, 42, "MAT-42", 1m, 45m, 0m) }, null));
                 Assert.Equal(ErrorCodes.MarginBelowMinimum, marginError.Code);
@@ -1023,7 +1023,7 @@ namespace Kern.Tests
             var (service, _, companyId, connectionString, cleanup) = await CreateAsync();
             try
             {
-                SeedPricing(connectionString, "UPDATE cls SET bonus_buy_qty = 2, bonus_qty = 1 WHERE cls_id = 42;");
+                SeedPricing(connectionString, "UPDATE cls SET bonus_buy_qty = 2, bonus_qty = 1 WHERE material_id = 42;");
                 var orders = new OrderDocumentRepository("SQLite", connectionString);
                 var draft = new CommercialDocumentDraft(
                     companyId, CommercialDocKinds.SalesOrder, "SO-W7A-B", new DateOnly(2026, 10, 20),
@@ -1045,7 +1045,7 @@ namespace Kern.Tests
                 using var verify = new SqliteConnection(connectionString);
                 verify.Open();
                 using var command = verify.CreateCommand();
-                command.CommandText = "SELECT available_qty FROM cls_stock_balances WHERE company_id = 'SC-TEST' AND cls_id = 42";
+                command.CommandText = "SELECT available_qty FROM cls_stock_balances WHERE company_id = 'SC-TEST' AND material_id = 42";
                 // Paid 4 + free 2 leave the warehouse; the free part earns
                 // zero revenue but consumes stock and COGS like any line.
                 Assert.Equal(994m, Convert.ToDecimal(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture));
@@ -1059,7 +1059,7 @@ namespace Kern.Tests
             var (_, _, companyId, connectionString, cleanup) = await CreateAsync();
             try
             {
-                SeedPricing(connectionString, "UPDATE cls SET price_min = 50 WHERE cls_id = 42;");
+                SeedPricing(connectionString, "UPDATE cls SET price_min = 50 WHERE material_id = 42;");
                 var orders = new OrderDocumentRepository("SQLite", connectionString);
                 var draft = new CommercialDocumentDraft(
                     companyId, CommercialDocKinds.SalesOrder, "SO-W7A", new DateOnly(2026, 10, 20),
@@ -1115,11 +1115,11 @@ namespace Kern.Tests
                     VALUES (1, 'SC-TEST', 1, 'Main', 'Main', 1, 0);
 
                     INSERT INTO cls
-                        (cls_id, company_id, code, name, is_stocked, is_deleted)
+                        (material_id, company_id, code, name, is_stocked, is_deleted)
                     VALUES (42, 'SC-TEST', 'MAT-42', 'Chain test item', 1, 0);
 
                     INSERT INTO cls_stock_balances
-                        (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost)
+                        (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost)
                     VALUES ('SC-TEST', 1, 42, 1000, 40, 40);
                     """;
                 command.Parameters.AddWithValue("$companyId", companyId.ToString("D"));
@@ -1530,11 +1530,11 @@ namespace Kern.Tests
                     VALUES (1, $companyId, 1, 'Main', 'Main', 1, 0);
 
                     INSERT INTO cls
-                        (cls_id, company_id, code, name, is_stocked, is_deleted)
+                        (material_id, company_id, code, name, is_stocked, is_deleted)
                     VALUES (42, $companyId, 'MAT-42', 'Chain test item', 1, 0);
 
                     INSERT INTO cls_stock_balances
-                        (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost)
+                        (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost)
                     VALUES ('SC-TEST', 1, 42, 1000, 40, 40);
                     """;
                 command.Parameters.AddWithValue("$companyId", companyId.ToString("D"));

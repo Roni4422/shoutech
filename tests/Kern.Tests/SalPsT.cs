@@ -38,9 +38,9 @@ namespace Kern.Tests
                 await connection.OpenAsync();
 
                 Assert.Equal(10m, Scalar(connection,
-                    "SELECT qty_out FROM cls_stock_movements WHERE document_no = 'DLV-7001' AND cls_id = 42"));
+                    "SELECT qty_out FROM cls_stock_movements WHERE document_no = 'DLV-7001' AND material_id = 42"));
                 Assert.Equal(990m, Scalar(connection,
-                    "SELECT available_qty FROM cls_stock_balances WHERE cls_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM cls_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
                 Assert.Equal(0, (int)Scalar(connection,
                     "SELECT COUNT(*) FROM party_ledger"));
             }
@@ -67,7 +67,7 @@ namespace Kern.Tests
                         SET unit1 = 'BOX', unit1_factor = 1, unit2 = 'PCS',
                             unit2_factor = 0.25,
                             units_json = '[{"UnitName":"BOX","Factor":1},{"UnitName":"PCS","Factor":0.25}]'
-                        WHERE company_id = $company AND cls_id = 42;
+                        WHERE company_id = $company AND material_id = 42;
                         """;
                     update.Parameters.AddWithValue("$company", companyId.ToString("D"));
                     Assert.Equal(1, await update.ExecuteNonQueryAsync());
@@ -84,9 +84,9 @@ namespace Kern.Tests
                 await connection.OpenAsync();
 
                 Assert.Equal(2.5m, Scalar(connection,
-                    "SELECT qty_out FROM cls_stock_movements WHERE document_no = 'DLV-7004' AND cls_id = 42"));
+                    "SELECT qty_out FROM cls_stock_movements WHERE document_no = 'DLV-7004' AND material_id = 42"));
                 Assert.Equal(997.5m, Scalar(connection,
-                    "SELECT available_qty FROM cls_stock_balances WHERE cls_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM cls_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
             }
             finally
             {
@@ -108,7 +108,7 @@ namespace Kern.Tests
                     update.CommandText = """
                         UPDATE cls
                         SET is_stocked = 0, is_service = 1, item_type = 'Service'
-                        WHERE company_id = $company AND cls_id = 42;
+                        WHERE company_id = $company AND material_id = 42;
                         """;
                     update.Parameters.AddWithValue("$company", companyId.ToString("D"));
                     Assert.Equal(1, await update.ExecuteNonQueryAsync());
@@ -125,9 +125,9 @@ namespace Kern.Tests
                 await connection.OpenAsync();
 
                 Assert.Equal(0, (int)Scalar(connection,
-                    "SELECT COUNT(*) FROM cls_stock_movements WHERE cls_id = 42"));
+                    "SELECT COUNT(*) FROM cls_stock_movements WHERE material_id = 42"));
                 Assert.Equal(1000m, Scalar(connection,
-                    "SELECT available_qty FROM cls_stock_balances WHERE cls_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM cls_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
             }
             finally
             {
@@ -169,7 +169,7 @@ namespace Kern.Tests
                 Assert.Equal(1, (int)Scalar(verify,
                     "SELECT COUNT(*) FROM cls_stock_movements WHERE document_no IN ('DLV-OVER-1', 'DLV-OVER-2')"));
                 Assert.Equal(993m, Scalar(verify,
-                    "SELECT available_qty FROM cls_stock_balances WHERE cls_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM cls_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
             }
             finally
             {
@@ -328,7 +328,7 @@ namespace Kern.Tests
                 {
                     await seed.OpenAsync();
                     await using var update = seed.CreateCommand();
-                    update.CommandText = "UPDATE cls_stock_balances SET average_cost = 33.33, last_cost = 33.33 WHERE cls_id = 42 AND warehouse_id = 1";
+                    update.CommandText = "UPDATE cls_stock_balances SET average_cost = 33.33, last_cost = 33.33 WHERE material_id = 42 AND warehouse_id = 1";
                     Assert.Equal(1, await update.ExecuteNonQueryAsync());
                 }
 
@@ -378,7 +378,7 @@ namespace Kern.Tests
                 await connection.OpenAsync();
 
                 Assert.Equal(1000m, Scalar(connection,
-                    "SELECT available_qty FROM cls_stock_balances WHERE cls_id = 42 AND warehouse_id = 1"));
+                    "SELECT available_qty FROM cls_stock_balances WHERE material_id = 42 AND warehouse_id = 1"));
                 // Issue and reversal receipt net to zero quantity and cost.
                 Assert.Equal(0m, Scalar(connection,
                     "SELECT COALESCE(SUM(qty_in - qty_out), 0) FROM cls_stock_movements WHERE document_no IN ('DLV-B4-REV', 'DLV-B4-REV-REV')"));
@@ -681,11 +681,11 @@ namespace Kern.Tests
                 VALUES (1, $companyId, 1, 'Main', 'Main', 1, 0);
 
                 INSERT INTO cls
-                    (cls_id, company_id, code, name, is_stocked, is_deleted, allow_negative, unit1, unit1_factor)
+                    (material_id, company_id, code, name, is_stocked, is_deleted, allow_negative, unit1, unit1_factor)
                 VALUES (42, $companyId, 'MAT-42', 'Posting test item', 1, 0, 0, 'PCS', 1);
 
                 INSERT INTO cls_stock_balances
-                    (company_id, warehouse_id, cls_id, available_qty, average_cost, last_cost)
+                    (company_id, warehouse_id, material_id, available_qty, average_cost, last_cost)
                 VALUES ('CHAIN-GL', 1, 42, 1000, 40, 40);
                 """;
             command.Parameters.AddWithValue("$companyId", companyId.ToString("D"));
@@ -1119,7 +1119,7 @@ namespace Kern.Tests
                         SET unit1 = 'BOX', unit1_factor = 1,
                             unit2 = 'PCS', unit2_factor = 0.25,
                             units_json = '[{"UnitName":"BOX","Factor":1,"PriceSale":50},{"UnitName":"PCS","Factor":0.25,"PriceSale":12.5}]'
-                        WHERE company_id = $company AND cls_id = 42;
+                        WHERE company_id = $company AND material_id = 42;
                         """;
                     update.Parameters.AddWithValue("$company", companyId.ToString("D"));
                     Assert.Equal(1, await update.ExecuteNonQueryAsync());

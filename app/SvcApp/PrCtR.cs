@@ -33,16 +33,16 @@ public static class ProductCategoryRepo
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT
-                category.cls_cat_id,
+                category.cls_id,
                 category.category_code,
                 category.name,
-                category.parent_cls_cat_id,
+                category.parent_cls_id,
                 parent.category_code AS parent_code,
                 category.category_level,
                 category.is_active
             FROM cls_cat category
             LEFT JOIN cls_cat parent
-                ON parent.cls_cat_id = category.parent_cls_cat_id
+                ON parent.cls_id = category.parent_cls_id
                AND parent.company_id = category.company_id
                AND parent.is_deleted = 0
             WHERE category.company_id = @companyId
@@ -113,7 +113,7 @@ public static class ProductCategoryRepo
                     WHERE company_id = @companyId
                       AND LOWER(category_code) = LOWER(@code)
                       AND is_deleted = 0
-                      AND (@categoryId IS NULL OR cls_cat_id <> @categoryId);
+                      AND (@categoryId IS NULL OR cls_id <> @categoryId);
                     """;
                 Add(duplicateCheck, "@companyId", companyId);
                 Add(duplicateCheck, "@code", code);
@@ -128,7 +128,7 @@ public static class ProductCategoryRepo
                 insert.Transaction = transaction;
                 insert.CommandText = """
                     INSERT INTO cls_cat
-                        (cls_cat_id, company_id, parent_cls_cat_id, category_code,
+                        (cls_id, company_id, parent_cls_id, category_code,
                          name, category_level, is_active,
                          is_deleted, created_at, created_by)
                     VALUES
@@ -152,14 +152,14 @@ public static class ProductCategoryRepo
                 update.Transaction = transaction;
                 update.CommandText = """
                     UPDATE cls_cat
-                    SET parent_cls_cat_id = @parentId,
+                    SET parent_cls_id = @parentId,
                         category_code = @code,
                         name = @name,
                         category_level = @level,
                         is_active = @isActive,
                         modified_at = CURRENT_TIMESTAMP,
                         modified_by = @userId
-                    WHERE cls_cat_id = @categoryId
+                    WHERE cls_id = @categoryId
                       AND company_id = @companyId
                       AND is_deleted = 0;
                     """;
@@ -216,7 +216,7 @@ public static class ProductCategoryRepo
                 category.CommandText = """
                     SELECT category_code
                     FROM cls_cat
-                    WHERE cls_cat_id = @categoryId
+                    WHERE cls_id = @categoryId
                       AND company_id = @companyId
                       AND is_deleted = 0;
                     """;
@@ -233,7 +233,7 @@ public static class ProductCategoryRepo
                     SELECT COUNT(*)
                     FROM cls_cat
                     WHERE company_id = @companyId
-                      AND parent_cls_cat_id = @categoryId
+                      AND parent_cls_id = @categoryId
                       AND is_deleted = 0;
                     """;
                 Add(childCheck, "@companyId", companyId);
@@ -271,7 +271,7 @@ public static class ProductCategoryRepo
                         is_active = 0,
                         deleted_at = CURRENT_TIMESTAMP,
                         deleted_by = @userId
-                    WHERE cls_cat_id = @categoryId
+                    WHERE cls_id = @categoryId
                       AND company_id = @companyId
                       AND is_deleted = 0;
                     """;
@@ -299,7 +299,7 @@ public static class ProductCategoryRepo
         command.CommandText = """
             SELECT category_level
             FROM cls_cat
-            WHERE cls_cat_id = @parentId
+            WHERE cls_id = @parentId
               AND company_id = @companyId
               AND is_deleted = 0;
             """;
@@ -331,9 +331,9 @@ public static class ProductCategoryRepo
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = """
-                SELECT parent_cls_cat_id
+                SELECT parent_cls_id
                 FROM cls_cat
-                WHERE cls_cat_id = @categoryId
+                WHERE cls_id = @categoryId
                   AND company_id = @companyId
                   AND is_deleted = 0;
                 """;
@@ -356,18 +356,18 @@ public static class ProductCategoryRepo
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            WITH RECURSIVE descendants(cls_cat_id, category_level) AS
+            WITH RECURSIVE descendants(cls_id, category_level) AS
             (
-                SELECT cls_cat_id, @categoryLevel + 1
+                SELECT cls_id, @categoryLevel + 1
                 FROM cls_cat
                 WHERE company_id = @companyId
-                  AND parent_cls_cat_id = @categoryId
+                  AND parent_cls_id = @categoryId
                   AND is_deleted = 0
                 UNION ALL
-                SELECT child.cls_cat_id, parent.category_level + 1
+                SELECT child.cls_id, parent.category_level + 1
                 FROM cls_cat child
                 INNER JOIN descendants parent
-                    ON child.parent_cls_cat_id = parent.cls_cat_id
+                    ON child.parent_cls_id = parent.cls_id
                 WHERE child.company_id = @companyId
                   AND child.is_deleted = 0
             )
@@ -375,10 +375,10 @@ public static class ProductCategoryRepo
             SET category_level = (
                 SELECT descendants.category_level
                 FROM descendants
-                WHERE descendants.cls_cat_id = cls_cat.cls_cat_id
+                WHERE descendants.cls_id = cls_cat.cls_id
             )
             WHERE company_id = @companyId
-              AND cls_cat_id IN (SELECT cls_cat_id FROM descendants);
+              AND cls_id IN (SELECT cls_id FROM descendants);
             """;
         Add(command, "@categoryLevel", categoryLevel);
         Add(command, "@companyId", companyId);

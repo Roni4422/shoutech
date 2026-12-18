@@ -139,6 +139,20 @@ public class DataExchangeStep10Tests
     }
 
     [Fact]
+    public async Task Migration166_SeparatesMaterialIdsFromClassIds()
+    {
+        using var db = await MigratedDbAsync();
+
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM pragma_table_info('cls') WHERE name = 'material_id'"));
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM pragma_table_info('cls') WHERE name = 'cls_id'"));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM pragma_table_info('itm_grp_cls') WHERE name = 'material_id'"));
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM pragma_table_info('itm_grp_cls') WHERE name = 'cls_id'"));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM pragma_table_info('cls_cat') WHERE name = 'cls_id'"));
+        Assert.Equal(1L, db.ScalarLong("SELECT COUNT(*) FROM pragma_table_info('cls_cat') WHERE name = 'parent_cls_id'"));
+        Assert.Equal(0L, db.ScalarLong("SELECT COUNT(*) FROM pragma_table_info('cls_cat') WHERE name = 'cls_cat_id'"));
+    }
+
+    [Fact]
     public async Task ExcelImport_MaterialBulkSheet_CanAddNewMaterialsAndEditWholesalePricesAndUnits()
     {
         using var db = await MigratedDbAsync();

@@ -63,14 +63,14 @@ public static class ItemsGroupRepo
             ? "m.is_deleted = FALSE"
             : "COALESCE(m.is_deleted, 0) = 0";
         command.CommandText = $"""
-            SELECT gi.itm_grp_id, gi.cls_id
+            SELECT gi.itm_grp_id, gi.material_id
             FROM itm_grp_cls gi
             INNER JOIN cls m
                 ON m.company_id = gi.company_id
-               AND m.cls_id = gi.cls_id
+               AND m.material_id = gi.material_id
             WHERE gi.company_id = @company
               AND {activeMaterialPredicate}
-            ORDER BY gi.itm_grp_id, gi.cls_id;
+            ORDER BY gi.itm_grp_id, gi.material_id;
             """;
         Add(command, "@company", company);
 
@@ -96,15 +96,15 @@ public static class ItemsGroupRepo
             ? "m.is_deleted = FALSE"
             : "COALESCE(m.is_deleted, 0) = 0";
         command.CommandText = $"""
-            SELECT gi.cls_id
+            SELECT gi.material_id
             FROM itm_grp_cls gi
             INNER JOIN cls m
                 ON m.company_id = gi.company_id
-               AND m.cls_id = gi.cls_id
+               AND m.material_id = gi.material_id
             WHERE gi.company_id = @company
               AND gi.itm_grp_id = @groupId
               AND {activeMaterialPredicate}
-            ORDER BY gi.cls_id;
+            ORDER BY gi.material_id;
             """;
         Add(command, "@company", company);
         Add(command, "@groupId", groupId);
@@ -165,8 +165,8 @@ public static class ItemsGroupRepo
                     DELETE FROM itm_grp_cls
                     WHERE company_id = @company
                       AND itm_grp_id = @groupId
-                      AND cls_id IN (
-                          SELECT cls_id FROM cls
+                      AND material_id IN (
+                          SELECT material_id FROM cls
                           WHERE company_id = @company
                             AND {deleteMaterialPredicate}
                       );
@@ -194,11 +194,11 @@ public static class ItemsGroupRepo
 
                 insert.CommandText = $"""
                     INSERT INTO itm_grp_cls
-                        (company_id, itm_grp_id, cls_id, created_at, created_by)
-                    SELECT @company, @groupId, cls_id, @createdAt, @createdBy
+                        (company_id, itm_grp_id, material_id, created_at, created_by)
+                    SELECT @company, @groupId, material_id, @createdAt, @createdBy
                     FROM cls
                     WHERE company_id = @company
-                      AND cls_id IN ({string.Join(", ", parameterNames)})
+                      AND material_id IN ({string.Join(", ", parameterNames)})
                       AND {activeMaterialPredicate};
                     """;
                 Add(insert, "@company", company);
