@@ -177,8 +177,13 @@ public sealed class BcdGenWin : BaseWin
         root.Children.Add(_status);
         root.Children.Add(actionBar);
 
-        // Grid fills what remains.
+        // Grid fills what remains and follows the shared inventory schedule contract.
         BuildColumns();
+        GridEngine.ApplyStandard(_grid, showRowNumbers: true);
+        _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
+        _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
+        _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
+        _grid.SetResourceReference(DataGrid.CellStyleProperty, "VisuDataGridCellStyle");
         _grid.SetResourceReference(BackgroundProperty, "SurfaceSecondaryBrush");
         _grid.SetResourceReference(ForegroundProperty, "TextPrimary");
         root.Children.Add(_grid);
