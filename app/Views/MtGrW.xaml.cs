@@ -236,6 +236,8 @@ public partial class MatGroupWin : BaseWin
     {
         if (value is not GroupMaterialRow row)
             return false;
+        if (row.MaterialId is null)
+            return true;
 
         var query = TxtSearch?.Text?.Trim();
         if (string.IsNullOrWhiteSpace(query))
