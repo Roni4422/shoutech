@@ -953,7 +953,7 @@ public sealed class AuthServ : IAuthSvc
         }
         catch (Exception ex)
         {
-            AppHost.Errors.Report(ErrorCodes.AuthenticationFailed, ex, "Auth.VerifyDataImportApproverAsync");
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, ex, "Auth.VerifyDataImportApproverAsync");
             return null;
         }
     }
