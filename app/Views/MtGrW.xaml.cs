@@ -23,6 +23,10 @@ public partial class MatGroupWin : BaseWin
     private readonly ObservableCollection<GroupOption> _groups = new();
     private bool _isNewGroup;
     private ICollectionView? _view;
+    private readonly ListCollectionView _materialLookupView;
+    private TextBox? _materialLookupTextBox;
+    private string _materialLookupQuery = string.Empty;
+    private bool _suppressMaterialLookup;
     private bool _loading;
     private long? _preferredGroupId;
     private bool _saving;
@@ -38,6 +42,9 @@ public partial class MatGroupWin : BaseWin
         GridEngine.ApplyStandard(GridMaterials, showRowNumbers: true);
         GridMaterials.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
+        _materialLookupView = new ListCollectionView(_rows);
+        _materialLookupView.Filter = FilterMaterialLookup;
+        CmbMaterialNameLookup.ItemsSource = _materialLookupView;
         TxtGroupName.TextChanged += (_, _) => { if (!_loading) _isDirty = true; };
         _view = CollectionViewSource.GetDefaultView(_rows);
         _view.Filter = FilterRow;
@@ -165,8 +172,7 @@ public partial class MatGroupWin : BaseWin
         _loading = true;
         try
         {
-            CmbMaterialNameLookup.SelectedItem = null;
-            CmbMaterialNameLookup.Text = string.Empty;
+            ResetMaterialLookup();
             var assigned = groupId > 0 ? MatGroupRepo.LoadMemberIds(groupId) : new System.Collections.Generic.HashSet<long>();
             var materials = MatRepo.LoadAll();
             _rows.Clear();
@@ -195,8 +201,7 @@ public partial class MatGroupWin : BaseWin
                 _rows.Add(row);
             }
 
-            CmbMaterialNameLookup.ItemsSource = null;
-            CmbMaterialNameLookup.ItemsSource = _rows;
+            _materialLookupView.Refresh();
             _view?.Refresh();
             _loadedGroupId = groupId;
             _isDirty = false;
@@ -260,8 +265,7 @@ public partial class MatGroupWin : BaseWin
         _loadedGroupId = null;
         TxtGroupName.Clear();
         TxtSearch.Clear();
-        CmbMaterialNameLookup.SelectedItem = null;
-        CmbMaterialNameLookup.Text = string.Empty;
+        ResetMaterialLookup();
         LoadGroupMaterials(0);
         TxtStatus.Text = L("NewHint", "Enter the group name, select its materials, then Save.");
         TxtGroupName.Focus();
@@ -273,16 +277,77 @@ public partial class MatGroupWin : BaseWin
         UpdateSelectionCount();
     }
 
-    private void CmbMaterialNameLookup_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private void CmbMaterialNameLookup_Loaded(object sender, RoutedEventArgs e)
     {
-        if (CmbMaterialNameLookup.SelectedItem is not GroupMaterialRow row)
+        CmbMaterialNameLookup.ApplyTemplate();
+        if (CmbMaterialNameLookup.Template.FindName("PART_EditableTextBox", CmbMaterialNameLookup) is not TextBox textBox)
             return;
 
-        TxtSearch.Text = row.DisplayName;
-        GridMaterials.SelectedItem = row;
-        GridMaterials.ScrollIntoView(row);
-        CmbMaterialNameLookup.SelectedItem = null;
-        CmbMaterialNameLookup.Text = string.Empty;
+        if (_materialLookupTextBox is not null)
+            _materialLookupTextBox.TextChanged -= CmbMaterialNameLookup_TextChanged;
+
+        _materialLookupTextBox = textBox;
+        _materialLookupTextBox.TextChanged += CmbMaterialNameLookup_TextChanged;
+    }
+
+    private void CmbMaterialNameLookup_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_suppressMaterialLookup || _loading)
+            return;
+
+        _materialLookupQuery = _materialLookupTextBox?.Text?.Trim() ?? string.Empty;
+        _materialLookupView.Refresh();
+        CmbMaterialNameLookup.IsDropDownOpen =
+            _materialLookupQuery.Length > 0 && _materialLookupView.Cast<object>().Any();
+    }
+
+    private bool FilterMaterialLookup(object value)
+    {
+        if (value is not GroupMaterialRow row)
+            return false;
+
+        var query = _materialLookupQuery.Trim();
+        return query.Length == 0
+            || row.DisplayName.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+            || row.Code.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ResetMaterialLookup()
+    {
+        _suppressMaterialLookup = true;
+        try
+        {
+            CmbMaterialNameLookup.SelectedItem = null;
+            CmbMaterialNameLookup.Text = string.Empty;
+            _materialLookupQuery = string.Empty;
+            _materialLookupView.Refresh();
+        }
+        finally
+        {
+            _suppressMaterialLookup = false;
+        }
+    }
+
+    private void CmbMaterialNameLookup_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressMaterialLookup || CmbMaterialNameLookup.SelectedItem is not GroupMaterialRow row)
+            return;
+
+        _suppressMaterialLookup = true;
+        try
+        {
+            TxtSearch.Text = row.DisplayName;
+            GridMaterials.SelectedItem = row;
+            GridMaterials.ScrollIntoView(row);
+            CmbMaterialNameLookup.SelectedItem = null;
+            CmbMaterialNameLookup.Text = string.Empty;
+            _materialLookupQuery = string.Empty;
+            _materialLookupView.Refresh();
+        }
+        finally
+        {
+            _suppressMaterialLookup = false;
+        }
     }
 
     private void BtnSelectVisible_Click(object sender, RoutedEventArgs e)
