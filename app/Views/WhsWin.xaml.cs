@@ -1222,8 +1222,8 @@ namespace ShouTech.App.Views
                 {
                     Width = 1120,
                     Height = 680,
-                    MinWidth = 900,
-                    MinHeight = 560,
+                    MinWidth = 684,
+                    MinHeight = 384,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     ResizeMode = ResizeMode.CanResize
                 };
@@ -1824,8 +1824,8 @@ namespace ShouTech.App.Views
                         WindowStartupLocation = WindowStartupLocation.CenterOwner;
                         Width = 900;
                         Height = 620;
-                        MinWidth = 780;
-                        MinHeight = 520;
+                        MinWidth = 684;
+                        MinHeight = 384;
                         ResizeMode = ResizeMode.CanResizeWithGrip;
                         SetResourceReference(FontFamilyProperty, "ApplicationFontFamily");
                         SetResourceReference(FontSizeProperty, "ApplicationFontSize");
