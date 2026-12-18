@@ -1837,6 +1837,18 @@
   ,
     "RequireValidationApproval": "Exiger l’autorisation d’approbation DATA.VALIDATE",
     "ValidationApprovalDenied": "Ce projet d’importation exige l’autorisation DATA.VALIDATE."
+  ,
+    "RequireValidationApproval": "Exiger l’approbation d’un second utilisateur avec DATA.VALIDATE",
+    "ApprovalTitle": "Approuver l’importation",
+    "ApprovalIntro": "Un second utilisateur autorisé doit examiner cet import et s’authentifier avec son propre compte.",
+    "ApprovalPreview": "Résumé de l’importation",
+    "ApproverUsername": "Nom d’utilisateur de l’approbateur",
+    "ApproverPassword": "Mot de passe de l’approbateur",
+    "ApprovalReason": "Motif de l’approbation",
+    "ApprovalReasonRequired": "Saisissez les identifiants de l’approbateur et le motif.",
+    "ApprovalDenied": "Approbation refusée. Vérifiez les identifiants, l’identité distincte de l’approbateur et son autorisation DATA.VALIDATE.",
+    "Approve": "Approuver",
+    "Cancel": "Annuler"
   },
   "Backup": {
     "Title": "Sauvegarde",
