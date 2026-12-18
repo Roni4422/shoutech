@@ -188,7 +188,7 @@
                             </ControlTemplate>
                         </ToggleButton.Template>
                     </ToggleButton>
-                </UniformGrid>
+                </StackPanel>
             </Grid>
         </Border>
 
