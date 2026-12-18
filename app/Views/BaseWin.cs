@@ -148,6 +148,13 @@ public abstract class BaseWin : Window
     /// free resize/maximize afterwards, saved geometry still wins.</summary>
     protected virtual bool WorkAreaCapExempt => false;
 
+    /// <summary>Opens filling the FULL bounds of the main (owner)
+    /// window (owner 2026-12-18, Warehouse Inventory: «كامل حدود
+    /// النافذة الرئيسية»). Applied on every open, so a saved smaller
+    /// geometry never shrinks it back; free resize/maximize after
+    /// opening still works. Without an owner it fills the work area.</summary>
+    protected virtual bool OpenFullOwnerBounds => false;
+
     /// <summary>When false, geometry persistence is skipped (e.g. modal dialogs).</summary>
     protected virtual bool PersistGeometry => true;
 
@@ -1986,8 +1993,41 @@ public abstract class BaseWin : Window
         // Owner rule (2026-11-24): a saved user geometry WINS — the
         // 50% work-area cap is the FIRST-OPEN default only, so the
         // clamp runs solely when no saved geometry was restored.
-        if (!_geometryRestored)
+        // Full-bounds windows (2026-12-18) are the one exception:
+        // they open at the main window's full bounds every time.
+        if (OpenFullOwnerBounds)
+            FitOwnerBounds();
+        else if (!_geometryRestored)
             ClampToWorkArea();
+    }
+
+    /// <summary>Places the window exactly over its owner's bounds
+    /// (the main window), or over the work area when ownerless.</summary>
+    private void FitOwnerBounds()
+    {
+        try
+        {
+            WindowState = WindowState.Normal;
+            if (Owner is { } owner && owner.ActualWidth > 0 && owner.ActualHeight > 0)
+            {
+                Left = owner.Left;
+                Top = owner.Top;
+                Width = Math.Max(MinWidth, owner.ActualWidth);
+                Height = Math.Max(MinHeight, owner.ActualHeight);
+            }
+            else
+            {
+                var area = SystemParameters.WorkArea;
+                Left = area.Left;
+                Top = area.Top;
+                Width = Math.Max(MinWidth, area.Width);
+                Height = Math.Max(MinHeight, area.Height);
+            }
+        }
+        catch (Exception exFit)
+        {
+            AppHost.Errors.Report(ErrorCodes.WindowOperationFailed, exFit, "BaseWin.FitOwnerBounds");
+        }
     }
 
     // Grids whose first real row has already been highlighted once

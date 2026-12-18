@@ -149,6 +149,57 @@ public abstract class RptBase : BaseWin
     /// and Enter queries the table directly (the picker loads
     /// every material synchronously, a freeze path).</summary>
     protected virtual bool MaterialFilterPicker => true;
+    /// <summary>Excel/Dynamics header filtering (owner 2026-12-18,
+    /// Warehouse Inventory): every column header carries a filter
+    /// button opening search + distinct values + sort/clear; the
+    /// header itself still click-sorts. Opt-in per window.</summary>
+    protected virtual bool HeaderFiltersEnabled => false;
+
+    /// <summary>Load data (and filter choices) off the UI thread so
+    /// a large warehouse never freezes the window (owner
+    /// 2026-12-18). The window's LoadDataAsync must then touch no
+    /// UI controls; localization lookups are read-only and safe.</summary>
+    protected virtual bool LoadOffUiThread => false;
+
+    /// <summary>Runs before the filter bar is (re)built; windows
+    /// that load off-thread warm their choice caches here.</summary>
+    protected virtual Task PrepareFiltersAsync(CancellationToken ct)
+        => Task.CompletedTask;
+
+    /// <summary>Right-mouse commands for the clicked row, appended
+    /// after the central grid menu (owner 2026-12-18: researched
+    /// context commands per window, e.g. movement/card/filter-by).</summary>
+    protected virtual IReadOnlyList<ReportAction> BuildRowContextActions(
+        IReadOnlyDictionary<string, object?> row)
+        => Array.Empty<ReportAction>();
+
+    /// <summary>Single click on a cell (owner 2026-12-18: clicking
+    /// a material opens its movement window). Double-click/Enter
+    /// keep the OnRowDrill path.</summary>
+    protected virtual void OnCellClick(
+        IReadOnlyDictionary<string, object?> row, string columnKey) { }
+
+    /// <summary>Opens the column chooser (context-menu entry).</summary>
+    protected void OpenColumnChooser() => OnColumnsClick(this, new RoutedEventArgs());
+
+    /// <summary>Sets one filter field's value and refreshes (the
+    /// "show only this warehouse/class" context commands).</summary>
+    protected Task SetFilterAndRefreshAsync(string key, string? value)
+    {
+        if (_filterControls.TryGetValue(key, out var control))
+            RestoreFilterValue(control, value);
+        return RefreshAsync();
+    }
+
+    /// <summary>Back to the definition's default filters, header
+    /// filters cleared, fresh query.</summary>
+    protected Task ResetReportFiltersAsync()
+    {
+        _headerFilters.Clear();
+        if (_def is not null)
+            BuildFilters();
+        return RefreshAsync();
+    }
 
     // Sales filters (S2-R1): choices come from the company masters
     // through RptQuery by default; a window may override.
@@ -166,6 +217,11 @@ public abstract class RptBase : BaseWin
 
     protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadCurrencyChoices()
         => RptQuery.CurrencyChoices();
+
+    /// <summary>Choices for unit filters (unit name = value and
+    /// display); empty means the window offers no unit list.</summary>
+    protected virtual IReadOnlyList<KeyValuePair<string, string>> LoadUnitChoices()
+        => new[] { new KeyValuePair<string, string>("", T("Reports.Filter.All")) };
 
     protected RptBase()
     {
@@ -383,6 +439,10 @@ public abstract class RptBase : BaseWin
         };
         _grid.EnableRowVirtualization = true;
         _grid.EnableColumnVirtualization = true;
+        // Registered after the central grid menu builder, so the
+        // window's researched row commands append to it.
+        _grid.ContextMenuOpening += OnGridContextMenuOpening;
+        _grid.PreviewMouseLeftButtonDown += OnGridCellClick;
         // Totals follow the rows actually shown: central grid search
         // filtering must re-total, not leave full-report sums under
         // a filtered table.
@@ -399,6 +459,75 @@ public abstract class RptBase : BaseWin
         if (_grid.Columns.Count > 0)
             _grid.CurrentCell = new DataGridCellInfo(_grid.Items[0], _grid.Columns[0]);
         _grid.Focus();
+    }
+
+    private static T? FindGridAncestor<T>(DependencyObject? node) where T : DependencyObject
+    {
+        for (var current = node; current is not null;
+             current = VisualTreeHelper.GetParent(current))
+            if (current is T match)
+                return match;
+        return null;
+    }
+
+    private void OnGridCellClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount != 1)
+            return;
+        var cell = FindGridAncestor<DataGridCell>(e.OriginalSource as DependencyObject);
+        if (cell?.DataContext is not IReadOnlyDictionary<string, object?> row)
+            return;
+        var key = ((cell.Column as DataGridTextColumn)?.Binding as Binding)?.Path.Path
+            ?.Trim('[', ']');
+        if (!string.IsNullOrEmpty(key))
+            OnCellClick(row, key);
+    }
+
+    private void OnGridContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        // Right-click selects the row under the mouse first, so the
+        // commands act on what was clicked, not a stale selection.
+        var gridRow = FindGridAncestor<DataGridRow>(e.OriginalSource as DependencyObject);
+        if (gridRow?.Item is not null)
+        {
+            _grid.SelectedItem = gridRow.Item;
+            var column = FindGridAncestor<DataGridCell>(
+                    e.OriginalSource as DependencyObject)?.Column
+                ?? _grid.Columns.FirstOrDefault();
+            if (column is not null)
+                _grid.CurrentCell = new DataGridCellInfo(gridRow.Item, column);
+        }
+        if (_grid.ContextMenu is not { } menu ||
+            SelectedRow is not { } row)
+            return;
+        var actions = BuildRowContextActions(row);
+        if (actions.Count == 0 && _headerFilters.Count == 0)
+            return;
+        menu.Items.Add(new Separator());
+        foreach (var action in actions)
+        {
+            var item = new MenuItem { Header = T(action.LabelKey) };
+            AutomationProperties.SetName(item, T(action.LabelKey));
+            var handler = action.Handler;
+            item.Click += async (_, _) =>
+            {
+                try { await handler(); }
+                catch (Exception exCtx)
+                {
+                    if (exCtx is not ShouTech.Domain.AppError)
+                        AppHost.Errors.Report(
+                            ErrorCodes.WindowOperationFailed, exCtx, "RptBase.RowContext");
+                    ShowError("Report.LoadFailed", exCtx);
+                }
+            };
+            menu.Items.Add(item);
+        }
+        if (_headerFilters.Count > 0)
+        {
+            var clear = new MenuItem { Header = T("Reports.HeaderFilter.ClearAll") };
+            clear.Click += (_, _) => ClearHeaderFilters();
+            menu.Items.Add(clear);
+        }
     }
 
     /// <summary>Enter in a material filter first jumps to the best
@@ -504,7 +633,13 @@ public abstract class RptBase : BaseWin
                     IsChecked = flt.DefaultValue is not bool startChecked || startChecked,
                     VerticalAlignment = VerticalAlignment.Center
                 },
+                RptFltKind.Unit => BuildCombo(LoadUnitChoices()),
                 RptFltKind.Material => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium, ToolTip = T("Inventory.MaterialFilterHint") },
+                RptFltKind.Number => new TextBox
+                {
+                    MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort,
+                    TextAlignment = TextAlignment.Center
+                },
                 _ => new TextBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthShort }
             };
 
@@ -521,6 +656,9 @@ public abstract class RptBase : BaseWin
                     combo.SelectedItem = match;
             }
 
+            if (flt.Kind == RptFltKind.Number)
+                // Western digits only, like every number field.
+                FlowAlign.SetLtrContent(input, true);
             UIElement filterCell = input;
             if (flt.Kind == RptFltKind.Material && input is TextBox materialFilter)
             {
@@ -558,7 +696,15 @@ public abstract class RptBase : BaseWin
         IReadOnlyList<KeyValuePair<string, string>>? choices,
         bool localizeItems = false)
     {
-        var combo = new ComboBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium };
+        // The field searches itself (owner 2026-12-18): editable,
+        // typing jumps to / narrows by the typed text, no side button.
+        var combo = new ComboBox
+        {
+            MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
+            IsEditable = true,
+            IsTextSearchEnabled = true,
+            StaysOpenOnEdit = true
+        };
         if (choices != null)
         {
             foreach (var (value, display) in choices)
@@ -585,7 +731,7 @@ public abstract class RptBase : BaseWin
                     values.Set(key, dp.SelectedDate);
                     break;
                 case ComboBox cb:
-                    values.Set(key, (cb.SelectedItem as ComboBoxItem)?.Tag as string);
+                    values.Set(key, ComboValue(cb));
                     break;
                 case CheckBox check:
                     values.Set(key, check.IsChecked == true ? "1" : "0");
@@ -675,9 +821,6 @@ public abstract class RptBase : BaseWin
         GridSearchBehavior.OpenSearch(_grid);
     }
 
-    private Action? _cancelLoad;
-    private int _loadSeq;
-
     /// <summary>Opens a search window empty (LoadOnOpen = false):
     /// definition, filter fields and table columns are built,
     /// but NO data query runs until the user requests one.</summary>
@@ -706,23 +849,23 @@ public abstract class RptBase : BaseWin
         }
     }
 
+    private CancellationTokenSource? _refreshCts;
+    private int _refreshSeq;
+
     private async Task RefreshAsync()
     {
-        // A new request supersedes the one in flight: cancel it
-        // and let only the latest result bind, so a slow query
-        // can never overwrite a newer search or stack up behind
-        // repeated Enters (owner freeze, 2026-12-18).
-        var seq = ++_loadSeq;
-        _cancelLoad?.Invoke();
-        // Not disposed: the cancel delegate may outlive this
-        // call, and a CTS whose WaitHandle was never touched is
-        // reclaimed by the GC without disposal.
+        // A new refresh cancels the previous one: a slow query can
+        // never land after a newer filter and overwrite it, and the
+        // window never waits on a stale load (no freeze).
+        _refreshCts?.Cancel();
         var cts = new CancellationTokenSource();
-        _cancelLoad = cts.Cancel;
+        _refreshCts = cts;
+        var seq = ++_refreshSeq;
         var ct = cts.Token;
         _refresh.IsEnabled = false;
         try
         {
+            await PrepareFiltersAsync(cts.Token);
             // Definition/filter construction lives inside the try since
             // Step 6: filter choice loaders query the database
             // (RptQuery.WarehouseChoices), and a query failure there must
@@ -754,25 +897,26 @@ public abstract class RptBase : BaseWin
 
             // Always a fresh database query, never the cached rows:
             // operations another user posted since the last load
-            // appear on Refresh. For a search window this is the
-            // current request only — an empty request loads
-            // nothing (see MatListWin / MaterialSearchAsync).
-            var data = await LoadDataAsync(CollectFilters(), ct);
-            if (seq != _loadSeq)
+            // appear on Refresh. Off-thread windows run the whole
+            // query+map on a worker so the UI never blocks.
+            var filters = CollectFilters();
+            _data = LoadOffUiThread
+                ? await Task.Run(() => LoadDataAsync(filters, cts.Token), cts.Token)
+                : await LoadDataAsync(filters, cts.Token);
+            if (seq != _refreshSeq)
                 return; // superseded while loading
-            _data = data;
             ApplyColumnLayout();
             BindGrid();
             RenderTotals();
             BindAnalysis();
         }
-        catch (OperationCanceledException) when (seq != _loadSeq)
+        catch (OperationCanceledException) when (seq != _refreshSeq)
         {
-            // Superseded by a newer request; not an error.
+            // Superseded by a newer refresh; not an error.
         }
         catch (Exception exL366)
         {
-            if (seq != _loadSeq)
+            if (seq != _refreshSeq)
                 return;
             // A cataloged AppError was already reported centrally by its
             // source (e.g. RptQuery reports DB-1005); report only the
@@ -783,7 +927,7 @@ public abstract class RptBase : BaseWin
         }
         finally
         {
-            if (seq == _loadSeq)
+            if (seq == _refreshSeq)
                 _refresh.IsEnabled = true;
         }
     }
@@ -869,7 +1013,9 @@ public abstract class RptBase : BaseWin
         {
             var textCol = new DataGridTextColumn
             {
-                Header = T(col.HeaderTextKey),
+                Header = HeaderFiltersEnabled
+                    ? BuildHeaderContent(col)
+                    : T(col.HeaderTextKey),
                 Binding = new Binding($"[{col.Key}]"),
                 Width = col.Width
             };
@@ -912,6 +1058,7 @@ public abstract class RptBase : BaseWin
 
         var selectedIndex = _grid.SelectedIndex;
         _grid.ItemsSource = _data?.Rows;
+        ApplyHeaderFilterPredicate();
         ApplySavedSort();
         // Keep the highlighted row across refresh; land on the first
         // row when there is none, so the selected-row colour always
@@ -927,6 +1074,203 @@ public abstract class RptBase : BaseWin
             _grid.ScrollIntoView(_grid.Items[0]);
         }
         UpdateStatus();
+    }
+
+    // ---- Header filtering (owner 2026-12-18) ----------------------
+    // Clicking a header sorts (native); its filter button opens an
+    // Excel/Dynamics-style popup: search box, distinct values with
+    // check boxes, sort asc/desc, apply/clear. Distinct values are
+    // computed off the UI thread and the list is capped, so opening
+    // a filter on a huge table never freezes the window.
+    private readonly Dictionary<string, HashSet<string>> _headerFilters =
+        new(StringComparer.Ordinal);
+
+    private DockPanel BuildHeaderContent(RptCol col)
+    {
+        var panel = new DockPanel { LastChildFill = true };
+        var active = _headerFilters.ContainsKey(col.Key);
+        var button = new Button
+        {
+            Content = active ? "▼" : "▾",
+            Padding = new Thickness(2, 0, 2, 0),
+            Margin = new Thickness(2, 0, 0, 0),
+            ToolTip = T("Reports.HeaderFilter.Title"),
+            Focusable = false
+        };
+        button.SetResourceReference(StyleProperty, "VisuButtonStyle");
+        if (active)
+            button.SetResourceReference(ForegroundProperty, "AccentBrush");
+        AutomationProperties.SetName(button,
+            $"{T(col.HeaderTextKey)} — {T("Reports.HeaderFilter.Title")}");
+        button.Click += (_, e) =>
+        {
+            e.Handled = true; // filter, not sort
+            OpenHeaderFilter(col, button);
+        };
+        DockPanel.SetDock(button, Dock.Right);
+        panel.Children.Add(button);
+        panel.Children.Add(new TextBlock
+        {
+            Text = T(col.HeaderTextKey),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        return panel;
+    }
+
+    private void ApplyHeaderFilterPredicate()
+    {
+        if (_grid.ItemsSource is null)
+            return;
+        var view = CollectionViewSource.GetDefaultView(_grid.ItemsSource);
+        if (view is null)
+            return;
+        view.Filter = _headerFilters.Count == 0
+            ? null
+            : item => item is IReadOnlyDictionary<string, object?> row &&
+                      _headerFilters.All(filter =>
+                          _def!.Columns.FirstOrDefault(c => c.Key == filter.Key) is { } col &&
+                          filter.Value.Contains(RptRend.FormatCell(
+                              row.GetValueOrDefault(filter.Key), col)));
+    }
+
+    private void ClearHeaderFilters()
+    {
+        _headerFilters.Clear();
+        BindGrid();
+        RenderTotals();
+        UpdateStatus();
+    }
+
+    private async void OpenHeaderFilter(RptCol col, Button anchor)
+    {
+        try
+        {
+            var rows = _data?.Rows ?? Array.Empty<IReadOnlyDictionary<string, object?>>();
+            // Distinct values off the UI thread; formatting is pure.
+            var values = await Task.Run(() => rows
+                .Select(row => RptRend.FormatCell(row.GetValueOrDefault(col.Key), col))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(value => value, StringComparer.CurrentCultureIgnoreCase)
+                .ToList());
+            var selected = _headerFilters.TryGetValue(col.Key, out var current)
+                ? new HashSet<string>(current, StringComparer.OrdinalIgnoreCase)
+                : new HashSet<string>(values, StringComparer.OrdinalIgnoreCase);
+
+            var search = new TextBox { Margin = new Thickness(0, 0, 0, 4) };
+            ApplyFieldStyle(search);
+            var list = new ListBox
+            {
+                MaxHeight = 260,
+                MinWidth = 220,
+                SelectionMode = SelectionMode.Single
+            };
+            void FillList()
+            {
+                list.Items.Clear();
+                var needle = search.Text.Trim();
+                var shown = 0;
+                foreach (var value in values)
+                {
+                    if (needle.Length > 0 &&
+                        !value.Contains(needle, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (++shown > 300)
+                        break; // capped; search narrows further
+                    var check = new CheckBox
+                    {
+                        Content = value.Length == 0 ? T("Reports.HeaderFilter.Blank") : value,
+                        IsChecked = selected.Contains(value),
+                        Tag = value
+                    };
+                    check.Checked += (_, _) => selected.Add(value);
+                    check.Unchecked += (_, _) => selected.Remove(value);
+                    list.Items.Add(check);
+                }
+            }
+            search.TextChanged += (_, _) => FillList();
+            FillList();
+
+            var popup = new Popup
+            {
+                PlacementTarget = anchor,
+                Placement = PlacementMode.Bottom,
+                StaysOpen = false,
+                AllowsTransparency = true
+            };
+            Button PopupButton(string key, Action action)
+            {
+                var b = new Button
+                {
+                    Content = T(key),
+                    Margin = new Thickness(0, 0, 4, 0),
+                    MinWidth = ShouTech.App.Services.VisuId.ButtonMinWidth
+                };
+                b.SetResourceReference(StyleProperty, "VisuButtonStyle");
+                b.Click += (_, _) => { action(); popup.IsOpen = false; };
+                return b;
+            }
+            var buttons = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+            buttons.Children.Add(PopupButton("Common.OK", () =>
+            {
+                if (selected.Count >= values.Count)
+                    _headerFilters.Remove(col.Key);
+                else
+                    _headerFilters[col.Key] = selected;
+                BindGrid();
+                RenderTotals();
+                UpdateStatus();
+            }));
+            buttons.Children.Add(PopupButton("Common.Clear", () =>
+            {
+                _headerFilters.Remove(col.Key);
+                BindGrid();
+                RenderTotals();
+                UpdateStatus();
+            }));
+            buttons.Children.Add(PopupButton("Reports.HeaderFilter.SortAsc",
+                () => SortByColumn(col.Key, ListSortDirection.Ascending)));
+            buttons.Children.Add(PopupButton("Reports.HeaderFilter.SortDesc",
+                () => SortByColumn(col.Key, ListSortDirection.Descending)));
+
+            var stack = new StackPanel();
+            stack.Children.Add(new TextBlock
+            {
+                Text = $"{T(col.HeaderTextKey)} — {T("Reports.HeaderFilter.Title")}",
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 4)
+            });
+            stack.Children.Add(search);
+            stack.Children.Add(list);
+            stack.Children.Add(buttons);
+            var border = new Border
+            {
+                Child = stack,
+                Padding = new Thickness(8),
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1)
+            };
+            border.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            border.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            popup.Child = border;
+            popup.IsOpen = true;
+            search.Focus();
+        }
+        catch (Exception exFilter)
+        {
+            AppHost.Errors.Report(
+                ErrorCodes.WindowOperationFailed, exFilter, "RptBase.OpenHeaderFilter");
+            ShowError("Report.LoadFailed", exFilter);
+        }
+    }
+
+    private void SortByColumn(string key, ListSortDirection direction)
+    {
+        _grid.Items.SortDescriptions.Clear();
+        _grid.Items.SortDescriptions.Add(new SortDescription(key, direction));
+        foreach (var column in _grid.Columns.OfType<DataGridTextColumn>())
+            column.SortDirection =
+                (column.Binding as Binding)?.Path.Path == $"[{key}]" ? direction : null;
     }
 
     private bool _sortRestoreReported;
@@ -995,7 +1339,28 @@ public abstract class RptBase : BaseWin
         }
 
         var parts = new List<string>();
-        if (_data.Totals != null && _data.Totals.Count > 0)
+        if (_headerFilters.Count > 0)
+        {
+            // Header-filtered table: totals follow the visible rows,
+            // never the full loaded set under a filtered table.
+            var visible = _grid.Items.Cast<object>()
+                .OfType<IReadOnlyDictionary<string, object?>>().ToList();
+            foreach (var col in _orderedAll)
+            {
+                if (!_visibility.GetValueOrDefault(col.Key) ||
+                    !RptRend.IsNumeric(col.Type) ||
+                    _data.Totals?.ContainsKey(col.Key) != true)
+                    continue;
+                var sum = visible.Sum(row =>
+                    row.TryGetValue(col.Key, out var v) && v is not null
+                        ? Convert.ToDecimal(v, CultureInfo.InvariantCulture)
+                        : 0m);
+                parts.Add($"{T(col.HeaderTextKey)}: {RptRend.FormatCell(sum, col)}");
+            }
+            if (parts.Count > 0)
+                parts.Insert(0, T("Reports.Totals"));
+        }
+        else if (_data.Totals != null && _data.Totals.Count > 0)
         {
             foreach (var col in _orderedAll)
             {
@@ -1047,12 +1412,16 @@ public abstract class RptBase : BaseWin
 
     private void UpdateStatus()
     {
-        var count = _data?.Rows.Count ?? 0;
+        var count = _headerFilters.Count > 0
+            ? _grid.Items.Count
+            : _data?.Rows.Count ?? 0;
         var format = StatusFormats.GetOrAdd(T("Report.StatusLine"), CompositeFormat.Parse);
         _status.Text = string.Format(
             CultureInfo.CurrentCulture,
             format,
             count, CurrentCompanyDisplay, CurrentUserDisplay);
+        if (!string.IsNullOrWhiteSpace(_data?.StatusNote))
+            _status.Text += $"  ·  {_data.StatusNote}";
     }
 
     // ------------------------------------------------------------------
@@ -1142,8 +1511,13 @@ public abstract class RptBase : BaseWin
             GeneratedBy = CurrentUserDisplay,
             FilterSummary = FilterSummary(),
             Columns = visibleCols,
-            Rows = _data!.Rows,
-            Totals = _data.Totals,
+            // Print/export what the user sees: header-filtered rows
+            // when a header filter is active.
+            Rows = _headerFilters.Count > 0
+                ? _grid.Items.Cast<object>()
+                    .OfType<IReadOnlyDictionary<string, object?>>().ToList()
+                : _data!.Rows,
+            Totals = _data!.Totals,
             Rtl = FlowDirection == FlowDirection.RightToLeft,
             Translate = T
         };
@@ -1260,11 +1634,29 @@ public abstract class RptBase : BaseWin
         UpdateStatus();
     }
 
+    /// <summary>Value of a searchable filter combo: the picked
+    /// item's tag, else an item whose display/tag matches the typed
+    /// text, else the typed text itself (a unit name typed by hand
+    /// still filters), empty text = all.</summary>
+    private static string? ComboValue(ComboBox combo)
+    {
+        if (combo.SelectedItem is ComboBoxItem picked &&
+            string.Equals(picked.Content?.ToString(), combo.Text, StringComparison.Ordinal))
+            return picked.Tag as string;
+        var text = combo.Text?.Trim();
+        if (string.IsNullOrEmpty(text))
+            return string.Empty;
+        var match = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(item =>
+            string.Equals(item.Content?.ToString(), text, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(item.Tag as string, text, StringComparison.OrdinalIgnoreCase));
+        return match?.Tag as string ?? text;
+    }
+
     private static object? CaptureFilterValue(Control control)
         => control switch
         {
             DatePicker picker => picker.SelectedDate,
-            ComboBox combo => (combo.SelectedItem as ComboBoxItem)?.Tag as string,
+            ComboBox combo => ComboValue(combo),
             TextBox text => (text.Text, text.Tag),
             CheckBox check => check.IsChecked == true,
             _ => null
@@ -1281,9 +1673,11 @@ public abstract class RptBase : BaseWin
                 picker.SelectedDate = null;
                 break;
             case (ComboBox combo, string selected):
-                combo.SelectedItem = combo.Items
+                var item = combo.Items
                     .OfType<ComboBoxItem>()
-                    .FirstOrDefault(item => string.Equals(item.Tag as string, selected, StringComparison.Ordinal));
+                    .FirstOrDefault(i => string.Equals(i.Tag as string, selected, StringComparison.Ordinal));
+                combo.SelectedItem = item;
+                combo.Text = item?.Content?.ToString() ?? selected;
                 break;
             case (TextBox text, ValueTuple<string, object?> state):
                 text.Text = state.Item1;

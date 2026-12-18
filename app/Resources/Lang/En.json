@@ -1415,6 +1415,12 @@
     "AccountStatement": "Account Statement",
     "JournalList": "Journal Register",
     "StockBalances": "Stock Balances",
+    "ShowMore": "Show More",
+    "ClearFilters": "Clear Filters",
+    "TruncatedNote": "First {0} rows — Show More loads more",
+    "Ranking": {"MostSoldQty": "Most Sold (Qty)", "MostSoldValue": "Most Sold (Value)", "LeastSold": "Least Sold", "Stagnant": "Stagnant (no sales)"},
+    "HeaderFilter": {"Title": "Filter", "Blank": "(Blank)", "ClearAll": "Clear Column Filters", "SortAsc": "Sort Ascending", "SortDesc": "Sort Descending"},
+    "Context": {"OnlyWarehouse": "Show Only This Warehouse", "OnlyClass": "Show Only This Class"},
     "MaterialMoves": "Material Movements",
     "MatMove": {
       "Tab": {
@@ -1460,6 +1466,15 @@
     "DocStatusCancelled": "Cancelled",
     "PurchaseInvoiceList": "Purchase Invoices",
     "Totals": "Totals",
+      "Available": "Available",
+      "Equivalent": "Equivalent",
+      "UnitsCount": "Units",
+      "SalePrice": "Sale Price",
+      "SaleValue": "Value at Sale Price",
+      "SoldValue": "Sold Value",
+      "DaysCover": "Days Cover",
+      "AbcClass": "ABC Class",
+      "Brand": "Brand",
     "Col": {
       "Step": "Step",
       "WorkCenter": "Work Center",
@@ -1687,6 +1702,14 @@
       "ReorderQty": "Reorder quantity",
       "ShelfBin": "Shelf / bin"
     },
+      "Ranking": "Ranking",
+      "Top": "Top",
+      "QtyFrom": "Qty From",
+      "QtyTo": "Qty To",
+      "PriceBasis": "Price Basis",
+      "PriceFrom": "Price From",
+      "PriceTo": "Price To",
+      "PageSize": "Rows",
     "Filter": {
       "All": "All",
       "DateFrom": "From",

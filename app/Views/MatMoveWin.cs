@@ -1326,36 +1326,86 @@ public sealed class StkAdjRptWin : RptBase
 }
 
 // ---- merged from cod/app/src/Views/Reports/StkBalWin.cs ----
-/// <summary>Warehouse stock balances with inventory valuation.</summary>
+/// <summary>
+/// Warehouse Inventory (جرد المستودعات, owner 2026-12-18): the
+/// very important stock window. Rich top filters (material,
+/// warehouse, class صنف and items group as distinct entities,
+/// unit with equivalent conversion, stock status, sales-period
+/// dates, most-sold/stagnant ranking + Top N, quantity and price
+/// ranges), header click sort + header filter popup, a big table
+/// with many addable columns (column chooser, saved per user),
+/// researched right-mouse commands, and clicking a material opens
+/// its Material Movement (حركة مادة). Opens filling the full
+/// bounds of the main window; loads off the UI thread, cancellable
+/// and paged, so it never freezes. Service/non-stock materials
+/// never appear as stock rows. Comparison:
+/// docs/WAREHOUSE_INVENTORY_2026-12-18.md.
+/// </summary>
 public sealed class StkBalWin : RptBase
 {
     private readonly string? _presetMaterial;
+    private int _pageSize = 1000;
+    private IReadOnlyList<KeyValuePair<string, string>>? _warehouseChoices;
+    private IReadOnlyList<KeyValuePair<string, string>>? _classChoices;
+    private IReadOnlyList<KeyValuePair<string, string>>? _unitChoices;
 
     public StkBalWin(string? presetMaterial = null)
         => _presetMaterial = presetMaterial;
 
+    // Full bounds of the main window on every open (owner
+    // 2026-12-18: «كامل حدود النافذة الرئيسية»).
+    protected override bool OpenFullOwnerBounds => true;
+    protected override bool HeaderFiltersEnabled => true;
+    protected override bool LoadOffUiThread => true;
+    // One big table is the window; no Analysis tab burying it.
+    protected override bool HideAnalysisTab => true;
+
     protected override RptDef BuildDefinition() => new()
     {
         ReportKey = "Inv.StockBalances",
-        TitleTextKey = "Reports.StockBalances",
+        TitleTextKey = "Inventory.WarehouseInventory",
         Columns = new RptCol[]
         {
             new() { Key = "Warehouse", HeaderTextKey = "Reports.Col.Warehouse", Type = RptColType.Text, Width = 120 },
-            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 120 },
-            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 240 },
+            new() { Key = "MaterialCode", HeaderTextKey = "Reports.Col.MaterialCode", Type = RptColType.Text, Width = 120, AllowHide = false },
+            new() { Key = "MaterialName", HeaderTextKey = "Reports.Col.MaterialName", Type = RptColType.Text, Width = 240, AllowHide = false },
+            new() { Key = "Class", HeaderTextKey = "Reports.Col.Class", Type = RptColType.Text, Width = 130 },
+            new() { Key = "ItemsGroup", HeaderTextKey = "Inventory.MaterialGroupFilter", Type = RptColType.Text, Width = 130, VisibleByDefault = false },
             new() { Key = "Unit", HeaderTextKey = "Reports.Col.Unit", Type = RptColType.Text, Width = 80 },
-            new() { Key = "Qty", HeaderTextKey = "Reports.Col.Qty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
-            new() { Key = "Reserved", HeaderTextKey = "Reports.Col.Reserved", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+            new() { Key = "Equivalent", HeaderTextKey = "Reports.Col.Equivalent", Type = RptColType.FractionalNumber, Width = 90, Format = "N4", VisibleByDefault = false },
+            new() { Key = "UnitsCount", HeaderTextKey = "Reports.Col.UnitsCount", Type = RptColType.WholeNumber, Width = 80, VisibleByDefault = false },
             new() { Key = "OnHand", HeaderTextKey = "Reports.Col.OnHand", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
-            new() { Key = "MinQty", HeaderTextKey = "Reports.Col.MinQty", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
+            new() { Key = "Reserved", HeaderTextKey = "Reports.Col.Reserved", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+            new() { Key = "Qty", HeaderTextKey = "Reports.Col.Available", Type = RptColType.FractionalNumber, Width = 110, Format = "N3" },
+            new() { Key = "MinQty", HeaderTextKey = "Reports.Col.MinQty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+            new() { Key = "ReorderQty", HeaderTextKey = "Reports.Col.ReorderQty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3", VisibleByDefault = false },
+            new() { Key = "MaxQty", HeaderTextKey = "Reports.Col.MaxQty", Type = RptColType.FractionalNumber, Width = 100, Format = "N3", VisibleByDefault = false },
             new() { Key = "AvgCost", HeaderTextKey = "Reports.Col.AvgCost", Type = RptColType.Money, Width = 100, Format = "N4" },
             new() { Key = "Value", HeaderTextKey = "Reports.Col.Value", Type = RptColType.Money, Width = 120, Format = "N2" },
+            new() { Key = "SalePrice", HeaderTextKey = "Reports.Col.SalePrice", Type = RptColType.Money, Width = 100, Format = "N2" },
+            new() { Key = "SaleValue", HeaderTextKey = "Reports.Col.SaleValue", Type = RptColType.Money, Width = 120, Format = "N2", VisibleByDefault = false },
+            new() { Key = "QtySold", HeaderTextKey = "Reports.Col.QtySold", Type = RptColType.FractionalNumber, Width = 100, Format = "N3" },
+            new() { Key = "SoldValue", HeaderTextKey = "Reports.Col.SoldValue", Type = RptColType.Money, Width = 110, Format = "N2", VisibleByDefault = false },
+            new() { Key = "LastSale", HeaderTextKey = "Reports.Col.LastSaleDate", Type = RptColType.Date, Width = 100, VisibleByDefault = false },
+            new() { Key = "LastMovement", HeaderTextKey = "Reports.Col.LastMovement", Type = RptColType.Date, Width = 100, VisibleByDefault = false },
+            new() { Key = "DaysCover", HeaderTextKey = "Reports.Col.DaysCover", Type = RptColType.FractionalNumber, Width = 90, Format = "N1", VisibleByDefault = false },
+            new() { Key = "Abc", HeaderTextKey = "Reports.Col.AbcClass", Type = RptColType.Text, Width = 70, VisibleByDefault = false },
+            new() { Key = "Barcode", HeaderTextKey = "Reports.Col.Barcode", Type = RptColType.Text, Width = 140, VisibleByDefault = false },
+            new() { Key = "Brand", HeaderTextKey = "Reports.Col.Brand", Type = RptColType.Text, Width = 110, VisibleByDefault = false },
+            new() { Key = "ShelfBin", HeaderTextKey = "Reports.Col.ShelfBin", Type = RptColType.Text, Width = 100, VisibleByDefault = false },
+            new() { Key = "Status", HeaderTextKey = "Reports.Col.Status", Type = RptColType.Text, Width = 120, VisibleByDefault = false },
         },
         Filters = new RptFlt[]
         {
-            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
             new() { Key = "Material", LabelTextKey = "Inventory.MaterialFilter", Kind = RptFltKind.Material, DefaultValue = _presetMaterial },
-            new() { Key = "Group", LabelTextKey = "Inventory.MaterialGroupFilter", Kind = RptFltKind.MaterialGroup },
+            new() { Key = "Warehouse", LabelTextKey = "Reports.Filter.Warehouse", Kind = RptFltKind.Warehouse },
+            new() { Key = "Class", LabelTextKey = "Inventory.ClassFilter", Kind = RptFltKind.MaterialClass },
+            // No Items-group top filter (Man 2026-12-18 10:14: the
+            // field is not essential in most windows, and research
+            // does not prove it essential here — class is the
+            // stock classification). Items group remains only as
+            // an optional hidden column in the chooser.
+            new() { Key = "Unit", LabelTextKey = "Reports.Col.Unit", Kind = RptFltKind.Unit },
             new()
             {
                 Key = "State",
@@ -1369,64 +1419,249 @@ public sealed class StkBalWin : RptBase
                     new KeyValuePair<string, string>("REORDER", "Inventory.StockStatus.Reorder"),
                     new KeyValuePair<string, string>("NEGATIVE", "Inventory.StockStatus.Negative")
                 }
+            },
+            new() { Key = "From", LabelTextKey = "Reports.Filter.DateFrom", Kind = RptFltKind.DateFrom, DefaultValue = new DateTime(DateTime.Today.Year, 1, 1) },
+            new() { Key = "To", LabelTextKey = "Reports.Filter.DateTo", Kind = RptFltKind.DateTo, DefaultValue = DateTime.Today },
+            new()
+            {
+                Key = "Ranking",
+                LabelTextKey = "Reports.Filter.Ranking",
+                Kind = RptFltKind.Choice,
+                Choices = new[]
+                {
+                    new KeyValuePair<string, string>("", "Reports.Filter.All"),
+                    new KeyValuePair<string, string>("MOST_QTY", "Reports.Ranking.MostSoldQty"),
+                    new KeyValuePair<string, string>("MOST_VALUE", "Reports.Ranking.MostSoldValue"),
+                    new KeyValuePair<string, string>("LEAST_QTY", "Reports.Ranking.LeastSold"),
+                    new KeyValuePair<string, string>("STAGNANT", "Reports.Ranking.Stagnant")
+                }
+            },
+            new() { Key = "Top", LabelTextKey = "Reports.Filter.Top", Kind = RptFltKind.Number },
+            new() { Key = "QtyFrom", LabelTextKey = "Reports.Filter.QtyFrom", Kind = RptFltKind.Number },
+            new() { Key = "QtyTo", LabelTextKey = "Reports.Filter.QtyTo", Kind = RptFltKind.Number },
+            new()
+            {
+                Key = "PriceBasis",
+                LabelTextKey = "Reports.Filter.PriceBasis",
+                Kind = RptFltKind.Choice,
+                Choices = new[]
+                {
+                    new KeyValuePair<string, string>("SALE", "Reports.Col.SalePrice"),
+                    new KeyValuePair<string, string>("COST", "Reports.Col.AvgCost"),
+                    new KeyValuePair<string, string>("VALUE", "Reports.Col.Value")
+                }
+            },
+            new() { Key = "PriceFrom", LabelTextKey = "Reports.Filter.PriceFrom", Kind = RptFltKind.Number },
+            new() { Key = "PriceTo", LabelTextKey = "Reports.Filter.PriceTo", Kind = RptFltKind.Number },
+            new()
+            {
+                Key = "PageSize",
+                LabelTextKey = "Reports.Filter.PageSize",
+                Kind = RptFltKind.Choice,
+                DefaultValue = "1000",
+                Choices = new[]
+                {
+                    new KeyValuePair<string, string>("500", "500"),
+                    new KeyValuePair<string, string>("1000", "1000"),
+                    new KeyValuePair<string, string>("2500", "2500"),
+                    new KeyValuePair<string, string>("5000", "5000"),
+                    new KeyValuePair<string, string>("0", "Reports.Filter.All")
+                }
             }
         }
     };
 
-    protected override IReadOnlyList<KeyValuePair<string, string>> LoadWarehouseChoices()
-        => RptQuery.WarehouseChoices();
-
-    protected override IReadOnlyList<KeyValuePair<string, string>> LoadMaterialGroupChoices()
+    // Choice lists load off the UI thread (PrepareFiltersAsync) and
+    // are cached for the filter-bar rebuild; the loaders below only
+    // read the cache, so rebuilding filters never blocks on the DB.
+    protected override async Task PrepareFiltersAsync(CancellationToken ct)
     {
-        var choices = new List<KeyValuePair<string, string>>
+        await Task.Run(() =>
         {
-            new("", T("Reports.Filter.All"))
-        };
-        choices.AddRange(MatRepo.LoadItemsGroups()
-            .Where(group => !group.IsDeleted)
-            .Select(group => new KeyValuePair<string, string>(
-                group.Code,
-                string.Equals(App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase)
-                    ? group.Name
-                    : string.IsNullOrWhiteSpace(group.NameEn) ? group.Name : group.NameEn)));
-        return choices;
+            _warehouseChoices = RptQuery.WarehouseChoices();
+            _classChoices = RptQuery.ClassChoices();
+            _unitChoices = new[] { new KeyValuePair<string, string>("", T("Reports.Filter.All")) }
+                .Concat(MatRepo.LoadUnitNameSuggestions()
+                    .Select(unit => new KeyValuePair<string, string>(unit, unit)))
+                .ToList();
+        }, ct);
     }
+
+    protected override IReadOnlyList<KeyValuePair<string, string>> LoadWarehouseChoices()
+        => _warehouseChoices ?? RptQuery.WarehouseChoices();
+
+    protected override IReadOnlyList<KeyValuePair<string, string>> LoadClassChoices()
+        => _classChoices ?? RptQuery.ClassChoices();
+
+    protected override IReadOnlyList<KeyValuePair<string, string>> LoadUnitChoices()
+        => _unitChoices ?? base.LoadUnitChoices();
+
+    protected override IReadOnlyList<ReportAction> BuildExtraActions() => new[]
+    {
+        new ReportAction("Reports.ShowMore", async () =>
+        {
+            _pageSize = _pageSize <= 0 ? 1000 : _pageSize * 2;
+            await RefreshReportAsync();
+        }),
+        new ReportAction("Reports.ClearFilters", async () =>
+        {
+            _pageSize = 1000;
+            await ResetReportFiltersAsync();
+        })
+    };
+
+    // Clicking a material (code or name) opens its movement
+    // window for the chosen period; double-click/Enter anywhere
+    // on the row does the same.
+    protected override void OnCellClick(
+        IReadOnlyDictionary<string, object?> row, string columnKey)
+    {
+        if (columnKey is "MaterialCode" or "MaterialName")
+            OpenMovement(row);
+    }
+
+    protected override void OnRowDrill(IReadOnlyDictionary<string, object?> row)
+        => OpenMovement(row);
+
+    private void OpenMovement(IReadOnlyDictionary<string, object?> row)
+    {
+        var code = row.GetValueOrDefault("MaterialCode")?.ToString();
+        if (string.IsNullOrWhiteSpace(code))
+            return;
+        var filters = CurrentFilters();
+        new MatMoveWin(
+            code,
+            filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1)),
+            filters.GetDateOr("To", DateTime.Today))
+        { Owner = this }.Show();
+    }
+
+    // Researched right-mouse commands (Dynamics transactions jump,
+    // Al-Ameen row menu, Phenix rich menu): movement, card,
+    // filter-by this warehouse/class, columns. The central grid
+    // menu (search/copy/select/fit) stays above them.
+    protected override IReadOnlyList<ReportAction> BuildRowContextActions(
+        IReadOnlyDictionary<string, object?> row) => new[]
+    {
+        new ReportAction("Inventory.MaterialMovement", () =>
+        {
+            OpenMovement(row);
+            return Task.CompletedTask;
+        }),
+        new ReportAction("Inventory.MaterialCard", () =>
+        {
+            if (row.GetValueOrDefault("MaterialId") is { } id &&
+                long.TryParse(Convert.ToString(id, CultureInfo.InvariantCulture),
+                    out var materialId))
+            {
+                var card = new MatCard { Owner = this };
+                card.OpenMaterial(materialId);
+                card.Show();
+            }
+            return Task.CompletedTask;
+        }),
+        new ReportAction("Reports.Context.OnlyWarehouse", () =>
+            SetFilterAndRefreshAsync(
+                "Warehouse", row.GetValueOrDefault("WarehouseId")?.ToString())),
+        new ReportAction("Reports.Context.OnlyClass", () =>
+            SetFilterAndRefreshAsync(
+                "Class", row.GetValueOrDefault("ClassCode")?.ToString())),
+        new ReportAction("Common.Columns", () =>
+        {
+            OpenColumnChooser();
+            return Task.CompletedTask;
+        })
+    };
 
     protected override async Task<RptData> LoadDataAsync(RptFltValues filters, CancellationToken ct)
     {
-        var wh = filters.GetString("Warehouse");
-        var material = filters.GetString("Material");
-        var group = filters.GetString("Group");
-        var state = filters.GetString("State");
-        var raw = await RptQuery.StockBalancesAsync(wh, material, group, state, ct);
-        var rows = raw.Select(r => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+        var from = filters.GetDateOr("From", new DateTime(DateTime.Today.Year, 1, 1));
+        var to = filters.GetDateOr("To", DateTime.Today);
+        if (to < from)
+            (from, to) = (to, from);
+        var pageSize = ParseInt(filters.GetString("PageSize"), 1000);
+        var limit = pageSize <= 0 ? 0 : Math.Max(pageSize, _pageSize);
+        var page = await RptQuery.WarehouseInventoryAsync(new WhInvFlt(
+            Material: filters.GetString("Material"),
+            Warehouse: filters.GetString("Warehouse"),
+            Class: filters.GetString("Class"),
+            ItemsGroup: null, // no items-group filter (Man 2026-12-18 10:14)
+            Unit: filters.GetString("Unit"),
+            State: filters.GetString("State"),
+            Ranking: filters.GetString("Ranking"),
+            Top: ParseInt(filters.GetString("Top"), 0),
+            QtyFrom: ParseDec(filters.GetString("QtyFrom")),
+            QtyTo: ParseDec(filters.GetString("QtyTo")),
+            PriceBasis: filters.GetString("PriceBasis"),
+            PriceFrom: ParseDec(filters.GetString("PriceFrom")),
+            PriceTo: ParseDec(filters.GetString("PriceTo")),
+            Limit: limit), from, to, ct);
+
+        var isArabic = string.Equals(
+            App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
+        string Display(
+            IReadOnlyDictionary<string, object?> r,
+            string codeKey, string nameKey, string nameEnKey)
         {
-            ["Warehouse"] = r.GetValueOrDefault("Warehouse"),
-            ["MaterialCode"] = r.GetValueOrDefault("MaterialCode"),
-            ["MaterialName"] = r.GetValueOrDefault("MaterialName"),
-            ["Unit"] = r.GetValueOrDefault("Unit"),
-            ["Qty"] = ToDec(r.GetValueOrDefault("Qty")),
-            ["Reserved"] = ToDec(r.GetValueOrDefault("Reserved")),
-            ["OnHand"] = ToDec(r.GetValueOrDefault("OnHand")),
-            ["MinQty"] = ToDec(r.GetValueOrDefault("MinQty")),
-            ["AvgCost"] = ToDec(r.GetValueOrDefault("AvgCost")),
-            ["Value"] = ToDec(r.GetValueOrDefault("Value")),
+            var code = r.GetValueOrDefault(codeKey)?.ToString() ?? string.Empty;
+            var name = (isArabic
+                ? r.GetValueOrDefault(nameKey)
+                : r.GetValueOrDefault(nameEnKey))?.ToString();
+            if (string.IsNullOrWhiteSpace(name))
+                name = r.GetValueOrDefault(nameKey)?.ToString();
+            return string.IsNullOrWhiteSpace(name) || name == code
+                ? code
+                : $"{code} — {name}";
+        }
+
+        var rows = page.Rows.Select(r =>
+        {
+            var row = new Dictionary<string, object?>(r, StringComparer.Ordinal)
+            {
+                ["Warehouse"] = Display(r, "Warehouse", "WarehouseName", "WarehouseNameEn"),
+                ["Class"] = Display(r, "ClassCode", "ClassName", "ClassNameEn"),
+                ["ItemsGroup"] = Display(r, "GroupCode", "GroupName", "GroupNameEn"),
+                ["Status"] = T(r.GetValueOrDefault("Status")?.ToString() switch
+                {
+                    "OUT_OF_STOCK" => "Inventory.StockStatus.OutOfStock",
+                    "REORDER" => "Inventory.StockStatus.Reorder",
+                    "NEGATIVE" => "Inventory.StockStatus.Negative",
+                    _ => "Inventory.StockStatus.InStock"
+                })
+            };
+            return (IReadOnlyDictionary<string, object?>)row;
         }).ToList();
 
         return new RptData
         {
             Columns = BuildDefinition().Columns,
             Rows = rows,
+            StatusNote = page.Truncated
+                ? Tf("Reports.TruncatedNote", rows.Count)
+                : null,
             Totals = new Dictionary<string, object?>
             {
                 ["MaterialName"] = T("Reports.Totals"),
-                ["Qty"] = rows.Sum(x => ToDec(x["Qty"])),
-                ["Reserved"] = rows.Sum(x => ToDec(x["Reserved"])),
                 ["OnHand"] = rows.Sum(x => ToDec(x["OnHand"])),
+                ["Reserved"] = rows.Sum(x => ToDec(x["Reserved"])),
+                ["Qty"] = rows.Sum(x => ToDec(x["Qty"])),
                 ["Value"] = rows.Sum(x => ToDec(x["Value"])),
+                ["SaleValue"] = rows.Sum(x => ToDec(x["SaleValue"])),
+                ["QtySold"] = rows.Sum(x => ToDec(x["QtySold"])),
+                ["SoldValue"] = rows.Sum(x => ToDec(x["SoldValue"])),
             }
         };
     }
+
+    private static int ParseInt(string? value, int fallback)
+        => int.TryParse(value?.Trim(), NumberStyles.Integer,
+            CultureInfo.InvariantCulture, out var parsed) && parsed >= 0
+            ? parsed : fallback;
+
+    private static decimal? ParseDec(string? value)
+        => decimal.TryParse(value?.Trim(), NumberStyles.Number,
+            CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : null;
 
     private static decimal ToDec(object? v)
         => v is null ? 0m : Convert.ToDecimal(v, CultureInfo.InvariantCulture);

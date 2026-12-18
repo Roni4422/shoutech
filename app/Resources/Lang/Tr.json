@@ -789,6 +789,12 @@
     "AccountStatement": "Hesap ekstresi",
     "JournalList": "Yevmiye kayıtları",
     "StockBalances": "Stok bakiyeleri",
+    "ShowMore": "Daha fazla göster",
+    "ClearFilters": "Filtreleri temizle",
+    "TruncatedNote": "İlk {0} satır — Daha fazla göster ile devamı yüklenir",
+    "Ranking": {"MostSoldQty": "En çok satan (miktar)", "MostSoldValue": "En çok satan (değer)", "LeastSold": "En az satan", "Stagnant": "Durgun (satışsız)"},
+    "HeaderFilter": {"Title": "Filtrele", "Blank": "(Boş)", "ClearAll": "Sütun filtrelerini temizle", "SortAsc": "Artan sırala", "SortDesc": "Azalan sırala"},
+    "Context": {"OnlyWarehouse": "Yalnızca bu depoyu göster", "OnlyClass": "Yalnızca bu sınıfı göster"},
     "MaterialMoves": "Malzeme hareketleri",
     "MatMove": {
       "Tab": {
@@ -834,6 +840,15 @@
     "DocStatusCancelled": "İptal Edildi",
     "PurchaseInvoiceList": "Alış faturaları",
     "Totals": "Toplamlar",
+      "Available": "Kullanılabilir",
+      "Equivalent": "Eşdeğer",
+      "UnitsCount": "Birim sayısı",
+      "SalePrice": "Satış fiyatı",
+      "SaleValue": "Satış fiyatıyla değer",
+      "SoldValue": "Satış değeri",
+      "DaysCover": "Karşılama günü",
+      "AbcClass": "ABC sınıfı",
+      "Brand": "Marka",
     "Col": {
       "Step": "Adim",
       "WorkCenter": "Is Merkezi",
@@ -1061,6 +1076,14 @@
       "ReorderQty": "Yeniden sipariş miktarı",
       "ShelfBin": "Raf / göz"
     },
+      "Ranking": "Sıralama",
+      "Top": "İlk",
+      "QtyFrom": "Miktardan",
+      "QtyTo": "Miktara",
+      "PriceBasis": "Fiyat esası",
+      "PriceFrom": "Fiyattan",
+      "PriceTo": "Fiyata",
+      "PageSize": "Satır sayısı",
     "Filter": {
       "All": "Tümü",
       "DateFrom": "Başlangıç",
