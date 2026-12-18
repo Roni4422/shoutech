@@ -478,10 +478,47 @@ public partial class DatWin : BaseWin, IWindowMode
         }
         if (ImportReplaceHintText != null)
             ImportReplaceHintText.Visibility = isMaterialDataset ? Visibility.Collapsed : Visibility.Visible;
+        if (TemplateButton != null)
+            TemplateButton.Visibility = isMaterialDataset ? Visibility.Visible : Visibility.Collapsed;
 
         var path = ImportPathBox.Text.Trim();
         if (string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
             _ = PreviewImportAsync(path);
+    }
+
+    private async void TemplateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (ImportDatasetBox.SelectedItem is not DataExportOption option ||
+            !option.TableName.Equals("cls", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Excel workbook (*.xlsx)|*.xlsx",
+            FileName = "ShouTech_Material_Import_Template.xlsx",
+            AddExtension = true,
+            DefaultExt = ".xlsx"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            var model = await DataExportSvc.BuildMaterialImportTemplateAsync(
+                GetCurrentCompanyCode(),
+                AppState.CurrentCompanyName ?? string.Empty,
+                GetCurrentUserName());
+            await File.WriteAllBytesAsync(dialog.FileName, XptServ.RenderExcelBytes(model));
+            ResultStatusText.Text = L("TemplateReady", "Blank material template created");
+            ResultTextBox.Text = L("TemplateInstructions",
+                "Enter a unique material code and name. Leave the ID blank for new materials; keep the ID unchanged to update an existing material. Fill only the fields you intend to change. Stock balances and valuation fields are excluded.");
+        }
+        catch (Exception ex)
+        {
+            AppHost.Errors.Report(ErrorCodes.ExportFailed, ex, "DatWin.TemplateButton_Click");
+            ResultStatusText.Text = L("TemplateFailed", "The template could not be created");
+            ResultTextBox.Text = ex.Message;
+        }
     }
 
     private void ImportBrowse_Click(object sender, RoutedEventArgs e)
