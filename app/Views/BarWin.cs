@@ -47,7 +47,7 @@ public sealed class BarWin : BaseWin
         Height = 500;
         MinWidth = 660;
         MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         BuildUi();
         ApplyLocalizedText();
