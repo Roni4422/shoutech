@@ -396,7 +396,13 @@ public abstract class RptBase : BaseWin
         IReadOnlyList<KeyValuePair<string, string>>? choices,
         bool localizeItems = false)
     {
-        var combo = new ComboBox { MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium };
+        var combo = new ComboBox
+        {
+            MinWidth = ShouTech.App.Services.VisuId.FieldWidthMedium,
+            IsEditable = true,
+            IsTextSearchEnabled = true,
+            StaysOpenOnEdit = true
+        };
         if (choices != null)
         {
             foreach (var (value, display) in choices)
@@ -422,7 +428,9 @@ public abstract class RptBase : BaseWin
                     values.Set(key, dp.SelectedDate);
                     break;
                 case ComboBox cb:
-                    values.Set(key, (cb.SelectedItem as ComboBoxItem)?.Tag as string);
+                    values.Set(key,
+                        (cb.SelectedItem as ComboBoxItem)?.Tag as string
+                        ?? (string.IsNullOrWhiteSpace(cb.Text) ? null : cb.Text.Trim()));
                     break;
                 case TextBox tb:
                     values.Set(
