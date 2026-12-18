@@ -1860,7 +1860,6 @@ namespace ShouTech.App.Views
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-                        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
                         AddMaterialPickerRow(root, 0, _sourceMaterialLabel, _sourceMaterial, _sourceLookup,
                             (_, _) => PickMaterial(_sourceMaterial, true));
