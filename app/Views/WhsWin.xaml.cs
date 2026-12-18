@@ -1219,10 +1219,10 @@ namespace ShouTech.App.Views
 
                 var dialog = new StockCountDialog(owner)
                 {
-                    Width = 980,
-                    Height = 560,
-                    MinWidth = 660,
-                    MinHeight = 360,
+                    Width = 1120,
+                    Height = 680,
+                    MinWidth = 900,
+                    MinHeight = 560,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     ResizeMode = ResizeMode.CanResize
                 };
@@ -1821,11 +1821,11 @@ namespace ShouTech.App.Views
                     {
                         Owner = owner ?? System.Windows.Application.Current?.MainWindow;
                         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-                        Width = 440;
-                        Height = 208;
-                        MinWidth = 410;
-                        MinHeight = 190;
-                        ResizeMode = ResizeMode.NoResize;
+                        Width = 900;
+                        Height = 620;
+                        MinWidth = 780;
+                        MinHeight = 520;
+                        ResizeMode = ResizeMode.CanResizeWithGrip;
                         SetResourceReference(FontFamilyProperty, "ApplicationFontFamily");
                         SetResourceReference(FontSizeProperty, "ApplicationFontSize");
                         VisuId.ApplyWindow(this);
