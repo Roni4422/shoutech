@@ -1718,7 +1718,7 @@ public partial class DatWin : BaseWin, IWindowMode
     private static string GetExchangeHistoryPath()
         => Path.ChangeExtension(GetImportProjectsPath(), ".history.json");
 
-    private void RecordExchangeJob(string operation, string dataset, string format, string status, long rows, string path, string? approvedBy = null)
+    private static void RecordExchangeJob(string operation, string dataset, string format, string status, long rows, string path, string? approvedBy = null)
     {
         try
         {
