@@ -53,7 +53,8 @@ public partial class DatWin : BaseWin, IWindowMode
         string FileName,
         string Company,
         string User,
-        string? ApprovedBy = null);
+        string? ApprovedBy = null,
+        int SkippedRows = 0);
 
     private sealed record ImportApproval(UserInfo Approver, string Reason);
 
@@ -1434,7 +1435,7 @@ public partial class DatWin : BaseWin, IWindowMode
                     DetailsButton.IsEnabled = false;
                     RecordExchangeJob("Import", importOption.DisplayName, "XLSX",
                         approval is null ? "Success" : $"Approved by {approval.Approver.Username}",
-                        importResult.UpsertedRows, path, approval?.Approver.Username);
+                        importResult.UpsertedRows, path, approval?.Approver.Username, importResult.SkippedRows);
                     if (approval is not null)
                         await SecurityAuditLog.WriteAsync(company, approval.Approver.Id, approval.Approver.Username,
                             SecurityAuditLog.DataImport,
@@ -1757,7 +1758,7 @@ public partial class DatWin : BaseWin, IWindowMode
     private static string GetExchangeHistoryPath()
         => Path.ChangeExtension(GetImportProjectsPath(), ".history.json");
 
-    private static void RecordExchangeJob(string operation, string dataset, string format, string status, long rows, string path, string? approvedBy = null)
+    private static void RecordExchangeJob(string operation, string dataset, string format, string status, long rows, string path, string? approvedBy = null, int skippedRows = 0)
     {
         try
         {
@@ -1767,7 +1768,7 @@ public partial class DatWin : BaseWin, IWindowMode
                 : [];
             history.Add(new ExchangeJobRecord(
                 DateTime.UtcNow, operation, dataset, format, status, rows,
-                Path.GetFileName(path), GetCurrentCompanyCode(), GetCurrentUserName(), approvedBy));
+                Path.GetFileName(path), GetCurrentCompanyCode(), GetCurrentUserName(), approvedBy, skippedRows));
             if (history.Count > 500)
                 history = history.OrderByDescending(item => item.CompletedUtc).Take(500).ToList();
             var temporaryPath = historyPath + ".tmp";
@@ -1789,7 +1790,7 @@ public partial class DatWin : BaseWin, IWindowMode
                 ? JsonSerializer.Deserialize<List<ExchangeJobRecord>>(File.ReadAllText(historyPath)) ?? []
                 : [];
             var lines = history.OrderByDescending(item => item.CompletedUtc).Take(30)
-                .Select(item => $"{item.CompletedUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} | {item.Operation} | {item.Dataset} | {item.Format} | {item.Status} | {item.Rows:N0} rows | {item.FileName}" + (string.IsNullOrWhiteSpace(item.ApprovedBy) ? string.Empty : $" | approved by {item.ApprovedBy}"));
+                .Select(item => $"{item.CompletedUtc.ToLocalTime():yyyy-MM-dd HH:mm:ss} | {item.Operation} | {item.Dataset} | {item.Format} | {item.Status} | {item.Rows:N0} rows | skipped {item.SkippedRows:N0} | {item.FileName}" + (string.IsNullOrWhiteSpace(item.ApprovedBy) ? string.Empty : $" | approved by {item.ApprovedBy}"));
             var content = string.Join(Environment.NewLine, lines);
             MessageBox.Show(string.IsNullOrWhiteSpace(content)
                     ? L("NoHistory", "No data exchange jobs have been recorded on this device for the current company and user.")
