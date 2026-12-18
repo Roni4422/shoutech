@@ -166,6 +166,7 @@ public partial class MatGroupWin : BaseWin
             _loading = false;
             LoadGroupMaterials(option.Id);
         }
+        ApplyGroupEditPermissions();
     }
 
     private static string ResolveGroupName(MatRepo.MatGroupRec group)
