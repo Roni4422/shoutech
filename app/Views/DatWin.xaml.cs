@@ -520,7 +520,6 @@ public partial class DatWin : BaseWin, IWindowMode
         var isDatasetCollection = string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase);
         ImportPasswordGrid.Visibility = extensionNeedsPassword ? Visibility.Visible : Visibility.Collapsed;
         ImportDatasetBox.IsEnabled = !isDatasetCollection;
-        ImportDatasetBox.IsEnabled = true;
         if (!extensionNeedsPassword)
             ImportPasswordBox.Clear();
         ResultStatusText.Text = L("Ready", "Ready");
@@ -528,7 +527,7 @@ public partial class DatWin : BaseWin, IWindowMode
             ? L("DatasetZipImportHint", "Dataset collection detected. Each Excel file will be matched to its dataset and imported using safe upsert rules.")
             : string.Empty;
         DetailsButton.IsEnabled = false;
-        if (!extensionNeedsPassword)
+        if (string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
             _ = PreviewImportAsync(fileName);
     }
 
