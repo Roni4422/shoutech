@@ -506,8 +506,7 @@ public static class DataExportSvc
         if (IsMaterialsTable(option.TableName))
         {
             var idField = columns.FirstOrDefault(column =>
-                column.HeaderTextKey.Equals("material_id", StringComparison.OrdinalIgnoreCase) ||
-                column.HeaderTextKey.Equals("cls_id", StringComparison.OrdinalIgnoreCase));
+                column.HeaderTextKey.Equals("material_id", StringComparison.OrdinalIgnoreCase));
             if (idField is not null)
                 translatedHeaders[idField.HeaderTextKey] = AppServiceHost.Localization.GetString(
                     "DataExchange.Columns.material_id", LangDirSv.DefaultLanguageCode, "Internal ID");
@@ -875,8 +874,7 @@ public static class DataExportSvc
                 Humanize(column.HeaderTextKey)),
             StringComparer.Ordinal);
         var idField = columns.FirstOrDefault(column =>
-            column.HeaderTextKey.Equals("material_id", StringComparison.OrdinalIgnoreCase) ||
-            column.HeaderTextKey.Equals("cls_id", StringComparison.OrdinalIgnoreCase));
+            column.HeaderTextKey.Equals("material_id", StringComparison.OrdinalIgnoreCase));
         if (idField is not null)
             translatedHeaders[idField.HeaderTextKey] = AppServiceHost.Localization.GetString(
                 "DataExchange.Columns.material_id", LangDirSv.DefaultLanguageCode, "Internal ID");
@@ -1976,7 +1974,7 @@ public static class DataExportSvc
         DbConnection connection,
         DbTransaction transaction,
         string tableName,
-        IReadOnlyDictionary<string, object?> values,
+        Dictionary<string, object?> values,
         object? companyScopeValue,
         string? previousGroupCode,
         CancellationToken ct)
