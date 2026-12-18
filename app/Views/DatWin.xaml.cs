@@ -38,6 +38,7 @@ public partial class DatWin : BaseWin, IWindowMode
     private List<DataExportOption> _allExportOptions = [];
     private readonly HashSet<string> _selectedExportKeys = new(StringComparer.OrdinalIgnoreCase);
     private bool _refreshingExportList;
+    private bool _applyingImportProject;
     private readonly ObservableCollection<ImportMappingRow> _importMappingRows = [];
     private List<ImportProjectProfile> _importProjects = [];
     private sealed record ExchangeJobRecord(
@@ -167,6 +168,8 @@ public partial class DatWin : BaseWin, IWindowMode
         CloseButton.Content = L("Close", "Close");
         if (HistoryButton != null)
             HistoryButton.Content = L("History", "History");
+        if (RefreshImportMappingButton != null)
+            RefreshImportMappingButton.Content = L("Recheck", "Recheck");
         ImportBrowseButton.ToolTip = L("Browse", "Choose file");
         ExportBrowseButton.ToolTip = L("Browse", "Choose destination");
         if (ExportSearchBox != null)
@@ -523,7 +526,7 @@ public partial class DatWin : BaseWin, IWindowMode
             TemplateButton.Visibility = isMaterialDataset ? Visibility.Visible : Visibility.Collapsed;
 
         var path = ImportPathBox.Text.Trim();
-        if (string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
+        if (!_applyingImportProject && string.Equals(Path.GetExtension(path), ".xlsx", StringComparison.OrdinalIgnoreCase))
             _ = PreviewImportAsync(path);
     }
 
@@ -1656,7 +1659,7 @@ public partial class DatWin : BaseWin, IWindowMode
         }
     }
 
-    private void ImportProjectBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void ImportProjectBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ImportProjectBox.SelectedItem is not ImportProjectProfile profile)
             return;
@@ -1669,12 +1672,17 @@ public partial class DatWin : BaseWin, IWindowMode
             return;
         }
 
-        ImportDatasetBox.SelectedItem = option;
+        _applyingImportProject = true;
+        try { ImportDatasetBox.SelectedItem = option; }
+        finally { _applyingImportProject = false; }
         if (ImportReplaceRadio is not null)
             ImportReplaceRadio.IsChecked = profile.ReplaceMode;
         if (ImportUpsertRadio is not null)
             ImportUpsertRadio.IsChecked = !profile.ReplaceMode;
 
+        var workbookPath = ImportPathBox.Text.Trim();
+        if (string.Equals(Path.GetExtension(workbookPath), ".xlsx", StringComparison.OrdinalIgnoreCase) && File.Exists(workbookPath))
+            await PreviewImportAsync(workbookPath);
         foreach (var row in _importMappingRows)
         {
             if (profile.ColumnMappings.TryGetValue(row.SourceHeader, out var target) &&
