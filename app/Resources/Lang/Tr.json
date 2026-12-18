@@ -1787,8 +1787,19 @@
       "category": "Kategori",
       "group_code": "Grup Kodu"
     },
-    "SkippedDuplicates": "Atlanan yinelenen satırlar"
-  },
+    "SkippedDuplicates": "Atlanan yinelenen satırlar",
+    "SelectAllShown": "Görünenlerin tümünü seç",
+    "ClearSelection": "Seçimi temizle",
+    "SelectedCount": "{0} seçildi",
+    "DatasetBatchZip": "Excel veri koleksiyonu (*.zip)|*.zip",
+    "ExportingDatasetProgress": "Dışa aktarılıyor {0}/{1}: {2}",
+    "MultiDatasetExcelOnly": "Birden fazla veri kümesi şu anda Excel ZIP koleksiyonu olarak birlikte dışa aktarılabilir. PDF veya şifreli STEI için tek bir veri kümesi seçin.",
+    "SelectedDatasets": "Seçilen veri kümeleri",
+    "ExportedDatasets": "Dışa aktarılan veri kümeleri",
+    "SkippedDatasets": "Atlanan veri kümeleri",
+    "File": "Dosya",
+    "PartialSuccess": "Bazı veri kümeleri atlanarak tamamlandı"
+},
   "Backup": {
     "Title": "Yedekleme",
     "CompanyLine": "Şirket: {0}  |  Kod: {1}",
