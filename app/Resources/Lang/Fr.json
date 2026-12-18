@@ -261,6 +261,8 @@
     "MaterialMoveNoHistory": "Aucun historique de matière à transférer.",
     "MaterialMoveFailed": "Impossible de transférer l'historique de la matière.",
     "MaterialMoveCompleted": "Historique transféré. Enregistrements : {0}",
+    "MaterialMoveConfirm": "Transférer tout l'historique des transactions et du stock de '{0}' vers '{1}' pour la société actuelle ? Les références historiques des documents seront modifiées.",
+    "MaterialMoveAction": "Transférer l'historique",
     "MaterialDiscounts": "Remises sur les Matières",
     "PurchaseRequisitions": "Demandes d’achat",
     "LandedCosts": "Coûts d’approche"
