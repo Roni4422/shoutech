@@ -27,6 +27,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="220"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
@@ -34,9 +35,14 @@
                                VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBox x:Name="TxtSearch" Grid.Column="1" VerticalContentAlignment="Center"
                              TextChanged="TxtSearch_TextChanged" Style="{DynamicResource VisuTextBoxStyle}"/>
-                    <Button x:Name="BtnSelectVisible" Grid.Column="2" Tag="MatGroupWin.SelectVisible"
+                    <ComboBox x:Name="CmbMaterialNameLookup" Grid.Column="2" Margin="6,0,0,0"
+                              IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
+                              DisplayMemberPath="DisplayName" MaxDropDownHeight="260"
+                              ToolTip="Find material by name"
+                              SelectionChanged="CmbMaterialNameLookup_SelectionChanged"/>
+                    <Button x:Name="BtnSelectVisible" Grid.Column="3" Tag="MatGroupWin.SelectVisible"
                             Margin="6,0,0,0" Click="BtnSelectVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
-                    <Button x:Name="BtnClearVisible" Grid.Column="3" Tag="MatGroupWin.ClearVisible"
+                    <Button x:Name="BtnClearVisible" Grid.Column="4" Tag="MatGroupWin.ClearVisible"
                             Margin="6,0,0,0" Click="BtnClearVisible_Click" Style="{DynamicResource VisuButtonStyle}"/>
                 </Grid>
                 <DataGrid x:Name="GridMaterials" Grid.Row="1" AutoGenerateColumns="False"
@@ -48,9 +54,9 @@
                           RowStyle="{DynamicResource VisuDataGridRowStyle}"
                           CellStyle="{DynamicResource VisuDataGridCellStyle}">
                     <DataGrid.Columns>
-                        <DataGridCheckBoxColumn Width="76" Binding="{Binding IsAssigned, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
-                        <DataGridTextColumn Width="112" Binding="{Binding Code}" IsReadOnly="True"/>
                         <DataGridTextColumn Width="*" Binding="{Binding DisplayName}" IsReadOnly="True"/>
+                        <DataGridTextColumn Width="112" Binding="{Binding Code}" IsReadOnly="True"/>
+                        <DataGridCheckBoxColumn Width="76" Binding="{Binding IsAssigned, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                         <DataGridTextColumn Width="76" Binding="{Binding Status}" IsReadOnly="True"/>
                     </DataGrid.Columns>
                 </DataGrid>
