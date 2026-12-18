@@ -1068,6 +1068,7 @@ namespace ShouTech.App.Views
                     IsReadOnly = false,
                     Margin = new Thickness(0, 8, 0, 8),
                 };
+                GridEngine.ApplyStandard(grid, showRowNumbers: true);
                 grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
                 grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
                 grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
@@ -2084,6 +2085,7 @@ namespace ShouTech.App.Views
                         _grid.CanUserAddRows = false;
                         _grid.CanUserDeleteRows = false;
                         _grid.Margin = new Thickness(0, 0, 0, 5);
+                        GridEngine.ApplyStandard(_grid, showRowNumbers: true);
                         _grid.SetResourceReference(StyleProperty, "VisuDataGridStyle");
                         _grid.SetResourceReference(DataGrid.ColumnHeaderStyleProperty, "VisuDataGridHeaderStyle");
                         _grid.SetResourceReference(DataGrid.RowStyleProperty, "VisuDataGridRowStyle");
