@@ -318,6 +318,48 @@ public class DataExchangeStep10Tests
         }
     }
 
+    [Fact]
+    public async Task ExcelImport_ManualColumnMappings_ArePreviewedAndAppliedWithoutCompanyFieldAccess()
+    {
+        using var db = await MigratedDbAsync();
+        PointAppAt(db.Path);
+        SeedCompanyAndMaterial(db);
+        AppHost.Permissions.GrantAllCatalogPermissions("u1");
+        AppState.CurrentUser = new UserInfo { Id = "u1", Username = "admin", CompanyId = CompanyCode };
+        AppState.SetCompany(CompanyCode, "Step10 Co", "Step10 Co", 3);
+
+        var workbook = WriteWorkbook(db.Root,
+            ["Material Name", "SKU", "Internal ID"],
+            [["Mapped material", "MAT-MAPPED-01", null]]);
+        var option = new DataExportOption("Products", "Product cards and directory", "cls");
+        try
+        {
+            var mappingOptions = await DataExportSvc.GetExcelColumnMappingsAsync(workbook, option);
+            Assert.Equal(3, mappingOptions.Count);
+            Assert.DoesNotContain("company_id", mappingOptions[0].AllowedFields, StringComparer.OrdinalIgnoreCase);
+
+            var mappings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Material Name"] = "name",
+                ["SKU"] = "code",
+                ["Internal ID"] = "material_id"
+            };
+            var preview = await DataExportSvc.PreviewExcelAsync(
+                workbook, option, columnMappings: mappings);
+            Assert.Empty(preview.Issues);
+            Assert.Equal(1, preview.NewRows);
+
+            var imported = await DataExportSvc.ImportExcelAsync(
+                workbook, option, CompanyCode, columnMappings: mappings);
+            Assert.Equal(1, imported.UpsertedRows);
+            Assert.Equal("Mapped material", db.Scalar("SELECT name FROM cls WHERE code = 'MAT-MAPPED-01'"));
+        }
+        finally
+        {
+            AppHost.Permissions.Clear();
+        }
+    }
+
     // ------------------------------------------------------------ gating
 
     [Fact]
