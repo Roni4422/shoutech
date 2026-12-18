@@ -37,6 +37,8 @@ public partial class MatGroupWin : BaseWin
     {
         InitializeComponent();
         VisuId.ApplyWindow(this);
+        GridEngine.ApplyStandard(GridGroups, showRowNumbers: false);
+        GridEngine.ApplyStandard(GridMaterials, showRowNumbers: false);
         GridMaterials.ItemsSource = _rows;
         GridGroups.ItemsSource = _groups;
         _promotionMaterials.AddRange(MatRepo.LoadCategoryMaterials());
