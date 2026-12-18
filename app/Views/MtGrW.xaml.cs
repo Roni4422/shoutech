@@ -70,6 +70,21 @@ public partial class MatGroupWin : BaseWin
     private static string L(string key, string fallback)
         => Loc.Get("MatGroupWin." + key, fallback);
 
+    private void ApplyGroupEditPermissions()
+    {
+        var creating = _isNewGroup || GridGroups.SelectedItem is null;
+        var canCreate = AppHost.Permissions.Has(PermCat.Inventory.ItemCreate);
+        var canUpdate = AppHost.Permissions.Has(PermCat.Inventory.ItemUpdate);
+        var canEdit = creating ? canCreate : canUpdate;
+
+        BtnNew.IsEnabled = canCreate;
+        BtnSave.IsEnabled = canEdit;
+        TxtGroupName.IsReadOnly = !canEdit;
+        GridMaterials.IsReadOnly = !canEdit;
+        GridMaterials.CanUserAddRows = canEdit;
+        GridMaterials.CanUserDeleteRows = canEdit;
+    }
+
     private void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnWindowLoaded;
@@ -79,6 +94,7 @@ public partial class MatGroupWin : BaseWin
             return;
         }
         ReloadGroups(_preferredGroupId);
+        ApplyGroupEditPermissions();
     }
 
     /// <summary>Focuses the window on a specific group (used by MatDirWin's
@@ -264,6 +280,7 @@ public partial class MatGroupWin : BaseWin
         TxtGroupName.Text = group.Name;
         _loading = false;
         LoadGroupMaterials(group.Id);
+        ApplyGroupEditPermissions();
     }
 
     private void BtnNew_Click(object sender, RoutedEventArgs e)
@@ -280,6 +297,7 @@ public partial class MatGroupWin : BaseWin
         TxtGroupName.Clear();
         TxtSearch.Clear();
         LoadGroupMaterials(0);
+        ApplyGroupEditPermissions();
         TxtStatus.Text = L("NewHint", "Enter the group name, select its materials, then Save.");
         TxtGroupName.Focus();
     }
@@ -376,6 +394,7 @@ public partial class MatGroupWin : BaseWin
             MatGroupRepo.SaveMembers(groupId, materialIds);
             _isNewGroup = false;
             ReloadGroups(groupId);
+            ApplyGroupEditPermissions();
             _isDirty = false;
             TxtStatus.Text = L("Saved", "Material group and membership saved.");
             UpdateSelectionCount();
