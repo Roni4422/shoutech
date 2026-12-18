@@ -280,7 +280,7 @@ public static class DataExportSvc
 
     private static readonly string[] MaterialCardExportFields =
     [
-        "cls_id", "code", "name", "itm_grp_code", "item_type", "category",
+        "material_id", "code", "name", "itm_grp_code", "item_type", "category",
         "brand", "model", "color", "size_spec", "manufacturer", "origin_country", "source",
         "alt_code", "gtin", "supplier_code", "abc_class", "status", "is_stocked", "is_purchased",
         "is_sold", "is_produced", "is_service", "notes", "unit1", "unit1_factor", "unit1_barcode",
@@ -786,9 +786,9 @@ public static class DataExportSvc
             return availableFieldNames.ToArray();
 
         var available = new HashSet<string>(availableFieldNames, StringComparer.OrdinalIgnoreCase);
-        var materialKey = available.Contains("material_id") ? "material_id" : "cls_id";
+        if (!available.Contains("material_id"))
+            throw new InvalidOperationException("The material table must use material_id as its primary key.");
         return MaterialCardExportFields
-            .Select(field => field.Equals("cls_id", StringComparison.OrdinalIgnoreCase) ? materialKey : field)
             .Where(available.Contains)
             .ToList();
     }
@@ -2560,8 +2560,7 @@ public static class DataExportSvc
             var alias = Compact(header);
             var target = alias switch
             {
-                "internalid" or "materialid" or "id" =>
-                    columns.FirstOrDefault(column => column.Equals("material_id", StringComparison.OrdinalIgnoreCase)) ?? "cls_id",
+                "internalid" or "materialid" or "id" => "material_id",
                 "itemno" or "itemnumber" or "itemcode" or "itemnumbercode" => "code",
                 "group" or "itemsgroup" or "itemsgroupname" or "groupname" or
                     "groupcode" or "materialgroup" or "materialgroupname" or
@@ -2744,8 +2743,6 @@ public static class DataExportSvc
         var columns = await GetColumnNamesAsync(connection, table, ct);
         if (columns.Contains("material_id", StringComparer.OrdinalIgnoreCase))
             return "material_id";
-        if (columns.Contains("cls_id", StringComparer.OrdinalIgnoreCase))
-            return "cls_id";
         throw new InvalidOperationException("The material table does not contain its required material_id primary key.");
     }
 
