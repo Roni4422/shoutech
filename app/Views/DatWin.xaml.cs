@@ -506,6 +506,8 @@ public partial class DatWin : BaseWin, IWindowMode
         await SecurityAuditLog.WriteAsync(
             GetCurrentCompanyCode(), null, actor, SecurityAuditLog.DataExport,
             $"format=XLSX-ZIP | selected={options.Count} | exported={succeeded} | skipped={failures.Count} | rows={exportedRows} | file={Path.GetFileName(dialog.FileName)}");
+        RecordExchangeJob("Export", $"{succeeded} datasets", "XLSX-ZIP",
+            succeeded == options.Count ? "Success" : "Partial", exportedRows, dialog.FileName);
         LogOp("Export.Batch.Completed",
             $"XLSX-ZIP | selected={options.Count} | exported={succeeded} | skipped={failures.Count} | rows={exportedRows} | file={dialog.FileName}");
     }
@@ -940,6 +942,11 @@ public partial class DatWin : BaseWin, IWindowMode
         await SecurityAuditLog.WriteAsync(
             GetCurrentCompanyCode(), null, actor, SecurityAuditLog.DataImport,
             $"format=XLSX-ZIP | imported={imported.Count} | failed={commitErrors.Count} | rows={writtenRows} | file={Path.GetFileName(path)}");
+        RecordExchangeJob("Import", $"{imported.Count} datasets", "XLSX-ZIP",
+            commitErrors.Count == 0 ? "Success" : imported.Count > 0 ? "Partial" : "Failed", writtenRows, path);
+        if (RequireApprovalCheckBox?.IsChecked == true)
+            await SecurityAuditLog.WriteAsync(GetCurrentCompanyCode(), AppState.CurrentUser?.Id, actor,
+                SecurityAuditLog.DataImport, $"approval=DATA.VALIDATE | approvedBy={actor} | format=XLSX-ZIP");
         LogOp("Import.Batch.Completed",
             $"XLSX-ZIP | imported={imported.Count} | failed={commitErrors.Count} | rows={writtenRows} | user={actor} | company={GetCurrentCompanyCode()}");
     }
@@ -1447,6 +1454,10 @@ public partial class DatWin : BaseWin, IWindowMode
 
         RecordExchangeJob(export ? "Export" : "Import", "Company / dataset package", "STEI",
             result.Success ? "Success" : result.Partial ? "Partial" : "Failed", result.Rows, path);
+        if (!export && result.Success && RequireApprovalCheckBox?.IsChecked == true)
+            _ = SecurityAuditLog.WriteAsync(GetCurrentCompanyCode(), AppState.CurrentUser?.Id,
+                GetCurrentUserName(), SecurityAuditLog.DataImport,
+                $"approval=DATA.VALIDATE | approvedBy={GetCurrentUserName()} | format=STEI");
         ResultStatusText.Text = result.Success
             ? L("Success", "Completed successfully")
             : result.Partial
