@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_from_commit": "6585eefe0fd82aa9f66bc1acb1decdf1fd4747b1",
+  "generated_from_commit": "28cae032767a51ae9bbacf73efeff2a74b452793",
   "dependency_method": "Exact repository-relative path literals in tracked UTF-8 text files; not a semantic call graph.",
   "files": [
     {
@@ -1805,10 +1805,10 @@
     },
     {
       "path": "app/Views/BarWin.cs",
-      "bytes": 16916,
+      "bytes": 16915,
       "lines": 407,
-      "sha256": "3c6f464f23e56f187a5bb55310e714fbae7598fec5e91fbd6529d94e8b21b3af",
-      "git_blob": "8226b56397ef889286460947711c4e5cabb7f6cf",
+      "sha256": "73b4a07e2969f4a195fe60e9dfac2d0045f2b49080b3c22e4ba7f03f33f5f058",
+      "git_blob": "907df30bdb1d015e5754ba16b97b2acecd957435",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "\"Create barcode\" (Inventory > Barcode) — Phase 7B role 3. Creates a barcode label for ONE material (picked from the materials card or entered manually) and prints the requested number of copies. The preview and print output use the real Cod"
@@ -1835,20 +1835,20 @@
     },
     {
       "path": "app/Views/BcdDesWin.cs",
-      "bytes": 59808,
+      "bytes": 59807,
       "lines": 1272,
-      "sha256": "49abb5f17cc680de45e4ae7e7e0d026c11db0c519586b7f1e4fce3b37653bcab",
-      "git_blob": "279543b69dca793e7f57a6144cfa9957e8edaaa4",
+      "sha256": "5479891f0bd83718678ad94d059b208abaa746667c1929976f2664277dacb837",
+      "git_blob": "0158669ba1a679ded5b6260e8d1d8c77683d7670",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Design barcode\" (Inventory > Barcode). A mini label-design page: a style toolbar at the top controls label size, fonts, colors, and visible elements, with a live preview of the barcode label rendered with the real Code-128 encod"
     },
     {
       "path": "app/Views/BcdGenWin.cs",
-      "bytes": 44636,
-      "lines": 1031,
-      "sha256": "4b6a69cae47cd81d6abc0a9573e33b0fc92114e8c546c448df76dbb4a51af3fd",
-      "git_blob": "bad69d68a7e6e7d8aec955be0ba6052331bc876f",
+      "bytes": 45101,
+      "lines": 1036,
+      "sha256": "76262d67b6af260d4eb92e01b5e23a88d0dd82e26bac5ff3b94d47fa8d72e922",
+      "git_blob": "d6b160c30c66487e79099ea5ccabd7b44c30df20",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Phase 7B - \"Generate barcode\" (Inventory > Barcode). Assigns unique EAN-13 barcodes to the selected materials. The primary action replaces existing barcodes; the secondary action fills missing barcodes only. Generated values are written bac"
@@ -1945,10 +1945,10 @@
     },
     {
       "path": "app/Views/CatWin.xaml",
-      "bytes": 12348,
+      "bytes": 12159,
       "lines": 216,
-      "sha256": "ff905d231e3a377d000ebd0465be5b9f95bd1ec77af42c4546e9592c82767545",
-      "git_blob": "74cc5cd9dcb4e40cb9de99b09b423c05c5b92786",
+      "sha256": "16613bdb2d4d4039a8dd1cdb16610b5e2830a5a093c7a87f1a21350e64e971b0",
+      "git_blob": "6b721a458a62da6dd4055b779ae15facc127fddb",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.CatWin"
@@ -2625,10 +2625,10 @@
     },
     {
       "path": "app/Views/MatCard.xaml",
-      "bytes": 95803,
-      "lines": 2039,
-      "sha256": "8c3133e266be14819859e0f6b2edbf353d502afbcac380418cff22da28e6d57a",
-      "git_blob": "b697f0f0064f5fdbc175833da37c4478f733cd38",
+      "bytes": 96085,
+      "lines": 2042,
+      "sha256": "a2c8e4b7a73916324009d9663b1fcfd746d8c0cb26f46bce0178be512a740fb5",
+      "git_blob": "27017808c339cb9617522ba2cf5df16653f6fca2",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatCard"
@@ -2735,20 +2735,20 @@
     },
     {
       "path": "app/Views/MtGrW.xaml",
-      "bytes": 12105,
-      "lines": 165,
-      "sha256": "3eeba2fa96312f1aec9dea35a459eb71b913ba7bbd4ce3774d4655543378e67e",
-      "git_blob": "28c50b023589696083cee51251558230c46fc74a",
+      "bytes": 8312,
+      "lines": 128,
+      "sha256": "b0f943edc2ad0797b7c1db15c8b5b44f19e7e0c3f186239a5652d3ee08bcdf58",
+      "git_blob": "2ff7113ae0c52e187c152126ff3bb806682b1900",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.MatGroupWin"
     },
     {
       "path": "app/Views/MtGrW.xaml.cs",
-      "bytes": 27321,
-      "lines": 647,
-      "sha256": "d9c635e5e1be7262bd7f68476f7043ca0e0828f72c98d934bc2370285f7e0786",
-      "git_blob": "34beaaedd995dc84a16492c4943d2b0c048c6532",
+      "bytes": 21388,
+      "lines": 583,
+      "sha256": "42ad44bce0809b74c2ce3ac6c58a506a56c0d1141becdadf5f3daab26fedba94",
+      "git_blob": "3ae860afcc9733e8c73459e1e6c482b9f4f5b5ae",
       "role": "C# source; inspect declarations and callers for semantic impact",
       "area": "WPF windows, pages and module views",
       "description": "Focuses the window on a specific group (used by MatDirWin's Open — previously the selection was discarded and the first group was always shown). Safe to call before Show: the preference is applied by the Loaded handler."
@@ -3455,10 +3455,10 @@
     },
     {
       "path": "app/Views/WhsWin.xaml",
-      "bytes": 29336,
-      "lines": 509,
-      "sha256": "89eed5176ffcbc73ff75fb69374822c321eeb2ae1f24a38c501f385d897b22ed",
-      "git_blob": "47075d3e3ce576da76ec3af6a9f7ed91a45fd18b",
+      "bytes": 26899,
+      "lines": 465,
+      "sha256": "a462a079277d811b5015c42d6a98d49985c9be5e47c2ca55fa36321b1d30944a",
+      "git_blob": "c1f672ff7298071ec8902e75b4a86ad87d0efa5c",
       "role": "WPF UI or resource markup",
       "area": "WPF windows, pages and module views",
       "description": "WPF markup for ShouTech.App.Views.WhsWin"
@@ -4457,8 +4457,8 @@
       "path": "docs/FILE_DEPENDENCIES.json",
       "bytes": 751437,
       "lines": 17535,
-      "sha256": "02499baa9d934e5f0cc00fdaabb2d72c1ca1602a73760cdb2e99244cd967bc88",
-      "git_blob": "5c5644a95f1cf97f1067b8447ec41672f089a44c",
+      "sha256": "66af6b69d9b4f1e780d965176ca2a3a84f73ae3c3a8ef71e145d40dec0d218d9",
+      "git_blob": "21de66ccf664d67443dc21269dda9a97788d6d85",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"
@@ -4467,8 +4467,8 @@
       "path": "docs/FILE_IMPACT_REPORT.md",
       "bytes": 2659,
       "lines": 59,
-      "sha256": "a58db62e1b35aa6eaac1993c2c4bad20a23cfb1d4be03d0ac6ce2d3a5b8481d2",
-      "git_blob": "adb27008417c8b01426405eb542761af08c44a1c",
+      "sha256": "5cd49eff7781883cf4ad84f59de93dc01378c5f8a79d973dbe9a3728d4709630",
+      "git_blob": "a1d3c4bced1323ab5ca645ff0d5a0839db544eff",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: File Impact Report"
@@ -4477,8 +4477,8 @@
       "path": "docs/FILE_INDEX.md",
       "bytes": 257263,
       "lines": 1007,
-      "sha256": "8f0187f7723d72aae05cda7d353c2d62e1fb18eae54f542061a23e5b82daf855",
-      "git_blob": "1f6700ff36ce76098e9657f3f0d583a14fc97fb4",
+      "sha256": "7b1c127ce14dd369753f2f5916e0b21d44e1021c4d1caa3cd93c6a97fb4ce735",
+      "git_blob": "61b607406f6e6c3f531b7a1d66fa316676f9244d",
       "role": "Engineering or product documentation",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Documentation: ShouTech ERP — Engineering File Index"
@@ -4487,8 +4487,8 @@
       "path": "docs/FILE_SEMANTIC_DEPENDENCIES.json",
       "bytes": 409550,
       "lines": 13300,
-      "sha256": "bfbcf0febcde8f65fd45c6fbe980b6dd71f271a76caaf38ab9ce23e1fa2d1fde",
-      "git_blob": "872dc2de8acf52e93251378820c929d7230a3c54",
+      "sha256": "8879a00de346a637c896c3d7870814ae7e71793d94f2ccafc663de35cdcd017f",
+      "git_blob": "4699fd23176cadb65a0fabde6270f6738d53b29d",
       "role": "Structured configuration, localization, or data",
       "area": "Architecture, engineering, product and user documentation",
       "description": "Structured configuration, localization, or data"

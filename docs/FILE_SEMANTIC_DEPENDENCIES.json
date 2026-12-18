@@ -1,12 +1,12 @@
 {
   "schema_version": 3,
-  "generated_from_commit": "6585eefe0fd82aa9f66bc1acb1decdf1fd4747b1",
+  "generated_from_commit": "28cae032767a51ae9bbacf73efeff2a74b452793",
   "analyzer": "Roslyn C# semantic symbol binding, WPF XAML class/resource/source references, and local C/C\u002B\u002B include resolution",
   "scope": {
     "csharp_files": 526,
     "xaml_files": 31,
     "native_files": 25,
-    "resolved_symbol_nodes": 621178,
+    "resolved_symbol_nodes": 620976,
     "csharp_files_included": "All tracked C# source files across the repository, including app/, src/, tests/, tools/, svc/, dev/ and root entry points. Historical archive snapshots and generated build output are excluded.",
     "limitation": "Best-effort cross-project Roslyn binding plus local C/C\u002B\u002B include resolution. Unresolved external/package/WPF symbols, project-specific build constants, conditional includes and compiler include paths may prevent some bindings. Reflection, runtime DI registration, generated code, dynamic resource keys and runtime-composed paths may be absent."
   },
@@ -1409,6 +1409,7 @@
       "app/SvcApp/AppHost.cs",
       "app/SvcApp/Company.cs",
       "app/SvcApp/ErrorCatalog.cs",
+      "app/SvcApp/GridEngine.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
@@ -2430,7 +2431,6 @@
       "app/SvcApp/DlgSvc.cs",
       "app/SvcApp/ErrorCatalog.cs",
       "app/SvcApp/GridEngine.cs",
-      "app/SvcApp/GroupPromotionRepo.cs",
       "app/SvcApp/Inventory.cs",
       "app/SvcApp/IServices.cs",
       "app/SvcApp/Localization.cs",
@@ -6664,6 +6664,7 @@
       "tests/Kern.Tests/GccPackT.cs"
     ],
     "app/SvcApp/GridEngine.cs": [
+      "app/Views/BcdGenWin.cs",
       "app/Views/BomWin.cs",
       "app/Views/ChqWin.cs",
       "app/Views/CshWin.cs",
@@ -6698,8 +6699,7 @@
       "tests/Kern.Tests/GridSortBehaviorTests.cs"
     ],
     "app/SvcApp/GroupPromotionRepo.cs": [
-      "app/Views/GroupOfferWin.cs",
-      "app/Views/MtGrW.xaml.cs"
+      "app/Views/GroupOfferWin.cs"
     ],
     "app/SvcApp/InfoSvc.cs": [
       "app/GrdTbB.cs",
@@ -10758,7 +10758,7 @@
   },
   "xaml_metrics": {
     "xaml_class_links": 28,
-    "resource_key_links": 1174,
+    "resource_key_links": 1167,
     "source_path_links": 0
   },
   "native_metrics": {
