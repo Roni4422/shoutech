@@ -402,7 +402,33 @@ public sealed class InvDoc
 
     public static string DefaultCashAccountName() => AccRepo.ResolveCashAccount();
     public static string DefaultBankAccountName() => AccRepo.ResolveBankAccount();
-    public static string DefaultWarehouseName() => "Main Warehouse";
+    public static string DefaultWarehouseName()
+    {
+        try
+        {
+            var warehouses = ShouTech.App.Services.MatRepo.LoadWarehouses();
+            var main = warehouses.FirstOrDefault(item => item.IsDefault && item.IsActive)
+                ?? warehouses.FirstOrDefault(item => item.IsActive);
+            if (main is not null)
+            {
+                var arabic = string.Equals(
+                    App.CurrentLanguageCode, "ar", StringComparison.OrdinalIgnoreCase);
+                var name = arabic
+                    ? (string.IsNullOrWhiteSpace(main.Name) ? main.NameEn : main.Name)
+                    : (string.IsNullOrWhiteSpace(main.NameEn) ? main.Name : main.NameEn);
+                if (!string.IsNullOrWhiteSpace(name))
+                    return name.Trim();
+            }
+        }
+        catch (Exception ex)
+        {
+            ShouTech.App.Services.AppHost.Errors.Report(
+                ShouTech.Domain.ErrorCodes.NonFatalInternalFailure,
+                ex, "InvDoc.DefaultWarehouseName");
+        }
+
+        return "Main Warehouse";
+    }
 
     public void RenumberLines()
     {
