@@ -72,6 +72,11 @@ public partial class MatGroupWin : BaseWin
     private void OnWindowLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnWindowLoaded;
+        if (!AppHost.Permissions.Require(PermCat.Inventory.ItemView, "INVENTORY"))
+        {
+            Close();
+            return;
+        }
         ReloadGroups(_preferredGroupId);
     }
 
