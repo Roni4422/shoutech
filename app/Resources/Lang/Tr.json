@@ -1322,7 +1322,8 @@
     "CancelDraft": "Taslağı iptal et",
     "ID": "Kimlik",
     "Select": "Seç",
-    "SelectRecord": "Önce bir kayıt seçin."
+    "SelectRecord": "Önce bir kayıt seçin.",
+    "Preview": "Önizleme"
   },
   "Shell": {
     "ThemeDark": "Karanlık Mod",
@@ -6624,5 +6625,15 @@
   "POS.TenderExceedsRemaining": "Bu ödeme fatura kalan tutarını aşıyor.",
   "POS.OnAccountNeedsCustomer": "Vadeli ödeme uygulamadan önce müşteri seçin.",
   "POS.Commission": "Komisyon",
-  "POS.NetSettlement": "Net banka"
+  "POS.NetSettlement": "Net banka",
+  "PrintPreview": {
+    "Title": "Yazdırma önizlemesi",
+    "Paper": "Kağıt",
+    "Orientation": "Yön",
+    "MarginMm": "Kenar boşlukları (mm)",
+    "ScalePercent": "Ölçek (%)",
+    "Apply": "Uygula",
+    "Portrait": "Dikey",
+    "Landscape": "Yatay"
+  }
 }
